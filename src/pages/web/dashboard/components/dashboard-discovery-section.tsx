@@ -1,12 +1,15 @@
 import { Link } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { DashboardCarousel } from "./dashboard-carousel";
+import DashboardSectionTitle from "./dashboard-section-title";
 
 interface DashboardDiscoverySectionProps {
+	icon: LucideIcon;
+	category: string;
 	title: string;
-	description?: string;
+	subtitle: string;
 	/** "See all" target and label. */
 	action: { label: string; to: string };
 	items: ComponentProps<typeof DashboardCarousel>["items"];
@@ -18,22 +21,27 @@ interface DashboardDiscoverySectionProps {
 }
 
 /** A titled dashboard shelf; hidden when its query settled without results. */
-export function DashboardDiscoverySection({ title, description, action, items, query, ...copy }: DashboardDiscoverySectionProps) {
+export function DashboardDiscoverySection({
+	icon,
+	category,
+	title,
+	subtitle,
+	action,
+	items,
+	query,
+	...copy
+}: DashboardDiscoverySectionProps) {
 	if (!(query.isPending || query.isError) && items.length === 0) {
 		return null;
 	}
 
 	return (
-		<section className="flex flex-col gap-6">
-			<SectionHeading
-				title={title}
-				description={description}
-				action={
-					<Button variant="ghost" tone="muted" nativeButton={false} render={<Link to={action.to} />}>
-						{action.label}
-					</Button>
-				}
-			/>
+		<section className="flex flex-col gap-6 sm:gap-8">
+			<DashboardSectionTitle icon={icon} category={category} title={title} subtitle={subtitle}>
+				<Button variant="ghost" tone="muted" nativeButton={false} render={<Link to={action.to} />}>
+					{action.label}
+				</Button>
+			</DashboardSectionTitle>
 			<DashboardCarousel items={items} query={query} {...copy} />
 		</section>
 	);

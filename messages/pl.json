@@ -4469,11 +4469,6 @@
 	"web_remove_from_watchlist": "Usuń z Mojej listy",
 	"web_reset_episode_progress": "Zresetuj postęp oglądania: {episodeTitle}",
 	"web_row_continue_watching": "Kontynuuj oglądanie",
-	"web_row_recommended": "Polecane dla Ciebie",
-	"web_row_recommended_desc": "Na podstawie tego, co oglądasz",
-	"web_row_trending_desc": "Najczęściej odtwarzane na tym serwerze",
-	"web_row_new_movies": "Nowe filmy",
-	"web_row_new_series": "Nowe seriale",
 	"web_row_see_all": "Zobacz wszystko",
 	"web_search_kicker": "Wyszukiwanie globalne",
 	"web_search_library_aria": "Szukaj w bibliotece",
@@ -4827,5 +4822,13 @@
 	"plugins_schema_no_data": "Brak danych",
 	"plugins_schema_nothing_here": "Nic tu nie ma",
 	"admin_logs_no_message": "Brak treści",
-	"plugins_schema_embedded_content": "Osadzona treść"
+	"plugins_schema_embedded_content": "Osadzona treść",
+	"web_popular_title": "Popularne",
+	"web_popular_subtitle": "Teraz.",
+	"web_for_you_title": "Polecane",
+	"web_for_you_subtitle": "Dla Ciebie.",
+	"web_hits_subtitle": "Hity.",
+	"admin_dashboard_last_added_category": "Świeże",
+	"admin_dashboard_last_added_title": "Ostatnio",
+	"admin_dashboard_last_added_subtitle": "Dodane."
 }

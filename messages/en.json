@@ -4436,11 +4436,6 @@
 	"web_remove_from_watchlist": "Remove from My list",
 	"web_reset_episode_progress": "Reset watch progress: {episodeTitle}",
 	"web_row_continue_watching": "Continue watching",
-	"web_row_recommended": "Recommended for you",
-	"web_row_recommended_desc": "Based on what you watch",
-	"web_row_trending_desc": "Most played on this server",
-	"web_row_new_movies": "New movies",
-	"web_row_new_series": "New TV shows",
 	"web_row_see_all": "See all",
 	"web_search_kicker": "Global search",
 	"web_search_library_aria": "Search the library",
@@ -4790,5 +4785,13 @@
 	"plugins_schema_no_data": "No data",
 	"plugins_schema_nothing_here": "Nothing here",
 	"admin_logs_no_message": "No message",
-	"plugins_schema_embedded_content": "Embedded content"
+	"plugins_schema_embedded_content": "Embedded content",
+	"web_popular_title": "Popular",
+	"web_popular_subtitle": "Now.",
+	"web_for_you_title": "Recommended",
+	"web_for_you_subtitle": "For you.",
+	"web_hits_subtitle": "Hits.",
+	"admin_dashboard_last_added_category": "Fresh content",
+	"admin_dashboard_last_added_title": "Recent",
+	"admin_dashboard_last_added_subtitle": "Added."
 }
