@@ -116,7 +116,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 									? m.player_next_episode_with_title({
 											seasonNumber: nextEpisode.seasonNumber,
 											episodeNumber: nextEpisode.episodeNumber,
-											titleSuffix: nextEpisode.title ? ` - ${nextEpisode.title}` : "",
+											titleSuffix: nextEpisode.episodeTitle ? ` - ${nextEpisode.episodeTitle}` : "",
 										})
 									: m.player_next_episode()
 							}

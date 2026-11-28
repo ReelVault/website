@@ -57,22 +57,33 @@ export function resolveNextEpisode({
 		type: "new",
 		seasonNumber: 1,
 		episodeNumber: currentMovieIndex + 2,
-		title: nextMovieItem.title,
+		episodeTitle: nextMovieItem.title ?? undefined,
 		mediaFileId: `${nextMovieMediaFileId}?collection=true&collectionId=${collectionId ?? ""}`,
 	};
 }
 
-/** Human label for the next target when the server supplied display metadata. */
+/** Human label built from the display fields the server sent with the suggestion. */
 export function getNextEpisodeLabel(nextEpisode: NextEpisodeInfo | null): string | null {
 	if (!nextEpisode) return null;
 
-	const { seasonNumber, episodeNumber, title } = nextEpisode;
+	const { seasonNumber, episodeNumber, episodeTitle, seriesTitle, year } = nextEpisode;
 	const seasonEpisode = typeof seasonNumber === "number" && typeof episodeNumber === "number" ? `S${seasonNumber}:E${episodeNumber}` : null;
 
-	if (title) return seasonEpisode ? `${seasonEpisode} - ${title}` : title;
+	if (episodeTitle) return seasonEpisode ? `${seasonEpisode} - ${episodeTitle}` : episodeTitle;
 	if (seasonEpisode && typeof episodeNumber === "number") return m.player_episode_number_word({ number: episodeNumber });
+	if (seriesTitle) return typeof year === "number" ? `${seriesTitle} (${year})` : seriesTitle;
 
 	return null;
+}
+
+/** Series and year, shown under the episode label when the server supplied them. */
+export function getNextEpisodeSubLabel(nextEpisode: NextEpisodeInfo | null): string | null {
+	if (!nextEpisode) return null;
+
+	const { seasonNumber, episodeNumber, seriesTitle, year } = nextEpisode;
+	if (typeof seasonNumber !== "number" || typeof episodeNumber !== "number" || !seriesTitle) return null;
+
+	return typeof year === "number" ? `${seriesTitle} (${year})` : seriesTitle;
 }
 
 export function isNextEpisodeOverlayVisible({

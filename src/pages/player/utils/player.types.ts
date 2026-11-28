@@ -13,15 +13,8 @@ export interface CurrentEpisodeInfo {
 	title: string | null;
 }
 
-/**
- * The target comes from the server's smart-play suggestion; display fields are
- * optional because the server contract only carries the media-file id.
- */
-export type NextEpisodeInfo = SmartPlaySuggestion & {
-	seasonNumber?: number | null;
-	episodeNumber?: number | null;
-	title?: string | null;
-};
+/** The next target, including its optional display fields, comes from the server. */
+export type NextEpisodeInfo = SmartPlaySuggestion;
 
 export type AudioStream = MediaFileWithRelation["audioStreams"][number];
 

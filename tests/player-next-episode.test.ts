@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	getNextEpisodeLabel,
+	getNextEpisodeSubLabel,
 	isNextEpisodeOverlayVisible,
 	toCurrentEpisodeInfo,
 	toNextEpisodeInfo,
@@ -47,7 +48,47 @@ describe("server-owned next episode", () => {
 		expect(visible).toBe(true);
 	});
 
-	test("renders no episode label when the server sends only a media file id", () => {
+	test("labels the next episode with the server's season, episode and title", () => {
+		const next = toNextEpisodeInfo({
+			type: "next_episode",
+			mediaFileId: "server-picked-file",
+			seasonNumber: 2,
+			episodeNumber: 5,
+			episodeTitle: "The Long Night",
+			seriesTitle: "Winterfell Chronicles",
+			year: 2024,
+		});
+
+		const label = next === null ? "no-target" : getNextEpisodeLabel(next);
+
+		expect(label).toBe("S2:E5 - The Long Night");
+	});
+
+	test("shows the series and year under the episode label", () => {
+		const next = toNextEpisodeInfo({
+			type: "next_episode",
+			mediaFileId: "server-picked-file",
+			seasonNumber: 2,
+			episodeNumber: 5,
+			episodeTitle: "The Long Night",
+			seriesTitle: "Winterfell Chronicles",
+			year: 2024,
+		});
+
+		const label = next === null ? "no-target" : getNextEpisodeSubLabel(next);
+
+		expect(label).toBe("Winterfell Chronicles (2024)");
+	});
+
+	test("labels a movie suggestion with its title and year", () => {
+		const next = toNextEpisodeInfo({ type: "new", mediaFileId: "server-picked-file", seriesTitle: "Northern Lights", year: 2019 });
+
+		const label = next === null ? "no-target" : getNextEpisodeLabel(next);
+
+		expect(label).toBe("Northern Lights (2019)");
+	});
+
+	test("renders no label when the server sends only a media file id", () => {
 		const next = toNextEpisodeInfo({ type: "next_episode", mediaFileId: "server-picked-file" });
 
 		const label = next === null ? "no-target" : getNextEpisodeLabel(next);

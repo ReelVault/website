@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
-import { getNextEpisodeLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
+import { getNextEpisodeLabel, getNextEpisodeSubLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
 import { useSleepTimer } from "../utils/player-sleep-timer";
 
 export function PlayerNextEpisodeOverlay() {
@@ -46,6 +46,7 @@ export function PlayerNextEpisodeOverlay() {
 	if (!isNextEpisodeOverlayVisible({ nextEpisode, canPlay, playerError, isDismissed: isNextEpisodeDismissed, shouldShow })) return null;
 
 	const episodeTitle = getNextEpisodeLabel(nextEpisode);
+	const seriesLabel = getNextEpisodeSubLabel(nextEpisode);
 
 	return (
 		<div
@@ -68,6 +69,7 @@ export function PlayerNextEpisodeOverlay() {
 
 				<div className="flex flex-col gap-0.5">
 					{episodeTitle && <p className="text-foreground line-clamp-1 text-sm font-semibold">{episodeTitle}</p>}
+					{seriesLabel && <p className="text-muted-foreground line-clamp-1 text-xs">{seriesLabel}</p>}
 					{isAutoplay && remainingTime > 0 && remainingTime <= 30 && (
 						<p className="text-muted-foreground text-xs">{m.player_autoplay_countdown({ seconds: Math.ceil(remainingTime) })}</p>
 					)}
