@@ -5,7 +5,7 @@ React Compiler is active: no manual `useMemo`/`useCallback`/`memo`.
 
 ## Skills
 
-- ALWAYS load and follow the `karpathy-guidelines` skill before starting any task.
+- ALWAYS load and follow the `karpathy-guidelines` skill from your agent environment before starting any task. Do not hardcode a local filesystem path in this repository; if the skill is not installed, ask the operator for it.
 
 ## Definition of done (MANDATORY, every task)
 
@@ -20,7 +20,7 @@ bun run test
 ```
 
 - Run them after your LAST code change, not just once midway. Any edit invalidates earlier results.
-- `lint` = Biome (`check --write`: auto-fixes and sorts imports) + type-aware oxlint. `format` = Biome. Never hand-format.
+- `lint` = `lint:biome` (`biome check --write`: writes fixes and sorts imports) + `lint:oxlint` (type-aware). `format` = `biome format --write` (formatting only, no import sorting). Both write files; `lint:ci` (`biome check && oxlint --type-aware`) is read-only. Never hand-format.
 - Fix failures at the root cause. Never report "done" with a red check. If a failure is pre-existing and unrelated, say so explicitly and show the evidence.
 - Report what you ran and the outcome. Do not claim a check passed unless you actually ran it.
 - Changed React components/hooks → also run `npx react-doctor@latest -y --score`; the score must stay ≥70. Debug findings: `bunx react-doctor@latest why <file:line>`, `bunx react-doctor@latest rules explain <rule>`.
@@ -51,6 +51,16 @@ Never suppress a problem instead of fixing it. No linter blocks these, so YOU mu
 
 If a rule seems genuinely wrong, STOP and ask. Do not work around it.
 When a type error appears, fix the model, not the cast.
+
+## Data-only UI
+
+The server owns permissions, capabilities, state and actions; the website renders them. See the `rv-frontend-data-only` skill.
+
+- Get authorization and navigation from the viewer provider backed by `/bootstrap` and `/me` (`permissions`, `capabilities`, `navigation`, preferences). No `role === "admin"` checks outside the viewer, no local permission rules.
+- Render `state` (facts) and `actions` (`allowed`, `reason?`) from the server DTO; disable or explain an action from those fields, not from a role or guess.
+- Never fetch a full list to filter, sort or paginate it in the browser. Send `page`, filters, `sortBy`, `fields`, `include` and facets to the server; use existing query hooks and key factories.
+- Player decisions (`smartPlay`, `nextEpisode`, capabilities) come from the server; the client only drives the media element/HLS lifecycle.
+- If a screen needs a fact the server does not send, change the server contract — do not patch it in the component.
 
 ## UI & state
 
