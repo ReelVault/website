@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, EyeOff, Info, Play, RotateCcw } from "lucide-react";
+import { Check, EyeOff, Info, Play, RotateCcw, Undo2 } from "lucide-react";
 import type { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ConfirmAction } from "@/components/confirm-action";
 import { ApiImage } from "@/components/ui/api-image";
@@ -26,22 +26,30 @@ export function ContinueWatchingCard({
 	onReset,
 	isDismissing,
 	onDismiss,
+	isRestoring,
+	onRestore,
 	isMarkingWatched,
 	onMarkWatched,
 }: {
 	item: ContinueWatchingItem;
-	isResetting: boolean;
-	onReset: (mediaFileId: string) => void;
-	isDismissing: boolean;
-	onDismiss: (metadataId: string) => void;
-	isMarkingWatched: boolean;
-	onMarkWatched: (item: ContinueWatchingItem) => void;
+	isResetting?: boolean;
+	onReset?: (mediaFileId: string) => void;
+	isDismissing?: boolean;
+	onDismiss?: (item: ContinueWatchingItem) => void;
+	/** Paused cards get restore instead of the row actions; the row cards keep the original actions. */
+	isRestoring?: boolean;
+	onRestore?: (item: ContinueWatchingItem) => void;
+	isMarkingWatched?: boolean;
+	onMarkWatched?: (item: ContinueWatchingItem) => void;
 }) {
 	const isEpisode = Boolean(item.episode);
-	const handleReset = () => onReset(item.mediaFileId);
-	const handleMarkWatched = () => onMarkWatched(item);
-	const handleDismiss = () => onDismiss(item.metadata.id);
-	const isBusy = isResetting || isMarkingWatched || isDismissing;
+	const handleReset = () => onReset?.(item.mediaFileId);
+	const handleMarkWatched = () => onMarkWatched?.(item);
+	const handleDismiss = () => onDismiss?.(item);
+	const handleRestore = () => onRestore?.(item);
+	const isBusy = isResetting === true || isMarkingWatched === true || isDismissing === true || isRestoring === true;
+	const showRestore = onRestore !== undefined;
+	const showDismiss = onDismiss !== undefined && !showRestore;
 
 	let episodeBadgeLabel: string = m.common_movie_word();
 	if (isEpisode && item.episode) {
@@ -98,27 +106,8 @@ export function ContinueWatchingCard({
 
 					{/* Action buttons: mark as watched and reset - round, consistent with MetadataCard actions */}
 					<div className="absolute top-3 left-3 z-30 flex items-center gap-1.5">
-						<Button
-							tone="muted"
-							shape="pill"
-							type="button"
-							variant="outline"
-							size="icon"
-							className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
-							disabled={isBusy}
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								handleMarkWatched();
-							}}
-							aria-label={m.components_mark_watched_named({ title: item.metadata.title })}
-							title={m.components_mark_watched()}
-						>
-							{isMarkingWatched ? <Spinner size="default" /> : <Check className="size-4" />}
-						</Button>
-
-						<ConfirmAction
-							trigger={
+						{onMarkWatched && onReset && !onRestore && (
+							<>
 								<Button
 									tone="muted"
 									shape="pill"
@@ -127,36 +116,81 @@ export function ContinueWatchingCard({
 									size="icon"
 									className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
 									disabled={isBusy}
-									aria-label={m.components_cw_reset_progress_named({ title: item.metadata.title })}
-									title={m.components_cw_reset_progress()}
+									onClick={(e) => {
+										e.preventDefault();
+										e.stopPropagation();
+										handleMarkWatched();
+									}}
+									aria-label={m.components_mark_watched_named({ title: item.metadata.title })}
+									title={m.components_mark_watched()}
 								>
-									<RotateCcw className="size-4" />
+									{isMarkingWatched ? <Spinner size="default" /> : <Check className="size-4" />}
 								</Button>
-							}
-							title={m.components_cw_reset_progress_confirm()}
-							description={m.components_cw_clear_progress_warning()}
-							confirmLabel={m.components_cw_reset_progress_button()}
-							onConfirm={handleReset}
-						/>
 
-						<Button
-							tone="muted"
-							shape="pill"
-							type="button"
-							variant="outline"
-							size="icon"
-							className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
-							disabled={isBusy}
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								handleDismiss();
-							}}
-							aria-label={m.components_cw_dismiss_named({ title: item.metadata.title })}
-							title={m.components_cw_dismiss()}
-						>
-							{isDismissing ? <Spinner size="default" /> : <EyeOff className="size-4" />}
-						</Button>
+								<ConfirmAction
+									trigger={
+										<Button
+											tone="muted"
+											shape="pill"
+											type="button"
+											variant="outline"
+											size="icon"
+											className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+											disabled={isBusy}
+											aria-label={m.components_cw_reset_progress_named({ title: item.metadata.title })}
+											title={m.components_cw_reset_progress()}
+										>
+											<RotateCcw className="size-4" />
+										</Button>
+									}
+									title={m.components_cw_reset_progress_confirm()}
+									description={m.components_cw_clear_progress_warning()}
+									confirmLabel={m.components_cw_reset_progress_button()}
+									onConfirm={handleReset}
+								/>
+							</>
+						)}
+
+						{showRestore && (
+							<Button
+								tone="muted"
+								shape="pill"
+								type="button"
+								variant="outline"
+								size="icon"
+								className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+								disabled={isBusy}
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									handleRestore();
+								}}
+								aria-label={m.components_cw_restore_named({ title: item.metadata.title })}
+								title={m.components_cw_restore()}
+							>
+								{isRestoring ? <Spinner size="default" /> : <Undo2 className="size-4" />}
+							</Button>
+						)}
+						{showDismiss && (
+							<Button
+								tone="muted"
+								shape="pill"
+								type="button"
+								variant="outline"
+								size="icon"
+								className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+								disabled={isBusy}
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									handleDismiss();
+								}}
+								aria-label={m.components_cw_dismiss_named({ title: item.metadata.title })}
+								title={m.components_cw_dismiss()}
+							>
+								{isDismissing ? <Spinner size="default" /> : <EyeOff className="size-4" />}
+							</Button>
+						)}
 					</div>
 				</div>
 			</ContextMenuTrigger>
@@ -179,18 +213,30 @@ export function ContinueWatchingCard({
 				</ContextMenuGroup>
 				<ContextMenuSeparator />
 				<ContextMenuGroup>
-					<ContextMenuItem disabled={isBusy} onClick={handleMarkWatched} className="cursor-pointer">
-						<Check className="text-muted-foreground size-4" />
-						<span>{m.components_mark_watched()}</span>
-					</ContextMenuItem>
-					<ContextMenuItem disabled={isBusy} onClick={handleDismiss} className="cursor-pointer">
-						<EyeOff className="text-muted-foreground size-4" />
-						<span>{m.components_cw_dismiss()}</span>
-					</ContextMenuItem>
-					<ContextMenuItem disabled={isBusy} onClick={handleReset} className="cursor-pointer">
-						<RotateCcw className="text-muted-foreground size-4" />
-						<span>{m.components_cw_reset_progress_button()}</span>
-					</ContextMenuItem>
+					{onMarkWatched && !onRestore && (
+						<ContextMenuItem disabled={isBusy} onClick={handleMarkWatched} className="cursor-pointer">
+							<Check className="text-muted-foreground size-4" />
+							<span>{m.components_mark_watched()}</span>
+						</ContextMenuItem>
+					)}
+					{showRestore && (
+						<ContextMenuItem disabled={isBusy} onClick={handleRestore} className="cursor-pointer">
+							<Undo2 className="text-muted-foreground size-4" />
+							<span>{m.components_cw_restore()}</span>
+						</ContextMenuItem>
+					)}
+					{showDismiss && (
+						<ContextMenuItem disabled={isBusy} onClick={handleDismiss} className="cursor-pointer">
+							<EyeOff className="text-muted-foreground size-4" />
+							<span>{m.components_cw_dismiss()}</span>
+						</ContextMenuItem>
+					)}
+					{onReset && !onRestore && (
+						<ContextMenuItem disabled={isBusy} onClick={handleReset} className="cursor-pointer">
+							<RotateCcw className="text-muted-foreground size-4" />
+							<span>{m.components_cw_reset_progress_button()}</span>
+						</ContextMenuItem>
+					)}
 				</ContextMenuGroup>
 			</ContextMenuContent>
 		</ContextMenu>
