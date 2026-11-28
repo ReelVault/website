@@ -578,6 +578,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### UI
 
+- **Facet counts in library filters** — genre, year, watch-status and rating options in the library toolbar show counts returned by the server's facet endpoint. The counts follow the active filters and the current library, are cached per filter set, and leave options without a bucket unnumbered.
 - **Watchlist sort menu** — "Recently added", "Recently updated", "Title A–Z", "Year" and "Release date" all sort on the server, so the chosen order survives a reload or a shared link without downloading the list. The sort control and posters keep their existing design.
 - **Search result types and pager** — a multi-select row filters server results by kind, and previous/next plus page-jump controls use the server page envelope. Cards render the `imagePath`, `title`, `subtitle` and `year` sent by the server, with the same poster and badge layouts as before.
 

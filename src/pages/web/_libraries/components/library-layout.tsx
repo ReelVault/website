@@ -132,7 +132,8 @@ export function LibraryLayout({
 	currentLibrary: RequireFields<Library, "id" | "type" | "name">;
 	allLibraries: Array<RequireFields<Library, "id" | "name">>;
 }) {
-	const { state, actions, data, filters } = useLibraryLogic();
+	const metadataType: MetadataType = currentLibrary.type === "movies" ? "movie" : "tv_show";
+	const { state, actions, data, filters } = useLibraryLogic(currentLibrary.id, metadataType);
 	const [totalItems, setTotalItems] = useState(0);
 
 	return (
@@ -145,6 +146,7 @@ export function LibraryLayout({
 				searchTerm={state.searchTerm}
 				setSearchTerm={actions.setSearchTerm}
 				genres={data.availableGenres}
+				facetCounts={data.facetCounts}
 				selectedGenres={state.selectedGenresForFilter}
 				setSelectedGenres={filterUpdate(actions.setSelectedGenresForFilter)}
 				range={state.range}
@@ -166,12 +168,7 @@ export function LibraryLayout({
 				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
-			<LibraryInfiniteContent
-				libraryId={currentLibrary.id}
-				type={currentLibrary.type === "movies" ? "movie" : "tv_show"}
-				filters={filters}
-				onTotalItemsChange={setTotalItems}
-			/>
+			<LibraryInfiniteContent libraryId={currentLibrary.id} type={metadataType} filters={filters} onTotalItemsChange={setTotalItems} />
 		</div>
 	);
 }

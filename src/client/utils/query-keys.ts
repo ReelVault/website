@@ -23,6 +23,7 @@ export const metadataKeys = {
 	reassignSearch: (mediaType?: string, search?: string) => [...metadataKeys.all, "reassign-search", mediaType, search] as const,
 	library: (libraryId: string, type: string, limit: number, filters: object) =>
 		[...metadataKeys.all, "library", libraryId, type, limit, filters] as const,
+	facets: (filters: object, facets: readonly string[]) => [...metadataKeys.all, "facets", { filters, facets }] as const,
 	admin: (
 		page: number,
 		limit: number,

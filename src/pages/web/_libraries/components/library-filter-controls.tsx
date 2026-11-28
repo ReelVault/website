@@ -62,6 +62,12 @@ export function ratingLabel(value: LibraryRatingFilter): string {
 	return RATING_LABELS[value]();
 }
 
+function OptionCount({ count }: { count: number | undefined }) {
+	if (count === undefined) return null;
+
+	return <span className="text-muted-foreground text-xs tabular-nums">{count}</span>;
+}
+
 // The slider emits either a single number or a value array; only a two-element
 // array is a meaningful range commit. Returns null when the payload is unusable.
 function readRange(value: number | readonly number[], fallback: [number, number]): [number, number] | null {
@@ -74,10 +80,12 @@ export function GenreFilterControl({
 	genres,
 	selected,
 	onChange,
+	counts,
 }: {
 	genres: Array<{ id: string; name: string }>;
 	selected: string[];
 	onChange: (value: string[]) => void;
+	counts?: Readonly<Record<string, number>>;
 }) {
 	if (genres.length === 0) return <p className="text-muted-foreground text-sm">{m.web_filter_no_genres()}</p>;
 
@@ -94,6 +102,7 @@ export function GenreFilterControl({
 			{genres.map((genre) => (
 				<ToggleGroupItem key={genre.id} value={genre.id}>
 					{genre.name}
+					<OptionCount count={counts?.[genre.id]} />
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>
@@ -111,6 +120,7 @@ export function RangeFilterControl({
 	bounds,
 	step,
 	label,
+	count,
 }: {
 	id: string;
 	value: [number, number];
@@ -118,6 +128,7 @@ export function RangeFilterControl({
 	bounds: { min: number; max: number };
 	step: number;
 	label: (range: [number, number]) => string;
+	count?: number;
 }) {
 	const [local, setLocal] = useState<[number, number]>(value);
 	// Adopt external resets while rendering (React's "adjust state when props change" pattern).
@@ -132,6 +143,7 @@ export function RangeFilterControl({
 			<p id={`${id}-label`} className="text-sm font-medium tabular-nums">
 				{label(local)}
 			</p>
+			{count !== undefined && <p className="text-muted-foreground text-xs tabular-nums">{m.common_items_count({ count })}</p>}
 			<Slider
 				aria-labelledby={`${id}-label`}
 				value={local}
@@ -154,9 +166,11 @@ export function RangeFilterControl({
 export function WatchedFilterControl({
 	value,
 	onChange,
+	counts,
 }: {
 	value: LibraryWatchedFilter;
 	onChange: (value: LibraryWatchedFilter) => void;
+	counts?: Readonly<Record<string, number>>;
 }) {
 	return (
 		<ToggleGroup
@@ -173,13 +187,22 @@ export function WatchedFilterControl({
 			{LIBRARY_WATCHED_VALUES.map((option) => (
 				<ToggleGroupItem key={option} value={option}>
 					{watchedLabel(option)}
+					<OptionCount count={counts?.[option]} />
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>
 	);
 }
 
-export function RatingFilterControl({ value, onChange }: { value: LibraryRatingFilter; onChange: (value: LibraryRatingFilter) => void }) {
+export function RatingFilterControl({
+	value,
+	onChange,
+	counts,
+}: {
+	value: LibraryRatingFilter;
+	onChange: (value: LibraryRatingFilter) => void;
+	counts?: Readonly<Record<string, number>>;
+}) {
 	return (
 		<ToggleGroup
 			variant="chip"
@@ -195,6 +218,7 @@ export function RatingFilterControl({ value, onChange }: { value: LibraryRatingF
 			{LIBRARY_RATING_VALUES.map((option) => (
 				<ToggleGroupItem key={option} value={option}>
 					{ratingLabel(option)}
+					<OptionCount count={counts?.[option]} />
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>

@@ -1,6 +1,8 @@
+import type { MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
+import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 
@@ -19,6 +21,8 @@ export type LibraryRatingFilter = (typeof LIBRARY_RATING_VALUES)[number];
 
 const DURATION_SLIDER_MIN = 0;
 const DURATION_SLIDER_MAX = 240;
+
+const LIBRARY_FACETS = ["genre", "year", "watched", "rating"] as const;
 
 export function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
 	return values.some((candidate) => candidate === value);
@@ -83,7 +87,7 @@ function buildLibrarySearch<TSearch extends object>(
 	};
 }
 
-export function useLibraryLogic() {
+export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const navigate = useNavigate();
 	const { readString, readNumber } = useLibrarySearchParams();
 
@@ -166,7 +170,7 @@ export function useLibraryLogic() {
 		navigate,
 	]);
 
-	const filters = {
+	const serverFilters = {
 		title: debouncedSearch || undefined,
 		startsWith: activeLetter || undefined,
 		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
@@ -176,9 +180,9 @@ export function useLibraryLogic() {
 		maxDurationMinutes: debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? debouncedDurationRange[1] : undefined,
 		watchedStatus: watchedStatus !== "all" ? watchedStatus : undefined,
 		userRating: userRating !== "all" ? userRating : undefined,
-		sortBy,
-		sortOrder,
 	};
+	const filters = { ...serverFilters, sortBy, sortOrder };
+	const facetsQuery = useMetadataFacets({ ...serverFilters, libraryIds: libraryId, type }, LIBRARY_FACETS);
 
 	const resetFilters = () => {
 		setRange([YEAR_MIN, CURRENT_YEAR]);
@@ -218,6 +222,7 @@ export function useLibraryLogic() {
 		},
 		data: {
 			availableGenres,
+			facetCounts: facetsQuery.data,
 			yearRange: { min: YEAR_MIN, max: CURRENT_YEAR },
 			durationRange: { min: DURATION_SLIDER_MIN, max: DURATION_SLIDER_MAX },
 		},

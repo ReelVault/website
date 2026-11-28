@@ -1,5 +1,7 @@
+import type { FacetResults } from "@reelvault/sdk";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { facetBuckets } from "@/client/hooks/use-metadata-facets";
 import { PageToolbar } from "@/components/page-toolbar";
 import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +35,7 @@ export interface LibraryToolbarProps {
 	searchTerm: string;
 	setSearchTerm: (value: string) => void;
 	genres: Array<{ id: string; name: string }>;
+	facetCounts?: FacetResults;
 	selectedGenres: string[];
 	setSelectedGenres: (value: string[]) => void;
 	range: [number, number];
@@ -153,6 +156,16 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	const isYearActive = range[0] !== yearRange.min || range[1] !== yearRange.max;
 	const isDurationActive = durationRange[0] !== durationBounds.min || durationRange[1] !== durationBounds.max;
 	const genreNames = new Map(props.genres.map((genre) => [genre.id, genre.name]));
+	const genreCounts = facetBuckets(props.facetCounts, "genre");
+	const watchedCounts = facetBuckets(props.facetCounts, "watched");
+	const ratingCounts = facetBuckets(props.facetCounts, "rating");
+	const yearCount = props.facetCounts?.year
+		? Object.values(props.facetCounts.year).reduce((total, bucket) => {
+				const year = Number(bucket.value);
+
+				return year >= range[0] && year <= range[1] ? total + bucket.count : total;
+			}, 0)
+		: undefined;
 
 	const chips: ActiveChip[] = [];
 	if (props.selectedGenres.length > 0) {
@@ -194,7 +207,9 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 		});
 	}
 
-	const genreControl = <GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} />;
+	const genreControl = (
+		<GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} counts={genreCounts} />
+	);
 	const yearControl = (
 		<RangeFilterControl
 			id="library-year-range"
@@ -203,6 +218,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 			bounds={yearRange}
 			step={1}
 			label={([min, max]) => m.web_filter_year_range_label({ min, max })}
+			count={yearCount}
 		/>
 	);
 	const durationControl = (
@@ -215,8 +231,8 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 			label={([min, max]) => m.web_filter_duration_range({ min, max })}
 		/>
 	);
-	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} />;
-	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} />;
+	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} counts={watchedCounts} />;
+	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={ratingCounts} />;
 	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
 	const resultsLabel = m.common_items_count({ count: props.totalItems });
 
