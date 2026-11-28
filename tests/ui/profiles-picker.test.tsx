@@ -1,6 +1,9 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
+import { detach } from "@/lib/detach";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { currentProfileState } from "./current-profile-state";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 const ADD_PROFILE_LINK = /Add profile/;
@@ -23,6 +26,7 @@ interface ProfileFixture {
 	name: string;
 	avatarUrl: string | null;
 	pin: string | null;
+	kids?: boolean;
 }
 
 let profiles: ProfileFixture[] = [];
@@ -63,17 +67,84 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 	}),
 }));
 
+const currentProfileHooksModule = await import("@/client/hooks/use-current-profile");
+
+await mock.module("@/client/hooks/use-current-profile", () => ({
+	...currentProfileHooksModule,
+	useCurrentUser: () => ({
+		profile: currentProfileState.profile,
+		isLoading: false,
+		isFetching: false,
+		isError: false,
+		error: null,
+		refetch: () => Promise.resolve(),
+	}),
+}));
+
 // The entrance animation waits for an intersection observer that this DOM environment does not run.
 await mock.module("@/components/simple-animation", () => ({
 	SimpleAnimation,
+}));
+
+interface PinModalProps {
+	profile: { id: string; name: string } | null;
+	isOpen: boolean;
+	onSuccess: () => void;
+}
+
+/** Base UI portals need layout effects that other test files can disable; this stub keeps the handoff observable. */
+function PinModalStub({ profile, isOpen, onSuccess }: PinModalProps) {
+	const { mutateAsync } = profileHooksModule.useSwitchProfile();
+	if (!(profile && isOpen)) return null;
+
+	return (
+		<div>
+			<span>PIN prompt for {profile.name}</span>
+			<button
+				type="button"
+				onClick={() =>
+					detach(async () => {
+						await mutateAsync({ profileId: profile.id, pin: "1234" });
+						onSuccess();
+					})
+				}
+			>
+				Unlock
+			</button>
+		</div>
+	);
+}
+
+await mock.module("@/pages/auth/profiles/components/pin-verification.modal", () => ({
+	PinVerificationModal: PinModalStub,
+}));
+
+// Another test file replaces AppErrorState with an icon-only stub; keep the title
+// visible here so the translated kids-switch refusals can be asserted.
+function AppErrorStateStub({ title }: { title?: string }) {
+	return <div>{title}</div>;
+}
+
+const appStatesModule = await import("@/components/app-states");
+
+await mock.module("@/components/app-states", () => ({
+	...appStatesModule,
+	AppErrorState: AppErrorStateStub,
 }));
 
 const { default: ProfilesSelectionPage } = await import("@/pages/auth/profiles/profiles-page");
 
 const ANNA: ProfileFixture = { id: "profile-anna", name: "Anna", avatarUrl: null, pin: null };
 const MAX: ProfileFixture = { id: "profile-max", name: "Max", avatarUrl: null, pin: null };
+const ANNA_WITH_PIN: ProfileFixture = { ...ANNA, pin: "1234" };
+const KIDS: ProfileFixture = { id: "profile-kids", name: "Kids", avatarUrl: null, pin: "2468", kids: true };
+const KIDS_WITHOUT_PIN: ProfileFixture = { id: "profile-kids-2", name: "Little Max", avatarUrl: null, pin: null, kids: true };
 const ANNA_BUTTON = /Anna/;
 const MAX_BUTTON = /Max/;
+const KIDS_BUTTON = /Kids/;
+const LITTLE_MAX_BUTTON = /Little Max/;
+const PIN_MARKER = "PIN prompt for Anna";
+const PIN_REQUIRED_MESSAGE = "Set a PIN on the profile you are switching to before leaving the kids profile.";
 
 function renderPicker() {
 	return render(<ProfilesSelectionPage />);
@@ -91,9 +162,11 @@ async function settle() {
 afterEach(() => {
 	cleanup();
 	profiles = [];
+	currentProfileState.profile = null;
 	searchState.redirect = undefined;
 	push.mockClear();
-	switchProfile.mockClear();
+	switchProfile.mockReset();
+	switchProfile.mockImplementation(() => Promise.resolve());
 });
 
 afterAll(() => unregisterDom());
@@ -142,5 +215,89 @@ describe("profile picker", () => {
 		await settle();
 
 		expect(push.mock.calls[0]?.[0]).toBe("/series/9");
+	});
+
+	test("shows a Kids badge only on kids profiles", () => {
+		profiles = [ANNA, KIDS];
+
+		const view = renderPicker();
+
+		expect(view.getByRole("button", { name: KIDS_BUTTON }).textContent).toContain("Kids");
+		expect(view.getByRole("button", { name: ANNA_BUTTON }).textContent).not.toContain("Kids");
+	});
+
+	test("an adult switch still changes profile without a PIN prompt", async () => {
+		profiles = [ANNA, MAX];
+		currentProfileState.profile = { kids: false };
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(switchProfile.mock.calls[0]?.[0]).toEqual({ profileId: "profile-anna" });
+		expect(view.queryByText(PIN_MARKER)).toBeNull();
+	});
+
+	test("leaving a kids profile asks for the target PIN and switches with it", async () => {
+		profiles = [KIDS, ANNA_WITH_PIN];
+		currentProfileState.profile = { kids: true };
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(switchProfile).not.toHaveBeenCalled();
+		expect(view.getByText(PIN_MARKER)).toBeTruthy();
+		fireEvent.click(view.getByRole("button", { name: "Unlock" }));
+		await settle();
+
+		expect(switchProfile.mock.calls[0]?.[0]).toEqual({ profileId: "profile-anna", pin: "1234" });
+	});
+
+	test("kids to kids uses the normal switch without the extra lock", async () => {
+		profiles = [KIDS, KIDS_WITHOUT_PIN];
+		currentProfileState.profile = { kids: true };
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: LITTLE_MAX_BUTTON }));
+		await settle();
+
+		expect(switchProfile.mock.calls[0]?.[0]).toEqual({ profileId: "profile-kids-2" });
+		expect(view.queryByText(PIN_MARKER)).toBeNull();
+	});
+
+	test("a kids profile cannot switch to a target without a PIN", () => {
+		profiles = [KIDS, ANNA];
+		currentProfileState.profile = { kids: true };
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+
+		expect(view.getByText(PIN_REQUIRED_MESSAGE)).toBeTruthy();
+		expect(switchProfile).not.toHaveBeenCalled();
+	});
+
+	test("a kids_switch_locked refusal asks for the target PIN", async () => {
+		profiles = [ANNA_WITH_PIN];
+		switchProfile.mockRejectedValueOnce(
+			new ReelVaultError(403, "Forbidden", { code: "profile.kids_switch_locked" }, "/v1/profiles/switch"),
+		);
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(view.getByText(PIN_MARKER)).toBeTruthy();
+	});
+
+	test("a pin_required refusal shows a translated message", async () => {
+		profiles = [ANNA];
+		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.pin_required" }, "/v1/profiles/switch"));
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(view.getByText(PIN_REQUIRED_MESSAGE)).toBeTruthy();
 	});
 });

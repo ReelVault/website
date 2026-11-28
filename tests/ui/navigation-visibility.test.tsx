@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { profileKeys } from "@/client/utils/query-keys";
 import { ADMIN_NAVIGATION, bootstrapFixture, PREFERENCES, SESSION, USER_NAVIGATION } from "../bootstrap-fixture";
+import { currentProfileState } from "./current-profile-state";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /** Menu visibility comes from the server's viewer, never from `user.role`. */
@@ -35,7 +36,7 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 	...profileHooks,
 	useCurrentUser: () => ({
 		user: { id: "user-1", role: "admin" },
-		profile: { id: "profile-1", name: "Test Profile" },
+		profile: currentProfileState.profile ?? { id: "profile-1", name: "Test Profile" },
 	}),
 }));
 

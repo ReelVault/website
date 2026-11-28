@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { LogOut, User, Users } from "lucide-react";
+import { Baby, LogOut, User, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -16,7 +17,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { useProfileMenu } from "./use-profile-menu";
 
 export function NavbarProfile() {
-	const { profileName, avatarUrl, links, logout, isLoggingOut } = useProfileMenu();
+	const { profileName, avatarUrl, isKids, links, logout, isLoggingOut } = useProfileMenu();
 
 	return (
 		<DropdownMenu>
@@ -40,7 +41,14 @@ export function NavbarProfile() {
 								</AvatarFallback>
 							</Avatar>
 							<div>
-								<p className="text-foreground font-bold">{profileName}</p>
+								<p className="text-foreground flex items-center gap-2 font-bold">
+									{profileName}
+									{isKids && (
+										<Badge variant="outline" size="sm">
+											<Baby className="size-3" aria-hidden="true" /> {m.auth_kids_badge()}
+										</Badge>
+									)}
+								</p>
 								<p className="text-muted-foreground text-sm">{m.common_active_profile()}</p>
 							</div>
 						</div>

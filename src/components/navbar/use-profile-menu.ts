@@ -51,6 +51,7 @@ export function useProfileMenu() {
 	return {
 		profileName: profile?.name ?? m.components_navbar_select_profile(),
 		avatarUrl: resolveApiAssetUrl(profile?.avatarUrl),
+		isKids: profile?.kids === true,
 		links,
 		logout,
 		isLoggingOut: logoutMutation.isPending,

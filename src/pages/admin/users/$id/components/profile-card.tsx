@@ -1,9 +1,11 @@
+import type { AdminUpdateUserProfile } from "@reelvault/sdk";
 import { Key, Lock, Pencil, Trash2, Unlock } from "lucide-react";
 import { useState } from "react";
 import type { AdminUserProfile } from "@/client/hooks/use-admin-user-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { CopyIcon } from "@/components/copy-icon";
+import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +21,7 @@ import { ProfilePreferencesEditor } from "./profile-preferences-editor";
 interface ProfileCardProps {
 	userId: string;
 	profile: AdminUserProfile;
-	onSave: (input: { profileId: string; body: { name?: string; pin?: string | null } }) => Promise<unknown>;
+	onSave: (input: { profileId: string; body: AdminUpdateUserProfile }) => Promise<unknown>;
 	onDelete: (profileId: string) => Promise<unknown>;
 	disabled: boolean;
 	isSaving: boolean;
@@ -27,20 +29,25 @@ interface ProfileCardProps {
 
 export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSaving }: ProfileCardProps) {
 	// react-doctor-disable-next-line react-doctor/no-derived-useState -- intentional initial state for form editing
-	const [name, setName] = useState(profile.name);
-	const [pin, setPin] = useState("");
+	const [form, setForm] = useState({ name: profile.name, pin: "", kids: profile.kids ?? false });
 	const [preferencesOpen, setPreferencesOpen] = useState(false);
 	const { hasCopied, copy } = useCopyToClipboard();
 
+	const { name, pin, kids } = form;
 	const trimmedName = name.trim();
+	const kidsChanged = kids !== (profile.kids ?? false);
 	const save = () => {
 		if (!trimmedName) return;
 
-		const body = { ...(trimmedName !== profile.name ? { name: trimmedName } : {}), ...(pin ? { pin } : {}) };
+		const body = {
+			...(trimmedName !== profile.name ? { name: trimmedName } : {}),
+			...(pin ? { pin } : {}),
+			...(kidsChanged ? { kids } : {}),
+		};
 		detach(async () => {
 			if (Object.keys(body).length > 0) await onSave({ profileId: profile.id, body });
 
-			setPin("");
+			setForm((current) => ({ ...current, pin: "" }));
 		});
 	};
 	const remove = () => onDelete(profile.id);
@@ -108,7 +115,7 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 						autoComplete="nickname"
 						aria-label={m.admin_users_profile_name_label()}
 						value={name}
-						onChange={(event) => setName(event.target.value)}
+						onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
 						maxLength={100}
 					/>
 				</Field>
@@ -122,7 +129,7 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 						name="profile-pin"
 						aria-label={m.admin_users_new_pin()}
 						value={pin}
-						onChange={(event) => setPin(event.target.value)}
+						onChange={(event) => setForm((current) => ({ ...current, pin: event.target.value }))}
 						type="password"
 						inputMode="numeric"
 						autoComplete="new-password"
@@ -131,10 +138,15 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 						placeholder={m.admin_users_pin_keep_empty()}
 					/>
 				</Field>
+				<ProfileKidsToggle
+					id={`profile-kids-${profile.id}`}
+					checked={kids}
+					onChange={(checked) => setForm((current) => ({ ...current, kids: checked }))}
+				/>
 			</div>
 			<AsyncButton
 				isPending={isSaving}
-				disabled={disabled || !trimmedName || (trimmedName === profile.name && !pin)}
+				disabled={disabled || !trimmedName || (trimmedName === profile.name && !pin && !kidsChanged)}
 				pendingLabel={m.common_saving_dots()}
 				onClick={save}
 			>

@@ -2,6 +2,7 @@ import { UserPlus } from "lucide-react";
 import type { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
 import { useDialogForm } from "@/client/hooks/use-dialog-form";
 import { AsyncButton } from "@/components/async-button";
+import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -21,13 +22,13 @@ export function CreateProfileDialog({
 	onCreate: ReturnType<typeof useAdminUserProfiles>["createProfile"];
 	isCreating: boolean;
 }) {
-	const { formState, setFormState, handleOpenChange } = useDialogForm({ name: "", pin: "" });
+	const { formState, setFormState, handleOpenChange } = useDialogForm({ name: "", pin: "", kids: false });
 
 	const submitProfile = () => {
 		if (!formState.name.trim()) return;
 
 		detach(async () => {
-			await onCreate({ name: formState.name.trim(), ...(formState.pin ? { pin: formState.pin } : {}) });
+			await onCreate({ name: formState.name.trim(), ...(formState.pin ? { pin: formState.pin } : {}), kids: formState.kids });
 			handleOpenChange(false, onOpenChange);
 		});
 	};
@@ -72,6 +73,11 @@ export function CreateProfileDialog({
 							placeholder={m.admin_users_pin_optional_hint()}
 						/>
 					</Field>
+					<ProfileKidsToggle
+						id="create-profile-kids"
+						checked={formState.kids}
+						onChange={(checked) => setFormState((prev) => ({ ...prev, kids: checked }))}
+					/>
 					<DialogFooter className="gap-3 border-t">
 						<Button type="button" variant="outline" onClick={() => handleOpenChange(false, onOpenChange)}>
 							{m.common_cancel()}

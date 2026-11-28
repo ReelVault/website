@@ -575,6 +575,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Universal server search** — the search page now calls one paginated `GET /search` with `q`, `types`, `page`, `limit` and projected card fields. Result kinds (movies, shows, people, collections, genres, keywords, companies) are URL filters, paging comes from the server envelope, and the external plugin catalog stays a separate opt-in section.
 - **Server-owned admin actions** — user management, plugin install/configure/enable/uninstall, update install/rollback/cancel and download delete controls now follow the `allowed` and `reason` decisions on their server DTOs. A refused control is disabled and shows why (self or last admin, pinned or incompatible plugin, active streams, unavailable update or retry) instead of being guessed from a client-side role or job state.
 - **Permission-gated metadata and media bulk actions** — refresh and delete controls on both admin lists follow the viewer's `metadata.edit`, `metadata.delete` and `media.manage` permissions; the existing bulk flows are unchanged.
+- **Kids profiles carry the server flag end to end** — profile create and edit forms send `kids` through self-service and admin paths. Leaving a kids profile for a regular one asks for that profile's PIN and passes it to the switch; kids-to-kids and adult switches keep their existing behavior. The `profile.kids_switch_locked` and `profile.pin_required` refusals show translated messages.
 
 ### UI
 
@@ -582,6 +583,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Watchlist sort menu** — "Recently added", "Recently updated", "Title A–Z", "Year" and "Release date" all sort on the server, so the chosen order survives a reload or a shared link without downloading the list. The sort control and posters keep their existing design.
 - **Search result types and pager** — a multi-select row filters server results by kind, and previous/next plus page-jump controls use the server page envelope. Cards render the `imagePath`, `title`, `subtitle` and `year` sent by the server, with the same poster and badge layouts as before.
 - **One-season shows skip the season picker** — a title with exactly one regular season now lists its episodes directly under "Episodes" instead of offering a one-item season tab. Specials (season 0) keep their own separate section, and shows with several seasons keep the existing season selector unchanged.
+- **Kids profile badge and toggle** — the profile picker and both navbar menus mark kids profiles with a "Kids" badge; create and edit forms use a shared switch for the flag. Existing avatars, badges and form layouts stay as they were.
 
 ### Performance
 

@@ -1,4 +1,4 @@
-import type { UpdateProfilePreferences } from "@reelvault/sdk";
+import type { CreateProfile, UpdateProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { parseHiddenPages } from "@/utils/hidden-pages";
@@ -95,8 +95,7 @@ export function useCreateProfile() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (data: { name: string; avatarUrl: string; pin?: string; copyPreferencesFromProfileId?: string | undefined }) =>
-			reelvault.profiles.create(data),
+		mutationFn: (data: CreateProfile) => reelvault.profiles.create(data),
 		onSuccess: async () => {
 			await invalidateProfiles(queryClient);
 			toast.success(m.toast_profile_created());
@@ -118,8 +117,7 @@ export function useUpdateProfile() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ id, data }: { id: string; data: { name?: string; avatarUrl?: string; pin?: string | null } }) =>
-			reelvault.profiles.update(id, data),
+		mutationFn: ({ id, data }: { id: string; data: UpdateProfile }) => reelvault.profiles.update(id, data),
 		onSuccess: async () => {
 			await invalidateProfiles(queryClient);
 			toast.success(m.toast_profile_updated());

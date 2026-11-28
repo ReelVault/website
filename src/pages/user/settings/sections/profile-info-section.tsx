@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useProfilePinStatus, useUpdateProfile, useUploadProfileAvatar } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
+import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
@@ -17,6 +18,7 @@ interface ProfileInfoSectionProps {
 		id: string;
 		name: string;
 		avatarUrl?: string | null;
+		kids?: boolean;
 	};
 }
 
@@ -27,17 +29,20 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 
 	const [name, setName] = useState(profile.name);
 	const [pin, setPin] = useState("");
+	const [kids, setKids] = useState(profile.kids ?? false);
 
-	// Adopt a changed profile name while rendering (React's documented
+	// Adopt a changed profile name or kids flag while rendering (React's documented
 	// "adjust state when props change" pattern).
-	const [lastSyncedName, setLastSyncedName] = useState(profile.name);
-	if (profile.name !== lastSyncedName) {
-		setLastSyncedName(profile.name);
+	const [lastSynced, setLastSynced] = useState({ name: profile.name, kids: profile.kids ?? false });
+	if (profile.name !== lastSynced.name || (profile.kids ?? false) !== lastSynced.kids) {
+		setLastSynced({ name: profile.name, kids: profile.kids ?? false });
 		setName(profile.name);
+		setKids(profile.kids ?? false);
 	}
 
 	const isPinValid = isValidProfilePin(pin);
-	const hasChanges = Boolean(name.trim() && (name.trim() !== profile.name || isPinValid));
+	const kidsChanged = kids !== (profile.kids ?? false);
+	const hasChanges = Boolean(name.trim() && (name.trim() !== profile.name || isPinValid || kidsChanged));
 	// An invalid PIN would be silently dropped on submit — block the button until
 	// the user completes or clears it.
 	const hasPartialPin = pin.length > 0 && !isPinValid;
@@ -45,7 +50,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 	const submitProfile = async () => {
 		await updateProfile.mutateAsync({
 			id: profile.id,
-			data: { name: name.trim(), ...(isPinValid ? { pin } : {}) },
+			data: { name: name.trim(), ...(isPinValid ? { pin } : {}), ...(kidsChanged ? { kids } : {}) },
 		});
 		setPin("");
 	};
@@ -105,6 +110,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 						/>
 					</InputGroup>
 				</Field>
+				<ProfileKidsToggle id="profile-info-kids" checked={kids} onChange={setKids} />
 				<Field className="max-w-xl gap-3">
 					<FieldLabel htmlFor="profile-pin">{m.user_new_pin_optional()}</FieldLabel>
 					<InputGroup>

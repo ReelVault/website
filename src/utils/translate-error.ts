@@ -144,6 +144,8 @@ const dynamicMessages = {
 	plugin_repository_unavailable: () => m.plugin_repository_unavailable(),
 	plugin_server_too_old: () => m.plugin_server_too_old(),
 	profile_name_conflict: () => m.profile_name_conflict(),
+	profile_kids_switch_locked: () => m.profile_kids_switch_locked(),
+	profile_pin_required: () => m.profile_pin_required(),
 	profile_pin_invalid: (inputs) =>
 		inputs?.attemptsRemaining === undefined
 			? m.profile_pin_invalid()

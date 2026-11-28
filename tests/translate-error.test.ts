@@ -78,6 +78,11 @@ describe("translateByKey", () => {
 		expect(translated.toLowerCase()).toContain("pin");
 	});
 
+	test("translates the kids-profile switch refusal codes", () => {
+		expect(translateByKey("profile.kids_switch_locked")).not.toBe("profile.kids_switch_locked");
+		expect(translateByKey("profile.pin_required")).not.toBe("profile.pin_required");
+	});
+
 	test("translates bare category fallback codes", () => {
 		expect(translateByKey("not_found")).not.toBe("not_found");
 		expect(translateByKey("validation")).not.toBe("validation");

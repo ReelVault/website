@@ -1,9 +1,10 @@
 import type { Profile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { Link, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { Lock, Plus, User } from "lucide-react";
+import { Baby, Lock, Plus, User } from "lucide-react";
 import { useState } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useProfiles, useSwitchProfile } from "@/client/hooks/use-profiles";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -16,6 +17,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
+import { translateByKey } from "@/utils/translate-error";
 import { PinVerificationModal } from "./components/pin-verification.modal";
 
 export default function ProfilesSelectionPage() {
@@ -26,12 +28,36 @@ export default function ProfilesSelectionPage() {
 	const router = useTanStackRouter();
 	const redirectTarget = redirect ?? "/dashboard";
 	const { profiles, isLoading: isProfilesLoading, error: profilesError, refetch } = useProfiles();
+	const { profile: activeProfile } = useCurrentUser();
 	const switchProfileMutation = useSwitchProfile();
 	const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 	const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 	const [switchingProfileId, setSwitchingProfileId] = useState<string>();
+	const [kidsSwitchError, setKidsSwitchError] = useState<string | null>(null);
+
+	const openPinModal = (profile: Profile) => {
+		switchProfileMutation.reset();
+		setSelectedProfile(profile);
+		setIsPinModalOpen(true);
+		setSwitchingProfileId(undefined);
+	};
 
 	const handleProfileSelect = async (profile: Profile) => {
+		setKidsSwitchError(null);
+
+		// DEC-03: leaving a kids profile needs the target profile's PIN. No PIN on
+		// the target means there is no proof an adult could supply here.
+		if (activeProfile?.kids && !profile.kids) {
+			if (!profile.pin) {
+				setKidsSwitchError(translateByKey("profile.pin_required"));
+
+				return;
+			}
+			openPinModal(profile);
+
+			return;
+		}
+
 		setSwitchingProfileId(profile.id);
 		try {
 			await switchProfileMutation.mutateAsync({ profileId: profile.id });
@@ -39,14 +65,15 @@ export default function ProfilesSelectionPage() {
 			await router.invalidate();
 		} catch (error) {
 			// PIN-protected profiles answer 403 profile.pin_invalid until the modal supplies
-			// the PIN — the server never exposes whether a profile has one.
-			if (error instanceof ReelVaultError && error.code === "profile.pin_invalid") {
-				switchProfileMutation.reset();
-				setSelectedProfile(profile);
-				setIsPinModalOpen(true);
-				setSwitchingProfileId(undefined);
+			// the PIN — the server never exposes whether a profile has one. A kids profile
+			// also needs the target PIN (kids_switch_locked) when the flag became stale.
+			if (error instanceof ReelVaultError) {
+				if (error.code === "profile.pin_invalid" || error.code === "profile.kids_switch_locked") {
+					openPinModal(profile);
 
-				return;
+					return;
+				}
+				if (error.code === "profile.pin_required") setKidsSwitchError(translateByKey(error.code, error.params));
 			}
 		}
 
@@ -101,6 +128,7 @@ export default function ProfilesSelectionPage() {
 				</header>
 
 				{switchProfileMutation.isError && <AppErrorState title={m.auth_failed_to_open_profile()} error={switchProfileMutation.error} />}
+				{kidsSwitchError && <AppErrorState title={kidsSwitchError} className="max-w-md" />}
 
 				<div className="flex w-full flex-wrap justify-center gap-10 md:gap-16">
 					{profiles.map((profile, index) => (
@@ -127,6 +155,11 @@ export default function ProfilesSelectionPage() {
 									{profile.pin && (
 										<Badge variant="outline" className="absolute -top-2 -right-2">
 											<Lock className="size-3" aria-hidden="true" /> {m.auth_profile_pin_badge()}
+										</Badge>
+									)}
+									{profile.kids && (
+										<Badge variant="outline" className="absolute -right-2 -bottom-2">
+											<Baby className="size-3" aria-hidden="true" /> {m.auth_kids_badge()}
 										</Badge>
 									)}
 								</div>

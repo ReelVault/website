@@ -1,4 +1,4 @@
-import type { AdminCreateUserProfile, AdminSetUserPassword, UpdateProfilePreferences } from "@reelvault/sdk";
+import type { AdminCreateUserProfile, AdminSetUserPassword, AdminUpdateUserProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -33,7 +33,7 @@ export function useAdminUserProfiles(userId: string) {
 		onError: (error) => toastError(m.auth_failed_to_create_profile(), error),
 	});
 	const updateMutation = useMutation({
-		mutationFn: ({ profileId, body }: { profileId: string; body: { name?: string; avatarUrl?: string | null; pin?: string | null } }) =>
+		mutationFn: ({ profileId, body }: { profileId: string; body: AdminUpdateUserProfile }) =>
 			reelvault.admin.updateUserProfile(userId, profileId, body),
 		onSuccess: () => invalidateAll(),
 		onError: (error) => toastError(m.toast_profile_update_failed(), error),
@@ -62,8 +62,7 @@ export function useAdminUserProfiles(userId: string) {
 		refetch: profilesQuery.refetch,
 		createProfile: createMutation.mutateAsync,
 		isCreating: createMutation.isPending,
-		updateProfile: (input: { profileId: string; body: { name?: string; avatarUrl?: string | null; pin?: string | null } }) =>
-			updateMutation.mutateAsync(input),
+		updateProfile: (input: { profileId: string; body: AdminUpdateUserProfile }) => updateMutation.mutateAsync(input),
 		setPassword: passwordMutation.mutateAsync,
 		isSettingPassword: passwordMutation.isPending,
 		deleteProfile: deleteMutation.mutateAsync,

@@ -5,6 +5,7 @@ import { useCreateProfile, useProfiles } from "@/client/hooks/use-profiles";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
+import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -24,6 +25,7 @@ export default function CreateProfilePage() {
 
 	const [name, setName] = useState("");
 	const [pin, setPin] = useState("");
+	const [kids, setKids] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const createProfileMutation = useCreateProfile();
@@ -43,6 +45,7 @@ export default function CreateProfilePage() {
 				name: name.trim(),
 				avatarUrl: selectedAvatar,
 				pin: pin || undefined,
+				kids,
 				copyPreferencesFromProfileId: copyFromProfileId ?? undefined,
 			});
 			await navigate({ to: "/auth/profiles", search: profilesSearch });
@@ -105,6 +108,7 @@ export default function CreateProfilePage() {
 							}}
 							onPinChange={setPin}
 						/>
+						<ProfileKidsToggle id="create-profile-kids" checked={kids} onChange={setKids} />
 					</div>
 
 					<ProfileAvatarSelector
