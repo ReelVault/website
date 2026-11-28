@@ -4299,6 +4299,7 @@
 	"web_episode_release_number": "Release #{number}",
 	"web_episode_special": "Special",
 	"web_episode_version_version": "Version {qualityTag}",
+	"web_episodes": "Episodes",
 	"web_files_info_with_count": "File details ({count})",
 	"web_filter_duration_range": "Duration: {min}–{max} min",
 	"web_filter_watchlist": "Filter the watchlist",

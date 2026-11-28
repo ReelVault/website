@@ -1,3 +1,4 @@
+import type { ActionDecision, SeasonWithEpisodes } from "@reelvault/sdk";
 import { Download } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
@@ -17,6 +18,53 @@ import { DetailsSection } from "../components/details-section";
 const isKnownSeason = (seasons: Array<{ id: string }>, seasonId: string | null | undefined): seasonId is string =>
 	seasonId !== null && seasonId !== undefined && seasons.some((season) => season.id === seasonId);
 
+type DetailsPlayback = Parameters<typeof DetailsEpisodes>[0]["playback"];
+
+/** One season's episode list and its season-level download, shared by the flat and the multi-season layouts. */
+function SeasonEpisodes({
+	metadataId,
+	seasonId,
+	episodes,
+	playback,
+	download,
+}: {
+	metadataId: string;
+	seasonId: string | null;
+	episodes: SeasonWithEpisodes["episodes"];
+	playback: DetailsPlayback;
+	download: ActionDecision | undefined;
+}) {
+	const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
+
+	return (
+		<>
+			<div className="flex justify-end">
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={download !== undefined && !download.allowed}
+					title={download?.allowed === false ? actionReason(download) : undefined}
+					onClick={() => setSeasonDownloadOpen(true)}
+				>
+					<Download className="size-3.5" aria-hidden="true" />
+					{m.components_season_download()}
+				</Button>
+			</div>
+
+			{seasonDownloadOpen && seasonId && (
+				<Suspense fallback={null}>
+					<LazySeasonDownloadDialog open={seasonDownloadOpen} onOpenChange={setSeasonDownloadOpen} seasonId={seasonId} />
+				</Suspense>
+			)}
+
+			<div aria-live="polite">
+				<DetailsEpisodes metadataId={metadataId} episodes={episodes} playback={playback} />
+			</div>
+		</>
+	);
+}
+
 export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// Seasons AND their full episode lists ride the details-view composite —
 	// no separate seasons/episodes fetches.
@@ -25,7 +73,14 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	const playback = view?.userState.progress ?? undefined;
 	const download = actionDecision(view?.actions, "download");
 	const seasons = view?.seasons ?? [];
+	const regularSeasons = seasons.filter((season) => season.seasonNumber > 0);
+	const specialSeasons = seasons.filter((season) => season.seasonNumber === 0);
 	const defaultSeasonId = (seasons.find((season) => season.seasonNumber === 1) ?? seasons[0])?.id ?? null;
+	const progressBadge = playback?.totalEpisodes ? (
+		<Badge variant="muted" size="lg">
+			{`${playback.completedEpisodes}/${playback.totalEpisodes}`}
+		</Badge>
+	) : undefined;
 	// Profile-scoped: the picked season belongs to the profile, not the device.
 	const storageKey = `reelvault:season:${profile?.id ?? "none"}:${metadataId}`;
 
@@ -33,7 +88,6 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// user choice → localStorage → season 1. A dead choice falls back to the default.
 	const [storedSeasonId] = useState(() => localStorage.getItem(storageKey));
 	const [pickedSeasonId, setPickedSeasonId] = useState<string | null>(null);
-	const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
 
 	const resolveSelectedSeasonId = (): string | null => {
 		if (isKnownSeason(seasons, pickedSeasonId)) return pickedSeasonId;
@@ -81,17 +135,41 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 
 	if (seasons.length === 0) return null;
 
+	// One regular season needs no season picker: show its episodes directly.
+	const [regularSeason] = regularSeasons;
+	if (regularSeasons.length === 1 && regularSeason) {
+		return (
+			<>
+				<DetailsSection title={m.web_episodes()} action={progressBadge}>
+					<div className="flex flex-col gap-8">
+						<SeasonEpisodes
+							metadataId={metadataId}
+							seasonId={regularSeason.id}
+							episodes={regularSeason.episodes}
+							playback={playback}
+							download={download}
+						/>
+					</div>
+				</DetailsSection>
+				{specialSeasons.map((special) => (
+					<DetailsSection key={special.id} title={m.player_special_episodes()}>
+						<div className="flex flex-col gap-8">
+							<SeasonEpisodes
+								metadataId={metadataId}
+								seasonId={special.id}
+								episodes={special.episodes}
+								playback={playback}
+								download={download}
+							/>
+						</div>
+					</DetailsSection>
+				))}
+			</>
+		);
+	}
+
 	return (
-		<DetailsSection
-			title={m.player_seasons_and_episodes()}
-			action={
-				playback?.totalEpisodes ? (
-					<Badge variant="muted" size="lg">
-						{`${playback.completedEpisodes}/${playback.totalEpisodes}`}
-					</Badge>
-				) : undefined
-			}
-		>
+		<DetailsSection title={m.player_seasons_and_episodes()} action={progressBadge}>
 			<div className="flex flex-col gap-8">
 				<ScrollArea className="w-full whitespace-nowrap">
 					<div className="flex w-max gap-3 p-2">
@@ -122,33 +200,13 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 					<ScrollBar orientation="horizontal" />
 				</ScrollArea>
 
-				<div className="flex justify-end">
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						disabled={download !== undefined && !download.allowed}
-						title={download?.allowed === false ? actionReason(download) : undefined}
-						onClick={() => setSeasonDownloadOpen(true)}
-					>
-						<Download className="size-3.5" aria-hidden="true" />
-						{m.components_season_download()}
-					</Button>
-				</div>
-
-				{seasonDownloadOpen && selectedSeasonId && (
-					<Suspense fallback={null}>
-						<LazySeasonDownloadDialog open={seasonDownloadOpen} onOpenChange={setSeasonDownloadOpen} seasonId={selectedSeasonId} />
-					</Suspense>
-				)}
-
-				<div aria-live="polite">
-					<DetailsEpisodes
-						metadataId={metadataId}
-						episodes={seasons.find((season) => season.id === selectedSeasonId)?.episodes ?? []}
-						playback={playback}
-					/>
-				</div>
+				<SeasonEpisodes
+					metadataId={metadataId}
+					seasonId={selectedSeasonId}
+					episodes={seasons.find((season) => season.id === selectedSeasonId)?.episodes ?? []}
+					playback={playback}
+					download={download}
+				/>
 			</div>
 		</DetailsSection>
 	);
