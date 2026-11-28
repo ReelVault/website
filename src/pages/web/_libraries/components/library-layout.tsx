@@ -32,8 +32,6 @@ function LibraryInfiniteContent({
 		filters,
 	});
 
-	const totalCount = queryResult.data?.pages[0]?.total ?? 0;
-
 	// Render data is held in state: when filters change (new queryKey, data
 	// briefly undefined) the old grid stays on screen and the fresh result is
 	// commitowany w Transition z typem "filter" — ViewTransition robi cross-fade.
@@ -45,6 +43,10 @@ function LibraryInfiniteContent({
 	const [pendingFilterCommit, setPendingFilterCommit] = useState(false);
 	const displayMetadata = displayData?.pages.flatMap((page) => page.data) ?? [];
 	const fresh = queryResult.data;
+	// The toolbar count and the grid must come from the same server envelope:
+	// both read `displayData`, so a filter change never shows the new total
+	// over the old grid while the transition commits.
+	const totalCount = displayData?.pages[0]?.total ?? 0;
 
 	// State follows the query during render (React's "adjusting state when a prop changes" pattern), so the
 	// grid never paints a frame behind the query: a filter change arms the transition commit below, and

@@ -57,7 +57,6 @@ export function libraryMetadataInfiniteQueryOptions(
 		},
 		initialPageParam: 1,
 		getNextPageParam: (lastPage: LibraryMetadataResponse) => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
-		maxPages: 5,
 		staleTime: 1000 * 60 * 5,
 	};
 }

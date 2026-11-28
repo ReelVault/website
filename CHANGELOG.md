@@ -598,6 +598,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Fixes
 
+- **Library paging stopped at 200 titles** — the infinite query had a client-side `maxPages: 5` cap while the server reported more pages, so a 280-title library only ever requested pages 1–5. It now keeps requesting pages until `page >= totalPages` (1–7 in that case, 280 titles), deriving continuation from the server envelope when `hasMore` is absent. The toolbar's result count and the grid now read the same server envelope, so a filter change cannot briefly show the new total over the still-visible old grid.
 - **API contract check matched the wrong version** — the expected contract is now `1.4.0`, so clients stop reloading and showing a mismatch banner against a server that publishes the 1.4.0 contract.
 - **Advanced filters closed on their own.** The panel closed on any press outside it, and Base UI select popups (scroll arrows, popup padding, the backdrop used to dismiss a select) counted as outside. Each filter is now a popover that owns its dismissal.
 - **Applying a filter while scrolled down jumped the page to the top**; the URL update now keeps the scroll position.
