@@ -9,6 +9,7 @@ import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
+import { actionAllowed } from "@/pages/admin/_components/action-decision";
 import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { PluginCard } from "./components/plugin-card";
@@ -16,6 +17,7 @@ import { PluginCatalogCard, pluginCatalogCategoryLabel } from "./components/plug
 import { PluginRepositoriesDialog } from "./components/plugin-repositories-dialog";
 import { PluginUploadDialog } from "./components/plugin-upload-dialog";
 import { PluginUploadProgress } from "./components/plugin-upload-progress";
+import { usePluginCatalogActions } from "./plugin-catalog-actions";
 
 type CatalogView = "available" | "installed";
 type CategoryFilter = "all" | "metadata" | "subtitles" | "automation" | "integrations" | "ui" | "other";
@@ -95,6 +97,7 @@ export default function AdminPluginsPage() {
 		isDeletingRepository,
 		isRefreshingRepository,
 	} = usePluginCatalog();
+	const catalogActions = usePluginCatalogActions(plugins);
 
 	const [searchQuery, setSearchQuery] = useState("");
 	const [repositoriesOpen, setRepositoriesOpen] = useState(false);
@@ -141,9 +144,11 @@ export default function AdminPluginsPage() {
 
 		return query.length === 0 || `${plugin.name} ${plugin.description ?? ""} ${plugin.id}`.toLowerCase().includes(query);
 	});
-	// A bulk action only touches plugins the admin can see: a filter change hides
-	// earlier picks from the count and the action without forgetting them.
-	const visibleSelectedIds = installedPlugins.filter((plugin) => selectedIds.has(plugin.id)).map((plugin) => plugin.id);
+	// A bulk action only touches visible plugins the server lets this viewer manage:
+	// a filter change hides earlier picks without forgetting them.
+	const manageableSelectedIds = installedPlugins
+		.filter((plugin) => selectedIds.has(plugin.id) && actionAllowed(plugin.actions?.manage))
+		.map((plugin) => plugin.id);
 
 	const setView = (next: CatalogView) => {
 		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, view: next === "available" ? undefined : next }) }));
@@ -166,20 +171,22 @@ export default function AdminPluginsPage() {
 				count={view === "installed" ? installedPlugins.length : filteredCatalog.length}
 				description={m.admin_plugins_manage_description()}
 				actions={
-					<>
-						<Button variant="outline" size="sm" onClick={() => setUploadDialogOpen(true)} disabled={isBusy}>
-							<Upload className={cn("size-3.5", { "animate-pulse": isInstallingArchive })} />
-							{m.admin_plugins_upload_install()}
-						</Button>
-						<Button variant="outline" size="sm" onClick={() => setRepositoriesOpen(true)}>
-							<Store className="size-3.5" />
-							{m.admin_plugins_repositories_manage()}
-						</Button>
-						<Button variant="outline" size="sm" onClick={() => detach(reloadAll())} disabled={isBusy}>
-							<RefreshCw className={cn("size-3.5", { "animate-spin": isReloadingAll })} />
-							{m.admin_plugins_reload_all()}
-						</Button>
-					</>
+					catalogActions.canManage ? (
+						<>
+							<Button variant="outline" size="sm" onClick={() => setUploadDialogOpen(true)} disabled={isBusy}>
+								<Upload className={cn("size-3.5", { "animate-pulse": isInstallingArchive })} />
+								{m.admin_plugins_upload_install()}
+							</Button>
+							<Button variant="outline" size="sm" onClick={() => setRepositoriesOpen(true)}>
+								<Store className="size-3.5" />
+								{m.admin_plugins_repositories_manage()}
+							</Button>
+							<Button variant="outline" size="sm" onClick={() => detach(reloadAll())} disabled={isBusy}>
+								<RefreshCw className={cn("size-3.5", { "animate-spin": isReloadingAll })} />
+								{m.admin_plugins_reload_all()}
+							</Button>
+						</>
+					) : undefined
 				}
 			/>
 
@@ -254,13 +261,18 @@ export default function AdminPluginsPage() {
 
 					{!(pluginsQuery.isLoading || pluginsQuery.isError) && installedPlugins.length > 0 && (
 						<>
-							{visibleSelectedIds.length > 0 && (
+							{manageableSelectedIds.length > 0 && (
 								<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-lg border p-3 text-xs">
-									<span className="font-medium">{m.admin_plugins_bulk_selected({ count: visibleSelectedIds.length })}</span>
-									<Button size="sm" disabled={isBulkUpdating} onClick={() => applyToSelected(true, visibleSelectedIds)}>
+									<span className="font-medium">{m.admin_plugins_bulk_selected({ count: manageableSelectedIds.length })}</span>
+									<Button size="sm" disabled={isBulkUpdating} onClick={() => applyToSelected(true, manageableSelectedIds)}>
 										{m.admin_plugins_bulk_enable()}
 									</Button>
-									<Button variant="outline" size="sm" disabled={isBulkUpdating} onClick={() => applyToSelected(false, visibleSelectedIds)}>
+									<Button
+										variant="outline"
+										size="sm"
+										disabled={isBulkUpdating}
+										onClick={() => applyToSelected(false, manageableSelectedIds)}
+									>
 										{m.admin_plugins_bulk_disable()}
 									</Button>
 									<Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
@@ -327,6 +339,7 @@ export default function AdminPluginsPage() {
 									key={`${entry.repositoryId}:${entry.id}`}
 									entry={entry}
 									isBusy={isBusy}
+									install={catalogActions.install(entry.id)}
 									onOpenDetails={openCatalogDetails}
 								/>
 							))}

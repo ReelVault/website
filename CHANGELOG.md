@@ -573,6 +573,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Bootstrap-driven guards and navigation** — setup routing, protected layouts, the live auth guard and the setup wizard all read the same bootstrap entry; setup redirection no longer trusts a browser flag. Navbar, user sidebar and admin sidebar entries follow the server's `navigation` ids and the session's permissions, with route ids mapped to the existing URLs.
 - **Watchlist filters, sorting and paging are server-owned** — search, type, sort and page live in the URL, so reloading or following a back link restores the exact view. The list, the item count and the movie/series breakdown all come from server page envelopes instead of a downloaded subset.
 - **Universal server search** — the search page now calls one paginated `GET /search` with `q`, `types`, `page`, `limit` and projected card fields. Result kinds (movies, shows, people, collections, genres, keywords, companies) are URL filters, paging comes from the server envelope, and the external plugin catalog stays a separate opt-in section.
+- **Server-owned admin actions** — user management, plugin install/configure/enable/uninstall, update install/rollback/cancel and download delete controls now follow the `allowed` and `reason` decisions on their server DTOs. A refused control is disabled and shows why (self or last admin, pinned or incompatible plugin, active streams, unavailable update or retry) instead of being guessed from a client-side role or job state.
+- **Permission-gated metadata and media bulk actions** — refresh and delete controls on both admin lists follow the viewer's `metadata.edit`, `metadata.delete` and `media.manage` permissions; the existing bulk flows are unchanged.
 
 ### UI
 

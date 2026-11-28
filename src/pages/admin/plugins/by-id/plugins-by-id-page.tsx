@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -75,7 +76,10 @@ export default function AdminPluginSettingsPage() {
 		isImporting,
 	} = useAdminPluginConfig(pluginId);
 	const importInput = useRef<HTMLInputElement>(null);
-	const { reloadPlugin, isReloading } = useAdminPlugins();
+	const { plugins, reloadPlugin, isReloading } = useAdminPlugins();
+	const status = plugins.find((plugin) => plugin.id === pluginId);
+	const edit = status?.actions?.edit;
+	const manage = status?.actions?.manage;
 
 	const [formValues, setFormValues] = useState<Record<string, unknown>>({});
 	// The values as saved on the server: the form is dirty when it differs from them.
@@ -206,11 +210,25 @@ export default function AdminPluginSettingsPage() {
 							<ArrowLeft className="size-3.5" />
 							{m.admin_plugins_back_to_list()}
 						</Button>
-						<Button type="button" variant="outline" size="sm" onClick={() => detach(handleExport())}>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={!actionAllowed(edit)}
+							title={actionReason(edit)}
+							onClick={() => detach(handleExport())}
+						>
 							<Download className="size-3.5" />
 							{m.admin_plugins_config_export()}
 						</Button>
-						<Button type="button" variant="outline" size="sm" disabled={isImporting} onClick={() => importInput.current?.click()}>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={isImporting || !actionAllowed(edit)}
+							title={actionReason(edit)}
+							onClick={() => importInput.current?.click()}
+						>
 							<Upload className="size-3.5" />
 							{m.admin_plugins_config_import()}
 						</Button>
@@ -225,7 +243,8 @@ export default function AdminPluginSettingsPage() {
 							tone="muted"
 							variant="ghost"
 							size="sm"
-							disabled={isReloading}
+							disabled={isReloading || !actionAllowed(manage)}
+							title={actionReason(manage)}
 							onClick={() => detach(() => reloadPlugin(configDetails.id))}
 						>
 							<RefreshCw className={cn("size-3.5", { "animate-spin": isReloading })} />
@@ -275,28 +294,49 @@ export default function AdminPluginSettingsPage() {
 						</div>
 					</AdminSection>
 
-					<div className="border-border/80 flex items-center justify-between border-t pt-4">
-						<ConfirmAction
-							trigger={
-								<Button tone="muted" type="button" variant="ghost" size="sm" disabled={isResetting}>
-									<RotateCcw className="size-3.5" />
-									{m.admin_settings_restore_default()}
-								</Button>
-							}
-							title={m.admin_plugins_config_reset_confirm()}
-							description={m.admin_plugins_config_reset_description()}
-							confirmLabel={m.admin_settings_restore_default()}
-							onConfirm={handleResetDefaults}
-						/>
+					<div className="border-border/80 flex flex-col gap-2 border-t pt-4">
+						<div className="flex items-center justify-between gap-3">
+							<ConfirmAction
+								trigger={
+									<Button
+										tone="muted"
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={isResetting || !actionAllowed(edit)}
+										title={actionReason(edit)}
+									>
+										<RotateCcw className="size-3.5" />
+										{m.admin_settings_restore_default()}
+									</Button>
+								}
+								title={m.admin_plugins_config_reset_confirm()}
+								description={m.admin_plugins_config_reset_description()}
+								confirmLabel={m.admin_settings_restore_default()}
+								onConfirm={handleResetDefaults}
+							/>
 
-						<div className="flex items-center gap-3">
-							<Button type="button" variant="ghost" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
-								{m.common_cancel()}
-							</Button>
-							<AsyncButton type="submit" size="sm" isPending={isUpdating} pendingLabel={m.common_saving_dots()} className="gap-1.5 text-xs">
-								<Save className="size-3.5" />
-								{m.admin_plugins_save_config()}
-							</AsyncButton>
+							<div className="flex items-center gap-3">
+								<Button type="button" variant="ghost" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
+									{m.common_cancel()}
+								</Button>
+								<AsyncButton
+									type="submit"
+									size="sm"
+									isPending={isUpdating}
+									pendingLabel={m.common_saving_dots()}
+									disabled={!actionAllowed(edit)}
+									title={actionReason(edit)}
+									className="gap-1.5 text-xs"
+								>
+									<Save className="size-3.5" />
+									{m.admin_plugins_save_config()}
+								</AsyncButton>
+							</div>
+						</div>
+						<div className="flex flex-wrap gap-x-3 gap-y-0.5">
+							<ActionReason decision={edit} />
+							<ActionReason decision={manage} />
 						</div>
 					</div>
 				</form>

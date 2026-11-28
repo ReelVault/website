@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 interface MetadataHeaderActionsProps {
+	/** Viewer permissions from the server bootstrap; no role is derived here. */
+	canEdit: boolean;
+	canDelete: boolean;
 	isRefreshingAll: boolean;
 	isDeletingOrphans: boolean;
 	isFetching: boolean;
@@ -17,6 +20,8 @@ interface MetadataHeaderActionsProps {
 }
 
 export function MetadataHeaderActions({
+	canEdit,
+	canDelete,
 	isRefreshingAll,
 	isDeletingOrphans,
 	isFetching,
@@ -28,7 +33,7 @@ export function MetadataHeaderActions({
 }: MetadataHeaderActionsProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{onRefreshFlagged && (
+			{canEdit && onRefreshFlagged && (
 				<ConfirmAction
 					trigger={
 						<Button variant="outline" size="sm" disabled={isRefreshingFlagged}>
@@ -42,30 +47,34 @@ export function MetadataHeaderActions({
 					onConfirm={onRefreshFlagged}
 				/>
 			)}
-			<ConfirmAction
-				trigger={
-					<Button variant="outline" size="sm" disabled={isRefreshingAll}>
-						<RefreshCw className={cn("size-4", { "animate-spin": isRefreshingAll })} />
-						{m.admin_metadata_fetch_missing_images()}
-					</Button>
-				}
-				title={m.admin_metadata_download_missing_confirm()}
-				description={m.admin_metadata_background_job_notice()}
-				confirmLabel={m.admin_metadata_fetch_images()}
-				onConfirm={onRefreshAll}
-			/>
-			<ConfirmAction
-				trigger={
-					<Button variant="destructive-outline" size="sm" disabled={isDeletingOrphans}>
-						<Trash2 className="size-4" />
-						{m.admin_metadata_delete_orphans()}
-					</Button>
-				}
-				title={m.admin_metadata_delete_all_orphaned_confirm()}
-				description={m.admin_metadata_orphan_removal_warning()}
-				confirmLabel={m.admin_metadata_delete_orphaned()}
-				onConfirm={onDeleteOrphans}
-			/>
+			{canEdit && (
+				<ConfirmAction
+					trigger={
+						<Button variant="outline" size="sm" disabled={isRefreshingAll}>
+							<RefreshCw className={cn("size-4", { "animate-spin": isRefreshingAll })} />
+							{m.admin_metadata_fetch_missing_images()}
+						</Button>
+					}
+					title={m.admin_metadata_download_missing_confirm()}
+					description={m.admin_metadata_background_job_notice()}
+					confirmLabel={m.admin_metadata_fetch_images()}
+					onConfirm={onRefreshAll}
+				/>
+			)}
+			{canDelete && (
+				<ConfirmAction
+					trigger={
+						<Button variant="destructive-outline" size="sm" disabled={isDeletingOrphans}>
+							<Trash2 className="size-4" />
+							{m.admin_metadata_delete_orphans()}
+						</Button>
+					}
+					title={m.admin_metadata_delete_all_orphaned_confirm()}
+					description={m.admin_metadata_orphan_removal_warning()}
+					confirmLabel={m.admin_metadata_delete_orphaned()}
+					onConfirm={onDeleteOrphans}
+				/>
+			)}
 			<Button variant="outline" size="sm" disabled={isFetching} onClick={onRefetch}>
 				<RefreshCw className={cn("size-4", { "animate-spin": isFetching })} />
 				{m.common_refresh()}

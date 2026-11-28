@@ -1,4 +1,4 @@
-import type { PluginCatalogEntry, PluginCatalogVersion } from "@reelvault/sdk";
+import type { ActionDecision, PluginCatalogEntry, PluginCatalogVersion } from "@reelvault/sdk";
 import { cn } from "cn";
 import { AlertTriangle, ChevronDown, Download, ExternalLink, Puzzle, RefreshCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -6,6 +6,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
 import { pluginCatalogCategoryLabel } from "./plugin-catalog-card";
@@ -13,6 +14,9 @@ import { pluginCatalogCategoryLabel } from "./plugin-catalog-card";
 interface PluginCatalogDetailProps {
 	entry: PluginCatalogEntry;
 	isBusy: boolean;
+	/** Server decisions for installing a version and for uninstalling the installed plugin. */
+	install: ActionDecision;
+	uninstall: ActionDecision;
 	onInstall: (entry: PluginCatalogEntry, version?: string) => void;
 	onUninstall: (pluginId: string) => void;
 }
@@ -22,10 +26,11 @@ interface PluginVersionRowProps {
 	isLatest: boolean;
 	isInstalled: boolean;
 	isBusy: boolean;
+	install: ActionDecision;
 	onInstall: (version: string) => void;
 }
 
-function PluginVersionRow({ version, isLatest, isInstalled, isBusy, onInstall }: PluginVersionRowProps) {
+function PluginVersionRow({ version, isLatest, isInstalled, isBusy, install, onInstall }: PluginVersionRowProps) {
 	const [expanded, setExpanded] = useState(false);
 
 	return (
@@ -49,11 +54,19 @@ function PluginVersionRow({ version, isLatest, isInstalled, isBusy, onInstall }:
 				<div className="flex flex-col gap-3 px-4 pb-4">
 					{version.changelog && <p className="text-muted-foreground text-sm wrap-break-word whitespace-pre-line">{version.changelog}</p>}
 					{!isInstalled && (
-						<Button variant="outline" size="sm" disabled={isBusy} onClick={() => onInstall(version.version)} className="self-start">
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={isBusy || !actionAllowed(install)}
+							title={actionReason(install)}
+							onClick={() => onInstall(version.version)}
+							className="self-start"
+						>
 							<Download className="size-3.5" />
 							{m.admin_plugins_catalog_version_install()}
 						</Button>
 					)}
+					{!isInstalled && <ActionReason decision={install} />}
 				</div>
 			</CollapsibleContent>
 		</Collapsible>
@@ -61,7 +74,7 @@ function PluginVersionRow({ version, isLatest, isInstalled, isBusy, onInstall }:
 }
 
 /** The full catalog entry of one plugin: what it is, its changelog, every version and what it can do, with install or uninstall. */
-export function PluginCatalogDetail({ entry, isBusy, onInstall, onUninstall }: PluginCatalogDetailProps) {
+export function PluginCatalogDetail({ entry, isBusy, install, uninstall, onInstall, onUninstall }: PluginCatalogDetailProps) {
 	const isInstalled = entry.status === "installed";
 	const hasUpdate = entry.status === "update-available";
 
@@ -119,6 +132,7 @@ export function PluginCatalogDetail({ entry, isBusy, onInstall, onUninstall }: P
 								isLatest={version.version === entry.version}
 								isInstalled={version.version === entry.installedVersion}
 								isBusy={isBusy}
+								install={install}
 								onInstall={(target) => onInstall(entry, target)}
 							/>
 						))}
@@ -143,26 +157,37 @@ export function PluginCatalogDetail({ entry, isBusy, onInstall, onUninstall }: P
 				<span>{m.admin_plugins_catalog_trust_warning()}</span>
 			</div>
 
-			<div className="border-border/60 flex flex-col-reverse gap-3 border-t pt-5 sm:flex-row sm:justify-end">
-				{isInstalled ? (
-					<ConfirmAction
-						trigger={
-							<Button variant="destructive-outline" disabled={isBusy}>
-								<Trash2 className="size-4" />
-								{m.admin_plugins_catalog_uninstall()}
-							</Button>
-						}
-						title={m.admin_plugins_catalog_uninstall_confirm_title({ name: entry.name })}
-						description={m.admin_plugins_catalog_uninstall_confirm_description()}
-						confirmLabel={m.admin_plugins_catalog_uninstall()}
-						onConfirm={() => onUninstall(entry.id)}
-					/>
-				) : (
-					<Button variant="default" disabled={isBusy} onClick={() => onInstall(entry)}>
-						{hasUpdate ? <RefreshCcw className="size-4" /> : <Download className="size-4" />}
-						{hasUpdate ? m.admin_plugins_catalog_update() : m.admin_plugins_catalog_install()}
-					</Button>
-				)}
+			<div className="border-border/60 flex flex-col gap-3 border-t pt-5">
+				<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+					{isInstalled ? (
+						<ConfirmAction
+							trigger={
+								<Button variant="destructive-outline" disabled={isBusy || !actionAllowed(uninstall)} title={actionReason(uninstall)}>
+									<Trash2 className="size-4" />
+									{m.admin_plugins_catalog_uninstall()}
+								</Button>
+							}
+							title={m.admin_plugins_catalog_uninstall_confirm_title({ name: entry.name })}
+							description={m.admin_plugins_catalog_uninstall_confirm_description()}
+							confirmLabel={m.admin_plugins_catalog_uninstall()}
+							onConfirm={() => onUninstall(entry.id)}
+						/>
+					) : (
+						<Button
+							variant="default"
+							disabled={isBusy || !actionAllowed(install)}
+							title={actionReason(install)}
+							onClick={() => onInstall(entry)}
+						>
+							{hasUpdate ? <RefreshCcw className="size-4" /> : <Download className="size-4" />}
+							{hasUpdate ? m.admin_plugins_catalog_update() : m.admin_plugins_catalog_install()}
+						</Button>
+					)}
+				</div>
+				<div className="flex flex-wrap gap-x-3 gap-y-0.5 sm:justify-end">
+					<ActionReason decision={install} />
+					<ActionReason decision={uninstall} />
+				</div>
 			</div>
 		</div>
 	);

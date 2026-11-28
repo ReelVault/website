@@ -1,3 +1,4 @@
+import type { ActionDecision, AdminDownloadJob } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Download, HardDrive, RefreshCw, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { AdminPageHeader, AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
@@ -30,6 +32,18 @@ const DOWNLOAD_STATUS_LABELS: Record<string, () => string> = {
 
 const downloadStatusLabel = (status: string) => DOWNLOAD_STATUS_LABELS[status]?.() ?? status;
 const NO_COUNTS = { pending: 0, processing: 0, completed: 0, failed: 0, cancelled: 0 };
+
+/** The actions that would normally apply to this job's state, plus delete; their reasons explain why they are not offered. */
+function jobActionDecisions(job: AdminDownloadJob): Array<{ name: string; decision: ActionDecision | undefined }> {
+	const decisions: Array<{ name: string; decision: ActionDecision | undefined }> = [{ name: "delete", decision: job.actions?.delete }];
+	if (job.status === "failed" || job.status === "cancelled") {
+		decisions.unshift({ name: "refresh", decision: job.actions?.refresh });
+	} else if (job.status === "pending" || job.status === "processing") {
+		decisions.unshift({ name: "cancel", decision: job.actions?.cancel });
+	}
+
+	return decisions;
+}
 
 export default function AdminDownloadsPage() {
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -176,10 +190,22 @@ export default function AdminDownloadsPage() {
 											</span>
 										</div>
 										{job.errorCode && <p className="text-destructive text-xs">{translateCode(job.errorCode, m.download_failed())}</p>}
+										<div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+											{jobActionDecisions(job).map(({ name, decision }) => (
+												<ActionReason key={name} decision={decision} />
+											))}
+										</div>
 									</div>
 									<ConfirmAction
 										trigger={
-											<Button tone="muted" variant="ghost" size="icon-sm" aria-label={m.admin_logs_delete_file()}>
+											<Button
+												tone="muted"
+												variant="ghost"
+												size="icon-sm"
+												disabled={!actionAllowed(job.actions?.delete)}
+												title={actionReason(job.actions?.delete)}
+												aria-label={m.admin_logs_delete_file()}
+											>
 												<Trash2 className="size-4" />
 											</Button>
 										}

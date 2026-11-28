@@ -12,8 +12,10 @@ import {
 } from "@/components/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { detach } from "@/lib/detach";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
 import { formatDate, formatTimeAgo } from "@/utils/format-utils";
+import { ROLE_LABELS, ROLE_TOGGLE_LABELS } from "../user-role";
 import { type AdminUser, UserActions, UserStatus, UserSummary } from "./user-item-parts";
 
 interface UserTableProps {
@@ -32,6 +34,9 @@ type UserRowHandlers = Pick<UserTableProps, "onToggleBan" | "onToggleRole" | "on
 
 /** Right-click (or long-press) menu shared by the table row and the phone card. */
 function UserContextMenuContent({ user, onToggleBan, onToggleRole, onDelete, onCopy }: UserRowHandlers & { user: AdminUser }) {
+	const manage = user.actions?.manage;
+	const remove = user.actions?.delete;
+
 	return (
 		<ContextMenuContent className="w-64">
 			<ContextMenuGroup>
@@ -39,11 +44,21 @@ function UserContextMenuContent({ user, onToggleBan, onToggleRole, onDelete, onC
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				<ContextMenuItem onClick={() => detach(() => onToggleRole(user))} className="cursor-pointer">
+				<ContextMenuItem
+					disabled={!actionAllowed(manage)}
+					title={actionReason(manage)}
+					onClick={() => detach(() => onToggleRole(user))}
+					className="cursor-pointer"
+				>
 					<Shield className="text-primary size-4" />
-					<span>{user.role === "admin" ? m.admin_users_revoke_admin() : m.admin_users_grant_admin()}</span>
+					<span>{ROLE_TOGGLE_LABELS[user.role]()}</span>
 				</ContextMenuItem>
-				<ContextMenuItem onClick={() => detach(() => onToggleBan(user))} className="cursor-pointer">
+				<ContextMenuItem
+					disabled={!actionAllowed(manage)}
+					title={actionReason(manage)}
+					onClick={() => detach(() => onToggleBan(user))}
+					className="cursor-pointer"
+				>
 					{user.banned ? <UserCheck className="text-success size-4" /> : <UserRoundX className="text-warning size-4" />}
 					<span>{user.banned ? m.admin_users_unblock_account() : m.admin_users_block_account()}</span>
 				</ContextMenuItem>
@@ -58,7 +73,13 @@ function UserContextMenuContent({ user, onToggleBan, onToggleRole, onDelete, onC
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				<ContextMenuItem onClick={() => detach(() => onDelete(user.id, user.name))} variant="destructive" className="cursor-pointer">
+				<ContextMenuItem
+					disabled={!actionAllowed(remove)}
+					title={actionReason(remove)}
+					onClick={() => detach(() => onDelete(user.id, user.name))}
+					variant="destructive"
+					className="cursor-pointer"
+				>
 					<Trash2 className="size-4" />
 					<span>{m.admin_users_delete_account()}</span>
 				</ContextMenuItem>
@@ -126,7 +147,7 @@ export function UserTable({
 										<div className="flex flex-col gap-0.5">
 											<div className="flex items-center gap-1.5 text-xs">
 												<Shield className="text-primary size-3.5" aria-hidden="true" />
-												<span>{user.role === "admin" ? m.admin_users_role_admin() : m.admin_users_role_user()}</span>
+												<span>{ROLE_LABELS[user.role]()}</span>
 											</div>
 											{user.twoFactorEnabled && (
 												<span className="text-success flex items-center gap-1 text-xs font-medium">
@@ -182,7 +203,7 @@ export function UserTable({
 							<div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
 								<span className="flex items-center gap-1">
 									<Shield className="text-primary size-3.5" />
-									{user.role === "admin" ? m.admin_users_role_admin() : m.admin_users_role_user()}
+									{ROLE_LABELS[user.role]()}
 								</span>
 								{user.twoFactorEnabled && (
 									<span className="text-success flex items-center gap-1 font-medium">

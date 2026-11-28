@@ -1,18 +1,16 @@
+import type { AdminUser } from "@reelvault/sdk";
 import { Key, Trash2, UserCog } from "lucide-react";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
+import { ROLE_TOGGLE_LABELS } from "../../user-role";
 
 interface UserManagementCardProps {
-	user?: {
-		id: string;
-		name: string;
-		role: "admin" | "user";
-		banned: boolean;
-	} | null;
+	user?: AdminUser | null;
 	isLoading: boolean;
 	isUpdating: boolean;
 	isDeleting: boolean;
@@ -36,6 +34,9 @@ export function UserManagementCard({
 
 	if (!user) return null;
 
+	const manage = user.actions?.manage;
+	const remove = user.actions?.delete;
+
 	return (
 		<Card>
 			<CardHeader className="flex flex-col gap-3 border-b sm:flex-row sm:items-start sm:justify-between">
@@ -45,15 +46,24 @@ export function UserManagementCard({
 				</div>
 			</CardHeader>
 			<CardContent size="spacious" className="flex flex-wrap items-center gap-3">
-				<AsyncButton size="sm" variant="outline" isPending={isUpdating} pendingLabel={m.common_saving_dots()} onClick={onToggleRole}>
-					<UserCog className="size-4" aria-hidden="true" />{" "}
-					{user.role === "admin" ? m.admin_users_revoke_admin() : m.admin_users_grant_admin()}
+				<AsyncButton
+					size="sm"
+					variant="outline"
+					isPending={isUpdating}
+					pendingLabel={m.common_saving_dots()}
+					disabled={!actionAllowed(manage)}
+					title={actionReason(manage)}
+					onClick={onToggleRole}
+				>
+					<UserCog className="size-4" aria-hidden="true" /> {ROLE_TOGGLE_LABELS[user.role]()}
 				</AsyncButton>
 				<AsyncButton
 					size="sm"
 					variant={user.banned ? "outline" : "destructive"}
 					isPending={isUpdating}
 					pendingLabel={m.common_saving_dots()}
+					disabled={!actionAllowed(manage)}
+					title={actionReason(manage)}
 					onClick={onToggleBan}
 				>
 					{user.banned ? m.admin_users_unblock_account() : m.admin_users_block_account()}
@@ -63,7 +73,7 @@ export function UserManagementCard({
 				</Button>
 				<ConfirmAction
 					trigger={
-						<Button size="sm" variant="destructive" disabled={isDeleting}>
+						<Button size="sm" variant="destructive" disabled={!actionAllowed(remove) || isDeleting} title={actionReason(remove)}>
 							<Trash2 className="size-4" aria-hidden="true" /> {m.admin_users_delete_account()}
 						</Button>
 					}
@@ -72,6 +82,8 @@ export function UserManagementCard({
 					confirmLabel={m.admin_users_delete_account()}
 					onConfirm={onRemoveUser}
 				/>
+				<ActionReason decision={manage} />
+				<ActionReason decision={remove} />
 			</CardContent>
 		</Card>
 	);

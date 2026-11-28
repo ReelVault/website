@@ -49,6 +49,28 @@ describe("codes named in the v1.3.0 changelog", () => {
 	});
 });
 
+describe("server-owned action reasons", () => {
+	const REASONS = [
+		"permission.denied",
+		"user.self",
+		"user.last_admin",
+		"plugin.pinned",
+		"plugin.disabled",
+		"plugin.incompatible",
+		"update.active_streams",
+		"update.no_update",
+		"update.cancel_unavailable",
+		"download.cancel_unavailable",
+		"download.not_retryable",
+	] as const;
+
+	for (const reason of REASONS) {
+		test(`${reason} shows a translated explanation`, () => {
+			expect(translateByKey(reason)).not.toBe(reason);
+		});
+	}
+});
+
 describe("translateByKey", () => {
 	test("translates a known server error code (dots normalized to underscores)", () => {
 		const translated = translateByKey("profile.pin_invalid");

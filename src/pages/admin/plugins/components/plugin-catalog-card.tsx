@@ -1,7 +1,8 @@
-import type { PluginCatalogEntry } from "@reelvault/sdk";
+import type { ActionDecision, PluginCatalogEntry } from "@reelvault/sdk";
 import { Download, Puzzle, RefreshCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
 
 const CATEGORY_LABEL_KEYS = {
@@ -20,10 +21,12 @@ export function pluginCatalogCategoryLabel(category: PluginCatalogEntry["categor
 interface PluginCatalogCardProps {
 	entry: PluginCatalogEntry;
 	isBusy: boolean;
+	/** Server decision for installing or updating this entry. */
+	install: ActionDecision;
 	onOpenDetails: (entry: PluginCatalogEntry) => void;
 }
 
-export function PluginCatalogCard({ entry, isBusy, onOpenDetails }: PluginCatalogCardProps) {
+export function PluginCatalogCard({ entry, isBusy, install, onOpenDetails }: PluginCatalogCardProps) {
 	const isInstalled = entry.status === "installed";
 	const hasUpdate = entry.status === "update-available";
 
@@ -82,19 +85,23 @@ export function PluginCatalogCard({ entry, isBusy, onOpenDetails }: PluginCatalo
 				</div>
 			</div>
 
-			<div className="border-border/60 mt-6 flex items-center justify-between border-t pt-4">
-				<Button tone="muted" variant="ghost" size="sm" onClick={() => onOpenDetails(entry)}>
-					{m.admin_plugins_catalog_details()}
-				</Button>
-				<Button
-					variant={isInstalled ? "outline" : "default"}
-					size="sm"
-					disabled={isBusy || isInstalled}
-					onClick={() => onOpenDetails(entry)}
-				>
-					{hasUpdate ? <RefreshCcw className="size-3.5" /> : <Download className="size-3.5" />}
-					{actionLabel}
-				</Button>
+			<div className="border-border/60 mt-6 flex flex-col gap-1 border-t pt-4">
+				<div className="flex items-center justify-between">
+					<Button tone="muted" variant="ghost" size="sm" onClick={() => onOpenDetails(entry)}>
+						{m.admin_plugins_catalog_details()}
+					</Button>
+					<Button
+						variant={isInstalled ? "outline" : "default"}
+						size="sm"
+						disabled={isBusy || isInstalled || !actionAllowed(install)}
+						title={actionReason(install)}
+						onClick={() => onOpenDetails(entry)}
+					>
+						{hasUpdate ? <RefreshCcw className="size-3.5" /> : <Download className="size-3.5" />}
+						{actionLabel}
+					</Button>
+				</div>
+				<ActionReason decision={install} />
 			</div>
 		</article>
 	);

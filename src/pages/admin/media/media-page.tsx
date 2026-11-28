@@ -12,6 +12,7 @@ import {
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useDeleteTrickplayMany } from "@/client/hooks/use-admin-trickplay";
 import { useBulkRefreshEpisodes } from "@/client/hooks/use-episodes";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
@@ -47,6 +48,8 @@ export default function AdminMediaFilesPage() {
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 500 });
 	const sortOption: SortOptionValue = typeof search.sort === "string" && isSortOptionValue(search.sort) ? search.sort : "updatedAt:desc";
 	const currentPage = search.page ?? 1;
+	const { hasPermission } = useViewer();
+	const canManageMedia = hasPermission("media.manage");
 
 	// Bulk selection spans the pages shown while it lasts; the toolbar says how many files it holds. Each selected
 	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
@@ -173,7 +176,7 @@ export default function AdminMediaFilesPage() {
 							{m.admin_media_library_filter_clear()}
 						</Button>
 					)}
-					{mediaFiles.length > 0 && (
+					{mediaFiles.length > 0 && canManageMedia && (
 						<label className="flex cursor-pointer items-center gap-2 text-sm">
 							<input
 								type="checkbox"
@@ -184,7 +187,7 @@ export default function AdminMediaFilesPage() {
 							{m.admin_media_select_page()}
 						</label>
 					)}
-					{selection.size > 0 && (
+					{selection.size > 0 && canManageMedia && (
 						<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
 							<span className="text-sm">{m.admin_media_selected_count({ count: selection.size })}</span>
 							<Button size="sm" variant="outline" disabled={bulkRefreshFiles.isPending} onClick={() => detach(refreshSelectedFiles())}>
@@ -275,6 +278,7 @@ export default function AdminMediaFilesPage() {
 						sortOption={sortOption}
 						onSortChange={handleSortChange}
 						isRefreshingAll={isRefreshingAll}
+						canRefreshAll={canManageMedia}
 						onRefreshAll={() => detach(refreshAllMediaFiles)}
 					/>
 				}

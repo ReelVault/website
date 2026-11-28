@@ -1,17 +1,21 @@
 import type { PluginCatalogEntry } from "@reelvault/sdk";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginCatalogDetail } from "../components/plugin-catalog-detail";
+import { usePluginCatalogActions } from "../plugin-catalog-actions";
 
 export default function PluginCatalogPage() {
 	const { id } = useParams({ from: "/admin/plugins/catalog/$id" });
 	const navigate = useNavigate();
 	const { catalog, catalogQuery, installPlugin, uninstallPlugin, isInstalling, isInstallingArchive, isUninstalling } = usePluginCatalog();
+	const { plugins } = useAdminPlugins();
+	const catalogActions = usePluginCatalogActions(plugins);
 	const entry = catalog.find((item) => item.id === id);
 	const isBusy = isInstalling || isInstallingArchive || isUninstalling;
 
@@ -52,7 +56,14 @@ export default function PluginCatalogPage() {
 			</Link>
 
 			{entry ? (
-				<PluginCatalogDetail entry={entry} isBusy={isBusy} onInstall={handleInstall} onUninstall={handleUninstall} />
+				<PluginCatalogDetail
+					entry={entry}
+					isBusy={isBusy}
+					install={catalogActions.install(entry.id)}
+					uninstall={catalogActions.uninstall(entry.id)}
+					onInstall={handleInstall}
+					onUninstall={handleUninstall}
+				/>
 			) : (
 				<AppEmptyState title={m.plugins_plugin_not_found_heading()} />
 			)}

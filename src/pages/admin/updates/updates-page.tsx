@@ -2,12 +2,7 @@ import type { AdminUpdateEnvironment, AdminUpdateHistoryEntry, AdminUpdateStatus
 import { Link } from "@tanstack/react-router";
 import { ArrowUpCircle, ChevronDown, ExternalLink, History, Info, Monitor, RefreshCw, Server, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState } from "react";
-import {
-	CANCELLABLE_UPDATE_JOB_STATES,
-	UPDATE_JOB_STATE_LABELS,
-	useAdminUpdate,
-	useAdminUpdateHistory,
-} from "@/client/hooks/use-admin-update";
+import { UPDATE_JOB_STATE_LABELS, useAdminUpdate, useAdminUpdateHistory } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -17,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { detach } from "@/lib/detach";
+import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
@@ -93,9 +89,10 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 	const isServer = target === "server";
 	const latest = isServer ? status.serverLatest : status.webLatest;
 	const updateAvailable = isServer ? status.serverUpdateAvailable : status.webUpdateAvailable;
-	const rollbackAvailable = isServer ? status.serverRollbackAvailable : status.webRollbackAvailable;
 	const lastErrorCode = isServer ? status.serverLastErrorCode : status.webLastErrorCode;
-	const jobRunning = Boolean(status.job);
+	const installAction = status.actions?.install;
+	const rollbackAction = status.actions?.rollback;
+	const cancelAction = status.actions?.cancel;
 
 	// The web release may declare the oldest compatible server version — warn
 	// instead of blocking: the admin decides with full information.
@@ -124,50 +121,64 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 					</div>
 				)}
 
-				<div className="flex flex-wrap items-center gap-2.5">
-					<AsyncButton
-						type="button"
-						onClick={() => {
-							detach(install(target));
-						}}
-						isPending={isInstalling}
-						pendingLabel={m.admin_updates_installing()}
-						disabled={jobRunning || !updateAvailable || incompatible}
-					>
-						<ArrowUpCircle className="size-4" />
-						{installLabel}
-					</AsyncButton>
-
-					{status.job?.target === target && CANCELLABLE_UPDATE_JOB_STATES.has(status.job.state) && (
-						<Button
+				<div className="flex flex-col gap-2">
+					<div className="flex flex-wrap items-center gap-2.5">
+						<AsyncButton
 							type="button"
-							variant="outline"
-							disabled={isCancelling}
 							onClick={() => {
-								detach(cancel(target));
+								detach(install(target));
 							}}
+							isPending={isInstalling}
+							pendingLabel={m.admin_updates_installing()}
+							disabled={isInstalling || !actionAllowed(installAction)}
+							title={actionReason(installAction)}
 						>
-							<X className="size-4" />
-							{m.admin_updates_cancel()}
-						</Button>
-					)}
+							<ArrowUpCircle className="size-4" />
+							{installLabel}
+						</AsyncButton>
 
-					{rollbackAvailable && !jobRunning && (
-						<ConfirmAction
-							trigger={
-								<Button type="button" variant="outline">
-									<History className="size-4" />
-									{m.admin_updates_rollback()}
-								</Button>
-							}
-							title={m.admin_updates_rollback_confirm_title()}
-							description={isServer ? m.admin_updates_rollback_confirm_description() : m.admin_updates_web_rollback_confirm_description()}
-							confirmLabel={m.admin_updates_rollback()}
-							onConfirm={() => {
-								detach(rollback(target));
-							}}
-						/>
-					)}
+						{status.job?.target === target && (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={isCancelling || !actionAllowed(cancelAction)}
+								title={actionReason(cancelAction)}
+								onClick={() => {
+									detach(cancel(target));
+								}}
+							>
+								<X className="size-4" />
+								{m.admin_updates_cancel()}
+							</Button>
+						)}
+
+						{actionAllowed(rollbackAction) ? (
+							<ConfirmAction
+								trigger={
+									<Button type="button" variant="outline">
+										<History className="size-4" />
+										{m.admin_updates_rollback()}
+									</Button>
+								}
+								title={m.admin_updates_rollback_confirm_title()}
+								description={isServer ? m.admin_updates_rollback_confirm_description() : m.admin_updates_web_rollback_confirm_description()}
+								confirmLabel={m.admin_updates_rollback()}
+								onConfirm={() => {
+									detach(rollback(target));
+								}}
+							/>
+						) : (
+							<Button type="button" variant="outline" disabled title={actionReason(rollbackAction)}>
+								<History className="size-4" />
+								{m.admin_updates_rollback()}
+							</Button>
+						)}
+					</div>
+					<div className="flex flex-wrap gap-x-3 gap-y-0.5">
+						<ActionReason decision={installAction} />
+						<ActionReason decision={cancelAction} />
+						<ActionReason decision={rollbackAction} />
+					</div>
 				</div>
 
 				{lastErrorCode && (

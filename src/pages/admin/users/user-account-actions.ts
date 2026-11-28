@@ -2,16 +2,17 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+import { NEXT_ROLE, type UserRole } from "./user-role";
 
 interface AccountUpdate {
-	role?: "admin" | "user";
+	role?: UserRole;
 	banned?: boolean;
 	banReason?: string | null;
 }
 
 /** The account an action applies to, and how to save a change to it. */
 interface AccountTarget {
-	user: { name: string; role: "admin" | "user" };
+	user: { name: string; role: UserRole };
 	update: (body: AccountUpdate) => Promise<unknown>;
 }
 
@@ -56,12 +57,11 @@ export async function blockAccount({ user, update }: AccountTarget, reason: stri
 }
 
 export async function toggleAccountRole({ user, update }: AccountTarget): Promise<void> {
+	const nextRole = NEXT_ROLE[user.role];
 	try {
-		await update({ role: user.role === "admin" ? "user" : "admin" });
+		await update({ role: nextRole });
 		toast.success(
-			user.role === "admin"
-				? m.admin_users_admin_revoked_named({ name: user.name })
-				: m.admin_users_admin_granted_named({ name: user.name }),
+			nextRole === "user" ? m.admin_users_admin_revoked_named({ name: user.name }) : m.admin_users_admin_granted_named({ name: user.name }),
 		);
 	} catch (error) {
 		toastError(m.admin_users_failed_to_change_role(), error);

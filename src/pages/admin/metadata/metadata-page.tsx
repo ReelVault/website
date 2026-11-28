@@ -9,6 +9,7 @@ import {
 	useBulkRefreshMetadataImages,
 } from "@/client/hooks/use-admin-metadata";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
@@ -85,6 +86,9 @@ export default function AdminMetadataPage() {
 	};
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 500 });
 	const currentPage = search.page ?? 1;
+	const { hasPermission } = useViewer();
+	const canEditMetadata = hasPermission("metadata.edit");
+	const canDeleteMetadata = hasPermission("metadata.delete");
 	const mediaFilter: MediaFilter =
 		search.filter === "with_media" ||
 		search.filter === "without_media" ||
@@ -223,6 +227,8 @@ export default function AdminMetadataPage() {
 				description={m.admin_metadata_browse_description()}
 				actions={
 					<MetadataHeaderActions
+						canEdit={canEditMetadata}
+						canDelete={canDeleteMetadata}
 						isRefreshingAll={isRefreshingAll}
 						isDeletingOrphans={isDeletingOrphans}
 						isFetching={isFetching}
@@ -256,7 +262,7 @@ export default function AdminMetadataPage() {
 			) : (
 				<AdminSection title={getSectionTitle(mediaFilter, data.total)} description={getSectionDescription(mediaFilter)}>
 					<div className="flex flex-col gap-4">
-						{data.data.length > 0 && (
+						{data.data.length > 0 && (canEditMetadata || canDeleteMetadata) && (
 							<div className="flex flex-wrap items-center justify-between gap-3">
 								<label className="flex cursor-pointer items-center gap-2 text-sm">
 									<input type="checkbox" className="accent-primary size-4" checked={allOnPageSelected} onChange={toggleAllOnPage} />
@@ -265,28 +271,32 @@ export default function AdminMetadataPage() {
 								{selectedIds.size > 0 && (
 									<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
 										<span className="text-sm">{m.admin_metadata_selected_count({ count: selectedIds.size })}</span>
-										<Button
-											size="sm"
-											variant="outline"
-											disabled={bulkRefreshArtwork.isPending}
-											onClick={() => detach(refreshSelectedArtwork())}
-										>
-											{m.admin_metadata_refresh_artwork_selected()}
-										</Button>
-										<ConfirmAction
-											trigger={
-												<Button size="sm" variant="destructive-outline" disabled={bulkDeleteMetadata.isPending}>
-													{m.admin_metadata_delete_selected()}
-												</Button>
-											}
-											title={m.admin_metadata_delete_selected_title({ count: selectedIds.size })}
-											description={m.admin_metadata_delete_selected_description()}
-											confirmLabel={m.admin_metadata_delete_selected()}
-											onConfirm={() => {
-												bulkDeleteMetadata.deleteItems([...selectedIds]);
-												clearSelection();
-											}}
-										/>
+										{canEditMetadata && (
+											<Button
+												size="sm"
+												variant="outline"
+												disabled={bulkRefreshArtwork.isPending}
+												onClick={() => detach(refreshSelectedArtwork())}
+											>
+												{m.admin_metadata_refresh_artwork_selected()}
+											</Button>
+										)}
+										{canDeleteMetadata && (
+											<ConfirmAction
+												trigger={
+													<Button size="sm" variant="destructive-outline" disabled={bulkDeleteMetadata.isPending}>
+														{m.admin_metadata_delete_selected()}
+													</Button>
+												}
+												title={m.admin_metadata_delete_selected_title({ count: selectedIds.size })}
+												description={m.admin_metadata_delete_selected_description()}
+												confirmLabel={m.admin_metadata_delete_selected()}
+												onConfirm={() => {
+													bulkDeleteMetadata.deleteItems([...selectedIds]);
+													clearSelection();
+												}}
+											/>
+										)}
 										<Button size="sm" variant="ghost" onClick={clearSelection}>
 											{m.admin_metadata_clear_selection()}
 										</Button>

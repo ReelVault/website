@@ -70,6 +70,15 @@ await mock.module("@/pages/admin/admin-ui", () => ({
 
 const noop = () => Promise.resolve();
 
+// The page derives catalog install actions from the viewer's plugin.manage permission.
+await mock.module("@/pages/admin/plugins/plugin-catalog-actions", () => ({
+	usePluginCatalogActions: () => ({
+		canManage: true,
+		install: () => ({ allowed: true }),
+		uninstall: () => ({ allowed: true }),
+	}),
+}));
+
 await mock.module("@/client/hooks/use-admin-plugins", () => ({
 	useAdminPlugins: () => ({
 		plugins: installed,

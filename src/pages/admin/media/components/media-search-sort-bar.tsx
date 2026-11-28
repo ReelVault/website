@@ -28,6 +28,8 @@ interface MediaSearchSortBarProps {
 	sortOption: SortOptionValue;
 	onSortChange: (value: string | null) => void;
 	isRefreshingAll: boolean;
+	/** Viewer permission from the server bootstrap. */
+	canRefreshAll: boolean;
 	onRefreshAll: () => void;
 }
 
@@ -38,6 +40,7 @@ export function MediaSearchSortBar({
 	sortOption,
 	onSortChange,
 	isRefreshingAll,
+	canRefreshAll,
 	onRefreshAll,
 }: MediaSearchSortBarProps) {
 	return (
@@ -64,18 +67,20 @@ export function MediaSearchSortBar({
 					</Select>
 				</>
 			)}
-			<AsyncButton
-				type="button"
-				variant="outline"
-				size="default"
-				isPending={isRefreshingAll}
-				pendingLabel={m.common_processing()}
-				onClick={onRefreshAll}
-				className="gap-2 shadow-xs"
-			>
-				<RefreshCw className="size-4" />
-				<span>{m.admin_media_refresh_all()}</span>
-			</AsyncButton>
+			{canRefreshAll && (
+				<AsyncButton
+					type="button"
+					variant="outline"
+					size="default"
+					isPending={isRefreshingAll}
+					pendingLabel={m.common_processing()}
+					onClick={onRefreshAll}
+					className="gap-2 shadow-xs"
+				>
+					<RefreshCw className="size-4" />
+					<span>{m.admin_media_refresh_all()}</span>
+				</AsyncButton>
+			)}
 		</div>
 	);
 }

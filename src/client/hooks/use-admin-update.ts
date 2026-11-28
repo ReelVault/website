@@ -20,9 +20,6 @@ export const UPDATE_JOB_STATE_LABELS: Record<string, () => string> = {
 	restarting: m.admin_updates_job_restarting,
 };
 
-/** Install states that still allow a cancel: the files are not replaced yet. */
-export const CANCELLABLE_UPDATE_JOB_STATES: ReadonlySet<string> = new Set(["downloading", "verifying", "extracting"]);
-
 const UPDATE_HISTORY_PAGE_SIZE = 10;
 
 /** A server install or rollback that the server held back because streams are playing, waiting for the admin to confirm. */

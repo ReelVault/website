@@ -7,13 +7,19 @@ import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime } from "@/utils/format-utils";
+import { ROLE_LABELS, type UserRole } from "../../user-role";
+
+const ROLE_BADGE_VARIANT: Record<UserRole, "default" | "secondary"> = {
+	admin: "default",
+	user: "secondary",
+};
 
 interface UserAccountHeaderProps {
 	user?: {
 		id: string;
 		name: string;
 		email: string;
-		role: "admin" | "user";
+		role: UserRole;
 		banned: boolean;
 		banReason?: string | null;
 		banExpires?: Date | string | null;
@@ -57,9 +63,9 @@ export function UserAccountHeader({ user }: UserAccountHeaderProps) {
 								status={user.banned ? "error" : "success"}
 								label={user.banned ? m.admin_users_blocked_status() : m.common_active()}
 							/>
-							<Badge variant={user.role === "admin" ? "default" : "secondary"} size="sm">
+							<Badge variant={ROLE_BADGE_VARIANT[user.role]} size="sm">
 								<Shield className="size-3" />
-								{user.role === "admin" ? m.admin_users_role_admin() : m.admin_users_role_user()}
+								{ROLE_LABELS[user.role]()}
 							</Badge>
 							<Badge variant={user.twoFactorEnabled ? "outline" : "secondary"} size="sm">
 								{user.twoFactorEnabled ? (

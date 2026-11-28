@@ -38,6 +38,18 @@ function routeOverrideMessage(inputs: MessageParams | undefined): string | null 
  * client chunk.
  */
 const dynamicMessages = {
+	// Server-owned action reasons on admin DTOs (`actions.<name>.reason`).
+	permission_denied: () => m.admin_action_permission_denied(),
+	user_self: () => m.admin_action_user_self(),
+	user_last_admin: () => m.admin_action_user_last_admin(),
+	plugin_pinned: () => m.admin_action_plugin_pinned(),
+	plugin_disabled: () => m.admin_action_plugin_disabled(),
+	plugin_incompatible: () => m.admin_action_plugin_incompatible(),
+	update_active_streams: () => m.admin_action_update_active_streams(),
+	update_no_update: () => m.admin_action_update_no_update(),
+	update_cancel_unavailable: () => m.admin_action_update_cancel_unavailable(),
+	download_cancel_unavailable: () => m.admin_action_download_cancel_unavailable(),
+	download_not_retryable: () => m.admin_action_download_not_retryable(),
 	admin_live_active_streams: (inputs) =>
 		hasParams(inputs, ["viewers"]) ? m.admin_live_active_streams({ viewers: String(inputs.viewers) }) : null,
 	admin_live_no_streams: () => m.admin_live_no_streams(),
