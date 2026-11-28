@@ -14,8 +14,8 @@ import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
  * A library larger than five pages must keep loading from the server envelope's
- * `totalPages`. The mock deliberately omits `hasMore` (still optional in the SDK),
- * so continuation has to be derived from `page < totalPages`.
+ * `totalPages`. The mock supplies the required `hasMore` as `page < totalPages`,
+ * so continuation has to walk all seven pages.
  */
 ensureDom();
 
@@ -39,6 +39,7 @@ function envelopeFor<F extends string>(
 		limit: LIMIT,
 		total: LIMIT * TOTAL_PAGES,
 		totalPages: TOTAL_PAGES,
+		hasMore: page < TOTAL_PAGES,
 		data: Array.from({ length: LIMIT }, (_, index) => ({
 			id: `title-${page}-${index}`,
 			type: "movie",

@@ -49,7 +49,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 						sortBy: "castOrder",
 						sortOrder: "asc",
 					})
-				: Promise.resolve({ data: [], total: 0, page: 1, limit: 0, totalPages: 0 }),
+				: Promise.resolve({ data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false }),
 		enabled: (options?.enabled ?? true) && Boolean(actorId),
 		staleTime: 1000 * 60 * 60,
 	});
