@@ -10,13 +10,54 @@ export function redirectSearchValidator(search: Record<string, unknown>): Redire
 	return typeof search.redirect === "string" ? { redirect: search.redirect } : {};
 }
 
+/** Result kinds offered by the search page filter (`episode` is returned but not filterable here). */
+export const SEARCH_FILTER_TYPES = ["movie", "tv_show", "person", "collection", "genre", "keyword", "company"] as const;
+export type SearchFilterType = (typeof SEARCH_FILTER_TYPES)[number];
+export type SearchFilter = "all" | SearchFilterType;
+
+const SEARCH_FILTER_TYPE_SET: ReadonlySet<string> = new Set(SEARCH_FILTER_TYPES);
+
 export interface SearchPageSearch {
 	q?: string;
+	/** Comma-separated result kinds; a single kind is the common case. */
+	types?: string;
+	page?: number;
 }
 
-/** Keeps only a non-empty string `q` — anything else falls back to an empty search page. */
+/** Accepts both `types=movie` and `types=movie,tv_show` (or repeated keys) and drops unknown kinds. */
+export function parseSearchTypes(value: unknown): string | undefined {
+	let raw: string[] = [];
+	if (Array.isArray(value)) {
+		raw = value.flatMap((item) => (typeof item === "string" ? item.split(",") : []));
+	} else if (typeof value === "string") {
+		raw = value.split(",");
+	}
+
+	const types: string[] = [];
+	for (const candidate of raw) {
+		const type = candidate.trim();
+		if (SEARCH_FILTER_TYPE_SET.has(type) && !types.includes(type)) types.push(type);
+	}
+
+	return types.length > 0 ? types.join(",") : undefined;
+}
+
+/** Whole pages from 1 up to the query-contract ceiling; `1` is the default and stays out of the URL. */
+export function parseSearchPage(value: unknown): number | undefined {
+	if (typeof value !== "number" && typeof value !== "string") return undefined;
+
+	const page = Number(value);
+
+	return Number.isInteger(page) && page >= 1 && page <= 100000 && value !== "" && page !== 1 ? page : undefined;
+}
+
+/** Keeps only a non-empty `q`, known `types` and a valid `page` — invalid values fall back to an empty search page. */
 export function searchPageSearchValidator(search: Record<string, unknown>): SearchPageSearch {
-	return typeof search.q === "string" && search.q.trim() !== "" ? { q: search.q } : {};
+	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
+	const types = parseSearchTypes(search.types);
+	const page = parseSearchPage(search.page);
+
+	return { ...(q === undefined ? {} : { q }), ...(types === undefined ? {} : { types }), ...(page === undefined ? {} : { page }) };
 }
 
 /** Watchlist tabs and sorts: `all` and `added` are the defaults and are omitted from the URL. */

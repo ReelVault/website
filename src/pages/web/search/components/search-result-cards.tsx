@@ -1,19 +1,24 @@
+import type { SearchResult } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { Compass, Layers, User } from "lucide-react";
+import { Building2, Clapperboard, Compass, Film, KeyRound, Layers, Tv, User } from "lucide-react";
 import type { ReactNode } from "react";
-import { ApiImage } from "@/components/ui/api-image";
+import { resolveApiAssetUrl } from "@/client/client";
 import { Badge } from "@/components/ui/badge";
-
-export interface SearchResultItem {
-	id: string;
-	title: string;
-	type: string | undefined;
-	imageId: string | null;
-	imageUpdatedAt: Date | string | null;
-}
 
 /** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */
 const POSTER_LINK_CLASS = "group flex w-full min-w-0 flex-col gap-3 outline-none";
+
+/** The server sends a card-ready path (`/v1/images/<id>`); resolve it against the API origin. */
+export function searchResultImage(item: SearchResult): string | undefined {
+	return resolveApiAssetUrl(item.imagePath);
+}
+
+/** Cards show both pieces of card data when present, without a client-side date parser. */
+export function searchResultSubtitle(item: SearchResult): string | undefined {
+	if (item.subtitle !== undefined && item.year !== undefined) return `${item.subtitle} · ${item.year}`;
+
+	return item.subtitle ?? (item.year === undefined ? undefined : String(item.year));
+}
 
 function PosterFrame({ children }: { children: ReactNode }) {
 	return (
@@ -23,43 +28,59 @@ function PosterFrame({ children }: { children: ReactNode }) {
 	);
 }
 
-function PosterCaption({ title, subtitle }: { title: string; subtitle?: string | undefined }) {
+function PosterCaption({ item }: { item: SearchResult }) {
+	const subtitle = searchResultSubtitle(item);
+
 	return (
 		<div className="flex flex-col gap-0.5 px-1">
 			<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-2 text-sm font-semibold tracking-tight transition-colors">
-				{title}
+				{item.title}
 			</h3>
 			{subtitle !== undefined && <p className="text-muted-foreground text-xs">{subtitle}</p>}
 		</div>
 	);
 }
 
-export function PersonSearchCard({ item }: { item: SearchResultItem }) {
+function PosterArtwork({ item, icon }: { item: SearchResult; icon: ReactNode }) {
+	const src = searchResultImage(item);
+
 	return (
-		<Link to="/person/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
-			<PosterFrame>
-				{item.imageId ? (
-					<ApiImage
-						fileId={item.imageId}
-						cacheKey={item.imageUpdatedAt}
-						alt={item.title}
-						width={208}
-						aspectRatio={2 / 3}
-						zoom
-						className="size-full object-cover"
-					/>
-				) : (
-					<span className="flex size-full items-center justify-center">
-						<User aria-hidden="true" className="text-muted-foreground size-8" />
+		<PosterFrame>
+			{src ? (
+				<img src={src} alt="" loading="lazy" className="size-full object-cover" />
+			) : (
+				<span className="flex size-full items-center justify-center">
+					<span aria-hidden="true" className="text-muted-foreground size-8">
+						{icon}
 					</span>
-				)}
-			</PosterFrame>
-			<PosterCaption title={item.title} />
+				</span>
+			)}
+		</PosterFrame>
+	);
+}
+
+export function TitleSearchCard({ item }: { item: SearchResult }) {
+	return (
+		<Link to="/details/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
+			<PosterArtwork item={item} icon={item.type === "tv_show" ? <Tv /> : <Film />} />
+			<PosterCaption item={item} />
 		</Link>
 	);
 }
 
-export function CollectionSearchCard({ item }: { item: SearchResultItem }) {
+export function PersonSearchCard({ item }: { item: SearchResult }) {
+	return (
+		<Link to="/person/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
+			<PosterArtwork item={item} icon={<User />} />
+			<PosterCaption item={item} />
+		</Link>
+	);
+}
+
+export function CollectionSearchCard({ item }: { item: SearchResult }) {
+	const subtitle = searchResultSubtitle(item);
+	const src = searchResultImage(item);
+
 	return (
 		<Link
 			to="/collections/$id"
@@ -67,37 +88,77 @@ export function CollectionSearchCard({ item }: { item: SearchResultItem }) {
 			className="group cinema-surface hover:border-primary/50 focus-visible:ring-primary flex min-w-0 items-center gap-3 p-2.5 transition-colors outline-none focus-visible:ring-2"
 		>
 			<div className="bg-card aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
-				{item.imageId ? (
-					<ApiImage
-						fileId={item.imageId}
-						cacheKey={item.imageUpdatedAt}
-						alt=""
-						width={192}
-						aspectRatio={16 / 9}
-						zoom
-						className="size-full object-cover"
-					/>
+				{src ? (
+					<img src={src} alt="" loading="lazy" className="size-full object-cover" />
 				) : (
 					<span className="flex size-full items-center justify-center">
 						<Layers aria-hidden="true" className="text-muted-foreground size-6" />
 					</span>
 				)}
 			</div>
-			<span
-				className="text-foreground group-hover:text-primary min-w-0 flex-1 truncate text-sm font-semibold transition-colors"
-				title={item.title}
-			>
-				{item.title}
+			<span className="min-w-0 flex-1">
+				<span
+					className="text-foreground group-hover:text-primary block truncate text-sm font-semibold transition-colors"
+					title={item.title}
+				>
+					{item.title}
+				</span>
+				{subtitle !== undefined && <span className="text-muted-foreground block truncate text-xs">{subtitle}</span>}
 			</span>
 		</Link>
 	);
 }
 
-export function GenreSearchCard({ item }: { item: SearchResultItem }) {
+function TaxonomyCard({ item, to, icon }: { item: SearchResult; to: "/genres/$id" | "/keywords/$id" | "/companies/$id"; icon: ReactNode }) {
 	return (
-		<Badge variant="outline" size="lg" render={<Link to="/genres/$id" params={{ id: item.id }} />}>
-			<Compass aria-hidden="true" />
+		<Badge variant="outline" size="lg" render={<Link to={to} params={{ id: item.id }} />}>
+			<span aria-hidden="true">{icon}</span>
 			{item.title}
 		</Badge>
 	);
+}
+
+export function GenreSearchCard({ item }: { item: SearchResult }) {
+	return <TaxonomyCard item={item} to="/genres/$id" icon={<Compass aria-hidden="true" />} />;
+}
+
+export function KeywordSearchCard({ item }: { item: SearchResult }) {
+	return <TaxonomyCard item={item} to="/keywords/$id" icon={<KeyRound aria-hidden="true" />} />;
+}
+
+export function CompanySearchCard({ item }: { item: SearchResult }) {
+	return <TaxonomyCard item={item} to="/companies/$id" icon={<Building2 aria-hidden="true" />} />;
+}
+
+/** Episodes have no standalone page yet, so their card is informational rather than a broken link. */
+export function EpisodeSearchCard({ item }: { item: SearchResult }) {
+	return (
+		<div className={POSTER_LINK_CLASS}>
+			<PosterArtwork item={item} icon={<Clapperboard />} />
+			<PosterCaption item={item} />
+		</div>
+	);
+}
+
+/** One card per server hit; the type comes from the search response, never from a local guess. */
+export function SearchResultCard({ item }: { item: SearchResult }) {
+	switch (item.type) {
+		case "movie":
+		case "tv_show":
+			return <TitleSearchCard item={item} />;
+		case "person":
+			return <PersonSearchCard item={item} />;
+		case "collection":
+			return <CollectionSearchCard item={item} />;
+		case "genre":
+			return <GenreSearchCard item={item} />;
+		case "keyword":
+			return <KeywordSearchCard item={item} />;
+		case "company":
+			return <CompanySearchCard item={item} />;
+		case "episode":
+			return <EpisodeSearchCard item={item} />;
+		default:
+			return null;
+	}
 }

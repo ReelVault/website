@@ -1,7 +1,5 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Search, Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useGlobalMetadataSearch } from "@/client/hooks/use-metadata-search";
 import { type PluginSearchItem, usePluginSearch, usePluginSearchProvider } from "@/client/hooks/use-plugin-ui";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
@@ -15,6 +13,8 @@ import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
 import { ExternalCatalogSection } from "./components/external-catalog-section";
 import { SearchResults } from "./components/search-results";
+import { SearchTypeFilter } from "./components/search-type-filter";
+import { useSearchPage } from "./use-search-page";
 
 const PLUGIN_SEARCH_SECTION_KEY = "reelvault.search.pluginSection";
 const PLUGIN_SEARCH_LIMIT = 12;
@@ -29,16 +29,20 @@ function getStoredPluginSearchEnabled(): boolean {
 
 export default function SearchPage() {
 	usePageTitle(m.web_search_page_title());
-	const { q } = useSearch({ from: "/_web/search" });
-	const navigate = useNavigate();
-	// The input is the URL value itself, so Back and refresh restore it.
-	const query = q ?? "";
-	const setQuery = (value: string) => {
-		detach(navigate({ to: ".", search: (prev) => ({ ...prev, q: value || undefined }), replace: true, viewTransition: false }));
-	};
+	const {
+		query,
+		types,
+		page,
+		results,
+		totalPages,
+		isLoading,
+		isFetching,
+		isError,
+		hasResults,
+		refetch,
+		actions: { setQuery, setTypes, setPage },
+	} = useSearchPage();
 	const hasMinimumQuery = query.trim().length >= 2;
-
-	const { results, isLoading, isFetching, isError, hasResults, refetch } = useGlobalMetadataSearch({ query });
 
 	const searchProvider = usePluginSearchProvider();
 	const [pluginSearchEnabled, setPluginSearchEnabled] = useState(getStoredPluginSearchEnabled);
@@ -77,7 +81,9 @@ export default function SearchPage() {
 	} else if (hasResults || hasPluginSection) {
 		content = (
 			<div className="flex flex-col gap-14">
-				{hasResults && <SearchResults results={results} />}
+				{hasResults && (
+					<SearchResults results={results} page={page} totalPages={totalPages} isLoading={isFetching} onPageChange={setPage} />
+				)}
 				{searchProvider && hasPluginSection && (
 					<ExternalCatalogSection
 						provider={searchProvider}
@@ -123,6 +129,7 @@ export default function SearchPage() {
 							isBusy={isBusy}
 						/>
 					</div>
+					<SearchTypeFilter types={types} onChange={setTypes} />
 					{searchProvider && (
 						<div className="flex items-center gap-2">
 							<Switch

@@ -1,11 +1,17 @@
-import type { GlobalSearchResponse } from "@reelvault/sdk";
+import type { SearchResult } from "@reelvault/sdk";
 import type { ReactNode } from "react";
-import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
-import { MetadataCard } from "@/components/cards/metadata-card";
 import { SectionHeading } from "@/components/section-heading";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SimplePagination } from "@/components/simple-pagination";
 import { m } from "@/paraglide/messages";
-import { CollectionSearchCard, GenreSearchCard, PersonSearchCard, type SearchResultItem } from "./search-result-cards";
+import {
+	CollectionSearchCard,
+	CompanySearchCard,
+	EpisodeSearchCard,
+	GenreSearchCard,
+	KeywordSearchCard,
+	PersonSearchCard,
+	TitleSearchCard,
+} from "./search-result-cards";
 
 function SearchSection({ title, children }: { title: string; children: ReactNode }) {
 	return (
@@ -16,93 +22,147 @@ function SearchSection({ title, children }: { title: string; children: ReactNode
 	);
 }
 
-const SKELETON_KEYS = ["one", "two", "three", "four", "five", "six"] as const;
-
-/** Title hits as the same poster cards as the library (year, rating, genre, actions). */
-function TitleResults({ ids }: { ids: string[] }) {
-	const { data: cards, isPending } = useMetadataCards(ids);
-
-	return (
-		<div className="poster-shelf" aria-busy={isPending}>
-			{isPending
-				? SKELETON_KEYS.slice(0, Math.min(ids.length, SKELETON_KEYS.length)).map((key) => (
-						<div key={key} className="flex flex-col gap-3">
-							<Skeleton className="aspect-2/3 w-full" />
-							<Skeleton className="h-4 w-3/4" />
-						</div>
-					))
-				: cards?.map((item) => <MetadataCard key={item.id} metadata={item} fluid />)}
-		</div>
-	);
+interface SearchGroups {
+	titles: SearchResult[];
+	people: SearchResult[];
+	collections: SearchResult[];
+	genres: SearchResult[];
+	keywords: SearchResult[];
+	companies: SearchResult[];
+	episodes: SearchResult[];
 }
 
-export function SearchResults({ results }: { results: GlobalSearchResponse }) {
-	const titles: SearchResultItem[] = results.titles.map((item) => ({
-		id: item.id,
-		title: item.title,
-		type: item.type,
-		imageId: item.imageId ?? null,
-		imageUpdatedAt: item.imageUpdatedAt ?? null,
-	}));
-	const people: SearchResultItem[] = results.people.map((item) => ({
-		id: item.id,
-		title: item.name,
-		type: undefined,
-		imageId: item.imageId ?? null,
-		imageUpdatedAt: item.imageUpdatedAt ?? null,
-	}));
-	const collections: SearchResultItem[] = results.collections.map((item) => ({
-		id: item.id,
-		title: item.name,
-		type: undefined,
-		imageId: item.imageId ?? null,
-		imageUpdatedAt: item.imageUpdatedAt ?? null,
-	}));
-	const genres: SearchResultItem[] = results.genres.map((item) => ({
-		id: item.id,
-		title: item.name,
-		type: undefined,
-		imageId: null,
-		imageUpdatedAt: null,
-	}));
+/** Presentation-only grouping of one server page; nothing is sliced or re-fetched in the browser. */
+function groupResults(results: readonly SearchResult[]): SearchGroups {
+	const groups: SearchGroups = {
+		titles: [],
+		people: [],
+		collections: [],
+		genres: [],
+		keywords: [],
+		companies: [],
+		episodes: [],
+	};
+	for (const item of results) {
+		switch (item.type) {
+			case "movie":
+			case "tv_show":
+				groups.titles.push(item);
+				break;
+			case "person":
+				groups.people.push(item);
+				break;
+			case "collection":
+				groups.collections.push(item);
+				break;
+			case "genre":
+				groups.genres.push(item);
+				break;
+			case "keyword":
+				groups.keywords.push(item);
+				break;
+			case "company":
+				groups.companies.push(item);
+				break;
+			case "episode":
+				groups.episodes.push(item);
+				break;
+			default:
+				break;
+		}
+	}
+
+	return groups;
+}
+
+export function SearchResults({
+	results,
+	page,
+	totalPages,
+	isLoading,
+	onPageChange,
+}: {
+	results: readonly SearchResult[];
+	page: number;
+	totalPages: number;
+	isLoading: boolean;
+	onPageChange: (page: number) => void;
+}) {
+	const groups = groupResults(results);
 
 	return (
 		<div className="flex flex-col gap-12">
-			{titles.length > 0 && (
+			{groups.titles.length > 0 && (
 				<SearchSection title={m.components_search_titles_heading()}>
-					<TitleResults ids={titles.map((item) => item.id)} />
+					<div className="poster-shelf">
+						{groups.titles.map((item) => (
+							<TitleSearchCard key={`${item.type}:${item.id}`} item={item} />
+						))}
+					</div>
 				</SearchSection>
 			)}
 
-			{people.length > 0 && (
+			{groups.people.length > 0 && (
 				<SearchSection title={m.components_search_people_heading()}>
 					<div className="poster-shelf">
-						{people.map((item) => (
+						{groups.people.map((item) => (
 							<PersonSearchCard key={item.id} item={item} />
 						))}
 					</div>
 				</SearchSection>
 			)}
 
-			{collections.length > 0 && (
+			{groups.collections.length > 0 && (
 				<SearchSection title={m.components_search_collections_heading()}>
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-						{collections.map((item) => (
+						{groups.collections.map((item) => (
 							<CollectionSearchCard key={item.id} item={item} />
 						))}
 					</div>
 				</SearchSection>
 			)}
 
-			{genres.length > 0 && (
+			{groups.genres.length > 0 && (
 				<SearchSection title={m.components_search_genres_heading()}>
 					<div className="flex flex-wrap gap-2">
-						{genres.map((item) => (
+						{groups.genres.map((item) => (
 							<GenreSearchCard key={item.id} item={item} />
 						))}
 					</div>
 				</SearchSection>
 			)}
+
+			{groups.keywords.length > 0 && (
+				<SearchSection title={m.web_search_filter_keywords()}>
+					<div className="flex flex-wrap gap-2">
+						{groups.keywords.map((item) => (
+							<KeywordSearchCard key={item.id} item={item} />
+						))}
+					</div>
+				</SearchSection>
+			)}
+
+			{groups.companies.length > 0 && (
+				<SearchSection title={m.web_search_filter_companies()}>
+					<div className="flex flex-wrap gap-2">
+						{groups.companies.map((item) => (
+							<CompanySearchCard key={item.id} item={item} />
+						))}
+					</div>
+				</SearchSection>
+			)}
+
+			{groups.episodes.length > 0 && (
+				<SearchSection title={m.web_search_episodes_heading()}>
+					<div className="poster-shelf">
+						{groups.episodes.map((item) => (
+							<EpisodeSearchCard key={item.id} item={item} />
+						))}
+					</div>
+				</SearchSection>
+			)}
+
+			<SimplePagination currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={onPageChange} />
 		</div>
 	);
 }

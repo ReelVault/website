@@ -1,4 +1,5 @@
 import type { MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
+import type { UniversalSearchRequest } from "./search-request";
 
 export const metadataKeys = {
 	all: ["metadata"] as const,
@@ -42,6 +43,11 @@ export const metadataKeys = {
 	mergeCandidates: (type: string, search?: string) => [...metadataKeys.all, "merge-candidates", type, search] as const,
 	adminEditor: (id: string) => [...metadataKeys.all, "admin-edit", id] as const,
 	imageOptions: (id: string, type: string) => [...metadataKeys.all, id, "image-options", type] as const,
+};
+
+export const searchKeys = {
+	all: ["search"] as const,
+	universal: (request: UniversalSearchRequest) => [...searchKeys.all, "universal", request] as const,
 };
 
 export const adminSettingsKeys = {

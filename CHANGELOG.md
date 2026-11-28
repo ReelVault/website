@@ -572,14 +572,17 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Server-owned viewer bootstrapping** — the shell loads `/bootstrap` once through a shared viewer query and reads session, permissions, capabilities, navigation and setup state from it. Admin access now comes from the server's `admin.access` permission instead of the `user.role` string, so permission changes no longer need a client-side rule change.
 - **Bootstrap-driven guards and navigation** — setup routing, protected layouts, the live auth guard and the setup wizard all read the same bootstrap entry; setup redirection no longer trusts a browser flag. Navbar, user sidebar and admin sidebar entries follow the server's `navigation` ids and the session's permissions, with route ids mapped to the existing URLs.
 - **Watchlist filters, sorting and paging are server-owned** — search, type, sort and page live in the URL, so reloading or following a back link restores the exact view. The list, the item count and the movie/series breakdown all come from server page envelopes instead of a downloaded subset.
+- **Universal server search** — the search page now calls one paginated `GET /search` with `q`, `types`, `page`, `limit` and projected card fields. Result kinds (movies, shows, people, collections, genres, keywords, companies) are URL filters, paging comes from the server envelope, and the external plugin catalog stays a separate opt-in section.
 
 ### UI
 
 - **Watchlist sort menu** — "Recently added", "Recently updated", "Title A–Z", "Year" and "Release date" all sort on the server, so the chosen order survives a reload or a shared link without downloading the list. The sort control and posters keep their existing design.
+- **Search result types and pager** — a multi-select row filters server results by kind, and previous/next plus page-jump controls use the server page envelope. Cards render the `imagePath`, `title`, `subtitle` and `year` sent by the server, with the same poster and badge layouts as before.
 
 ### Performance
 
 - **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
+- **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
 
 - **Watch status on posters** — a check badge next to the watchlist bookmark marks titles you have watched, and a thin bar along the bottom edge shows how far you are into a started one. A series is marked watched only once every episode is. One request loads the status of every card on a page.
 - **Update check failures are visible** — the version cards show "Update check failed" instead of "Up to date" when the server has no release data, along with the last check time and translated update errors in the history.
@@ -629,3 +632,4 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - `bun run build`: eager JS 552,601 B → 552,329 B; library page chunk 50,330 B → 42,148 B; total JS 4,686,605 B → 4,717,111 B (+30.5 KB, the new navigation-menu and popover chunks), 592 → 592 chunks.
 - `react-doctor` score after the change: 81; after the consistency pass: 80.
 - `bun run build` after the consistency pass: eager JS 552,329 B → 552,707 B, total JS 4,717,111 B → 4,712,165 B, 592 → 589 chunks.
+- `bun run build` for universal search: eager JS 131.61 kB → 132.04 kB, total JS 4,721.37 kB → 4,728.15 kB, 592 → 591 chunks; `react-doctor` score 80 → 80.
