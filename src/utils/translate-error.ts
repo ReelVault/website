@@ -68,7 +68,6 @@ const dynamicMessages = {
 	admin_settings_unknown_key: (inputs) => (hasParams(inputs, ["key"]) ? m.admin_settings_unknown_key({ key: String(inputs.key) }) : null),
 	auth_email_registered: () => m.auth_email_registered(),
 	// Server-owned action decisions reuse these codes; see resource-actions.service.ts.
-	permission_denied: () => m.forbidden(),
 	play_no_files: () => m.admin_media_no_files(),
 	play_unavailable: () => m.media_file_disabled(),
 	play_profile_required: () => m.auth_required(),
