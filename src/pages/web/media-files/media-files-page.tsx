@@ -1,8 +1,7 @@
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
-import { isAdminUser } from "@/components/auth/admin-access";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AdminRefreshButtons } from "@/components/media-files/media-files-admin-actions";
 import { MediaFilesList } from "@/components/media-files/media-files-list";
 import { useMediaFiles } from "@/components/media-files/use-media-files";
@@ -14,7 +13,7 @@ import { m } from "@/paraglide/messages";
 export default function MediaFilesPage() {
 	const { id } = useParams({ from: "/_web/media-files/$id" });
 	const { episode, label } = useSearch({ from: "/_web/media-files/$id" });
-	const { user } = useCurrentUser();
+	const { hasPermission } = useViewer();
 	const detailsQuery = useDetailsView(id);
 	const title = detailsQuery.data?.metadata.title;
 
@@ -50,7 +49,7 @@ export default function MediaFilesPage() {
 
 					<div className="flex flex-wrap items-center gap-2">
 						{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}
-						{isAdminUser(user) && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
+						{hasPermission("metadata.refresh") && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
 					</div>
 				</header>
 

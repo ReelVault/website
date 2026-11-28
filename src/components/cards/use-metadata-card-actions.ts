@@ -3,8 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
-import { useIsAdmin } from "@/client/hooks/use-current-profile";
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
@@ -32,7 +32,10 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [isInteracted, setIsInteracted] = useState(false);
 
-	const isAdmin = useIsAdmin();
+	// Cards have no per-item action block; the viewer is the only source of permissions.
+	const { hasPermission } = useViewer();
+	const canEdit = hasPermission("metadata.edit");
+	const canRefresh = hasPermission("metadata.refresh");
 
 	const { data: streamData, isLoading: isSuggestionLoading } = usePlaybackSuggestion(metadata.id, {
 		enabled: isInteracted,
@@ -97,7 +100,8 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		setIdentifyOpen,
 		isInteracted,
 		handleInteract,
-		isAdmin,
+		canEdit,
+		canRefresh,
 		suggestion,
 		isSuggestionLoading,
 		isOnWatchlist,

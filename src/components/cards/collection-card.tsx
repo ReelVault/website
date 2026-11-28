@@ -2,9 +2,8 @@ import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Copy, Eye, Shield } from "lucide-react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { defineFields } from "@/client/utils/fields";
-import { isAdminUser } from "@/components/auth/admin-access";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -38,8 +37,8 @@ export function CollectionCard({
 	highlight: boolean;
 	metadata: RequireFields<MetadataWithRelation, typeof collectionFields>;
 }) {
-	const { user } = useCurrentUser();
-	const isAdmin = isAdminUser(user);
+	const { hasPermission } = useViewer();
+	const canManage = hasPermission("metadata.edit");
 	const backdropId = getMetadataBackdrop(metadata)?.id;
 
 	const handleCopyLink = () => copyTitleLink(metadata.id);
@@ -106,7 +105,7 @@ export function CollectionCard({
 					</ContextMenuItem>
 				</ContextMenuGroup>
 
-				{isAdmin && (
+				{canManage && (
 					<>
 						<ContextMenuSeparator />
 						<ContextMenuGroup>

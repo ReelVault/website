@@ -6,7 +6,7 @@ interface MetadataCardDialogsProps {
 	title: string;
 	mediaType: "movie" | "tv_show";
 	year?: string | number;
-	isAdmin: boolean;
+	canIdentify: boolean;
 	identifyOpen: boolean;
 	onIdentifyOpenChange: (open: boolean) => void;
 }
@@ -16,13 +16,13 @@ export function MetadataCardDialogs({
 	title,
 	mediaType,
 	year,
-	isAdmin,
+	canIdentify,
 	identifyOpen,
 	onIdentifyOpenChange,
 }: MetadataCardDialogsProps) {
 	return (
 		<>
-			{isAdmin && identifyOpen && (
+			{canIdentify && identifyOpen && (
 				<Suspense fallback={null}>
 					<LazyIdentifyDialog
 						metadataId={metadataId}

@@ -24,7 +24,8 @@ export function MetadataCardPoster({
 	isInteracted,
 	isSuggestionLoading,
 	suggestion,
-	isAdmin,
+	canEdit,
+	canRefresh,
 	isWatchlistPending,
 	isMarkingWatched,
 	onAddToWatchlist,
@@ -47,7 +48,8 @@ export function MetadataCardPoster({
 	isInteracted: boolean;
 	isSuggestionLoading: boolean;
 	suggestion?: { mediaFileId?: string } | null;
-	isAdmin: boolean;
+	canEdit: boolean;
+	canRefresh: boolean;
 	isWatchlistPending: boolean;
 	isMarkingWatched?: boolean;
 	onAddToWatchlist: () => void;
@@ -153,7 +155,8 @@ export function MetadataCardPoster({
 							isOnWatchlist={isOnWatchlist}
 							isWatchlistPending={isWatchlistPending}
 							isMarkingWatched={isMarkingWatched}
-							isAdmin={isAdmin}
+							canEdit={canEdit}
+							canRefresh={canRefresh}
 							onAddToWatchlist={onAddToWatchlist}
 							onMarkWatched={onMarkWatched}
 							onCopyLink={onCopyLink}

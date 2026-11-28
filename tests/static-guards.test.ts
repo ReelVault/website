@@ -55,7 +55,7 @@ const STATIC_TRANSLATE_ERROR_IMPORT = /^\s*import\s+(?!type\b)[^;]*["'][^"']*tra
 const STATIC_SDK_ERROR_MESSAGE_IMPORT = /^\s*import\s+(?!type\b)[^;]*["']@\/client\/sdk-error-message["']/m;
 const BARE_INVALIDATE_QUERIES = /invalidateQueries\(\s*\)/;
 const INLINE_QUERY_KEY = /queryKey:\s*\[/;
-/** The shell asks the viewer for permissions; page-level card checks are a separate WP. */
+/** Authorization comes from the viewer: the shell, details/cards/files and their menus. */
 const SHELL_PATHS = [
 	"components/navbar/",
 	"components/auth/require-admin.tsx",
@@ -66,7 +66,10 @@ const SHELL_PATHS = [
 	"pages/web/web-layout.tsx",
 	"pages/user/user-layout.tsx",
 ];
+const DETAILS_PATHS = ["pages/web/details/", "pages/web/media-files/", "pages/web/person/", "components/cards/", "components/media-files/"];
 const SHELL_ROLE_CHECK = /\b(isAdminUser|user\.role\s*===?\s*["']admin["'])/;
+/** Details, cards and file views must not receive a role-derived `isAdmin` prop. */
+const DETAILS_ROLE_CHECK = /\b(isAdminUser|isAdmin|user\.role)\b/;
 
 function sourceFiles(dir = SRC): string[] {
 	const files: string[] = [];
@@ -160,6 +163,15 @@ describe("source guards", () => {
 	test("the shell never checks user.role for authorization", () => {
 		const offenders = FILES.filter(
 			(file) => SHELL_PATHS.some((prefix) => rel(file).startsWith(prefix)) && SHELL_ROLE_CHECK.test(read(file)),
+		).map((file) => rel(file));
+
+		expect(offenders).toEqual([]);
+	});
+
+	test("details, cards and file views receive no role-derived isAdmin", () => {
+		const prefixes = DETAILS_PATHS;
+		const offenders = FILES.filter(
+			(file) => prefixes.some((prefix) => rel(file).startsWith(prefix)) && DETAILS_ROLE_CHECK.test(read(file)),
 		).map((file) => rel(file));
 
 		expect(offenders).toEqual([]);

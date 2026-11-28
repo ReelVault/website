@@ -2,9 +2,8 @@ import type { MediaFileWithRelation } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Clock, Download, FileVideo, FolderOpen, HardDrive, Layers, Monitor, Play, RefreshCw, Subtitles, Volume2 } from "lucide-react";
 import { Suspense, startTransition, useState } from "react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
-import { isAdminUser } from "@/components/auth/admin-access";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { CopyIcon } from "@/components/copy-icon";
 import { LazyOfflineDownloadDialog, LazyReassignMediaFileDialog } from "@/components/lazy-dialogs";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +14,7 @@ import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatAudioChannels, formatBitrate } from "@/utils/format-utils";
+import { translateByKey } from "@/utils/translate-error";
 import { formatLanguage } from "./media-file-utils";
 
 interface MediaFileCardProps {
@@ -26,7 +26,9 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 	const { hasCopied: copied, copy } = useCopyToClipboard();
 	const [showDownloadDialog, setShowDownloadDialog] = useState(false);
 	const [showReassignDialog, setShowReassignDialog] = useState(false);
-	const { user } = useCurrentUser();
+	const { hasPermission, capabilities } = useViewer();
+	const canManageFiles = hasPermission("media.manage");
+	const downloadsEnabled = capabilities.downloads !== false;
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
 
 	const isMovie = file.library.type === "movies";
@@ -78,11 +80,19 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 				</div>
 
 				<div className="flex shrink-0 items-center gap-2">
-					<Button variant="outline" size="sm" onClick={handleOpenDownloadDialog} title={m.components_offline_download_title()}>
-						<Download className="text-primary size-3.5" />
-						<span className="hidden sm:inline">{m.components_offline_download_short()}</span>
-					</Button>
-					{isAdminUser(user) && (
+					{hasPermission("playback.play") && (
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={!downloadsEnabled}
+							title={downloadsEnabled ? m.components_offline_download_title() : translateByKey("download.disabled")}
+							onClick={handleOpenDownloadDialog}
+						>
+							<Download className="text-primary size-3.5" />
+							<span className="hidden sm:inline">{m.components_offline_download_short()}</span>
+						</Button>
+					)}
+					{canManageFiles && (
 						<>
 							<Button
 								variant="outline"

@@ -1,15 +1,14 @@
 import { cn } from "cn";
 import { ImageDown, RefreshCw } from "lucide-react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
-import { isAdminUser } from "@/components/auth/admin-access";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
 export function PersonHero({ personId, name }: { personId: string; name: string }) {
-	const { user } = useCurrentUser();
-	const isAdmin = isAdminUser(user);
+	const { hasPermission } = useViewer();
+	const canManage = hasPermission("metadata.edit");
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
 
@@ -21,7 +20,7 @@ export function PersonHero({ personId, name }: { personId: string; name: string 
 					<h1 className="cinema-title">{name}</h1>
 				</div>
 
-				{isAdmin && (
+				{canManage && (
 					<div className="flex flex-wrap items-center gap-2 pt-1">
 						<Button
 							variant="outline"

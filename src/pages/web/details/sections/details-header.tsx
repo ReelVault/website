@@ -28,22 +28,21 @@ const handleCopyLink = async () => {
 
 export default function DetailsHeader({
 	metadata,
-	isAdmin,
 }: {
 	metadata: RequireFields<
 		MetadataWithRelation,
 		"id,originalTitle,type,title,overview,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,crew.job,crew.data.id,crew.data.name,companies.id,companies.name,providers.id,providers.name,providers.externalId,providers.type,keywords.id,keywords.name"
 	>;
-	isAdmin?: boolean;
 }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
 	const refreshMetadataMutation = useRefreshMetadata();
 	const refreshImagesMutation = useRefreshMetadataImages();
 
-	// Smart play comes with the composite details payload — no extra request.
+	// Smart play and the server-owned action decisions come with the details payload.
 	const { data: view } = useDetailsView(metadata.id);
 	const playableMediaFileId = view?.smartPlay?.mediaFileId;
+	const actions = view?.actions;
 
 	const backdrop = getMetadataBackdrop(metadata);
 	const primary = getMetadataPoster(metadata);
@@ -105,7 +104,7 @@ export default function DetailsHeader({
 						/>
 
 						<div className="mb-8 flex flex-wrap items-center gap-3">
-							<DetailsPlayButton suggestion={view?.smartPlay} />
+							<DetailsPlayButton suggestion={view?.smartPlay} decision={actions?.play} />
 							<DetailsWatchlistButton metadataId={metadata.id} />
 							<PluginSlotHost
 								name="details-action-bar"
@@ -121,7 +120,7 @@ export default function DetailsHeader({
 							<DetailsHeaderMenu
 								metadataId={metadata.id}
 								playableMediaFileId={playableMediaFileId}
-								isAdmin={isAdmin}
+								actions={actions}
 								pluginParams={{
 									metadataId: metadata.id,
 									title: metadata.title,
@@ -174,7 +173,7 @@ export default function DetailsHeader({
 				playableMediaFileId={playableMediaFileId}
 				downloadOpen={downloadOpen}
 				onDownloadOpenChange={setDownloadOpen}
-				isAdmin={isAdmin}
+				actions={actions}
 				identifyOpen={identifyOpen}
 				onIdentifyOpenChange={setIdentifyOpen}
 			/>

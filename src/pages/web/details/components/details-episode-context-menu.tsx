@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Copy, ImageDown, Info, Layers, Play, RefreshCw, RotateCcw, Shield } from "lucide-react";
+import { useViewer } from "@/client/hooks/use-viewer";
 import {
 	ContextMenuContent,
 	ContextMenuGroup,
@@ -25,7 +26,6 @@ interface DetailsEpisodeContextMenuProps {
 	isWatched: boolean;
 	hasProgress: boolean;
 	isEpisodePending: boolean;
-	isAdmin?: boolean;
 	onToggleWatched: () => void;
 	onResetProgress: () => void;
 	onSelectForFiles: (ep: { id: string; number: number; title?: string | null }) => void;
@@ -42,13 +42,14 @@ export function DetailsEpisodeContextMenu({
 	isWatched,
 	hasProgress,
 	isEpisodePending,
-	isAdmin,
 	onToggleWatched,
 	onResetProgress,
 	onSelectForFiles,
 	onRefreshEpisode,
 	onRefreshImage,
 }: DetailsEpisodeContextMenuProps) {
+	const { hasPermission } = useViewer();
+	const canRefreshEpisode = hasPermission("metadata.refresh");
 	const hasMultipleVersions = files.length > 1;
 
 	return (
@@ -130,7 +131,7 @@ export function DetailsEpisodeContextMenu({
 				</>
 			)}
 
-			{isAdmin && (
+			{canRefreshEpisode && (
 				<>
 					<ContextMenuSeparator />
 					<ContextMenuGroup>

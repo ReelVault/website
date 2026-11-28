@@ -15,7 +15,6 @@ export function DetailsEpisodes({
 	metadataId,
 	episodes,
 	playback,
-	isAdmin,
 }: {
 	metadataId: string;
 	episodes: SeasonWithEpisodes["episodes"];
@@ -24,7 +23,6 @@ export function DetailsEpisodes({
 		completedEpisodes?: number;
 		episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
 	};
-	isAdmin?: boolean;
 }) {
 	const navigate = useNavigate();
 	const navigateToPlayer = (mediaFileId: string | undefined) => {
@@ -119,7 +117,6 @@ export function DetailsEpisodes({
 								key={episode.id}
 								episode={episode}
 								episodePlayback={episodePlayback}
-								isAdmin={isAdmin}
 								isEpisodeMarking={isMarkingWatched && markingMediaFileId === mediaFileId}
 								isEpisodeUnmarking={isUnmarkingWatched && unmarkingMediaFileId === mediaFileId}
 								isEpisodeResetting={isResetting && resettingMediaFileId === mediaFileId}

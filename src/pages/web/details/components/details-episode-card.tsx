@@ -16,7 +16,6 @@ interface DetailsEpisodeCardProps {
 		status?: string;
 		progress?: { position?: number; duration?: number } | null;
 	};
-	isAdmin?: boolean;
 	isEpisodeMarking: boolean;
 	isEpisodeUnmarking: boolean;
 	isEpisodeResetting: boolean;
@@ -31,7 +30,6 @@ interface DetailsEpisodeCardProps {
 export function DetailsEpisodeCard({
 	episode,
 	episodePlayback,
-	isAdmin,
 	isEpisodeMarking,
 	isEpisodeUnmarking,
 	isEpisodeResetting,
@@ -131,7 +129,6 @@ export function DetailsEpisodeCard({
 						isWatched={isWatched}
 						hasProgress={hasProgress}
 						isEpisodePending={isEpisodePending}
-						isAdmin={isAdmin}
 						onToggleWatched={handleToggle}
 						onResetProgress={handleReset}
 						onSelectForFiles={onSelectForFiles}

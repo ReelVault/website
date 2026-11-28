@@ -1,10 +1,9 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, ImageDown, RefreshCw, Shield, User } from "lucide-react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { defineFields } from "@/client/utils/fields";
-import { isAdminUser } from "@/components/auth/admin-access";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import {
 	ContextMenu,
@@ -24,20 +23,21 @@ type Cast = MetadataWithRelation["cast"][number];
 
 export const personCardFields = defineFields<Cast>()("character", "data.id", "data.imageId", "data.name", "data.updatedAt");
 
-/** Person context menu shared by the details cast and the admin people grid; admin tools render only when `isAdmin`. */
+/** Person context menu shared by the details cast and the admin people grid. */
 export function PersonContextMenuContent({
 	personId,
 	personName,
-	isAdmin,
 	onRefresh,
 	onRefreshImage,
 }: {
 	personId: string;
 	personName: string;
-	isAdmin: boolean;
 	onRefresh: (id: string) => void;
 	onRefreshImage: (id: string) => void;
 }) {
+	const { hasPermission } = useViewer();
+	const canManage = hasPermission("metadata.edit");
+
 	return (
 		<ContextMenuContent className="w-64">
 			<ContextMenuGroup>
@@ -58,7 +58,7 @@ export function PersonContextMenuContent({
 				</ContextMenuItem>
 			</ContextMenuGroup>
 
-			{isAdmin && (
+			{canManage && (
 				<>
 					<ContextMenuSeparator />
 					<ContextMenuGroup>
@@ -86,7 +86,6 @@ export function PersonContextMenuContent({
 }
 
 export function PersonCard({ person }: { person: RequireFields<Cast, typeof personCardFields> }) {
-	const { user } = useCurrentUser();
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
 
@@ -130,7 +129,6 @@ export function PersonCard({ person }: { person: RequireFields<Cast, typeof pers
 			<PersonContextMenuContent
 				personId={personId}
 				personName={personName}
-				isAdmin={isAdminUser(user)}
 				onRefresh={(id) => refreshPersonMutation.mutate(id)}
 				onRefreshImage={(id) => refreshPersonImageMutation.mutate(id)}
 			/>

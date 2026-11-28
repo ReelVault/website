@@ -50,7 +50,7 @@ function MenuItem({ item, parts }: { item: MetadataCardMenuItem; parts: MenuPart
 	);
 }
 
-/** Title, main actions and (for admins) the admin tools of a title card menu, in either menu flavour. */
+/** Title, main actions and (when the viewer has management permissions) the tools of a title card menu. */
 export function MetadataCardMenuSections({ state, parts }: { state: MetadataCardMenuState; parts: MenuParts }) {
 	const { Group, Label, Separator } = parts;
 	const items = buildMetadataCardMenuItems(state);
@@ -68,7 +68,7 @@ export function MetadataCardMenuSections({ state, parts }: { state: MetadataCard
 					<MenuItem key={item.id} item={item} parts={parts} />
 				))}
 			</Group>
-			{state.isAdmin === true && (
+			{(state.canEdit === true || state.canRefresh === true) && (
 				<>
 					<Separator />
 					<Group>

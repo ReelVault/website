@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Clock, FileVideo, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,15 +20,19 @@ import {
 import { detach } from "@/lib/detach";
 import { getVersionLabel } from "@/pages/player/utils/player-utils";
 import { m } from "@/paraglide/messages";
+import { actionDecision, actionReason } from "@/utils/action-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatBitrate } from "@/utils/format-utils";
 import { DetailsSection } from "../components/details-section";
 
-export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAdmin?: boolean }) {
-	// Files and progress come from the details-view composite — no separate queries.
+export function DetailsFiles({ metadataId }: { metadataId: string }) {
+	// Files, progress and action decisions come from the details-view composite.
 	const { data: view, error, refetch: refetchDetailsView } = useDetailsView(metadataId);
 	const playback = view?.userState.progress ?? undefined;
+	const play = actionDecision(view?.actions, "play");
+	const { hasPermission } = useViewer();
+	const canManageFiles = hasPermission("media.manage");
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
 
 	if (view === undefined) {
@@ -115,7 +120,7 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 									</div>
 
 									<div className="flex items-center justify-end pt-2 sm:pt-0">
-										{isAdmin && (
+										{canManageFiles && (
 											<Button
 												variant="outline"
 												size="icon"
@@ -128,7 +133,13 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 												<RefreshCw className={cn("size-3.5", refreshingMediaFileId === file.id && "animate-spin")} aria-hidden="true" />
 											</Button>
 										)}
-										<Button nativeButton={false} render={<Link to="/player/$id" params={{ id: file.id }} />} className="w-full sm:w-auto">
+										<Button
+											nativeButton={false}
+											render={<Link to="/player/$id" params={{ id: file.id }} />}
+											disabled={play !== undefined && !play.allowed}
+											title={play?.allowed === false ? actionReason(play) : undefined}
+											className="w-full sm:w-auto"
+										>
 											<Play className="size-3 transition-transform group-hover:scale-110" aria-hidden="true" />
 											{m.components_metadata_card_play()}
 										</Button>
@@ -139,10 +150,14 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 								<ContextMenuGroup>
 									<ContextMenuLabel>{versionTitle}</ContextMenuLabel>
 								</ContextMenuGroup>
-								<ContextMenuItem render={<Link to="/player/$id" params={{ id: file.id }} />}>
+								<ContextMenuItem
+									render={<Link to="/player/$id" params={{ id: file.id }} />}
+									disabled={play !== undefined && !play.allowed}
+									title={play?.allowed === false ? actionReason(play) : undefined}
+								>
 									{m.components_metadata_card_play()}
 								</ContextMenuItem>
-								{isAdmin && (
+								{canManageFiles && (
 									<>
 										<ContextMenuSeparator />
 										<ContextMenuItem disabled={refreshingMediaFileId === file.id} onClick={() => refreshMediaFile(file.id)}>

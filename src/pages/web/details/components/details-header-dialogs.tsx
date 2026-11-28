@@ -1,5 +1,7 @@
+import type { ResourceActions } from "@reelvault/sdk";
 import { lazy, Suspense } from "react";
 import { LazyIdentifyDialog } from "@/components/lazy-dialogs";
+import { isActionAllowed } from "@/utils/action-utils";
 
 const OfflineDownloadDialog = lazy(async () => {
 	const mod = await import("@/components/offline-download-dialog");
@@ -15,7 +17,7 @@ interface DetailsHeaderDialogsProps {
 	playableMediaFileId?: string;
 	downloadOpen: boolean;
 	onDownloadOpenChange: (open: boolean) => void;
-	isAdmin?: boolean;
+	actions?: ResourceActions;
 	identifyOpen: boolean;
 	onIdentifyOpenChange: (open: boolean) => void;
 }
@@ -28,19 +30,19 @@ export function DetailsHeaderDialogs({
 	playableMediaFileId,
 	downloadOpen,
 	onDownloadOpenChange,
-	isAdmin,
+	actions,
 	identifyOpen,
 	onIdentifyOpenChange,
 }: DetailsHeaderDialogsProps) {
 	return (
 		<>
-			{playableMediaFileId && downloadOpen && (
+			{playableMediaFileId && downloadOpen && isActionAllowed(actions, "download") && (
 				<Suspense fallback={null}>
 					<OfflineDownloadDialog open={downloadOpen} onOpenChange={onDownloadOpenChange} mediaFileId={playableMediaFileId} title={title} />
 				</Suspense>
 			)}
 
-			{isAdmin && identifyOpen && (
+			{identifyOpen && isActionAllowed(actions, "identify") && (
 				<Suspense fallback={null}>
 					<LazyIdentifyDialog
 						metadataId={metadataId}

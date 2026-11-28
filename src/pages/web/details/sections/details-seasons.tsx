@@ -10,18 +10,20 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { actionDecision, actionReason } from "@/utils/action-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
 import { DetailsSection } from "../components/details-section";
 
 const isKnownSeason = (seasons: Array<{ id: string }>, seasonId: string | null | undefined): seasonId is string =>
 	seasonId !== null && seasonId !== undefined && seasons.some((season) => season.id === seasonId);
 
-export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; isAdmin?: boolean }) {
+export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// Seasons AND their full episode lists ride the details-view composite —
 	// no separate seasons/episodes fetches.
 	const { data: view, isPending: isViewPending, isError: isViewError, error: viewError, refetch: refetchView } = useDetailsView(metadataId);
 	const { profile } = useCurrentUser();
 	const playback = view?.userState.progress ?? undefined;
+	const download = actionDecision(view?.actions, "download");
 	const seasons = view?.seasons ?? [];
 	const defaultSeasonId = (seasons.find((season) => season.seasonNumber === 1) ?? seasons[0])?.id ?? null;
 	// Profile-scoped: the picked season belongs to the profile, not the device.
@@ -121,7 +123,14 @@ export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; is
 				</ScrollArea>
 
 				<div className="flex justify-end">
-					<Button type="button" variant="outline" size="sm" onClick={() => setSeasonDownloadOpen(true)}>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={download !== undefined && !download.allowed}
+						title={download?.allowed === false ? actionReason(download) : undefined}
+						onClick={() => setSeasonDownloadOpen(true)}
+					>
 						<Download className="size-3.5" aria-hidden="true" />
 						{m.components_season_download()}
 					</Button>
@@ -138,7 +147,6 @@ export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; is
 						metadataId={metadataId}
 						episodes={seasons.find((season) => season.id === selectedSeasonId)?.episodes ?? []}
 						playback={playback}
-						isAdmin={isAdmin}
 					/>
 				</div>
 			</div>

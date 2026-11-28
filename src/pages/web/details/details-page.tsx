@@ -1,9 +1,7 @@
 import { useParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
-import { isAdminUser } from "@/components/auth/admin-access";
 import { LazyRender } from "@/components/lazy-render";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -53,8 +51,6 @@ export default function DetailsByIdPage() {
 	const { id } = useParams({ from: "/_web/details/$id" });
 	const detailsViewQuery = useDetailsView(id);
 	usePageTitle(detailsViewQuery.data?.metadata.title);
-	const { user } = useCurrentUser();
-	const isAdmin = isAdminUser(user);
 
 	if (detailsViewQuery.isLoading) return <DetailsPageSkeleton />;
 
@@ -85,7 +81,7 @@ export default function DetailsByIdPage() {
 
 	return (
 		<div className="cinema-page">
-			<DetailsHeader metadata={metadata} isAdmin={isAdmin} />
+			<DetailsHeader metadata={metadata} />
 
 			<div className="cinema-shell flex flex-col gap-16 pt-16 lg:gap-24">
 				<LazyRender minHeight={260} rootMargin="400px 0px">
@@ -100,7 +96,7 @@ export default function DetailsByIdPage() {
 					<LazyRender minHeight={200} rootMargin="400px 0px">
 						{() => (
 							<Suspense fallback={null}>
-								<LazyDetailsFiles metadataId={metadata.id} isAdmin={isAdmin} />
+								<LazyDetailsFiles metadataId={metadata.id} />
 							</Suspense>
 						)}
 					</LazyRender>
@@ -111,7 +107,7 @@ export default function DetailsByIdPage() {
 						{() => (
 							<Suspense fallback={null}>
 								{/* key: remount on title change so stored/picked season state resets. */}
-								<LazyDetailsSeasons key={metadata.id} metadataId={metadata.id} isAdmin={isAdmin} />
+								<LazyDetailsSeasons key={metadata.id} metadataId={metadata.id} />
 							</Suspense>
 						)}
 					</LazyRender>

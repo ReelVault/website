@@ -89,7 +89,8 @@ export function MetadataCard({
 						isInteracted={actions.isInteracted}
 						isSuggestionLoading={actions.isSuggestionLoading}
 						suggestion={actions.suggestion}
-						isAdmin={actions.isAdmin}
+						canEdit={actions.canEdit}
+						canRefresh={actions.canRefresh}
 						isWatchlistPending={actions.isWatchlistPending}
 						isMarkingWatched={actions.isMarkingWatched}
 						onAddToWatchlist={actions.handleAddToWatchlist}
@@ -135,7 +136,8 @@ export function MetadataCard({
 					isOnWatchlist={actions.isOnWatchlist}
 					isWatchlistPending={actions.isWatchlistPending}
 					isMarkingWatched={actions.isMarkingWatched}
-					isAdmin={actions.isAdmin}
+					canEdit={actions.canEdit}
+					canRefresh={actions.canRefresh}
 					onAddToWatchlist={actions.handleAddToWatchlist}
 					onMarkWatched={actions.handleMarkWatched}
 					onCopyLink={actions.handleCopyLink}
@@ -152,7 +154,7 @@ export function MetadataCard({
 				title={metadata.title}
 				mediaType={metadata.type}
 				year={year}
-				isAdmin={actions.isAdmin}
+				canIdentify={actions.canEdit}
 				identifyOpen={actions.identifyOpen}
 				onIdentifyOpenChange={actions.setIdentifyOpen}
 			/>

@@ -64,13 +64,7 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 					</Link>
 				</div>
 			</ContextMenuTrigger>
-			<PersonContextMenuContent
-				personId={person.id}
-				personName={person.name}
-				isAdmin
-				onRefresh={onRefresh}
-				onRefreshImage={onRefreshImage}
-			/>
+			<PersonContextMenuContent personId={person.id} personName={person.name} onRefresh={onRefresh} onRefreshImage={onRefreshImage} />
 		</ContextMenu>
 	);
 }

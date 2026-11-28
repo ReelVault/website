@@ -9,7 +9,9 @@ export interface MetadataCardMenuState {
 	isOnWatchlist?: boolean;
 	isWatchlistPending?: boolean;
 	isMarkingWatched?: boolean;
-	isAdmin?: boolean;
+	/** Server permissions from the viewer; a card has no per-item actions. */
+	canEdit?: boolean;
+	canRefresh?: boolean;
 	onAddToWatchlist: () => void;
 	onMarkWatched?: () => void;
 	onCopyLink: () => void;
@@ -102,52 +104,64 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 		action: state.onOpenFileDetails,
 	});
 
-	if (state.isAdmin === true) {
-		items.push(
-			{
+	if (state.canEdit === true || state.canRefresh === true) {
+		const managementItems: MetadataCardMenuItem[] = [];
+
+		if (state.canEdit === true) {
+			managementItems.push({
 				id: "edit",
 				icon: Pencil,
 				iconClassName: "text-primary",
 				label: m.components_edit_section(),
 				admin: true,
 				link: { to: "/admin/metadata/$id", id: state.metadataId },
-			},
-			{
-				id: "refresh-metadata",
-				icon: RefreshCw,
-				iconClassName: "text-primary",
-				label: m.components_metadata_card_refresh_metadata(),
-				stopPropagation: true,
-				admin: true,
-				action: state.onRefreshMetadata,
-			},
-			{
-				id: "refresh-images",
-				icon: ImageDown,
-				iconClassName: "text-primary",
-				label: m.components_metadata_card_force_artwork(),
-				stopPropagation: true,
-				admin: true,
-				action: state.onRefreshImages,
-			},
-			{
-				id: "identify",
-				icon: Search,
-				iconClassName: "text-primary",
-				label: m.components_metadata_card_change_match(),
-				stopPropagation: true,
-				admin: true,
-				action: state.onOpenIdentify,
-			},
-			{
-				id: "copy-id",
-				icon: Copy,
-				iconClassName: "text-muted-foreground",
-				label: m.common_copy_id(),
-				admin: true,
-				action: state.onCopyId,
-			},
-		);
+			});
+		}
+		if (state.canRefresh === true) {
+			managementItems.push(
+				{
+					id: "refresh-metadata",
+					icon: RefreshCw,
+					iconClassName: "text-primary",
+					label: m.components_metadata_card_refresh_metadata(),
+					stopPropagation: true,
+					admin: true,
+					action: state.onRefreshMetadata,
+				},
+				{
+					id: "refresh-images",
+					icon: ImageDown,
+					iconClassName: "text-primary",
+					label: m.components_metadata_card_force_artwork(),
+					stopPropagation: true,
+					admin: true,
+					action: state.onRefreshImages,
+				},
+			);
+		}
+		if (state.canEdit === true) {
+			managementItems.push(
+				{
+					id: "identify",
+					icon: Search,
+					iconClassName: "text-primary",
+					label: m.components_metadata_card_change_match(),
+					stopPropagation: true,
+					admin: true,
+					action: state.onOpenIdentify,
+				},
+				{
+					id: "copy-id",
+					icon: Copy,
+					iconClassName: "text-muted-foreground",
+					label: m.common_copy_id(),
+					admin: true,
+					action: state.onCopyId,
+				},
+			);
+		}
+
+		items.push(...managementItems);
 	}
 
 	return items;
