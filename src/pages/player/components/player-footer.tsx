@@ -111,11 +111,15 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 					{nextEpisode && (
 						<PlayerControlButton
-							description={m.player_next_episode_with_title({
-								seasonNumber: nextEpisode.seasonNumber,
-								episodeNumber: nextEpisode.episodeNumber,
-								titleSuffix: nextEpisode.title ? ` - ${nextEpisode.title}` : "",
-							})}
+							description={
+								typeof nextEpisode.seasonNumber === "number" && typeof nextEpisode.episodeNumber === "number"
+									? m.player_next_episode_with_title({
+											seasonNumber: nextEpisode.seasonNumber,
+											episodeNumber: nextEpisode.episodeNumber,
+											titleSuffix: nextEpisode.title ? ` - ${nextEpisode.title}` : "",
+										})
+									: m.player_next_episode()
+							}
 							className="flex"
 							render={<button type="button" onClick={playNextEpisode} aria-label={m.player_next_episode()} />}
 						>

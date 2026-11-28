@@ -621,6 +621,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Rating labels stayed in the language the page loaded in** — they were computed once at import time.
 - **Nested interactive elements** — buttons wrapped in links (details files and episode play actions, profile menu items) are now single links styled as buttons.
 - **A deleted trickplay preview no longer keeps requesting its sprite.** The player hides the preview after the first failed load instead of retrying it on every hover.
+- **Next-episode navigation follows the server's smart-play decision** — the player reads the target from the playback view instead of sorting up to 500 episodes in the browser, so it can no longer pick a different file than the server. Opening a series now issues one fewer request (the full-show episode list is gone); the episodes drawer still loads its own page on open.
 
 ### Additional measurements
 

@@ -1,4 +1,4 @@
-import type { MediaFile, MediaFileWithRelation, PlaybackSession } from "@reelvault/sdk";
+import type { MediaFile, MediaFileWithRelation, PlaybackSession, SmartPlaySuggestion } from "@reelvault/sdk";
 
 /**
  * Single source of truth for the media file shape the player needs.
@@ -13,13 +13,15 @@ export interface CurrentEpisodeInfo {
 	title: string | null;
 }
 
-export interface NextEpisodeInfo {
-	episodeId: string;
-	seasonNumber: number;
-	episodeNumber: number;
-	title: string | null;
-	mediaFileId: string;
-}
+/**
+ * The target comes from the server's smart-play suggestion; display fields are
+ * optional because the server contract only carries the media-file id.
+ */
+export type NextEpisodeInfo = SmartPlaySuggestion & {
+	seasonNumber?: number | null;
+	episodeNumber?: number | null;
+	title?: string | null;
+};
 
 export type AudioStream = MediaFileWithRelation["audioStreams"][number];
 

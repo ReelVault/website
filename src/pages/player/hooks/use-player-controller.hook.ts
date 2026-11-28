@@ -5,7 +5,6 @@ import type Hls from "hls.js";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useCollectionDetails } from "@/client/hooks/use-collections";
-import { useNextEpisode } from "@/client/hooks/use-episodes";
 import { savePlaybackProgress, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { playbackViewQueryOptions } from "@/client/hooks/use-playback-session";
@@ -35,6 +34,7 @@ import {
 	setElementPlaybackRate,
 	syncMediaElementSettings,
 } from "../utils/player-audio-boost";
+import { resolveNextEpisode, toCurrentEpisodeInfo, toNextEpisodeInfo } from "../utils/player-next-episode";
 import {
 	getStoredMuted,
 	getStoredPlaybackRate,
@@ -1009,30 +1009,24 @@ export function usePlayerController({
 	const nextMovieSuggestionQuery = usePlaybackSuggestion(nextMovieItem?.id ?? "");
 	const nextMovieMediaFileId = nextMovieSuggestionQuery.data?.suggestion?.mediaFileId;
 
-	const {
-		currentEpisode,
-		nextEpisode: seriesNextEpisode,
-		isLoading: isNextEpisodeLoading,
-	} = useNextEpisode({
-		metadataId: mediaFile.episodeId ? mediaFile.metadataId : "",
-		episodeId: mediaFile.episodeId,
-		currentMediaFileId: mediaFileId,
-	});
+	// Both the current episode and the next target are facts from the playback
+	// view (session-init composite) — the client never sorts the show to find them.
+	const currentEpisode = toCurrentEpisodeInfo(viewQuery.data?.episode, seasonsQuery.data?.data ?? []);
+	const serverNextEpisode = toNextEpisodeInfo(viewQuery.data?.nextEpisode);
+	const isNextEpisodeLoading = viewQuery.isPending;
 
-	// Memoized: the ref-sync effect below keys off this identity and the object
-	// is re-created from the same inputs on unrelated renders otherwise.
+	// Stable identity: the ref-sync effect below must not re-fire on unrelated renders.
 	const nextEpisode = useMemo(
 		() =>
-			isCollectionMode && nextMovieItem && nextMovieMediaFileId
-				? {
-						episodeId: nextMovieItem.id,
-						seasonNumber: 1,
-						episodeNumber: currentMovieIndex + 2,
-						title: nextMovieItem.title,
-						mediaFileId: `${nextMovieMediaFileId}?collection=true&collectionId=${collectionId ?? ""}`,
-					}
-				: seriesNextEpisode,
-		[collectionId, currentMovieIndex, isCollectionMode, nextMovieItem, nextMovieMediaFileId, seriesNextEpisode],
+			resolveNextEpisode({
+				isCollectionMode,
+				nextMovieItem,
+				nextMovieMediaFileId,
+				currentMovieIndex,
+				collectionId,
+				serverNextEpisode,
+			}),
+		[collectionId, currentMovieIndex, isCollectionMode, nextMovieItem, nextMovieMediaFileId, serverNextEpisode],
 	);
 
 	const nextEpisodeRef = useRef(nextEpisode);

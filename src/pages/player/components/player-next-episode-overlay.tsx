@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
+import { getNextEpisodeLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
 import { useSleepTimer } from "../utils/player-sleep-timer";
 
 export function PlayerNextEpisodeOverlay() {
@@ -42,12 +43,9 @@ export function PlayerNextEpisodeOverlay() {
 		}
 	}, [shouldShow, isAutoplay, isNextEpisodeDismissed, remainingTime, currentTime, duration, playNextEpisode]);
 
-	if (!(nextEpisode && canPlay) || playerError || isNextEpisodeDismissed || !shouldShow) return null;
+	if (!isNextEpisodeOverlayVisible({ nextEpisode, canPlay, playerError, isDismissed: isNextEpisodeDismissed, shouldShow })) return null;
 
-	const seasonEpLabel = `S${nextEpisode.seasonNumber}:E${nextEpisode.episodeNumber}`;
-	const episodeTitle = nextEpisode.title
-		? `${seasonEpLabel} - ${nextEpisode.title}`
-		: m.player_episode_number_word({ number: nextEpisode.episodeNumber });
+	const episodeTitle = getNextEpisodeLabel(nextEpisode);
 
 	return (
 		<div
@@ -69,7 +67,7 @@ export function PlayerNextEpisodeOverlay() {
 				</div>
 
 				<div className="flex flex-col gap-0.5">
-					<p className="text-foreground line-clamp-1 text-sm font-semibold">{episodeTitle}</p>
+					{episodeTitle && <p className="text-foreground line-clamp-1 text-sm font-semibold">{episodeTitle}</p>}
 					{isAutoplay && remainingTime > 0 && remainingTime <= 30 && (
 						<p className="text-muted-foreground text-xs">{m.player_autoplay_countdown({ seconds: Math.ceil(remainingTime) })}</p>
 					)}
