@@ -51,8 +51,8 @@ export function LibraryContentGrid({
 	}
 
 	return (
-		<main className="cinema-shell py-10">
-			<div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+		<main className="cinema-shell py-8">
+			<div className="poster-shelf">
 				{validMetadata.map((content) => (
 					<LazyRender key={content.id} minHeight={340} rootMargin="350px 0px" className="flex justify-center">
 						{() => (

@@ -1,5 +1,6 @@
 import type { AdminAnalytics } from "@reelvault/sdk";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Play } from "lucide-react";
+import { AppEmptyState } from "@/components/app-states";
 import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,7 +67,7 @@ export function AnalyticsRecentStreams({ recentPlays }: AnalyticsRecentStreamsPr
 			<Card variant="subtle">
 				<CardContent className="p-0">
 					{recentPlays.length === 0 ? (
-						<p className="text-muted-foreground py-8 text-center text-xs">{m.admin_analytics_no_plays()}</p>
+						<AppEmptyState icon={Play} title={m.admin_analytics_no_plays()} />
 					) : (
 						<ResponsiveDataList
 							className="p-3 sm:p-0"

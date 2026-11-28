@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { m } from "@/paraglide/messages";
+import {
+	isOneOf,
+	LIBRARY_RATING_VALUES,
+	LIBRARY_WATCHED_VALUES,
+	type LibraryRatingFilter,
+	type LibraryWatchedFilter,
+} from "./use-library-logic";
+
+export const LIBRARY_LETTERS = [
+	"#",
+	"A",
+	"B",
+	"C",
+	"D",
+	"E",
+	"F",
+	"G",
+	"H",
+	"I",
+	"J",
+	"K",
+	"L",
+	"M",
+	"N",
+	"O",
+	"P",
+	"Q",
+	"R",
+	"S",
+	"T",
+	"U",
+	"V",
+	"W",
+	"X",
+	"Y",
+	"Z",
+] as const;
+
+const WATCHED_LABELS: Record<LibraryWatchedFilter, () => string> = {
+	all: () => m.common_all(),
+	watched: () => m.web_watched_status_watched(),
+	unwatched: () => m.web_watched_status_unwatched(),
+	in_progress: () => m.web_watched_status_in_progress(),
+};
+
+const RATING_LABELS: Record<LibraryRatingFilter, () => string> = {
+	all: () => m.common_all(),
+	liked: () => m.web_rating_liked(),
+	disliked: () => m.web_rating_disliked(),
+	unrated: () => m.web_no_rating(),
+};
+
+export function watchedLabel(value: LibraryWatchedFilter): string {
+	return WATCHED_LABELS[value]();
+}
+
+export function ratingLabel(value: LibraryRatingFilter): string {
+	return RATING_LABELS[value]();
+}
+
+// The slider emits either a single number or a value array; only a two-element
+// array is a meaningful range commit. Returns null when the payload is unusable.
+function readRange(value: number | readonly number[], fallback: [number, number]): [number, number] | null {
+	if (typeof value === "number" || value.length !== 2) return null;
+
+	return [value[0] ?? fallback[0], value[1] ?? fallback[1]];
+}
+
+export function GenreFilterControl({
+	genres,
+	selected,
+	onChange,
+}: {
+	genres: Array<{ id: string; name: string }>;
+	selected: string[];
+	onChange: (value: string[]) => void;
+}) {
+	if (genres.length === 0) return <p className="text-muted-foreground text-sm">{m.web_filter_no_genres()}</p>;
+
+	return (
+		<ToggleGroup
+			multiple
+			variant="chip"
+			size="sm"
+			value={selected}
+			onValueChange={onChange}
+			aria-label={m.web_filter_genre()}
+			className="w-full flex-wrap"
+		>
+			{genres.map((genre) => (
+				<ToggleGroupItem key={genre.id} value={genre.id}>
+					{genre.name}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+/**
+ * Range slider with local drag state; the committed value goes up only on release,
+ * so a drag fires one query instead of one per pixel.
+ */
+export function RangeFilterControl({
+	id,
+	value,
+	onChange,
+	bounds,
+	step,
+	label,
+}: {
+	id: string;
+	value: [number, number];
+	onChange: (value: [number, number]) => void;
+	bounds: { min: number; max: number };
+	step: number;
+	label: (range: [number, number]) => string;
+}) {
+	const [local, setLocal] = useState<[number, number]>(value);
+	// Adopt external resets while rendering (React's "adjust state when props change" pattern).
+	const [lastSynced, setLastSynced] = useState(value);
+	if (value !== lastSynced) {
+		setLastSynced(value);
+		setLocal(value);
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<p id={`${id}-label`} className="text-sm font-medium tabular-nums">
+				{label(local)}
+			</p>
+			<Slider
+				aria-labelledby={`${id}-label`}
+				value={local}
+				min={bounds.min}
+				max={bounds.max}
+				step={step}
+				onValueChange={(next) => {
+					const range = readRange(next, [bounds.min, bounds.max]);
+					if (range) setLocal(range);
+				}}
+				onValueCommitted={(next) => {
+					const range = readRange(next, [bounds.min, bounds.max]);
+					if (range) onChange(range);
+				}}
+			/>
+		</div>
+	);
+}
+
+export function WatchedFilterControl({
+	value,
+	onChange,
+}: {
+	value: LibraryWatchedFilter;
+	onChange: (value: LibraryWatchedFilter) => void;
+}) {
+	return (
+		<ToggleGroup
+			variant="chip"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				const picked = next[0];
+				onChange(isOneOf(LIBRARY_WATCHED_VALUES, picked) ? picked : "all");
+			}}
+			aria-label={m.web_watch_status_label()}
+			className="w-full flex-wrap"
+		>
+			{LIBRARY_WATCHED_VALUES.map((option) => (
+				<ToggleGroupItem key={option} value={option}>
+					{watchedLabel(option)}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+export function RatingFilterControl({ value, onChange }: { value: LibraryRatingFilter; onChange: (value: LibraryRatingFilter) => void }) {
+	return (
+		<ToggleGroup
+			variant="chip"
+			size="sm"
+			value={[value]}
+			onValueChange={(next) => {
+				const picked = next[0];
+				onChange(isOneOf(LIBRARY_RATING_VALUES, picked) ? picked : "all");
+			}}
+			aria-label={m.web_my_rating()}
+			className="w-full flex-wrap"
+		>
+			{LIBRARY_RATING_VALUES.map((option) => (
+				<ToggleGroupItem key={option} value={option}>
+					{ratingLabel(option)}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+/**
+ * Server-side first-letter filter. `#` matches titles whose first character is not
+ * an ASCII letter (digits, symbols, accents). Pressing the active letter clears it.
+ */
+export function LetterFilterControl({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+	return (
+		<ToggleGroup
+			variant="chip"
+			size="sm"
+			spacing={1}
+			value={value ? [value] : []}
+			onValueChange={(next) => onChange(next[0] ?? "")}
+			aria-label={m.web_library_alphabet_aria()}
+			className="grid w-full grid-cols-7"
+		>
+			{LIBRARY_LETTERS.map((letter) => (
+				<ToggleGroupItem key={letter} value={letter} aria-label={m.web_library_alphabet_jump({ letter })}>
+					{letter}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}

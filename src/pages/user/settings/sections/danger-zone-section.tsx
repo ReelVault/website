@@ -17,7 +17,7 @@ export function DangerZoneSection({ profileName, onDelete }: DangerZoneSectionPr
 					<Trash2 className="size-4" aria-hidden="true" />
 				</span>
 				<div>
-					<h3 className="text-foreground text-sm font-bold">{m.user_danger_zone()}</h3>
+					<h2 className="text-foreground text-sm font-bold">{m.user_danger_zone()}</h2>
 					<p className="text-muted-foreground text-xs">{m.user_profile_deletion_irreversible()}</p>
 				</div>
 			</div>

@@ -1,5 +1,4 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
-import { Sparkles } from "lucide-react";
 import { useDiscovery } from "@/client/hooks/use-discovery";
 import { m } from "@/paraglide/messages";
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
@@ -20,10 +19,9 @@ export default function DashboardRecommendations() {
 
 	return (
 		<DashboardDiscoverySection
-			icon={Sparkles}
-			category={isFallbackTrending ? m.web_trending_now() : m.web_for_you()}
-			title={m.web_for_you_title()}
-			subtitle={isFallbackTrending ? m.web_hits_subtitle() : m.web_for_you_subtitle()}
+			title={isFallbackTrending ? m.web_trending_now() : m.web_row_recommended()}
+			description={isFallbackTrending ? m.web_row_trending_desc() : m.web_row_recommended_desc()}
+			action={{ label: m.web_row_see_all(), to: "/discovery" }}
 			items={baseItems.slice(5)}
 			query={discoverQuery}
 			errorTitle={m.web_recommendations_fetch_failed()}

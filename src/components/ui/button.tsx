@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-	"group/button focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,transform] outline-none select-none focus-visible:ring-3 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+	"group/button focus-visible:border-ring focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color,box-shadow,opacity,transform] outline-none select-none focus-visible:ring-3 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 	{
 		variants: {
 			variant: {
@@ -22,6 +22,9 @@ const buttonVariants = cva(
 				"destructive-ghost": "text-destructive hover:bg-destructive/10 hover:text-destructive",
 				"primary-outline": "border-primary/40 text-primary hover:bg-primary/10 hover:text-primary bg-transparent dark:bg-transparent",
 				"primary-ghost": "text-primary hover:bg-primary/10 hover:text-primary",
+				// Looks like a text field but opens something (navbar search): muted placeholder text, content left-aligned.
+				field:
+					"border-border bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground dark:bg-input/30 dark:hover:bg-input/50 justify-start font-normal",
 			},
 			// Selected tile/toggle state (avatar picker, rating, breadcrumbs): a boolean axis instead of per-call colors.
 			selected: {

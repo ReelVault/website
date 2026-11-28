@@ -6,6 +6,7 @@ import { detach } from "@/lib/detach";
 import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
 import { Button } from "../ui/button";
+import { Kbd } from "../ui/kbd";
 
 const DESKTOP_SEARCH_QUERY = "(min-width: 1536px)";
 
@@ -64,17 +65,15 @@ export function NavbarSearchGroup() {
 				<Button
 					aria-label={label}
 					aria-keyshortcuts="Control+K"
-					variant="outline"
-					size="sm"
-					className="flex items-center"
+					variant="field"
+					size="lg"
+					className="w-64"
 					nativeButton={false}
 					render={<Link to="/search" onClick={handleSearchLinkClick} {...activeProps} />}
 				>
-					<Search className="text-muted-foreground group-hover:text-primary size-4 transition-colors" />
-					<span className="font-medium">{m.components_navbar_search_catalog()}</span>
-					<kbd className="border-border bg-card text-muted-foreground hidden items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-xs shadow-xs sm:inline-flex">
-						{m.common_shortcut_ctrl_k()}
-					</kbd>
+					<Search aria-hidden="true" />
+					<span className="flex-1 text-left">{m.components_navbar_search_catalog()}</span>
+					<Kbd>{m.common_shortcut_ctrl_k()}</Kbd>
 				</Button>
 			</div>
 		</>

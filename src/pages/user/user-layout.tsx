@@ -14,8 +14,9 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
 			<div className="bg-background min-h-screen">
 				<UserSidebar />
 				<div className="min-h-screen lg:pl-64">
-					<div className="cinema-page">
-						<div className="cinema-shell relative">{children}</div>
+					{/* No fixed navbar on account pages: a short top offset instead of .cinema-page's navbar clearance. */}
+					<div className="relative min-h-screen overflow-x-clip pt-8 pb-28 lg:pt-12 lg:pb-16">
+						<main className="cinema-shell">{children}</main>
 					</div>
 				</div>
 			</div>

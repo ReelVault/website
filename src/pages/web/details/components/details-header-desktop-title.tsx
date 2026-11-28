@@ -21,13 +21,13 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 			<h1 className="text-foreground text-4xl font-black tracking-tight text-balance sm:text-5xl lg:text-6xl">{title}</h1>
 
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
-				<p className="text-muted-foreground/80 mt-1 mb-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
+				<p className="text-muted-foreground mt-1 mb-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}
 
 			<div className="mt-4 flex flex-wrap items-center gap-2">
 				{year && year !== "N/A" && (
 					<Badge key={year} size="lg" variant="outline">
-						<Calendar className="text-secondary size-3.5" />
+						<Calendar className="text-secondary size-3.5" aria-hidden="true" />
 						{year}
 					</Badge>
 				)}
@@ -36,7 +36,7 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 
 					return (
 						<Badge key={genre.id} size="lg" variant="outline" render={<Link to="/genres/$id" params={{ id: genre.id }} />}>
-							<GenreIcon className="text-primary size-3.5" />
+							<GenreIcon className="text-primary size-3.5" aria-hidden="true" />
 							{genre.name}
 						</Badge>
 					);

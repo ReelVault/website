@@ -87,7 +87,7 @@ export function WatchlistGrid({ metadata }: { metadata: WatchlistItem[] }) {
 				</div>
 			</div>
 
-			{/* Grid — animated only when the type changes */}
+			{/* Grid — animated only when the type changes. The 320px sidebar sits beside it from lg up, so the columns are capped to keep posters at the usual size. */}
 			<ViewTransition update={{ default: "none", tab: "auto" }}>
 				{filteredMetadata.length === 0 ? (
 					<AppEmptyState
@@ -100,7 +100,7 @@ export function WatchlistGrid({ metadata }: { metadata: WatchlistItem[] }) {
 						}
 					/>
 				) : (
-					<div className="poster-shelf">
+					<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4">
 						{filteredMetadata.map((item) => (
 							<LazyRender key={item.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
 								{() => (

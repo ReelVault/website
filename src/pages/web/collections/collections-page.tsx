@@ -3,13 +3,14 @@ import { Layers } from "lucide-react";
 import { useCollections } from "@/client/hooks/use-collections";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
+import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { CollectionCard } from "./components/collection-card";
+import { CollectionListCard } from "./components/collection-list-card";
 
 const SKELETON_KEYS = ["1", "2", "3", "4", "5", "6"] as const;
 
@@ -35,14 +36,22 @@ export default function CollectionsPage() {
 					</header>
 				</SimpleAnimation>
 				<section className="mt-10 sm:mt-14" aria-labelledby="collections-heading">
-					<div className="mb-7 flex items-end justify-between gap-4">
-						<div className="cinema-section-heading">
-							<h2 id="collections-heading">{m.web_all_collections()}</h2>
-							<p>{isLoading ? m.common_loading_collections() : m.web_collections_available_count({ count: collections?.total ?? 0 })}</p>
-						</div>
+					<div className="mb-7">
+						<SectionHeading
+							id="collections-heading"
+							title={m.web_all_collections()}
+							description={
+								isLoading ? m.common_loading_collections() : m.web_collections_available_count({ count: collections?.total ?? 0 })
+							}
+						/>
 					</div>
 					{isLoading && (
-						<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={m.web_loading_collection()}>
+						<div
+							className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+							role="status"
+							aria-busy="true"
+							aria-label={m.web_loading_collection()}
+						>
 							{SKELETON_KEYS.map((key) => (
 								<Skeleton key={key} className="aspect-video" />
 							))}
@@ -70,7 +79,7 @@ export default function CollectionsPage() {
 								<LazyRender key={collection.id} minHeight={240} rootMargin="350px 0px">
 									{() => (
 										<SimpleAnimation direction="up" duration={240}>
-											<CollectionCard collection={collection} />
+											<CollectionListCard collection={collection} />
 										</SimpleAnimation>
 									)}
 								</LazyRender>

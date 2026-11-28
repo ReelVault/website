@@ -22,7 +22,7 @@ export function UserSidebarMobileSheet({ open, onOpenChange, account, profile, i
 				render={
 					<button
 						type="button"
-						className="text-muted-foreground hover:bg-muted/40 hover:text-foreground flex min-h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors lg:hidden"
+						className="text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring flex min-h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs transition-colors outline-none focus-visible:ring-3 lg:hidden"
 						aria-label={m.user_profile_and_account()}
 						onClick={() => onOpenChange(true)}
 					/>
@@ -40,13 +40,13 @@ export function UserSidebarMobileSheet({ open, onOpenChange, account, profile, i
 					{isLoading ? <Skeleton className="h-14" /> : <SidebarProfileCard profile={profile} account={account} />}
 					<SheetClose render={<Link to="/auth/profiles" />}>
 						<span className="text-muted-foreground hover:bg-muted/60 hover:text-foreground flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm">
-							<RotateCcw className="size-4.5" />
+							<RotateCcw className="size-4.5" aria-hidden="true" />
 							{m.user_switch_profile()}
 						</span>
 					</SheetClose>
 					<SheetClose render={<Link to="/" />}>
 						<span className="text-muted-foreground hover:bg-muted/60 hover:text-foreground flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm">
-							<House className="size-4.5" />
+							<House className="size-4.5" aria-hidden="true" />
 							{m.user_back_to_service()}
 						</span>
 					</SheetClose>
@@ -57,7 +57,7 @@ export function UserSidebarMobileSheet({ open, onOpenChange, account, profile, i
 						onConfirm={onLogout}
 						className="text-muted-foreground hover:bg-destructive/30 hover:text-destructive flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors"
 					>
-						<LogOut className="size-4.5" />
+						<LogOut className="size-4.5" aria-hidden="true" />
 						{m.components_navbar_log_out()}
 					</ConfirmAction>
 				</div>

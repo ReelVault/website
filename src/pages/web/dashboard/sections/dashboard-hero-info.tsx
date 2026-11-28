@@ -1,12 +1,14 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { Calendar, Clock, Info, Play, Star } from "lucide-react";
+import { Calendar, Check, Clock, Info, Play, Plus } from "lucide-react";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
-import { AsyncButton } from "@/components/async-button";
+import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
@@ -30,7 +32,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation
 	};
 
 	return (
-		<main className="relative flex h-full items-center">
+		<div className="relative flex h-full items-center">
 			<SimpleAnimation trigger="mount" direction="scale" duration={500} className="flex max-w-4xl flex-col items-start gap-6 md:gap-8">
 				<div className="flex flex-wrap items-center gap-3">
 					<Badge size="lg" variant="glass">
@@ -43,12 +45,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation
 						{metadata.type === "tv_show" ? m.common_series_word() : m.common_movie_word()}
 					</Badge>
 
-					{metadata.rating.avgScore > 0 && (
-						<Badge weight="bold" size="lg" variant="warning">
-							<Star className="size-3.5 fill-current" data-icon="inline-start" aria-hidden="true" />
-							<span>{metadata.rating.avgScore}</span>
-						</Badge>
-					)}
+					{metadata.rating.avgScore > 0 && <RatingBadge score={metadata.rating.avgScore} size="lg" />}
 				</div>
 
 				<div className="max-w-3xl">
@@ -74,35 +71,44 @@ export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation
 						<Info className="size-4" data-icon="inline-start" aria-hidden="true" />
 						{m.common_details()}
 					</Button>
+
+					{/* Icon-only toggle: + when the title is not on My list, a highlighted check when it is. */}
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<Button
+									type="button"
+									variant={isOnWatchlist ? "primary-outline" : "outline"}
+									size="icon-lg"
+									disabled={watchlistToggle.isPending}
+									onClick={handleWatchlistClick}
+									aria-pressed={isOnWatchlist}
+									aria-label={isOnWatchlist ? m.web_remove_from_watchlist() : m.web_add_to_watchlist()}
+								/>
+							}
+						>
+							{watchlistToggle.isPending && <Spinner aria-hidden="true" />}
+							{!watchlistToggle.isPending && isOnWatchlist && <Check className="size-5" aria-hidden="true" />}
+							{!(watchlistToggle.isPending || isOnWatchlist) && <Plus className="size-5" aria-hidden="true" />}
+						</TooltipTrigger>
+						<TooltipContent>{isOnWatchlist ? m.web_remove_from_watchlist() : m.web_add_to_watchlist()}</TooltipContent>
+					</Tooltip>
 				</div>
 
-				<div className="mt-4 flex items-center gap-6">
-					<AsyncButton
-						type="button"
-						variant="ghost"
-						isPending={watchlistToggle.isPending}
-						pendingLabel={m.common_saving_dots()}
-						onClick={handleWatchlistClick}
-						className="text-muted-foreground hover:text-primary text-xs transition-colors"
-					>
-						{isOnWatchlist ? m.web_remove_from_watchlist() : m.web_add_to_watchlist()}
-					</AsyncButton>
-					{metadata.collections.length > 0 && (
-						<>
-							<div className="bg-border h-3 w-px" />
-							<Button
-								tone="muted"
-								variant="ghost"
-								nativeButton={false}
-								render={<Link to="/collections/$id" params={{ id: metadata.collections[0]?.id ?? "#" }} />}
-								size="sm"
-							>
-								{m.web_show_collections()}
-							</Button>
-						</>
-					)}
-				</div>
+				{metadata.collections.length > 0 && (
+					<div className="mt-2">
+						<Button
+							tone="muted"
+							variant="ghost"
+							nativeButton={false}
+							render={<Link to="/collections/$id" params={{ id: metadata.collections[0]?.id ?? "#" }} />}
+							size="sm"
+						>
+							{m.web_show_collections()}
+						</Button>
+					</div>
+				)}
 			</SimpleAnimation>
-		</main>
+		</div>
 	);
 }

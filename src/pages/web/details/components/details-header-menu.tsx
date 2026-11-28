@@ -46,23 +46,23 @@ export function DetailsHeaderMenu({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger aria-label={m.plugins_bugs_more_options()} render={<Button variant="outline" size="icon-lg" />}>
-				<MoreVertical className="size-4" />
+				<MoreVertical className="size-4" aria-hidden="true" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-64">
 				<DropdownMenuGroup>
 					<DropdownMenuItem onClick={onCopyLink} className="cursor-pointer">
-						<Share2 className="text-muted-foreground size-4" />
+						<Share2 className="text-muted-foreground size-4" aria-hidden="true" />
 						<span>{m.web_share()}</span>
 					</DropdownMenuItem>
 					{playableMediaFileId && (
 						<DropdownMenuItem onClick={() => detach(resetProgress(playableMediaFileId, "title"))} className="cursor-pointer">
-							<RotateCcw className="text-muted-foreground size-4" />
+							<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />
 							<span>{m.web_reset_title_progress()}</span>
 						</DropdownMenuItem>
 					)}
 					{playableMediaFileId && (
 						<DropdownMenuItem onClick={onDownloadOpen} className="cursor-pointer">
-							<Download className="text-primary size-4" />
+							<Download className="text-primary size-4" aria-hidden="true" />
 							<span>{m.player_download_offline_mp4()}</span>
 						</DropdownMenuItem>
 					)}
@@ -76,7 +76,7 @@ export function DetailsHeaderMenu({
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>
 							<DropdownMenuLabel className="flex items-center">
-								<Shield className="size-3" />
+								<Shield className="size-3" aria-hidden="true" />
 								{m.common_admin_tools_full()}
 							</DropdownMenuLabel>
 							<DropdownMenuItem
@@ -84,23 +84,23 @@ export function DetailsHeaderMenu({
 								render={<Link to="/admin/metadata/$id" params={{ id: metadataId }} />}
 								className="cursor-pointer"
 							>
-								<Pencil className="text-primary size-4" />
+								<Pencil className="text-primary size-4" aria-hidden="true" />
 								<span>{m.common_edit()}</span>
 							</DropdownMenuItem>
 							<DropdownMenuItem onClick={onRefreshMetadata} className="cursor-pointer">
-								<RefreshCw className="text-primary size-4" />
+								<RefreshCw className="text-primary size-4" aria-hidden="true" />
 								<span>{m.components_metadata_card_refresh_metadata()}</span>
 							</DropdownMenuItem>
 							<DropdownMenuItem onClick={onRefreshImages} className="cursor-pointer">
-								<ImageDown className="text-primary size-4" />
+								<ImageDown className="text-primary size-4" aria-hidden="true" />
 								<span>{m.components_metadata_card_force_artwork()}</span>
 							</DropdownMenuItem>
 							<DropdownMenuItem onClick={onIdentifyOpen} className="cursor-pointer">
-								<Search className="text-primary size-4" />
+								<Search className="text-primary size-4" aria-hidden="true" />
 								<span>{m.components_metadata_card_change_match()}</span>
 							</DropdownMenuItem>
 							<DropdownMenuItem onClick={onCopyId} className="cursor-pointer">
-								<Copy className="text-muted-foreground size-4" />
+								<Copy className="text-muted-foreground size-4" aria-hidden="true" />
 								<span>{m.common_copy_id()}</span>
 							</DropdownMenuItem>
 						</DropdownMenuGroup>

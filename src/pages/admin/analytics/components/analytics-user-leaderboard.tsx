@@ -1,6 +1,7 @@
 import type { AdminAnalytics } from "@reelvault/sdk";
 import { Award } from "lucide-react";
 import type { ReactNode } from "react";
+import { AppEmptyState } from "@/components/app-states";
 import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,7 +85,7 @@ export function AnalyticsUserLeaderboard({ leaderboard }: AnalyticsUserLeaderboa
 			</CardHeader>
 			<CardContent>
 				{leaderboard.length === 0 ? (
-					<p className="text-muted-foreground py-8 text-center text-xs">{m.admin_analytics_no_activity_in_period()}</p>
+					<AppEmptyState icon={Award} title={m.admin_analytics_no_activity_in_period()} />
 				) : (
 					<ResponsiveDataList
 						items={rankedEntries}

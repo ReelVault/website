@@ -82,7 +82,7 @@ export function ArtworkSlot({
 					type="button"
 					aria-label={changeLabel}
 					onClick={() => onOpenDialog(kind)}
-					className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
+					className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 				>
 					<div className="bg-background/95 text-foreground flex size-10 items-center justify-center rounded-full shadow-sm">
 						<Pencil className="size-4" />

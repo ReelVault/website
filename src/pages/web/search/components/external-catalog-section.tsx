@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Film, Globe, Send, Tv } from "lucide-react";
+import { Film, Send, Tv } from "lucide-react";
 import type { PluginSearchItem, PluginSearchProvider } from "@/client/hooks/use-plugin-ui";
 import { isPluginSearchItemRequestable, isPluginSearchItemRequested } from "@/client/utils/plugin-search-state";
+import { SectionHeading } from "@/components/section-heading";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
@@ -10,11 +12,19 @@ function itemKey(item: PluginSearchItem): string {
 	return `${item.providerId}:${item.externalId}`;
 }
 
+const EXTERNAL_CARD_CLASS = "group flex w-full min-w-0 flex-col gap-3 outline-none";
+
 function ExternalCardArtwork({ item, requested }: { item: PluginSearchItem; requested: boolean }) {
 	return (
-		<div className="bg-primary/10 relative aspect-2/3 w-full overflow-hidden rounded-lg">
+		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 w-full overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
 			{item.imageUrl ? (
-				<img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover grayscale" />
+				<img
+					src={item.imageUrl}
+					alt={item.title}
+					loading="lazy"
+					referrerPolicy="no-referrer"
+					className="size-full object-cover grayscale"
+				/>
 			) : (
 				<span className="flex size-full items-center justify-center">
 					{item.mediaType === "tv_show" ? (
@@ -25,9 +35,9 @@ function ExternalCardArtwork({ item, requested }: { item: PluginSearchItem; requ
 				</span>
 			)}
 			{requested && (
-				<span className="bg-background/90 text-foreground absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-semibold shadow-sm">
+				<Badge variant="glass" className="absolute top-2 left-2">
 					{m.components_search_plugin_requested()}
-				</span>
+				</Badge>
 			)}
 		</div>
 	);
@@ -35,14 +45,14 @@ function ExternalCardArtwork({ item, requested }: { item: PluginSearchItem; requ
 
 function ExternalCardText({ item }: { item: PluginSearchItem }) {
 	return (
-		<div className="min-w-0">
-			<span className="text-foreground block truncate text-sm font-semibold" title={item.title}>
+		<div className="flex min-w-0 flex-col gap-0.5 px-1">
+			<h3 className="text-foreground group-hover:text-primary line-clamp-2 text-sm font-semibold tracking-tight transition-colors">
 				{item.title}
-			</span>
-			<span className="text-muted-foreground block text-xs">
+			</h3>
+			<p className="text-muted-foreground text-xs">
 				{item.mediaType === "movie" ? m.common_movie_word() : m.common_series_word()}
 				{item.year !== undefined ? ` · ${item.year}` : ""}
-			</span>
+			</p>
 		</div>
 	);
 }
@@ -88,55 +98,30 @@ function ExternalCatalogCard({
 }) {
 	const requested = isPluginSearchItemRequested(item.state);
 	const requestable = isPluginSearchItemRequestable(item.state);
-	const artwork = <ExternalCardArtwork item={item} requested={requested} />;
-	const text = <ExternalCardText item={item} />;
+	const content = (
+		<>
+			<ExternalCardArtwork item={item} requested={requested} />
+			<ExternalCardText item={item} />
+		</>
+	);
 
-	if (provider.itemPagePath) {
-		return (
-			<div className="relative">
+	return (
+		<div className="relative w-full min-w-0">
+			{provider.itemPagePath ? (
 				<Link
 					to="/plugins/$pluginId/page/$pagePath"
 					params={{ pluginId: provider.pluginId, pagePath: provider.itemPagePath }}
 					search={{ providerId: item.providerId, externalId: item.externalId, mediaType: item.mediaType }}
-					className="group hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-col gap-2 rounded-xl p-1.5 transition-colors focus-visible:ring-3"
+					className={EXTERNAL_CARD_CLASS}
 				>
-					{artwork}
-					{text}
+					{content}
 				</Link>
-				{requestEndpoint && requestable && (
-					<ExternalRequestButton
-						item={item}
-						isRequesting={isRequesting}
-						onRequest={onRequest}
-						className="absolute right-2 bottom-14 z-10"
-					/>
-				)}
-			</div>
-		);
-	}
-
-	if (requestEndpoint && requestable) {
-		return (
-			<button
-				type="button"
-				onClick={() => onRequest(item)}
-				disabled={isRequesting}
-				aria-label={`${m.components_search_plugin_request()}: ${item.title}`}
-				className="group hover:bg-muted/50 focus-visible:ring-ring/50 relative flex min-w-0 flex-col gap-2 rounded-xl p-1.5 text-left transition-colors focus-visible:ring-3 disabled:opacity-60"
-			>
-				{artwork}
-				{text}
-				<span className="bg-background/90 text-foreground absolute right-2 bottom-14 rounded-full p-1.5 shadow-sm">
-					{isRequesting ? <Spinner size="sm" aria-hidden="true" /> : <Send aria-hidden="true" className="size-3.5" />}
-				</span>
-			</button>
-		);
-	}
-
-	return (
-		<div className="flex min-w-0 flex-col gap-2 p-1.5">
-			{artwork}
-			{text}
+			) : (
+				<div className={EXTERNAL_CARD_CLASS}>{content}</div>
+			)}
+			{requestEndpoint && requestable && (
+				<ExternalRequestButton item={item} isRequesting={isRequesting} onRequest={onRequest} className="absolute top-2 right-2 z-10" />
+			)}
 		</div>
 	);
 }
@@ -161,17 +146,9 @@ export function ExternalCatalogSection({
 	const requestingKey = isRequesting && requestingItem ? itemKey(requestingItem) : null;
 
 	return (
-		<section className="scroll-mt-24">
-			<header className="flex items-end justify-between gap-4">
-				<div className="cinema-section-heading">
-					<h2 className="flex items-center gap-2">
-						<Globe aria-hidden="true" className="text-primary size-5" />
-						{m.components_search_plugin_heading()}
-					</h2>
-				</div>
-				<span className="text-muted-foreground font-mono text-xs tabular-nums">{items.length.toString().padStart(2, "0")}</span>
-			</header>
-			<div className="poster-shelf mt-6">
+		<section className="flex flex-col gap-6">
+			<SectionHeading title={m.components_search_plugin_heading()} />
+			<div className="poster-shelf">
 				{items.map((item) => (
 					<ExternalCatalogCard
 						key={itemKey(item)}

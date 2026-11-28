@@ -28,26 +28,26 @@ export function DetailsEpisodeInfo({ episode, filesLength, defaultFile, isWatche
 			<div className="flex flex-col gap-2">
 				<div className="flex flex-wrap items-center gap-2">
 					<h3 className="text-foreground group-hover:text-primary line-clamp-1 text-lg font-bold transition-colors md:text-xl">
-						<span className="text-muted-foreground/60 mr-2">{numberLabel}</span>
+						<span className="text-muted-foreground mr-2">{numberLabel}</span>
 						{episode.title ?? m.web_episode_number_short({ number: episode.episodeNumber })}
 					</h3>
 					<div className="flex flex-wrap items-center gap-2">
 						{episode.episodeType === "special" && <Badge variant="secondary">{m.web_episode_special()}</Badge>}
 						{hasMultipleVersions && (
 							<Badge variant="primary" title={m.web_episode_has_versions({ count: filesLength })}>
-								<Layers className="size-3" />
+								<Layers className="size-3" aria-hidden="true" />
 								{m.details_versions_count({ fileCount: filesLength })}
 							</Badge>
 						)}
 						{isWatched ? (
 							<Badge variant="success">
-								<Check className="mr-1 size-3" />
+								<Check className="mr-1 size-3" aria-hidden="true" />
 								{m.common_watched_badge()}
 							</Badge>
 						) : (
 							episodePlayback?.status === "in_progress" && (
 								<Badge variant="primary">
-									<Clock className="mr-1 size-3" />
+									<Clock className="mr-1 size-3" aria-hidden="true" />
 									{m.common_percent_value({
 										value: getProgressPercent(episodePlayback.progress?.position, episodePlayback.progress?.duration),
 									})}
@@ -60,18 +60,18 @@ export function DetailsEpisodeInfo({ episode, filesLength, defaultFile, isWatche
 				<div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
 					{episode.airDate && (
 						<div className="flex items-center gap-1.5">
-							<Calendar className="size-3.5" />
+							<Calendar className="size-3.5" aria-hidden="true" />
 							<span>{shortDateFormatter.format(new Date(episode.airDate))}</span>
 						</div>
 					)}
 					<div className="flex items-center gap-1.5">
-						<Clock className="size-3.5" />
-						<span className="text-muted-foreground/60">
-							{defaultFile?.duration ? formatDuration(defaultFile.duration) : m.common_not_available()}
-						</span>
+						<Clock className="size-3.5" aria-hidden="true" />
+						<span>{defaultFile?.duration ? formatDuration(defaultFile.duration) : m.common_not_available()}</span>
 					</div>
 					{defaultFile?.qualityTag && (
-						<span className="bg-muted/60 text-foreground/80 rounded px-2 py-0.5 font-mono text-xs">{defaultFile.qualityTag}</span>
+						<Badge variant="muted" size="sm">
+							{defaultFile.qualityTag}
+						</Badge>
 					)}
 				</div>
 			</div>
@@ -85,7 +85,7 @@ export function DetailsEpisodeInfo({ episode, filesLength, defaultFile, isWatche
 					/>
 				</div>
 			)}
-			<p className="text-muted-foreground/90 line-clamp-3 text-sm leading-relaxed">{episode.overview ?? m.web_no_episode_description()}</p>
+			<p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">{episode.overview ?? m.web_no_episode_description()}</p>
 		</div>
 	);
 }

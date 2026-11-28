@@ -1,10 +1,5 @@
-import { Link, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { LogOut, Monitor, MonitorSmartphone, Settings, Shield, Unplug, User, Users } from "lucide-react";
-import { startTransition } from "react";
-import { resolveApiAssetUrl } from "@/client/client";
-import { useLogout } from "@/client/hooks/use-auth";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { isAdminUser } from "@/components/auth/admin-access";
+import { Link } from "@tanstack/react-router";
+import { LogOut, User, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,35 +13,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+import { useProfileMenu } from "./use-profile-menu";
 
 export function NavbarProfile() {
-	const navigate = useNavigate();
-	const router = useTanStackRouter();
-	const { profile, user } = useCurrentUser();
-	const logoutMutation = useLogout();
-
-	const handleLogout = (): void => {
-		// Transition consumes the async logout + navigation without a floating chain.
-		startTransition(async () => {
-			// The logout hook reports a failure itself.
-			const loggedOut = await logoutMutation.mutateAsync().then(
-				() => true,
-				() => false,
-			);
-			if (!loggedOut) return;
-
-			await navigate({ to: "/auth/login", replace: true });
-			await router.invalidate();
-		});
-	};
-
-	const profileName = profile?.name ?? m.components_navbar_select_profile();
+	const { profileName, avatarUrl, links, logout, isLoggingOut } = useProfileMenu();
 
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger render={<Button variant="ghost" size="icon-lg" aria-label={profileName} />}>
-				<Avatar className="group-hover:ring-primary/50 size-7">
-					<AvatarImage src={resolveApiAssetUrl(profile?.avatarUrl)} alt={profileName} />
+				<Avatar className="group-hover/button:ring-primary/50 size-7">
+					<AvatarImage src={avatarUrl} alt={profileName} />
 					<AvatarFallback>
 						<User className="size-5" />
 					</AvatarFallback>
@@ -58,7 +34,7 @@ export function NavbarProfile() {
 					<DropdownMenuLabel size="lg">
 						<div className="flex items-center gap-4">
 							<Avatar className="size-12">
-								<AvatarImage src={resolveApiAssetUrl(profile?.avatarUrl)} />
+								<AvatarImage src={avatarUrl} />
 								<AvatarFallback>
 									<User className="size-6" />
 								</AvatarFallback>
@@ -77,57 +53,25 @@ export function NavbarProfile() {
 					{/* Plugin profile-menu slot — contributions from ui.json (no per-plugin code). */}
 					<PluginSlotHost name="navbar-profile-menu" menuItemSize="lg" />
 
-					<Link to={"/remote"}>
-						<DropdownMenuItem size="lg">
-							<MonitorSmartphone className="text-muted-foreground size-4" />
-							{m.user_remote_pilot_heading()}
+					{links.map(({ to, label, Icon }) => (
+						<DropdownMenuItem key={to} size="lg" render={<Link to={to} />}>
+							<Icon className="text-muted-foreground size-4" />
+							{label}
 						</DropdownMenuItem>
-					</Link>
-
-					<Link to={"/quick-connect"}>
-						<DropdownMenuItem size="lg">
-							<Unplug className="text-muted-foreground size-4" />
-							{m.components_navbar_quick_connect()}
-						</DropdownMenuItem>
-					</Link>
-
-					<Link to={"/devices"}>
-						<DropdownMenuItem size="lg">
-							<Monitor className="text-muted-foreground size-4" />
-							{m.components_navbar_my_devices()}
-						</DropdownMenuItem>
-					</Link>
-
-					<Link to={"/settings"}>
-						<DropdownMenuItem size="lg">
-							<Settings className="text-muted-foreground size-4" />
-							{m.navbar_settings()}
-						</DropdownMenuItem>
-					</Link>
-
-					{isAdminUser(user) && (
-						<Link to={"/admin"}>
-							<DropdownMenuItem size="lg">
-								<Shield className="size-4" />
-								{m.navbar_admin_panel()}
-							</DropdownMenuItem>
-						</Link>
-					)}
+					))}
 				</DropdownMenuGroup>
 
 				<DropdownMenuSeparator />
 
 				<DropdownMenuGroup>
-					<Link to={"/auth/profiles"}>
-						<DropdownMenuItem size="lg">
-							<Users className="text-muted-foreground size-4" />
-							{m.components_navbar_change_profile()}
-						</DropdownMenuItem>
-					</Link>
+					<DropdownMenuItem size="lg" render={<Link to="/auth/profiles" />}>
+						<Users className="text-muted-foreground size-4" />
+						{m.components_navbar_change_profile()}
+					</DropdownMenuItem>
 
-					<DropdownMenuItem size="lg" disabled={logoutMutation.isPending} onClick={handleLogout} variant="destructive">
+					<DropdownMenuItem size="lg" disabled={isLoggingOut} onClick={logout} variant="destructive">
 						<LogOut className="size-4" />
-						{logoutMutation.isPending ? m.components_navbar_logging_out() : m.components_navbar_log_out()}
+						{isLoggingOut ? m.components_navbar_logging_out() : m.components_navbar_log_out()}
 					</DropdownMenuItem>
 				</DropdownMenuGroup>
 			</DropdownMenuContent>

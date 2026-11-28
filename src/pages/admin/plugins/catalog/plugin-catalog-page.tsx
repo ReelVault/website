@@ -42,7 +42,7 @@ export default function PluginCatalogPage() {
 	if (catalogQuery.isError) return <AppErrorState error={catalogQuery.error} onRetry={() => detach(catalogQuery.refetch())} />;
 
 	return (
-		<main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+		<div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
 			<Link
 				to="/admin/plugins"
 				className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
@@ -56,6 +56,6 @@ export default function PluginCatalogPage() {
 			) : (
 				<AppEmptyState title={m.plugins_plugin_not_found_heading()} />
 			)}
-		</main>
+		</div>
 	);
 }

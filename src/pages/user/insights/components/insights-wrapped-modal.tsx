@@ -29,7 +29,7 @@ export function InsightsWrappedModal() {
 			<FullscreenDialogTrigger
 				render={
 					<Button type="button" variant="default" size="sm" className="group relative overflow-hidden">
-						<Sparkles className="mr-2 size-4 animate-pulse text-amber-300" />
+						<Sparkles className="mr-2 size-4" aria-hidden="true" />
 						<span>{m.user_wrapped_title({ year })}</span>
 					</Button>
 				}

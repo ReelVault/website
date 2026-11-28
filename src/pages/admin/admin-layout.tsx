@@ -4,7 +4,6 @@ import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useSetupStatus } from "@/client/hooks/use-setup-status";
 import { RequireAdmin } from "@/components/auth/require-admin";
-import { PageContainer } from "@/components/page-container";
 import { type Status, StatusBadge } from "@/components/status-badge";
 import {
 	Breadcrumb,
@@ -128,7 +127,7 @@ function AdminHeader() {
 
 	return (
 		<header className="border-border/80 bg-background/95 sticky top-0 z-10 border-b backdrop-blur-sm">
-			<PageContainer className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+			<div className="cinema-shell flex min-h-14 items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
 
@@ -188,7 +187,7 @@ function AdminHeader() {
 						<ExternalLink className="size-3 opacity-60" />
 					</Button>
 				</div>
-			</PageContainer>
+			</div>
 		</header>
 	);
 }
@@ -200,7 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 				<AdminSidebar />
 				<main className="bg-background min-h-svh w-full min-w-0">
 					<AdminHeader />
-					<PageContainer className="py-6 sm:py-8">{children}</PageContainer>
+					<div className="cinema-shell py-6 sm:py-8">{children}</div>
 				</main>
 			</SidebarProvider>
 		</RequireAdmin>

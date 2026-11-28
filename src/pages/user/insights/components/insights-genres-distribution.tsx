@@ -35,7 +35,7 @@ export function InsightsGenresDistribution({ genres }: InsightsGenresDistributio
 									{index === 0 && <Sparkles className="text-warning size-3" />}
 									<span>{genre.name}</span>
 								</div>
-								<div className="flex items-center gap-2 font-mono">
+								<div className="flex items-center gap-2 tabular-nums">
 									<span className="text-muted-foreground">{formattedTime}</span>
 									<span className="text-primary font-bold">{m.common_percent_value({ value: genre.percentage })}</span>
 								</div>

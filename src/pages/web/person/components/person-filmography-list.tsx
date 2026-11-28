@@ -13,7 +13,7 @@ export function PersonFilmographyList({ metadataList }: { metadataList: PersonMe
 	}
 
 	return (
-		<div className="poster-shelf">
+		<div className="poster-shelf xl:grid-cols-4">
 			{metadataList.map((item) => (
 				<LazyRender key={item.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
 					{() => (

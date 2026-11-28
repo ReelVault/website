@@ -61,13 +61,13 @@ export function DetailsEpisodeContextMenu({
 				{hasMultipleVersions ? (
 					<ContextMenuSub>
 						<ContextMenuSubTrigger className="cursor-pointer">
-							<Layers className="text-primary size-4" />
+							<Layers className="text-primary size-4" aria-hidden="true" />
 							<span>{m.web_play_version_count({ filesCount: files.length })}</span>
 						</ContextMenuSubTrigger>
 						<ContextMenuSubContent className="w-72">
 							{files.map((file, idx) => (
 								<ContextMenuItem key={file.id} render={<Link to="/player/$id" params={{ id: file.id }} />} className="cursor-pointer">
-									<Play className="text-primary size-3.5 shrink-0" />
+									<Play className="text-primary size-3.5 shrink-0" aria-hidden="true" />
 									<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 										<div className="flex items-center gap-1.5 truncate text-sm font-medium">
 											<span className="truncate">{getVersionTitle(file, idx)}</span>
@@ -82,7 +82,7 @@ export function DetailsEpisodeContextMenu({
 				) : (
 					mediaFileId && (
 						<ContextMenuItem render={<Link to="/player/$id" params={{ id: mediaFileId }} />} className="cursor-pointer">
-							<Play className="fill-primary/20 text-primary size-4" />
+							<Play className="fill-primary/20 text-primary size-4" aria-hidden="true" />
 							<span>{m.web_play_episode()}</span>
 							<ContextMenuShortcut>{m.common_key_enter()}</ContextMenuShortcut>
 						</ContextMenuItem>
@@ -98,7 +98,7 @@ export function DetailsEpisodeContextMenu({
 					}
 					className="cursor-pointer"
 				>
-					<Info className="text-muted-foreground size-4" />
+					<Info className="text-muted-foreground size-4" aria-hidden="true" />
 					<span>{m.web_files_info_with_count({ count: files.length })}</span>
 				</ContextMenuItem>
 				<ContextMenuItem
@@ -107,7 +107,7 @@ export function DetailsEpisodeContextMenu({
 					}}
 					className="cursor-pointer"
 				>
-					<Copy className="text-muted-foreground size-4" />
+					<Copy className="text-muted-foreground size-4" aria-hidden="true" />
 					<span>{m.common_copy_link()}</span>
 				</ContextMenuItem>
 			</ContextMenuGroup>
@@ -117,12 +117,12 @@ export function DetailsEpisodeContextMenu({
 					<ContextMenuSeparator />
 					<ContextMenuGroup>
 						<ContextMenuItem disabled={isEpisodePending} onClick={onToggleWatched} className="cursor-pointer">
-							<Check className={cn("size-4", isWatched ? "text-success" : "text-muted-foreground")} />
+							<Check className={cn("size-4", isWatched ? "text-success" : "text-muted-foreground")} aria-hidden="true" />
 							<span>{isWatched ? m.components_unmark_watched() : m.components_mark_watched()}</span>
 						</ContextMenuItem>
 						{(hasProgress || isWatched) && (
 							<ContextMenuItem disabled={isEpisodePending} onClick={onResetProgress} className="cursor-pointer">
-								<RotateCcw className="text-muted-foreground size-4" />
+								<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />
 								<span>{m.components_cw_reset_progress_button()}</span>
 							</ContextMenuItem>
 						)}
@@ -135,18 +135,18 @@ export function DetailsEpisodeContextMenu({
 					<ContextMenuSeparator />
 					<ContextMenuGroup>
 						<ContextMenuLabel className="flex items-center">
-							<Shield className="size-3" />
+							<Shield className="size-3" aria-hidden="true" />
 							{m.common_admin_tools()}
 						</ContextMenuLabel>
 						{onRefreshEpisode && (
 							<ContextMenuItem onClick={() => onRefreshEpisode(episodeId)} className="cursor-pointer">
-								<RefreshCw className="text-primary size-4" />
+								<RefreshCw className="text-primary size-4" aria-hidden="true" />
 								<span>{m.components_media_files_refresh_episode_metadata()}</span>
 							</ContextMenuItem>
 						)}
 						{onRefreshImage && (
 							<ContextMenuItem onClick={() => onRefreshImage(episodeId)} className="cursor-pointer">
-								<ImageDown className="text-primary size-4" />
+								<ImageDown className="text-primary size-4" aria-hidden="true" />
 								<span>{m.web_force_download_thumbnail()}</span>
 							</ContextMenuItem>
 						)}
@@ -156,7 +156,7 @@ export function DetailsEpisodeContextMenu({
 							}}
 							className="cursor-pointer"
 						>
-							<Copy className="text-muted-foreground size-4" />
+							<Copy className="text-muted-foreground size-4" aria-hidden="true" />
 							<span>{m.web_copy_episode_id()}</span>
 						</ContextMenuItem>
 					</ContextMenuGroup>

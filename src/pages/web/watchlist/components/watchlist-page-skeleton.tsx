@@ -3,21 +3,22 @@ import { m } from "@/paraglide/messages";
 
 export function WatchlistPageSkeleton() {
 	return (
-		<div className="bg-background min-h-screen pt-16 lg:pt-20" role="status" aria-label={m.web_loading_watchlist()}>
-			<section className="border-border relative mx-auto mb-12 h-[min(34rem,46vh)] w-[calc(100%-2rem)] overflow-hidden rounded-xl border sm:w-[calc(100%-3rem)] sm:rounded-2xl">
-				<div className="from-background via-background/60 absolute inset-0 bg-linear-to-t to-transparent" />
-				<div className="cinema-shell relative flex h-full flex-col justify-end pb-12">
-					<div className="max-w-3xl space-y-4">
-						<Skeleton className="h-4 w-36" />
-						<Skeleton className="h-10 w-72 sm:h-14 sm:w-110" />
-						<Skeleton className="h-11 w-44" />
+		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_watchlist()}>
+			<div className="cinema-shell mb-10">
+				<section className="border-border relative h-[min(34rem,46vh)] overflow-hidden rounded-2xl border">
+					<div className="relative flex h-full flex-col justify-end p-6 sm:p-8 lg:p-10">
+						<div className="max-w-3xl space-y-4">
+							<Skeleton className="h-4 w-36" />
+							<Skeleton className="h-10 w-72 sm:h-14 sm:w-110" />
+							<Skeleton className="h-11 w-44" />
+						</div>
 					</div>
-				</div>
-			</section>
+				</section>
+			</div>
 
 			<div className="cinema-shell">
 				<div className="flex flex-col gap-10 lg:flex-row">
-					<main className="flex flex-1 flex-col gap-10">
+					<main className="flex min-w-0 flex-1 flex-col gap-10">
 						<div className="cinema-surface flex h-14 items-center justify-between p-2">
 							<div className="flex gap-2">
 								<Skeleton className="h-9 w-20" />
@@ -27,9 +28,15 @@ export function WatchlistPageSkeleton() {
 							<Skeleton className="hidden h-5 w-24 sm:block" />
 						</div>
 
-						<div className="flex flex-row flex-wrap gap-5">
+						<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4">
 							{["wl-1", "wl-2", "wl-3", "wl-4", "wl-5", "wl-6", "wl-7", "wl-8"].map((key) => (
-								<Skeleton key={key} className="aspect-2/3 w-36 sm:w-44 lg:w-48" />
+								<div key={key} className="flex flex-col gap-3">
+									<Skeleton className="aspect-2/3 w-full" />
+									<div className="flex flex-col gap-1.5 px-1">
+										<Skeleton className="h-4 w-3/4" />
+										<Skeleton className="h-3 w-1/2" />
+									</div>
+								</div>
 							))}
 						</div>
 					</main>

@@ -34,8 +34,8 @@ export function DetailsCarousel({
 					</CarouselItem>
 				))}
 			</CarouselContent>
-			<CarouselPrevious size="icon-lg" className="-left-5 hidden size-11 sm:flex" />
-			<CarouselNext size="icon-lg" className="-right-5 hidden size-11 sm:flex" />
+			<CarouselPrevious size="icon-lg" className="-left-5 hidden sm:flex" />
+			<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" />
 		</Carousel>
 	);
 }

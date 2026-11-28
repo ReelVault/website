@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { defineFields } from "@/client/utils/fields";
 import { isAdminUser } from "@/components/auth/admin-access";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { Badge } from "@/components/ui/badge";
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -52,7 +53,7 @@ export function CollectionCard({
 					to="/details/$id"
 					params={{ id: metadata.id }}
 					className={cn(
-						"group relative block overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform] duration-200 hover:scale-[1.01]",
+						"group focus-visible:ring-primary relative block overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform] duration-200 outline-none hover:scale-[1.01] focus-visible:ring-2",
 						highlight
 							? "border-primary ring-primary/30 ring-offset-background shadow-md ring-2 ring-offset-2"
 							: "border-border/70 hover:border-primary/50 hover:shadow-lg",
@@ -80,25 +81,11 @@ export function CollectionCard({
 								>
 									{metadata.title}
 								</p>
-								<span
-									className={cn(
-										"shrink-0 rounded-md px-2 py-0.5 text-xs font-medium transition-colors",
-										highlight
-											? "bg-primary text-primary-foreground"
-											: "bg-background/80 text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary",
-									)}
-								>
-									{getYearFromDate(metadata.releaseDate)}
-								</span>
+								<Badge variant={highlight ? "default" : "glass"}>{getYearFromDate(metadata.releaseDate)}</Badge>
 							</div>
 						</div>
 
-						{highlight && (
-							<div className="bg-primary text-primary-foreground absolute top-3 right-3 flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold shadow-md">
-								<div className="bg-primary-foreground size-1.5 animate-pulse rounded-full" />
-								<span className="text-xs tracking-wider">{m.components_now_playing_short()}</span>
-							</div>
-						)}
+						{highlight && <Badge className="absolute top-3 right-3">{m.components_now_playing_short()}</Badge>}
 					</AspectRatio>
 				</Link>
 			</ContextMenuTrigger>
@@ -110,11 +97,11 @@ export function CollectionCard({
 				<ContextMenuSeparator />
 				<ContextMenuGroup>
 					<ContextMenuItem render={<Link to="/details/$id" params={{ id: metadata.id }} />} className="cursor-pointer">
-						<Eye className="text-muted-foreground size-4" />
+						<Eye aria-hidden="true" className="text-muted-foreground size-4" />
 						<span>{m.common_details()}</span>
 					</ContextMenuItem>
 					<ContextMenuItem onClick={handleCopyLink} className="cursor-pointer">
-						<Copy className="text-muted-foreground size-4" />
+						<Copy aria-hidden="true" className="text-muted-foreground size-4" />
 						<span>{m.common_copy_link()}</span>
 					</ContextMenuItem>
 				</ContextMenuGroup>
@@ -128,7 +115,7 @@ export function CollectionCard({
 								{m.common_admin_tools()}
 							</ContextMenuLabel>
 							<ContextMenuItem onClick={handleCopyId} className="cursor-pointer">
-								<Copy className="text-muted-foreground size-4" />
+								<Copy aria-hidden="true" className="text-muted-foreground size-4" />
 								<span>{m.common_copy_id()}</span>
 							</ContextMenuItem>
 						</ContextMenuGroup>

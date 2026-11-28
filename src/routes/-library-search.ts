@@ -10,8 +10,6 @@ const LIBRARY_SEARCH_KEYS = [
 	"durationMax",
 	"watched",
 	"rating",
-	"genreMode",
-	"genreIndex",
 	"letter",
 ] as const;
 
@@ -26,4 +24,14 @@ export function validateLibrarySearch(search: Record<string, unknown>): LibraryS
 	}
 
 	return result;
+}
+
+declare module "@tanstack/react-router" {
+	interface HistoryState {
+		/**
+		 * Set by the navbar's quick-access links: a library page remounts its filter
+		 * state when this changes, so a preset applies even on the open library.
+		 */
+		libraryPreset?: string;
+	}
 }

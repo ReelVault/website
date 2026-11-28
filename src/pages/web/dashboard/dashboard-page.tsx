@@ -15,19 +15,24 @@ export default function DashboardPage() {
 		<div className="bg-background relative min-h-screen w-full overflow-x-hidden">
 			<DashboardHero />
 
-			<main className="relative space-y-16 px-6 pt-12 pb-24 sm:px-10 lg:space-y-24 lg:px-24">
+			<main className="relative flex flex-col gap-14 space-y-16 px-6 pt-10 pb-28 sm:px-10 md:pb-20 lg:gap-16 lg:space-y-24 lg:px-24 [&>div[data-rendered]:empty]:hidden">
+				{/* <main className="cinema-shell flex flex-col gap-14 pt-10 pb-28 md:pb-20 lg:gap-16 [&>div[data-rendered]:empty]:hidden"> */}
 				<LazyRender minHeight={240} rootMargin="400px 0px">
 					{() => <DashboardContinueWatching />}
 				</LazyRender>
+
 				<LazyRender minHeight={380} rootMargin="400px 0px">
 					{() => <DashboardRecommendations />}
 				</LazyRender>
+
 				<LazyRender minHeight={380} rootMargin="400px 0px">
 					{() => <DashboardPopular />}
 				</LazyRender>
+
 				<LazyRender minHeight={380} rootMargin="400px 0px">
 					{() => <DashboardLastAdded />}
 				</LazyRender>
+
 				{/* Plugin-contributed rows (e.g. media-requests "Coming soon") — after the native shelves. */}
 				<LazyRender minHeight={380} rootMargin="800px 0px">
 					{() => <PluginSlotHost name="dashboard-section" />}

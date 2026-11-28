@@ -78,6 +78,15 @@ export function useAdminUpdate() {
 		},
 		onSuccess: (data) => {
 			queryClient.setQueryData(adminKeys.updateStatus(), data);
+			// The route answers 200 even when GitHub refused both checks; the
+			// per-source error code is what tells the admin the result is stale.
+			const failedCode = data.serverLastErrorCode ?? data.webLastErrorCode;
+			if (failedCode) {
+				toastError(m.toast_update_check_failed(), { code: failedCode }, m.toast_update_unexpected_error());
+
+				return;
+			}
+
 			toast.success(m.toast_update_check_completed());
 		},
 		onError: (error) => {

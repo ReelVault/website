@@ -55,13 +55,15 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 
 	if (collectionDetailsQuery.isError) {
 		return (
-			<div className="flex min-h-screen items-center justify-center p-6">
-				<AppErrorState
-					title={m.web_collection_fetch_failed()}
-					description={m.web_check_connection()}
-					onRetry={() => detach(Promise.all([collectionQuery.refetch(), collectionDetailsQuery.refetch()]))}
-					className="max-w-xl"
-				/>
+			<div className="cinema-page">
+				<div className="cinema-shell">
+					<AppErrorState
+						title={m.web_collection_fetch_failed()}
+						description={m.web_check_connection()}
+						onRetry={() => detach(Promise.all([collectionQuery.refetch(), collectionDetailsQuery.refetch()]))}
+						className="max-w-xl"
+					/>
+				</div>
 			</div>
 		);
 	}
@@ -86,7 +88,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	const posterImages = collectionDetailsQuery.data?.posterImages;
 
 	return (
-		<div className="bg-background text-foreground min-h-screen overflow-x-hidden">
+		<div className="cinema-page">
 			<CollectionHero
 				collectionName={collectionName}
 				posterImages={posterImages}

@@ -11,7 +11,7 @@ export function DashboardHeroSkeleton() {
 			<div className="from-background via-background/40 to-background/10 absolute inset-0 bg-linear-to-t" />
 			<div className="from-background via-background/60 absolute inset-0 bg-linear-to-r to-transparent" />
 
-			<div className="relative flex h-full items-center px-6 sm:px-10 lg:px-24">
+			<div className="relative flex h-full items-center px-5 sm:px-6 lg:px-24">
 				<div className="flex max-w-4xl flex-col items-start gap-6 md:gap-8">
 					<div className="flex flex-wrap items-center gap-3">
 						<Skeleton className="h-8 w-20" />
@@ -20,7 +20,7 @@ export function DashboardHeroSkeleton() {
 					</div>
 
 					<div className="space-y-3">
-						<Skeleton className="h-12 w-80 sm:h-16 sm:w-130 md:h-20 md:w-160" />
+						<Skeleton className="h-12 w-full max-w-80 sm:h-16 sm:max-w-130 md:h-20 md:max-w-160" />
 						<Skeleton className="h-8 w-48 sm:h-10 sm:w-72" />
 					</div>
 

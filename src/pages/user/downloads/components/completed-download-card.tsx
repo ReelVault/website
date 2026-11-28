@@ -14,7 +14,7 @@ export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onD
 		<div className="border-border/70 bg-card/70 hover:border-primary/40 hover:bg-card flex flex-col gap-4 rounded-2xl border p-5 transition-[border-color,background-color] sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-4">
 				<div className="bg-success/10 text-success flex size-12 shrink-0 items-center justify-center rounded-2xl">
-					<Check className="size-5" />
+					<Check className="size-5" aria-hidden="true" />
 				</div>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
@@ -22,7 +22,9 @@ export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onD
 						<Badge size="sm" variant="outline" font="mono">
 							{job.quality}
 						</Badge>
-						<span className="bg-success/10 text-success rounded-full px-2 py-0.5 text-xs font-bold">{m.user_download_status_ready()}</span>
+						<Badge size="sm" variant="success">
+							{m.user_download_status_ready()}
+						</Badge>
 					</div>
 					<p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
 						<span>{job.sizeBytes ? formatFileSize(job.sizeBytes) : m.common_file_size_not_available()}</span>
@@ -33,18 +35,14 @@ export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onD
 			</div>
 
 			<div className="flex shrink-0 items-center gap-2">
-				<a
-					href={getDownloadFileUrl(job.id)}
-					download={job.fileName ?? "video.mp4"}
-					className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold shadow-xs transition-colors"
-				>
-					<Download className="size-3.5" />
+				<Button size="sm" nativeButton={false} render={<a href={getDownloadFileUrl(job.id)} download={job.fileName ?? "video.mp4"} />}>
+					<Download data-icon="inline-start" aria-hidden="true" />
 					{m.components_offline_download_mp4()}
-				</a>
+				</Button>
 				<ConfirmAction
 					trigger={
-						<Button tone="muted" variant="ghost" size="icon" title={m.user_delete_from_server()}>
-							<Trash2 className="size-4" />
+						<Button tone="muted" variant="ghost" size="icon" title={m.user_delete_from_server()} aria-label={m.user_delete_from_server()}>
+							<Trash2 className="size-4" aria-hidden="true" />
 						</Button>
 					}
 					title={m.user_delete_file_confirm()}

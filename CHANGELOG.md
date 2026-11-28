@@ -563,3 +563,52 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Separate movie and show recommendations** — Discover shows "Movies for you" and "Shows for you" rows when the server sends them, and keeps the single "For you" row for older servers.
 - **Why a title is recommended** — each recommended card shows a short reason under the year, such as "More from …", "Because you watched …" or a shared crew member with the job name the metadata provider uses ("Director: …"), in the app's language.
+
+# v1.4.0
+
+### UI
+
+- **Watch status on posters** — a check badge next to the watchlist bookmark marks titles you have watched, and a thin bar along the bottom edge shows how far you are into a started one. A series is marked watched only once every episode is. One request loads the status of every card on a page.
+- **Update check failures are visible** — the version cards show "Update check failed" instead of "Up to date" when the server has no release data, along with the last check time and translated update errors in the history.
+- **Library menu in the navbar** — hovering "Movies" or "Series" on desktop opens a menu with every library of that type; the mobile menu lists them under the same entries.
+- **Redesigned library page** — a compact header (kind, library name as the page `h1`, a tab row when there are several libraries of the type) replaces the full-height hero and its previous/next-library and genre-mode arrows.
+- **Sticky filter toolbar** — search, one popover per filter (genre, year, duration, watch status, my rating, A–Z), sort with a direction toggle, removable chips for active filters and the result count stay pinned under the navbar while scrolling. Genres are now a multi-select filter instead of the genre carousel. Below `lg` the same filters open in a bottom sheet with a "Show results" button.
+- **The A–Z letter filter moved into the toolbar** — the fixed letter rail on the right edge and the floating library card in the bottom-right corner are gone. They overlapped each other and the plugin widgets, and the rail did not exist on mobile.
+- **Readable genre chips on posters** — each poster shows its first genre as text plus a "+N" count, instead of up to three stacked icon-only chips whose names only appeared on hover. Hovering or focusing a poster replaces the "+N" with the remaining genres stacked underneath, each linking to its genre page.
+- **Library grid uses the shared poster shelf** — six columns on wide screens like Watchlist, Discover and Search (five before). The loading skeleton matches the new header and grid, so content no longer jumps on load.
+- **One active style across the navbar** — the top row, bottom bar and mobile menu use the same primary tint for the current page. The navbar content now sits in the same max-width container as the pages.
+- **Better visibility** — the footer tagline, copyright and logo are readable (they were 10–20% opacity). Selected text is legible in light mode. Keyboard focus rings on buttons are full strength. `xs` badges use 12 px text instead of 10 px. Running jobs use the info colour instead of the same green as completed ones.
+- **Toasts moved to the bottom-right** so they no longer cover the navbar buttons. The offline banner sits above the phone bottom bar instead of covering it.
+- **Consistent empty, loading and error states** on Discover, Search, Person, the dashboard hero, admin analytics, Insights and History.
+- **Library menu shows the mockup layout** — the hover panel lists each library with its initials tile and marks the open one, next to a quick-access column (Continue watching, Recently added, Unwatched, Most popular) that opens the library with that filter or sort applied, even when it is already open.
+- **Account menu inside the mobile menu** — below `xl` the profile, account pages, plugin entries and log out sit directly in the side menu instead of a dropdown nested inside it.
+- **Navbar is solid and readable** — the top bar, phone bottom bar and library toolbar have an opaque, blurred background, so posters no longer show through. Inactive navbar links use near-white text instead of the muted grey.
+- **One rating chip** (`RatingBadge`) on cards, posters, the details hero, the dashboard hero and collection timelines — a dark chip with a gold star. It replaces white-on-green and other variants and is readable over any image. The dashboard hero now shows the rounded score (it printed the raw value).
+- **Thumbs down, thumbs up and heart** replace the three face icons for "Your rating", the way streaming services label "not for me", "I like it" and "love it". The chosen option is filled.
+- **Navbar search** looks like a search field with a proper keyboard-shortcut chip (shadcn `Kbd`).
+- **Dashboard rows match the library grid** — shelves are titled with the shared section heading ("Continue watching", "Recommended for you", "Most watched", "New movies", "New TV shows" with a "See all" link) instead of giant two-line uppercase titles with gradient text. Posters are the same size as in the library grid, and "Continue watching" cards fill a third of the row instead of a fixed 320 px. The hero keeps the full-screen width, and "Add to My list" is an icon button next to Watch and Details that switches between plus and check.
+- **Search page matches the library page** — same header, the same sticky search bar under the navbar, and title results rendered as regular poster cards (year, rating, genre, actions) via one extra request for card data.
+- **Shared page building blocks** — `PageHeader`, `PageToolbar`, `SearchInput`, `SectionHeading`, `PosterRow` and `RatingBadge` replace per-page copies. Details, person, collections, companies, taxonomy, discovery, watchlist, media files and the profile pages now use the shared page container, section headings, badges and empty/loading/error states.
+- **Readability and accessibility pass** across web and profile pages — no text below the muted-text contrast (`/30`–`/60` opacity text removed), theme colours instead of fixed amber/purple/emerald that failed in light mode, no decorative zero-padded counters or pulsing dots, a single `h1` per page (the footer watermark was a second one) and no skipped heading levels. Episode and card actions are visible on touch screens.
+- "My list" naming is consistent in Polish and English (no more "Usuń z watchlist").
+
+### Fixes
+
+- **Advanced filters closed on their own.** The panel closed on any press outside it, and Base UI select popups (scroll arrows, popup padding, the backdrop used to dismiss a select) counted as outside. Each filter is now a popover that owns its dismissal.
+- **Applying a filter while scrolled down jumped the page to the top**; the URL update now keeps the scroll position.
+- **Enter on a poster's play button, menu or genre chip opened the details page** instead of activating that control.
+- **Hover effects on the navbar avatar and search icon never fired** (wrong Tailwind group name).
+- **Edit buttons on admin metadata artwork were invisible to keyboard and touch users**; admin person cards had no focus indicator. The watchlist bookmark on posters had no accessible name.
+- **Discover rows had no accessible name** — their heading ids contained spaces from the translated title.
+- **Duplicate `main` landmarks** on the dashboard and three admin pages.
+- The History page description now describes the page instead of reusing a "go back" sentence.
+- **Button focus rings and error borders never rendered** — a missing space in the shared button classes (`focus-visible:ring-ringaria-invalid:…`) broke both utilities on every button.
+- **Rating labels stayed in the language the page loaded in** — they were computed once at import time.
+- **Nested interactive elements** — buttons wrapped in links (details files and episode play actions, profile menu items) are now single links styled as buttons.
+- **A deleted trickplay preview no longer keeps requesting its sprite.** The player hides the preview after the first failed load instead of retrying it on every hover.
+
+### Additional measurements
+
+- `bun run build`: eager JS 552,601 B → 552,329 B; library page chunk 50,330 B → 42,148 B; total JS 4,686,605 B → 4,717,111 B (+30.5 KB, the new navigation-menu and popover chunks), 592 → 592 chunks.
+- `react-doctor` score after the change: 81; after the consistency pass: 80.
+- `bun run build` after the consistency pass: eager JS 552,329 B → 552,707 B, total JS 4,717,111 B → 4,712,165 B, 592 → 589 chunks.

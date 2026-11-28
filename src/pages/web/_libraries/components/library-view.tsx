@@ -1,4 +1,5 @@
 import type { MetadataType } from "@reelvault/sdk";
+import { useLocation } from "@tanstack/react-router";
 import { useLibraryData } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,24 +10,20 @@ import { LibraryLayout } from "./library-layout";
 
 function LibraryViewSkeleton() {
 	return (
-		<div className="bg-background min-h-screen" role="status" aria-busy="true" aria-label={m.web_loading_libraries()}>
-			<header className="border-border relative flex min-h-[34svh] flex-col items-center justify-center overflow-hidden border-b px-6 pt-12">
-				<div className="from-primary/5 pointer-events-none absolute inset-0 bg-linear-to-b via-transparent to-transparent" />
-				<div className="flex flex-col items-center gap-4 text-center">
-					<Skeleton className="h-4 w-32" />
-					<Skeleton className="h-16 w-72 sm:h-20 sm:w-96" />
-					<Skeleton className="h-4 w-20" />
-				</div>
-			</header>
-			<div className="cinema-shell border-border/70 border-b py-4">
-				<div className="flex flex-wrap items-center justify-between gap-4">
-					<Skeleton className="h-10 w-48" />
+		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_libraries()}>
+			<div className="cinema-shell flex flex-col gap-3 pb-6">
+				<Skeleton className="h-5 w-32" />
+				<Skeleton className="h-12 w-72 sm:h-14 sm:w-96" />
+			</div>
+			<div className="border-y">
+				<div className="cinema-shell flex flex-wrap items-center gap-2 py-3">
+					<Skeleton className="h-10 min-w-56 flex-1" />
 					<Skeleton className="h-10 w-28" />
 				</div>
 			</div>
-			<div className="cinema-shell py-10">
-				<div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-					{["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].map((placeholder) => (
+			<div className="cinema-shell py-8">
+				<div className="poster-shelf">
+					{["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].map((placeholder) => (
 						<div key={placeholder} className="flex flex-col gap-3">
 							<Skeleton className="aspect-2/3 w-full" />
 							<Skeleton className="h-4 w-3/4" />
@@ -45,6 +42,8 @@ export function LibraryView({ id, type }: { id: string; type: MetadataType }) {
 	if (library) title = library.name;
 
 	usePageTitle(title);
+	// A navbar quick-access link carries a preset marker; a new one remounts the filters from the URL.
+	const preset = useLocation({ select: (location) => location.state.libraryPreset });
 
 	if (isLoading) return <LibraryViewSkeleton />;
 
@@ -67,5 +66,5 @@ export function LibraryView({ id, type }: { id: string; type: MetadataType }) {
 		);
 	}
 
-	return <LibraryLayout currentLibrary={library} allLibraries={allLibraries} />;
+	return <LibraryLayout key={preset ?? ""} currentLibrary={library} allLibraries={allLibraries} />;
 }

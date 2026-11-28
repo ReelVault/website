@@ -9,22 +9,25 @@ interface WrappedProgressBarProps {
 
 export function WrappedProgressBar({ slideIndex, onSelectSlide }: WrappedProgressBarProps) {
 	return (
-		<div className="border-border/40 bg-card/60 relative z-20 flex gap-2 border-b px-6 pt-5 pb-3">
+		<div className="border-border/40 bg-card/60 relative z-20 flex gap-2 border-b px-6 pt-3 pb-1">
 			{SLIDE_KEYS.map((key, i) => (
 				<button
 					type="button"
 					key={key}
 					onClick={() => onSelectSlide(i)}
-					className="group bg-muted-foreground/20 relative h-2 flex-1 origin-left cursor-pointer overflow-hidden rounded-full transition-transform hover:scale-y-150"
+					className="group focus-visible:ring-ring flex h-6 flex-1 cursor-pointer items-center rounded-full outline-none focus-visible:ring-3"
 					aria-label={m.user_go_to_slide({ i1: i + 1 })}
+					aria-current={slideIndex === i ? "step" : undefined}
 				>
-					<div
-						className={cn("h-full transition-[width] duration-300", {
-							"bg-primary shadow-primary w-full shadow-sm": slideIndex === i,
-							"bg-primary/60 w-full": slideIndex > i,
-							"w-0": slideIndex < i,
-						})}
-					/>
+					<span className="bg-muted-foreground/20 block h-2 w-full origin-center overflow-hidden rounded-full transition-transform group-hover:scale-y-150">
+						<span
+							className={cn("block h-full transition-[width] duration-300", {
+								"bg-primary shadow-primary w-full shadow-sm": slideIndex === i,
+								"bg-primary/60 w-full": slideIndex > i,
+								"w-0": slideIndex < i,
+							})}
+						/>
+					</span>
 				</button>
 			))}
 		</div>

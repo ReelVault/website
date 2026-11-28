@@ -1,8 +1,8 @@
 import type { Collection, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Layers } from "lucide-react";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
+import { AppErrorState } from "@/components/app-states";
 import { CollectionCard } from "@/components/cards/collection-card";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -24,20 +24,13 @@ export function DetailsCollections({
 
 	if (isError) {
 		return (
-			<DetailsSection title={m.web_series_collection_section()} icon={Layers}>
-				<div className="border-destructive/30 bg-destructive/5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-5">
-					<p className="text-destructive text-sm">{m.web_collection_fetch_failed()}</p>
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							detach(refetch());
-						}}
-					>
-						{m.common_try_again()}
-					</Button>
-				</div>
+			<DetailsSection title={m.web_series_collection_section()}>
+				<AppErrorState
+					title={m.web_collection_fetch_failed()}
+					onRetry={() => {
+						detach(refetch());
+					}}
+				/>
 			</DetailsSection>
 		);
 	}
@@ -49,7 +42,6 @@ export function DetailsCollections({
 	return (
 		<DetailsSection
 			title={m.web_series_collection_section()}
-			icon={Layers}
 			action={
 				<Button nativeButton={false} render={<Link to="/collections/$id" params={{ id: collection.id }} />}>
 					{m.web_go_to_collection()}

@@ -49,7 +49,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						<PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />
 						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}
 						<Suspense fallback={null}>
-							<Toaster theme="system" richColors closeButton position="top-right" />
+							<Toaster theme="system" richColors closeButton position="bottom-right" />
 						</Suspense>
 					</PluginDialogProvider>
 				</ThemeProvider>

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Building2, Clapperboard, ExternalLink, Tag } from "lucide-react";
 import { formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
+import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 
 interface DetailsHeaderSpecsProps {
@@ -27,14 +28,9 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 						</span>
 						<div className="flex flex-wrap gap-x-3 gap-y-1">
 							{directors.map((director) => (
-								<Link
-									key={director.id}
-									to="/person/$id"
-									params={{ id: director.id }}
-									className="border-border/70 bg-card/60 text-foreground hover:border-primary/50 hover:bg-muted hover:text-primary focus-visible:ring-primary inline-flex min-h-10 items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 sm:min-h-0"
-								>
+								<Badge key={director.id} variant="outline" size="lg" render={<Link to="/person/$id" params={{ id: director.id }} />}>
 									{director.name}
-								</Link>
+								</Badge>
 							))}
 						</div>
 					</div>
@@ -47,14 +43,9 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 					{studios.length > 0 ? (
 						<div className="flex flex-wrap gap-1.5">
 							{studios.map((studio) => (
-								<Link
-									key={studio.id}
-									to="/companies/$id"
-									params={{ id: studio.id }}
-									className="border-border/70 bg-card/60 text-foreground hover:border-primary/50 hover:bg-muted hover:text-primary focus-visible:ring-primary inline-flex min-h-10 items-center rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 sm:min-h-0"
-								>
+								<Badge key={studio.id} variant="outline" size="lg" render={<Link to="/companies/$id" params={{ id: studio.id }} />}>
 									{studio.name}
-								</Link>
+								</Badge>
 							))}
 						</div>
 					) : (
@@ -69,14 +60,9 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 						</span>
 						<div className="flex flex-wrap gap-1.5">
 							{keywords.map((keyword) => (
-								<Link
-									key={keyword.id}
-									to="/keywords/$id"
-									params={{ id: keyword.id }}
-									className="border-border/50 bg-card/50 text-muted-foreground hover:border-primary/40 hover:bg-muted hover:text-foreground focus-visible:ring-primary inline-flex min-h-10 items-center rounded-md border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 sm:min-h-0"
-								>
+								<Badge key={keyword.id} variant="muted" size="lg" render={<Link to="/keywords/$id" params={{ id: keyword.id }} />}>
 									{m.web_keyword_hashtag({ name: keyword.name })}
-								</Link>
+								</Badge>
 							))}
 						</div>
 					</div>
@@ -92,16 +78,15 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 							if (!url) return null;
 
 							return (
-								<Link
+								<Badge
 									key={p.id || `${p.name}-${p.externalId}`}
-									to={url}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="border-border/80 bg-card/80 text-muted-foreground hover:border-primary/50 hover:bg-muted hover:text-foreground focus-visible:ring-primary inline-flex min-h-10 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 sm:min-h-0"
+									variant="outline"
+									size="lg"
+									render={<Link to={url} target="_blank" rel="noopener noreferrer" />}
 								>
-									<ExternalLink className="text-primary size-3" />
+									<ExternalLink className="text-primary size-3" aria-hidden="true" />
 									<span>{formatProviderShortName(p.name)}</span>
-								</Link>
+								</Badge>
 							);
 						})}
 					</div>

@@ -9,7 +9,7 @@ export default function UserSecurityPage() {
 	const { user, isLoading } = useCurrentUser();
 
 	if (isLoading) {
-		return <AppLoadingState label={m.user_loading_security()} className="min-h-screen" />;
+		return <AppLoadingState label={m.user_loading_security()} />;
 	}
 
 	return (

@@ -2,7 +2,7 @@ import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
-import { PageContainer } from "@/components/page-container";
+import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
@@ -57,8 +57,9 @@ export default function DetailsHeader({
 	};
 
 	return (
-		<div className="relative overflow-hidden lg:min-h-[80vh]">
-			<div className="absolute inset-0">
+		<div className="relative lg:min-h-[80vh]">
+			{/* The backdrop also covers the page's top padding (the space under the navbar). */}
+			<div className="absolute inset-x-0 -top-20 bottom-0 overflow-hidden xl:-top-28">
 				<ApiImage
 					fileId={backdrop?.id}
 					cacheKey={backdrop?.updatedAt}
@@ -73,7 +74,7 @@ export default function DetailsHeader({
 				<div className="from-background to-background/30 absolute inset-0 bg-linear-to-r via-transparent" />
 			</div>
 
-			<PageContainer className="relative pt-24 pb-12 lg:pt-32">
+			<div className="cinema-shell pb-12">
 				<div className="flex flex-col gap-8 lg:flex-row lg:gap-16">
 					{/* Compact mobile header: mini poster + title and genres */}
 					<DetailsHeaderMobile
@@ -146,7 +147,9 @@ export default function DetailsHeader({
 						</div>
 
 						<div className="max-w-3xl">
-							<h2 className="text-foreground mb-3 text-lg font-bold">{m.admin_metadata_plot_description()}</h2>
+							<div className="mb-4">
+								<SectionHeading title={m.admin_metadata_plot_description()} />
+							</div>
 							<p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
 								{metadata.overview ?? m.web_metadata_overview_no_description()}
 							</p>
@@ -161,7 +164,7 @@ export default function DetailsHeader({
 						/>
 					</SimpleAnimation>
 				</div>
-			</PageContainer>
+			</div>
 
 			<DetailsHeaderDialogs
 				metadataId={metadata.id}

@@ -212,7 +212,7 @@ export function AvatarPickerDialogContent({ currentAvatar, onClose, onSave, onUp
 					disabled={!currentAvatar}
 					isPending={isRemoving}
 					pendingLabel={m.user_avatar_removing()}
-					className="text-destructive self-start text-xs font-bold tracking-wider"
+					className="text-destructive self-start text-xs font-bold"
 				>
 					<Trash2 data-icon="inline-start" className="size-3.5" aria-hidden="true" />
 					{m.user_remove_current()}

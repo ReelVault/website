@@ -15,7 +15,7 @@ export function InsightsMetricsRibbon({ insight }: InsightsMetricsRibbonProps) {
 				<Card variant="subtle">
 					<CardContent size="comfortable" className="flex items-center gap-4">
 						<div className="bg-success/10 text-success flex size-11 items-center justify-center rounded-xl">
-							<CheckCircle2 className="size-5.5" />
+							<CheckCircle2 className="size-5.5" aria-hidden="true" />
 						</div>
 						<div>
 							<p className="text-foreground text-2xl font-bold">{insight.completedTitlesCount}</p>
@@ -27,7 +27,7 @@ export function InsightsMetricsRibbon({ insight }: InsightsMetricsRibbonProps) {
 				<Card variant="subtle">
 					<CardContent size="comfortable" className="flex items-center gap-4">
 						<div className="bg-warning/10 text-warning flex size-11 items-center justify-center rounded-xl">
-							<Zap className="size-5.5" />
+							<Zap className="size-5.5" aria-hidden="true" />
 						</div>
 						<div>
 							<p className="text-foreground text-2xl font-bold">
@@ -43,8 +43,8 @@ export function InsightsMetricsRibbon({ insight }: InsightsMetricsRibbonProps) {
 
 				<Card variant="subtle">
 					<CardContent size="comfortable" className="flex items-center gap-4">
-						<div className="flex size-11 items-center justify-center rounded-xl bg-purple-500/10 text-purple-400">
-							<Award className="size-5.5" />
+						<div className="bg-info/10 text-info flex size-11 items-center justify-center rounded-xl">
+							<Award className="size-5.5" aria-hidden="true" />
 						</div>
 						<div>
 							<p className="text-foreground text-2xl font-bold">{insight.genresDistribution.length}</p>

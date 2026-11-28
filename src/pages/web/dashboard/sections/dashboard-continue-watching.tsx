@@ -1,5 +1,6 @@
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
+import { SectionHeading } from "@/components/section-heading";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
@@ -10,21 +11,13 @@ export default function DashboardContinueWatching() {
 	if (items.length === 0) return null;
 
 	return (
-		<section className="flex flex-col gap-4">
-			<div className="flex items-center gap-4">
-				<div className="from-border/0 via-border to-border/0 h-px flex-1 bg-linear-to-r" />
-				<div className="flex items-center gap-3">
-					<div className="bg-primary size-2 animate-pulse rounded-full" />
-					<h2 className="text-foreground text-sm font-bold">{m.web_resume_session()}</h2>
-				</div>
-				<div className="from-border/0 via-border to-border/0 h-px flex-1 bg-linear-to-r" />
-			</div>
+		<section className="flex flex-col gap-6">
+			<SectionHeading title={m.web_row_continue_watching()} />
 
-			<div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
-				<div className="flex scrollbar-none gap-4 overflow-x-auto pb-2 md:gap-6">
-					{items.map((item) => (
+			<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+				{items.map((item) => (
+					<div key={item.mediaFileId} className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
 						<ContinueWatchingCard
-							key={item.mediaFileId}
 							item={item}
 							isResetting={resettingMediaFileId === item.mediaFileId}
 							onReset={(mediaFileId) => {
@@ -39,12 +32,8 @@ export default function DashboardContinueWatching() {
 								detach(markAsWatched(watchItem));
 							}}
 						/>
-					))}
-				</div>
-			</div>
-
-			<div className="relative">
-				<div className="from-border/0 via-border to-border/0 h-px flex-1 bg-linear-to-r" />
+					</div>
+				))}
 			</div>
 		</section>
 	);

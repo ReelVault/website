@@ -1,5 +1,6 @@
 import type { AdminAnalytics } from "@reelvault/sdk";
 import { Flame } from "lucide-react";
+import { AppEmptyState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,7 @@ export function AnalyticsTopContent({ topContent }: AnalyticsTopContentProps) {
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">
 				{topContent.length === 0 ? (
-					<p className="text-muted-foreground py-8 text-center text-xs">{m.admin_analytics_no_data_dot()}</p>
+					<AppEmptyState icon={Flame} title={m.admin_analytics_no_data_dot()} />
 				) : (
 					topContent.slice(0, 5).map((item, index) => {
 						const h = Math.floor(item.minutes / 60);

@@ -1,0 +1,197 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { useLibrariesQuery } from "@/client/hooks/use-libraries";
+import {
+	NavigationMenu,
+	NavigationMenuContent,
+	NavigationMenuItem,
+	NavigationMenuLink,
+	NavigationMenuList,
+	NavigationMenuTrigger,
+	navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { m } from "@/paraglide/messages";
+import type { NavbarEntry } from "./use-navbar-entries";
+
+type LibraryType = "movies" | "tv_shows";
+
+const WHITESPACE = /\s+/;
+
+/** Up to two letters for a library's tile: the initials of its first two words ("Filmy 4K" → "F4"). */
+function libraryInitials(name: string): string {
+	const words = name.trim().split(WHITESPACE).filter(Boolean);
+	const initials = words
+		.slice(0, 2)
+		.map((word) => word[0] ?? "")
+		.join("");
+
+	return initials.toUpperCase() || "?";
+}
+
+const QUICK_ACCESS = [
+	{
+		key: "in-progress",
+		search: { watched: "in_progress" },
+		title: () => m.web_nav_quick_in_progress(),
+		description: () => m.web_nav_quick_in_progress_desc(),
+	},
+	{
+		key: "recent",
+		search: { sortBy: "recentlyAdded", sortOrder: "desc" },
+		title: () => m.web_nav_quick_recent(),
+		description: () => m.web_nav_quick_recent_desc(),
+	},
+	{
+		key: "unwatched",
+		search: { watched: "unwatched" },
+		title: () => m.web_nav_quick_unwatched(),
+		description: () => m.web_nav_quick_unwatched_desc(),
+	},
+	{
+		key: "popular",
+		search: { sortBy: "popularity", sortOrder: "desc" },
+		title: () => m.web_nav_quick_popular(),
+		description: () => m.web_nav_quick_popular_desc(),
+	},
+] as const;
+
+/**
+ * Hover panel of one catalog entry: that type's libraries on the left, and on the right
+ * filter shortcuts into the open library (or the first one). Mounts only while open, so the query is lazy.
+ */
+function LibraryMenuPanel({ type }: { type: LibraryType }) {
+	const { data, isPending } = useLibrariesQuery(type);
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const libraries = data?.data ?? [];
+	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
+	const openLibrary = libraries.find((library) => pathname === `${type === "movies" ? "/movies" : "/series"}/${library.id}`);
+	const target = openLibrary ?? libraries[0];
+
+	return (
+		<div className="grid w-[40rem] grid-cols-[1fr_15rem] gap-2 p-1">
+			<div className="flex flex-col gap-1 py-1">
+				<p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">
+					{type === "movies" ? m.web_nav_movie_libraries() : m.web_nav_series_libraries()}
+				</p>
+				{isPending ? (
+					<div className="flex flex-col gap-1 px-1" aria-busy="true">
+						<Skeleton className="h-14 w-full" />
+						<Skeleton className="h-14 w-full" />
+					</div>
+				) : (
+					<ul className="flex flex-col gap-0.5">
+						{libraries.map((library) => {
+							const isOpen = library.id === openLibrary?.id;
+
+							return (
+								<li key={library.id}>
+									<NavigationMenuLink
+										render={<Link to={detailTo} params={{ id: library.id }} aria-current={isOpen ? "page" : undefined} />}
+									>
+										<span
+											aria-hidden="true"
+											className="border-border bg-muted/40 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg border text-sm font-bold"
+										>
+											{libraryInitials(library.name)}
+										</span>
+										<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
+										{isOpen && <span className="text-primary text-xs font-semibold">{m.web_nav_library_open()}</span>}
+									</NavigationMenuLink>
+								</li>
+							);
+						})}
+					</ul>
+				)}
+			</div>
+
+			{target && (
+				<div className="bg-muted/30 border-border/70 flex flex-col gap-1 rounded-lg border p-2">
+					<p className="text-muted-foreground px-2 pt-1 text-xs font-semibold">{m.web_nav_quick_access()}</p>
+					<p className="text-muted-foreground/80 truncate px-2 pb-1 text-xs">{m.web_nav_quick_access_scope({ library: target.name })}</p>
+					<ul className="flex flex-col gap-0.5">
+						{QUICK_ACCESS.map((item) => (
+							<li key={item.key}>
+								<NavigationMenuLink
+									render={
+										<Link
+											to={detailTo}
+											params={{ id: target.id }}
+											search={item.search}
+											// A fresh marker on every click remounts the library filters, even on the open library.
+											state={(prev) => ({ ...prev, libraryPreset: `${item.key}:${Date.now()}` })}
+										/>
+									}
+								>
+									<span className="flex min-w-0 flex-col">
+										<span className="font-semibold">{item.title()}</span>
+										<span className="text-muted-foreground truncate text-xs">{item.description()}</span>
+									</span>
+								</NavigationMenuLink>
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+		</div>
+	);
+}
+
+/**
+ * Desktop (xl) navbar row. Catalog entries ("Movies", "Series") open a hover panel with
+ * that type's libraries; clicking the entry itself still navigates to the first library.
+ */
+export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
+	return (
+		<NavigationMenu className="ml-8 hidden xl:flex" align="start">
+			<NavigationMenuList>
+				{entries.map(({ href, label, Icon, isActive, libraryType }) => (
+					<NavigationMenuItem key={href}>
+						{libraryType ? (
+							<>
+								<NavigationMenuTrigger nativeButton={false} render={<Link to={href} aria-current={isActive ? "page" : undefined} />}>
+									<Icon aria-hidden="true" />
+									{label}
+								</NavigationMenuTrigger>
+								<NavigationMenuContent>
+									<LibraryMenuPanel type={libraryType} />
+								</NavigationMenuContent>
+							</>
+						) : (
+							<Link to={href} aria-current={isActive ? "page" : undefined} className={navigationMenuTriggerStyle()}>
+								<Icon aria-hidden="true" />
+								{label}
+							</Link>
+						)}
+					</NavigationMenuItem>
+				))}
+			</NavigationMenuList>
+		</NavigationMenu>
+	);
+}
+
+/** Mobile sheet: the libraries of one type, indented under their section entry. */
+export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; onNavigate: () => void }) {
+	const { data } = useLibrariesQuery(type);
+	const libraries = data?.data ?? [];
+	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
+
+	if (libraries.length < 2) return null;
+
+	return (
+		<ul className="border-border ml-5 flex flex-col gap-0.5 border-l pl-3">
+			{libraries.map((library) => (
+				<li key={library.id}>
+					<Link
+						to={detailTo}
+						params={{ id: library.id }}
+						onClick={onNavigate}
+						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center rounded-lg px-2 text-sm"
+						activeProps={{ className: "text-primary font-medium" }}
+					>
+						{library.name}
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+}

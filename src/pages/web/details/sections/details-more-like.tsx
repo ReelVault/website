@@ -1,5 +1,4 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
-import { Sparkles } from "lucide-react";
 import { useInView } from "react-intersection-observer";
 import { useMetadataSimilarByActor } from "@/client/hooks/use-metadata-queries";
 import { defineFields } from "@/client/utils/fields";
@@ -32,9 +31,7 @@ export function DetailsSimilarByActor({
 			<DetailsRail
 				key={sectionKey}
 				title={m.web_more_from_named({ name: actorData.name })}
-				icon={Sparkles}
 				items={inView ? filteredMovies : []}
-				keyPrefix={`actor-${actorId ?? "unknown"}-movie-`}
 				isLoading={inView && isLoading}
 				isError={isError}
 				onRetry={() => detach(refetch())}

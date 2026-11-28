@@ -140,3 +140,25 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		staleTime: 1000 * 60 * 5,
 	});
 }
+
+/**
+ * Poster-card data for a known list of titles (e.g. global search hits, which carry only id, title and
+ * image), so they render as the same MetadataCard as every other grid. One request; keeps the input order.
+ */
+export function useMetadataCards(ids: readonly string[]) {
+	return useQuery({
+		queryKey: metadataKeys.cards(ids),
+		queryFn: () => reelvault.metadata.getAll({ metadataIds: ids.join(","), fields: metadataCardFields, limit: ids.length }),
+		enabled: ids.length > 0,
+		staleTime: 300_000,
+		select: (response) => {
+			const byId = new Map(response.data.map((item) => [item.id, item]));
+
+			return ids.flatMap((id) => {
+				const item = byId.get(id);
+
+				return item ? [item] : [];
+			});
+		},
+	});
+}

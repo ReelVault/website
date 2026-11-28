@@ -10,7 +10,7 @@ import { usePluginDialogController } from "./plugin-dialog-context";
 import { PluginSlotBoundary } from "./slot-error-boundary";
 import { PluginSurface } from "./surface";
 
-export type PluginSlotVariant = "buttons" | "menu-items" | "admin-sidebar-links" | "floating" | "sections";
+export type PluginSlotVariant = "buttons" | "menu-items" | "list-items" | "admin-sidebar-links" | "floating" | "sections";
 
 /**
  * The render variant each slot is designed for. The mount point no longer needs
@@ -31,7 +31,7 @@ interface PluginSlotHostProps {
 	name: PluginSlotName;
 	/** Override the slot's default render variant (see `SLOT_VARIANTS`). */
 	variant?: PluginSlotVariant;
-	/** Extra classes for the buttons variant (each slot has different sizing needs). */
+	/** Extra classes for the buttons and list-items variants (each slot has different sizing needs). */
 	buttonClassName?: string;
 	/** Row size for the menu-items variant; the profile menu matches the size of its built-in rows. */
 	menuItemSize?: "default" | "lg";
@@ -119,6 +119,30 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 								<Icon className="text-muted-foreground size-4" />
 								<span>{label}</span>
 							</DropdownMenuItem>
+						)}
+					</PluginSlotBoundary>
+				))}
+			</>
+		);
+	}
+
+	// Plain rows for menus that are not a dropdown (the mobile navigation sheet); `buttonClassName` styles each row.
+	if (resolvedVariant === "list-items") {
+		return (
+			<>
+				{entries.map(({ key, contribution, label, Icon }) => (
+					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+						{contribution.element ? (
+							surface(contribution.pluginId, contribution.element.tag)
+						) : (
+							<button
+								type="button"
+								className={buttonClassName}
+								onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}
+							>
+								<Icon aria-hidden="true" />
+								<span>{label}</span>
+							</button>
 						)}
 					</PluginSlotBoundary>
 				))}

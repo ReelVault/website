@@ -1,4 +1,3 @@
-import type { Library, RequireFields } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
@@ -6,6 +5,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 
 const CURRENT_YEAR = new Date().getFullYear();
+const YEAR_MIN = 1900;
 
 export const LIBRARY_SORT_BY_VALUES = ["title", "sortTitle", "releaseDate", "popularity", "recentlyAdded", "updatedAt"] as const;
 export const LIBRARY_SORT_ORDER_VALUES = ["asc", "desc"] as const;
@@ -56,8 +56,6 @@ interface LibraryFilterState {
 	debouncedDurationRange: [number, number];
 	watchedStatus: LibraryWatchedFilter;
 	userRating: LibraryRatingFilter;
-	isGenreMode: boolean;
-	currentGenreIndex: number;
 	letter: string;
 }
 
@@ -74,23 +72,18 @@ function buildLibrarySearch<TSearch extends object>(
 		q: filters.debouncedSearch === "" ? undefined : filters.debouncedSearch,
 		sortBy: filters.sortBy !== "title" ? filters.sortBy : undefined,
 		sortOrder: filters.sortOrder !== "asc" ? filters.sortOrder : undefined,
-		yearFrom: filters.debouncedRange[0] !== 1900 ? String(filters.debouncedRange[0]) : undefined,
+		yearFrom: filters.debouncedRange[0] !== YEAR_MIN ? String(filters.debouncedRange[0]) : undefined,
 		yearTo: filters.debouncedRange[1] !== CURRENT_YEAR ? String(filters.debouncedRange[1]) : undefined,
 		genres: filters.selectedGenresForFilter.length > 0 ? filters.selectedGenresForFilter.join(",") : undefined,
 		durationMin: filters.debouncedDurationRange[0] !== DURATION_SLIDER_MIN ? String(filters.debouncedDurationRange[0]) : undefined,
 		durationMax: filters.debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? String(filters.debouncedDurationRange[1]) : undefined,
 		watched: filters.watchedStatus !== "all" ? filters.watchedStatus : undefined,
 		rating: filters.userRating !== "all" ? filters.userRating : undefined,
-		genreMode: filters.isGenreMode ? "true" : undefined,
-		genreIndex: filters.isGenreMode && filters.currentGenreIndex > 0 ? String(filters.currentGenreIndex) : undefined,
 		letter: filters.letter === "" ? undefined : filters.letter,
 	};
 }
 
-export function useLibraryLogic(
-	currentLibrary: RequireFields<Library, "id" | "type" | "name">,
-	allLibraries: Array<RequireFields<Library, "id" | "name">>,
-) {
+export function useLibraryLogic() {
 	const navigate = useNavigate();
 	const { readString, readNumber } = useLibrarySearchParams();
 
@@ -102,12 +95,9 @@ export function useLibraryLogic(
 	const initialWatchedStatus: LibraryWatchedFilter = isOneOf(LIBRARY_WATCHED_VALUES, rawWatched) ? rawWatched : "all";
 	const rawRating = readString("rating");
 	const initialUserRating: LibraryRatingFilter = isOneOf(LIBRARY_RATING_VALUES, rawRating) ? rawRating : "all";
-	const initialYearFrom = readNumber("yearFrom") ?? 1900;
+	const initialYearFrom = readNumber("yearFrom") ?? YEAR_MIN;
 	const initialYearTo = readNumber("yearTo") ?? CURRENT_YEAR;
-	const initialGenres = readString("genres")?.split(",") ?? [];
-	const initialIsGenreMode = readString("genreMode") === "true";
-	const rawGenreIndex = readNumber("genreIndex");
-	const initialGenreIndex = rawGenreIndex !== null && Number.isInteger(rawGenreIndex) && rawGenreIndex >= 0 ? rawGenreIndex : 0;
+	const initialGenres = readString("genres")?.split(",").filter(Boolean) ?? [];
 	const initialDuration: [number, number] = [
 		readNumber("durationMin") ?? DURATION_SLIDER_MIN,
 		readNumber("durationMax") ?? DURATION_SLIDER_MAX,
@@ -117,8 +107,6 @@ export function useLibraryLogic(
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
-	const [isGenreMode, setIsGenreMode] = useState(initialIsGenreMode);
-	const [currentGenreIndex, setCurrentGenreIndex] = useState(initialGenreIndex);
 	const [selectedGenresForFilter, setSelectedGenresForFilter] = useState<string[]>(initialGenres);
 	const [sortBy, setSortBy] = useState<LibrarySortBy>(initialSortBy);
 	const [sortOrder, setSortOrder] = useState<LibrarySortOrder>(initialSortOrder);
@@ -134,7 +122,6 @@ export function useLibraryLogic(
 	const debouncedDurationRange = useDebounce({ value: durationRange, delay: 300 });
 	const genresQuery = useLibraryGenres();
 	const availableGenres = genresQuery.data?.data ?? [];
-	const activeGenreId = isGenreMode && availableGenres.length > 0 ? availableGenres[currentGenreIndex]?.id : undefined;
 
 	useEffect(() => {
 		// Library filters own their keys of the route's query string — every managed
@@ -155,11 +142,14 @@ export function useLibraryLogic(
 						debouncedDurationRange,
 						watchedStatus,
 						userRating,
-						isGenreMode,
-						currentGenreIndex,
 						letter: activeLetter,
 					}),
 				replace: true,
+				// Keep the history state (the navbar's preset marker), so writing filters does not remount the page.
+				state: true,
+				// Filters are applied from the sticky toolbar while scrolled down the grid;
+				// the router's default scroll reset would jump the page back to the top.
+				resetScroll: false,
 				viewTransition: false,
 			}),
 		);
@@ -172,8 +162,6 @@ export function useLibraryLogic(
 		debouncedDurationRange,
 		watchedStatus,
 		userRating,
-		isGenreMode,
-		currentGenreIndex,
 		activeLetter,
 		navigate,
 	]);
@@ -181,9 +169,9 @@ export function useLibraryLogic(
 	const filters = {
 		title: debouncedSearch || undefined,
 		startsWith: activeLetter || undefined,
-		yearFrom: debouncedRange[0] !== 1900 ? debouncedRange[0] : undefined,
+		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
 		yearTo: debouncedRange[1] !== CURRENT_YEAR ? debouncedRange[1] : undefined,
-		genreIds: activeGenreId ?? (selectedGenresForFilter.length > 0 ? selectedGenresForFilter.join(",") : undefined),
+		genreIds: selectedGenresForFilter.length > 0 ? selectedGenresForFilter.join(",") : undefined,
 		minDurationMinutes: debouncedDurationRange[0] !== DURATION_SLIDER_MIN ? debouncedDurationRange[0] : undefined,
 		maxDurationMinutes: debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? debouncedDurationRange[1] : undefined,
 		watchedStatus: watchedStatus !== "all" ? watchedStatus : undefined,
@@ -192,24 +180,21 @@ export function useLibraryLogic(
 		sortOrder,
 	};
 
-	const currentIndex = allLibraries.findIndex((library) => library.id === currentLibrary.id);
-	const { prevLib, nextLib } =
-		allLibraries.length <= 1 || currentIndex < 0
-			? { nextLib: undefined, prevLib: undefined }
-			: {
-					prevLib: allLibraries[(currentIndex - 1 + allLibraries.length) % allLibraries.length],
-					nextLib: allLibraries[(currentIndex + 1) % allLibraries.length],
-				};
-
-	const nextGenre = () => setCurrentGenreIndex((previous) => (previous + 1) % Math.max(availableGenres.length, 1));
-	const prevGenre = () => setCurrentGenreIndex((previous) => (previous - 1 + availableGenres.length) % Math.max(availableGenres.length, 1));
+	const resetFilters = () => {
+		setRange([YEAR_MIN, CURRENT_YEAR]);
+		setDurationRange([DURATION_SLIDER_MIN, DURATION_SLIDER_MAX]);
+		setSelectedGenresForFilter([]);
+		setWatchedStatus("all");
+		setUserRating("all");
+		setActiveLetter("");
+		setSortBy("title");
+		setSortOrder("asc");
+	};
 
 	return {
 		state: {
 			searchTerm,
 			range,
-			isGenreMode,
-			currentGenreIndex,
 			selectedGenresForFilter,
 			sortBy,
 			sortOrder,
@@ -222,7 +207,6 @@ export function useLibraryLogic(
 		actions: {
 			setSearchTerm,
 			setRange,
-			setIsGenreMode,
 			setSelectedGenresForFilter,
 			setSortBy,
 			setSortOrder,
@@ -230,15 +214,11 @@ export function useLibraryLogic(
 			setWatchedStatus,
 			setUserRating,
 			setActiveLetter,
-			nextGenre,
-			prevGenre,
+			resetFilters,
 		},
 		data: {
-			activeGenre: isGenreMode ? availableGenres[currentGenreIndex] : null,
-			prevLib,
-			nextLib,
 			availableGenres,
-			yearRange: { min: 1900, max: CURRENT_YEAR },
+			yearRange: { min: YEAR_MIN, max: CURRENT_YEAR },
 			durationRange: { min: DURATION_SLIDER_MIN, max: DURATION_SLIDER_MAX },
 		},
 	};

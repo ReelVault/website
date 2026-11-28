@@ -47,12 +47,25 @@ function VersionStateBadge({ status, target }: { status: AdminUpdateStatus; targ
 
 	const updateAvailable = isServer ? status.serverUpdateAvailable : status.webUpdateAvailable;
 	const latest = isServer ? status.serverLatest : status.webLatest;
+	const lastErrorCode = isServer ? status.serverLastErrorCode : status.webLastErrorCode;
 	if (updateAvailable) {
 		return (
 			<Badge variant="warning">
 				<ArrowUpCircle className="size-3" />
 				{m.admin_updates_update_available({ version: latest?.version ?? "" })}
 			</Badge>
+		);
+	}
+
+	// Without release data "up to date" is a lie: the check may have failed.
+	if (!latest) {
+		return lastErrorCode ? (
+			<Badge variant="destructive">
+				<Info className="size-3" />
+				{m.admin_updates_check_failed()}
+			</Badge>
+		) : (
+			<Badge variant="outline">{m.admin_updates_version_unknown()}</Badge>
 		);
 	}
 
@@ -88,6 +101,9 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 	// instead of blocking: the admin decides with full information.
 	const incompatible =
 		!isServer && latest?.minServerVersion !== null && latest?.minServerVersion !== undefined && status.webRequiresServerUpdate;
+	let installLabel = m.admin_updates_release_unavailable();
+	if (updateAvailable) installLabel = m.admin_updates_install({ version: latest?.version ?? "" });
+	else if (latest) installLabel = m.admin_updates_up_to_date();
 
 	return (
 		<AdminSection
@@ -119,7 +135,7 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 						disabled={jobRunning || !updateAvailable || incompatible}
 					>
 						<ArrowUpCircle className="size-4" />
-						{updateAvailable ? m.admin_updates_install({ version: latest?.version ?? "" }) : m.admin_updates_up_to_date()}
+						{installLabel}
 					</AsyncButton>
 
 					{status.job?.target === target && CANCELLABLE_UPDATE_JOB_STATES.has(status.job.state) && (
@@ -300,7 +316,7 @@ function HistoryRow({ entry }: { entry: AdminUpdateHistoryEntry }) {
 				{" · "}
 				{m.admin_updates_history_started({ date: formatDateTime(entry.startedAt) })}
 			</p>
-			{entry.errorMessage ? <p className="text-destructive text-xs">{entry.errorMessage}</p> : null}
+			{entry.errorMessage ? <p className="text-destructive text-xs">{translateCode(entry.errorMessage, entry.errorMessage)}</p> : null}
 		</li>
 	);
 }
@@ -380,6 +396,11 @@ export default function AdminUpdatesPage() {
 						<RefreshCw className="size-4" />
 						{m.admin_updates_check_now()}
 					</AsyncButton>
+					{status.lastCheckedAt ? (
+						<span className="text-muted-foreground text-xs">
+							{m.admin_updates_last_checked({ date: formatDateTime(status.lastCheckedAt) })}
+						</span>
+					) : null}
 				</div>
 
 				<ComponentSection status={status} target="server" />

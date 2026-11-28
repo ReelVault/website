@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Film, Sparkles, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useWrappedInsights } from "@/client/hooks/use-insights";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import {
 	FullscreenDialogContent,
 	FullscreenDialogDescription,
@@ -10,6 +10,7 @@ import {
 } from "@/components/fullscreen-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
@@ -22,7 +23,7 @@ import { WrappedSummarySlide } from "./wrapped/wrapped-summary-slide";
 import { WrappedTopMediaSlide } from "./wrapped/wrapped-top-media-slide";
 
 // Module-level render prop keeps its identity stable across renders.
-const renderKeyboardKey = (chunks: string) => <kbd className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">{chunks}</kbd>;
+const renderKeyboardKey = (chunks: string) => <Kbd>{chunks}</Kbd>;
 
 /**
  * Static map of the server's viewer personality codes (watched-history
@@ -106,12 +107,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 
 	const renderSlideArea = () => {
 		if (wrappedQuery.isLoading) {
-			return (
-				<div className="text-muted-foreground flex flex-col items-center justify-center gap-4">
-					<Sparkles className="text-primary size-12 animate-spin" />
-					<p className="text-base font-semibold">{m.user_generating_yearly_summary()}</p>
-				</div>
-			);
+			return <AppLoadingState label={m.user_generating_yearly_summary()} />;
 		}
 
 		if (wrappedQuery.isError) {
@@ -119,13 +115,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 		}
 
 		if (!data || data.totalMinutes === 0) {
-			return (
-				<div className="text-muted-foreground flex flex-col items-center justify-center gap-4 text-center">
-					<Film className="size-16 opacity-30" />
-					<h3 className="text-foreground text-xl font-bold">{m.user_no_activity_in_year({ year: year })}</h3>
-					<p className="max-w-md text-sm">{m.user_watch_to_unlock()}</p>
-				</div>
-			);
+			return <AppEmptyState icon={Film} title={m.user_no_activity_in_year({ year: year })} description={m.user_watch_to_unlock()} />;
 		}
 
 		return (
@@ -153,8 +143,8 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 
 			<FullscreenDialogHeader className="relative z-20 flex flex-row items-center justify-between">
 				<div className="flex items-center gap-3">
-					<div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
-						<Trophy className="size-5" />
+					<div className="bg-warning/10 text-warning flex size-9 items-center justify-center rounded-xl">
+						<Trophy className="size-5" aria-hidden="true" />
 					</div>
 					<div>
 						<FullscreenDialogTitle>
@@ -165,9 +155,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 				</div>
 
 				<div className="flex items-center gap-3 pr-8">
-					<Badge variant="outline" font="mono">
-						{m.common_page_indicator({ current: slideIndex + 1, total: TOTAL_SLIDES })}
-					</Badge>
+					<Badge variant="outline">{m.common_page_indicator({ current: slideIndex + 1, total: TOTAL_SLIDES })}</Badge>
 				</div>
 			</FullscreenDialogHeader>
 
@@ -177,7 +165,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 
 			<div className="border-border/60 bg-card/60 relative z-20 flex items-center justify-between border-t px-8 py-4">
 				<Button type="button" variant="ghost" size="default" onClick={handlePrev} disabled={slideIndex === 0} className="cursor-pointer">
-					<ChevronLeft className="size-4" />
+					<ChevronLeft className="size-4" aria-hidden="true" />
 					{m.components_simple_pagination_previous()}
 				</Button>
 
@@ -197,7 +185,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 					className="cursor-pointer"
 				>
 					{m.components_simple_pagination_next()}
-					<ChevronRight className="size-4" />
+					<ChevronRight className="size-4" aria-hidden="true" />
 				</Button>
 			</div>
 		</FullscreenDialogContent>

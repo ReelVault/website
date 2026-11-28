@@ -17,6 +17,8 @@ export const metadataKeys = {
 	recentlyAdded: (limit: number, type?: MetadataType) =>
 		type ? ([...metadataKeys.all, "recently-added", limit, type] as const) : ([...metadataKeys.all, "recently-added", limit] as const),
 	search: (query: string, limit: number) => [...metadataKeys.all, "search", query, limit] as const,
+	/** Poster-card fields of a fixed set of titles (search results), in the given order. */
+	cards: (ids: readonly string[]) => [...metadataKeys.all, "cards", ids] as const,
 	reassignSearch: (mediaType?: string, search?: string) => [...metadataKeys.all, "reassign-search", mediaType, search] as const,
 	library: (libraryId: string, type: string, limit: number, filters: object) =>
 		[...metadataKeys.all, "library", libraryId, type, limit, filters] as const,
@@ -82,6 +84,8 @@ export const mePlaybackKeys = {
 	suggestionsBatch: (metadataIds: readonly string[]) => [...mePlaybackKeys.suggestionsAll(), "batch", metadataIds] as const,
 	progress: (metadataId: string) => [...mePlaybackKeys.all, "progress", metadataId] as const,
 	progressAll: () => [...mePlaybackKeys.all, "progress"] as const,
+	// Nested under `progressAll` so every progress / mark-watched invalidation refreshes the card badges too.
+	watchStatus: (metadataId: string) => [...mePlaybackKeys.progressAll(), "watch-status", metadataId] as const,
 	continueWatching: () => [...mePlaybackKeys.all, "continue-watching"] as const,
 };
 

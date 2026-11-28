@@ -16,15 +16,15 @@ export function WrappedSummarySlide({ data, year, personalityTitle, onCopySummar
 			<div className="border-primary/50 from-card via-background to-card w-full max-w-lg rounded-3xl border bg-linear-to-b p-8 shadow-2xl">
 				<div className="border-border/60 flex items-center justify-between border-b pb-4">
 					<div className="flex items-center gap-2.5">
-						<Clapperboard className="text-primary size-6" />
+						<Clapperboard className="text-primary size-6" aria-hidden="true" />
 						<span className="text-base font-black tracking-tight">{m.user_wrapped_title({ year })}</span>
 					</div>
 					<span className="text-3xl">{data.viewerPersonality.badge}</span>
 				</div>
 
 				<div className="my-6 space-y-3 text-center">
-					<h4 className="text-primary text-2xl font-black sm:text-3xl">{personalityTitle}</h4>
-					<p className="text-foreground font-mono text-4xl font-black">{m.user_total_days_watched({ totalDays: data.totalDays })}</p>
+					<h3 className="text-primary text-2xl font-black sm:text-3xl">{personalityTitle}</h3>
+					<p className="text-foreground text-4xl font-black tabular-nums">{m.user_total_days_watched({ totalDays: data.totalDays })}</p>
 					<p className="text-muted-foreground text-sm font-semibold">
 						{m.wrapped_titles_and_sessions({
 							titles: data.titlesWatched,
@@ -50,7 +50,7 @@ export function WrappedSummarySlide({ data, year, personalityTitle, onCopySummar
 			</div>
 
 			<Button type="button" variant="outline" size="default" onClick={onCopySummary}>
-				<Share2 className="size-4" />
+				<Share2 className="size-4" aria-hidden="true" />
 				{m.user_copy_wrapped()}
 			</Button>
 		</div>

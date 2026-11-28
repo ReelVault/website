@@ -1,13 +1,13 @@
 import { History, Trash2 } from "lucide-react";
 import { useWatchedHistory } from "@/client/hooks/use-watched-history";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { UserPageHeader, UserSectionTitle, UserSurface } from "../components/user-ui";
+import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { HistoryCard } from "./components/history-card";
 import { HistorySkeleton } from "./components/history-skeleton";
 
@@ -18,24 +18,24 @@ export default function HistoryPage() {
 
 	if (error) {
 		return (
-			<main className="flex flex-col gap-10 pb-10">
-				<UserPageHeader eyebrow={m.user_your_space()} title={m.user_history_heading()} description={m.user_back_to_sessions()} />
+			<div className="flex flex-col gap-10 pb-10">
+				<UserPageHeader eyebrow={m.user_your_space()} title={m.user_history_heading()} description={m.user_history_description()} />
 				<AppErrorState
 					title={m.user_history_fetch_failed()}
 					description={m.web_check_connection()}
 					error={error}
 					onRetry={() => detach(refetch())}
 				/>
-			</main>
+			</div>
 		);
 	}
 
 	return (
-		<main className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10 pb-10">
 			<UserPageHeader
 				eyebrow={m.user_your_space()}
 				title={m.user_history_heading()}
-				description={m.user_back_to_sessions()}
+				description={m.user_history_description()}
 				action={
 					history.length > 0 && (
 						<ConfirmAction
@@ -54,15 +54,12 @@ export default function HistoryPage() {
 			/>
 
 			{history.length === 0 ? (
-				<UserSurface className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-					<div className="text-foreground/10 rounded-full p-12">
-						<History className="text-muted-foreground/30 size-20" />
-					</div>
-					<div className="flex flex-col gap-2">
-						<h2 className="text-2xl font-bold tracking-tight">{m.user_history_empty_heading()}</h2>
-						<p className="text-muted-foreground max-w-md text-sm leading-relaxed">{m.user_history_empty_desc()}</p>
-					</div>
-				</UserSurface>
+				<AppEmptyState
+					className="min-h-[40vh]"
+					icon={History}
+					title={m.user_history_empty_heading()}
+					description={m.user_history_empty_desc()}
+				/>
 			) : (
 				<section>
 					<UserSectionTitle title={m.user_last_watch()} description={m.user_history_count({ count: history.length })} />
@@ -79,6 +76,6 @@ export default function HistoryPage() {
 					</div>
 				</section>
 			)}
-		</main>
+		</div>
 	);
 }

@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useBackupCodesStatus } from "@/client/hooks/use-two-factor";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserSectionTitle, UserSurface } from "@/pages/user/components/user-ui";
 import { m } from "@/paraglide/messages";
@@ -24,19 +25,18 @@ export function TwoFactorSection({ twoFactorEnabled }: { twoFactorEnabled: boole
 							"bg-primary/10 text-primary": !twoFactorEnabled,
 						})}
 					>
-						{twoFactorEnabled ? <ShieldCheck className="size-6" /> : <ShieldAlert className="size-6" />}
+						{twoFactorEnabled ? (
+							<ShieldCheck className="size-6" aria-hidden="true" />
+						) : (
+							<ShieldAlert className="size-6" aria-hidden="true" />
+						)}
 					</div>
 					<div>
 						<div className="flex items-center gap-3">
 							<h3 className="text-foreground text-sm font-bold">{twoFactorEnabled ? m.user_2fa_active() : m.user_2fa_disabled()}</h3>
-							<span
-								className={cn("rounded-full px-2 py-0.5 text-xs font-bold", {
-									"bg-success/10 text-success": twoFactorEnabled,
-									"bg-muted text-muted-foreground": !twoFactorEnabled,
-								})}
-							>
+							<Badge variant={twoFactorEnabled ? "success" : "muted"}>
 								{twoFactorEnabled ? m.user_2fa_status_active() : m.common_none()}
-							</span>
+							</Badge>
 						</div>
 						<p className="text-muted-foreground mt-1 text-xs">
 							{twoFactorEnabled ? m.user_new_device_code_note() : m.user_protect_account_2fa()}
@@ -68,7 +68,7 @@ export function TwoFactorSection({ twoFactorEnabled }: { twoFactorEnabled: boole
 						</>
 					) : (
 						<Button nativeButton={false} render={<Link to="/two-factor" search={{ mode: "enable" }} />} className="min-h-10">
-							<KeyRound className="size-4" />
+							<KeyRound className="size-4" aria-hidden="true" />
 							{m.user_enable_2fa()}
 						</Button>
 					)}

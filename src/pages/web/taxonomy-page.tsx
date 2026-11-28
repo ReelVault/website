@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
+import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { SimplePagination } from "@/components/simple-pagination";
 import { ApiImage } from "@/components/ui/api-image";
@@ -82,12 +83,12 @@ export function TaxonomyPage({
 			<main className="cinema-shell relative">
 				<Link
 					to={backTo}
-					className="text-muted-foreground hover:text-primary inline-flex min-h-10 items-center gap-2 text-sm transition-colors sm:min-h-0"
+					className="text-muted-foreground hover:text-primary focus-visible:ring-primary inline-flex min-h-10 items-center gap-2 rounded-sm text-sm transition-colors outline-none focus-visible:ring-2 sm:min-h-0"
 				>
 					<ArrowLeft className="size-4" aria-hidden="true" /> {backLabel}
 				</Link>
 				{taxonomyQuery.isLoading && (
-					<div className="mt-8 flex gap-5">
+					<div className="mt-8 flex gap-5" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 						<Skeleton className="size-28" />
 						<div className="flex flex-1 flex-col gap-3">
 							<Skeleton className="h-4 w-28" />
@@ -124,12 +125,9 @@ export function TaxonomyPage({
 							</header>
 						</SimpleAnimation>
 						<section className="mt-10 sm:mt-14">
-							<div className="cinema-section-heading">
-								<h2>{sectionTitle}</h2>
-								<p>{m.web_taxonomy_items_in_catalog({ count: total })}</p>
-							</div>
+							<SectionHeading title={sectionTitle} description={m.web_taxonomy_items_in_catalog({ count: total })} />
 							{metadataQuery.isLoading && (
-								<div className="poster-shelf mt-8">
+								<div className="poster-shelf mt-8" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 									{TITLE_SKELETONS.map((key) => (
 										<Skeleton key={key} className="aspect-2/3 w-full" />
 									))}

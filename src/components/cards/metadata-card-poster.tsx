@@ -1,10 +1,12 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { Bookmark, Play, RefreshCw } from "lucide-react";
+import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import type { metadataCardFields } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
 import type { getMetadataPoster } from "@/utils/metadata-utils";
 import { ApiImage } from "../ui/api-image";
@@ -14,6 +16,7 @@ import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
 export function MetadataCardPoster({
 	metadata,
 	size = "default",
+	fluid = false,
 	transitionName,
 	poster,
 	genres,
@@ -35,6 +38,8 @@ export function MetadataCardPoster({
 }: {
 	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields>;
 	size?: "default" | "lg";
+	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
+	fluid?: boolean;
 	transitionName?: string;
 	poster?: ReturnType<typeof getMetadataPoster>;
 	genres: NonNullable<RequireFields<MetadataWithRelation, typeof metadataCardFields>["genres"]>;
@@ -54,6 +59,15 @@ export function MetadataCardPoster({
 	onRefreshMetadata: () => void;
 	onRefreshImages: () => void;
 }) {
+	let imageWidth = size === "lg" ? 256 : 208;
+	let imageSizes = `${imageWidth}px`;
+	if (fluid) {
+		imageWidth = 320;
+		imageSizes = "(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 300px";
+	}
+
+	const watchStatus = useWatchStatus(metadata.id);
+
 	let overlayAction: ReactNode = null;
 	if (suggestion?.mediaFileId) {
 		overlayAction = (
@@ -78,7 +92,7 @@ export function MetadataCardPoster({
 
 	return (
 		<div
-			className="bg-card ring-primary/0 ring-offset-background pointer-events-none relative z-20 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2"
+			className="bg-card ring-primary/0 ring-offset-background pointer-events-none relative z-20 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2"
 			style={transitionName ? { viewTransitionName: transitionName } : undefined}
 		>
 			<AspectRatio ratio={2 / 3}>
@@ -86,9 +100,9 @@ export function MetadataCardPoster({
 					fileId={poster?.id}
 					cacheKey={poster?.updatedAt}
 					alt={metadata.title}
-					width={size === "lg" ? 256 : 208}
+					width={imageWidth}
 					aspectRatio={2 / 3}
-					sizes={size === "lg" ? "256px" : "208px"}
+					sizes={imageSizes}
 					className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
 
@@ -96,13 +110,33 @@ export function MetadataCardPoster({
 				<div className="absolute top-2.5 left-2.5 z-30 flex items-center gap-1.5">
 					{isOnWatchlist === true && (
 						<div
+							role="img"
+							aria-label={m.components_on_watchlist_title()}
 							className="bg-accent/90 text-accent-foreground flex size-8 items-center justify-center rounded-full shadow-md"
 							title={m.components_on_watchlist_title()}
 						>
 							<Bookmark className="size-4 fill-current" aria-hidden="true" />
 						</div>
 					)}
+					{watchStatus.status === "watched" && (
+						<div
+							role="img"
+							aria-label={m.components_watched_title()}
+							className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full shadow-md"
+							title={m.components_watched_title()}
+						>
+							<Check className="size-4" strokeWidth={3} aria-hidden="true" />
+						</div>
+					)}
 				</div>
+
+				{watchStatus.status === "in_progress" && watchStatus.progressPercent !== null && (
+					<Progress
+						value={watchStatus.progressPercent}
+						aria-label={m.components_watch_progress_aria({ percent: watchStatus.progressPercent })}
+						className="absolute inset-x-0 bottom-0 z-30"
+					/>
+				)}
 
 				{/* Genre Tags (Clean static badges, non-jittery) */}
 				<MetadataCardGenreBadges genres={genres} />

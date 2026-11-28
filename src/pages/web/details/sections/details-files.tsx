@@ -32,7 +32,7 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 
 	if (view === undefined) {
 		return (
-			<DetailsSection title={m.web_available_video_versions()} icon={FileVideo}>
+			<DetailsSection title={m.web_available_video_versions()}>
 				<AppErrorState
 					title={m.web_versions_fetch_failed()}
 					description={m.web_check_connection()}
@@ -47,7 +47,7 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 	if (files.length <= 1) return null;
 
 	return (
-		<DetailsSection title={m.web_available_video_versions()} icon={FileVideo}>
+		<DetailsSection title={m.web_available_video_versions()}>
 			<div className="flex flex-col gap-3">
 				{files.map((file, index) => {
 					const versionTitle = getVersionLabel(file.edition, file.qualityTag, index);
@@ -64,11 +64,11 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 								<CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
 									<div className="flex items-start gap-3.5 sm:items-center">
 										<div className="border-border/55 bg-background flex size-11 shrink-0 items-center justify-center rounded-lg border shadow-xs">
-											<FileVideo className="text-primary size-5" />
+											<FileVideo className="text-primary size-5" aria-hidden="true" />
 										</div>
 										<div className="flex flex-col gap-1">
 											<div className="flex flex-wrap items-center gap-2">
-												<h4 className="text-foreground text-base font-semibold tracking-tight">{versionTitle}</h4>
+												<h3 className="text-foreground text-base font-semibold tracking-tight">{versionTitle}</h3>
 												{file.qualityTag && <Badge size="sm">{file.qualityTag}</Badge>}
 												{progress?.status === "watched" && <Badge variant="success">{m.common_watched_badge()}</Badge>}
 												{progress?.status === "in_progress" && (
@@ -89,24 +89,26 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 											<div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
 												{file.duration != null && file.duration > 0 && (
 													<div className="flex items-center gap-1.5">
-														<Clock className="text-muted-foreground/75 size-3.5" />
+														<Clock className="size-3.5" aria-hidden="true" />
 														<span>{formatDuration(file.duration)}</span>
 													</div>
 												)}
 												{file.size != null && file.size > 0 && (
 													<div className="flex items-center gap-1.5">
-														<HardDrive className="text-muted-foreground/75 size-3.5" />
+														<HardDrive className="size-3.5" aria-hidden="true" />
 														<span>{formatFileSize(file.size)}</span>
 													</div>
 												)}
 												{file.bitRate != null && file.bitRate > 0 && (
 													<div className="flex items-center gap-1.5">
-														<Layers className="text-muted-foreground/75 size-3.5" />
+														<Layers className="size-3.5" aria-hidden="true" />
 														<span>{formatBitrate(file.bitRate)}</span>
 													</div>
 												)}
 												{file.formatName && (
-													<span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-xs">{file.formatName}</span>
+													<Badge variant="muted" size="sm" font="mono">
+														{file.formatName}
+													</Badge>
 												)}
 											</div>
 										</div>
@@ -123,15 +125,13 @@ export function DetailsFiles({ metadataId, isAdmin }: { metadataId: string; isAd
 												aria-label={m.web_refresh_file_info_named({ version: versionTitle })}
 												title={m.web_refresh_file_info()}
 											>
-												<RefreshCw className={cn("size-3.5", refreshingMediaFileId === file.id && "animate-spin")} />
+												<RefreshCw className={cn("size-3.5", refreshingMediaFileId === file.id && "animate-spin")} aria-hidden="true" />
 											</Button>
 										)}
-										<Link to="/player/$id" params={{ id: file.id }} className="w-full sm:w-auto">
-											<Button className="w-full sm:w-auto">
-												<Play className="size-3 transition-transform group-hover:scale-110" />
-												{m.components_metadata_card_play()}
-											</Button>
-										</Link>
+										<Button nativeButton={false} render={<Link to="/player/$id" params={{ id: file.id }} />} className="w-full sm:w-auto">
+											<Play className="size-3 transition-transform group-hover:scale-110" aria-hidden="true" />
+											{m.components_metadata_card_play()}
+										</Button>
 									</div>
 								</CardContent>
 							</ContextMenuTrigger>

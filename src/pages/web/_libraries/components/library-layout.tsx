@@ -11,24 +11,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { runTransition } from "@/utils/view-transitions";
-import { LibraryAlphabetNavigation } from "./library-alphabet-navigation";
 import { LibraryContentGrid } from "./library-content-grid";
-import { LibraryFilterSection } from "./library-filter-section";
-import { LibraryFloatingInfo } from "./library-floating-info";
-import { LibraryHero } from "./library-hero";
+import { LibraryHeader } from "./library-header";
+import { LibraryToolbar } from "./library-toolbar";
 import { useLibraryLogic } from "./use-library-logic";
 
 function LibraryInfiniteContent({
 	libraryId,
-	libraryName,
-	availableGenresLength,
 	type,
 	filters,
 	onTotalItemsChange,
 }: {
 	libraryId: string;
-	libraryName: string;
-	availableGenresLength: number;
 	type: MetadataType;
 	filters: UseLibraryMetadataInfiniteFilters;
 	onTotalItemsChange?: (total: number) => void;
@@ -39,13 +33,6 @@ function LibraryInfiniteContent({
 	});
 
 	const totalCount = queryResult.data?.pages[0]?.total ?? 0;
-
-	let filteredMetadataLength = 0;
-	if (queryResult.data) {
-		for (const page of queryResult.data.pages) {
-			filteredMetadataLength += page.data.length;
-		}
-	}
 
 	// Render data is held in state: when filters change (new queryKey, data
 	// briefly undefined) the old grid stays on screen and the fresh result is
@@ -100,24 +87,17 @@ function LibraryInfiniteContent({
 	}
 
 	return (
-		<>
-			<ViewTransition update={{ default: "none", filter: "auto" }}>
-				<LibraryContentGrid
-					validMetadata={displayMetadata}
-					isLoadingMore={queryResult.isFetchingNextPage}
-					hasNextPage={queryResult.hasNextPage}
-					hasError={queryResult.isError}
-					onLoadMore={() => {
-						detach(queryResult.fetchNextPage());
-					}}
-				/>
-			</ViewTransition>
-			<LibraryFloatingInfo
-				currentLibraryName={libraryName}
-				validMetadataLength={filteredMetadataLength}
-				availableGenresLength={availableGenresLength}
+		<ViewTransition update={{ default: "none", filter: "auto" }}>
+			<LibraryContentGrid
+				validMetadata={displayMetadata}
+				isLoadingMore={queryResult.isFetchingNextPage}
+				hasNextPage={queryResult.hasNextPage}
+				hasError={queryResult.isError}
+				onLoadMore={() => {
+					detach(queryResult.fetchNextPage());
+				}}
 			/>
-		</>
+		</ViewTransition>
 	);
 }
 
@@ -125,8 +105,8 @@ const SKELETON_PLACEHOLDERS = ["one", "two", "three", "four", "five", "six", "se
 
 function GridSkeleton() {
 	return (
-		<div className="cinema-shell py-10" aria-busy="true">
-			<div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+		<div className="cinema-shell py-8" aria-busy="true">
+			<div className="poster-shelf">
 				{SKELETON_PLACEHOLDERS.map((placeholder) => (
 					<div key={placeholder} className="flex flex-col gap-3">
 						<Skeleton className="aspect-2/3 w-full" />
@@ -138,6 +118,11 @@ function GridSkeleton() {
 	);
 }
 
+/** Filter changes commit inside a "filter" transition so the grid cross-fades instead of flashing. */
+function filterUpdate<T>(setter: (value: T) => void) {
+	return (value: T) => runTransition("filter", () => setter(value));
+}
+
 export function LibraryLayout({
 	currentLibrary,
 	allLibraries,
@@ -145,58 +130,45 @@ export function LibraryLayout({
 	currentLibrary: RequireFields<Library, "id" | "type" | "name">;
 	allLibraries: Array<RequireFields<Library, "id" | "name">>;
 }) {
-	const { state, actions, data, filters } = useLibraryLogic(currentLibrary, allLibraries);
+	const { state, actions, data, filters } = useLibraryLogic();
 	const [totalItems, setTotalItems] = useState(0);
 
-	const availableGenreNames = data.availableGenres.map((g) => g.name);
-
 	return (
-		<div className="bg-background min-h-screen">
-			<LibraryHero
-				currentLibrary={currentLibrary}
-				isGenreMode={state.isGenreMode}
-				setIsGenreMode={actions.setIsGenreMode}
-				availableGenres={availableGenreNames}
-				currentGenreIndex={state.currentGenreIndex}
-				activeGenre={data.activeGenre?.name}
-				prevLib={data.prevLib}
-				nextLib={data.nextLib}
-				prevGenre={actions.prevGenre}
-				nextGenre={actions.nextGenre}
-				validMetadataLength={totalItems}
-			/>
+		<div className="cinema-page">
+			<LibraryHeader currentLibrary={currentLibrary} allLibraries={allLibraries} />
 
-			<LibraryFilterSection
+			<LibraryToolbar
+				libraryName={currentLibrary.name}
+				totalItems={totalItems}
 				searchTerm={state.searchTerm}
 				setSearchTerm={actions.setSearchTerm}
+				genres={data.availableGenres}
+				selectedGenres={state.selectedGenresForFilter}
+				setSelectedGenres={filterUpdate(actions.setSelectedGenresForFilter)}
 				range={state.range}
-				setRange={(value) => runTransition("filter", () => actions.setRange(value))}
+				setRange={filterUpdate(actions.setRange)}
 				yearRange={data.yearRange}
-				sortBy={state.sortBy}
-				setSortBy={(value) => runTransition("filter", () => actions.setSortBy(value))}
-				sortOrder={state.sortOrder}
-				setSortOrder={(value) => runTransition("filter", () => actions.setSortOrder(value))}
 				durationRange={state.durationRange}
-				setDurationRange={(value) => runTransition("filter", () => actions.setDurationRange(value))}
+				setDurationRange={filterUpdate(actions.setDurationRange)}
 				durationBounds={data.durationRange}
 				watchedStatus={state.watchedStatus}
-				setWatchedStatus={(value) => runTransition("filter", () => actions.setWatchedStatus(value))}
+				setWatchedStatus={filterUpdate(actions.setWatchedStatus)}
 				userRating={state.userRating}
-				setUserRating={(value) => runTransition("filter", () => actions.setUserRating(value))}
+				setUserRating={filterUpdate(actions.setUserRating)}
+				activeLetter={state.activeLetter}
+				setActiveLetter={filterUpdate(actions.setActiveLetter)}
+				sortBy={state.sortBy}
+				setSortBy={filterUpdate(actions.setSortBy)}
+				sortOrder={state.sortOrder}
+				setSortOrder={filterUpdate(actions.setSortOrder)}
+				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
 			<LibraryInfiniteContent
 				libraryId={currentLibrary.id}
-				libraryName={currentLibrary.name}
-				availableGenresLength={availableGenreNames.length}
 				type={currentLibrary.type === "movies" ? "movie" : "tv_show"}
 				filters={filters}
 				onTotalItemsChange={setTotalItems}
-			/>
-
-			<LibraryAlphabetNavigation
-				activeLetter={state.activeLetter}
-				onSelectLetter={(letter) => runTransition("filter", () => actions.setActiveLetter(letter))}
 			/>
 		</div>
 	);

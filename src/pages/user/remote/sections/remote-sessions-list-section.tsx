@@ -46,8 +46,9 @@ export function RemoteSessionsListSection({
 						key={session.sessionId}
 						type="button"
 						onClick={() => onSelectSession(session.sessionId)}
+						aria-pressed={selectedSessionId === session.sessionId}
 						className={cn(
-							"flex items-center gap-4 rounded-2xl border p-4 text-left transition-colors",
+							"focus-visible:ring-ring flex min-h-16 items-center gap-4 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-3",
 							selectedSessionId === session.sessionId
 								? "border-primary/60 bg-primary/5"
 								: "border-border/70 bg-card/70 hover:border-primary/40",
@@ -58,7 +59,7 @@ export function RemoteSessionsListSection({
 								<ApiImage
 									fileId={session.posterImageId}
 									cacheKey={session.posterImageUpdatedAt}
-									alt={session.title ?? "Poster"}
+									alt=""
 									fill
 									sizes="48px"
 									className="object-cover"
@@ -68,7 +69,7 @@ export function RemoteSessionsListSection({
 							)}
 						</div>
 						<div className="min-w-0 flex-1">
-							<h2 className="truncate font-bold">{session.title ?? m.common_playback()}</h2>
+							<span className="block truncate font-bold">{session.title ?? m.common_playback()}</span>
 							<p className="text-muted-foreground mt-1 text-xs">
 								{m.user_remote_mode_activity({
 									mode: session.mode === "transcode" ? m.common_transcoding() : m.common_direct_stream(),

@@ -2,6 +2,7 @@ import { Clock, Copy, Globe, Laptop, LogOut, Smartphone } from "lucide-react";
 import type { useSessions } from "@/client/hooks/use-sessions";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -54,9 +55,7 @@ export function DeviceSessionCard({ session, index, isRevoking, onRevoke }: Devi
 							<div className="min-w-0">
 								<div className="flex items-center gap-3">
 									<h2 className="truncate font-bold">{deviceTitle}</h2>
-									{session.isCurrent && (
-										<span className="bg-primary/10 text-primary rounded-full px-2 py-1 text-xs font-bold">{m.user_this_device()}</span>
-									)}
+									{session.isCurrent && <Badge variant="primary">{m.user_this_device()}</Badge>}
 								</div>
 								<p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
 									<Clock className="size-3.5" aria-hidden="true" />{" "}

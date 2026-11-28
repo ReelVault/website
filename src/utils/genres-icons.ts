@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
 	BookOpen,
-	Clapperboard,
 	Compass,
 	Drama,
 	Flame,
@@ -42,7 +41,3 @@ export const genresIcons: Record<string, LucideIcon> = {
 	War: ShieldAlert,
 	Western: Sun,
 };
-
-export function getGenreIconByName(name: string): LucideIcon {
-	return genresIcons[name] ?? Clapperboard;
-}

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { ArrowDown, ArrowUp, Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 
 interface InsightsWatchTimeCardProps {
@@ -10,21 +11,21 @@ interface InsightsWatchTimeCardProps {
 
 export function InsightsWatchTimeCard({ totalWatchTime, monthlyIncrease, dailyAverage }: InsightsWatchTimeCardProps) {
 	return (
-		<div className="border-border/70 bg-card/65 relative col-span-1 row-span-2 flex flex-col justify-between overflow-hidden rounded-2xl border p-6 md:col-span-4 lg:col-span-8">
+		<div className="cinema-surface relative col-span-1 row-span-2 flex flex-col justify-between overflow-hidden p-6 md:col-span-4 lg:col-span-8">
 			<div className="relative z-20">
 				<div className="mb-8 flex items-center gap-3">
 					<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-2xl">
-						<Clock className="size-5" />
+						<Clock className="size-5" aria-hidden="true" />
 					</div>
 					<p className="text-muted-foreground text-xs font-bold">{m.admin_analytics_watch_time()}</p>
 				</div>
 
-				<h2 className="text-foreground text-6xl font-black tracking-tight md:text-7xl">
+				<p className="text-foreground text-6xl font-black tracking-tight tabular-nums md:text-7xl">
 					{totalWatchTime.days}
-					<span className="text-primary mx-2 text-2xl font-medium opacity-60">{m.common_days()}</span>
+					<span className="text-muted-foreground mx-2 text-2xl font-medium">{m.common_days()}</span>
 					{totalWatchTime.hours}
-					<span className="text-primary ml-2 text-2xl font-medium opacity-60">{m.common_hours_short()}</span>
-				</h2>
+					<span className="text-muted-foreground ml-2 text-2xl font-medium">{m.common_hours_short()}</span>
+				</p>
 			</div>
 
 			<div className="border-border relative z-20 mt-6 flex flex-wrap gap-10 border-t pt-8">
@@ -36,7 +37,11 @@ export function InsightsWatchTimeCard({ totalWatchTime, monthlyIncrease, dailyAv
 							monthlyIncrease.trend === "up" ? "text-success" : "text-destructive",
 						)}
 					>
-						{monthlyIncrease.trend === "up" ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
+						{monthlyIncrease.trend === "up" ? (
+							<ArrowUp className="size-4" aria-hidden="true" />
+						) : (
+							<ArrowDown className="size-4" aria-hidden="true" />
+						)}
 						<span>{m.user_insights_change_hours({ value: monthlyIncrease.value })}</span>
 					</div>
 				</div>
@@ -47,15 +52,10 @@ export function InsightsWatchTimeCard({ totalWatchTime, monthlyIncrease, dailyAv
 			</div>
 
 			<div className="absolute top-6 right-6">
-				<div
-					className={cn(
-						"flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold",
-						monthlyIncrease.trend === "up" ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
-					)}
-				>
-					{monthlyIncrease.trend === "up" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
+				<Badge variant={monthlyIncrease.trend === "up" ? "success" : "destructive"}>
+					{monthlyIncrease.trend === "up" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
 					{m.user_insights_change_hours({ value: monthlyIncrease.value })}
-				</div>
+				</Badge>
 			</div>
 
 			<div className="pointer-events-none absolute inset-0 z-10 opacity-30">

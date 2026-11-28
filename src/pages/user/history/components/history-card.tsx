@@ -13,7 +13,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
 		<Link
 			to="/details/$id"
 			params={{ id: item.metadata.id }}
-			className="group border-border/70 bg-card hover:border-primary/50 relative flex min-h-44 overflow-hidden rounded-2xl border transition-[border-color,transform] hover:-translate-y-0.5"
+			className="group border-border/70 bg-card hover:border-primary/50 focus-visible:ring-ring relative flex min-h-44 overflow-hidden rounded-xl border transition-[border-color,transform] outline-none hover:-translate-y-0.5 focus-visible:ring-3"
 		>
 			<div className="absolute inset-0">
 				<ApiImage
@@ -27,7 +27,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
 					dim={55}
 					className="object-cover"
 				/>
-				<div className="absolute inset-0 bg-linear-to-t from-black via-black/40 to-transparent" />
+				<div className="from-background via-background/50 absolute inset-0 bg-linear-to-t to-transparent" />
 			</div>
 
 			<div className="absolute inset-x-0 bottom-0 p-5">
@@ -35,7 +35,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
 				<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="text-primary text-xs font-medium">{formatDate(item.watchedAt)}</span>
 					{item.episode && (
-						<span className="text-foreground/70 text-xs font-medium">
+						<span className="text-muted-foreground text-xs font-medium">
 							{m.user_history_season_episode({ season: item.season?.seasonNumber ?? "?", episode: item.episode.episodeNumber })}
 						</span>
 					)}

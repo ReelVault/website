@@ -3,14 +3,14 @@ import { m } from "@/paraglide/messages";
 
 export function CollectionByIdSkeleton() {
 	return (
-		<div className="bg-background text-foreground min-h-screen overflow-x-hidden" role="status" aria-label={m.web_loading_collection()}>
-			<section className="border-border relative min-h-[62vh] border-b lg:min-h-[70vh]">
+		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_collection()}>
+			<section className="border-border relative min-h-[46svh] border-b lg:min-h-[56vh]">
 				<div className="bg-card absolute inset-0 overflow-hidden">
 					<div className="from-background via-background/65 to-background/10 absolute inset-0 bg-linear-to-t" />
 					<div className="from-background via-background/40 absolute inset-0 bg-linear-to-r to-transparent" />
 				</div>
 
-				<div className="cinema-shell relative flex min-h-[62vh] flex-col justify-end py-16 lg:min-h-[70vh]">
+				<div className="cinema-shell relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[56vh] lg:py-16">
 					<div className="max-w-3xl space-y-4">
 						<Skeleton className="h-4 w-32" />
 						<Skeleton className="h-10 w-72 sm:h-14 sm:w-110" />
@@ -23,7 +23,7 @@ export function CollectionByIdSkeleton() {
 				</div>
 			</section>
 
-			<main className="cinema-shell py-16 lg:py-24">
+			<main className="cinema-shell py-10 lg:py-24">
 				<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
 					<div className="space-y-2">
 						<Skeleton className="h-7 w-48" />
@@ -34,14 +34,9 @@ export function CollectionByIdSkeleton() {
 
 				<div className="space-y-12">
 					{["item-1", "item-2", "item-3"].map((key) => (
-						<article key={key} className="border-border/70 grid gap-8 border-b pb-12 lg:grid-cols-[5rem_13rem_1fr] lg:gap-10">
-							<div className="hidden pt-2 text-right lg:block">
-								<Skeleton className="ml-auto h-9 w-12" />
-								<Skeleton className="mt-2 ml-auto h-3.5 w-14" />
-							</div>
-
+						<article key={key} className="border-border/70 grid gap-8 border-b pb-12 lg:grid-cols-[13rem_1fr] lg:gap-10">
 							<div className="flex justify-center lg:justify-start">
-								<Skeleton className="aspect-2/3 w-48" />
+								<Skeleton className="aspect-2/3 w-52" />
 							</div>
 
 							<div className="min-w-0 space-y-4 lg:pt-3">

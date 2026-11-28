@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useDiscovery } from "@/client/hooks/use-discovery";
+import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
-import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -27,19 +27,14 @@ export default function DiscoveryPage() {
 				{discoverQuery.isLoading && <DiscoveryLoading />}
 
 				{discoverQuery.isError && (
-					<div role="alert" className="cinema-surface mt-10 max-w-xl p-6">
-						<p className="font-semibold">{m.web_suggestions_fetch_failed()}</p>
-						<Button
-							type="button"
-							variant="outline"
-							className="mt-4"
-							onClick={() => {
-								detach(discoverQuery.refetch());
-							}}
-						>
-							{m.common_try_again()}
-						</Button>
-					</div>
+					<AppErrorState
+						className="mt-10 max-w-xl"
+						title={m.web_suggestions_fetch_failed()}
+						description={null}
+						onRetry={() => {
+							detach(discoverQuery.refetch());
+						}}
+					/>
 				)}
 
 				{!(discoverQuery.isLoading || discoverQuery.isError) && discoveryItems.length === 0 && <DiscoveryEmpty />}

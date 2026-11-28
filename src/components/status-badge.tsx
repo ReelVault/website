@@ -34,7 +34,7 @@ const statusLabels: Record<Status, string> = {
 const statusVariant: Record<Status, ComponentProps<typeof Badge>["variant"]> = {
 	idle: "outline",
 	pending: "secondary",
-	running: "primary",
+	running: "info",
 	completed: "success",
 	success: "success",
 	warning: "warning",
@@ -44,7 +44,7 @@ const statusVariant: Record<Status, ComponentProps<typeof Badge>["variant"]> = {
 
 export function StatusBadge({ status, label, ...props }: ComponentProps<typeof Badge> & { status: Status; label?: string }) {
 	return (
-		<Badge variant={statusVariant[status]} {...props}>
+		<Badge {...props} variant={statusVariant[status]}>
 			{label ?? statusLabels[status]}
 		</Badge>
 	);

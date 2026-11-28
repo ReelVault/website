@@ -15,7 +15,7 @@ export function DetailsPlayButton({ suggestion }: { suggestion?: SmartPlaySugges
 			nativeButton={false}
 			render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}
 		>
-			<Play className="size-5 fill-current" />
+			<Play className="size-5 fill-current" aria-hidden="true" />
 			{(suggestion.type === "continue" || suggestion.type === "next_episode") && m.common_continue()}
 			{suggestion.type === "new" && m.web_watch()}
 		</Button>

@@ -27,15 +27,11 @@ export default function UserSettingsPage() {
 	};
 
 	if (isLoading) {
-		return <AppLoadingState label={m.user_loading_profile_settings()} className="min-h-screen" />;
+		return <AppLoadingState label={m.user_loading_profile_settings()} />;
 	}
 
 	if (!profile) {
-		return (
-			<div className="flex min-h-screen items-center justify-center">
-				<AppEmptyState title={m.user_no_profile_selected()} description={m.user_select_profile_to_edit()} />
-			</div>
-		);
+		return <AppEmptyState title={m.user_no_profile_selected()} description={m.user_select_profile_to_edit()} />;
 	}
 
 	return (

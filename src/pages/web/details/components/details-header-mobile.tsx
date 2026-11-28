@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Calendar, Flame, Star } from "lucide-react";
+import { Calendar, Flame } from "lucide-react";
+import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
-import { formatRating } from "@/utils/format-utils";
 import { genresIcons } from "@/utils/genres-icons";
 
 interface DetailsHeaderMobileProps {
@@ -32,10 +32,7 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 						className="object-cover"
 					/>
 				</div>
-				<Badge size="sm" className="absolute bottom-1.5 left-1.5">
-					<Star className="fill-warning text-warning size-3" />
-					<span className="text-foreground text-xs font-bold">{formatRating(avgScore)}</span>
-				</Badge>
+				{avgScore != null && avgScore > 0 && <RatingBadge score={avgScore} className="absolute bottom-1.5 left-1.5" />}
 			</div>
 			<div className="min-w-0 flex-1">
 				<div className="cinema-kicker mb-2">{m.web_title_details()}</div>

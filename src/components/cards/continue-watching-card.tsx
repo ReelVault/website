@@ -51,7 +51,7 @@ export function ContinueWatchingCard({
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger className="group relative w-80 shrink-0 md:w-96">
+			<ContextMenuTrigger className="group relative block w-full">
 				{/* CONTAINER - consistent with MetadataCard: rounded-xl + ring instead of border/shadow */}
 				<div className="bg-card ring-primary/0 ring-offset-background relative overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2">
 					<Link to="/player/$id" params={{ id: item.mediaFileId }} className="relative block aspect-video cursor-pointer overflow-hidden">
@@ -60,25 +60,28 @@ export function ContinueWatchingCard({
 							cacheKey={item.backdropUpdatedAt}
 							alt={item.metadata.title}
 							fill
-							sizes="(max-width: 768px) 320px, 384px"
+							sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 420px"
 							className="object-cover group-hover:scale-[1.03]"
 						/>
 
 						<div className="from-background via-background/40 absolute inset-0 z-10 bg-linear-to-t to-transparent" />
 
 						<div className="bg-background/20 absolute inset-0 z-20 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
-							<div className="bg-primary text-primary-foreground flex size-14 items-center justify-center rounded-full shadow-2xl transition-transform duration-200 group-hover:scale-105">
+							<div
+								className="bg-primary text-primary-foreground flex size-14 items-center justify-center rounded-full shadow-2xl transition-transform duration-200 group-hover:scale-105"
+								aria-hidden="true"
+							>
 								<Play className="ml-0.5 size-6 fill-current" aria-hidden="true" />
 							</div>
 						</div>
 
-						{/* Badge - same size as the default Badge in MetadataCard (text-xs) */}
-						<Badge weight="bold" variant="outline" className="absolute top-3 right-3 z-20">
+						{/* Glass chip: readable over any backdrop (the scrim only darkens the bottom). */}
+						<Badge weight="bold" variant="glass" className="absolute top-3 right-3 z-20">
 							{episodeBadgeLabel}
 						</Badge>
 
 						<div className="absolute inset-x-4 bottom-4 z-20 space-y-2">
-							<p className="text-foreground line-clamp-1 text-base font-bold tracking-tight md:text-lg">{item.metadata.title}</p>
+							<p className="text-foreground line-clamp-1 text-lg font-bold tracking-tight md:text-xl">{item.metadata.title}</p>
 
 							<Progress
 								value={item.progressPercent}

@@ -1,25 +1,24 @@
-import type { MetadataWithRelation, PersonWithRelations, RequireFields } from "@reelvault/sdk";
-import { Link } from "@tanstack/react-router";
+import type { PersonWithRelations, RequireFields } from "@reelvault/sdk";
 import { Cake, Clapperboard, Film, Quote } from "lucide-react";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
 import { currentYear, getYearFromDate } from "@/utils/date-utils";
 
 export function PersonSidebar({
 	personData,
-	personMetadataList,
 }: {
 	personData: RequireFields<PersonWithRelations, "id,name,imageId,biography,birthday,knownCredits"> & { updatedAt?: Date | string };
-	personMetadataList: Array<RequireFields<MetadataWithRelation, "id,type,title,releaseDate">>;
 }) {
 	const birthdayYear = personData.birthday ? getYearFromDate(personData.birthday) : null;
 	const age = personData.birthday ? Math.max(0, currentYear() - new Date(personData.birthday).getFullYear()) : null;
 
 	return (
-		<SimpleAnimation direction="none" className="flex h-fit shrink-0 flex-col gap-10 lg:sticky lg:top-32 lg:w-80">
-			<div className="relative z-10 mx-auto w-full max-w-70 lg:max-w-none">
+		<SimpleAnimation
+			direction="none"
+			className="flex h-fit shrink-0 flex-col gap-6 xl:sticky xl:top-[calc(var(--navbar-height)+1.5rem)] xl:w-80"
+		>
+			<div className="relative z-10 mx-auto w-full max-w-70 xl:max-w-none">
 				<div className="border-border bg-card/60 hover:border-primary/40 aspect-3/4 overflow-hidden rounded-xl border shadow-2xl transition-[border-color] duration-500">
 					<ApiImage
 						fileId={personData.imageId}
@@ -56,47 +55,21 @@ export function PersonSidebar({
 						: []),
 				].map((stat) => (
 					<div key={stat.label} className="border-border/50 bg-card/60 rounded-xl border p-4">
-						<div className="text-primary/80 flex items-center gap-2 text-xs font-black">
+						<div className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
 							{stat.icon} <span>{stat.label}</span>
 						</div>
-						<span className="text-foreground text-sm font-bold">{stat.value}</span>
+						<span className="text-foreground text-base font-semibold">{stat.value}</span>
 					</div>
 				))}
 			</div>
 
 			<div className="border-border/50 bg-card/60 relative space-y-4 rounded-xl border p-6">
-				<Quote className="text-primary/10 absolute top-4 right-4 size-8" />
-				<h3 className="text-primary/80 text-xs font-black">{m.web_about_artist()}</h3>
-				<p className="text-foreground/70 text-sm leading-relaxed">
+				<Quote aria-hidden="true" className="text-primary/10 absolute top-4 right-4 size-8" />
+				<h2 className="font-heading text-lg font-bold">{m.web_about_artist()}</h2>
+				<p className="text-muted-foreground text-sm leading-relaxed">
 					{personData.biography != null && personData.biography !== "" ? personData.biography : m.web_biography_unavailable()}
 				</p>
 			</div>
-
-			<section className="space-y-4">
-				<h2 className="text-foreground/50 px-1 text-xs font-black">{m.web_person_filmography()}</h2>
-				<ScrollArea className="h-64 pr-4">
-					<div className="space-y-1">
-						{personMetadataList.map((item) => (
-							<Link
-								to="/details/$id"
-								params={{ id: item.id }}
-								key={item.id}
-								className="group hover:bg-foreground/5 focus-visible:ring-primary flex items-center gap-4 rounded-xl p-2 transition-colors focus-visible:ring-2"
-							>
-								<span className="text-primary/40 group-hover:text-primary font-mono text-sm font-bold transition-colors">
-									{getYearFromDate(item.releaseDate)}
-								</span>
-								<div className="flex flex-col">
-									<h4 className="text-foreground/80 group-hover:text-foreground line-clamp-1 text-sm font-medium transition-colors">
-										{item.title}
-									</h4>
-									<p className="text-foreground/30 text-xs">{item.type === "movie" ? m.common_movie_word() : m.common_series_word()}</p>
-								</div>
-							</Link>
-						))}
-					</div>
-				</ScrollArea>
-			</section>
 		</SimpleAnimation>
 	);
 }

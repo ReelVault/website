@@ -3,6 +3,7 @@ import { ArrowRight, Building2 } from "lucide-react";
 import { useCompanies } from "@/client/hooks/use-companies";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
+import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,14 +31,15 @@ export default function CompaniesPage() {
 				</SimpleAnimation>
 
 				<section className="mt-10 sm:mt-14" aria-labelledby="companies-heading">
-					<div className="mb-6 flex items-end justify-between gap-4">
-						<div className="cinema-section-heading">
-							<h2 id="companies-heading">{m.web_all_studios()}</h2>
-							<p>{isLoading ? m.common_loading_catalog() : m.web_companies_count_in_catalog({ count: companies.length })}</p>
-						</div>
+					<div className="mb-6">
+						<SectionHeading
+							id="companies-heading"
+							title={m.web_all_studios()}
+							description={isLoading ? m.common_loading_catalog() : m.web_companies_count_in_catalog({ count: companies.length })}
+						/>
 					</div>
 					{isLoading && (
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={m.web_loading_companies()}>
+						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-busy="true" aria-label={m.web_loading_companies()}>
 							{COMPANY_SKELETONS.map((key) => (
 								<Skeleton key={key} className="h-24" />
 							))}
@@ -85,7 +87,7 @@ export default function CompaniesPage() {
 												)}
 											</div>
 											<div className="min-w-0 flex-1">
-												<h2 className="text-foreground group-hover:text-primary truncate font-bold transition-colors">{company.name}</h2>
+												<h3 className="text-foreground group-hover:text-primary truncate font-bold transition-colors">{company.name}</h3>
 												{company.originalName && <p className="text-muted-foreground mt-1 truncate text-sm">{company.originalName}</p>}
 											</div>
 											<ArrowRight

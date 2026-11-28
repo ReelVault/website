@@ -22,7 +22,7 @@ export function FailedDownloadCard({
 		<div className="border-border/60 bg-muted/20 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="bg-destructive/10 text-destructive flex size-9 shrink-0 items-center justify-center rounded-xl">
-					<Trash2 className="size-4" />
+					<Trash2 className="size-4" aria-hidden="true" />
 				</div>
 				<div className="min-w-0">
 					<div className="flex items-center gap-2">
@@ -42,7 +42,7 @@ export function FailedDownloadCard({
 					</Button>
 				)}
 				<Button variant="outline" size="sm" disabled={isRetrying} onClick={() => onRetry(job.id)}>
-					<RotateCcw className="size-3.5" />
+					<RotateCcw className="size-3.5" aria-hidden="true" />
 					{m.user_retry_download()}
 				</Button>
 				<Button tone="muted" variant="ghost" size="sm" onClick={() => onDelete(job.id)}>

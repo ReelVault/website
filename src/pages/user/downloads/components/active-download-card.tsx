@@ -34,10 +34,17 @@ export function ActiveDownloadCard({ job, onDelete }: { job: DownloadJob; onDele
 			</div>
 
 			<div className="flex flex-col gap-1.5">
-				<div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+				<div
+					className="bg-muted h-2 w-full overflow-hidden rounded-full"
+					role="progressbar"
+					aria-label={m.user_progress_ffmpeg()}
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={Math.round(job.progressPercent)}
+				>
 					<div className="bg-primary h-full transition-[width] duration-500" style={{ width: `${Math.max(job.progressPercent, 2)}%` }} />
 				</div>
-				<div className="text-muted-foreground flex justify-between font-mono text-xs">
+				<div className="text-muted-foreground flex justify-between text-xs tabular-nums">
 					<span>{m.user_progress_ffmpeg()}</span>
 					<span>{m.common_percent_value({ value: Math.round(job.progressPercent) })}</span>
 				</div>

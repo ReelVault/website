@@ -36,6 +36,7 @@ export function DetailsWatchlistButton({ metadataId }: { metadataId: string }) {
 			size={isOnWatchlist ? "icon-lg" : "lg"}
 		>
 			<Heart
+				aria-hidden="true"
 				className={cn("size-4", {
 					"fill-primary text-primary": isOnWatchlist,
 				})}

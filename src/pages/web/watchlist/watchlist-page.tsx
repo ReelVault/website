@@ -16,13 +16,15 @@ export default function WatchlistPage() {
 
 	if (error) {
 		return (
-			<div className="flex min-h-screen items-center justify-center p-6">
-				<AppErrorState
-					title={m.web_watchlist_fetch_failed()}
-					description={m.web_check_connection()}
-					error={error}
-					onRetry={() => detach(refetch())}
-				/>
+			<div className="cinema-page">
+				<div className="cinema-shell">
+					<AppErrorState
+						title={m.web_watchlist_fetch_failed()}
+						description={m.web_check_connection()}
+						error={error}
+						onRetry={() => detach(refetch())}
+					/>
+				</div>
 			</div>
 		);
 	}
@@ -42,8 +44,14 @@ export default function WatchlistPage() {
 	};
 
 	return (
-		<div className="bg-background min-h-screen pt-16 lg:pt-20">
-			{featuredItem && <WatchlistHero featuredItem={featuredItem} />}
+		<div className="cinema-page">
+			{featuredItem ? (
+				<WatchlistHero featuredItem={featuredItem} />
+			) : (
+				<header className="cinema-shell pb-8">
+					<h1 className="cinema-title">{m.components_navbar_watchlist_link()}</h1>
+				</header>
+			)}
 
 			<div className="cinema-shell">
 				<div className="flex flex-col gap-10 lg:flex-row">

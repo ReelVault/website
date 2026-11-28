@@ -30,9 +30,7 @@ await mock.module("@tanstack/react-router", () => ({
 	Link: MockLink,
 }));
 
-const { CollectionSearchCard, GenreSearchCard, PersonSearchCard, TitleSearchCard } = await import(
-	"@/pages/web/search/components/search-result-cards"
-);
+const { CollectionSearchCard, GenreSearchCard, PersonSearchCard } = await import("@/pages/web/search/components/search-result-cards");
 
 afterAll(() => {
 	mock.restore();
@@ -49,11 +47,6 @@ const ITEM = {
 };
 
 describe("search result cards", () => {
-	test("titles link to the details page", () => {
-		const view = render(<TitleSearchCard item={ITEM} />);
-		expect(view.getByRole("link").getAttribute("href")).toBe("/details/item-1");
-	});
-
 	test("people link to the person page", () => {
 		const view = render(<PersonSearchCard item={ITEM} />);
 		expect(view.getByRole("link").getAttribute("href")).toBe("/person/item-1");

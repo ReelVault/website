@@ -22,7 +22,7 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 
 			<div className="grid grid-cols-1 gap-6 pt-2 sm:grid-cols-2">
 				{data.topMovie ? (
-					<div className="group via-card/80 to-background relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border border-amber-500/40 bg-linear-to-br from-amber-500/10 p-5 shadow-lg sm:flex-row">
+					<div className="group via-card/80 to-background border-warning/40 from-warning/10 relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border bg-linear-to-br p-5 shadow-lg sm:flex-row">
 						<div className="bg-muted relative aspect-2/3 w-32 shrink-0 overflow-hidden rounded-xl shadow-md">
 							<ApiImage
 								fileId={extractFileIdFromUrl(data.topMovie.posterUrl)}
@@ -41,7 +41,7 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 								{data.topMovie.title}
 							</h4>
 							{data.topMovie.releaseYear != null && data.topMovie.releaseYear > 0 && (
-								<p className="text-muted-foreground font-mono text-xs">{data.topMovie.releaseYear}</p>
+								<p className="text-muted-foreground text-xs">{data.topMovie.releaseYear}</p>
 							)}
 							<div className="flex items-center justify-center gap-3 pt-2 text-xs sm:justify-start">
 								<span className="text-primary text-sm font-bold">
@@ -53,13 +53,13 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 					</div>
 				) : (
 					<div className="border-border/60 bg-card/40 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border p-8 text-center">
-						<Film className="mb-2 size-10 opacity-30" />
+						<Film className="mb-2 size-10" aria-hidden="true" />
 						<p className="text-xs">{m.user_no_movies_this_year()}</p>
 					</div>
 				)}
 
 				{data.topShow ? (
-					<div className="group via-card/80 to-background relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border border-purple-500/40 bg-linear-to-br from-purple-500/10 p-5 shadow-lg sm:flex-row">
+					<div className="group via-card/80 to-background border-info/40 from-info/10 relative flex flex-col items-center gap-5 overflow-hidden rounded-2xl border bg-linear-to-br p-5 shadow-lg sm:flex-row">
 						<div className="bg-muted relative aspect-2/3 w-32 shrink-0 overflow-hidden rounded-xl shadow-md">
 							<ApiImage
 								fileId={extractFileIdFromUrl(data.topShow.posterUrl)}
@@ -78,7 +78,7 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 								{data.topShow.title}
 							</h4>
 							{data.topShow.releaseYear != null && data.topShow.releaseYear > 0 && (
-								<p className="text-muted-foreground font-mono text-xs">{data.topShow.releaseYear}</p>
+								<p className="text-muted-foreground text-xs">{data.topShow.releaseYear}</p>
 							)}
 							<div className="flex items-center justify-center gap-3 pt-2 text-xs sm:justify-start">
 								<span className="text-primary text-sm font-bold">
@@ -90,7 +90,7 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 					</div>
 				) : (
 					<div className="border-border/60 bg-card/40 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border p-8 text-center">
-						<Tv className="mb-2 size-10 opacity-30" />
+						<Tv className="mb-2 size-10" aria-hidden="true" />
 						<p className="text-xs">{m.user_no_series_this_year()}</p>
 					</div>
 				)}

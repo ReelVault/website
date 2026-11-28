@@ -1,12 +1,13 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Search, Sparkles, X } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useGlobalMetadataSearch } from "@/client/hooks/use-metadata-search";
 import { type PluginSearchItem, usePluginSearch, usePluginSearchProvider } from "@/client/hooks/use-plugin-ui";
-import { AppEmptyState, AppErrorState } from "@/components/app-states";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
+import { PageHeader } from "@/components/page-header";
+import { PageToolbar } from "@/components/page-toolbar";
+import { SearchInput } from "@/components/search-input";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -24,16 +25,6 @@ function getStoredPluginSearchEnabled(): boolean {
 	} catch {
 		return true;
 	}
-}
-
-function SearchLoading() {
-	return (
-		<div className="flex flex-col items-center justify-center py-14 text-center" aria-busy="true">
-			<Spinner size="xl" aria-hidden="true" />
-			<p className="text-foreground mt-4 font-semibold">{m.components_navbar_searching_catalog()}</p>
-			<p className="text-muted-foreground mt-1 text-sm">{m.components_search_matching()}</p>
-		</div>
-	);
 }
 
 export default function SearchPage() {
@@ -82,7 +73,7 @@ export default function SearchPage() {
 			<AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={() => detach(refetch())} />
 		);
 	} else if (isLoading) {
-		content = <SearchLoading />;
+		content = <AppLoadingState label={m.components_navbar_searching_catalog()} />;
 	} else if (hasResults || hasPluginSection) {
 		content = (
 			<div className="flex flex-col gap-14">
@@ -109,48 +100,31 @@ export default function SearchPage() {
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell relative">
-				<header className="border-border/70 border-b pb-8">
-					<p className="cinema-kicker">
+			<PageHeader
+				kicker={
+					<>
 						<Search aria-hidden="true" className="size-4" />
 						{m.web_search_kicker()}
-					</p>
-					<h1 className="cinema-title mt-4">{m.components_navbar_search_heading()}</h1>
-					<p className="cinema-copy mt-4">{m.components_navbar_search_catalog_hint()}</p>
-				</header>
+					</>
+				}
+				title={m.components_navbar_search_heading()}
+			/>
 
-				<div className="mt-8">
-					<search aria-label={m.components_navbar_search_heading()} className="block">
-						<InputGroup size="lg">
-							<InputGroupAddon>
-								<Search aria-hidden="true" className="text-primary size-5" />
-							</InputGroupAddon>
-							<InputGroupInput
-								id={GLOBAL_SEARCH_INPUT_ID}
-								size="lg"
-								autoFocus
-								type="text"
-								inputMode="search"
-								enterKeyHint="search"
-								autoComplete="off"
-								aria-label={m.components_navbar_search_heading()}
-								placeholder={m.components_search_placeholder()}
-								value={query}
-								onChange={(event) => setQuery(event.target.value)}
-							/>
-							<InputGroupAddon align="inline-end">
-								{isBusy && <Spinner aria-label={m.components_search_loading()} />}
-								{query !== "" && !isBusy && (
-									<InputGroupButton size="icon-sm" aria-label={m.components_search_clear()} onClick={() => setQuery("")}>
-										<X aria-hidden="true" />
-									</InputGroupButton>
-								)}
-							</InputGroupAddon>
-						</InputGroup>
-					</search>
-
+			<PageToolbar>
+				<search aria-label={m.components_navbar_search_heading()} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+					<div className="min-w-56 flex-1">
+						<SearchInput
+							id={GLOBAL_SEARCH_INPUT_ID}
+							autoFocus
+							value={query}
+							onChange={setQuery}
+							ariaLabel={m.components_navbar_search_heading()}
+							placeholder={m.components_search_placeholder()}
+							isBusy={isBusy}
+						/>
+					</div>
 					{searchProvider && (
-						<div className="mt-4 flex items-center gap-2">
+						<div className="flex items-center gap-2">
 							<Switch
 								id="search-page-plugin-toggle"
 								checked={pluginSearchEnabled}
@@ -162,11 +136,11 @@ export default function SearchPage() {
 							</Label>
 						</div>
 					)}
-				</div>
+				</search>
+			</PageToolbar>
 
-				<div className="mt-10 min-h-64" aria-live="polite" aria-busy={isBusy}>
-					{content}
-				</div>
+			<main className="cinema-shell min-h-64 py-8" aria-busy={isBusy}>
+				{content}
 			</main>
 		</div>
 	);

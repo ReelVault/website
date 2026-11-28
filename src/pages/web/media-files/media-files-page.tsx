@@ -28,48 +28,46 @@ export default function MediaFilesPage() {
 	const refresh = useMediaFilesRefresh({ metadataId: id, episodeId: episode });
 
 	return (
-		<main className="cinema-shell flex flex-col gap-8 pt-24 pb-16 lg:pt-28">
-			<Link
-				to="/details/$id"
-				params={{ id }}
-				className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
-			>
-				<ArrowLeft className="size-4" aria-hidden="true" />
-				{m.common_back()}
-			</Link>
+		<main className="cinema-page">
+			<div className="cinema-shell flex flex-col gap-8">
+				<Link
+					to="/details/$id"
+					params={{ id }}
+					className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
+				>
+					<ArrowLeft className="size-4" aria-hidden="true" />
+					{m.common_back()}
+				</Link>
 
-			<header className="flex flex-wrap items-end justify-between gap-4">
-				<div className="flex min-w-0 flex-col gap-2">
-					<h1 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{m.components_media_files_data_heading()}</h1>
-					{label && <p className="text-foreground text-lg font-semibold">{label}</p>}
-					<p className="text-muted-foreground text-sm">
-						{title ? m.components_media_files_params_for({ title }) : m.components_media_files_params_quality_heading()}
-					</p>
-				</div>
+				<header className="flex flex-wrap items-end justify-between gap-4">
+					<div className="flex min-w-0 flex-col gap-2">
+						<h1 className="cinema-title">{m.components_media_files_data_heading()}</h1>
+						{label && <p className="text-foreground text-lg font-semibold">{label}</p>}
+						<p className="cinema-copy">
+							{title ? m.components_media_files_params_for({ title }) : m.components_media_files_params_quality_heading()}
+						</p>
+					</div>
 
-				<div className="flex flex-wrap items-center gap-2">
-					{files.length > 0 && (
-						<Badge variant="secondary" font="mono">
-							{m.common_files_count({ count: files.length })}
-						</Badge>
-					)}
-					{isAdminUser(user) && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
-				</div>
-			</header>
+					<div className="flex flex-wrap items-center gap-2">
+						{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}
+						{isAdminUser(user) && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
+					</div>
+				</header>
 
-			<section className="cinema-surface overflow-hidden">
-				<MediaFilesList
-					isPending={query.isPending}
-					isError={query.isError}
-					error={query.error}
-					files={files}
-					filteredFiles={filteredFiles}
-					metadataId={id}
-					searchQuery={searchQuery}
-					onSearchChange={setSearchQuery}
-					onRetry={retry}
-				/>
-			</section>
+				<section className="cinema-surface overflow-hidden">
+					<MediaFilesList
+						isPending={query.isPending}
+						isError={query.isError}
+						error={query.error}
+						files={files}
+						filteredFiles={filteredFiles}
+						metadataId={id}
+						searchQuery={searchQuery}
+						onSearchChange={setSearchQuery}
+						onRetry={retry}
+					/>
+				</section>
+			</div>
 		</main>
 	);
 }

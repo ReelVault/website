@@ -44,7 +44,10 @@ export function PersonHero({ personId, name }: { personId: string; name: string 
 					</div>
 				)}
 			</SimpleAnimation>
-			<span className="text-foreground/2 pointer-events-none absolute -top-10 -left-4 text-[15rem] leading-none font-black select-none">
+			<span
+				aria-hidden="true"
+				className="text-foreground/2 pointer-events-none absolute -top-10 -left-4 text-[15rem] leading-none font-black select-none"
+			>
 				{m.web_person_profile_watermark()}
 			</span>
 		</section>

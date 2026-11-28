@@ -16,6 +16,9 @@ const badgeVariants = cva(
 				outline: "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
 				// Translucent chip over imagery (hero metadata): the outline with a dark tint.
 				glass: "border-border/70 bg-background/60 text-foreground",
+				// Score chip (RatingBadge): readable over posters and on plain surfaces, with a filled gold star.
+				rating:
+					"border-border/60 bg-background/85 text-foreground [&>svg]:fill-warning [&>svg]:text-warning font-semibold tabular-nums backdrop-blur-sm",
 				ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
 				link: "text-primary underline-offset-4 hover:underline",
 				success: "border-success/30 bg-success/10 text-success",
@@ -31,14 +34,14 @@ const badgeVariants = cva(
 				"destructive-outline": "border-destructive/30 text-destructive",
 			},
 			size: {
-				xs: "h-4 px-1.5 text-[10px] has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1",
+				xs: "h-4 px-1.5 text-xs has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1",
 				sm: "h-5 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
 				default: "h-6 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
 				// Count or version chip at the default height, with narrower side padding.
 				count: "h-6 px-1.5 text-xs",
 				// Tag at the small height (media view-mode toggle counts).
 				compact: "h-5 px-1.5 text-xs",
-				lg: "h-8 px-3 text-sm has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
+				lg: "h-8 px-3 text-sm has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5 [&>svg]:size-4!",
 			},
 			font: {
 				sans: "",

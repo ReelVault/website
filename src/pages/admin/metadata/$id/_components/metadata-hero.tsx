@@ -68,7 +68,7 @@ export function MetadataHero({
 						<button
 							type="button"
 							onClick={onOpenPosterDialog}
-							className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"
+							className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 							title={m.admin_metadata_change_poster()}
 						>
 							<div className="bg-background/90 text-foreground flex size-9 items-center justify-center rounded-full shadow-sm">

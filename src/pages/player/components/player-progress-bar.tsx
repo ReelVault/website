@@ -47,7 +47,7 @@ export function PlayerProgressBar() {
 	// Trickplay artifacts + VTT are only fetched after the first pointer
 	// interaction with the bar — they are useless until the user hovers/scrubs.
 	const [wantsTrickplay, setWantsTrickplay] = useState(false);
-	const { getThumbnailAt } = usePlayerTrickplay(mediaFileId, { enabled: wantsTrickplay });
+	const { getThumbnailAt, markSpriteUnavailable } = usePlayerTrickplay(mediaFileId, { enabled: wantsTrickplay });
 
 	// Two layers: transcoded (server, darker — can span hours) under buffered
 	// (what hls.js appended to video.buffered, brighter — right at the playhead)
@@ -132,6 +132,14 @@ export function PlayerProgressBar() {
 					>
 						{trickplayFrame.found && trickplayFrame.url ? (
 							<div className="flex flex-col items-center gap-1.5 overflow-hidden rounded-xl border border-white/20 bg-black/95 p-1.5 shadow-2xl">
+								{/* Opacity, not display: the browser must still request the sprite so a deleted one can be caught. */}
+								<img
+									src={trickplayFrame.url}
+									alt=""
+									aria-hidden
+									className="pointer-events-none absolute size-px opacity-0"
+									onError={() => markSpriteUnavailable(trickplayFrame.url ?? "")}
+								/>
 								<div
 									className="relative overflow-hidden rounded-lg bg-black"
 									style={{

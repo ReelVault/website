@@ -10,7 +10,12 @@ export interface NavbarLinkItem {
 	pluginId?: string;
 	/** Optional page a profile may hide from the menus; pages without one are always shown. */
 	pageId?: OptionalPageId;
+	/** Catalog entries list their libraries of this type in a hover menu (desktop) and the mobile sheet. */
+	libraryType?: "movies" | "tv_shows";
 }
+
+/** Active-entry styling shared by every navbar surface (top row, bottom bar, mobile sheet). */
+export const NAVBAR_ACTIVE_CLASS = "bg-primary/10 text-primary";
 
 export const NAVBAR_LINKS: NavbarLinkItem[] = [
 	{
@@ -26,6 +31,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/movies",
 		icon: Film,
+		libraryType: "movies",
 	},
 	{
 		get label() {
@@ -33,6 +39,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/series",
 		icon: Tv,
+		libraryType: "tv_shows",
 	},
 	{
 		get label() {

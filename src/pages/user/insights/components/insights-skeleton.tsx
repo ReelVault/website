@@ -1,8 +1,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { m } from "@/paraglide/messages";
 
 export function InsightsSkeleton() {
 	return (
-		<div className="relative min-h-screen space-y-6">
+		<div className="relative min-h-screen space-y-6" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 			<header className="mb-8 flex flex-col gap-4">
 				<Skeleton className="h-4 w-32" />
 				<Skeleton className="h-10 w-64" />

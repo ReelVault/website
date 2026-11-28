@@ -1,7 +1,6 @@
-import { Star } from "lucide-react";
+import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
@@ -29,7 +28,7 @@ interface DetailsHeaderPosterProps {
 
 export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdatedAt, rating }: DetailsHeaderPosterProps) {
 	return (
-		<SimpleAnimation direction="up" className="hidden space-y-4 lg:sticky lg:top-28 lg:block lg:w-1/3">
+		<SimpleAnimation direction="up" className="hidden space-y-4 lg:sticky lg:top-[calc(var(--navbar-height)+1.5rem)] lg:block lg:w-1/3">
 			<div className="group relative mx-auto max-w-sm lg:mx-0" style={{ viewTransitionName: `title-${metadataId}` }}>
 				<div className="border-border/80 bg-card relative overflow-hidden rounded-xl border shadow-2xl">
 					<div className="aspect-2/3">
@@ -44,38 +43,35 @@ export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdated
 						/>
 					</div>
 
-					<Badge size="lg" className="absolute bottom-3 left-3">
-						<Tooltip>
-							<TooltipTrigger>
-								<div className="flex items-center gap-1.5 font-bold">
-									<Star className="fill-warning text-warning size-4" />
-									<span className="text-foreground text-base">{formatRating(rating.avgScore)}</span>
-								</div>
-							</TooltipTrigger>
-							<TooltipContent className="flex flex-col items-start justify-center">
-								{rating.scores.map((r) => (
-									<span key={r.source} className="flex items-center gap-1">
-										{r.url ? (
-											<a
-												href={r.url}
-												target="_blank"
-												rel="noopener noreferrer"
-												className="hover:text-foreground underline decoration-dotted underline-offset-2"
-											>
-												{r.label ?? r.source.toUpperCase()}
-											</a>
-										) : (
-											<span>{r.label ?? r.source.toUpperCase()}</span>
-										)}
-										<span>
-											{m.web_rating_source_score({ value: formatRating(r.value), max: r.maxValue })}
-											{r.votes > 0 ? ` (${r.votes})` : ""}
+					{rating.avgScore != null && rating.avgScore > 0 && (
+						<div className="absolute bottom-3 left-3">
+							<Tooltip>
+								<TooltipTrigger render={<RatingBadge score={rating.avgScore} size="lg" tabIndex={0} />} />
+								<TooltipContent className="flex flex-col items-start justify-center">
+									{rating.scores.map((r) => (
+										<span key={r.source} className="flex items-center gap-1">
+											{r.url ? (
+												<a
+													href={r.url}
+													target="_blank"
+													rel="noopener noreferrer"
+													className="hover:text-foreground underline decoration-dotted underline-offset-2"
+												>
+													{r.label ?? r.source.toUpperCase()}
+												</a>
+											) : (
+												<span>{r.label ?? r.source.toUpperCase()}</span>
+											)}
+											<span>
+												{m.web_rating_source_score({ value: formatRating(r.value), max: r.maxValue })}
+												{r.votes > 0 ? ` (${r.votes})` : ""}
+											</span>
 										</span>
-									</span>
-								))}
-							</TooltipContent>
-						</Tooltip>
-					</Badge>
+									))}
+								</TooltipContent>
+							</Tooltip>
+						</div>
+					)}
 				</div>
 			</div>
 			<div className="flex w-full items-center justify-center">

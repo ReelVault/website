@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowUpCircle, CheckCircle2, Monitor, Server } from "lucide-react";
+import { ArrowUpCircle, CheckCircle2, Info, Monitor, Server } from "lucide-react";
 import type { ReactNode } from "react";
 import { UPDATE_JOB_STATE_LABELS, useAdminUpdate } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
@@ -73,6 +73,14 @@ export function DashboardUpdateStatus() {
 						{m.admin_updates_install({ version: webUpdate?.version ?? "" })}
 					</AsyncButton>
 				)}
+			</div>
+		);
+	} else if (!(status.serverLatest && status.webLatest)) {
+		// Without both releases the card cannot claim the install is current.
+		content = (
+			<div className="flex items-center gap-2 text-sm">
+				<Info className="text-destructive size-4" />
+				<span className="text-muted-foreground">{m.admin_updates_check_failed()}</span>
 			</div>
 		);
 	} else {

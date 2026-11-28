@@ -30,7 +30,7 @@ export default function DevicesPage() {
 	};
 
 	return (
-		<main className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10 pb-10">
 			<UserPageHeader
 				eyebrow={m.user_security()}
 				title={m.auth_devices()}
@@ -56,7 +56,7 @@ export default function DevicesPage() {
 			{(() => {
 				if (sessionsQuery.isLoading) {
 					return (
-						<div className="flex flex-col gap-4" aria-busy="true">
+						<div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 							{SKELETON_KEYS.map((key) => (
 								<Skeleton key={key} className="h-28" />
 							))}
@@ -74,22 +74,27 @@ export default function DevicesPage() {
 					);
 				}
 
+				if (sessionItems.length === 0) {
+					return <AppEmptyState title={m.user_devices_sessions_empty()} description={m.user_devices_sessions_empty_desc()} />;
+				}
+
 				return (
-					sessions?.total === 0 && (
-						<AppEmptyState title={m.user_devices_sessions_empty()} description={m.user_devices_sessions_empty_desc()} />
-					)
+					<section>
+						<UserSectionTitle title={m.user_active_sessions()} description={m.user_sessions_auto_refresh()} />
+						<div className="flex flex-col gap-3">
+							{sessionItems.map((session, index) => (
+								<DeviceSessionCard
+									key={session.id}
+									session={session}
+									index={index}
+									isRevoking={isRevoking}
+									onRevoke={handleRevokeSession}
+								/>
+							))}
+						</div>
+					</section>
 				);
 			})()}
-
-			<section>
-				<UserSectionTitle title={m.user_active_sessions()} description={m.user_sessions_auto_refresh()} />
-				<div className="flex flex-col gap-3">
-					{!(sessionsQuery.isLoading || sessionsQuery.isError) &&
-						sessionItems.map((session, index) => (
-							<DeviceSessionCard key={session.id} session={session} index={index} isRevoking={isRevoking} onRevoke={handleRevokeSession} />
-						))}
-				</div>
-			</section>
-		</main>
+		</div>
 	);
 }

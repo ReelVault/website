@@ -47,13 +47,13 @@ export function CollectionHero({
 	}
 
 	return (
-		<section className="border-border relative min-h-[46svh] border-b lg:min-h-[70vh]">
+		<section className="border-border relative min-h-[46svh] border-b lg:min-h-[56vh]">
 			<div className="bg-card absolute inset-0 overflow-hidden">
 				<CollectionPosterCollage posterImages={posterImages} className="grayscale" />
 				<div className="from-background via-background/65 to-background/10 absolute inset-0 bg-linear-to-t" />
 				<div className="from-background via-background/40 absolute inset-0 bg-linear-to-r to-transparent" />
 			</div>
-			<div className="cinema-shell relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[70vh] lg:py-16">
+			<div className="cinema-shell relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[56vh] lg:py-16">
 				<div className="max-w-3xl">
 					<p className="cinema-kicker">
 						<Layers className="size-4" aria-hidden="true" />{" "}

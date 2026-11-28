@@ -69,10 +69,10 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 	return (
 		<section>
 			<UserSectionTitle title={m.user_remote_control_eyebrow()} description={session.title ?? undefined} />
-			<div className="border-border/70 bg-card/70 flex flex-col gap-6 rounded-2xl border p-6">
+			<div className="cinema-surface flex flex-col gap-6 p-6">
 				{duration != null && duration > 0 ? (
 					<div className="mx-auto flex w-full max-w-sm flex-col gap-2">
-						<div className="text-muted-foreground flex items-center justify-between font-mono text-xs">
+						<div className="text-muted-foreground flex items-center justify-between text-xs tabular-nums">
 							<span>{formatTimestamp(position ?? 0)}</span>
 							<span>{formatTimestamp(duration)}</span>
 						</div>
@@ -101,7 +101,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						disabled={isPending}
 						onClick={() => handleSeekRelative(-10)}
 					>
-						<RotateCcw className="size-5" />
+						<RotateCcw className="size-5" aria-hidden="true" />
 					</Button>
 					<Button
 						shape="pill"
@@ -112,7 +112,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						disabled={isPending}
 						onClick={handlePause}
 					>
-						<Pause className="size-6" />
+						<Pause className="size-6" aria-hidden="true" />
 					</Button>
 					<Button
 						shape="pill"
@@ -123,7 +123,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						disabled={isPending}
 						onClick={handlePlay}
 					>
-						<Play className="size-6" />
+						<Play className="size-6" aria-hidden="true" />
 					</Button>
 					<Button
 						shape="pill"
@@ -134,7 +134,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						disabled={isPending}
 						onClick={() => handleSeekRelative(10)}
 					>
-						<RotateCw className="size-5" />
+						<RotateCw className="size-5" aria-hidden="true" />
 					</Button>
 					<Button
 						variant="destructive-outline"
@@ -143,7 +143,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						disabled={isPending}
 						onClick={() => onSendCommand({ type: "stop" })}
 					>
-						<Square className="size-5" />
+						<Square className="size-5" aria-hidden="true" />
 					</Button>
 				</div>
 
@@ -176,7 +176,7 @@ export function RemotePlaybackControlsSection({ session, onSendCommand, isPendin
 						}}
 						aria-label={m.user_volume()}
 					/>
-					<span className="text-muted-foreground w-10 shrink-0 text-right font-mono text-xs">
+					<span className="text-muted-foreground w-10 shrink-0 text-right text-xs tabular-nums">
 						{m.common_percent_value({ value: volume })}
 					</span>
 				</div>

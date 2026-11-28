@@ -1,9 +1,10 @@
-import { Download, Tv } from "lucide-react";
+import { Download } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { LazySeasonDownloadDialog } from "@/components/lazy-dialogs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +49,7 @@ export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; is
 
 	if (isViewError) {
 		return (
-			<DetailsSection title={m.player_seasons_and_episodes()} icon={Tv}>
+			<DetailsSection title={m.player_seasons_and_episodes()}>
 				<AppErrorState
 					title={m.web_seasons_fetch_failed()}
 					description={m.web_check_connection()}
@@ -61,7 +62,7 @@ export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; is
 
 	if (isViewPending) {
 		return (
-			<DetailsSection title={m.player_seasons_and_episodes_caps()} icon={Tv}>
+			<DetailsSection title={m.player_seasons_and_episodes()}>
 				<div className="space-y-6" role="status" aria-label={m.web_loading_seasons()}>
 					<div className="flex gap-2">
 						<Skeleton className="h-9 w-24" />
@@ -80,13 +81,14 @@ export function DetailsSeasons({ metadataId, isAdmin }: { metadataId: string; is
 
 	return (
 		<DetailsSection
-			title={m.player_seasons_and_episodes_caps()}
+			title={m.player_seasons_and_episodes()}
 			action={
-				<h2 className="text-foreground/45 text-base font-bold sm:text-xl">
-					{playback?.totalEpisodes ? `${playback.completedEpisodes}/${playback.totalEpisodes}` : undefined}
-				</h2>
+				playback?.totalEpisodes ? (
+					<Badge variant="muted" size="lg">
+						{`${playback.completedEpisodes}/${playback.totalEpisodes}`}
+					</Badge>
+				) : undefined
 			}
-			icon={Tv}
 		>
 			<div className="flex flex-col gap-8">
 				<ScrollArea className="w-full whitespace-nowrap">

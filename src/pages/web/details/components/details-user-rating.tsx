@@ -1,4 +1,5 @@
-import { LucideAnnoyed, LucideFaceGrinning, LucideSmile } from "lucide-react";
+import { cn } from "cn";
+import { Heart, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useUserRatingMutations } from "@/client/hooks/use-user-rating";
 import { AsyncButton } from "@/components/async-button";
@@ -7,29 +8,29 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
+// Thumbs down / thumbs up / heart, the rating vocabulary of streaming services. Labels are
+// getters so they follow a locale switch instead of freezing at import time.
 const RATING_OPTIONS = [
 	{
 		value: 0,
-		label: m.web_dislike_it(),
-		icon: LucideAnnoyed,
+		label: () => m.web_dislike_it(),
+		icon: ThumbsDown,
 	},
 	{
 		value: 1,
-		label: m.web_like_it(),
-		icon: LucideSmile,
+		label: () => m.web_like_it(),
+		icon: ThumbsUp,
 	},
 	{
 		value: 2,
-		label: m.web_really_like_it(),
-		icon: LucideFaceGrinning,
+		label: () => m.web_really_like_it(),
+		icon: Heart,
 	},
 ] as const;
 
-function ratingBadgeVariant(isActive: boolean, value: number) {
-	if (!isActive) return "outline";
-	if (value === 0) return "destructive";
-	if (value === 2) return "warning";
-	return "default";
+// The picked option is filled and highlighted in the brand colour; the icon alone says which one it is.
+function ratingButtonVariant(isActive: boolean) {
+	return isActive ? "default" : "outline";
 }
 
 export function DetailsUserRating({ metadataId }: { metadataId: string }) {
@@ -59,14 +60,14 @@ export function DetailsUserRating({ metadataId }: { metadataId: string }) {
 					return (
 						<Tooltip key={`user-rating-${opt.value}`}>
 							<TooltipTrigger
-								aria-label={opt.label}
+								aria-label={opt.label()}
 								aria-pressed={isActive}
 								onClick={() => handleRate(opt.value)}
-								render={<Button type="button" variant={ratingBadgeVariant(isActive, opt.value)} size="icon-sm" />}
+								render={<Button type="button" variant={ratingButtonVariant(isActive)} size="icon-sm" />}
 							>
-								<Icon className="size-4" aria-hidden="true" />
+								<Icon className={cn("size-4", isActive && "fill-current")} aria-hidden="true" />
 							</TooltipTrigger>
-							<TooltipContent>{opt.label}</TooltipContent>
+							<TooltipContent>{opt.label()}</TooltipContent>
 						</Tooltip>
 					);
 				})}

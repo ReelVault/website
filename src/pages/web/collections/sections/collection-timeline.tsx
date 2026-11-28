@@ -1,4 +1,6 @@
 import { Star } from "lucide-react";
+import { AppEmptyState } from "@/components/app-states";
+import { SectionHeading } from "@/components/section-heading";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
 import { type CollectionMetadataItem, CollectionTimelineItem } from "../components/collection-timeline-item";
@@ -18,17 +20,12 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 	return (
 		<main className="cinema-shell py-10 lg:py-24">
 			<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-				<div>
-					<div className="cinema-section-heading">
-						<h2>{m.web_watch_queue()}</h2>
-						<p>{m.web_collection_order_note()}</p>
-					</div>
-				</div>
+				<SectionHeading title={m.web_watch_queue()} description={m.web_collection_order_note()} />
 				<div className="flex gap-6 text-sm">
 					<div>
-						<p className="text-muted-foreground text-xs">{m.web_average()}</p>
+						<p className="text-muted-foreground text-sm">{m.web_average()}</p>
 						<p className="text-primary mt-1 flex items-center gap-1 text-lg font-bold">
-							{averageRating == null ? "b/d" : formatRating(averageRating)}{" "}
+							{averageRating == null ? m.common_not_available() : formatRating(averageRating)}{" "}
 							{averageRating != null && <Star className="size-3.5 fill-current" aria-hidden="true" />}
 						</p>
 					</div>
@@ -42,7 +39,7 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 					))}
 				</div>
 			) : (
-				<div className="border-border text-muted-foreground rounded-2xl border p-10 text-center">{m.web_collection_no_titles()}</div>
+				<AppEmptyState title={m.web_collection_no_titles()} />
 			)}
 		</main>
 	);

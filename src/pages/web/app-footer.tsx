@@ -6,23 +6,24 @@ export function AppFooter() {
 	const year = currentYear();
 
 	return (
-		<footer className="bg-background relative mt-24 overflow-hidden pt-12 pb-24 xl:pb-16">
+		<footer className="bg-background relative mt-24 overflow-hidden pt-12 pb-24 md:pb-16">
 			<div className="via-primary/20 absolute top-0 left-1/2 h-px w-1/3 -translate-x-1/2 bg-linear-to-r from-transparent to-transparent" />
-			<div className="relative z-10 flex flex-col items-center gap-6 px-8">
-				<div className="opacity-20 transition-opacity hover:opacity-50">
+			<div className="cinema-shell z-10 flex flex-col items-center gap-6">
+				<div className="opacity-40">
 					<Logo className="h-6 w-auto grayscale" />
 				</div>
 
 				<div className="flex flex-col items-center gap-2">
-					<p className="text-foreground/20 text-xs font-black">{m.web_footer_tagline()}</p>
-					<p className="text-foreground/10 text-xs font-bold">{m.web_footer_copyright({ year })}</p>
+					<p className="text-muted-foreground text-xs font-semibold">{m.web_footer_tagline()}</p>
+					<p className="text-muted-foreground text-xs">{m.web_footer_copyright({ year })}</p>
 				</div>
 			</div>
 
-			<div className="pointer-events-none absolute bottom-0 left-1/2 w-full -translate-x-1/2 text-center">
-				<h1 className="text-foreground/5 translate-y-1/2 text-[18vw] leading-none font-black tracking-tighter uppercase select-none">
+			{/* Decorative wordmark: hidden from assistive tech (it used to be a second h1 on every page). */}
+			<div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-1/2 w-full -translate-x-1/2 text-center">
+				<p className="text-foreground/5 translate-y-1/2 text-[18vw] leading-none font-black tracking-tighter uppercase select-none">
 					{m.web_footer_brand_watermark()}
-				</h1>
+				</p>
 			</div>
 		</footer>
 	);

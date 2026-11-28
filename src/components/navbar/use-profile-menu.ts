@@ -1,0 +1,57 @@
+import { useNavigate, useRouter } from "@tanstack/react-router";
+import type { LucideIcon } from "lucide-react";
+import { Monitor, MonitorSmartphone, Settings, Shield, Unplug } from "lucide-react";
+import { startTransition } from "react";
+import { resolveApiAssetUrl } from "@/client/client";
+import { useLogout } from "@/client/hooks/use-auth";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { isAdminUser } from "@/components/auth/admin-access";
+import { m } from "@/paraglide/messages";
+
+export interface ProfileMenuLink {
+	to: "/remote" | "/quick-connect" | "/devices" | "/settings" | "/admin";
+	label: string;
+	Icon: LucideIcon;
+}
+
+/**
+ * Profile entries shared by the desktop dropdown and the mobile navigation sheet,
+ * so both list the same destinations in the same order.
+ */
+export function useProfileMenu() {
+	const navigate = useNavigate();
+	const router = useRouter();
+	const { profile, user } = useCurrentUser();
+	const logoutMutation = useLogout();
+
+	const links: ProfileMenuLink[] = [
+		{ to: "/remote", label: m.user_remote_pilot_heading(), Icon: MonitorSmartphone },
+		{ to: "/quick-connect", label: m.components_navbar_quick_connect(), Icon: Unplug },
+		{ to: "/devices", label: m.components_navbar_my_devices(), Icon: Monitor },
+		{ to: "/settings", label: m.navbar_settings(), Icon: Settings },
+	];
+	if (isAdminUser(user)) links.push({ to: "/admin", label: m.navbar_admin_panel(), Icon: Shield });
+
+	const logout = (): void => {
+		// Transition consumes the async logout + navigation without a floating chain.
+		startTransition(async () => {
+			// The logout hook reports a failure itself.
+			const loggedOut = await logoutMutation.mutateAsync().then(
+				() => true,
+				() => false,
+			);
+			if (!loggedOut) return;
+
+			await navigate({ to: "/auth/login", replace: true });
+			await router.invalidate();
+		});
+	};
+
+	return {
+		profileName: profile?.name ?? m.components_navbar_select_profile(),
+		avatarUrl: resolveApiAssetUrl(profile?.avatarUrl),
+		links,
+		logout,
+		isLoggingOut: logoutMutation.isPending,
+	};
+}

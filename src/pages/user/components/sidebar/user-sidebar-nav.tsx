@@ -30,7 +30,7 @@ export function UserSidebarNav({ pathname, unreadCount }: UserSidebarNavProps) {
 						to={href}
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"group text-muted-foreground hover:bg-muted/60 hover:text-foreground relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2.5 transition-colors lg:justify-start",
+							"group text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-ring relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2.5 transition-colors outline-none focus-visible:ring-3 lg:justify-start",
 							active && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
 						)}
 					>

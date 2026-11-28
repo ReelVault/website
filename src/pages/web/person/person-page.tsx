@@ -1,5 +1,6 @@
 import { usePersonData } from "@/client/hooks/use-person-data";
-import { Button } from "@/components/ui/button";
+import { AppErrorState } from "@/components/app-states";
+import { SectionHeading } from "@/components/section-heading";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PersonFilmographyList } from "./components/person-filmography-list";
@@ -15,20 +16,16 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 
 	if (error || !personData) {
 		return (
-			<div className="flex min-h-screen items-center justify-center p-6">
-				<div role="alert" className="cinema-surface max-w-xl p-6 text-center">
-					<p className="font-semibold">{m.web_person_fetch_failed()}</p>
-					<p className="text-muted-foreground mt-1 text-sm">{m.web_check_connection()}</p>
-					<Button
-						type="button"
-						variant="outline"
-						className="mt-4"
-						onClick={() => {
+			<div className="cinema-page">
+				<div className="cinema-shell">
+					<AppErrorState
+						className="max-w-xl"
+						title={m.web_person_fetch_failed()}
+						description={m.web_check_connection()}
+						onRetry={() => {
 							detach(refetch());
 						}}
-					>
-						{m.common_try_again()}
-					</Button>
+					/>
 				</div>
 			</div>
 		);
@@ -38,20 +35,23 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 		<div className="cinema-page">
 			<div className="pointer-events-none absolute top-0 left-1/4 h-125 w-125 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_12%,transparent)_0%,transparent_70%)]" />
 
-			<div className="relative flex flex-col gap-16 px-6 py-12 sm:px-12 lg:flex-row lg:px-24">
-				<PersonSidebar personData={personData} personMetadataList={personMetadataList} />
+			<div className="cinema-shell flex flex-col gap-10 sm:gap-12">
+				<PersonHero personId={personData.id} name={personData.name} />
 
-				<div className="flex min-w-0 flex-1 flex-col gap-12 sm:gap-16">
-					<PersonHero personId={personData.id} name={personData.name} />
-					<PersonStats metadata={personMetadataList} />
+				<div className="flex flex-col gap-10 sm:gap-12 xl:flex-row xl:items-start">
+					<PersonSidebar personData={personData} />
 
-					<section className="space-y-6">
-						<div className="cinema-section-heading">
-							<h2>{m.web_person_filmography()}</h2>
-							<p>{m.web_person_titles_with_person({ count: personMetadataList.length })}</p>
-						</div>
-						<PersonFilmographyList metadataList={personMetadataList} />
-					</section>
+					<div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12">
+						<PersonStats metadata={personMetadataList} />
+
+						<section className="flex flex-col gap-6">
+							<SectionHeading
+								title={m.web_person_filmography()}
+								description={m.web_person_titles_with_person({ count: personMetadataList.length })}
+							/>
+							<PersonFilmographyList metadataList={personMetadataList} />
+						</section>
+					</div>
 				</div>
 			</div>
 		</div>

@@ -18,7 +18,13 @@ export function LazyRender({
 	});
 
 	return (
-		<div ref={ref} className={className} style={!inView && minHeight !== undefined ? { minHeight } : undefined}>
+		<div
+			ref={ref}
+			className={className}
+			// Lets a parent hide wrappers whose content rendered nothing (e.g. an empty dashboard shelf).
+			data-rendered={inView || undefined}
+			style={!inView && minHeight !== undefined ? { minHeight } : undefined}
+		>
 			{inView ? children() : null}
 		</div>
 	);

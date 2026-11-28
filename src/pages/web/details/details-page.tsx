@@ -5,7 +5,6 @@ import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { isAdminUser } from "@/components/auth/admin-access";
 import { LazyRender } from "@/components/lazy-render";
-import { PageContainer } from "@/components/page-container";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -61,13 +60,15 @@ export default function DetailsByIdPage() {
 
 	if (detailsViewQuery.isError || !detailsViewQuery.data) {
 		return (
-			<div className="cinema-shell flex min-h-screen items-center justify-center py-16">
-				<AppErrorState
-					title={m.web_details_fetch_failed()}
-					description={m.web_check_connection()}
-					error={detailsViewQuery.error}
-					onRetry={() => detach(detailsViewQuery.refetch())}
-				/>
+			<div className="cinema-page">
+				<div className="cinema-shell">
+					<AppErrorState
+						title={m.web_details_fetch_failed()}
+						description={m.web_check_connection()}
+						error={detailsViewQuery.error}
+						onRetry={() => detach(detailsViewQuery.refetch())}
+					/>
+				</div>
 			</div>
 		);
 	}
@@ -83,10 +84,10 @@ export default function DetailsByIdPage() {
 	}
 
 	return (
-		<div className="bg-background text-foreground relative min-h-screen">
+		<div className="cinema-page">
 			<DetailsHeader metadata={metadata} isAdmin={isAdmin} />
 
-			<PageContainer className="relative flex flex-col gap-16 py-16 lg:gap-24">
+			<div className="cinema-shell flex flex-col gap-16 pt-16 lg:gap-24">
 				<LazyRender minHeight={260} rootMargin="400px 0px">
 					{() => (
 						<Suspense fallback={null}>
@@ -146,7 +147,7 @@ export default function DetailsByIdPage() {
 				<Suspense fallback={null}>
 					<LazyPluginTabHost host="details" params={{ metadataId: id }} />
 				</Suspense>
-			</PageContainer>
+			</div>
 		</div>
 	);
 }

@@ -54,7 +54,7 @@ export default function DownloadsPage() {
 	const renderDownloadLists = () => {
 		if (isLoading) {
 			return (
-				<div className="flex flex-col gap-4" aria-busy="true">
+				<div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 					{["one", "two", "three"].map((key) => (
 						<Skeleton key={key} className="h-28" />
 					))}
@@ -115,7 +115,7 @@ export default function DownloadsPage() {
 	};
 
 	return (
-		<main className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10 pb-10">
 			<UserPageHeader
 				eyebrow={m.user_downloads_offline_eyebrow()}
 				title={m.user_downloads_heading()}
@@ -129,7 +129,7 @@ export default function DownloadsPage() {
 						}}
 						className="min-h-11"
 					>
-						<RefreshCw className="size-4" />
+						<RefreshCw className="size-4" aria-hidden="true" />
 						{m.common_refresh()}
 					</Button>
 				}
@@ -144,6 +144,6 @@ export default function DownloadsPage() {
 			)}
 
 			{renderDownloadLists()}
-		</main>
+		</div>
 	);
 }

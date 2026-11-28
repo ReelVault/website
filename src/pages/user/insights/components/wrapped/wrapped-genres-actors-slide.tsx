@@ -22,14 +22,14 @@ export function WrappedGenresActorsSlide({ data }: WrappedGenresActorsSlideProps
 				<div className="border-border/70 bg-card/60 rounded-2xl border p-6 shadow-sm">
 					<div className="mb-4 flex items-center justify-between">
 						<p className="text-muted-foreground text-xs font-bold">{m.admin_top_movie_genres()}</p>
-						<Clapperboard className="text-primary size-4" />
+						<Clapperboard className="text-primary size-4" aria-hidden="true" />
 					</div>
 					<div className="space-y-3">
 						{data.topGenres.slice(0, 4).map((g, i) => (
 							<div key={g.name} className="space-y-1">
 								<div className="flex items-center justify-between text-xs font-semibold">
 									<div className="flex items-center gap-2">
-										<span className="text-primary font-mono">{m.common_rank_number({ index: i + 1 })}</span>
+										<span className="text-primary tabular-nums">{m.common_rank_number({ index: i + 1 })}</span>
 										<span>{g.name}</span>
 									</div>
 									<span className="text-primary font-bold">{m.common_percent_value({ value: g.percentage })}</span>
@@ -45,16 +45,16 @@ export function WrappedGenresActorsSlide({ data }: WrappedGenresActorsSlideProps
 				<div className="border-border/70 bg-card/60 rounded-2xl border p-6 shadow-sm">
 					<div className="mb-4 flex items-center justify-between">
 						<p className="text-muted-foreground text-xs font-bold">{m.user_most_on_screen()}</p>
-						<User className="size-4 text-amber-400" />
+						<User className="text-warning size-4" aria-hidden="true" />
 					</div>
 					<div className="space-y-3.5">
 						{data.topActors.slice(0, 4).map((a, i) => (
 							<div key={a.name} className="flex items-center justify-between text-xs">
 								<div className="flex items-center gap-2 font-semibold">
-									<span className="font-mono text-amber-400">{m.common_rank_number({ index: i + 1 })}</span>
+									<span className="text-warning tabular-nums">{m.common_rank_number({ index: i + 1 })}</span>
 									<span>{a.name}</span>
 								</div>
-								<span className="text-muted-foreground font-mono font-bold">
+								<span className="text-muted-foreground font-bold tabular-nums">
 									{m.common_duration_hours_minutes({ hours: Math.floor(a.minutes / 60), minutes: a.minutes % 60 })}
 								</span>
 							</div>

@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Compass, Film, Layers, Tv, User } from "lucide-react";
+import { Compass, Layers, User } from "lucide-react";
+import type { ReactNode } from "react";
 import { ApiImage } from "@/components/ui/api-image";
-import { m } from "@/paraglide/messages";
+import { Badge } from "@/components/ui/badge";
 
 export interface SearchResultItem {
 	id: string;
@@ -11,61 +12,39 @@ export interface SearchResultItem {
 	imageUpdatedAt: Date | string | null;
 }
 
-function TitleFallbackIcon({ type }: { type: string | undefined }) {
-	if (type === "tv_show") return <Tv aria-hidden="true" className="text-muted-foreground size-8" />;
+/** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */
+const POSTER_LINK_CLASS = "group flex w-full min-w-0 flex-col gap-3 outline-none";
 
-	return <Film aria-hidden="true" className="text-muted-foreground size-8" />;
+function PosterFrame({ children }: { children: ReactNode }) {
+	return (
+		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
+			{children}
+		</div>
+	);
 }
 
-export function TitleSearchCard({ item }: { item: SearchResultItem }) {
+function PosterCaption({ title, subtitle }: { title: string; subtitle?: string | undefined }) {
 	return (
-		<Link
-			to="/details/$id"
-			params={{ id: item.id }}
-			className="group hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-col gap-2 rounded-xl p-1.5 transition-colors focus-visible:ring-3"
-		>
-			<div className="bg-primary/10 aspect-2/3 w-full overflow-hidden rounded-lg">
-				{item.imageId ? (
-					<ApiImage
-						fileId={item.imageId}
-						cacheKey={item.imageUpdatedAt}
-						alt=""
-						width={320}
-						aspectRatio={2 / 3}
-						zoom
-						className="size-full object-cover"
-					/>
-				) : (
-					<span className="flex size-full items-center justify-center">
-						<TitleFallbackIcon type={item.type} />
-					</span>
-				)}
-			</div>
-			<span className="text-foreground line-clamp-2 text-sm leading-snug font-semibold" title={item.title}>
-				{item.title}
-			</span>
-			{item.type !== undefined && (
-				<span className="text-muted-foreground text-xs">{item.type === "movie" ? m.common_movie_word() : m.common_series_word()}</span>
-			)}
-		</Link>
+		<div className="flex flex-col gap-0.5 px-1">
+			<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-2 text-sm font-semibold tracking-tight transition-colors">
+				{title}
+			</h3>
+			{subtitle !== undefined && <p className="text-muted-foreground text-xs">{subtitle}</p>}
+		</div>
 	);
 }
 
 export function PersonSearchCard({ item }: { item: SearchResultItem }) {
 	return (
-		<Link
-			to="/person/$id"
-			params={{ id: item.id }}
-			className="group hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-col items-center gap-2 rounded-xl p-1.5 text-center transition-colors focus-visible:ring-3"
-		>
-			<div className="bg-primary/10 aspect-square w-full max-w-40 overflow-hidden rounded-full">
+		<Link to="/person/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
+			<PosterFrame>
 				{item.imageId ? (
 					<ApiImage
 						fileId={item.imageId}
 						cacheKey={item.imageUpdatedAt}
-						alt=""
-						width={240}
-						aspectRatio={1}
+						alt={item.title}
+						width={208}
+						aspectRatio={2 / 3}
 						zoom
 						className="size-full object-cover"
 					/>
@@ -74,10 +53,8 @@ export function PersonSearchCard({ item }: { item: SearchResultItem }) {
 						<User aria-hidden="true" className="text-muted-foreground size-8" />
 					</span>
 				)}
-			</div>
-			<span className="text-foreground line-clamp-2 text-sm leading-snug font-semibold" title={item.title}>
-				{item.title}
-			</span>
+			</PosterFrame>
+			<PosterCaption title={item.title} />
 		</Link>
 	);
 }
@@ -87,9 +64,9 @@ export function CollectionSearchCard({ item }: { item: SearchResultItem }) {
 		<Link
 			to="/collections/$id"
 			params={{ id: item.id }}
-			className="group border-border/70 bg-card/50 hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 items-center gap-3 rounded-xl border p-2.5 transition-colors focus-visible:ring-3"
+			className="group cinema-surface hover:border-primary/50 focus-visible:ring-primary flex min-w-0 items-center gap-3 p-2.5 transition-colors outline-none focus-visible:ring-2"
 		>
-			<div className="bg-primary/10 aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
+			<div className="bg-card aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
 				{item.imageId ? (
 					<ApiImage
 						fileId={item.imageId}
@@ -106,7 +83,10 @@ export function CollectionSearchCard({ item }: { item: SearchResultItem }) {
 					</span>
 				)}
 			</div>
-			<span className="text-foreground min-w-0 flex-1 truncate text-sm font-semibold" title={item.title}>
+			<span
+				className="text-foreground group-hover:text-primary min-w-0 flex-1 truncate text-sm font-semibold transition-colors"
+				title={item.title}
+			>
 				{item.title}
 			</span>
 		</Link>
@@ -115,13 +95,9 @@ export function CollectionSearchCard({ item }: { item: SearchResultItem }) {
 
 export function GenreSearchCard({ item }: { item: SearchResultItem }) {
 	return (
-		<Link
-			to="/genres/$id"
-			params={{ id: item.id }}
-			className="border-border/70 bg-card/50 hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:ring-ring/50 inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:ring-3"
-		>
-			<Compass aria-hidden="true" className="text-primary size-4" />
+		<Badge variant="outline" size="lg" render={<Link to="/genres/$id" params={{ id: item.id }} />}>
+			<Compass aria-hidden="true" />
 			{item.title}
-		</Link>
+		</Badge>
 	);
 }

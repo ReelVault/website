@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { reelvault } from "@/client/client";
 import { useDiscovery } from "@/client/hooks/use-discovery";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
+import { AppErrorState } from "@/components/app-states";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -56,17 +57,14 @@ export default function DashboardHero() {
 	if (discoverQuery.isError) {
 		return (
 			<section className="relative h-[82svh] min-h-120 overflow-hidden lg:h-screen lg:min-h-150">
-				<div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-					<p className="text-destructive">{m.web_recommendations_fetch_failed_short()}</p>
-					<Button
-						type="button"
-						variant="outline"
-						onClick={() => {
+				<div className="flex h-full items-center justify-center p-6">
+					<AppErrorState
+						title={m.web_recommendations_fetch_failed_short()}
+						description={null}
+						onRetry={() => {
 							detach(discoverQuery.refetch());
 						}}
-					>
-						{m.common_try_again()}
-					</Button>
+					/>
 				</div>
 			</section>
 		);
@@ -108,6 +106,7 @@ export default function DashboardHero() {
 			<div className="from-background via-background/20 max-lg:via-background/75 absolute inset-0 bg-linear-to-t to-transparent" />
 
 			{/* Phones: content sits at the bottom (near the thumb and the slide dots); desktop centres it. */}
+			{/* Full-bleed on purpose: the hero spans the screen like a streaming home page, not the content column. */}
 			<div className="flex h-full items-end justify-start gap-12 px-5 pt-24 pb-16 sm:px-6 lg:items-center lg:px-24 lg:pt-0 lg:pb-0">
 				{items.length > 1 && (
 					<div className="z-50 hidden items-center justify-between gap-2 lg:flex">
@@ -171,7 +170,7 @@ export default function DashboardHero() {
 				>
 					<div className="flex flex-col items-center gap-2">
 						<span className="text-muted-foreground text-xs font-semibold">{m.web_discover_more()}</span>
-						<ChevronDown className="text-muted-foreground size-5 animate-bounce" />
+						<ChevronDown className="text-muted-foreground size-5" aria-hidden="true" />
 					</div>
 				</button>
 			</SimpleAnimation>

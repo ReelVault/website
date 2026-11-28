@@ -1,15 +1,13 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Star } from "lucide-react";
 import { startTransition } from "react";
 import { useHideRatingOverlay } from "@/client/hooks/use-profiles";
 import type { metadataCardFields } from "@/client/utils/fields";
-import { Badge } from "@/components/ui/badge";
+import { RatingBadge } from "@/components/rating-badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
-import { formatRating } from "@/utils/format-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
@@ -46,12 +44,9 @@ export function MetadataCard({
 	const poster = getMetadataPoster(metadata);
 	const year = getYearFromDate(metadata.releaseDate);
 
-	let widthClass: string;
-	if (fluid) {
-		widthClass = size === "lg" ? "w-full max-w-64" : "w-full max-w-52";
-	} else {
-		widthClass = size === "lg" ? "w-64" : "w-52";
-	}
+	// Fluid cards take the grid cell's width, so rows and grids scale with the viewport.
+	let widthClass = "w-full";
+	if (!fluid) widthClass = size === "lg" ? "w-64" : "w-52";
 
 	return (
 		<>
@@ -70,6 +65,9 @@ export function MetadataCard({
 					aria-label={m.components_metadata_card_view_details_title({ title: metadata.title })}
 					data-spatial
 					onKeyDown={(event) => {
+						// Enter on a nested control (play, menu, genre chip) belongs to that control.
+						if (event.target !== event.currentTarget) return;
+
 						if (event.key === "Enter") {
 							event.preventDefault();
 							// Transition consumes the navigation promise without leaving it floating.
@@ -83,6 +81,7 @@ export function MetadataCard({
 					<MetadataCardPoster
 						metadata={metadata}
 						size={size}
+						fluid={fluid}
 						transitionName={transitionName}
 						poster={poster}
 						genres={genres}
@@ -104,7 +103,7 @@ export function MetadataCard({
 					/>
 
 					<div className="flex flex-col gap-0.5 px-1">
-						<h3 className="text-foreground group-hover:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
+						<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
 							{metadata.title}
 						</h3>
 						<div className="flex items-center gap-2">
@@ -112,10 +111,7 @@ export function MetadataCard({
 							{!hideRatingOverlay && metadata.rating.avgScore > 0 && (
 								<>
 									<div className="bg-border h-1 w-1 rounded-full" />
-									<Badge variant="warning" size="sm">
-										<Star className="size-3 fill-current" aria-hidden="true" />
-										{formatRating(metadata.rating.avgScore)}
-									</Badge>
+									<RatingBadge score={metadata.rating.avgScore} />
 								</>
 							)}
 						</div>

@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import { BarChart2 } from "lucide-react";
+import { SectionHeading } from "@/components/section-heading";
+import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages";
 
@@ -33,24 +34,17 @@ export function InsightsActivityChart({ weeklyActivity, maxActivity, selectedRan
 	const isLongRange = weeklyActivity.length > 10;
 
 	return (
-		<section className="border-border/70 bg-card/65 col-span-1 row-span-2 overflow-hidden rounded-2xl border p-6 md:col-span-6 lg:col-span-12">
+		<section className="cinema-surface col-span-1 row-span-2 overflow-hidden p-6 md:col-span-6 lg:col-span-12">
 			<div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-				<div className="flex shrink-0 flex-col gap-2">
-					<div className="flex items-center gap-2">
-						<div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-							<BarChart2 className="size-4" />
-						</div>
-						<span className="text-muted-foreground text-xs font-bold">{m.user_daily_activity()}</span>
-					</div>
+				<div className="flex shrink-0 flex-col gap-3">
+					<SectionHeading title={m.user_watch_history()} description={m.user_daily_activity()} />
 
-					<h2 className="text-foreground text-2xl font-black tracking-tight sm:text-3xl">
-						{m.user_watch_history()}
-						<span className="text-primary ml-2 font-mono text-xs">{m.user_insights_selected_range({ range: selectedRange })}</span>
-					</h2>
-
-					<p className="text-muted-foreground text-xs font-medium">
+					<p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+						<Badge variant="primary" size="sm">
+							{m.user_insights_selected_range({ range: selectedRange })}
+						</Badge>
 						{m.user_insights_total_period()}{" "}
-						<span className="text-foreground font-mono font-bold">
+						<span className="text-foreground font-semibold tabular-nums">
 							{m.common_duration_hours_minutes({ hours: totalHours, minutes: totalMinutes % 60 })}
 						</span>
 					</p>
@@ -93,11 +87,13 @@ export function InsightsActivityChart({ weeklyActivity, maxActivity, selectedRan
 
 													<div className="flex h-5 items-center justify-center pt-1">
 														{showLabel ? (
-															<span className="text-muted-foreground group-hover:text-foreground truncate font-mono text-xs font-bold transition-colors">
+															<span className="text-muted-foreground group-hover:text-foreground truncate text-xs font-semibold tabular-nums transition-colors">
 																{shortLabel}
 															</span>
 														) : (
-															<span className="text-muted-foreground/30 text-xs">{m.common_bullet_symbol()}</span>
+															<span className="text-muted-foreground text-xs" aria-hidden="true">
+																{m.common_bullet_symbol()}
+															</span>
 														)}
 													</div>
 												</div>

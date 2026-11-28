@@ -74,7 +74,7 @@ export function PluginUploadProgress({ entries, summary, onClose }: PluginUpload
 	const isRunning = summary !== null && summary.doneCount < summary.total;
 
 	return (
-		<div className="border-border bg-popover/95 fixed right-4 bottom-4 z-90 flex w-90 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl shadow-black/30 backdrop-blur">
+		<div className="border-border bg-popover/95 fixed right-4 bottom-4 z-60 flex w-90 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl shadow-black/30 backdrop-blur">
 			<div className="flex items-center justify-between gap-2">
 				<span className="text-foreground text-sm font-bold">
 					{m.admin_plugins_upload_panel_title()}

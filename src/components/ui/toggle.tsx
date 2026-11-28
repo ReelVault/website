@@ -7,6 +7,8 @@ const toggleVariants = cva(
 			variant: {
 				default: "bg-transparent",
 				outline: "border-input hover:bg-muted border bg-transparent",
+				// Selectable filter chip: pill outline that turns primary when pressed (library filters).
+				chip: "border-input hover:bg-muted data-pressed:border-primary data-pressed:bg-primary/10 data-pressed:text-foreground rounded-full border bg-transparent",
 			},
 			size: {
 				default: "h-10 min-w-10 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:h-8 sm:min-w-8",

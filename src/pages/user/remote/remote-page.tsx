@@ -63,7 +63,7 @@ export default function RemotePage() {
 	const renderSessionArea = () => {
 		if (sessionsQuery.isLoading) {
 			return (
-				<div className="flex flex-col gap-4" aria-busy="true">
+				<div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
 					{SKELETON_KEYS.map((key) => (
 						<Skeleton key={key} className="h-24" />
 					))}
@@ -95,7 +95,7 @@ export default function RemotePage() {
 	};
 
 	return (
-		<main className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10 pb-10">
 			<UserPageHeader
 				eyebrow={m.user_remote_control_eyebrow()}
 				title={m.user_remote_pilot_heading()}
@@ -107,6 +107,6 @@ export default function RemotePage() {
 			{selectedSession && (
 				<RemotePlaybackControlsSection session={selectedSession} onSendCommand={send} isPending={commandMutation.isPending} />
 			)}
-		</main>
+		</div>
 	);
 }

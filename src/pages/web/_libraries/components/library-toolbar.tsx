@@ -1,0 +1,323 @@
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { PageToolbar } from "@/components/page-toolbar";
+import { SearchInput } from "@/components/search-input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useOverlayHistory } from "@/hooks/use-overlay-history";
+import { m } from "@/paraglide/messages";
+import {
+	GenreFilterControl,
+	LetterFilterControl,
+	RangeFilterControl,
+	RatingFilterControl,
+	ratingLabel,
+	WatchedFilterControl,
+	watchedLabel,
+} from "./library-filter-controls";
+import {
+	isOneOf,
+	LIBRARY_SORT_BY_VALUES,
+	type LibraryRatingFilter,
+	type LibrarySortBy,
+	type LibrarySortOrder,
+	type LibraryWatchedFilter,
+} from "./use-library-logic";
+
+export interface LibraryToolbarProps {
+	libraryName: string;
+	totalItems: number;
+	searchTerm: string;
+	setSearchTerm: (value: string) => void;
+	genres: Array<{ id: string; name: string }>;
+	selectedGenres: string[];
+	setSelectedGenres: (value: string[]) => void;
+	range: [number, number];
+	setRange: (value: [number, number]) => void;
+	yearRange: { min: number; max: number };
+	durationRange: [number, number];
+	setDurationRange: (value: [number, number]) => void;
+	durationBounds: { min: number; max: number };
+	watchedStatus: LibraryWatchedFilter;
+	setWatchedStatus: (value: LibraryWatchedFilter) => void;
+	userRating: LibraryRatingFilter;
+	setUserRating: (value: LibraryRatingFilter) => void;
+	activeLetter: string;
+	setActiveLetter: (value: string) => void;
+	sortBy: LibrarySortBy;
+	setSortBy: (value: LibrarySortBy) => void;
+	sortOrder: LibrarySortOrder;
+	setSortOrder: (value: LibrarySortOrder) => void;
+	onReset: () => void;
+}
+
+interface ActiveChip {
+	key: string;
+	label: string;
+	onRemove: () => void;
+}
+
+const SORT_LABELS: Record<LibrarySortBy, () => string> = {
+	title: () => m.admin_analytics_title_column(),
+	sortTitle: () => m.web_title_custom_order(),
+	releaseDate: () => m.common_release_year(),
+	popularity: () => m.admin_metadata_popularity(),
+	recentlyAdded: () => m.admin_media_sort_recently_added(),
+	updatedAt: () => m.admin_media_sort_recently_updated(),
+};
+
+function sortLabel(value: LibrarySortBy): string {
+	return SORT_LABELS[value]();
+}
+
+/** One toolbar facet: a pill trigger with an active-count badge and its own popover. */
+function FilterPopover({ label, count, wide, children }: { label: string; count: number; wide?: boolean; children: ReactNode }) {
+	return (
+		<Popover>
+			<PopoverTrigger render={<Button variant="outline" className={count > 0 ? "border-primary text-foreground min-h-10" : "min-h-10"} />}>
+				{label}
+				{count > 0 && <Badge size="count">{count}</Badge>}
+				<ChevronDown data-icon="inline-end" aria-hidden="true" />
+			</PopoverTrigger>
+			<PopoverContent align="start" className={wide ? "w-80 p-4" : "w-72 p-4"}>
+				{children}
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+function FilterSection({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="flex flex-col gap-3">
+			<h3 className="text-muted-foreground text-sm font-semibold">{title}</h3>
+			{children}
+		</section>
+	);
+}
+
+function SortControls({
+	sortBy,
+	setSortBy,
+	sortOrder,
+	setSortOrder,
+}: Pick<LibraryToolbarProps, "sortBy" | "setSortBy" | "sortOrder" | "setSortOrder">) {
+	const isAsc = sortOrder === "asc";
+
+	return (
+		<div className="flex items-center gap-1">
+			<Select
+				value={sortBy}
+				onValueChange={(value) => {
+					if (isOneOf(LIBRARY_SORT_BY_VALUES, value)) setSortBy(value);
+				}}
+			>
+				<SelectTrigger aria-label={m.web_library_sorting_label()} className="min-h-10 min-w-40">
+					<SelectValue>{sortLabel(sortBy)}</SelectValue>
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						{LIBRARY_SORT_BY_VALUES.map((value) => (
+							<SelectItem key={value} value={value}>
+								{sortLabel(value)}
+							</SelectItem>
+						))}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+			<Button
+				variant="outline"
+				size="icon-lg"
+				onClick={() => setSortOrder(isAsc ? "desc" : "asc")}
+				aria-label={`${m.web_sort_order_label()}: ${isAsc ? m.web_ascending() : m.web_descending()}`}
+			>
+				{isAsc ? <ArrowUpNarrowWide aria-hidden="true" /> : <ArrowDownNarrowWide aria-hidden="true" />}
+			</Button>
+		</div>
+	);
+}
+
+/**
+ * Sticky library toolbar: search, one popover per facet, sort, and a row of removable
+ * active-filter chips. Popovers own their dismissal (Esc / outside press), so opening a
+ * select or dragging a slider inside one never closes the whole filter UI. Below lg the
+ * same controls live in a bottom sheet.
+ */
+export function LibraryToolbar(props: LibraryToolbarProps) {
+	const [isSheetOpen, setIsSheetOpen] = useState(false);
+	useOverlayHistory(isSheetOpen, () => setIsSheetOpen(false));
+
+	const { yearRange, durationBounds, range, durationRange } = props;
+	const isYearActive = range[0] !== yearRange.min || range[1] !== yearRange.max;
+	const isDurationActive = durationRange[0] !== durationBounds.min || durationRange[1] !== durationBounds.max;
+	const genreNames = new Map(props.genres.map((genre) => [genre.id, genre.name]));
+
+	const chips: ActiveChip[] = [];
+	if (props.selectedGenres.length > 0) {
+		chips.push({
+			key: "genres",
+			label: `${m.web_filter_genre()}: ${props.selectedGenres.map((id) => genreNames.get(id) ?? id).join(", ")}`,
+			onRemove: () => props.setSelectedGenres([]),
+		});
+	}
+	if (isYearActive) {
+		chips.push({
+			key: "year",
+			label: m.web_filter_year_range_label({ min: range[0], max: range[1] }),
+			onRemove: () => props.setRange([yearRange.min, yearRange.max]),
+		});
+	}
+	if (isDurationActive) {
+		chips.push({
+			key: "duration",
+			label: m.web_filter_duration_range({ min: durationRange[0], max: durationRange[1] }),
+			onRemove: () => props.setDurationRange([durationBounds.min, durationBounds.max]),
+		});
+	}
+	if (props.watchedStatus !== "all") {
+		chips.push({ key: "watched", label: watchedLabel(props.watchedStatus), onRemove: () => props.setWatchedStatus("all") });
+	}
+	if (props.userRating !== "all") {
+		chips.push({
+			key: "rating",
+			label: `${m.web_my_rating()}: ${ratingLabel(props.userRating)}`,
+			onRemove: () => props.setUserRating("all"),
+		});
+	}
+	if (props.activeLetter) {
+		chips.push({
+			key: "letter",
+			label: m.web_filter_letter_chip({ letter: props.activeLetter }),
+			onRemove: () => props.setActiveLetter(""),
+		});
+	}
+
+	const genreControl = <GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} />;
+	const yearControl = (
+		<RangeFilterControl
+			id="library-year-range"
+			value={range}
+			onChange={props.setRange}
+			bounds={yearRange}
+			step={1}
+			label={([min, max]) => m.web_filter_year_range_label({ min, max })}
+		/>
+	);
+	const durationControl = (
+		<RangeFilterControl
+			id="library-duration-range"
+			value={durationRange}
+			onChange={props.setDurationRange}
+			bounds={durationBounds}
+			step={5}
+			label={([min, max]) => m.web_filter_duration_range({ min, max })}
+		/>
+	);
+	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} />;
+	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} />;
+	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
+	const resultsLabel = m.common_items_count({ count: props.totalItems });
+
+	return (
+		<PageToolbar>
+			<div className="flex flex-wrap items-center gap-2">
+				<div className="min-w-56 flex-1">
+					<SearchInput
+						value={props.searchTerm}
+						onChange={props.setSearchTerm}
+						placeholder={m.web_search_in_library({ name: props.libraryName })}
+					/>
+				</div>
+
+				<div className="hidden flex-wrap items-center gap-2 lg:flex">
+					<FilterPopover label={m.web_filter_genre()} count={props.selectedGenres.length} wide>
+						{genreControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_year()} count={isYearActive ? 1 : 0}>
+						{yearControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_duration()} count={isDurationActive ? 1 : 0}>
+						{durationControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_status()} count={props.watchedStatus === "all" ? 0 : 1}>
+						{watchedControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_my_rating()} count={props.userRating === "all" ? 0 : 1}>
+						{ratingControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_letter()} count={props.activeLetter ? 1 : 0} wide>
+						{letterControl}
+					</FilterPopover>
+					<div className="bg-border mx-1 h-6 w-px" aria-hidden="true" />
+					<SortControls sortBy={props.sortBy} setSortBy={props.setSortBy} sortOrder={props.sortOrder} setSortOrder={props.setSortOrder} />
+				</div>
+
+				<Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+					<SheetTrigger
+						render={<Button variant="outline" className={chips.length > 0 ? "border-primary min-h-11 lg:hidden" : "min-h-11 lg:hidden"} />}
+					>
+						<SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
+						{m.web_open_filters()}
+						{chips.length > 0 && <Badge size="count">{chips.length}</Badge>}
+					</SheetTrigger>
+					<SheetContent side="bottom" className="max-h-[85svh] lg:hidden">
+						<SheetHeader>
+							<SheetTitle>{m.web_filters_heading()}</SheetTitle>
+							<SheetDescription>{resultsLabel}</SheetDescription>
+						</SheetHeader>
+						<div className="flex flex-col gap-6 overflow-y-auto px-4 pb-2">
+							<FilterSection title={m.web_library_sorting_label()}>
+								<SortControls
+									sortBy={props.sortBy}
+									setSortBy={props.setSortBy}
+									sortOrder={props.sortOrder}
+									setSortOrder={props.setSortOrder}
+								/>
+							</FilterSection>
+							<FilterSection title={m.web_filter_genre()}>{genreControl}</FilterSection>
+							<FilterSection title={m.web_filter_year()}>{yearControl}</FilterSection>
+							<FilterSection title={m.web_filter_duration()}>{durationControl}</FilterSection>
+							<FilterSection title={m.web_filter_status()}>{watchedControl}</FilterSection>
+							<FilterSection title={m.web_my_rating()}>{ratingControl}</FilterSection>
+							<FilterSection title={m.web_library_alphabet_aria()}>{letterControl}</FilterSection>
+						</div>
+						<div className="border-border mt-auto flex gap-2 border-t p-4">
+							<Button variant="ghost" className="min-h-11" onClick={props.onReset}>
+								{m.web_filters_clear_all()}
+							</Button>
+							<SheetClose render={<Button className="min-h-11 flex-1" />}>{m.web_filters_show_results()}</SheetClose>
+						</div>
+					</SheetContent>
+				</Sheet>
+			</div>
+
+			<div className="flex min-h-8 flex-wrap items-center gap-2">
+				{chips.map((chip) => (
+					<Badge key={chip.key} variant="primary" size="lg">
+						{chip.label}
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							shape="pill"
+							data-icon="inline-end"
+							onClick={chip.onRemove}
+							aria-label={m.web_filter_remove_aria({ label: chip.label })}
+						>
+							<X aria-hidden="true" />
+						</Button>
+					</Badge>
+				))}
+				{chips.length > 1 && (
+					<Button variant="ghost" size="sm" onClick={props.onReset}>
+						{m.web_filters_clear_all()}
+					</Button>
+				)}
+				<p className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
+					{resultsLabel}
+				</p>
+			</div>
+		</PageToolbar>
+	);
+}

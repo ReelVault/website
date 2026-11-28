@@ -1,4 +1,3 @@
-import { Compass } from "lucide-react";
 import { useInView } from "react-intersection-observer";
 import { useMetadataRelated } from "@/client/hooks/use-metadata-queries";
 import { detach } from "@/lib/detach";
@@ -13,9 +12,7 @@ export function DetailsRelated({ metadataId }: { metadataId: string }) {
 		<div ref={ref} className="min-h-12.5">
 			<DetailsRail
 				title={m.web_more_like_this()}
-				icon={Compass}
 				items={results?.data ?? []}
-				keyPrefix="similar-"
 				isLoading={inView && isLoading}
 				isError={isError}
 				onRetry={() => detach(refetch())}

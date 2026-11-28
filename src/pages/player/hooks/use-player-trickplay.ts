@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { getReelVaultApiUrl, reelvault } from "@/client/client";
 import { mediaKeys } from "@/client/utils/query-keys";
 import { parseVttTimestamp } from "../utils/vtt-timestamp";
@@ -126,6 +127,13 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 	});
 
 	const cues = vttContentQuery.data ?? [];
+	// A cached VTT can point at sprites removed by a regeneration; once a sprite
+	// fails to load, stop asking for it until the artifact list refreshes.
+	const [unavailableSprites, setUnavailableSprites] = useState<ReadonlySet<string>>(() => new Set());
+
+	const markSpriteUnavailable = (url: string) => {
+		setUnavailableSprites((previous) => (previous.has(url) ? previous : new Set(previous).add(url)));
+	};
 
 	const getThumbnailAt = (timeSeconds: number): TrickplayFrame => {
 		if (cues.length === 0) return { found: false };
@@ -141,6 +149,8 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 				high = mid - 1;
 			} else if (timeSeconds >= cue.endTime) {
 				low = mid + 1;
+			} else if (unavailableSprites.has(cue.url)) {
+				return { found: false };
 			} else {
 				return {
 					found: true,
@@ -159,5 +169,6 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 	return {
 		hasTrickplay: cues.length > 0,
 		getThumbnailAt,
+		markSpriteUnavailable,
 	};
 }
