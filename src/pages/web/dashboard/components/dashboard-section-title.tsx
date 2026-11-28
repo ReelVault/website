@@ -23,11 +23,11 @@ export default function DashboardSectionTitle({
 		<div className="flex items-end justify-between">
 			<header className="flex min-w-0 flex-col gap-2">
 				<p className="cinema-kicker">
-					<Icon className="mut size-4" aria-hidden="true" />
+					<Icon className="size-4" aria-hidden="true" />
 					{category}
 				</p>
-				<h2 className="font-heading text-foreground relative flex gap-1 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl lg:text-6xl">
-					<Icon className="absolute -right-18 bottom-0 size-24 opacity-5" aria-hidden="true" />
+				<h2 className="font-heading text-foreground flex gap-1 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl lg:text-6xl">
+					{/* <Icon className="absolute -right-18 -bottom-4 size-24 opacity-5" aria-hidden="true" /> */}
 					{title}
 					<span className="from-primary to-primary/60 bg-linear-to-r bg-clip-text text-transparent">{subtitle}</span>
 				</h2>
