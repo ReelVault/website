@@ -162,7 +162,8 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 			<CardContent>
 				<TooltipProvider delay={100}>
 					<div className="overflow-x-auto pb-2">
-						<div className="min-w-120">
+						{/* 24 cells × 40 px + 36 px label + 24 gaps × 4 px = 1092 px on touch screens. */}
+						<div className="min-w-120 pointer-coarse:min-w-[1092px]">
 							<div className="text-muted-foreground mb-1 grid grid-cols-[36px_repeat(24,1fr)] gap-1 text-center font-mono text-xs">
 								<div />
 								{HOURS.map((hour) => (
@@ -191,7 +192,7 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 																type="button"
 																aria-label={`${day.fullName}, ${hour}:00–${hour}:59 — ${minutes > 0 ? timeStr : m.user_no_activity()}`}
 																className={cn(
-																	"focus-visible:outline-primary aspect-square cursor-pointer rounded-xs p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1",
+																	"focus-visible:outline-primary aspect-square cursor-pointer rounded-xs p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 pointer-coarse:min-h-10 pointer-coarse:min-w-10",
 																	getCellColor(minutes),
 																)}
 															/>

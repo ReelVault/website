@@ -21,7 +21,7 @@ export function AuditEntryRow({ entry }: { entry: AuditEntryItem }) {
 				data-entry-id={entry.id}
 				aria-expanded={expanded}
 				onClick={() => setExpanded((prev) => !prev)}
-				className="w-full justify-start text-left sm:min-h-8"
+				className="w-full justify-start text-left sm:min-h-8 pointer-coarse:min-h-10"
 			>
 				<span className="text-muted-foreground shrink-0">
 					{expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}

@@ -66,7 +66,7 @@ export function LibraryPathRow({ libraryId, path, isPathScanning, onPathScan }: 
 								<button
 									type="button"
 									onClick={() => detach(copyStableKey(path.stableKey, m.admin_libraries_stable_path_key()))}
-									className="text-muted-foreground hover:text-foreground"
+									className="text-muted-foreground hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 									title={m.admin_libraries_copy_stable_key()}
 								>
 									<CopyIcon copied={isKeyCopied} className="size-2.5" />

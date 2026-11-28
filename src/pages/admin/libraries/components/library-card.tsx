@@ -114,7 +114,7 @@ export function LibraryCard({
 									render={
 										<button
 											type="button"
-											className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-xs font-medium transition-colors"
+											className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-xs font-medium transition-colors pointer-coarse:min-h-10 pointer-coarse:min-w-10"
 										/>
 									}
 								>

@@ -83,7 +83,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 									const { resourceId } = entry;
 									if (resourceId !== null) detach(() => resourceCopy.copy(resourceId, m.admin_audit_resource_id()));
 								}}
-								className="hover:text-foreground"
+								className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 								title={m.admin_audit_copy_resource_id()}
 							>
 								<CopyIcon copied={resourceCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
@@ -107,7 +107,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 										const { actorUserId } = entry;
 										if (actorUserId !== null) detach(() => actorCopy.copy(actorUserId, m.admin_audit_actor_id()));
 									}}
-									className="hover:text-foreground"
+									className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 									title={m.admin_audit_copy_actor_id()}
 								>
 									<CopyIcon copied={actorCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
@@ -131,7 +131,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 										const { ipAddress } = entry;
 										if (ipAddress !== null) detach(() => ipCopy.copy(ipAddress, m.admin_audit_ip_word()));
 									}}
-									className="hover:text-foreground"
+									className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 									title={m.admin_audit_copy_ip()}
 								>
 									<CopyIcon copied={ipCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
