@@ -8,6 +8,8 @@ export interface UserNavItem {
 	href: string;
 	icon: LucideIcon;
 	pageId?: OptionalPageId;
+	/** Id from the server's `navigation.user` list; unmapped pages stay visible. */
+	routeId?: string;
 }
 
 export const USER_NAV_ITEMS: UserNavItem[] = [
@@ -17,6 +19,7 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 		},
 		href: "/history",
 		icon: Clock3,
+		routeId: "history",
 	},
 	{
 		get label() {
@@ -62,5 +65,6 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 		},
 		href: "/settings",
 		icon: Settings2,
+		routeId: "settings",
 	},
 ];

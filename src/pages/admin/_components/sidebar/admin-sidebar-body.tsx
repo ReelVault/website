@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { usePluginPages, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { usePlugins } from "@/client/hooks/use-plugins";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { Logo } from "@/components/logo";
 import { SidebarContent, SidebarHeader, SidebarInput, SidebarSeparator } from "@/components/ui/sidebar";
 import { m } from "@/paraglide/messages";
+import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 import { staticMenuGroups } from "./admin-sidebar-constants";
 import { AdminSidebarGroup } from "./admin-sidebar-group";
 import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";
@@ -17,6 +19,7 @@ import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";
  */
 export function AdminSidebarBody() {
 	const { pathname } = useLocation();
+	const { navigation, hasPermission } = useViewer();
 	const { plugins } = usePlugins();
 	const statsQuery = useAdminStats();
 	const stats = statsQuery.data;
@@ -31,9 +34,12 @@ export function AdminSidebarBody() {
 	const { contributions: pluginSidebarLinks } = usePluginSlots("admin-sidebar-plugin-section");
 	const q = searchQuery.toLowerCase().trim();
 
+	const permittedGroups = staticMenuGroups
+		.map((group) => ({ ...group, items: group.items.filter((item) => isNavigationEntryVisible(navigation, "admin", item.routeId)) }))
+		.filter((group) => group.items.length > 0);
 	const filteredStaticGroups = !q
-		? staticMenuGroups
-		: staticMenuGroups.reduce<typeof staticMenuGroups>((acc, group) => {
+		? permittedGroups
+		: permittedGroups.reduce<typeof staticMenuGroups>((acc, group) => {
 				const items = group.items.filter((i) => i.name.toLowerCase().includes(q) || i.href.toLowerCase().includes(q));
 				if (items.length > 0) {
 					acc.push({ ...group, items });
@@ -47,7 +53,8 @@ export function AdminSidebarBody() {
 		? activePluginsWithViews
 		: activePluginsWithViews.filter((plugin) => plugin.name.toLowerCase().includes(q) || plugin.description?.toLowerCase().includes(q));
 
-	const showPluginsSection = isPluginsMainMatch || filteredPluginPages.length > 0;
+	const canManagePlugins = hasPermission("plugin.manage") && isNavigationEntryVisible(navigation, "admin", "admin.plugins");
+	const showPluginsSection = canManagePlugins && (isPluginsMainMatch || filteredPluginPages.length > 0);
 	const hasAnyResults = filteredStaticGroups.length > 0 || showPluginsSection;
 	const isPluginsMainActive =
 		pathname === "/admin/plugins" || (pathname.startsWith("/admin/plugins/") && !pathname.startsWith("/admin/plugins/pages"));

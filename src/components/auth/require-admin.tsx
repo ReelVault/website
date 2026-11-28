@@ -6,7 +6,8 @@ import { LoadingScreen } from "@/components/loading-screen";
 /** Client-side guard for the admin area. The API remains the source of authorization. */
 export function RequireAdmin({ children }: { children: ReactNode }) {
 	const navigate = useNavigate();
-	const { isLoading, isAdmin } = useViewer();
+	const { isLoading, hasPermission } = useViewer();
+	const isAdmin = hasPermission("admin.access");
 
 	useEffect(() => {
 		if (!(isLoading || isAdmin)) startTransition(() => navigate({ to: "/dashboard", replace: true }));

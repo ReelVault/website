@@ -10,6 +10,8 @@ export interface NavbarLinkItem {
 	pluginId?: string;
 	/** Optional page a profile may hide from the menus; pages without one are always shown. */
 	pageId?: OptionalPageId;
+	/** Id from the server's `navigation.user` list; unmapped pages stay visible. */
+	routeId?: string;
 	/** Catalog entries list their libraries of this type in a hover menu (desktop) and the mobile sheet. */
 	libraryType?: "movies" | "tv_shows";
 }
@@ -24,6 +26,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/dashboard",
 		icon: LayoutDashboard,
+		routeId: "home",
 	},
 	{
 		get label() {
@@ -31,6 +34,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/movies",
 		icon: Film,
+		routeId: "library",
 		libraryType: "movies",
 	},
 	{
@@ -39,6 +43,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/series",
 		icon: Tv,
+		routeId: "library",
 		libraryType: "tv_shows",
 	},
 	{
@@ -48,6 +53,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		href: "/collections",
 		icon: Layers3,
 		pageId: "collections",
+		routeId: "collections",
 	},
 	{
 		get label() {
@@ -55,6 +61,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		},
 		href: "/watchlist",
 		icon: ListVideo,
+		routeId: "watchlist",
 	},
 	{
 		get label() {
@@ -63,6 +70,7 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		href: "/discovery",
 		icon: Compass,
 		pageId: "discovery",
+		routeId: "search",
 	},
 ];
 

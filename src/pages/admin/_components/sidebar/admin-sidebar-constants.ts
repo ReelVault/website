@@ -31,6 +31,8 @@ export interface MenuItem {
 	name: string;
 	href: string;
 	icon: LucideIcon;
+	/** Id from the server's `navigation.admin` list; unmapped pages stay visible. */
+	routeId?: string;
 }
 
 export interface MenuGroup {
@@ -44,7 +46,7 @@ export const staticMenuGroups: MenuGroup[] = [
 		id: "overview",
 		group: m.admin_main(),
 		items: [
-			{ name: m.admin_nav_dashboard(), href: "/admin/dashboard", icon: PieChart },
+			{ name: m.admin_nav_dashboard(), href: "/admin/dashboard", icon: PieChart, routeId: "admin.dashboard" },
 			{ name: m.admin_nav_analytics(), href: "/admin/analytics", icon: BarChart3 },
 		],
 	},
@@ -52,8 +54,8 @@ export const staticMenuGroups: MenuGroup[] = [
 		id: "catalog",
 		group: m.admin_media_catalog(),
 		items: [
-			{ name: m.admin_nav_libraries(), href: "/admin/libraries", icon: Film },
-			{ name: m.admin_nav_media_files(), href: "/admin/media", icon: FileVideo },
+			{ name: m.admin_nav_libraries(), href: "/admin/libraries", icon: Film, routeId: "admin.libraries" },
+			{ name: m.admin_nav_media_files(), href: "/admin/media", icon: FileVideo, routeId: "admin.media" },
 			{ name: m.admin_nav_collections(), href: "/admin/collections", icon: Layers },
 			{ name: m.admin_nav_subtitles(), href: "/admin/subtitles", icon: Languages },
 			{ name: m.admin_nav_video_segments(), href: "/admin/markers", icon: Bookmark },
@@ -63,7 +65,7 @@ export const staticMenuGroups: MenuGroup[] = [
 		id: "metadata",
 		group: m.admin_sidebar_metadata(),
 		items: [
-			{ name: m.admin_nav_metadata(), href: "/admin/metadata", icon: FileText },
+			{ name: m.admin_nav_metadata(), href: "/admin/metadata", icon: FileText, routeId: "admin.metadata" },
 			{ name: m.admin_nav_providers(), href: "/admin/providers", icon: ServerCog },
 			{ name: m.admin_nav_genres(), href: "/admin/genres", icon: Tag },
 			{ name: m.admin_nav_keywords(), href: "/admin/keywords", icon: Hash },
@@ -75,29 +77,29 @@ export const staticMenuGroups: MenuGroup[] = [
 		id: "administration",
 		group: m.admin_sidebar_administration(),
 		items: [
-			{ name: m.admin_nav_users(), href: "/admin/users", icon: UserCog },
+			{ name: m.admin_nav_users(), href: "/admin/users", icon: UserCog, routeId: "admin.users" },
 			{ name: m.admin_api_keys_heading(), href: "/admin/api-keys", icon: KeyRound },
-			{ name: m.admin_nav_security_audit(), href: "/admin/audit", icon: ShieldCheck },
+			{ name: m.admin_nav_security_audit(), href: "/admin/audit", icon: ShieldCheck, routeId: "admin.audit" },
 		],
 	},
 	{
 		id: "operations",
 		group: m.admin_sidebar_operations(),
 		items: [
-			{ name: m.admin_nav_workers(), href: "/admin/worker", icon: ListChecks },
+			{ name: m.admin_nav_workers(), href: "/admin/worker", icon: ListChecks, routeId: "admin.jobs" },
 			{ name: m.admin_downloads_heading(), href: "/admin/downloads", icon: Download },
 			{ name: m.admin_nav_trickplay(), href: "/admin/trickplay", icon: Clapperboard },
-			{ name: m.admin_nav_updates(), href: "/admin/updates", icon: RefreshCw },
+			{ name: m.admin_nav_updates(), href: "/admin/updates", icon: RefreshCw, routeId: "admin.updates" },
 		],
 	},
 	{
 		id: "system",
 		group: m.admin_sidebar_system(),
 		items: [
-			{ name: m.admin_nav_server_settings(), href: "/admin/settings", icon: Settings },
+			{ name: m.admin_nav_server_settings(), href: "/admin/settings", icon: Settings, routeId: "admin.settings" },
 			{ name: m.admin_nav_resources_system(), href: "/admin/resources", icon: Activity },
 			{ name: m.admin_nav_server_logs(), href: "/admin/logs", icon: Terminal },
-			{ name: m.admin_libraries_mode_database(), href: "/admin/database", icon: Database },
+			{ name: m.admin_libraries_mode_database(), href: "/admin/database", icon: Database, routeId: "admin.backups" },
 		],
 	},
 ];

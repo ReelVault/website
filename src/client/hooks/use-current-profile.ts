@@ -4,10 +4,7 @@ import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
 import { useViewer } from "./use-viewer";
 
-/**
- * Shared query options so non-hook callers (router `beforeLoad` guards) resolve
- * the exact same cache entry as `useCurrentUser`.
- */
+/** Query options for the /me entry used by `useCurrentUser`. */
 export const currentProfileQueryOptions = () => ({
 	queryKey: authKeys.me(),
 	queryFn: async () => {

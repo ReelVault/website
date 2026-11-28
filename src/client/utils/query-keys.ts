@@ -298,10 +298,6 @@ export const discoveryKeys = {
 	view: () => ["discover", "view"] as const,
 };
 
-export const setupKeys = {
-	status: () => ["setup", "status"] as const,
-};
-
 export const episodeKeys = {
 	all: ["episodes"] as const,
 	bySeason: (seasonId: string | null, params?: { page?: number; limit?: number }) =>

@@ -5,7 +5,7 @@ import { startTransition } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { useLogout } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { isAdminUser } from "@/components/auth/admin-access";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 
 export interface ProfileMenuLink {
@@ -21,7 +21,8 @@ export interface ProfileMenuLink {
 export function useProfileMenu() {
 	const navigate = useNavigate();
 	const router = useRouter();
-	const { profile, user } = useCurrentUser();
+	const { profile } = useCurrentUser();
+	const { hasPermission } = useViewer();
 	const logoutMutation = useLogout();
 
 	const links: ProfileMenuLink[] = [
@@ -30,7 +31,7 @@ export function useProfileMenu() {
 		{ to: "/devices", label: m.components_navbar_my_devices(), Icon: Monitor },
 		{ to: "/settings", label: m.navbar_settings(), Icon: Settings },
 	];
-	if (isAdminUser(user)) links.push({ to: "/admin", label: m.navbar_admin_panel(), Icon: Shield });
+	if (hasPermission("admin.access")) links.push({ to: "/admin", label: m.navbar_admin_panel(), Icon: Shield });
 
 	const logout = (): void => {
 		// Transition consumes the async logout + navigation without a floating chain.

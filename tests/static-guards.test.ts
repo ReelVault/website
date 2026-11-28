@@ -55,6 +55,18 @@ const STATIC_TRANSLATE_ERROR_IMPORT = /^\s*import\s+(?!type\b)[^;]*["'][^"']*tra
 const STATIC_SDK_ERROR_MESSAGE_IMPORT = /^\s*import\s+(?!type\b)[^;]*["']@\/client\/sdk-error-message["']/m;
 const BARE_INVALIDATE_QUERIES = /invalidateQueries\(\s*\)/;
 const INLINE_QUERY_KEY = /queryKey:\s*\[/;
+/** The shell asks the viewer for permissions; page-level card checks are a separate WP. */
+const SHELL_PATHS = [
+	"components/navbar/",
+	"components/auth/require-admin.tsx",
+	"routes/",
+	"pages/admin/admin-layout.tsx",
+	"pages/admin/_components/sidebar/",
+	"pages/user/components/sidebar/",
+	"pages/web/web-layout.tsx",
+	"pages/user/user-layout.tsx",
+];
+const SHELL_ROLE_CHECK = /\b(isAdminUser|user\.role\s*===?\s*["']admin["'])/;
 
 function sourceFiles(dir = SRC): string[] {
 	const files: string[] = [];
@@ -140,6 +152,14 @@ describe("source guards", () => {
 	test("query keys are declared in the factory module, not inline in hooks/components", () => {
 		const offenders = FILES.filter(
 			(file) => file !== join(SRC, "client", "utils", "query-keys.ts") && INLINE_QUERY_KEY.test(read(file)),
+		).map((file) => rel(file));
+
+		expect(offenders).toEqual([]);
+	});
+
+	test("the shell never checks user.role for authorization", () => {
+		const offenders = FILES.filter(
+			(file) => SHELL_PATHS.some((prefix) => rel(file).startsWith(prefix)) && SHELL_ROLE_CHECK.test(read(file)),
 		).map((file) => rel(file));
 
 		expect(offenders).toEqual([]);

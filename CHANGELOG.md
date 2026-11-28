@@ -569,6 +569,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 ### Features
 
 - **Server-owned viewer bootstrapping** — the shell loads `/bootstrap` once through a shared viewer query and reads session, permissions, capabilities, navigation and setup state from it. Admin access now comes from the server's `admin.access` permission instead of the `user.role` string, so permission changes no longer need a client-side rule change.
+- **Bootstrap-driven guards and navigation** — setup routing, protected layouts, the live auth guard and the setup wizard all read the same bootstrap entry; setup redirection no longer trusts a browser flag. Navbar, user sidebar and admin sidebar entries follow the server's `navigation` ids and the session's permissions, with route ids mapped to the existing URLs.
 
 ### UI
 

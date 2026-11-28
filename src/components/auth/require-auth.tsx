@@ -1,7 +1,7 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition, useEffect } from "react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { LoadingScreen } from "@/components/loading-screen";
 import { detach } from "@/lib/detach";
@@ -9,7 +9,9 @@ import { m } from "@/paraglide/messages";
 
 export function RequireAuth({ children, requireProfile }: { children: ReactNode; requireProfile?: boolean }) {
 	const navigate = useNavigate();
-	const { user, profile, isLoading, isFetching, isError, error, refetch } = useCurrentUser();
+	const { session, isLoading, isFetching, isError, error, refetch } = useViewer();
+	const user = session?.user ?? null;
+	const profile = session?.profile ?? null;
 	const isAuthorized = Boolean(user && (!requireProfile || profile));
 	const isAuthRejection = error instanceof ReelVaultError && (error.status === 401 || error.status === 403);
 
@@ -36,7 +38,7 @@ export function RequireAuth({ children, requireProfile }: { children: ReactNode;
 					title={m.common_network_error()}
 					description={m.user_check_server_connection()}
 					error={error}
-					onRetry={() => detach(refetch)}
+					onRetry={() => detach(refetch())}
 				/>
 			</div>
 		);

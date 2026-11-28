@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
-import { reelvault } from "@/client/client";
+import { viewerQueryOptions } from "@/client/hooks/use-viewer";
 import { TanStackDevtools } from "@/components/dev/tanstack-devtools";
 import { NotFoundScreen } from "@/components/router/not-found-screen";
 import { RouteErrorScreen } from "@/components/router/route-error-screen";
@@ -12,44 +12,24 @@ export interface RouterContext {
 	queryClient: QueryClient;
 }
 
-let isSetupComplete = false;
-const SETUP_COMPLETE_STORAGE_KEY = "reelvault:setup:complete";
+/**
+ * Setup routing reads the same bootstrap entry as the rest of the shell. The
+ * server's `next` is authoritative: a cached "setup complete" flag in the
+ * browser could hide a first run that happened in another tab or session.
+ */
+export async function ensureSetupComplete(queryClient: QueryClient): Promise<void> {
+	const viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "bootstrap");
+
+	if (viewer.setup.next === "setup") {
+		redirect({ to: "/setup", throw: true });
+	}
+}
 
 export const Route = createRootRouteWithContext<RouterContext>()({
-	beforeLoad: async ({ location }) => {
+	beforeLoad: async ({ context, location }) => {
 		if (location.pathname === "/setup") return;
 
-		if (isSetupComplete) return;
-
-		// A stored flag skips the blocking getStatus round-trip on every full page
-		// reload; only the first load of a browser session waits for the server.
-		// A mid-session re-setup is picked up on the next session (accepted flash).
-		try {
-			if (sessionStorage.getItem(SETUP_COMPLETE_STORAGE_KEY) === "1") {
-				isSetupComplete = true;
-
-				return;
-			}
-		} catch {
-			// sessionStorage unavailable (privacy mode) — fall through to the check
-		}
-
-		// Do not leave the whole app on a blank screen for the SDK's full 30 s
-		// timeout (plus retry) when the server is unreachable.
-		const data = await withTimeout(reelvault.setup.getStatus(), 10_000, "setup status");
-		if (data.required) {
-			redirect({
-				to: "/setup",
-				throw: true,
-			});
-		}
-
-		isSetupComplete = true;
-		try {
-			sessionStorage.setItem(SETUP_COMPLETE_STORAGE_KEY, "1");
-		} catch {
-			// ignore
-		}
+		await ensureSetupComplete(context.queryClient);
 	},
 	component: Layout,
 	notFoundComponent: NotFoundScreen,

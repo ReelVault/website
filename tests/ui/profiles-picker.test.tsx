@@ -49,7 +49,10 @@ await mock.module("@tanstack/react-router", () => ({
 	useRouter: () => ({ history: { push }, invalidate: () => Promise.resolve() }),
 }));
 
+const profileHooksModule = await import("@/client/hooks/use-profiles");
+
 await mock.module("@/client/hooks/use-profiles", () => ({
+	...profileHooksModule,
 	useProfiles: () => ({ profiles, isLoading: false, error: null, refetch: () => Promise.resolve() }),
 	useSwitchProfile: () => ({
 		mutateAsync: switchProfile,

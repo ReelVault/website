@@ -43,7 +43,10 @@ export function useViewer() {
 		permissions,
 		capabilities: session?.capabilities ?? {},
 		isLoading: query.isLoading,
+		isFetching: query.isFetching,
+		isError: query.isError,
 		error: query.error instanceof Error ? query.error : null,
+		refetch: query.refetch,
 		hasPermission,
 		isAdmin: hasPermission("admin.access"),
 	};

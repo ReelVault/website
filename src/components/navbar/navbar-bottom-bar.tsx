@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Ellipsis } from "lucide-react";
-import { useHiddenPages } from "@/client/hooks/use-profiles";
 import { m } from "@/paraglide/messages";
-import { filterHiddenPages } from "@/utils/hidden-pages";
-import { NAVBAR_ACTIVE_CLASS, NAVBAR_LINKS, PRIMARY_MOBILE_LINK_COUNT } from "./navbar-links";
+import { NAVBAR_ACTIVE_CLASS, PRIMARY_MOBILE_LINK_COUNT } from "./navbar-links";
 import { setNavbarMobileMenuOpen } from "./navbar-mobile-menu-store";
+import { useVisibleNavbarLinks } from "./use-navbar-entries";
 
 interface NavbarBottomBarProps {
 	pathname: string;
@@ -14,8 +13,7 @@ interface NavbarBottomBarProps {
 export function NavbarBottomBar({ pathname }: NavbarBottomBarProps) {
 	const isLinkActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-	const hiddenPages = useHiddenPages();
-	const primaryLinks = filterHiddenPages(NAVBAR_LINKS, hiddenPages).slice(0, PRIMARY_MOBILE_LINK_COUNT);
+	const primaryLinks = useVisibleNavbarLinks().slice(0, PRIMARY_MOBILE_LINK_COUNT);
 
 	return (
 		<div className="border-border bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl backdrop-saturate-150 md:hidden">

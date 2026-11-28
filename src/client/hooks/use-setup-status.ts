@@ -1,30 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
-import { reelvault } from "../client";
-import { setupKeys } from "../utils/query-keys";
+import { useViewer } from "./use-viewer";
 
+/** Setup state is part of bootstrap — never a second status request. */
 export function useSetupStatus() {
-	return useQuery({
-		queryKey: setupKeys.status(),
-		queryFn: async () => {
-			const result = await reelvault.setup.getStatus();
+	const { setup, isLoading, isError, error, refetch } = useViewer();
 
-			return result;
-		},
-		staleTime: 60_000,
-	});
+	return {
+		data: setup,
+		isLoading,
+		isError,
+		error,
+		refetch,
+	};
 }
 
 export function useIsSetupRequired() {
-	const query = useSetupStatus();
+	const status = useSetupStatus();
 
 	return {
-		isLoading: query.isLoading,
-		isError: query.isError,
-		isRequired: query.data?.required ?? true,
+		isLoading: status.isLoading,
+		isError: status.isError,
+		isRequired: status.data?.required ?? true,
 		// Defaults to false so a default home server (token mode off) never sees
 		// the token step, even during the initial fetch.
-		tokenRequired: query.data?.tokenRequired ?? false,
-		isReady: query.data?.required === false,
-		refetch: query.refetch,
+		tokenRequired: status.data?.tokenRequired ?? false,
+		isReady: status.data?.required === false,
+		refetch: status.refetch,
 	};
 }
