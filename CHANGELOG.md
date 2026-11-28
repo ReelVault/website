@@ -566,6 +566,10 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 # v1.4.0
 
+### Features
+
+- **Server-owned viewer bootstrapping** — the shell loads `/bootstrap` once through a shared viewer query and reads session, permissions, capabilities, navigation and setup state from it. Admin access now comes from the server's `admin.access` permission instead of the `user.role` string, so permission changes no longer need a client-side rule change.
+
 ### UI
 
 - **Watch status on posters** — a check badge next to the watchlist bookmark marks titles you have watched, and a thin bar along the bottom edge shows how far you are into a started one. A series is marked watched only once every episode is. One request loads the status of every card on a page.
@@ -594,6 +598,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Fixes
 
+- **API contract check matched the wrong version** — the expected contract is now `1.4.0`, so clients stop reloading and showing a mismatch banner against a server that publishes the 1.4.0 contract.
 - **Advanced filters closed on their own.** The panel closed on any press outside it, and Base UI select popups (scroll arrows, popup padding, the backdrop used to dismiss a select) counted as outside. Each filter is now a popover that owns its dismissal.
 - **Applying a filter while scrolled down jumped the page to the top**; the URL update now keeps the scroll position.
 - **Enter on a poster's play button, menu or genre chip opened the details page** instead of activating that control.

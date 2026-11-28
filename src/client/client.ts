@@ -1,6 +1,6 @@
 import { ReelVaultClient } from "@reelvault/sdk/client";
 import { queryClient } from "@/lib/query-client";
-import { authKeys } from "./utils/query-keys";
+import { authKeys, viewerKeys } from "./utils/query-keys";
 
 const IPV4_ADDRESS_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
 
@@ -197,5 +197,6 @@ function handleUnauthorized(requestUrl: string): void {
 
 	unauthorizedRedirecting = true;
 	queryClient.removeQueries({ queryKey: authKeys.me() });
+	queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
 	window.location.assign("/auth/login");
 }

@@ -2,6 +2,7 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
+import { useViewer } from "./use-viewer";
 
 /**
  * Shared query options so non-hook callers (router `beforeLoad` guards) resolve
@@ -44,7 +45,5 @@ export function useCurrentUser(options?: { enabled?: boolean }) {
 }
 
 export function useIsAdmin(): boolean {
-	const query = useCurrentProfile();
-
-	return query.data?.user?.role === "admin";
+	return useViewer().isAdmin;
 }

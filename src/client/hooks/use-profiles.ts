@@ -14,6 +14,7 @@ import {
 	notificationKeys,
 	playbackSessionKeys,
 	profileKeys,
+	viewerKeys,
 	watchedHistoryKeys,
 	watchlistKeys,
 } from "../utils/query-keys";
@@ -32,6 +33,7 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 	resetWatchlistBatch();
 	for (const key of [
 		["me"],
+		viewerKeys.bootstrap(),
 		watchlistKeys.all,
 		notificationKeys.all,
 		watchedHistoryKeys.all,
@@ -74,13 +76,20 @@ export function useSwitchProfile() {
 		mutationFn: ({ profileId, pin }: { profileId: string; pin?: string }) => reelvault.profiles.switch({ profileId, pin }),
 		onSuccess: async () => {
 			resetProfileScopedQueries(queryClient);
-			await queryClient.refetchQueries({ queryKey: authKeys.me() });
+			await Promise.all([
+				queryClient.refetchQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			]);
 		},
 	});
 }
 
 const invalidateProfiles = (queryClient: ReturnType<typeof useQueryClient>) =>
-	Promise.all([queryClient.invalidateQueries({ queryKey: authKeys.me() }), queryClient.invalidateQueries({ queryKey: profileKeys.all })]);
+	Promise.all([
+		queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+		queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+		queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+	]);
 
 export function useCreateProfile() {
 	const queryClient = useQueryClient();

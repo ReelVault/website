@@ -3,7 +3,7 @@ import { writeDocumentCookie } from "@/lib/document-cookie";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { authKeys } from "../utils/query-keys";
+import { authKeys, viewerKeys } from "../utils/query-keys";
 import { resetWatchlistBatch } from "./use-watchlist";
 
 /** Module-scope so the compiler never sees DOM writes inside the mutation. */
@@ -22,7 +22,10 @@ export function useLogin() {
 	return useMutation({
 		mutationFn: ({ email, password }: { email: string; password: string }) => reelvault.auth.login({ email, password }),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			]);
 		},
 	});
 }
@@ -33,7 +36,10 @@ export function useVerifyTotp() {
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.verifyTotp(code),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			]);
 		},
 	});
 }
@@ -44,7 +50,10 @@ export function useVerifyBackupCode() {
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.verifyBackupCode(code),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			]);
 		},
 	});
 }
@@ -102,7 +111,10 @@ export function useQuickConnectRedeem() {
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.quickConnectRedeem(code),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			]);
 		},
 	});
 }

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
-import { authKeys } from "@/client/utils/query-keys";
+import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { Logo } from "@/components/logo";
@@ -181,6 +181,7 @@ export default function SetupPage() {
 			// The sign-up response set the admin session cookie; drop any stale
 			// "signed out" cache entry so the /dashboard auth guard refetches.
 			queryClient.removeQueries({ queryKey: authKeys.me() });
+			queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
 			advance(stepIndex + 1);
 
 			return;

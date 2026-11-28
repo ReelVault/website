@@ -1,20 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition, useEffect } from "react";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { LoadingScreen } from "@/components/loading-screen";
-import { isAdminUser } from "./admin-access";
 
 /** Client-side guard for the admin area. The API remains the source of authorization. */
 export function RequireAdmin({ children }: { children: ReactNode }) {
 	const navigate = useNavigate();
-	const { user, isLoading } = useCurrentUser();
-	const hasAdminAccess = isAdminUser(user);
+	const { isLoading, isAdmin } = useViewer();
 
 	useEffect(() => {
-		if (!(isLoading || hasAdminAccess)) startTransition(() => navigate({ to: "/dashboard", replace: true }));
-	}, [hasAdminAccess, isLoading, navigate]);
+		if (!(isLoading || isAdmin)) startTransition(() => navigate({ to: "/dashboard", replace: true }));
+	}, [isAdmin, isLoading, navigate]);
 
-	if (isLoading || !hasAdminAccess) return <LoadingScreen />;
+	if (isLoading || !isAdmin) return <LoadingScreen />;
 
 	return <>{children}</>;
 }

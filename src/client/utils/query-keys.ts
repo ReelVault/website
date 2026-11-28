@@ -105,6 +105,11 @@ export const authKeys = {
 	backupCodesStatus: () => [...authKeys.all, "backup-codes-status"] as const,
 };
 
+export const viewerKeys = {
+	all: ["viewer"] as const,
+	bootstrap: () => [...viewerKeys.all, "bootstrap"] as const,
+};
+
 export const notificationKeys = {
 	all: ["notifications"] as const,
 	list: (unreadOnly: boolean) => [...notificationKeys.all, "list", unreadOnly] as const,
