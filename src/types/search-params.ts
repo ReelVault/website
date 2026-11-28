@@ -19,6 +19,17 @@ export function searchPageSearchValidator(search: Record<string, unknown>): Sear
 	return typeof search.q === "string" && search.q.trim() !== "" ? { q: search.q } : {};
 }
 
+/** Watchlist tabs and sorts: `all` and `added` are the defaults and are omitted from the URL. */
+export const WATCHLIST_TYPES = ["movie", "tv_show"] as const;
+export const WATCHLIST_SORTS = ["added", "updated"] as const;
+
+export interface WatchlistPageSearch {
+	q?: string;
+	type?: (typeof WATCHLIST_TYPES)[number];
+	sort?: (typeof WATCHLIST_SORTS)[number];
+	page?: number;
+}
+
 /**
  * URL search serialization without JSON quoting. The router default
  * (`stringifySearchWith(JSON.stringify, JSON.parse)`) encodes string values as

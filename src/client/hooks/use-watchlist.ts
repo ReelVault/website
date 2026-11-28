@@ -1,63 +1,49 @@
 import type { HydratedWatchlistItem } from "@reelvault/sdk";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
+import type { WatchlistPageSearch } from "@/types/search-params";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchlistFields } from "../utils/fields";
 import { metadataKeys, watchlistKeys } from "../utils/query-keys";
 
-// Server-side hydration: every item embeds its metadata card — the old
-// list→metadata waterfall is gone (one request for the whole page).
-const WATCHLIST_PAGE_LIMIT = 500;
-// The watchlist page filters/sorts locally, so it needs the whole list. Bound
-// the work: 20 pages = 10k titles, fetched four at a time instead of firing
-// every page at once (a 100k watchlist used to issue 200 parallel requests).
-const MAX_WATCHLIST_PAGES = 20;
-const WATCHLIST_FETCH_CONCURRENCY = 4;
+// One page per request: filters, sorting and paging all run in SQL. The server
+// hydrates each item's metadata card, so a page still costs a single request.
+export const WATCHLIST_PAGE_LIMIT = 48;
 
-// Every page asks for the same explicit order: pages of an unspecified order can
-// repeat or skip items, and the "added" sort relies on newest-first.
-const WATCHLIST_ORDER = { sortBy: "createdAt", sortOrder: "desc" } as const;
-
-async function fetchFullWatchlist() {
-	const first = await reelvault.me.getWatchlist({
-		fields: watchlistFields,
-		hydrate: true,
+/** Maps the URL's compact sort to the two sort keys the watchlist query supports. */
+export function watchlistQueryParams(search: WatchlistPageSearch) {
+	return {
+		q: search.q && search.q.trim() !== "" ? search.q : undefined,
+		type: search.type,
+		sortBy: search.sort === "updated" ? ("updatedAt" as const) : ("createdAt" as const),
+		sortOrder: "desc" as const,
+		page: search.page ?? 1,
 		limit: WATCHLIST_PAGE_LIMIT,
-		...WATCHLIST_ORDER,
-	});
-	const pagesToFetch = Math.min(Math.max(first.totalPages - 1, 0), MAX_WATCHLIST_PAGES - 1);
-	const pageNumbers = Array.from({ length: pagesToFetch }, (_, index) => index + 2);
-	const rest: Array<Awaited<ReturnType<typeof reelvault.me.getWatchlist>>> = [];
-
-	for (let start = 0; start < pageNumbers.length; start += WATCHLIST_FETCH_CONCURRENCY) {
-		const batch = pageNumbers.slice(start, start + WATCHLIST_FETCH_CONCURRENCY);
-		rest.push(
-			...(await Promise.all(
-				batch.map((page) =>
-					reelvault.me.getWatchlist({ fields: watchlistFields, hydrate: true, limit: WATCHLIST_PAGE_LIMIT, page, ...WATCHLIST_ORDER }),
-				),
-			)),
-		);
-	}
-
-	const data = [...first.data, ...rest.flatMap((next) => next.data)];
-
-	return { ...first, data, totalPages: Math.min(first.totalPages, MAX_WATCHLIST_PAGES) };
+	};
 }
 
-export const watchlistQueryOptions = () =>
-	queryOptions({
-		queryKey: watchlistKeys.items(),
-		queryFn: fetchFullWatchlist,
+export const watchlistQueryOptions = (search: WatchlistPageSearch = {}) => {
+	const params = watchlistQueryParams(search);
+
+	return queryOptions({
+		queryKey: watchlistKeys.items(params),
+		queryFn: () => reelvault.me.getWatchlist({ ...params, fields: watchlistFields, hydrate: true }),
 		staleTime: 1000 * 60 * 5,
 		gcTime: 1000 * 60 * 30,
 	});
+};
 
-export function useWatchlist() {
-	const watchlistQuery = useQuery(watchlistQueryOptions());
+export function useWatchlist(search: WatchlistPageSearch = {}) {
+	const watchlistQuery = useQuery(watchlistQueryOptions(search));
 
-	const watchlist = watchlistQuery.data ?? { data: [] as HydratedWatchlistItem[], total: 0, page: 1, limit: 0, totalPages: 0 };
+	const watchlist = watchlistQuery.data ?? {
+		data: [] as HydratedWatchlistItem[],
+		total: 0,
+		page: 1,
+		limit: WATCHLIST_PAGE_LIMIT,
+		totalPages: 0,
+	};
 	const metadata = watchlist.data.map((item) => item.metadata);
 
 	return {
@@ -69,6 +55,24 @@ export function useWatchlist() {
 			await watchlistQuery.refetch();
 		},
 	};
+}
+
+/** Small count-only queries: the sidebar's type breakdown must not come from the loaded page. */
+export function useWatchlistTypeCounts(q?: string) {
+	const movies = useQuery({
+		queryKey: watchlistKeys.count({ q, type: "movie" }),
+		queryFn: () => reelvault.me.getWatchlist({ q, type: "movie", fields: "id", limit: 1 }),
+		select: (response) => response.total,
+		staleTime: 1000 * 60 * 5,
+	});
+	const series = useQuery({
+		queryKey: watchlistKeys.count({ q, type: "tv_show" }),
+		queryFn: () => reelvault.me.getWatchlist({ q, type: "tv_show", fields: "id", limit: 1 }),
+		select: (response) => response.total,
+		staleTime: 1000 * 60 * 5,
+	});
+
+	return { movies: movies.data ?? 0, series: series.data ?? 0 };
 }
 
 export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
@@ -175,7 +179,9 @@ export function useWatchlistToggle() {
 		},
 		onSuccess: async (_, metadataId) => {
 			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: watchlistKeys.items() }),
+				// Every filtered/sorted page and both type counts may contain the toggled title.
+				queryClient.invalidateQueries({ queryKey: watchlistKeys.itemsAll() }),
+				queryClient.invalidateQueries({ queryKey: watchlistKeys.countsAll() }),
 				// The details view keeps userState.inWatchlist from the composite.
 				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
 			]);

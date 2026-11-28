@@ -1,4 +1,3 @@
-import { useWatchlist } from "@/client/hooks/use-watchlist";
 import { AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -7,10 +6,11 @@ import { WatchlistPageSkeleton } from "./components/watchlist-page-skeleton";
 import { WatchlistGrid } from "./sections/watchlist-grid";
 import { WatchlistHero } from "./sections/watchlist-hero";
 import { WatchlistSidebar } from "./sections/watchlist-sidebar";
+import { useWatchlistPage } from "./use-watchlist-page";
 
 export default function WatchlistPage() {
 	usePageTitle(m.components_navbar_watchlist_link());
-	const { metadata, isLoading, error, refetch } = useWatchlist();
+	const { metadata, counts, filters, actions, isLoading, error, refetch } = useWatchlistPage();
 
 	if (isLoading) return <WatchlistPageSkeleton />;
 
@@ -30,18 +30,7 @@ export default function WatchlistPage() {
 	}
 
 	const featuredItem = metadata[0];
-
-	// Stats derive directly from the metadata currently fetched.
-	let moviesCount = 0;
-	for (const item of metadata) {
-		if (item.type === "movie") moviesCount++;
-	}
-
-	const stats = {
-		total: metadata.length,
-		movies: moviesCount,
-		series: metadata.length - moviesCount,
-	};
+	const stats = { total: filters.total, movies: counts.movies, series: counts.series };
 
 	return (
 		<div className="cinema-page">
@@ -55,8 +44,21 @@ export default function WatchlistPage() {
 
 			<div className="cinema-shell">
 				<div className="flex flex-col gap-10 lg:flex-row">
-					<WatchlistGrid metadata={metadata} />
-					<WatchlistSidebar stats={stats} suggestedItem={featuredItem} totalCount={metadata.length} />
+					<WatchlistGrid
+						metadata={metadata}
+						total={filters.total}
+						page={filters.page}
+						totalPages={filters.totalPages}
+						filter={filters.type}
+						search={filters.q}
+						sort={filters.sort}
+						isLoading={isLoading}
+						onSearchChange={actions.setQuery}
+						onFilterChange={actions.setType}
+						onSortChange={actions.setSort}
+						onPageChange={actions.setPage}
+					/>
+					<WatchlistSidebar stats={stats} suggestedItem={featuredItem} totalCount={filters.total} />
 				</div>
 			</div>
 		</div>

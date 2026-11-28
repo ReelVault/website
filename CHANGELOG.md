@@ -570,8 +570,15 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Server-owned viewer bootstrapping** — the shell loads `/bootstrap` once through a shared viewer query and reads session, permissions, capabilities, navigation and setup state from it. Admin access now comes from the server's `admin.access` permission instead of the `user.role` string, so permission changes no longer need a client-side rule change.
 - **Bootstrap-driven guards and navigation** — setup routing, protected layouts, the live auth guard and the setup wizard all read the same bootstrap entry; setup redirection no longer trusts a browser flag. Navbar, user sidebar and admin sidebar entries follow the server's `navigation` ids and the session's permissions, with route ids mapped to the existing URLs.
+- **Watchlist filters, sorting and paging are server-owned** — search, type, sort and page live in the URL, so reloading or following a back link restores the exact view. The list, the item count and the movie/series breakdown all come from server page envelopes instead of a downloaded subset.
 
 ### UI
+
+- **Watchlist sort menu** — "Recently added" and "Recently updated" replace "Title A–Z" and "Newest release": those two orders are not part of the watchlist query contract, and offering them would either lie about the order or require sorting a downloaded copy in the browser. The sort control and posters keep their existing design.
+
+### Performance
+
+- **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
 
 - **Watch status on posters** — a check badge next to the watchlist bookmark marks titles you have watched, and a thin bar along the bottom edge shows how far you are into a started one. A series is marked watched only once every episode is. One request loads the status of every card on a page.
 - **Update check failures are visible** — the version cards show "Update check failed" instead of "Up to date" when the server has no release data, along with the last check time and translated update errors in the history.

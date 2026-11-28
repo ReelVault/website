@@ -65,7 +65,17 @@ export const libraryKeys = {
 
 export const watchlistKeys = {
 	all: ["watchlist"] as const,
-	items: () => [...watchlistKeys.all, "items"] as const,
+	items: (params: {
+		q?: string;
+		type?: MetadataType;
+		sortBy: "createdAt" | "updatedAt";
+		sortOrder: "asc" | "desc";
+		page: number;
+		limit: number;
+	}) => [...watchlistKeys.all, "items", params] as const,
+	itemsAll: () => [...watchlistKeys.all, "items"] as const,
+	count: (params: { q?: string; type: MetadataType }) => [...watchlistKeys.all, "count", params] as const,
+	countsAll: () => [...watchlistKeys.all, "count"] as const,
 	status: (metadataId: string) => [...watchlistKeys.all, "status", metadataId] as const,
 };
 
