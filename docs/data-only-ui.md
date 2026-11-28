@@ -1,0 +1,87 @@
+# Data-only UI (1.4.0)
+
+The website renders server-owned facts. It does **not** decide permissions, capabilities, state,
+actions, query results or playback policy. The contract comes from `@reelvault/sdk`; the server
+side is documented in `../../reelvault/docs/server-capabilities.md` and
+`../../reelvault/docs/query-contract.md`. House rules are in `../AGENTS.md` and the
+`rv-frontend-data-only` skill.
+
+## Viewer and bootstrap
+
+- `useViewer()` (`src/client/hooks/use-viewer.ts`) is the single authorization source. It reads
+  `reelvault.bootstrap.get()` through `viewerQueryOptions()` and the `viewerKeys.bootstrap()` key
+  factory, with a bounded retry. The same options are shared with router guards outside hooks.
+- The public `/v1/bootstrap` payload supplies `server` (version, `apiContractVersion`,
+  `minWebVersion`, status, capabilities), `setup` (required, tokenRequired, `next`), `session`
+  (public user/profile, `permissions`, `capabilities`, `profileSelectionRequired`), `navigation`
+  (route ids in `admin`/`user`/`hidden`/`pluginPages`) and effective `preferences`. Anonymous
+  requests get `session: null`.
+- Guards, nav and page visibility read `session.permissions` (via `hasPermission`) and
+  `navigation`; route ids are mapped to local paths by the shell. See `src/utils/viewer-navigation.ts`.
+  `isAdminUser()` in `src/components/auth/admin-access.ts` is a legacy helper for callers that
+  already hold a user object — new code must use `hasPermission("admin.access")`.
+- Capability checks come from `session.capabilities` / `server.capabilities`, never from a feature
+  flag guessed in the browser. If a screen needs a fact that bootstrap or `/me` does not send, that
+  is a server contract change, not a local patch.
+
+## Actions and state
+
+- **State is a fact.** `userState` on the details view carries `inWatchlist`, `rating`, `isWatched`
+  and `progress`; playback progress, job state and lifecycle state are server facts. Render them.
+- **Actions are policy.** DTOs may carry `actions: { play?, download?, edit?, delete?, refresh?,
+  identify?, manage?, install?, cancel?, rollback? }`. Each entry is `{ allowed, reason? }`.
+  Disable, hide or explain a control from `allowed` and the translated `reason`; a missing action
+  means it is not offered. Never refuse an action locally from `user.role` or a guessed capability.
+- Reason strings are stable server codes. Translate them with `translateByKey(code, params)` /
+  `translateError(error, fallback)` and paraglide `m.*`; never show an API message or branch on
+  translated text. Add new reason keys to both `messages/en.json` and `messages/pl.json`.
+- Cards and list rows that have no per-item action block use the viewer's permission for gating
+  (see `src/components/cards/use-metadata-card-actions.ts`). Detail, player and admin surfaces use
+  the DTO's action block. Do not mix the two sources for the same decision.
+- Player decisions (`smartPlay`, `nextEpisode`, capabilities, actions) come from the server view.
+  The client owns only the media element/HLS lifecycle and the playhead store
+  (`usePlayerTime`/`applyTime`). Respect the fragile-zone rules in `../AGENTS.md` for effect deps
+  and async timing.
+
+## Queries, filters and facets
+
+- The server owns pagination, filtering, sorting and counts. Send `page`, `limit`, `cursor`, `q`,
+  `fields`, `include`, `sortBy`, `sortOrder` and typed filters to the route; use existing hooks in
+  `src/client/hooks/` and keys only from factories in `src/client/utils/query-keys.ts`.
+- Never fetch a full list and filter, sort or paginate it in the browser. Never recreate a server
+  filter rule locally. One endpoint shape = one query key; different request payloads need a
+  discriminant in the key.
+- Page envelopes always carry `data`, `page`, `limit`, `total`, `totalPages` and `hasMore`.
+  `hasMore` is the load-more signal for both offset and cursor pages; do not infer it from
+  `data.length` vs `limit`. `page` + `cursor` is a server-side validation error — never send both.
+- Facets are requested by name (`facets`, at most 10) and returned as typed counts with an
+  `exhaustive` flag; a facet excludes its own filter. Render the counts the server sends. Values
+  for filter controls come from `GET /catalog/filter-options` (global counts, cached by the server
+  and invalidated after a scan), not from a full catalog fetch. See `useUniversalSearch()` and
+  `src/pages/web/_libraries/components/library-toolbar.tsx`.
+- Use `fields`/`include` to request what a view needs; a projection lists every field the component
+  reads. Keyed pagination only for sorts with a server keyset implementation.
+- Invalidate specific keys after a mutation, never a broad `*.all`; no double invalidation. Use
+  `Promise.all` for independent invalidations and `removeQueries` for deleted entities. Realtime
+  events must invalidate every affected key prefix. No unconditional `refetchInterval`; immutable
+  data uses `staleTime: Infinity` with a matching invalidation path.
+- Every mutation has `onError` → `toastError(msg, error, fallback)`. Import contract types from
+  `@reelvault/sdk/client` type-only entry points; never hand-write a type that mirrors an API shape,
+  and never import value symbols from the SDK root barrel.
+
+## What stays client-side
+
+- Rendering, interaction, focus, navigation paths, form presentation, i18n strings, optimistic UI,
+  query-client cache keys/invalidation and the media element/HLS lifecycle.
+- Local-only UI state such as open dialogs, hover/interaction flags and transient input values —
+  as long as it never becomes an authorization, state or policy decision.
+- Anything that needs a new server fact goes back to the server contract (`S`/`C`), not a component
+  workaround. The S/W/C decision tree is in `../../START-HERE.md`.
+
+## DoD for a data-only change
+
+From the website root: `bun run format`, `bun run lint`, `bun run check-types`,
+`bun run deadcode`, `bun run test`; `npx react-doctor@latest -y --score` (≥70) for changed
+components/hooks; `bun run build` for bundle/routing changes. After a backend contract change,
+rebuild the SDK and refresh the local copy before running these. Report what was run and its
+outcome; behavior changes get a `CHANGELOG.md` entry.
