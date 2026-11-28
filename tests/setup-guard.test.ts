@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 import { reelvault } from "@/client/client";
@@ -49,5 +50,24 @@ describe("root setup guard", () => {
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 		expect(calls).toBe(0);
+	});
+
+	it("lets the shell render when bootstrap is unreachable (X95)", async () => {
+		reelvault.bootstrap.get = () => Promise.reject(new Error("offline"));
+		const queryClient = new QueryClient();
+		queryClient.setQueryDefaults(viewerKeys.bootstrap(), { retry: false });
+
+		expect(await guardOutcome(queryClient)).toBeNull();
+		// The failed fetch is cached on the shared viewer entry, so the live
+		// RequireAuth/OfflineBanner states can surface it instead of a blank screen.
+		expect(queryClient.getQueryState(viewerKeys.bootstrap())?.status).toBe("error");
+	});
+
+	it("does not redirect on a 5xx bootstrap response", async () => {
+		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(503, "Service Unavailable", null, "/v1/bootstrap"));
+		const queryClient = new QueryClient();
+		queryClient.setQueryDefaults(viewerKeys.bootstrap(), { retry: false });
+
+		expect(await guardOutcome(queryClient)).toBeNull();
 	});
 });

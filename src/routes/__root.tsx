@@ -1,3 +1,4 @@
+import type { BootstrapResponse } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { viewerQueryOptions } from "@/client/hooks/use-viewer";
@@ -18,7 +19,16 @@ export interface RouterContext {
  * browser could hide a first run that happened in another tab or session.
  */
 export async function ensureSetupComplete(queryClient: QueryClient): Promise<void> {
-	const viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "bootstrap");
+	let viewer: BootstrapResponse;
+
+	try {
+		viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "bootstrap");
+	} catch {
+		// No authoritative answer: offline, a timeout or a failed request must not
+		// block the shell. The failed query stays in the shared cache so
+		// RequireAuth/OfflineBanner can show the connection state and retry.
+		return;
+	}
 
 	if (viewer.setup.next === "setup") {
 		redirect({ to: "/setup", throw: true });
