@@ -21,12 +21,19 @@ export function searchPageSearchValidator(search: Record<string, unknown>): Sear
 
 /** Watchlist tabs and sorts: `all` and `added` are the defaults and are omitted from the URL. */
 export const WATCHLIST_TYPES = ["movie", "tv_show"] as const;
-export const WATCHLIST_SORTS = ["added", "updated"] as const;
+export const WATCHLIST_SORTS = ["added", "updated", "title", "year", "releaseDate"] as const;
+export type WatchlistSort = (typeof WATCHLIST_SORTS)[number];
+
+const WATCHLIST_SORT_SET: ReadonlySet<string> = new Set(WATCHLIST_SORTS);
+
+export function isWatchlistSort(value: unknown): value is WatchlistSort {
+	return typeof value === "string" && WATCHLIST_SORT_SET.has(value);
+}
 
 export interface WatchlistPageSearch {
 	q?: string;
 	type?: (typeof WATCHLIST_TYPES)[number];
-	sort?: (typeof WATCHLIST_SORTS)[number];
+	sort?: WatchlistSort;
 	page?: number;
 }
 

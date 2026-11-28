@@ -1,4 +1,4 @@
-import { WATCHLIST_SORTS, WATCHLIST_TYPES, type WatchlistPageSearch } from "@/types/search-params";
+import { isWatchlistSort, WATCHLIST_TYPES, type WatchlistPageSearch } from "@/types/search-params";
 import { parsePageParam } from "./-search-params";
 
 function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
@@ -13,7 +13,7 @@ export function validateWatchlistSearch(search: Record<string, unknown>): Watchl
 	return {
 		q: typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined,
 		type: isOneOf(WATCHLIST_TYPES, search.type) ? search.type : undefined,
-		sort: isOneOf(WATCHLIST_SORTS, search.sort) ? search.sort : undefined,
+		sort: isWatchlistSort(search.sort) ? search.sort : undefined,
 		page: parsePageParam(search.page),
 	};
 }

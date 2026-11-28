@@ -1,7 +1,7 @@
-import type { HydratedWatchlistItem } from "@reelvault/sdk";
+import type { HydratedWatchlistItem, WatchlistSorting } from "@reelvault/sdk";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
-import type { WatchlistPageSearch } from "@/types/search-params";
+import type { WatchlistPageSearch, WatchlistSort } from "@/types/search-params";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchlistFields } from "../utils/fields";
@@ -11,13 +11,26 @@ import { metadataKeys, watchlistKeys } from "../utils/query-keys";
 // hydrates each item's metadata card, so a page still costs a single request.
 export const WATCHLIST_PAGE_LIMIT = 48;
 
-/** Maps the URL's compact sort to the two sort keys the watchlist query supports. */
+/** Every URL sort maps to a server sort key and direction (titles A–Z, everything else newest first). */
+const WATCHLIST_SORT_PARAMS = {
+	added: { sortBy: "createdAt", sortOrder: "desc" },
+	updated: { sortBy: "updatedAt", sortOrder: "desc" },
+	title: { sortBy: "title", sortOrder: "asc" },
+	year: { sortBy: "year", sortOrder: "desc" },
+	releaseDate: { sortBy: "releaseDate", sortOrder: "desc" },
+} satisfies Record<
+	WatchlistSort,
+	{ sortBy: NonNullable<WatchlistSorting["sortBy"]>; sortOrder: NonNullable<WatchlistSorting["sortOrder"]> }
+>;
+
 export function watchlistQueryParams(search: WatchlistPageSearch) {
+	const { sortBy, sortOrder } = WATCHLIST_SORT_PARAMS[search.sort ?? "added"];
+
 	return {
 		q: search.q && search.q.trim() !== "" ? search.q : undefined,
 		type: search.type,
-		sortBy: search.sort === "updated" ? ("updatedAt" as const) : ("createdAt" as const),
-		sortOrder: "desc" as const,
+		sortBy,
+		sortOrder,
 		page: search.page ?? 1,
 		limit: WATCHLIST_PAGE_LIMIT,
 	};

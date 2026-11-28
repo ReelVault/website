@@ -1,4 +1,4 @@
-import type { MetadataType, ScanFindingStatus } from "@reelvault/sdk";
+import type { MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
 
 export const metadataKeys = {
 	all: ["metadata"] as const,
@@ -68,8 +68,8 @@ export const watchlistKeys = {
 	items: (params: {
 		q?: string;
 		type?: MetadataType;
-		sortBy: "createdAt" | "updatedAt";
-		sortOrder: "asc" | "desc";
+		sortBy: NonNullable<WatchlistSorting["sortBy"]>;
+		sortOrder: NonNullable<WatchlistSorting["sortOrder"]>;
 		page: number;
 		limit: number;
 	}) => [...watchlistKeys.all, "items", params] as const,

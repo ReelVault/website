@@ -575,7 +575,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### UI
 
-- **Watchlist sort menu** — "Recently added" and "Recently updated" replace "Title A–Z" and "Newest release": those two orders are not part of the watchlist query contract, and offering them would either lie about the order or require sorting a downloaded copy in the browser. The sort control and posters keep their existing design.
+- **Watchlist sort menu** — "Recently added", "Recently updated", "Title A–Z", "Year" and "Release date" all sort on the server, so the chosen order survives a reload or a shared link without downloading the list. The sort control and posters keep their existing design.
 
 ### Performance
 

@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
+import { isWatchlistSort, type WatchlistSort } from "@/types/search-params";
 import { runTransition } from "@/utils/view-transitions";
-import type { WatchlistSort, WatchlistTypeFilter } from "../use-watchlist-page";
+import type { WatchlistTypeFilter } from "../use-watchlist-page";
 
 function emptyTitleFor(filterValue: WatchlistTypeFilter): string {
 	if (filterValue === "all") return m.web_watchlist_empty();
@@ -76,7 +77,7 @@ export function WatchlistGrid({
 					<Select
 						value={sort}
 						onValueChange={(value) => {
-							if (value === "added" || value === "updated") onSortChange(value);
+							if (isWatchlistSort(value)) onSortChange(value);
 						}}
 					>
 						<SelectTrigger aria-label={m.web_watchlist_sort_label()} className="w-full sm:w-44">
@@ -85,6 +86,9 @@ export function WatchlistGrid({
 						<SelectContent>
 							<SelectItem value="added">{m.web_watchlist_sort_added()}</SelectItem>
 							<SelectItem value="updated">{m.web_watchlist_sort_updated()}</SelectItem>
+							<SelectItem value="title">{m.web_watchlist_sort_title()}</SelectItem>
+							<SelectItem value="year">{m.web_watchlist_sort_year()}</SelectItem>
+							<SelectItem value="releaseDate">{m.web_watchlist_sort_release_date()}</SelectItem>
 						</SelectContent>
 					</Select>
 					<p className="text-muted-foreground hidden px-4 text-sm sm:block">{m.common_items_count({ count: total })}</p>

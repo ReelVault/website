@@ -2,11 +2,10 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useWatchlist, useWatchlistTypeCounts } from "@/client/hooks/use-watchlist";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import type { WATCHLIST_SORTS, WATCHLIST_TYPES, WatchlistPageSearch } from "@/types/search-params";
+import { isWatchlistSort, type WATCHLIST_TYPES, type WatchlistPageSearch, type WatchlistSort } from "@/types/search-params";
 
 /** The tab value includes `all`, which the URL omits. */
 export type WatchlistTypeFilter = "all" | (typeof WATCHLIST_TYPES)[number];
-export type WatchlistSort = (typeof WATCHLIST_SORTS)[number];
 
 /**
  * The URL is the source of truth: typing rewrites ?q= (replace), and the query
@@ -42,7 +41,7 @@ export function useWatchlistPage() {
 	const list = useWatchlist(querySearch);
 	const counts = useWatchlistTypeCounts(q);
 	const type: WatchlistTypeFilter = search.type === "movie" || search.type === "tv_show" ? search.type : "all";
-	const sort: WatchlistSort = search.sort === "updated" ? "updated" : "added";
+	const sort = isWatchlistSort(search.sort) ? search.sort : "added";
 
 	return {
 		...list,

@@ -16,8 +16,16 @@ describe("watchlist URL state", () => {
 		});
 	});
 
+	test("round-trips every sort option", () => {
+		for (const sort of ["added", "updated", "title", "year", "releaseDate"] as const) {
+			const url = stringifySearchParams({ sort });
+
+			expect(validateWatchlistSearch(parseSearchParams(url)).sort).toBe(sort);
+		}
+	});
+
 	test("omits defaults and keeps only known filter values", () => {
-		expect(validateWatchlistSearch({ q: "  ", type: "documentary", sort: "title", page: "1" })).toEqual({
+		expect(validateWatchlistSearch({ q: "  ", type: "documentary", sort: "popularity", page: "1" })).toEqual({
 			q: undefined,
 			type: undefined,
 			sort: undefined,
