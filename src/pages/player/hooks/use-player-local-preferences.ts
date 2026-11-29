@@ -4,11 +4,22 @@ import {
 	type AspectMode,
 	DEFAULT_ASPECT_MODE,
 	DEFAULT_SEEK_STEP,
+	DEFAULT_SUBTITLE_FONT,
+	DEFAULT_SUBTITLE_OUTLINE,
+	DEFAULT_SUBTITLE_SCALE,
 	getStoredAspectMode,
 	getStoredSeekStep,
+	getStoredSubtitleFont,
+	getStoredSubtitleOutline,
+	getStoredSubtitleScale,
 	type SeekStep,
+	type SubtitleFont,
+	type SubtitleOutline,
 	subscribeAspectMode,
 	subscribeSeekStep,
+	subscribeSubtitleFont,
+	subscribeSubtitleOutline,
+	subscribeSubtitleScale,
 } from "../utils/player-preferences.storage";
 
 /** Local player preferences live outside React state: every consumer sees a change immediately. */
@@ -23,4 +34,16 @@ export function useAspectMode(): AspectMode {
 /** Session-only audio delay: no localStorage, no server value to hydrate. */
 export function useAudioDelay(): number {
 	return useSyncExternalStore(subscribeAudioDelay, getAudioDelay, getServerAudioDelay);
+}
+
+export function useSubtitleFont(): SubtitleFont {
+	return useSyncExternalStore(subscribeSubtitleFont, getStoredSubtitleFont, () => DEFAULT_SUBTITLE_FONT);
+}
+
+export function useSubtitleOutline(): SubtitleOutline {
+	return useSyncExternalStore(subscribeSubtitleOutline, getStoredSubtitleOutline, () => DEFAULT_SUBTITLE_OUTLINE);
+}
+
+export function useSubtitleScale(): number {
+	return useSyncExternalStore(subscribeSubtitleScale, getStoredSubtitleScale, () => DEFAULT_SUBTITLE_SCALE);
 }

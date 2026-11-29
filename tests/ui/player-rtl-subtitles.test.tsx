@@ -8,7 +8,13 @@ import {
 } from "@/pages/player/components/player-subtitle-overlay";
 
 /** Each cue gets dir=auto; the script fallback token is added only for scripts outside the UI font. */
-const styling: CueStyling = { sizeStyle: "1.5rem", colorClass: "text-white", bgClass: "bg-black/60" };
+const styling: CueStyling = {
+	sizeStyle: "1.5rem",
+	colorClass: "text-white",
+	bgClass: "bg-black/60",
+	fontClass: "font-sans",
+	outlineClass: "subtitle-outline-on",
+};
 
 function cueFor(text: string) {
 	const cue = parseSubtitles(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}`)[0];

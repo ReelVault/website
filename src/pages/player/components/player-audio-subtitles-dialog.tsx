@@ -17,6 +17,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getLocaleTag } from "@/utils/format-utils";
 import { useClientCapabilities } from "../hooks/use-client-capabilities";
+import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSettings, usePlayerSubtitles } from "../player-context";
 import {
 	isBitmapSubtitle,
@@ -25,6 +26,17 @@ import {
 	type SubtitlePosition,
 	type SubtitleSize,
 } from "../utils/player.types";
+import {
+	SUBTITLE_SCALE_MAX,
+	SUBTITLE_SCALE_MIN,
+	SUBTITLE_SCALE_STEP,
+	type SubtitleFont,
+	type SubtitleOutline,
+	storeSubtitleFont,
+	storeSubtitleOutline,
+	storeSubtitleScale,
+} from "../utils/player-preferences.storage";
+import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerSubtitleSearchPanel } from "./player-subtitle-search-panel";
 
@@ -194,6 +206,42 @@ const SUBTITLE_BACKGROUNDS: Array<{ value: SubtitleBackground; readonly label: s
 	},
 ];
 
+const SUBTITLE_FONT_OPTIONS: Array<{ value: SubtitleFont; readonly label: string }> = [
+	{
+		value: "sans",
+		get label() {
+			return m.player_subtitle_font_sans();
+		},
+	},
+	{
+		value: "heading",
+		get label() {
+			return m.player_subtitle_font_display();
+		},
+	},
+	{
+		value: "mono",
+		get label() {
+			return m.player_subtitle_font_monospace();
+		},
+	},
+];
+
+const SUBTITLE_OUTLINE_OPTIONS: Array<{ value: SubtitleOutline; readonly label: string }> = [
+	{
+		value: "on",
+		get label() {
+			return m.player_subtitle_outline_on();
+		},
+	},
+	{
+		value: "off",
+		get label() {
+			return m.player_subtitle_outline_off();
+		},
+	},
+];
+
 /**
  * Hides incompatible tracks while at least one compatible one exists.
  * When none are compatible, or the user enables the preview, all are shown.
@@ -254,6 +302,9 @@ export function PlayerAudioSubtitlesDialog() {
 		setSubtitleOffset,
 		adjustSubtitleOffset,
 	} = usePlayerSubtitles();
+	const subtitleFont = useSubtitleFont();
+	const subtitleOutline = useSubtitleOutline();
+	const subtitleScale = useSubtitleScale();
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [activeTab, setActiveTab] = useState<"media" | "styling" | "sync" | "search">("media");
@@ -556,13 +607,77 @@ export function PlayerAudioSubtitlesDialog() {
 							</div>
 						</div>
 
-						<div className="border-border/50 relative flex h-28 w-full items-center justify-center rounded-xl border bg-black/90 p-4 shadow-inner">
+						<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+							<div className="space-y-2">
+								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_font_family()}</h4>
+								<div className="flex flex-col gap-1.5">
+									{SUBTITLE_FONT_OPTIONS.map((option) => (
+										<Button
+											key={option.value}
+											type="button"
+											aria-pressed={subtitleFont === option.value}
+											variant={subtitleFont === option.value ? "default" : "outline"}
+											size="sm"
+											className="justify-start"
+											onClick={() => storeSubtitleFont(option.value)}
+										>
+											{option.label}
+										</Button>
+									))}
+								</div>
+							</div>
+
+							<div className="space-y-2">
+								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+									{m.player_subtitle_outline_heading()}
+								</h4>
+								<div className="flex flex-col gap-1.5">
+									{SUBTITLE_OUTLINE_OPTIONS.map((option) => (
+										<Button
+											key={option.value}
+											type="button"
+											aria-pressed={subtitleOutline === option.value}
+											variant={subtitleOutline === option.value ? "default" : "outline"}
+											size="sm"
+											className="justify-start"
+											onClick={() => storeSubtitleOutline(option.value)}
+										>
+											{option.label}
+										</Button>
+									))}
+								</div>
+							</div>
+
+							<div className="space-y-2">
+								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+									{m.player_subtitle_scale_heading()}
+								</h4>
+								<p className="text-primary font-mono text-sm font-semibold">{m.player_subtitle_scale_value({ percent: subtitleScale })}</p>
+								<input
+									type="range"
+									min={SUBTITLE_SCALE_MIN}
+									max={SUBTITLE_SCALE_MAX}
+									step={SUBTITLE_SCALE_STEP}
+									value={subtitleScale}
+									aria-label={m.player_subtitle_scale_slider()}
+									className="focus-visible:ring-primary h-8 w-full cursor-pointer accent-current focus-visible:ring-2 focus-visible:outline-none"
+									onChange={(event) => storeSubtitleScale(Number(event.target.value))}
+								/>
+							</div>
+						</div>
+
+						<div
+							className="border-border/50 relative mt-5 flex h-28 w-full items-center justify-center rounded-xl border bg-black/90 p-4 shadow-inner"
+							style={subtitleOverlayStyle(subtitleScale)}
+						>
 							<span className="text-muted-foreground/60 absolute top-2.5 left-3 font-mono text-[10px] tracking-wider uppercase">
 								{m.player_live_preview()}
 							</span>
 							<span
 								className={cn(
 									"px-3 py-1 font-semibold transition-[border-color,background-color,color,box-shadow]",
+									SUBTITLE_FONT_CLASSES[subtitleFont],
+									SUBTITLE_OUTLINE_CLASSES[subtitleOutline],
 									subtitleColor === "white" && "text-white",
 									subtitleColor === "yellow" && "text-amber-300",
 									subtitleColor === "cyan" && "text-cyan-300",
@@ -571,7 +686,7 @@ export function PlayerAudioSubtitlesDialog() {
 									subtitleBackground === "solid" && "rounded bg-black",
 									subtitleBackground === "none" && "bg-transparent shadow-[0_2px_4px_rgba(0,0,0,0.9)]",
 								)}
-								style={{ fontSize: SUBTITLE_PREVIEW_SIZES[subtitleSize] }}
+								style={{ fontSize: `calc(${SUBTITLE_PREVIEW_SIZES[subtitleSize]} * var(--rv-subtitle-size-scale, 1))` }}
 							>
 								{m.player_sample_subtitle_player()}
 							</span>

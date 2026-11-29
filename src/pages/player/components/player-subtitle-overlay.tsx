@@ -1,6 +1,8 @@
 import { cn } from "cn";
 import { useState } from "react";
+import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSubtitles, usePlayerTime } from "../player-context";
+import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import { parseSubtitleMarkup, sanitizeSubtitleMarkup } from "../utils/subtitle-markup.utils";
 import { parseVttTimestamp } from "../utils/vtt-timestamp";
 
@@ -239,23 +241,6 @@ export function parseSubtitles(content: string): SubtitleCue[] {
 	return cues.toSorted((a, b) => a.startTime - b.startTime);
 }
 
-/**
- * Sizes are intentionally NOT capped by a low px limit.
- * `clamp(min, Nvw, max)` scales with screen width, so
- * the same "100%" looks physically the same on FullHD, 2K and 4K — as long as `max`
- * is not reached in the typical resolution range. The earlier `max: 1.5rem`
- * cut scaling at ~1500px width, so from FullHD up the size became
- * a fixed pixel cap — and the same px on a higher-density screen
- * looks smaller. The `max` below is chosen so it does not cut off in the typical range
- * up to 4K (~3840px wide); raise it further if you target even larger screens.
- */
-const SIZE_STYLES = {
-	small: "clamp(1.125rem, 1.35vw, 3rem)",
-	normal: "clamp(1.5rem, 1.9vw, 4.5rem)",
-	large: "clamp(1.875rem, 2.4vw, 5.5rem)",
-	"extra-large": "clamp(2.25rem, 3vw, 6.5rem)",
-} as const;
-
 const COLOR_CLASSES = {
 	white: "text-white",
 	yellow: "text-yellow-300",
@@ -273,6 +258,9 @@ export interface CueStyling {
 	sizeStyle: string;
 	colorClass: string;
 	bgClass: string;
+	/** Selected UI font token; script fallbacks still take precedence per cue. */
+	fontClass: string;
+	outlineClass: string;
 }
 
 function cuesActiveAt(cues: readonly SubtitleCue[], time: number): SubtitleCue[] {
@@ -327,8 +315,9 @@ export const SubtitleCueItem = function SubtitleCueItem({ cue, styling }: { cue:
 		<div
 			dir={cue.dir}
 			className={cn(
-				"w-fit rounded-md px-24 py-1.5 font-medium tracking-wide [text-shadow:0_1px_4px_rgb(0_0_0/90%),0_2px_10px_rgb(0_0_0/80%)]",
-				cue.fontClass ?? "font-sans",
+				"w-fit rounded-md px-24 py-1.5 font-medium tracking-wide",
+				cue.fontClass ?? styling.fontClass,
+				styling.outlineClass,
 				styling.colorClass,
 				styling.bgClass,
 				alignClass,
@@ -362,6 +351,9 @@ export function PlayerSubtitleOverlay({ controlsVisible }: { controlsVisible: bo
 	const { selectedSubtitle, subtitleContent, subtitleSize, subtitlePosition, subtitleColor, subtitleBackground, subtitleOffset } =
 		usePlayerSubtitles();
 	const { currentTime } = usePlayerTime();
+	const subtitleFont = useSubtitleFont();
+	const subtitleOutline = useSubtitleOutline();
+	const subtitleScale = useSubtitleScale();
 
 	// Parsing the whole file on every currentTime tick (~4-5x/s) delays cue rendering —
 	// cues depend only on the subtitle content, so parse once per selection.
@@ -373,15 +365,22 @@ export function PlayerSubtitleOverlay({ controlsVisible }: { controlsVisible: bo
 	const buckets = splitCuesByPosition(activeCues, subtitlePosition);
 
 	const styling: CueStyling = {
-		sizeStyle: SIZE_STYLES[subtitleSize],
+		sizeStyle: subtitleFontSize(subtitleSize),
 		colorClass: COLOR_CLASSES[subtitleColor],
 		bgClass: BG_CLASSES[subtitleBackground],
+		fontClass: SUBTITLE_FONT_CLASSES[subtitleFont],
+		outlineClass: SUBTITLE_OUTLINE_CLASSES[subtitleOutline],
 	};
 
 	if (activeCues.length === 0) return null;
 
 	return (
-		<div className="pointer-events-none absolute inset-0 z-15 select-none" aria-live="polite" aria-atomic="true">
+		<div
+			className="pointer-events-none absolute inset-0 z-15 select-none"
+			style={subtitleOverlayStyle(subtitleScale)}
+			aria-live="polite"
+			aria-atomic="true"
+		>
 			{buckets.top.length > 0 && (
 				<div className="absolute inset-x-0 top-16 flex flex-col items-center gap-1.5 px-8 transition-opacity duration-200">
 					{buckets.top.map((cue) => (
