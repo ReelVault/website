@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -10,12 +11,15 @@ export default function DashboardSectionTitle({
 	category,
 	title,
 	subtitle,
+	size = "default",
 	children,
 }: {
 	icon: LucideIcon;
 	category: string;
 	title: string;
 	subtitle: string;
+	/** `compact` keeps the same rhythm for secondary shelves without dominating them. */
+	size?: "default" | "compact";
 	/** Action aligned to the title's baseline, e.g. "See all". */
 	children?: ReactNode;
 }) {
@@ -28,7 +32,10 @@ export default function DashboardSectionTitle({
 				</p>
 				<h2
 					aria-label={`${title} ${subtitle}`}
-					className="font-heading text-foreground flex gap-1 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl lg:text-6xl"
+					className={cn(
+						"font-heading text-foreground flex gap-1 leading-[0.95] font-black tracking-tight uppercase",
+						size === "compact" ? "text-3xl sm:text-4xl lg:text-5xl" : "text-4xl sm:text-5xl lg:text-6xl",
+					)}
 				>
 					{/* <Icon className="absolute -right-18 -bottom-4 size-24 opacity-5" aria-hidden="true" /> */}
 					{title}

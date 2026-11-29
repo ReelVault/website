@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { cn } from "cn";
 import { ChevronDown } from "lucide-react";
 import { useEffect } from "react";
 import { reelvault } from "@/client/client";
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
+import { HeroProgressIndicator } from "../components/hero-progress-indicator";
 import { useHeroRotator } from "../hooks/use-hero-rotator";
 import { DashboardHeroBackdrop } from "./dashboard-hero-backdrop";
 import { DashboardHeroEmpty } from "./dashboard-hero-empty";
@@ -122,12 +122,7 @@ export default function DashboardHero() {
 									aria-label={m.web_show_slide({ index1: index + 1 })}
 									aria-pressed={index === current}
 								>
-									<span
-										className={cn("h-12 w-2 rounded-full transition-[background-color]", {
-											"bg-muted-foreground/10": index !== current,
-											"bg-primary": index === current,
-										})}
-									/>
+									<HeroProgressIndicator metadataId={item.id} active={index === current} orientation="vertical" />
 								</Button>
 							))}
 						</div>
@@ -151,12 +146,7 @@ export default function DashboardHero() {
 							aria-label={m.web_show_slide({ index1: index + 1 })}
 							aria-pressed={index === current}
 						>
-							<span
-								className={cn("h-1.5 w-8 rounded-full transition-[background-color]", {
-									"bg-muted-foreground/30": index !== current,
-									"bg-primary": index === current,
-								})}
-							/>
+							<HeroProgressIndicator metadataId={item.id} active={index === current} orientation="horizontal" />
 						</Button>
 					))}
 				</div>

@@ -4866,6 +4866,7 @@
 	"web_remove_from_watchlist": "Usuń z Mojej listy",
 	"web_reset_episode_progress": "Zresetuj postęp oglądania: {episodeTitle}",
 	"web_row_continue_watching": "Kontynuuj oglądanie",
+	"web_continue_watching_subtitle": "Oglądanie.",
 	"web_row_see_all": "Zobacz wszystko",
 	"web_search_episodes_heading": "Odcinki",
 	"web_search_filter_collections": "Kolekcje",

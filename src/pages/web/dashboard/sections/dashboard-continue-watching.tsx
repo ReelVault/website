@@ -1,12 +1,13 @@
+import { Play } from "lucide-react";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
-import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isContinueWatchingSortBy, isContinueWatchingSortOrder } from "@/utils/continue-watching-sort";
+import DashboardSectionTitle from "../components/dashboard-section-title";
 
 export default function DashboardContinueWatching() {
 	const {
@@ -67,7 +68,15 @@ export default function DashboardContinueWatching() {
 		<section className="flex flex-col gap-6">
 			{items.length > 0 && (
 				<>
-					<SectionHeading title={m.web_row_continue_watching()} action={sortControl} />
+					<DashboardSectionTitle
+						icon={Play}
+						category={m.web_watched_status_in_progress()}
+						title={m.common_continue()}
+						subtitle={m.web_continue_watching_subtitle()}
+						size="compact"
+					>
+						{sortControl}
+					</DashboardSectionTitle>
 
 					<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
 						{items.map((item) => (
