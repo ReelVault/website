@@ -4962,5 +4962,13 @@
 	"settings_accent_default": "Default (green)",
 	"settings_accent_blue": "Blue",
 	"settings_accent_amber": "Amber",
-	"settings_accent_rose": "Rose"
+	"settings_accent_rose": "Rose",
+	"setup_step_profile": "Your profile",
+	"setup_profile_title": "Create your profile",
+	"setup_profile_desc": "Pick a name for your profile. You can add more profiles later, or skip this for now.",
+	"setup_profile_name_label": "Profile name",
+	"setup_profile_name_placeholder": "e.g. Alex",
+	"setup_profile_name_required": "Enter a profile name, or skip this step.",
+	"setup_profile_create": "Create profile",
+	"setup_profile_skip": "Skip for now"
 }

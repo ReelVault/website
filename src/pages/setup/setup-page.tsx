@@ -2,7 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useCreateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -18,9 +19,11 @@ import { SetupProgress } from "./components/setup-progress";
 import { SetupStepAccount } from "./components/setup-step-account";
 import { SetupStepLibraries } from "./components/setup-step-libraries";
 import { SetupStepPlugins } from "./components/setup-step-plugins";
+import { SetupStepProfile } from "./components/setup-step-profile";
 import { SetupStepSuccess } from "./components/setup-step-success";
 import { SetupStepSummary } from "./components/setup-step-summary";
 import { SetupStepToken } from "./components/setup-step-token";
+import { type SetupStepId, setupStepOrder } from "./setup-steps";
 
 interface SetupForm {
 	setupToken: string;
@@ -30,18 +33,14 @@ interface SetupForm {
 	confirmPassword: string;
 }
 
-type SetupStepId = "token" | "account" | "confirm" | "libraries" | "plugins";
-
 const SETUP_STEP_LABELS: Record<SetupStepId, () => string> = {
 	account: m.setup_step_account,
 	confirm: m.setup_step_confirm,
 	libraries: m.setup_step_libraries,
 	plugins: m.setup_step_plugins,
+	profile: m.setup_step_profile,
 	token: m.setup_step_token,
 };
-
-const SETUP_STEPS_WITH_TOKEN: readonly SetupStepId[] = ["token", "account", "confirm", "plugins", "libraries"];
-const SETUP_STEPS_DEFAULT: readonly SetupStepId[] = ["account", "confirm", "plugins", "libraries"];
 
 const INITIAL_FORM: SetupForm = { setupToken: "", name: "", email: "", password: "", confirmPassword: "" };
 
@@ -92,11 +91,16 @@ export default function SetupPage() {
 	const [isFinished, setIsFinished] = useState(false);
 	const [form, setForm] = useState<SetupForm>(INITIAL_FORM);
 	const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof SetupForm, string>>>({});
+	const [profileName, setProfileName] = useState("");
+	const [profileKids, setProfileKids] = useState(false);
+	const [profileCreated, setProfileCreated] = useState(false);
+	const profileSubmittingRef = useRef(false);
 	const { isLoading: statusLoading, isError: statusError, isRequired, tokenRequired, refetch } = useIsSetupRequired();
 	const setupMutation = useCreateAdmin();
+	const profileMutation = useCreateProfile();
 	const queryClient = useQueryClient();
 
-	const stepOrder = tokenRequired ? SETUP_STEPS_WITH_TOKEN : SETUP_STEPS_DEFAULT;
+	const stepOrder = setupStepOrder(tokenRequired);
 	const stepIndex = Math.min(currentStep, stepOrder.length - 1);
 	const stepId: SetupStepId = stepOrder[stepIndex] ?? "account";
 	const isLastStep = stepIndex === stepOrder.length - 1;
@@ -108,6 +112,8 @@ export default function SetupPage() {
 	const primaryActionLabel = (): string => {
 		if (stepId === "confirm") return m.app_create_account();
 
+		if (stepId === "profile") return m.setup_profile_create();
+
 		if (isLastStep) return m.setup_finish();
 
 		return m.common_next();
@@ -116,7 +122,7 @@ export default function SetupPage() {
 	// The admin-backed steps render outside the wizard form: their dialogs live
 	// in React portals, and a portal's `submit` bubbles through the React tree
 	// into the outer form, which would skip the step on every library creation.
-	const isInputStep = stepId === "token" || stepId === "account" || stepId === "confirm";
+	const isInputStep = stepId === "token" || stepId === "account" || stepId === "confirm" || stepId === "profile";
 
 	const update = (field: keyof SetupForm, value: string) => {
 		if (setupMutation.isError) setupMutation.reset();
@@ -148,6 +154,8 @@ export default function SetupPage() {
 			if (form.password !== form.confirmPassword) errors.confirmPassword = m.setup_passwords_must_match();
 		}
 
+		if (stepId === "profile" && !profileCreated && !profileName.trim()) errors.name = m.setup_profile_name_required();
+
 		return errors;
 	};
 
@@ -159,7 +167,7 @@ export default function SetupPage() {
 	};
 
 	const submitSetup = async () => {
-		if (setupMutation.isPending) return;
+		if (setupMutation.isPending || profileMutation.isPending) return;
 
 		const validationErrors = validateStep();
 		const hasErrors = Object.values(validationErrors).some(Boolean);
@@ -182,6 +190,25 @@ export default function SetupPage() {
 			// "signed out" cache entry so the /dashboard auth guard refetches.
 			queryClient.removeQueries({ queryKey: authKeys.me() });
 			queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
+			advance(stepIndex + 1);
+
+			return;
+		}
+
+		if (stepId === "profile") {
+			// The profiles hook invalidates /me and the viewer bootstrap on success,
+			// so the new profile is visible to the rest of the app without a reload.
+			// `profileCreated` also prevents a second POST if the user goes back and
+			// forwards, or submits twice before the mutation settles.
+			if (!(profileCreated || profileSubmittingRef.current)) {
+				profileSubmittingRef.current = true;
+				try {
+					await profileMutation.mutateAsync({ name: profileName.trim(), kids: profileKids });
+					setProfileCreated(true);
+				} finally {
+					profileSubmittingRef.current = false;
+				}
+			}
 			advance(stepIndex + 1);
 
 			return;
@@ -217,7 +244,7 @@ export default function SetupPage() {
 			<Button
 				type="button"
 				variant="outline"
-				disabled={!canGoBack || setupMutation.isPending}
+				disabled={!canGoBack || setupMutation.isPending || profileMutation.isPending}
 				onClick={() => {
 					resetMutationError();
 					advance(stepIndex - 1);
@@ -225,8 +252,18 @@ export default function SetupPage() {
 			>
 				<ArrowLeft className="size-4" /> {m.common_back()}
 			</Button>
+			{stepId === "profile" && !profileCreated && (
+				<Button type="button" variant="ghost" disabled={profileMutation.isPending} onClick={() => advance(stepIndex + 1)}>
+					{m.setup_profile_skip()}
+				</Button>
+			)}
 			{isInputStep ? (
-				<AsyncButton type="submit" className="sm:ml-auto" isPending={setupMutation.isPending} pendingLabel={m.setup_configuring()}>
+				<AsyncButton
+					type="submit"
+					className="sm:ml-auto"
+					isPending={setupMutation.isPending || profileMutation.isPending}
+					pendingLabel={m.setup_configuring()}
+				>
 					{primaryActionLabel()}
 					<ArrowRight className="size-4" />
 				</AsyncButton>
@@ -247,6 +284,8 @@ export default function SetupPage() {
 				<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-8">
 					{setupMutation.isError && <AppErrorState title={m.setup_failed_to_configure()} description={mutationErrorDescription()} />}
 
+					{profileMutation.isError && <AppErrorState title={m.auth_failed_to_create_profile_short()} error={profileMutation.error} />}
+
 					{stepId === "token" && (
 						<SetupStepToken value={form.setupToken} onChange={(val) => update("setupToken", val)} error={fieldErrors.setupToken} />
 					)}
@@ -264,6 +303,19 @@ export default function SetupPage() {
 
 					{stepId === "confirm" && (
 						<SetupStepSummary showToken={tokenRequired} setupToken={form.setupToken} name={form.name} email={form.email} />
+					)}
+
+					{stepId === "profile" && (
+						<SetupStepProfile
+							name={profileName}
+							kids={profileKids}
+							error={fieldErrors.name}
+							onNameChange={(value) => {
+								setProfileName(value);
+								setFieldErrors((current) => ({ ...current, name: undefined }));
+							}}
+							onKidsChange={setProfileKids}
+						/>
 					)}
 
 					{stepFooter}

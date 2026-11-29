@@ -4999,5 +4999,13 @@
 	"settings_accent_default": "Domyślny (zielony)",
 	"settings_accent_blue": "Niebieski",
 	"settings_accent_amber": "Bursztynowy",
-	"settings_accent_rose": "Różowy"
+	"settings_accent_rose": "Różowy",
+	"setup_step_profile": "Twój profil",
+	"setup_profile_title": "Utwórz swój profil",
+	"setup_profile_desc": "Wybierz nazwę profilu. Możesz dodać więcej profili później lub pominąć ten krok.",
+	"setup_profile_name_label": "Nazwa profilu",
+	"setup_profile_name_placeholder": "np. Alex",
+	"setup_profile_name_required": "Wpisz nazwę profilu lub pomiń ten krok.",
+	"setup_profile_create": "Utwórz profil",
+	"setup_profile_skip": "Pomiń na razie"
 }
