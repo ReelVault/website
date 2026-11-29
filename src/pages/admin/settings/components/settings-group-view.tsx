@@ -1,7 +1,7 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { Check, RotateCcw, Save } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
@@ -11,6 +11,11 @@ import { m } from "@/paraglide/messages";
 import { isRecord } from "@/utils/type-guards";
 import { SettingField } from "./setting-field";
 import { getSettingDescription, getSettingLabel } from "./settings-i18n";
+
+/** Content-based identity: a fresh array with the same keys/values does not invalidate the form. */
+export function settingsRevision(items: readonly SystemSettingItemView[]): string {
+	return items.map((item) => `${item.key}:${JSON.stringify(item.value)}`).join("|");
+}
 
 function isItemModified(item: SystemSettingItemView, value: unknown) {
 	const original: unknown = item.value;
@@ -116,10 +121,15 @@ export function SettingsGroupView({
 		},
 	});
 
-	// Settings arrive async — re-seed the form when the group data lands/changes.
+	// Settings arrive async — re-seed only when the server contents actually change,
+	// not when the parent re-renders with a freshly filtered array of the same values.
+	const revision = settingsRevision(items);
+	const lastRevision = useRef(revision);
 	useEffect(() => {
+		if (lastRevision.current === revision) return;
+		lastRevision.current = revision;
 		form.reset(buildInitial(items));
-	}, [items, form]);
+	}, [revision, form, items]);
 
 	const [hasChanges, setHasChanges] = useState(false);
 	useEffect(() => {

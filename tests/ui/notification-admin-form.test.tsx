@@ -99,6 +99,41 @@ describe("notification settings form UI", () => {
 		expect(onSave).not.toHaveBeenCalled();
 	});
 
+	test("keeps a numeric draft while searching and re-seeds when the server value changes", () => {
+		const view = renderForm(
+			() => Promise.resolve(),
+			() => Promise.resolve(),
+		);
+		const field = () => view.getByLabelText(m.admin_notifications_digest_window()) as HTMLInputElement;
+
+		fireEvent.change(field(), { target: { value: "30" } });
+		expect(field().value).toBe("30");
+
+		view.rerender(
+			<NotificationSettingsForm
+				items={items()}
+				onSave={() => Promise.resolve()}
+				onResetKeys={() => Promise.resolve()}
+				isSaving={false}
+				isResetting={false}
+				searchQuery="digest"
+			/>,
+		);
+		expect(field().value).toBe("30");
+
+		view.rerender(
+			<NotificationSettingsForm
+				items={items().map((entry) => (entry.key === "notifications.digestWindowMinutes" ? { ...entry, value: 45 } : entry))}
+				onSave={() => Promise.resolve()}
+				onResetKeys={() => Promise.resolve()}
+				isSaving={false}
+				isResetting={false}
+				searchQuery="digest"
+			/>,
+		);
+		expect(field().value).toBe("45");
+	});
+
 	test("reset confirms with the notification keys only", async () => {
 		const onResetKeys = mock((_keys: string[]) => Promise.resolve());
 		const view = renderForm(() => Promise.resolve(), onResetKeys);
