@@ -101,7 +101,7 @@ export const staticMenuGroups: MenuGroup[] = [
 			{ name: m.admin_nav_server_settings(), href: "/admin/settings", icon: Settings, routeId: "admin.settings" },
 			{ name: m.admin_nav_resources_system(), href: "/admin/resources", icon: Activity },
 			{ name: m.admin_nav_server_logs(), href: "/admin/logs", icon: Terminal },
-			{ name: m.admin_libraries_mode_database(), href: "/admin/database", icon: Database, routeId: "admin.backups" },
+			{ name: m.admin_database_heading(), href: "/admin/database", icon: Database, routeId: "admin.backups" },
 		],
 	},
 ];
