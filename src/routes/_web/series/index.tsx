@@ -7,11 +7,11 @@ const SeriesPage = lazyRouteComponent(() => import("@/pages/web/_libraries/serie
 
 export const Route = createFileRoute("/_web/series/")({
 	validateSearch: validateLibrarySearch,
-	beforeLoad: async ({ context: { queryClient } }) => {
+	beforeLoad: async ({ context: { queryClient }, search }) => {
 		const res = await queryClient.query({ ...librariesQueryOptions("tv_shows"), staleTime: "static" });
 		const first = res.data[0];
 		if (first?.id) {
-			redirect({ to: "/series/$id", params: { id: first.id }, throw: true });
+			redirect({ to: "/series/$id", params: { id: first.id }, search, throw: true });
 		}
 	},
 	component: SeriesPage,
