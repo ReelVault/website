@@ -93,6 +93,28 @@ const CHUNK_GROUPS = [
 	{ name: "vendor", test: /node_modules[\\/]react-dom[\\/]|node_modules[\\/]react[\\/]/ },
 ];
 
+/**
+ * vite-plugin-pwa injects a classic, parser-blocking script at the end of
+ * <head>. It only registers on `load`, so deferring it keeps registration
+ * identical while removing one request from the HTML parse path.
+ */
+function deferServiceWorkerRegistration(): Plugin {
+	return {
+		name: "reelvault-defer-sw-registration",
+		apply: "build",
+		closeBundle() {
+			const indexFile = new URL("./dist/index.html", import.meta.url);
+			const html = readFileSync(indexFile, "utf8");
+			const deferred = html.replace(
+				'<script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
+				'<script defer id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
+			);
+
+			if (deferred !== html) writeFileSync(indexFile, deferred);
+		},
+	};
+}
+
 export default defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), "");
 	const rawApiUrl = env.VITE_REELVAULT_API_URL;
@@ -177,6 +199,7 @@ export default defineConfig(({ mode }) => {
 				routesDirectory: "./src/routes",
 				generatedRouteTree: "./src/routeTree.gen.ts",
 			}),
+			deferServiceWorkerRegistration(),
 		],
 		resolve: {
 			alias: [
