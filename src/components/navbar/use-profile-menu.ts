@@ -1,6 +1,6 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { Monitor, MonitorSmartphone, Settings, Shield, ShieldCheck, Unplug } from "lucide-react";
+import { Monitor, MonitorSmartphone, Settings, Shield, ShieldCheck, Unplug, UserRound } from "lucide-react";
 import { startTransition } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { useLogout } from "@/client/hooks/use-auth";
@@ -9,7 +9,7 @@ import { useViewer } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 
 export interface ProfileMenuLink {
-	to: "/remote" | "/quick-connect" | "/devices" | "/security" | "/settings" | "/admin";
+	to: "/my" | "/remote" | "/quick-connect" | "/devices" | "/security" | "/settings" | "/admin";
 	label: string;
 	Icon: LucideIcon;
 }
@@ -26,6 +26,7 @@ export function useProfileMenu() {
 	const logoutMutation = useLogout();
 
 	const links: ProfileMenuLink[] = [
+		{ to: "/my", label: m.navbar_my_reelvault(), Icon: UserRound },
 		{ to: "/remote", label: m.user_remote_pilot_heading(), Icon: MonitorSmartphone },
 		{ to: "/quick-connect", label: m.components_navbar_quick_connect(), Icon: Unplug },
 		{ to: "/devices", label: m.components_navbar_my_devices(), Icon: Monitor },
