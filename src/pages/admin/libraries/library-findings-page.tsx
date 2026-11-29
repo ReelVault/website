@@ -1,11 +1,12 @@
 import type { ScanFindingStatus } from "@reelvault/sdk";
-import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useAdminLibraries, useLibraryScanFindings } from "@/client/hooks/use-libraries";
 import { AsyncButton } from "@/components/async-button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
+import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { ScanFindingsList } from "./components/scan-findings-list";
 
@@ -25,23 +26,21 @@ export default function LibraryFindingsPage() {
 	};
 
 	return (
-		<div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
-			<Link
-				to="/admin/libraries"
-				className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
-			>
-				<ArrowLeft className="size-4" aria-hidden="true" />
-				{m.common_back()}
-			</Link>
+		<div className="flex flex-col gap-6">
+			<AdminBackLink to="/admin/libraries" label={m.common_back()} />
 
-			<header className="flex flex-col gap-3">
-				<h1 className="font-heading flex items-center gap-2.5 text-3xl font-extrabold tracking-tight sm:text-4xl">
-					<AlertTriangle className="text-muted-foreground size-6 shrink-0" aria-hidden="true" />
-					{heading}
-				</h1>
-				{library && <p className="text-foreground font-semibold">{library.name}</p>}
-				<p className="text-muted-foreground text-sm">{m.admin_libraries_needs_attention_desc()}</p>
-			</header>
+			<AdminPageHeader
+				icon={AlertTriangle}
+				eyebrow={m.admin_libraries_resource_management()}
+				title={m.admin_libraries_needs_attention()}
+				count={data ? data.counts.active : undefined}
+				description={
+					<>
+						{library !== undefined && <span className="text-foreground font-semibold">{library.name}</span>}
+						<span className="block">{m.admin_libraries_needs_attention_desc()}</span>
+					</>
+				}
+			/>
 
 			<ToggleGroup
 				variant="outline"
