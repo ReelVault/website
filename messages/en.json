@@ -5605,7 +5605,7 @@
 	"admin_curation_status_all": "All statuses",
 	"admin_curation_status_ignored": "Ignored",
 	"admin_curation_status_label": "Status",
-	"admin_curation_title": "Curation",
+	"admin_curation_title": "Unassigned files",
 	"admin_curation_too_many_ids": "A curator action holds at most {limit} paths.",
 	"admin_curation_unblock": "Unblock selected",
 	"admin_curation_unblock_confirm_description": "Future scans will include {count} paths again.",

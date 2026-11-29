@@ -5644,7 +5644,7 @@
 	"admin_curation_status_all": "Wszystkie statusy",
 	"admin_curation_status_ignored": "Ignorowane",
 	"admin_curation_status_label": "Status",
-	"admin_curation_title": "Kurator",
+	"admin_curation_title": "Nieprzypisane pliki",
 	"admin_curation_too_many_ids": "Akcja kuratora obejmuje najwyżej {limit} ścieżek.",
 	"admin_curation_unblock": "Odblokuj zaznaczone",
 	"admin_curation_unblock_confirm_description": "Kolejne skany ponownie uwzględniają {count} ścieżek.",
