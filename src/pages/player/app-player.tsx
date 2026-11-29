@@ -65,6 +65,7 @@ export function AppPlayer({
 	mediaFileId,
 	mediaFile,
 	session,
+	resumePositionSeconds,
 	onSessionExpired,
 	settings,
 	settingsActions,
@@ -76,6 +77,7 @@ export function AppPlayer({
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
 	session: PlayerSession;
+	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
 	settings: PlaybackSettings;
 	settingsActions: PlaybackSettingsActions;
@@ -105,6 +107,7 @@ export function AppPlayer({
 			mediaFileId={mediaFileId}
 			mediaFile={mediaFile}
 			session={session}
+			resumePositionSeconds={resumePositionSeconds}
 			onSessionExpired={onSessionExpired}
 			mediaFps={mediaFps}
 			settings={settings}

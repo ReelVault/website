@@ -88,16 +88,19 @@ export function getNextEpisodeSubLabel(nextEpisode: NextEpisodeInfo | null): str
 
 export function isNextEpisodeOverlayVisible({
 	nextEpisode,
+	hasUpNext,
 	canPlay,
 	playerError,
 	isDismissed,
 	shouldShow,
 }: {
 	nextEpisode: NextEpisodeInfo | null;
+	/** The server's queue can supply the overlay even without a smart-play suggestion. */
+	hasUpNext?: boolean;
 	canPlay: boolean;
 	playerError: boolean;
 	isDismissed: boolean;
 	shouldShow: boolean;
 }): boolean {
-	return nextEpisode !== null && canPlay && !playerError && !isDismissed && shouldShow;
+	return (nextEpisode !== null || hasUpNext === true) && canPlay && !playerError && !isDismissed && shouldShow;
 }

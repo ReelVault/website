@@ -349,6 +349,7 @@ export function PlayerProvider({
 	mediaFileId,
 	mediaFile,
 	session,
+	resumePositionSeconds,
 	onSessionExpired,
 	mediaFps,
 	settings,
@@ -362,6 +363,7 @@ export function PlayerProvider({
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
 	session: PlayerSession;
+	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
 	mediaFps?: number;
 	settings: PlaybackSettings;
@@ -403,6 +405,7 @@ export function PlayerProvider({
 		mediaFile,
 		session,
 		sessionId: session.sessionId,
+		resumePositionSeconds,
 		playbackConfigKey,
 		onSessionExpired,
 		settings,

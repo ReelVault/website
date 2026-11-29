@@ -1,6 +1,6 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
@@ -40,6 +40,7 @@ function qualityLabel(bitrate: number | undefined): string {
 
 export default function PlayerByIdPage() {
 	const { id } = useParams({ from: "/player/$id" });
+	const { resume } = useSearch({ from: "/player/$id" });
 
 	const { profile, isLoading: isProfileLoading } = useCurrentUser();
 	const profilePreferencesQuery = useProfilePreferences(profile?.id);
@@ -138,6 +139,7 @@ export default function PlayerByIdPage() {
 			mediaFileId={id}
 			mediaFile={viewQuery.data.mediaFile}
 			session={sessionQuery.data}
+			resumePositionSeconds={resume}
 			onSessionExpired={sessionQuery.reconnect}
 			settings={{ maxBitrate, audioStreamIndex }}
 			settingsActions={{

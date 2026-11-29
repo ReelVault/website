@@ -337,6 +337,11 @@ export const episodeKeys = {
 		limit !== undefined
 			? ([...episodeKeys.all, "metadata", metadataId, limit] as const)
 			: ([...episodeKeys.all, "metadata", metadataId] as const),
+	upNextAll: (metadataId: string) => [...episodeKeys.all, "up-next", metadataId] as const,
+	upNext: (metadataId: string, limit: number) => [...episodeKeys.upNextAll(metadataId), limit] as const,
+	neighborsAll: (metadataId: string) => [...episodeKeys.all, "neighbors", metadataId] as const,
+	neighbors: (metadataId: string, episodeId: string) => [...episodeKeys.neighborsAll(metadataId), episodeId] as const,
+	seriesProgress: (metadataId: string) => [...episodeKeys.all, "progress", metadataId] as const,
 };
 
 export const seasonKeys = {

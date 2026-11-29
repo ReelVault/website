@@ -141,6 +141,7 @@ export function usePlayerController({
 	mediaFile,
 	session,
 	sessionId,
+	resumePositionSeconds,
 	playbackConfigKey,
 	onSessionExpired,
 	settings,
@@ -154,6 +155,8 @@ export function usePlayerController({
 	mediaFile: PlayerMediaFile;
 	session: PlayerSession;
 	sessionId: string;
+	/** Resume point from the server episode row the viewer selected, if any. */
+	resumePositionSeconds: number | undefined;
 	playbackConfigKey: string;
 	onSessionExpired: () => Promise<void>;
 	settings: PlaybackSettings;
@@ -469,9 +472,12 @@ export function usePlayerController({
 	const playbackProgress = viewQuery.data?.progress ?? undefined;
 	const rawPosition = playbackProgress?.position ?? 0;
 	const isNearEnd = mediaFile.duration && mediaFile.duration > 0 ? rawPosition >= mediaFile.duration - 5 : false;
+	// An explicit episode choice carries the server's resume point; otherwise the
+	// playback view's saved position is the resume source.
+	const selectedPosition = resumePositionSeconds ?? rawPosition;
 	// Rewind a little on resume so the viewer regains context; never past the start.
 	const resumeRewind = profilePreferences?.resumeRewindSeconds ?? 0;
-	const initialPosition = playbackProgress?.completed || isNearEnd ? 0 : Math.max(0, rawPosition - resumeRewind);
+	const initialPosition = playbackProgress?.completed || isNearEnd ? 0 : Math.max(0, selectedPosition - resumeRewind);
 
 	const initialPositionRef = useRef(initialPosition);
 	useEffect(() => {

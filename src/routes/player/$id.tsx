@@ -15,12 +15,18 @@ const PlayerLayout = lazyRouteComponent(async () => {
 interface PlayerSearch {
 	collection?: boolean;
 	collectionId?: string;
+	/** Server-provided resume point of the episode row the viewer selected. */
+	resume?: number;
 }
 
 function playerSearchValidator(search: Record<string, unknown>): PlayerSearch {
+	const rawResume = typeof search.resume === "number" ? search.resume : Number(search.resume);
+	const resume = Number.isFinite(rawResume) && rawResume > 0 ? rawResume : undefined;
+
 	return {
 		collection: coerceSearchBoolean(search.collection),
 		collectionId: typeof search.collectionId === "string" ? search.collectionId : undefined,
+		resume,
 	};
 }
 
