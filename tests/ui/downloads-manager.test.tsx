@@ -42,6 +42,11 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 		return { data: jobs, isLoading: false, isError: failedList, error: new Error("boom"), refetch: mock() };
 	},
 	useUserDownloadQuota: () => ({ data: { usedBytes: 10, maxBytes: 100 } }),
+	useAutoDeletePreview: () => ({ data: { count: 0 }, isLoading: false, isError: false }),
+	useSetDownloadPinned: () => ({
+		isPending: false,
+		mutateAsync: mock(() => Promise.resolve({ success: true as const, pinned: true })),
+	}),
 	useDeleteDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
 	useRetryDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
 	useDownloadBatchAction: () => ({

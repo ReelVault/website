@@ -5059,5 +5059,15 @@
 	"user_downloads_wifi_only_note": "Ustawienie zapisane na tym urządzeniu. Serwer nie udostępnia jeszcze polityki transferu tylko przez Wi-Fi, więc ta preferencja nie zmienia sposobu pobierania.",
 	"user_downloads_page": "Strona {page}",
 	"user_downloads_no_series": "Bez serialu",
-	"user_downloads_series_group_count": "{count} pobrań w tej grupie"
+	"user_downloads_series_group_count": "{count} pobrań w tej grupie",
+	"toast_download_pinned": "Pobranie przypięte — czyszczenie je zachowa.",
+	"toast_download_unpinned": "Pobranie odpięte.",
+	"toast_download_pin_failed": "Nie udało się zmienić przypięcia pobrania.",
+	"user_downloads_pinned": "Przypięte",
+	"user_downloads_pin_download": "Przypnij pobranie",
+	"user_downloads_unpin_download": "Odepnij pobranie",
+	"user_downloads_auto_delete_title": "Podgląd automatycznego czyszczenia",
+	"user_downloads_auto_delete_count": "Pobrania, które czyszczenie usunęłoby teraz: {count}",
+	"user_downloads_auto_delete_note": "Ukończone pobrania obejrzane dawniej niż ustawiony na serwerze termin są usuwane podczas codziennego czyszczenia. Przypięte pobrania są zachowywane; 0 dni oznacza wyłączone czyszczenie.",
+	"user_downloads_auto_delete_unavailable": "Podgląd czyszczenia jest teraz niedostępny."
 }

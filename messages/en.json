@@ -5022,5 +5022,15 @@
 	"user_downloads_wifi_only_note": "Stored on this device. The server does not expose a Wi-Fi-only transfer policy yet, so this preference does not change how downloads are transferred.",
 	"user_downloads_page": "Page {page}",
 	"user_downloads_no_series": "Without a series",
-	"user_downloads_series_group_count": "{count} downloads in this group"
+	"user_downloads_series_group_count": "{count} downloads in this group",
+	"toast_download_pinned": "Download pinned — it will be kept by the cleanup.",
+	"toast_download_unpinned": "Download unpinned.",
+	"toast_download_pin_failed": "Could not change the download's pin state.",
+	"user_downloads_pinned": "Pinned",
+	"user_downloads_pin_download": "Pin download",
+	"user_downloads_unpin_download": "Unpin download",
+	"user_downloads_auto_delete_title": "Automatic cleanup preview",
+	"user_downloads_auto_delete_count": "Downloads the cleanup would remove now: {count}",
+	"user_downloads_auto_delete_note": "Finished downloads watched longer ago than the server's configured delay are removed by the daily sweep. Pinned downloads are kept; 0 days means the sweep is off.",
+	"user_downloads_auto_delete_unavailable": "The cleanup preview is unavailable right now."
 }

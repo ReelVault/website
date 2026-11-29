@@ -5,6 +5,7 @@ import {
 	useDeleteDownload,
 	useDownloadBatchAction,
 	useRetryDownload,
+	useSetDownloadPinned,
 	useUserDownloadQuota,
 	useUserDownloads,
 } from "@/client/hooks/use-downloads";
@@ -21,6 +22,7 @@ import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { ActiveDownloadCard } from "./components/active-download-card";
+import { AutoDeletePreviewSection } from "./components/auto-delete-preview";
 import { CompletedDownloadCard } from "./components/completed-download-card";
 import { DownloadsManagerControls } from "./components/downloads-manager-controls";
 import { FailedDownloadCard } from "./components/failed-download-card";
@@ -34,10 +36,15 @@ function renderDownloadCard(
 	handlers: {
 		onDelete: (jobId: string) => void;
 		onRetry: (jobId: string) => void;
+		onTogglePin: (jobId: string, pinned: boolean) => void;
 		isRetrying: boolean;
+		isPinning: boolean;
 	},
 ) {
-	if (job.status === "completed") return <CompletedDownloadCard job={job} onDelete={handlers.onDelete} />;
+	if (job.status === "completed")
+		return (
+			<CompletedDownloadCard job={job} onDelete={handlers.onDelete} onTogglePin={handlers.onTogglePin} isPinning={handlers.isPinning} />
+		);
 	if (job.status === "pending" || job.status === "processing") return <ActiveDownloadCard job={job} onDelete={handlers.onDelete} />;
 
 	return <FailedDownloadCard job={job} onDelete={handlers.onDelete} onRetry={handlers.onRetry} isRetrying={handlers.isRetrying} />;
@@ -59,6 +66,7 @@ export default function DownloadsPage() {
 	const { data: downloads = [], isLoading, isError, error, refetch } = useUserDownloads(params);
 	const deleteMutation = useDeleteDownload();
 	const retryMutation = useRetryDownload();
+	const pinMutation = useSetDownloadPinned();
 	const batchMutation = useDownloadBatchAction();
 	const { data: quota } = useUserDownloadQuota();
 
@@ -116,6 +124,14 @@ export default function DownloadsPage() {
 		}
 	};
 
+	const handleTogglePin = async (jobId: string, pinned: boolean) => {
+		try {
+			await pinMutation.mutateAsync({ jobId, pinned });
+		} catch {
+			// Toast is handled by the hook.
+		}
+	};
+
 	const handleWifiOnlyChange = (enabled: boolean) => {
 		saveDownloadWifiOnly(enabled);
 		setWifiOnly(enabled);
@@ -166,7 +182,9 @@ export default function DownloadsPage() {
 										{renderDownloadCard(job, {
 											onDelete: (jobId) => detach(handleDelete(jobId)),
 											onRetry: (jobId) => detach(handleRetry(jobId)),
+											onTogglePin: (jobId, pinned) => detach(handleTogglePin(jobId, pinned)),
 											isRetrying: retryMutation.isPending,
+											isPinning: pinMutation.isPending,
 										})}
 									</div>
 								</div>
@@ -228,6 +246,8 @@ export default function DownloadsPage() {
 						: m.user_download_quota_unlimited({ used: formatFileSize(quota.usedBytes) })}
 				</p>
 			)}
+
+			<AutoDeletePreviewSection />
 
 			<DownloadsManagerControls
 				params={params}

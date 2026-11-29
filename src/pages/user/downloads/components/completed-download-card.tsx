@@ -1,5 +1,5 @@
-import type { DownloadJob } from "@reelvault/sdk";
-import { Check, Download, Trash2 } from "lucide-react";
+import { Check, Download, Pin, PinOff, Trash2 } from "lucide-react";
+import type { PinnedDownloadJob } from "@/client/downloads-api";
 import { getDownloadFileUrl } from "@/client/hooks/use-downloads";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,17 @@ import { formatFileSize } from "@/utils/file-utils";
 import { formatDateTime } from "@/utils/format-utils";
 
 /** Card for a ready-to-download MP4 file. */
-export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onDelete: (jobId: string) => void }) {
+export function CompletedDownloadCard({
+	job,
+	onDelete,
+	onTogglePin,
+	isPinning = false,
+}: {
+	job: PinnedDownloadJob;
+	onDelete: (jobId: string) => void;
+	onTogglePin?: (jobId: string, pinned: boolean) => void;
+	isPinning?: boolean;
+}) {
 	return (
 		<div className="border-border/70 bg-card/70 hover:border-primary/40 hover:bg-card flex flex-col gap-4 rounded-2xl border p-5 transition-[border-color,background-color] sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-4">
@@ -25,6 +35,12 @@ export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onD
 						<Badge size="sm" variant="success">
 							{m.user_download_status_ready()}
 						</Badge>
+						{job.pinned && (
+							<Badge size="sm" variant="outline" aria-label={m.user_downloads_pinned()}>
+								<Pin className="size-3" aria-hidden="true" />
+								{m.user_downloads_pinned()}
+							</Badge>
+						)}
 					</div>
 					<p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
 						<span>{job.sizeBytes ? formatFileSize(job.sizeBytes) : m.common_file_size_not_available()}</span>
@@ -35,6 +51,19 @@ export function CompletedDownloadCard({ job, onDelete }: { job: DownloadJob; onD
 			</div>
 
 			<div className="flex shrink-0 items-center gap-2">
+				{onTogglePin && (
+					<Button
+						tone="muted"
+						variant="ghost"
+						size="icon"
+						disabled={isPinning}
+						title={job.pinned ? m.user_downloads_unpin_download() : m.user_downloads_pin_download()}
+						aria-label={job.pinned ? m.user_downloads_unpin_download() : m.user_downloads_pin_download()}
+						onClick={() => onTogglePin(job.id, !job.pinned)}
+					>
+						{job.pinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
+					</Button>
+				)}
 				<Button size="sm" nativeButton={false} render={<a href={getDownloadFileUrl(job.id)} download={job.fileName ?? "video.mp4"} />}>
 					<Download data-icon="inline-start" aria-hidden="true" />
 					{m.components_offline_download_mp4()}

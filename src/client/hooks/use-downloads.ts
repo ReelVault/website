@@ -115,6 +115,34 @@ export function useDeleteDownload() {
 	});
 }
 
+/** Read-only count of finished downloads the server's watched sweep would remove right now. */
+export function useAutoDeletePreview() {
+	return useQuery({
+		queryKey: downloadKeys.autoDeletePreview(),
+		queryFn: () => downloadsApi.previewAutoDelete(),
+		staleTime: 0,
+	});
+}
+
+/** Pins or unpins one of the profile's downloads; the server owns the sweep decision. */
+export function useSetDownloadPinned() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async ({ jobId, pinned }: { jobId: string; pinned: boolean }) => await downloadsApi.setPinned(jobId, pinned),
+		onSuccess: async (result) => {
+			toast.success(result.pinned ? m.toast_download_pinned() : m.toast_download_unpinned());
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() }),
+				queryClient.invalidateQueries({ queryKey: downloadKeys.autoDeletePreview() }),
+			]);
+		},
+		onError: (error) => {
+			toastError(m.toast_download_pin_failed(), error, m.toast_plugins_unexpected_error());
+		},
+	});
+}
+
 /** Cancels one active download; the server removes its partial file. */
 export function useCancelDownload() {
 	const queryClient = useQueryClient();

@@ -352,6 +352,7 @@ export const downloadKeys = {
 	listAll: () => [...downloadKeys.all, "list"] as const,
 	listParams: (params: object) => [...downloadKeys.listAll(), params] as const,
 	status: (jobId?: string | null) => [...downloadKeys.all, "status", jobId] as const,
+	autoDeletePreview: () => [...downloadKeys.all, "auto-delete", "preview"] as const,
 	adminJobs: (params?: object) =>
 		params ? ([...downloadKeys.all, "admin", "jobs", params] as const) : ([...downloadKeys.all, "admin", "jobs"] as const),
 };

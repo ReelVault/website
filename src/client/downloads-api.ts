@@ -19,6 +19,15 @@ export interface DownloadsListParams {
 	sortOrder?: "asc" | "desc";
 }
 
+export interface AutoDeletePreview {
+	count: number;
+}
+
+export interface PinDownloadResult {
+	success: true;
+	pinned: boolean;
+}
+
 /**
  * The list request carries the page, filters and order to the server. The browser never
  * paginates or sorts a full response itself.
@@ -40,6 +49,14 @@ class DownloadsResource extends BaseResource {
 	list(params: DownloadsListParams = {}): Promise<DownloadsListResponse> {
 		return this._get<DownloadsListResponse>("/downloads", { query: downloadListQuery(params), skipCache: true });
 	}
+
+	previewAutoDelete(): Promise<AutoDeletePreview> {
+		return this._get<AutoDeletePreview>("/downloads/auto-delete/preview", { skipCache: true });
+	}
+
+	setPinned(jobId: string, pinned: boolean): Promise<PinDownloadResult> {
+		return this._put<PinDownloadResult>(`/downloads/${encodeURIComponent(jobId)}/pin`, { body: { pinned } });
+	}
 }
 
 const config: ResourceConfig = {
@@ -56,7 +73,9 @@ const config: ResourceConfig = {
 
 const resource = new DownloadsResource(config);
 
-/** `/downloads` is an SDK resource, but its page parameters are not. Only the thin binding is local. */
+/** These download endpoints have no SDK client method yet; only the thin bindings are local. */
 export const downloadsApi = {
 	list: (params: DownloadsListParams = {}) => resource.list(params),
+	previewAutoDelete: () => resource.previewAutoDelete(),
+	setPinned: (jobId: string, pinned: boolean) => resource.setPinned(jobId, pinned),
 };
