@@ -102,6 +102,93 @@ export function AdminSection({
 	);
 }
 
+/** A titled card for one group of fields in an admin form. */
+export function AdminFormSection({
+	title,
+	description,
+	icon: Icon,
+	badge,
+	actions,
+	children,
+	className,
+	contentClassName,
+}: {
+	title: string;
+	description?: string;
+	icon?: ComponentType<{ className?: string }>;
+	badge?: ReactNode;
+	actions?: ReactNode;
+	children: ReactNode;
+	className?: string;
+	contentClassName?: string;
+}) {
+	return (
+		<Card variant="subtle" className={className}>
+			<CardHeader size="section" className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+				<div className="flex min-w-0 items-start gap-3">
+					{Icon !== undefined && (
+						<span className="border-primary/20 bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg border">
+							<Icon className="size-4" />
+						</span>
+					)}
+					<div className="flex min-w-0 flex-col gap-1">
+						<div className="flex flex-wrap items-center gap-2">
+							<CardTitle>{title}</CardTitle>
+							{badge}
+						</div>
+						{description !== undefined && (
+							<CardDescription size="xs" leading="relaxed">
+								{description}
+							</CardDescription>
+						)}
+					</div>
+				</div>
+				{actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+			</CardHeader>
+			<CardContent size="spacious" className={cn("flex flex-col gap-4", contentClassName)}>
+				{children}
+			</CardContent>
+		</Card>
+	);
+}
+
+/** Bottom action bar for long admin forms; stacks with the primary action last on mobile. */
+export function AdminStickyActions({ children, className }: { children: ReactNode; className?: string }) {
+	return (
+		<div
+			className={cn(
+				"bg-background/95 border-border/70 sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:-mx-6 sm:px-6",
+				className,
+			)}
+		>
+			{children}
+		</div>
+	);
+}
+
+/** Destructive form section: the explanation stays visible next to its single action. */
+export function AdminDangerZone({
+	title,
+	description,
+	children,
+	className,
+}: {
+	title: string;
+	description: string;
+	children?: ReactNode;
+	className?: string;
+}) {
+	return (
+		<section className={cn("border-destructive/30 bg-destructive/5 flex flex-col gap-3 rounded-xl border p-4 sm:p-5", className)}>
+			<div className="flex flex-col gap-1">
+				<h2 className="text-destructive text-sm font-semibold">{title}</h2>
+				<p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
+			</div>
+			{children !== undefined && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+		</section>
+	);
+}
+
 export function AdminSearch({
 	value,
 	onChange,
