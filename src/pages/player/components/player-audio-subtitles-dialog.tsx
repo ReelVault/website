@@ -37,6 +37,7 @@ import {
 	storeSubtitleScale,
 } from "../utils/player-preferences.storage";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleOverlayStyle } from "../utils/player-subtitle-style";
+import { AudioTrackBadges } from "./player-audio-track-badges";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerSubtitleSearchPanel } from "./player-subtitle-search-panel";
 
@@ -429,6 +430,7 @@ export function PlayerAudioSubtitlesDialog() {
 																	{m.player_needs_transcoding()}
 																</Badge>
 															)}
+															<AudioTrackBadges stream={stream} />
 														</div>
 														{(stream.codecName || (stream.channelLayout ?? stream.channels)) && (
 															<span className="text-muted-foreground/70 shrink-0 font-mono text-xs">
