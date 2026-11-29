@@ -32,6 +32,80 @@ function MockLink({ to, children, className }: { to: string; children: ReactNode
 	);
 }
 
+let identifyApplied = 0;
+function MockIdentifyPanel({ initialTitle, onApplied }: { initialTitle: string; onApplied: () => void }) {
+	return (
+		<div>
+			<span>{`Identify: ${initialTitle}`}</span>
+			<button
+				type="button"
+				onClick={() => {
+					identifyApplied += 1;
+					onApplied();
+				}}
+			>
+				Apply match
+			</button>
+		</div>
+	);
+}
+
+const FOLDER_RADIO = /By folder/;
+
+function mutation(calls: unknown[], data: () => unknown) {
+	return {
+		mutate: (value: unknown) => calls.push(value),
+		mutateAsync: (value: unknown) => {
+			calls.push(value);
+
+			return Promise.resolve({});
+		},
+		get data() {
+			return data();
+		},
+		isPending: false,
+	};
+}
+
+const mergeCounts = {
+	sourcesProcessed: 2,
+	sourcesDeleted: 2,
+	mediaFilesMoved: 12,
+	seasonsTransferred: 3,
+	episodesTransferred: 9,
+	episodesDeduplicated: 1,
+	externalIdsMoved: 4,
+	externalIdsSkipped: 0,
+	providerLinksMoved: 2,
+	providerLinksSkipped: 0,
+	collectionsMoved: 1,
+	collectionsSkipped: 0,
+	providerRatingsMoved: 1,
+	providerRatingsSkipped: 0,
+	watchlistMoved: 2,
+	watchlistSkipped: 0,
+	userRatingsMoved: 2,
+	userRatingsSkipped: 0,
+	progressMoved: 5,
+	historyMoved: 6,
+};
+const splitCounts = {
+	groupsFound: 2,
+	groupsCreated: 2,
+	mediaFilesMoved: 8,
+	mediaFilesKept: 4,
+	seasonsMoved: 2,
+	episodesMoved: 6,
+	moviesCreated: 0,
+	collectionsCopied: 1,
+	providerRatingsCopied: 1,
+	watchlistCopied: 0,
+	userRatingsCopied: 0,
+	progressMoved: 3,
+	historyMoved: 4,
+	providerIdsCreated: 1,
+};
+
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
 	...router,
@@ -57,19 +131,6 @@ let mergePreviewData: unknown = null;
 let splitPreviewData: unknown = null;
 
 await mock.module("@/client/hooks/use-admin-merge-split", () => {
-	const mutation = (calls: unknown[], data: () => unknown) => ({
-		mutate: (value: unknown) => calls.push(value),
-		mutateAsync: async (value: unknown) => {
-			calls.push(value);
-
-			return {};
-		},
-		get data() {
-			return data();
-		},
-		isPending: false,
-	});
-
 	return {
 		useAdminMergeSplit: () => ({
 			mergePreviewMutation: {
@@ -93,7 +154,17 @@ await mock.module("@/client/hooks/use-admin-merge-split", () => {
 					splitPreviewData = {
 						summary: "2 groups proposed",
 						counts: splitCounts,
-						groups: [{ key: "lib-1", label: "Movies", grouping: "library", title: "Show (Movies)", fileIds: ["f1"], providerIds: {}, keepsOriginal: true }],
+						groups: [
+							{
+								key: "lib-1",
+								label: "Movies",
+								grouping: "library",
+								title: "Show (Movies)",
+								fileIds: ["f1"],
+								providerIds: {},
+								keepsOriginal: true,
+							},
+						],
 						conflicts: [],
 					};
 				},
@@ -151,8 +222,10 @@ await mock.module("@/client/hooks/use-admin-media", () => ({
 		isError: false,
 	}),
 	useAdminScanMediaFile: () => ({
-		scanMediaFile: async (value: unknown) => {
+		scanMediaFile: (value: unknown) => {
 			scanCalls.push(value);
+
+			return Promise.resolve();
 		},
 		isScanning,
 		scanResult,
@@ -163,29 +236,15 @@ await mock.module("@/client/hooks/use-admin-media", () => ({
 const trickplayMock = await import("@/client/hooks/use-admin-trickplay");
 await mock.module("@/client/hooks/use-admin-trickplay", () => ({
 	...trickplayMock,
-	useDeleteTrickplay: () => ({ isPending: false, mutateAsync: async () => undefined }),
+	useDeleteTrickplay: () => ({ isPending: false, mutateAsync: () => Promise.resolve() }),
 }));
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
 	useMetadata: () => ({ data: { title: metadata.title, releaseDate: metadata.releaseDate }, isLoading: false, isError: false }),
 }));
 
-let identifyApplied = 0;
 await mock.module("@/components/identify/identify-panel", () => ({
-	IdentifyPanel: ({ initialTitle, onApplied }: { initialTitle: string; onApplied: () => void }) => (
-		<div>
-			<span>{`Identify: ${initialTitle}`}</span>
-			<button
-				type="button"
-				onClick={() => {
-					identifyApplied += 1;
-					onApplied();
-				}}
-			>
-				Apply match
-			</button>
-		</div>
-	),
+	IdentifyPanel: MockIdentifyPanel,
 }));
 
 const matchCalls: unknown[] = [];
@@ -208,10 +267,10 @@ await mock.module("@/client/hooks/use-admin-curation", () => ({
 			data: matchPreviewData,
 		},
 		applyMutation: {
-			mutateAsync: async (value: unknown) => {
+			mutateAsync: (value: unknown) => {
 				matchCalls.push(value);
 
-				return {};
+				return Promise.resolve({});
 			},
 			isPending: false,
 		},
@@ -227,45 +286,6 @@ await mock.module("@/client/hooks/use-admin-curation", () => ({
 		},
 	}),
 }));
-
-const mergeCounts = {
-	sourcesProcessed: 2,
-	sourcesDeleted: 2,
-	mediaFilesMoved: 12,
-	seasonsTransferred: 3,
-	episodesTransferred: 9,
-	episodesDeduplicated: 1,
-	externalIdsMoved: 4,
-	externalIdsSkipped: 0,
-	providerLinksMoved: 2,
-	providerLinksSkipped: 0,
-	collectionsMoved: 1,
-	collectionsSkipped: 0,
-	providerRatingsMoved: 1,
-	providerRatingsSkipped: 0,
-	watchlistMoved: 2,
-	watchlistSkipped: 0,
-	userRatingsMoved: 2,
-	userRatingsSkipped: 0,
-	progressMoved: 5,
-	historyMoved: 6,
-};
-const splitCounts = {
-	groupsFound: 2,
-	groupsCreated: 2,
-	mediaFilesMoved: 8,
-	mediaFilesKept: 4,
-	seasonsMoved: 2,
-	episodesMoved: 6,
-	moviesCreated: 0,
-	collectionsCopied: 1,
-	providerRatingsCopied: 1,
-	watchlistCopied: 0,
-	userRatingsCopied: 0,
-	progressMoved: 3,
-	historyMoved: 4,
-	providerIdsCreated: 1,
-};
 
 const MergePage = (await import("@/pages/admin/metadata/$id/merge-page")).default;
 const SplitPage = (await import("@/pages/admin/metadata/$id/split-page")).default;
@@ -340,7 +360,7 @@ describe("routes and messages", () => {
 		];
 
 		for (const file of editors) {
-			expect(read(file)).not.toContain('@/components/ui/dialog');
+			expect(read(file)).not.toContain("@/components/ui/dialog");
 			expect(read(file)).not.toContain('role="dialog"');
 		}
 	});
@@ -394,7 +414,7 @@ describe("metadata pages", () => {
 		const view = render(<SplitPage />);
 
 		expect(view.queryByRole("dialog")).toBeNull();
-		fireEvent.click(view.getByRole("radio", { name: /By folder/ }));
+		fireEvent.click(view.getByRole("radio", { name: FOLDER_RADIO }));
 		const prefix = view.getByLabelText("Path prefix");
 		fireEvent.change(prefix, { target: { value: " /media/shows " } });
 		fireEvent.click(view.getByRole("button", { name: "Preview changes" }));
@@ -433,7 +453,16 @@ describe("media pages", () => {
 			metadataId: "meta-1",
 			library: { type: "tv_shows" },
 		};
-		const view = render(<MediaFileHeader file={file as never} mediaFileId="file-1" isRefreshing={false} isUpdating={false} onRefresh={() => undefined} onSave={() => undefined} />);
+		const view = render(
+			<MediaFileHeader
+				file={file as never}
+				mediaFileId="file-1"
+				isRefreshing={false}
+				isUpdating={false}
+				onRefresh={() => undefined}
+				onSave={() => undefined}
+			/>,
+		);
 
 		fireEvent.click(view.getByRole("button", { name: "Re-identify" }));
 		expect(navigations.at(-1)).toEqual({ to: "/admin/media/$id/reidentify", params: { id: "file-1" } });
@@ -469,7 +498,13 @@ describe("media pages", () => {
 describe("curation panels", () => {
 	test("match previews every selected path and confirms before writing", async () => {
 		const onApplied = mock(() => undefined);
-		const view = render(<CurationMatchPanel selected={[finding, { ...finding, filePath: "/media/Show S01E02.mkv" }]} onApplied={onApplied} onClose={() => undefined} />);
+		const view = render(
+			<CurationMatchPanel
+				selected={[finding, { ...finding, filePath: "/media/Show S01E02.mkv" }]}
+				onApplied={onApplied}
+				onClose={() => undefined}
+			/>,
+		);
 
 		expect(view.queryByRole("dialog")).toBeNull();
 		fireEvent.change(view.getByLabelText("Metadata ID"), { target: { value: "meta-1" } });
@@ -494,7 +529,14 @@ describe("curation panels", () => {
 		expect(view.getByText("Match 2 files?")).toBeTruthy();
 		fireEvent.click(view.getAllByRole("button", { name: "Apply match" }).at(-1) as Element);
 
-		await waitFor(() => expect(matchCalls.at(-1)).toEqual({ libraryId: "lib-1", metadataId: "meta-1", filePaths: ["/media/Show S01E01.mkv", "/media/Show S01E02.mkv"], dryRun: false }));
+		await waitFor(() =>
+			expect(matchCalls.at(-1)).toEqual({
+				libraryId: "lib-1",
+				metadataId: "meta-1",
+				filePaths: ["/media/Show S01E01.mkv", "/media/Show S01E02.mkv"],
+				dryRun: false,
+			}),
+		);
 		expect(onApplied).toHaveBeenCalledTimes(1);
 	});
 
