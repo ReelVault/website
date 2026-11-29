@@ -90,6 +90,10 @@ await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
 	useSeekStep: () => 15,
 }));
 
+await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({
+	useDisplayRefreshRate: () => undefined,
+}));
+
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const { PlayerFooter } = await import("@/pages/player/components/player-footer");
 const { PlayerProgressBar } = await import("@/pages/player/components/player-progress-bar");

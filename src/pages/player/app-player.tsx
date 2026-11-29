@@ -104,6 +104,7 @@ export function AppPlayer({
 			mediaFile={mediaFile}
 			session={session}
 			onSessionExpired={onSessionExpired}
+			mediaFps={mediaFps}
 			settings={settings}
 			settingsActions={settingsActions}
 			pendingChange={pendingChange}

@@ -2,9 +2,11 @@ import { cn } from "cn";
 import { useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { useDisplayRefreshRate } from "../hooks/use-display-refresh-rate";
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
+import { formatFps, mayJudder } from "../utils/player-fps";
 import type { SeekStep } from "../utils/player-preferences.storage";
 import { resolveSeekTarget } from "../utils/player-seek-step";
 import { formatTime } from "../utils/player-utils";
@@ -43,8 +45,9 @@ function sliderKeyTarget(key: string, current: number, duration: number, seekSte
 
 export function PlayerProgressBar() {
 	const seekStep = useSeekStep();
+	const refreshRate = useDisplayRefreshRate();
 	const info = usePlayerInfo();
-	const { duration, mediaFileId } = info;
+	const { duration, mediaFileId, fps } = info;
 	const { currentTime, finishTime } = usePlayerTime();
 	const { seek } = usePlayerActions();
 	const { markers } = usePlayerMarkers();
@@ -115,9 +118,19 @@ export function PlayerProgressBar() {
 					<span className="text-muted-foreground">{m.common_breadcrumb_separator()}</span>
 					<span>{formatTime(duration)}</span>
 				</div>
-				<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
-					<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
-					<span className="text-primary font-mono text-sm font-bold">{finishTime}</span>
+				<div className="flex items-center gap-2">
+					{fps !== undefined && (
+						<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1" title={m.player_fps_hint()}>
+							<span className="text-primary font-mono text-sm font-bold">{m.player_fps_label({ fps: formatFps(fps) })}</span>
+							{mayJudder(fps, refreshRate) && (
+								<span className="text-warning text-[10px] font-bold tracking-wider uppercase">{m.player_judder_hint()}</span>
+							)}
+						</div>
+					)}
+					<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
+						<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
+						<span className="text-primary font-mono text-sm font-bold">{finishTime}</span>
+					</div>
 				</div>
 			</div>
 
