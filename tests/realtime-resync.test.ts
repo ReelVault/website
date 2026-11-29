@@ -90,6 +90,7 @@ describe("realtime reconnect resync", () => {
 
 		const first = FakeWebSocket.instances[0] as FakeWebSocket;
 		expect(searchParams(first).get("scope")).toBe("profile:profile-1");
+		expect(searchParams(first).get("compact")).toBe("1");
 		expect(searchParams(first).has("since")).toBe(false);
 		first.open();
 
@@ -102,6 +103,7 @@ describe("realtime reconnect resync", () => {
 		const second = FakeWebSocket.instances[1] as FakeWebSocket;
 		expect(searchParams(second).get("since")).toBe("7");
 		expect(searchParams(second).get("scope")).toBe("profile:profile-1");
+		expect(searchParams(second).get("compact")).toBe("1");
 		second.open();
 
 		second.receive(eventFrame(8, "replayed"));

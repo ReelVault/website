@@ -657,6 +657,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Performance
 
+- **Realtime frames stop duplicating their payload** — the socket handshake opts into compact envelopes and the client keeps reading `data` / `timestamp`, so a typical notification frame drops from 357 to 202 bytes and a 2 KB notification from 4,371 to 2,209 bytes. Reconnect and replay keep working with the same sequence cursor.
+
 - **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
 - **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
 - **Projected composite views** — Discover now asks for only the poster-card and hero fields, the details view asks for the fields the screen reads and skips the lazy similar/collection sections, and the admin media list asks for `library.name` instead of the whole library row. The same six Discover sections and the existing viewport-gated related queries are kept.

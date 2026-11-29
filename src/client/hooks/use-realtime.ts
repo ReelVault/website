@@ -351,7 +351,10 @@ class RealtimeConnection {
 			const since = this.lastSeqByScope.get(scope);
 			// A user-scoped socket has no client-visible scope id; the server resolves
 			// it from the session and ignores any cursor we cannot name safely.
-			const query = this.currentProfileId ? { profileId: this.currentProfileId, scope, ...(since === undefined ? {} : { since }) } : {};
+			const query = {
+				compact: true,
+				...(this.currentProfileId ? { profileId: this.currentProfileId, scope, ...(since === undefined ? {} : { since }) } : {}),
+			};
 			const url = reelvault.events.getWebSocketUrl(query);
 			const ws = new WebSocket(url);
 			this.socket = ws;
