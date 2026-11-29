@@ -1,7 +1,7 @@
 import type { FacetResults } from "@reelvault/sdk";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { facetBuckets } from "@/client/hooks/use-metadata-facets";
+import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
 import { PageToolbar } from "@/components/page-toolbar";
 import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
@@ -14,11 +14,15 @@ import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_CARD_SIZES, type LibraryCardSize, type LibraryViewMode } from "@/utils/library-view-preferences";
 import {
+	decadeLabel,
+	FacetOptionControl,
 	GenreFilterControl,
 	LetterFilterControl,
+	languageLabel,
 	RangeFilterControl,
 	RatingFilterControl,
 	ratingLabel,
+	resolutionLabel,
 	WatchedFilterControl,
 	watchedLabel,
 } from "./library-filter-controls";
@@ -56,6 +60,14 @@ export interface LibraryToolbarProps {
 	setUserRating: (value: LibraryRatingFilter) => void;
 	activeLetter: string;
 	setActiveLetter: (value: string) => void;
+	decade: string;
+	setDecade: (value: string) => void;
+	resolution: string;
+	setResolution: (value: string) => void;
+	audioLanguage: string;
+	setAudioLanguage: (value: string) => void;
+	subtitleLanguage: string;
+	setSubtitleLanguage: (value: string) => void;
 	sortBy: LibrarySortBy;
 	setSortBy: (value: LibrarySortBy) => void;
 	sortOrder: LibrarySortOrder;
@@ -220,6 +232,10 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	const genreCounts = facetBuckets(props.facetCounts, "genre");
 	const watchedCounts = facetBuckets(props.facetCounts, "watched");
 	const ratingCounts = facetBuckets(props.facetCounts, "rating");
+	const decadeOptions = facetOptions(props.facetCounts, "decade");
+	const resolutionOptions = facetOptions(props.facetCounts, "resolution");
+	const audioLanguageOptions = facetOptions(props.facetCounts, "audioLanguage");
+	const subtitleLanguageOptions = facetOptions(props.facetCounts, "subtitleLanguage");
 	const yearCount = props.facetCounts?.year
 		? Object.values(props.facetCounts.year).reduce((total, bucket) => {
 				const year = Number(bucket.value);
@@ -267,6 +283,21 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 			onRemove: () => props.setActiveLetter(""),
 		});
 	}
+	const facetChips: Array<[string, string, string, string, (value: string) => void]> = [
+		["decade", m.web_filter_decade(), decadeLabel(props.decade), props.decade, props.setDecade],
+		["resolution", m.web_filter_resolution(), resolutionLabel(props.resolution), props.resolution, props.setResolution],
+		["audioLanguage", m.web_filter_audio_language(), languageLabel(props.audioLanguage), props.audioLanguage, props.setAudioLanguage],
+		[
+			"subtitleLanguage",
+			m.web_filter_subtitle_language(),
+			languageLabel(props.subtitleLanguage),
+			props.subtitleLanguage,
+			props.setSubtitleLanguage,
+		],
+	];
+	for (const [key, label, displayValue, value, setter] of facetChips) {
+		if (value) chips.push({ key, label: `${label}: ${displayValue}`, onRemove: () => setter("") });
+	}
 
 	const genreControl = (
 		<GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} counts={genreCounts} />
@@ -295,6 +326,42 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} counts={watchedCounts} />;
 	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={ratingCounts} />;
 	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
+	const decadeControl = (
+		<FacetOptionControl
+			options={decadeOptions}
+			selected={props.decade}
+			onChange={props.setDecade}
+			ariaLabel={m.web_filter_decade()}
+			labelFor={(option) => decadeLabel(option.value)}
+		/>
+	);
+	const resolutionControl = (
+		<FacetOptionControl
+			options={resolutionOptions}
+			selected={props.resolution}
+			onChange={props.setResolution}
+			ariaLabel={m.web_filter_resolution()}
+			labelFor={(option) => resolutionLabel(option.value)}
+		/>
+	);
+	const audioLanguageControl = (
+		<FacetOptionControl
+			options={audioLanguageOptions}
+			selected={props.audioLanguage}
+			onChange={props.setAudioLanguage}
+			ariaLabel={m.web_filter_audio_language()}
+			labelFor={(option) => languageLabel(option.value)}
+		/>
+	);
+	const subtitleLanguageControl = (
+		<FacetOptionControl
+			options={subtitleLanguageOptions}
+			selected={props.subtitleLanguage}
+			onChange={props.setSubtitleLanguage}
+			ariaLabel={m.web_filter_subtitle_language()}
+			labelFor={(option) => languageLabel(option.value)}
+		/>
+	);
 	const resultsLabel = m.common_items_count({ count: props.totalItems });
 
 	return (
@@ -314,6 +381,18 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					</FilterPopover>
 					<FilterPopover label={m.web_filter_year()} count={isYearActive ? 1 : 0}>
 						{yearControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_decade()} count={props.decade ? 1 : 0}>
+						{decadeControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_resolution()} count={props.resolution ? 1 : 0}>
+						{resolutionControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_audio_language()} count={props.audioLanguage ? 1 : 0}>
+						{audioLanguageControl}
+					</FilterPopover>
+					<FilterPopover label={m.web_filter_subtitle_language()} count={props.subtitleLanguage ? 1 : 0}>
+						{subtitleLanguageControl}
 					</FilterPopover>
 					<FilterPopover label={m.web_filter_duration()} count={isDurationActive ? 1 : 0}>
 						{durationControl}
@@ -359,6 +438,10 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 							</FilterSection>
 							<FilterSection title={m.web_filter_genre()}>{genreControl}</FilterSection>
 							<FilterSection title={m.web_filter_year()}>{yearControl}</FilterSection>
+							<FilterSection title={m.web_filter_decade()}>{decadeControl}</FilterSection>
+							<FilterSection title={m.web_filter_resolution()}>{resolutionControl}</FilterSection>
+							<FilterSection title={m.web_filter_audio_language()}>{audioLanguageControl}</FilterSection>
+							<FilterSection title={m.web_filter_subtitle_language()}>{subtitleLanguageControl}</FilterSection>
 							<FilterSection title={m.web_filter_duration()}>{durationControl}</FilterSection>
 							<FilterSection title={m.web_filter_status()}>{watchedControl}</FilterSection>
 							<FilterSection title={m.web_my_rating()}>{ratingControl}</FilterSection>

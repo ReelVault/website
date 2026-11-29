@@ -6,6 +6,7 @@ import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-prefe
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
+import { facetFilters } from "@/utils/catalog-filters";
 import {
 	defaultTypeForLibrary,
 	LIBRARY_DEFAULT_SORT_BY_VALUES as LIBRARY_SORT_BY_VALUES,
@@ -29,7 +30,7 @@ export type LibraryRatingFilter = (typeof LIBRARY_RATING_VALUES)[number];
 const DURATION_SLIDER_MIN = 0;
 const DURATION_SLIDER_MAX = 240;
 
-const LIBRARY_FACETS = ["genre", "year", "watched", "rating"] as const;
+const LIBRARY_FACETS = ["genre", "year", "decade", "watched", "rating", "resolution", "audioLanguage", "subtitleLanguage"] as const;
 
 export function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
 	return values.some((candidate) => candidate === value);
@@ -68,6 +69,10 @@ interface LibraryFilterState {
 	watchedStatus: LibraryWatchedFilter;
 	userRating: LibraryRatingFilter;
 	letter: string;
+	decade: string;
+	resolution: string;
+	audioLanguage: string;
+	subtitleLanguage: string;
 }
 
 const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
@@ -91,6 +96,10 @@ function buildLibrarySearch<TSearch extends object>(
 		watched: filters.watchedStatus !== "all" ? filters.watchedStatus : undefined,
 		rating: filters.userRating !== "all" ? filters.userRating : undefined,
 		letter: filters.letter === "" ? undefined : filters.letter,
+		decade: filters.decade === "" ? undefined : filters.decade,
+		resolution: filters.resolution === "" ? undefined : filters.resolution,
+		audioLanguage: filters.audioLanguage === "" ? undefined : filters.audioLanguage,
+		subtitleLanguage: filters.subtitleLanguage === "" ? undefined : filters.subtitleLanguage,
 	};
 }
 
@@ -119,6 +128,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	];
 	const rawLetter = readString("letter");
 	const initialLetter = rawLetter && LIBRARY_LETTER_PATTERN.test(rawLetter.toUpperCase()) ? rawLetter.toUpperCase() : "";
+	const initialDecade = readString("decade") ?? "";
+	const initialResolution = readString("resolution") ?? "";
+	const initialAudioLanguage = readString("audioLanguage") ?? "";
+	const initialSubtitleLanguage = readString("subtitleLanguage") ?? "";
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
@@ -129,6 +142,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const [watchedStatus, setWatchedStatus] = useState<LibraryWatchedFilter>(initialWatchedStatus);
 	const [userRating, setUserRating] = useState<LibraryRatingFilter>(initialUserRating);
 	const [activeLetter, setActiveLetter] = useState(initialLetter);
+	const [decade, setDecade] = useState(initialDecade);
+	const [resolution, setResolution] = useState(initialResolution);
+	const [audioLanguage, setAudioLanguage] = useState(initialAudioLanguage);
+	const [subtitleLanguage, setSubtitleLanguage] = useState(initialSubtitleLanguage);
 
 	// 500 ms matches the app-wide search debounce (global search, admin pages) —
 	// a shorter window fires requests mid-word while the user is still typing.
@@ -158,6 +175,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 						watchedStatus,
 						userRating,
 						letter: activeLetter,
+						decade,
+						resolution,
+						audioLanguage,
+						subtitleLanguage,
 					}),
 				replace: true,
 				// Keep the history state (the navbar's preset marker), so writing filters does not remount the page.
@@ -178,6 +199,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		watchedStatus,
 		userRating,
 		activeLetter,
+		decade,
+		resolution,
+		audioLanguage,
+		subtitleLanguage,
 		navigate,
 	]);
 
@@ -192,9 +217,13 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		maxDurationMinutes: debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? debouncedDurationRange[1] : undefined,
 		watchedStatus: watchedStatus !== "all" ? watchedStatus : undefined,
 		userRating: userRating !== "all" ? userRating : undefined,
+		decade: decade === "" ? undefined : Number(decade),
+		resolution: resolution || undefined,
+		audioLanguage: audioLanguage || undefined,
+		subtitleLanguage: subtitleLanguage || undefined,
 	};
 	const filters = { ...serverFilters, sortBy, sortOrder };
-	const facetsQuery = useMetadataFacets({ ...serverFilters, libraryIds: libraryId, type }, LIBRARY_FACETS);
+	const facetsQuery = useMetadataFacets(facetFilters({ ...serverFilters, libraryIds: libraryId, type }), LIBRARY_FACETS);
 
 	const resetFilters = () => {
 		setRange([YEAR_MIN, CURRENT_YEAR]);
@@ -203,6 +232,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		setWatchedStatus("all");
 		setUserRating("all");
 		setActiveLetter("");
+		setDecade("");
+		setResolution("");
+		setAudioLanguage("");
+		setSubtitleLanguage("");
 		setSortBy(defaults.sortBy);
 		setSortOrder(defaults.sortOrder);
 	};
@@ -218,6 +251,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			watchedStatus,
 			userRating,
 			activeLetter,
+			decade,
+			resolution,
+			audioLanguage,
+			subtitleLanguage,
 		},
 		filters,
 		actions: {
@@ -230,6 +267,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			setWatchedStatus,
 			setUserRating,
 			setActiveLetter,
+			setDecade,
+			setResolution,
+			setAudioLanguage,
+			setSubtitleLanguage,
 			resetFilters,
 		},
 		data: {

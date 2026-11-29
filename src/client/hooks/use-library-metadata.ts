@@ -7,13 +7,14 @@ import type {
 	RequireFields,
 } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import type { CatalogMediaFilters } from "../../utils/catalog-filters";
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 
 export type LibraryMetadataResponse = PaginatedResponse<RequireFields<MetadataWithRelation, typeof metadataCardFields>>;
 
-export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting;
+export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting & CatalogMediaFilters;
 
 export interface UseLibraryMetadataInfiniteOptions {
 	limit?: number;
@@ -46,6 +47,10 @@ export function buildLibraryRequestParams(
 		maxDurationMinutes: filters.maxDurationMinutes,
 		watchedStatus: filters.watchedStatus,
 		userRating: filters.userRating,
+		decade: filters.decade,
+		resolution: filters.resolution,
+		audioLanguage: filters.audioLanguage,
+		subtitleLanguage: filters.subtitleLanguage,
 		sortBy: filters.sortBy,
 		sortOrder: filters.sortOrder,
 	};

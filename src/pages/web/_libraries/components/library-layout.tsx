@@ -181,6 +181,14 @@ export function LibraryLayout({
 				setUserRating={filterUpdate(actions.setUserRating)}
 				activeLetter={state.activeLetter}
 				setActiveLetter={filterUpdate(actions.setActiveLetter)}
+				decade={state.decade}
+				setDecade={filterUpdate(actions.setDecade)}
+				resolution={state.resolution}
+				setResolution={filterUpdate(actions.setResolution)}
+				audioLanguage={state.audioLanguage}
+				setAudioLanguage={filterUpdate(actions.setAudioLanguage)}
+				subtitleLanguage={state.subtitleLanguage}
+				setSubtitleLanguage={filterUpdate(actions.setSubtitleLanguage)}
 				sortBy={state.sortBy}
 				setSortBy={filterUpdate(actions.setSortBy)}
 				sortOrder={state.sortOrder}

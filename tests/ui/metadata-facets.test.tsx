@@ -14,10 +14,10 @@ import { ensureDom, unregisterDom } from "./register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, render, renderHook, waitFor } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, renderHook, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 
-const FACETS = ["genre", "year", "watched", "rating"] as const;
+const FACETS = ["genre", "year", "decade", "watched", "rating", "resolution", "audioLanguage", "subtitleLanguage"] as const;
 
 const serverFacets: FacetResults = {
 	genre: { "g-action": { value: "g-action", label: "Action", count: 7, exhaustive: true } },
@@ -30,6 +30,13 @@ const serverFacets: FacetResults = {
 		unwatched: { value: "unwatched", count: 4, exhaustive: true },
 	},
 	rating: { liked: { value: "liked", count: 6, exhaustive: true } },
+	decade: { "2020": { value: "2020", count: 9, exhaustive: true } },
+	resolution: {
+		"1080p": { value: "1080p", count: 4, exhaustive: true },
+		other: { value: "other", count: 2, exhaustive: true },
+	},
+	audioLanguage: { en: { value: "en", label: "English", count: 5, exhaustive: true } },
+	subtitleLanguage: { pl: { value: "pl", label: "Polish", count: 3, exhaustive: true } },
 };
 
 const facetRequests: Array<MetadataFilters & FacetQuery> = [];
@@ -67,7 +74,8 @@ function installClientMock() {
 await installClientMock();
 
 const { useMetadataFacets } = await import("@/client/hooks/use-metadata-facets");
-const { GenreFilterControl, RatingFilterControl, WatchedFilterControl } = await import(
+const { facetFilters } = await import("@/utils/catalog-filters");
+const { FacetOptionControl, GenreFilterControl, RatingFilterControl, WatchedFilterControl } = await import(
 	"@/pages/web/_libraries/components/library-filter-controls"
 );
 
@@ -141,6 +149,31 @@ describe("metadata facets", () => {
 		expect(facetRequests).toHaveLength(2);
 	});
 
+	test("asks the server for resolution, audio and subtitle language counts", async () => {
+		const { result } = renderHook(() => useMetadataFacets({ libraryIds: "lib-1" }, FACETS), { wrapper: Wrapper });
+
+		await waitFor(() => expect(result.current.data).toEqual(serverFacets));
+
+		expect(facetRequests[0]?.facets).toEqual([...FACETS]);
+		expect(facetRequests[0]?.facets).toContain("resolution");
+		expect(facetRequests[0]?.facets).toContain("audioLanguage");
+		expect(facetRequests[0]?.facets).toContain("subtitleLanguage");
+		expect(result.current.data?.resolution?.["1080p"]?.count).toBe(4);
+		expect(result.current.data?.audioLanguage?.en?.label).toBe("English");
+	});
+
+	test("stream facet counts ignore their own selected filter", () => {
+		const filtered = facetFilters({
+			libraryIds: "lib-1",
+			genreIds: "g-action",
+			resolution: "1080p",
+			audioLanguage: "en",
+			subtitleLanguage: "pl",
+		});
+
+		expect(filtered).toEqual({ libraryIds: "lib-1", genreIds: "g-action" });
+	});
+
 	test("does not download a title list to compute counts", async () => {
 		const { result } = renderHook(() => useMetadataFacets({ libraryIds: "lib-1" }, FACETS), { wrapper: Wrapper });
 
@@ -165,5 +198,21 @@ describe("filter option counts", () => {
 		expect(view.getByRole("button", { name: "Watched 3" }).textContent).toContain("3");
 		expect(view.getByRole("button", { name: "Liked 6" }).textContent).toContain("6");
 		expect(view.getByRole("button", { name: "Unwatched" }).textContent).toBe("Unwatched");
+	});
+
+	test("stream facet options render server buckets and clear on a second press", () => {
+		let selected = "1080p";
+		const options = [
+			{ value: "1080p", label: "1080P", count: 4 },
+			{ value: "other", label: "Other", count: 2 },
+		];
+		const view = render(
+			<FacetOptionControl options={options} selected={selected} onChange={(value) => (selected = value)} ariaLabel="Resolution" />,
+		);
+
+		expect(view.getByRole("button", { name: "1080P 4" }).getAttribute("aria-pressed")).toBe("true");
+		expect(view.getByRole("button", { name: "Other 2" }).textContent).toContain("2");
+		fireEvent.click(view.getByRole("button", { name: "1080P 4" }));
+		expect(selected).toBe("");
 	});
 });

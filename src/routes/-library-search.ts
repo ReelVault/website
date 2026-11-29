@@ -11,6 +11,10 @@ const LIBRARY_SEARCH_KEYS = [
 	"watched",
 	"rating",
 	"letter",
+	"decade",
+	"resolution",
+	"audioLanguage",
+	"subtitleLanguage",
 ] as const;
 
 type LibrarySearch = Partial<Record<(typeof LIBRARY_SEARCH_KEYS)[number], string>>;

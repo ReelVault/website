@@ -225,6 +225,63 @@ export function RatingFilterControl({
 	);
 }
 
+export interface FacetOption {
+	value: string;
+	label: string;
+	count: number;
+}
+
+/**
+ * One server-counted bucket list. Options come from `getFacets` (never from a
+ * downloaded catalog), and pressing the active bucket clears the filter so the
+ * facet's other counts stay visible.
+ */
+export function FacetOptionControl({
+	options,
+	selected,
+	onChange,
+	ariaLabel,
+	labelFor,
+}: {
+	options: FacetOption[];
+	selected: string;
+	onChange: (value: string) => void;
+	ariaLabel: string;
+	labelFor?: (option: FacetOption) => string;
+}) {
+	if (options.length === 0) return <p className="text-muted-foreground text-sm">{m.web_filter_no_options()}</p>;
+
+	return (
+		<ToggleGroup
+			variant="chip"
+			size="sm"
+			value={selected ? [selected] : []}
+			onValueChange={(next) => onChange(next[0] === selected ? "" : (next[0] ?? ""))}
+			aria-label={ariaLabel}
+			className="w-full flex-wrap"
+		>
+			{options.map((option) => (
+				<ToggleGroupItem key={option.value} value={option.value}>
+					{labelFor ? labelFor(option) : option.label}
+					<OptionCount count={option.count} />
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
+}
+
+export function resolutionLabel(value: string): string {
+	return value === "other" ? m.web_filter_resolution_other() : value.toUpperCase();
+}
+
+export function decadeLabel(value: string): string {
+	return m.web_filter_decade_option({ decade: value });
+}
+
+export function languageLabel(value: string): string {
+	return value.toUpperCase();
+}
+
 /**
  * Server-side first-letter filter. `#` matches titles whose first character is not
  * an ASCII letter (digits, symbols, accents). Pressing the active letter clears it.
