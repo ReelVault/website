@@ -589,6 +589,13 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Display preferences and onboarding** — profiles can set interface scale, an accent palette, image resolution with local blur and a quality limit; the first-run wizard now includes a create-profile step, and user settings have a search field.
 - **Season progress shortcut** — a season menu action marks episodes up to the last watched one, with a `w` keyboard shortcut.
 - **Player accessibility** — player controls expose labels and live announcements so they can be used with a keyboard and screen reader.
+- **Player audio delay and subtitle styling** — a manual audio delay can be set in player settings, subtitles can be given a font, outline and scale, and raw ASS subtitles are confirmed before selection.
+- **Track flag badges** — audio-described, commentary and flagged subtitle tracks are labelled in the track selector and on details specs.
+- **Up-next queue, session position, neighbors and series progress** — the player shows the server's up-next queue and the current session's position in it, while the details page offers previous/next episode controls and a series progress summary.
+- **Upcoming calendar and random pick** — Discover has an upcoming calendar page and a random unwatched pick from the palette or Discover.
+- **Remote-access diagnostics** — a settings panel shows the server's remote-access diagnostics with stable, translated check results.
+- **Library view defaults and order** — each profile keeps its library view and filter defaults and its own library order without changing server data.
+- **Configurable home rows and command palette** — profiles choose which rows appear on the home screen, and a keyboard command palette opens server-backed actions.
 
 ### UI
 
