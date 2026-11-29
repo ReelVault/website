@@ -1,3 +1,4 @@
+import type { LibraryPathHealth } from "@reelvault/sdk";
 import { RefreshCw } from "lucide-react";
 import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
@@ -8,15 +9,17 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatStorageMode, getPathStats } from "./library-card-utils";
+import { LibraryPathHealthBadge } from "./library-health-indicator";
 
 interface LibraryPathRowProps {
 	libraryId: string;
 	path: LocalLibraryWithRelations["paths"][number];
 	isPathScanning: boolean;
+	health?: LibraryPathHealth;
 	onPathScan: (libraryId: string, pathId: string) => void;
 }
 
-export function LibraryPathRow({ libraryId, path, isPathScanning, onPathScan }: LibraryPathRowProps) {
+export function LibraryPathRow({ libraryId, path, isPathScanning, health, onPathScan }: LibraryPathRowProps) {
 	const { hasCopied: isCopied, copy: copyPath } = useCopyToClipboard();
 	const { hasCopied: isKeyCopied, copy: copyStableKey } = useCopyToClipboard();
 	const stats = getPathStats(path);
@@ -44,6 +47,7 @@ export function LibraryPathRow({ libraryId, path, isPathScanning, onPathScan }: 
 							{m.common_inactive()}
 						</Badge>
 					)}
+					{health !== undefined && <LibraryPathHealthBadge health={health} />}
 				</div>
 
 				<div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">

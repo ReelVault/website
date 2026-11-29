@@ -1,4 +1,3 @@
-import type { LibraryHealth } from "@reelvault/sdk";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdminLibraries, useCheckLibraryErrors, useLibraryHealth } from "@/client/hooks/use-libraries";
@@ -14,6 +13,7 @@ import { LibraryFilterBar, type LibrarySortOption, type LibraryTypeFilter } from
 import { LibraryGrid } from "./components/library-grid";
 import { LibraryHeader } from "./components/library-header";
 import { LibraryHealthDialog } from "./components/library-health-dialog";
+import { libraryHealthByLibraryId } from "./components/library-health-utils";
 import { LibraryKpiGrid } from "./components/library-kpi-grid";
 
 const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LocalLibraryWithRelations, b: LocalLibraryWithRelations) => number> = {
@@ -51,13 +51,7 @@ export default function AdminLibrariesPage() {
 	const health = useLibraryHealth();
 	const [healthLibraryId, setHealthLibraryId] = useState<string | null>(null);
 	const [errorsCheckOperationId, setErrorsCheckOperationId] = useState<string | null>(null);
-	const healthByLibraryId = new Map((health.data?.data ?? []).map((item): [string, LibraryHealth] => [item.libraryId, item]));
-	const invalidPathCounts = new Map(
-		(health.data?.data ?? []).map((item): [string, number] => [
-			item.libraryId,
-			item.paths.filter((path) => !path.exists || path.watchStatus === "unwatchable").length,
-		]),
-	);
+	const healthByLibraryId = libraryHealthByLibraryId(health.data?.data ?? []);
 
 	const handleDelete = (id: string) => deleteLibrary(id);
 
@@ -159,7 +153,7 @@ export default function AdminLibrariesPage() {
 				onShowScanFindings={openScanFindings}
 				onAddClick={() => setIsCreateModalOpen(true)}
 				hasSearchQuery={Boolean(search.trim()) || typeFilter !== "all"}
-				invalidPathCounts={invalidPathCounts}
+				healthByLibraryId={healthByLibraryId}
 				onShowHealth={setHealthLibraryId}
 			/>
 

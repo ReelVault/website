@@ -1,3 +1,4 @@
+import type { LibraryHealth } from "@reelvault/sdk";
 import { FolderOpen, Plus } from "lucide-react";
 import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppEmptyState } from "@/components/app-states";
@@ -23,7 +24,7 @@ export function LibraryGrid({
 	onShowScanFindings,
 	onAddClick,
 	hasSearchQuery,
-	invalidPathCounts,
+	healthByLibraryId,
 	onShowHealth,
 }: {
 	libraries: LocalLibraryWithRelations[];
@@ -41,7 +42,7 @@ export function LibraryGrid({
 	onShowScanFindings: (libraryId: string) => void;
 	onAddClick?: () => void;
 	hasSearchQuery?: boolean;
-	invalidPathCounts: ReadonlyMap<string, number>;
+	healthByLibraryId: ReadonlyMap<string, LibraryHealth>;
 	onShowHealth: (libraryId: string) => void;
 }) {
 	if (isLoading) {
@@ -111,7 +112,7 @@ export function LibraryGrid({
 					onCheckErrors={onCheckErrors}
 					onShowIgnoredAssets={onShowIgnoredAssets}
 					onShowScanFindings={onShowScanFindings}
-					invalidPathCount={invalidPathCounts.get(lib.id) ?? 0}
+					health={healthByLibraryId.get(lib.id)}
 					onShowHealth={onShowHealth}
 				/>
 			))}

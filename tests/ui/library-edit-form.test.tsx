@@ -1,0 +1,117 @@
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, unregisterDom } from "./register-dom";
+
+/** The reworked editor keeps every existing action: saving, cancelling and the
+ * new danger-zone delete. Health is read from the server, not recomputed locally. */
+
+overwriteGetLocale(() => "en");
+ensureDom();
+
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+
+const updateLibrary = mock<(args: unknown) => Promise<void>>();
+const deleteLibrary = mock<(id: string) => Promise<void>>();
+
+beforeAll(async () => {
+	const librariesHook = await import("@/client/hooks/use-libraries");
+	await mock.module("@/client/hooks/use-libraries", () => ({
+		...librariesHook,
+		useAdminLibraries: () => ({ updateLibrary, deleteLibrary, isUpdating: false }),
+	}));
+
+	const providersHook = await import("@/client/hooks/use-admin-providers");
+	await mock.module("@/client/hooks/use-admin-providers", () => ({
+		...providersHook,
+		useAdminMetadataProviders: () => ({ data: [] }),
+	}));
+});
+
+afterEach(() => {
+	cleanup();
+	updateLibrary.mockReset();
+	deleteLibrary.mockReset();
+});
+afterAll(() => {
+	mock.restore();
+	unregisterDom();
+});
+
+const { EditLibraryForm } = await import("@/pages/admin/libraries/components/edit-library-form");
+
+function library(): LocalLibraryWithRelations {
+	return {
+		id: "lib-1",
+		name: "Films",
+		type: "movies",
+		sidecarFlavor: "reelvault",
+		metadataLanguage: null,
+		metadataStorageMode: "database",
+		createdAt: new Date("2026-01-01T00:00:00.000Z"),
+		updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+		paths: [
+			{
+				id: "path-1",
+				libraryId: "lib-1",
+				path: "/media/films",
+				stableKey: "key-1",
+				isActive: true,
+				metadataStorageMode: null,
+				createdAt: new Date("2026-01-01T00:00:00.000Z"),
+				updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+			},
+		],
+	};
+}
+
+describe("library editor actions", () => {
+	test("renders the sectioned form with the server health count", () => {
+		const view = render(<EditLibraryForm library={library()} onClose={() => undefined} invalidPathCount={1} />);
+
+		expect(view.getByText("Identity & type")).toBeTruthy();
+		expect(view.getByText("Source paths")).toBeTruthy();
+		expect(view.getByText("Metadata & sidecars")).toBeTruthy();
+		expect(view.getByText("Danger zone")).toBeTruthy();
+		expect(view.getByText("1 invalid")).toBeTruthy();
+		expect(view.getByRole("button", { name: "Save changes" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Cancel" })).toBeTruthy();
+	});
+
+	test("the danger zone deletes the library and returns to the list", async () => {
+		deleteLibrary.mockResolvedValue(undefined);
+		const onClose = mock();
+		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
+
+		fireEvent.click(view.getByRole("button", { name: "Delete library" }));
+		const buttons = view.getAllByRole("button", { name: "Delete library" });
+		fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+
+		await waitFor(() => expect(deleteLibrary).toHaveBeenCalledWith("lib-1"));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+	});
+
+	test("saving sends the current form values with the library id", async () => {
+		updateLibrary.mockResolvedValue(undefined);
+		const onClose = mock();
+		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
+
+		fireEvent.change(view.getByLabelText("Library name"), { target: { value: "Renamed films" } });
+		expect(view.getByText("Renamed films")).toBeTruthy();
+		fireEvent.click(view.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() =>
+			expect(updateLibrary).toHaveBeenCalledWith({
+				id: "lib-1",
+				data: {
+					name: "Renamed films",
+					type: "movies",
+					sidecarFlavor: "reelvault",
+					metadataLanguage: null,
+					paths: [{ path: "/media/films" }],
+				},
+			}),
+		);
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+	});
+});

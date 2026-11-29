@@ -80,6 +80,9 @@ export function useAdminLibraries() {
 	});
 
 	const invalidateLibraries = () => queryClient.invalidateQueries({ queryKey: libraryKeys.all });
+	// Path health comes from getHealth(), not from the library list: refresh it whenever
+	// a mutation can change what is on disk, so the UI never shows a stale path state.
+	const refreshHealth = () => queryClient.invalidateQueries({ queryKey: libraryKeys.health() });
 	const deleteMutation = useMutation({
 		mutationKey: LIBRARY_DELETE_KEY,
 		mutationFn: (id: string) => reelvault.libraries.delete(id),
@@ -87,7 +90,7 @@ export function useAdminLibraries() {
 			queryClient.removeQueries({ queryKey: libraryKeys.detail(id) });
 			queryClient.removeQueries({ queryKey: libraryKeys.ignoreAssets(id) });
 			queryClient.removeQueries({ queryKey: libraryKeys.scanFindings(id) });
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_library_deleted());
 		},
 		onError: (error) => {
@@ -99,7 +102,7 @@ export function useAdminLibraries() {
 		mutationKey: LIBRARY_SCAN_KEY,
 		mutationFn: (id: string) => reelvault.libraries.scan(id),
 		onSuccess: async () => {
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_library_scan_started());
 		},
 		onError: (error) => {
@@ -129,7 +132,7 @@ export function useAdminLibraries() {
 			return { queued, total: librariesQuery.data?.data.length ?? queued };
 		},
 		onSuccess: async ({ queued, total }) => {
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			if (queued === 0) return;
 
 			if (queued === total) {
@@ -147,7 +150,7 @@ export function useAdminLibraries() {
 		mutationKey: LIBRARY_SCAN_PATH_KEY,
 		mutationFn: ({ libraryId, pathId }: { libraryId: string; pathId: string }) => reelvault.libraries.scanPath(libraryId, pathId),
 		onSuccess: async () => {
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_path_scan_started());
 		},
 		onError: (error) => {
@@ -158,7 +161,7 @@ export function useAdminLibraries() {
 	const createMutation = useMutation({
 		mutationFn: (data: LocalCreateLibrary) => localLibrariesApi.create(data),
 		onSuccess: async () => {
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_library_created());
 		},
 		onError: (error) => {
@@ -169,7 +172,7 @@ export function useAdminLibraries() {
 	const updateMutation = useMutation({
 		mutationFn: ({ id, data }: { id: string; data: LocalUpdateLibrary }) => localLibrariesApi.update(id, data),
 		onSuccess: async () => {
-			await invalidateLibraries();
+			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_library_updated());
 		},
 		onError: (error) => {

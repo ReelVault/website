@@ -52,7 +52,8 @@ export function LibraryPathInputRow({
 					onChange={(e) => onUpdate(index, { value: e.target.value })}
 					placeholder={m.admin_libraries_path_placeholder()}
 					font="mono"
-					className="min-w-0 flex-1 text-xs"
+					density="compact"
+					className="min-w-0 flex-1"
 				/>
 				{isEmpty && <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden="true" />}
 				<Button

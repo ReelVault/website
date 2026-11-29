@@ -1,5 +1,5 @@
-import type { LibraryScanProgress } from "@reelvault/sdk";
-import { AlertTriangle, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import type { LibraryHealth, LibraryScanProgress } from "@reelvault/sdk";
+import { FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLibraryScanProgress } from "@/client/hooks/use-libraries";
 import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
@@ -18,6 +18,8 @@ import { LibraryCardContextMenu } from "./library-card-context-menu";
 import { LibraryCardHeader } from "./library-card-header";
 import { LibraryCardMetrics } from "./library-card-metrics";
 import { fileCountOf, PATH_SORT_OPTIONS, type PathSortOption, sortLibraryPaths } from "./library-card-utils";
+import { LibraryHealthNotice } from "./library-health-indicator";
+import { invalidLibraryPathCount, libraryPathHealthById } from "./library-health-utils";
 import { LibraryPathRow } from "./library-path-row";
 
 const PATH_SORT_LABELS: Record<PathSortOption, () => string> = {
@@ -55,7 +57,7 @@ export function LibraryCard({
 	onCheckErrors,
 	onShowIgnoredAssets,
 	onShowScanFindings,
-	invalidPathCount,
+	health,
 	onShowHealth,
 }: {
 	lib: LocalLibraryWithRelations;
@@ -70,7 +72,7 @@ export function LibraryCard({
 	onCheckErrors: (libraryPaths: string[]) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;
-	invalidPathCount: number;
+	health: LibraryHealth | undefined;
 	onShowHealth: (libraryId: string) => void;
 }) {
 	const paths = lib.paths;
@@ -80,6 +82,7 @@ export function LibraryCard({
 	const [pathSort, setPathSort] = useState<PathSortOption>("path-asc");
 	const totalSize = lib.totalSize ?? 0;
 	const mediaCount = fileCountOf(lib);
+	const pathHealthById = libraryPathHealthById(health);
 
 	return (
 		<ContextMenu>
@@ -100,12 +103,7 @@ export function LibraryCard({
 					/>
 
 					<CardContent size="comfortable" className="flex flex-col gap-5">
-						{invalidPathCount > 0 && (
-							<Button variant="warning" size="sm" className="w-fit" onClick={() => onShowHealth(lib.id)}>
-								<AlertTriangle className="size-3.5" aria-hidden="true" />
-								{m.admin_libraries_health_invalid_count({ count: invalidPathCount })}
-							</Button>
-						)}
+						<LibraryHealthNotice count={invalidLibraryPathCount(health)} onOpenDetails={() => onShowHealth(lib.id)} />
 
 						<LibraryCardMetrics mediaCount={mediaCount} totalSize={totalSize} pathsCount={paths.length} />
 
@@ -146,6 +144,7 @@ export function LibraryCard({
 											libraryId={lib.id}
 											path={path}
 											isPathScanning={isScanning || scanningPathIds.has(path.id)}
+											health={pathHealthById.get(path.id)}
 											onPathScan={onPathScan}
 										/>
 									))

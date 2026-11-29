@@ -1,17 +1,19 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Layers } from "lucide-react";
-import { useAdminLibraries } from "@/client/hooks/use-libraries";
+import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { EditLibraryForm } from "./components/edit-library-form";
+import { invalidLibraryPathCount, libraryPathHealthById } from "./components/library-health-utils";
 
 export default function LibraryEditPage() {
 	const { id } = useParams({ from: "/admin/libraries/$id/" });
 	const navigate = useNavigate();
 	const { libraries, isLoading } = useAdminLibraries();
+	const health = useLibraryHealth().data?.data.find((item) => item.libraryId === id);
 	const library = libraries.find((lib) => lib.id === id);
 
 	usePageTitle(library?.name ?? m.admin_libraries_edit_library());
@@ -31,7 +33,13 @@ export default function LibraryEditPage() {
 						title={m.admin_libraries_edit_library()}
 						description={m.admin_libraries_edit_desc()}
 					/>
-					<EditLibraryForm key={library.id} library={library} onClose={goToLibraries} />
+					<EditLibraryForm
+						key={library.id}
+						library={library}
+						onClose={goToLibraries}
+						pathHealthById={libraryPathHealthById(health)}
+						invalidPathCount={invalidLibraryPathCount(health)}
+					/>
 				</>
 			) : (
 				<AppEmptyState title={m.web_library_not_found()} />
