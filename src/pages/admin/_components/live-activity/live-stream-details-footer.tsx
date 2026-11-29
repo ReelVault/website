@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { CopyIcon } from "@/components/copy-icon";
 import { Button } from "@/components/ui/button";
-import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -12,6 +11,7 @@ import { toast } from "@/utils/toast-facade";
 
 interface LiveStreamDetailsFooterProps {
 	stream: AdminLiveStreamItem;
+	onClose: () => void;
 	onTerminate: () => Promise<void>;
 	onSendCommand: (type: "play" | "pause" | "stop") => Promise<void>;
 	isSendingCommand: boolean;
@@ -20,6 +20,7 @@ interface LiveStreamDetailsFooterProps {
 
 export function LiveStreamDetailsFooter({
 	stream,
+	onClose,
 	onTerminate,
 	onSendCommand,
 	isSendingCommand,
@@ -44,7 +45,7 @@ export function LiveStreamDetailsFooter({
 	};
 
 	return (
-		<DialogFooter className="mt-2 flex flex-row items-center justify-between gap-2 border-t">
+		<div className="mt-2 flex flex-row flex-wrap items-center justify-between gap-2 border-t pt-2">
 			<Button
 				type="button"
 				variant="outline"
@@ -101,8 +102,10 @@ export function LiveStreamDetailsFooter({
 					}
 				/>
 
-				<DialogClose render={<Button type="button" variant="secondary" size="sm" />}>{m.common_close()}</DialogClose>
+				<Button type="button" variant="secondary" size="sm" onClick={onClose}>
+					{m.common_close()}
+				</Button>
 			</div>
-		</DialogFooter>
+		</div>
 	);
 }

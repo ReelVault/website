@@ -10,8 +10,8 @@ import { formatStreamTime } from "./live-activity-utils";
 import { LiveStreamCardControls } from "./live-stream-card-controls";
 import { LiveStreamCardMedia } from "./live-stream-card-media";
 
-const LiveStreamDetailsDialog = lazy(async () => ({
-	default: (await import("./live-stream-details-dialog")).LiveStreamDetailsDialog,
+const LiveStreamDetailsPanel = lazy(async () => ({
+	default: (await import("./live-stream-details-panel")).LiveStreamDetailsPanel,
 }));
 
 interface LiveStreamCardProps {
@@ -144,9 +144,8 @@ export function LiveStreamCard({ stream, onTerminate, onDownloadLog, isTerminati
 
 			{isDetailsOpen && (
 				<Suspense fallback={null}>
-					<LiveStreamDetailsDialog
+					<LiveStreamDetailsPanel
 						stream={stream}
-						isOpen={isDetailsOpen}
 						onClose={() => setIsDetailsOpen(false)}
 						onTerminate={() => {
 							setIsDetailsOpen(false);

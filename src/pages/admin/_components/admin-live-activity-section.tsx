@@ -1,7 +1,8 @@
-import { Activity, PauseCircle, RefreshCw, Video, Wifi } from "lucide-react";
+import { Activity, PauseCircle, Video, Wifi } from "lucide-react";
 import { useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { useAdminLiveActivity, useTerminateLiveStream, useTerminateLiveStreams } from "@/client/hooks/use-admin-live-activity";
+import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -61,14 +62,7 @@ export function AdminLiveActivitySection() {
 	};
 
 	if (liveQuery.isLoading && !data) {
-		return (
-			<div className="border-border/60 bg-card/40 flex h-40 items-center justify-center rounded-2xl border">
-				<div className="text-muted-foreground flex items-center gap-3 text-xs">
-					<RefreshCw className="text-primary size-4 animate-spin" />
-					<span>{m.admin_checking_live_activity()}</span>
-				</div>
-			</div>
-		);
+		return <AppLoadingState label={m.admin_checking_live_activity()} />;
 	}
 
 	const activeStreams = data?.activeStreams ?? [];
@@ -104,11 +98,7 @@ export function AdminLiveActivitySection() {
 				</div>
 
 				{activeStreams.length === 0 ? (
-					<div className="border-border/70 bg-card/30 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border border-dashed py-10 text-center">
-						<Video className="mb-2 size-8 opacity-30" />
-						<p className="text-foreground text-xs font-semibold">{m.admin_no_active_playbacks()}</p>
-						<p className="text-xs">{m.admin_nobody_watching()}</p>
-					</div>
+					<AppEmptyState icon={Video} title={m.admin_no_active_playbacks()} description={m.admin_nobody_watching()} />
 				) : (
 					<>
 						<div className="flex flex-wrap items-center justify-between gap-2">
