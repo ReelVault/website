@@ -1,6 +1,7 @@
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync } from "@/client/hooks/use-plugin-ui";
+import { useProfileAccent } from "@/client/hooks/use-profile-accent";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -11,6 +12,7 @@ import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { applyUiScale } from "@/utils/interface-scale";
 import { getAppLocale } from "@/utils/locale";
+import { applyProfileAccent } from "@/utils/profile-accent";
 import { isTvDevice } from "@/utils/tv-device";
 import "@/styles/globals.css";
 
@@ -47,6 +49,17 @@ function InterfaceScaleFlag() {
 	return null;
 }
 
+function AccentColorFlag() {
+	const profileId = useViewer().session?.profile?.id;
+	const accent = useProfileAccent(profileId);
+
+	useEffect(() => {
+		applyProfileAccent(accent);
+	}, [accent]);
+
+	return null;
+}
+
 export function RootLayout({ children }: { children: ReactNode }) {
 	usePluginManifestRealtimeSync();
 
@@ -58,6 +71,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<TvModeFlag />
 				<DocumentLocaleFlag />
 				<InterfaceScaleFlag />
+				<AccentColorFlag />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
 						<AnnouncementBanner />

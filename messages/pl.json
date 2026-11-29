@@ -4993,5 +4993,11 @@
 	"user_settings_search_empty_title": "Brak pasujących ustawień",
 	"user_settings_search_empty_desc": "Żadna sekcja ustawień nie pasuje do wyszukiwania. Spróbuj innego słowa lub wyczyść wyszukiwanie.",
 	"settings_interface_scale": "Skala interfejsu",
-	"settings_interface_scale_desc": "Skaluje cały interfejs dla tego profilu."
+	"settings_interface_scale_desc": "Skaluje cały interfejs dla tego profilu.",
+	"settings_accent_color": "Kolor akcentu",
+	"settings_accent_color_desc": "Zmienia kolor przycisków, odnośników i ram fokusu dla tego profilu.",
+	"settings_accent_default": "Domyślny (zielony)",
+	"settings_accent_blue": "Niebieski",
+	"settings_accent_amber": "Bursztynowy",
+	"settings_accent_rose": "Różowy"
 }

@@ -120,6 +120,35 @@ html:has([data-announcement-banner]) {
 	--cinema-shadow: 0 10px 24px oklch(0.04 0.01 240 / 0.25);
 }
 
+/* Per-profile accent: remap existing theme tokens only — buttons, links and
+   focus rings all read --primary / --ring / their sidebar counterparts. */
+html[data-accent="blue"] {
+	--primary: var(--info);
+	--primary-foreground: var(--info-foreground);
+	--ring: var(--info);
+	--sidebar-primary: var(--info);
+	--sidebar-primary-foreground: var(--info-foreground);
+	--sidebar-ring: var(--info);
+}
+
+html[data-accent="amber"] {
+	--primary: var(--warning);
+	--primary-foreground: var(--warning-foreground);
+	--ring: var(--warning);
+	--sidebar-primary: var(--warning);
+	--sidebar-primary-foreground: var(--warning-foreground);
+	--sidebar-ring: var(--warning);
+}
+
+html[data-accent="rose"] {
+	--primary: var(--destructive);
+	--primary-foreground: var(--destructive-foreground);
+	--ring: var(--destructive);
+	--sidebar-primary: var(--destructive);
+	--sidebar-primary-foreground: var(--destructive-foreground);
+	--sidebar-ring: var(--destructive);
+}
+
 @media (width >= 80rem) {
 	:root {
 		--navbar-height: 61px;

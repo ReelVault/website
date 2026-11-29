@@ -4956,5 +4956,11 @@
 	"user_settings_search_empty_title": "No matching settings",
 	"user_settings_search_empty_desc": "No settings section matches your search. Try another word or clear the search.",
 	"settings_interface_scale": "Interface scale",
-	"settings_interface_scale_desc": "Scales the whole interface for this profile."
+	"settings_interface_scale_desc": "Scales the whole interface for this profile.",
+	"settings_accent_color": "Accent color",
+	"settings_accent_color_desc": "Recolors buttons, links and focus rings for this profile.",
+	"settings_accent_default": "Default (green)",
+	"settings_accent_blue": "Blue",
+	"settings_accent_amber": "Amber",
+	"settings_accent_rose": "Rose"
 }
