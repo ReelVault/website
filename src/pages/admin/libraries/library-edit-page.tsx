@@ -25,7 +25,7 @@ export default function LibraryEditPage() {
 	if (!library) {
 		return (
 			<div className="flex flex-col gap-6">
-				<AdminBackLink to="/admin/libraries" label={m.common_back()} />
+				<AdminBackLink to="/admin/libraries" label={m.admin_libraries_back_to_list()} />
 				<AppEmptyState title={m.web_library_not_found()} />
 			</div>
 		);
@@ -34,7 +34,7 @@ export default function LibraryEditPage() {
 	return (
 		<AdminEditorPage
 			backTo="/admin/libraries"
-			backLabel={m.common_back()}
+			backLabel={m.admin_libraries_back_to_list()}
 			icon={Layers}
 			eyebrow={m.admin_libraries_resource_management()}
 			title={m.admin_libraries_edit_library()}

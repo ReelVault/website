@@ -550,6 +550,7 @@
 	"admin_libraries_add_first_library": "Dodaj pierwszą bibliotekę",
 	"admin_libraries_add_library": "Dodaj bibliotekę",
 	"admin_libraries_add_path": "Dodaj ścieżkę",
+	"admin_libraries_back_to_list": "Wróć do bibliotek",
 	"admin_libraries_both_mode_label": "Baza danych oraz pliki sidecar",
 	"admin_libraries_browse": "Przeglądaj",
 	"admin_libraries_browse_server_folders": "Przeglądaj foldery na serwerze",

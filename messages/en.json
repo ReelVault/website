@@ -548,6 +548,7 @@
 	"admin_libraries_add_first_library": "Add the first library",
 	"admin_libraries_add_library": "Add library",
 	"admin_libraries_add_path": "Add path",
+	"admin_libraries_back_to_list": "Back to libraries",
 	"admin_libraries_both_mode_label": "Database and sidecar files",
 	"admin_libraries_browse": "Browse",
 	"admin_libraries_browse_server_folders": "Browse server folders",

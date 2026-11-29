@@ -14,7 +14,7 @@ export default function LibraryCreatePage() {
 	return (
 		<AdminEditorPage
 			backTo="/admin/libraries"
-			backLabel={m.common_back()}
+			backLabel={m.admin_libraries_back_to_list()}
 			icon={Layers}
 			eyebrow={m.admin_libraries_resource_management()}
 			title={m.admin_libraries_create_heading()}

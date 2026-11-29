@@ -27,7 +27,7 @@ export default function LibraryFindingsPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminBackLink to="/admin/libraries" label={m.common_back()} />
+			<AdminBackLink to="/admin/libraries" label={m.admin_libraries_back_to_list()} />
 
 			<AdminPageHeader
 				icon={AlertTriangle}
