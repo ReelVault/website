@@ -90,7 +90,7 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 					</p>
 				)}
 
-				<DialogFooter className="flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+				<DialogFooter className="flex-col gap-2 border-t sm:flex-row sm:items-center sm:justify-between">
 					<Button type="button" variant="ghost" onClick={onClose} className="w-full sm:w-auto">
 						{m.web_random_cancel()}
 					</Button>

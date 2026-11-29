@@ -36,9 +36,7 @@ describe("my hub route and navigation", () => {
 
 		expect(entry).toBeDefined();
 		expect(entry?.label).toBe("My ReelVault");
-		// The server's `my` route id arrives in a parallel branch. An unmapped
-		// entry stays visible instead of being hidden by today's navigation list.
-		expect(entry?.routeId).toBeUndefined();
+		expect(entry?.routeId).toBe("my");
 
 		const menu = readFileSync(join(ROOT, "src/components/navbar/use-profile-menu.ts"), "utf8");
 		expect(menu).toContain('"/my"');
@@ -46,7 +44,7 @@ describe("my hub route and navigation", () => {
 	});
 
 	it("keeps server-driven navigation filtering intact", () => {
-		const navigation = { admin: [], user: ["home", "watchlist"], hidden: ["collections"], pluginPages: [] };
+		const navigation = { admin: [], user: ["home", "my", "watchlist"], hidden: ["collections"], pluginPages: [] };
 		const visible = (routeId?: string) =>
 			routeId === undefined || (navigation.user.includes(routeId) && !navigation.hidden.includes(routeId));
 
