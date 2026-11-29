@@ -4977,5 +4977,21 @@
 	"auth_server_unreachable_desc": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
 	"auth_no_access_title": "Brak dostępu",
 	"auth_no_access_desc": "Twoje konto nie ma dostępu do tej strony.",
-	"auth_session_expired_notice": "Twoja sesja wygasła. Zaloguj się ponownie, aby kontynuować."
+	"auth_session_expired_notice": "Twoja sesja wygasła. Zaloguj się ponownie, aby kontynuować.",
+	"user_settings_section_profile": "Profil",
+	"user_settings_section_profile_keywords": "nazwa awatar zdjęcie",
+	"user_settings_section_general": "Ogólne",
+	"user_settings_section_general_keywords": "język motyw interfejs skala powiększenie akcent kolor powiadomienia ukryte strony",
+	"user_settings_section_playback": "Odtwarzanie",
+	"user_settings_section_playback_keywords": "napisy audio automatyczne odtwarzanie bitrate wznawianie",
+	"user_settings_section_danger": "Strefa zagrożenia",
+	"user_settings_section_danger_keywords": "usuń usuwanie profilu",
+	"user_settings_search_label": "Znajdź ustawienie",
+	"user_settings_search_placeholder": "Szukaj ustawień…",
+	"user_settings_search_aria": "Szukaj ustawień profilu",
+	"user_settings_search_clear": "Wyczyść wyszukiwanie ustawień",
+	"user_settings_search_empty_title": "Brak pasujących ustawień",
+	"user_settings_search_empty_desc": "Żadna sekcja ustawień nie pasuje do wyszukiwania. Spróbuj innego słowa lub wyczyść wyszukiwanie.",
+	"settings_interface_scale": "Skala interfejsu",
+	"settings_interface_scale_desc": "Skaluje cały interfejs dla tego profilu."
 }

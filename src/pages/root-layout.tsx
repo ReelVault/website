@@ -1,5 +1,7 @@
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync } from "@/client/hooks/use-plugin-ui";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
@@ -7,6 +9,7 @@ import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+import { applyUiScale } from "@/utils/interface-scale";
 import { getAppLocale } from "@/utils/locale";
 import { isTvDevice } from "@/utils/tv-device";
 import "@/styles/globals.css";
@@ -33,6 +36,17 @@ function DocumentLocaleFlag() {
 	return null;
 }
 
+function InterfaceScaleFlag() {
+	const profileId = useViewer().session?.profile?.id;
+	const scale = useUiScale(profileId);
+
+	useEffect(() => {
+		applyUiScale(scale);
+	}, [scale]);
+
+	return null;
+}
+
 export function RootLayout({ children }: { children: ReactNode }) {
 	usePluginManifestRealtimeSync();
 
@@ -43,6 +57,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 			<ApiContractProvider>
 				<TvModeFlag />
 				<DocumentLocaleFlag />
+				<InterfaceScaleFlag />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
 						<AnnouncementBanner />

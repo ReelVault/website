@@ -5,6 +5,8 @@
 
 :root {
 	--radius: 0.6rem;
+	/* Per-profile interface scale, written on <html> by the viewer-backed flag. */
+	--ui-scale: 1;
 	/* Fixed top navbar: h-14 + 1px border, xl: h-11 + py-2 + 1px border (components/navbar/app-navbar.tsx). */
 	--navbar-height: 57px;
 	/* The header banner is one 40px row plus its border; :has() raises this while it is visible. */
@@ -138,6 +140,8 @@ html:has([data-announcement-banner]) {
 	html {
 		-webkit-text-size-adjust: 100%;
 		touch-action: manipulation;
+		/* rem-based Tailwind utilities scale with this one root token. */
+		font-size: calc(100% * var(--ui-scale));
 	}
 
 	body {
@@ -291,7 +295,7 @@ html:has([data-announcement-banner]) {
    @/utils/tv-device). A larger typographic base scales everything expressed in
    rem, and the thicker focus outline is visible from across the room. */
 html[data-tv] {
-	font-size: 112.5%;
+	font-size: calc(112.5% * var(--ui-scale));
 }
 
 html[data-tv] *:focus-visible {

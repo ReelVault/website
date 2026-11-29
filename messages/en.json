@@ -4940,5 +4940,21 @@
 	"auth_server_unreachable_desc": "We could not reach the server. Check your connection and try again.",
 	"auth_no_access_title": "No access",
 	"auth_no_access_desc": "Your account does not have access to this page.",
-	"auth_session_expired_notice": "Your session has expired. Sign in again to continue."
+	"auth_session_expired_notice": "Your session has expired. Sign in again to continue.",
+	"user_settings_section_profile": "Profile",
+	"user_settings_section_profile_keywords": "name avatar photo",
+	"user_settings_section_general": "General",
+	"user_settings_section_general_keywords": "language theme interface scale zoom accent color notifications hidden pages",
+	"user_settings_section_playback": "Playback",
+	"user_settings_section_playback_keywords": "subtitles audio autoplay bitrate resume",
+	"user_settings_section_danger": "Danger zone",
+	"user_settings_section_danger_keywords": "delete remove profile",
+	"user_settings_search_label": "Find a setting",
+	"user_settings_search_placeholder": "Search settings…",
+	"user_settings_search_aria": "Search profile settings",
+	"user_settings_search_clear": "Clear settings search",
+	"user_settings_search_empty_title": "No matching settings",
+	"user_settings_search_empty_desc": "No settings section matches your search. Try another word or clear the search.",
+	"settings_interface_scale": "Interface scale",
+	"settings_interface_scale_desc": "Scales the whole interface for this profile."
 }

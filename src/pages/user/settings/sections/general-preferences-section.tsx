@@ -120,7 +120,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				<GeneralPreferencesGrid preferences={preferences} onChange={updatePreferencesPatch} />
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_web_display_title()} description={m.settings_web_display_hint()}>
-				<WebDisplayPreferences />
+				<WebDisplayPreferences profileId={profileId} />
 			</SettingsCategory>
 
 			<div>
