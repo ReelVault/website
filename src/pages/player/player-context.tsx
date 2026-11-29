@@ -259,6 +259,8 @@ export function usePlayerDiagnosticsData() {
 interface PlayerInfoValue {
 	mediaFileId: string;
 	metadataId: string;
+	/** The server's queue position for this session, when it carries one. */
+	queue: PlayerSession["queue"] | undefined;
 	episodeId?: string | null;
 	sessionId: string;
 	title: string;
@@ -440,6 +442,7 @@ export function PlayerProvider({
 		() => ({
 			mediaFileId,
 			metadataId: mediaFile.metadataId,
+			queue: session.queue,
 			episodeId: mediaFile.episodeId ?? null,
 			sessionId: session.sessionId,
 			title,
@@ -455,6 +458,7 @@ export function PlayerProvider({
 			mediaFile.episodeId,
 			session.sessionId,
 			session.mode,
+			session.queue,
 			title,
 			mediaFile.duration,
 			mediaFps,

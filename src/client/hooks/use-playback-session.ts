@@ -1,4 +1,4 @@
-import type { ClientCapabilities, MyPlaybackSessionsResponse, PlaybackCommand, PlaybackSession } from "@reelvault/sdk";
+import type { ClientCapabilities, MyPlaybackSessionsResponse, PlaybackCommand } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { detach } from "@/lib/detach";
@@ -6,6 +6,7 @@ import { m } from "@/paraglide/messages";
 import { safeUuid } from "@/utils/id-utils";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
+import { episodeNavigationApi, type PlaybackSessionWithQueue } from "../episode-navigation-api";
 import { pollWhile } from "../utils/poll-while";
 import { playbackSessionKeys } from "../utils/query-keys";
 
@@ -17,7 +18,7 @@ export function usePlaybackSession(
 	options?: { enabled?: boolean },
 ) {
 	const enabled = options?.enabled ?? true;
-	const [session, setSession] = useState<PlaybackSession>();
+	const [session, setSession] = useState<PlaybackSessionWithQueue>();
 	const activeSessionIdRef = useRef<string | null>(null);
 	const requestedConfigurationRef = useRef<string | null>(null);
 	const requestGenerationRef = useRef(0);
@@ -63,7 +64,7 @@ export function usePlaybackSession(
 				idempotencyKeysRef.current.set(configKey, idempotencyKey);
 			}
 
-			return reelvault.playbackSessions.create(body, { idempotencyKey });
+			return episodeNavigationApi.createSession(body, idempotencyKey);
 		},
 	});
 	const { mutateAsync } = mutation;

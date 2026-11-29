@@ -1,4 +1,5 @@
-import type { MediaFile, MediaFileWithRelation, PlaybackSession, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { MediaFile, MediaFileWithRelation, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { PlaybackSessionWithQueue } from "@/client/episode-navigation-api";
 
 /**
  * Single source of truth for the media file shape the player needs.
@@ -19,7 +20,8 @@ export type NextEpisodeInfo = SmartPlaySuggestion;
 
 export type AudioStream = MediaFileWithRelation["audioStreams"][number];
 
-export type PlayerSession = PlaybackSession;
+/** Session creation carries the queue position; replays of the same session keep it. */
+export type PlayerSession = PlaybackSessionWithQueue;
 
 /**
  * User-controlled playback settings, grouped so they travel as one unit
