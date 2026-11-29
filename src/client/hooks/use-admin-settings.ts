@@ -6,13 +6,14 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, adminSettingsKeys } from "../utils/query-keys";
 
-export function useAdminSettings() {
+export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {}) {
 	const queryClient = useQueryClient();
 
 	const query = useQuery({
 		queryKey: adminSettingsKeys.list(),
 		queryFn: () => reelvault.admin.getSystemSettings(),
 		staleTime: 600_000,
+		enabled,
 	});
 
 	const updateSettingsMutation = useMutation({

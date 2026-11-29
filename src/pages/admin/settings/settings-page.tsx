@@ -3,6 +3,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
 	Activity,
+	Bell,
 	Bookmark,
 	Clapperboard,
 	Cpu,
@@ -32,6 +33,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { runTransition } from "@/utils/view-transitions";
 import { AnnouncementEditor } from "./components/announcement-editor";
+import { NotificationSettingsForm } from "./components/notification-settings-form";
 import { RemoteAccessCard } from "./components/remote-access-card";
 import { SettingsGroupView } from "./components/settings-group-view";
 
@@ -59,6 +61,7 @@ const SETTINGS_TABS = [
 	"playback_defaults",
 	"downloads",
 	"network",
+	"notifications",
 	"system",
 ] as const;
 const DEFAULT_SETTINGS_TAB = "resources";
@@ -102,6 +105,9 @@ export default function AdminSettingsPage() {
 	const handleSave = (updates: Record<string, unknown>) => updateSettings(updates);
 	const handleResetKeys = (keys: string[]) => resetSettings(keys);
 	const handleResetAll = () => resetSettings();
+	const notificationItems = settings?.system.filter((item) => item.key.startsWith("notifications.")) ?? [];
+	const systemItems = settings?.system.filter((item) => !item.key.startsWith("notifications.")) ?? [];
+	const notificationFormKey = notificationItems.map((item) => `${item.key}:${JSON.stringify(item.value)}`).join("|");
 
 	const handleExport = async () => {
 		try {
@@ -254,6 +260,12 @@ export default function AdminSettingsPage() {
 							<Globe className="size-3.5" />
 							<span>{m.admin_settings_network()}</span>
 						</TabsTrigger>
+						{notificationItems.length > 0 && (
+							<TabsTrigger value="notifications" size="comfortable">
+								<Bell className="size-3.5" />
+								<span>{m.admin_settings_notifications_tab()}</span>
+							</TabsTrigger>
+						)}
 						<TabsTrigger value="system" size="comfortable">
 							<Sliders className="size-3.5" />
 							<span>{m.admin_settings_tab_system()}</span>
@@ -405,11 +417,27 @@ export default function AdminSettingsPage() {
 							</AdminSection>
 						</TabsContent>
 
+						{notificationItems.length > 0 && (
+							<TabsContent value="notifications">
+								<AdminSection title={m.admin_settings_notifications_heading()} description={m.admin_settings_notifications_description()}>
+									<NotificationSettingsForm
+										key={notificationFormKey}
+										searchQuery={searchQuery}
+										items={notificationItems}
+										onSave={handleSave}
+										onResetKeys={handleResetKeys}
+										isSaving={isUpdating}
+										isResetting={isResetting}
+									/>
+								</AdminSection>
+							</TabsContent>
+						)}
+
 						<TabsContent value="system">
 							<AdminSection title={m.admin_settings_advanced_section()} description={m.admin_settings_cache_description()}>
 								<SettingsGroupView
 									searchQuery={searchQuery}
-									items={settings.system}
+									items={systemItems}
 									onSave={handleSave}
 									onResetKeys={handleResetKeys}
 									isSaving={isUpdating}

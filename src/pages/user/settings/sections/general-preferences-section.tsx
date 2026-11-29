@@ -14,6 +14,7 @@ import { getAppLocale, setAppLocale } from "@/utils/locale";
 import { CopyPreferencesDialog } from "../components/copy-preferences-dialog";
 import { HiddenPages } from "../components/hidden-pages";
 import { MutedNotificationTypes } from "../components/muted-notification-types";
+import { NotificationCategories } from "../components/notification-categories";
 
 interface GeneralPreferences {
 	language: string;
@@ -114,6 +115,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				</Button>
 			</div>
 			<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} />
+			<NotificationCategories profileId={profileId} />
 			<MutedNotificationTypes profileId={profileId} />
 			<HiddenPages profileId={profileId} />
 			<SettingsCategory title={m.settings_general_title()} description={m.settings_general_hint()}>
