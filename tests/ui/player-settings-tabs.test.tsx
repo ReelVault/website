@@ -83,7 +83,9 @@ await mock.module("@/components/ui/tooltip", () => ({
 	TooltipTrigger: MockTooltipTrigger,
 }));
 
+const routerModule = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
+	...routerModule,
 	useNavigate: () => navigate,
 	useSearch: () => ({}),
 }));
