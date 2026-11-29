@@ -1,10 +1,6 @@
-import { FolderSearch, Globe, Layers } from "lucide-react";
-import { useState } from "react";
-import { ReassignLocalTab } from "@/components/media-files/reassign-local-tab";
-import { ReassignTmdbTab } from "@/components/media-files/reassign-tmdb-tab";
-import { parseFileNameInitial } from "@/components/media-files/reassign-utils";
+import { Layers } from "lucide-react";
+import { ReassignMediaFilePanel } from "@/components/media-files/reassign-media-file-panel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
 
 interface ReassignMediaFileDialogProps {
@@ -17,13 +13,6 @@ interface ReassignMediaFileDialogProps {
 }
 
 export function ReassignMediaFileDialog({ mediaFileId, fileName, mediaType, open, onOpenChange, onSuccess }: ReassignMediaFileDialogProps) {
-	const initial = parseFileNameInitial(fileName);
-	const [activeTab, setActiveTab] = useState<"provider" | "library">("provider");
-
-	const handleTabChange = (value: string) => {
-		if (value === "provider" || value === "library") setActiveTab(value);
-	};
-
 	const handleSuccess = () => {
 		onOpenChange(false);
 		onSuccess?.();
@@ -43,32 +32,13 @@ export function ReassignMediaFileDialog({ mediaFileId, fileName, mediaType, open
 					</DialogDescription>
 				</DialogHeader>
 
-				<Tabs value={activeTab} onValueChange={handleTabChange} className="mt-2 w-full">
-					<TabsList className="grid w-full grid-cols-2">
-						<TabsTrigger value="provider">
-							<Globe className="size-4" />
-							{m.components_reassign_tmdb_heading()}
-						</TabsTrigger>
-						<TabsTrigger value="library">
-							<FolderSearch className="size-4" />
-							{m.components_reassign_library_heading()}
-						</TabsTrigger>
-					</TabsList>
-
-					<TabsContent value="provider">
-						<ReassignTmdbTab
-							mediaFileId={mediaFileId}
-							mediaType={mediaType}
-							initialTitle={initial.title}
-							initialYear={initial.year}
-							onSuccess={handleSuccess}
-						/>
-					</TabsContent>
-
-					<TabsContent value="library">
-						<ReassignLocalTab mediaFileId={mediaFileId} mediaType={mediaType} onSuccess={handleSuccess} />
-					</TabsContent>
-				</Tabs>
+				<ReassignMediaFilePanel
+					mediaFileId={mediaFileId}
+					fileName={fileName}
+					mediaType={mediaType}
+					variant="dialog"
+					onSuccess={handleSuccess}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

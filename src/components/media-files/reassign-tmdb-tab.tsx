@@ -2,6 +2,7 @@ import { Check, Search } from "lucide-react";
 import { type ReactNode, startTransition, useState } from "react";
 import { useAdminReassignMediaFile } from "@/client/hooks/use-admin-media";
 import { flattenProviderSearchResults, useProviderSearch } from "@/client/hooks/use-providers";
+import { buildProviderReassignBody } from "@/client/reassign-payloads";
 import { AppEmptyState } from "@/components/app-states";
 import { CandidateSkeletonList } from "@/components/candidate-skeleton";
 import { ProviderCandidateCard } from "@/components/provider-candidate-card";
@@ -14,10 +15,12 @@ interface ReassignTmdbTabProps {
 	mediaType: "movie" | "tv_show";
 	initialTitle: string;
 	initialYear?: number;
+	/** The dialog keeps its results in a scrollable box; the page scrolls with the whole page. */
+	variant: "dialog" | "page";
 	onSuccess: () => void;
 }
 
-export function ReassignTmdbTab({ mediaFileId, mediaType, initialTitle, initialYear, onSuccess }: ReassignTmdbTabProps) {
+export function ReassignTmdbTab({ mediaFileId, mediaType, initialTitle, initialYear, variant, onSuccess }: ReassignTmdbTabProps) {
 	const [searchParams, setSearchParams] = useState<TmdbSearchParams>({ title: initialTitle, year: initialYear });
 	// Read when a result is applied, so an edit after the last search still counts.
 	const [seasonNumber, setSeasonNumber] = useState("1");
@@ -36,12 +39,7 @@ export function ReassignTmdbTab({ mediaFileId, mediaType, initialTitle, initialY
 			try {
 				await reassignMediaFile({
 					mediaFileId,
-					body: {
-						providerId,
-						externalId,
-						seasonNumber: mediaType === "tv_show" ? Number(seasonNumber || 1) : undefined,
-						episodeNumber: mediaType === "tv_show" ? Number(episodeNumber || 1) : undefined,
-					},
+					body: buildProviderReassignBody(mediaType, providerId, externalId, seasonNumber, episodeNumber),
 				});
 				onSuccess();
 			} catch {
@@ -125,7 +123,7 @@ export function ReassignTmdbTab({ mediaFileId, mediaType, initialTitle, initialY
 				onEpisodeNumberChange={setEpisodeNumber}
 			/>
 
-			<div className="max-h-[50vh] overflow-y-auto pr-1">{tmdbContent}</div>
+			<div className={variant === "dialog" ? "max-h-[50vh] overflow-y-auto pr-1" : undefined}>{tmdbContent}</div>
 		</div>
 	);
 }

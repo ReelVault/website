@@ -3,6 +3,7 @@ import { Check, FolderSearch } from "lucide-react";
 import { type ReactNode, startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useAdminReassignMediaFile } from "@/client/hooks/use-admin-media";
+import { buildLibraryReassignBody } from "@/client/reassign-payloads";
 import { metadataKeys } from "@/client/utils/query-keys";
 import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -18,10 +19,12 @@ import { ReassignTvSelectors } from "./reassign-tv-selectors";
 interface ReassignLocalTabProps {
 	mediaFileId: string;
 	mediaType: "movie" | "tv_show";
+	/** The dialog keeps its results in a scrollable box; the page scrolls with the whole page. */
+	variant: "dialog" | "page";
 	onSuccess: () => void;
 }
 
-export function ReassignLocalTab({ mediaFileId, mediaType, onSuccess }: ReassignLocalTabProps) {
+export function ReassignLocalTab({ mediaFileId, mediaType, variant, onSuccess }: ReassignLocalTabProps) {
 	const [localSearch, setLocalSearch] = useState("");
 	const debouncedLocalSearch = useDebounce({ value: localSearch, delay: 300 });
 	const [selectedLocalMetadataId, setSelectedLocalMetadataId] = useState<string | null>(null);
@@ -48,19 +51,11 @@ export function ReassignLocalTab({ mediaFileId, mediaType, onSuccess }: Reassign
 	const handleApplyLocal = (): void => {
 		if (!selectedLocalMetadataId) return;
 
-		let episodeId: string | undefined;
-		if (mediaType === "tv_show" && selectedLocalEpisodeId) {
-			episodeId = selectedLocalEpisodeId;
-		}
-
 		startTransition(async () => {
 			try {
 				await reassignMediaFile({
 					mediaFileId,
-					body: {
-						targetMetadataId: selectedLocalMetadataId,
-						episodeId,
-					},
+					body: buildLibraryReassignBody(mediaType, selectedLocalMetadataId, selectedLocalEpisodeId),
 				});
 				onSuccess();
 			} catch {
@@ -142,7 +137,7 @@ export function ReassignLocalTab({ mediaFileId, mediaType, onSuccess }: Reassign
 				/>
 			</div>
 
-			<div className="max-h-[38vh] overflow-y-auto pr-1">{localContent}</div>
+			<div className={variant === "dialog" ? "max-h-[38vh] overflow-y-auto pr-1" : undefined}>{localContent}</div>
 
 			{mediaType === "tv_show" && selectedLocalMetadataId && (
 				<ReassignTvSelectors

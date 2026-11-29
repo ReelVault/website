@@ -64,7 +64,7 @@ export function MediaAuditView({ audit }: { audit: ReturnType<typeof useAdminMed
 
 					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 						{suspects.map((item) => (
-							<SuspectMediaCard key={item.mediaFileId} item={item} onFixed={() => refetch()} />
+							<SuspectMediaCard key={item.mediaFileId} item={item} />
 						))}
 					</div>
 				</div>
