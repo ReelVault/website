@@ -11,6 +11,7 @@ import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus,
 import { getNextEpisodeLabel, getNextEpisodeSubLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
 import { useSleepTimer } from "../utils/player-sleep-timer";
 import { upNextReasonLabel } from "../utils/player-up-next";
+import { PlayerEpisodeNeighbors } from "./player-episode-neighbors";
 
 export function PlayerNextEpisodeOverlay() {
 	const { nextEpisode, playNextEpisode, isNextEpisodeDismissed, setIsNextEpisodeDismissed, autoplay } = usePlayerNextEpisode();
@@ -151,6 +152,8 @@ export function PlayerNextEpisodeOverlay() {
 						})
 					)}
 				</div>
+
+				<PlayerEpisodeNeighbors />
 			</div>
 		</div>
 	);

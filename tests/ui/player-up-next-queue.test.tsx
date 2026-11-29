@@ -23,6 +23,7 @@ await mock.module("@tanstack/react-router", () => ({
 
 await mock.module("@/client/hooks/use-episode-navigation", () => ({
 	useUpNext: () => ({ data: { data: queue }, isPending: false }),
+	useEpisodeNeighbors: () => ({ data: undefined, isPending: true }),
 }));
 
 await mock.module("@/pages/player/player-context", () => ({
@@ -90,7 +91,9 @@ describe("player up-next overlay", () => {
 			"S1:E5 - Episode 5 — Unavailable",
 		]);
 		expect(getByText("Up next")).toBeTruthy();
-		expect(getAllByRole("button").filter((button) => button.hasAttribute("disabled"))).toHaveLength(1);
+		expect(
+			getAllByRole("button").filter((button) => button.getAttribute("aria-label")?.startsWith("S1:E") && button.hasAttribute("disabled")),
+		).toHaveLength(1);
 	});
 
 	test("selecting a row starts playback at the server resume position", () => {
