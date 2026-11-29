@@ -143,7 +143,7 @@ describe("setup profile step", () => {
 
 		fireEvent.change(view.getByLabelText(m.setup_profile_name_label()), { target: { value: "Alex" } });
 		fireEvent.click(view.getByRole("switch"));
-		fireEvent.click(view.getByRole("button", { name: m.setup_profile_create() }));
+		fireEvent.click(view.getByRole("button", { name: m.setup_profile_save() }));
 
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
 		expect(createProfileCalls).toEqual([]);
@@ -178,7 +178,7 @@ describe("setup profile step", () => {
 		await reachProfileStep(view);
 
 		fireEvent.change(view.getByLabelText(m.setup_profile_name_label()), { target: { value: "Alex" } });
-		const createButton = view.getByRole("button", { name: m.setup_profile_create() });
+		const createButton = view.getByRole("button", { name: m.setup_profile_save() });
 		fireEvent.click(createButton);
 		fireEvent.click(createButton);
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
@@ -186,7 +186,7 @@ describe("setup profile step", () => {
 
 		fireEvent.click(view.getByRole("button", { name: m.common_back() }));
 		await waitFor(() => expect(view.getByText(m.setup_profile_title())).toBeTruthy());
-		fireEvent.click(view.getByRole("button", { name: m.setup_profile_create() }));
+		fireEvent.click(view.getByRole("button", { name: m.setup_profile_save() }));
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
 		expect(updateProfileCalls).toHaveLength(1);
 	});
