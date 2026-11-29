@@ -5,12 +5,13 @@ import { lazy, Suspense, useState } from "react";
 import { useAdminActiveOperations } from "@/client/hooks/use-admin-jobs";
 import { useWorkerStats } from "@/client/hooks/use-worker-stats";
 import { adminKeys } from "@/client/utils/query-keys";
+import { AppLoadingState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { WORKER_TABS, type WorkerTab } from "@/routes/admin/worker";
-import { WorkerOperationDialog } from "./worker-operation-dialog";
+import { WorkerOperationPanel } from "./worker-operation-panel";
 import { WorkerScheduledTasksTab } from "./worker-scheduled-tasks-tab";
 
 // Activity and history load on first tab open — they pull the operation cards,
@@ -27,12 +28,12 @@ const LazyWorkerHistoryTab = lazy(async () => {
 	return { default: mod.WorkerHistoryTab };
 });
 
-const TAB_FALLBACK = <div className="bg-muted h-40 animate-pulse rounded-xl" />;
+const TAB_FALLBACK = <AppLoadingState />;
 
 /**
  * URL-driven top-level tabs (scheduled / activity / history). Owns the shared
- * workers subscription for tab badges and the single operation-inspect dialog
- * both tabs can open.
+ * workers subscription for tab badges and the single inline operation-inspect
+ * panel both tabs can open.
  */
 export function WorkerTabsSection({
 	tab,
@@ -123,7 +124,7 @@ export function WorkerTabsSection({
 				</TabsContent>
 			</Suspense>
 
-			<WorkerOperationDialog
+			<WorkerOperationPanel
 				// A new operation starts on page 1 with no filters or expanded rows.
 				key={inspectingOperation?.id}
 				operation={inspectingOperation}
