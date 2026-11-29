@@ -49,7 +49,7 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 				if (!next) onClose();
 			}}
 		>
-			<DialogContent size="md">
+			<DialogContent size="md" className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
 				<DialogHeader>
 					<DialogTitle>{m.web_random_dialog_title()}</DialogTitle>
 					<DialogDescription>{m.web_random_dialog_description()}</DialogDescription>
@@ -90,20 +90,27 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 					</p>
 				)}
 
-				<DialogFooter>
-					<Button type="button" variant="ghost" onClick={onClose}>
+				<DialogFooter className="flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+					<Button type="button" variant="ghost" onClick={onClose} className="w-full sm:w-auto">
 						{m.web_random_cancel()}
 					</Button>
-					<Button type="button" variant="outline" onClick={() => reroll()} disabled={isPending}>
-						<Shuffle aria-hidden="true" />
-						{m.web_random_reroll()}
-					</Button>
-					<Button type="button" variant="outline" onClick={open} disabled={pick === undefined}>
-						{m.web_random_open()}
-					</Button>
-					<Button type="button" onClick={play} disabled={target.playableId === undefined || target.isLoading}>
-						{m.web_random_play()}
-					</Button>
+					<div className="flex w-full flex-wrap justify-stretch gap-2 sm:w-auto sm:justify-end">
+						<Button type="button" variant="outline" onClick={() => reroll()} disabled={isPending} className="flex-1 sm:flex-none">
+							<Shuffle aria-hidden="true" />
+							{m.web_random_reroll()}
+						</Button>
+						<Button type="button" variant="outline" onClick={open} disabled={pick === undefined} className="flex-1 sm:flex-none">
+							{m.web_random_open()}
+						</Button>
+						<Button
+							type="button"
+							onClick={play}
+							disabled={target.playableId === undefined || target.isLoading}
+							className="w-full sm:w-auto"
+						>
+							{m.web_random_play()}
+						</Button>
+					</div>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
