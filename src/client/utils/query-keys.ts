@@ -13,6 +13,8 @@ export const metadataKeys = {
 	collectionOrderAll: (collectionId: string) => [...metadataKeys.all, "collection-order", collectionId] as const,
 	collectionOrder: (collectionId: string, sortBy?: string, sortOrder?: string) =>
 		[...metadataKeys.collectionOrderAll(collectionId), sortBy, sortOrder] as const,
+	/** One server-filtered "watch again" page; the params are the endpoint contract. */
+	watchAgain: (params: object) => [...metadataKeys.all, "watch-again", params] as const,
 	person: (id: string) => [...metadataKeys.all, "person", id] as const,
 	popular: (limit: number) => [...metadataKeys.all, "popular", limit] as const,
 	recentlyAdded: (limit: number, type?: MetadataType) =>
@@ -137,6 +139,12 @@ export const authKeys = {
 export const viewerKeys = {
 	all: ["viewer"] as const,
 	bootstrap: () => [...viewerKeys.all, "bootstrap"] as const,
+};
+
+/** Server page of the active profile's ratings (`GET /me/ratings`). */
+export const meRatingsKeys = {
+	all: ["me", "ratings"] as const,
+	list: (params: object) => [...meRatingsKeys.all, "list", params] as const,
 };
 
 export const notificationKeys = {

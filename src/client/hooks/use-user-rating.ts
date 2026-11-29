@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { metadataKeys } from "../utils/query-keys";
+import { meRatingsKeys, metadataKeys } from "../utils/query-keys";
 
 /** The slice of the details-view composite the optimistic update touches. */
 interface DetailsViewUserState {
@@ -23,7 +23,10 @@ export interface UserRatingSelection {
 export function useUserRatingMutations(metadataId: string) {
 	const queryClient = useQueryClient();
 	const invalidate = async () => {
-		await queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) });
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: meRatingsKeys.all }),
+		]);
 	};
 
 	// Optimistic: the stars react before the round-trip; the invalidated
