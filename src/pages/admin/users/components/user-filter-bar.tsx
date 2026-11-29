@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -11,10 +12,9 @@ interface UserFilterBarProps {
 	onRoleChange: (value: "admin" | "user" | undefined) => void;
 	status: "active" | "blocked" | undefined;
 	onStatusChange: (value: "active" | "blocked" | undefined) => void;
-	onOpenCreate: () => void;
 }
 
-export function UserFilterBar({ search, onSearchChange, role, onRoleChange, status, onStatusChange, onOpenCreate }: UserFilterBarProps) {
+export function UserFilterBar({ search, onSearchChange, role, onRoleChange, status, onStatusChange }: UserFilterBarProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<AdminSearch value={search} onChange={onSearchChange} placeholder={m.admin_users_search_placeholder()} />
@@ -42,8 +42,8 @@ export function UserFilterBar({ search, onSearchChange, role, onRoleChange, stat
 					</SelectGroup>
 				</SelectContent>
 			</Select>
-			<Button onClick={onOpenCreate}>
-				<UserPlus className="size-4" /> {m.app_create_account()}
+			<Button nativeButton={false} render={<Link to="/admin/users/new" />}>
+				<UserPlus className="size-4" aria-hidden="true" /> {m.app_create_account()}
 			</Button>
 		</div>
 	);

@@ -36,6 +36,7 @@ const ADMIN_BACK_LINK_ROUTES = [
 	"/admin/trickplay",
 	"/admin/updates",
 	"/admin/users",
+	"/admin/users/$id",
 	"/admin/worker",
 ] as const;
 

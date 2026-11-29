@@ -13,10 +13,7 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
-import { toast } from "@/utils/toast-facade";
-import { toastError } from "@/utils/toast-utils";
 import { BanUserDialog } from "./components/ban-user-dialog";
-import { CreateUserDialog } from "./components/create-user-dialog";
 import { DeleteUserDialog } from "./components/delete-user-dialog";
 import { UserFilterBar } from "./components/user-filter-bar";
 import type { AdminUser } from "./components/user-item-parts";
@@ -26,7 +23,6 @@ import { blockAccount, toggleAccountRole, unblockAccount } from "./user-account-
 export default function AdminUsersPage() {
 	const { q, role, status, page: urlPage = 1 } = useSearch({ from: "/admin/users/" });
 	const navigate = useNavigate({ from: "/admin/users/" });
-	const [createOpen, setCreateOpen] = useState(false);
 	const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -45,7 +41,7 @@ export default function AdminUsersPage() {
 	};
 	const debouncedSearch = useDebounce({ value: search, delay: 500 });
 	const page = urlPage;
-	const { users, total, totalPages, isLoading, error, refetch, updateUser, deleteUser, createUser, isCreating, updatingId } = useAdminUsers(
+	const { users, total, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
 		page,
 	);
@@ -80,21 +76,6 @@ export default function AdminUsersPage() {
 
 	const setPage = (next: number) => {
 		detach(navigate({ search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }), replace: true }));
-	};
-
-	const handleCreate = async (body: Parameters<typeof createUser>[0]): Promise<boolean> => {
-		if (isCreating) return false;
-
-		try {
-			const created = await createUser(body);
-			toast.success(m.admin_users_account_created_named({ name: created.name }));
-
-			return true;
-		} catch (err) {
-			toastError(m.admin_users_failed_to_create(), err);
-
-			return false;
-		}
 	};
 
 	const accountOf = (user: AdminUser) => ({ user, update: (body: Parameters<typeof updateUser>[1]) => updateUser(user.id, body) });
@@ -183,7 +164,6 @@ export default function AdminUsersPage() {
 						onRoleChange={setRole}
 						status={status}
 						onStatusChange={setStatus}
-						onOpenCreate={() => setCreateOpen(true)}
 					/>
 				}
 			/>
@@ -217,7 +197,6 @@ export default function AdminUsersPage() {
 				<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 			</AdminSection>
 
-			<CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={handleCreate} isCreating={isCreating} />
 			<DeleteUserDialog
 				userName={deleteTarget?.name ?? null}
 				isPending={updatingId === deleteTarget?.id}

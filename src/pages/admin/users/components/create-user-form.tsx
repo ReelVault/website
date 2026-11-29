@@ -1,0 +1,236 @@
+import type { AdminCreateUser } from "@reelvault/sdk";
+import { useForm } from "@tanstack/react-form";
+import { cn } from "cn";
+import { Check, CircleAlert, KeyRound, ShieldCheck, UserPlus, UserRound } from "lucide-react";
+import { useState } from "react";
+import { AsyncButton } from "@/components/async-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { detach } from "@/lib/detach";
+import { AdminFormSection, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
+import { m } from "@/paraglide/messages";
+
+interface CreateUserFormValues {
+	name: string;
+	email: string;
+	password: string;
+	role: "user" | "admin";
+}
+
+type FieldErrors = Partial<Record<keyof CreateUserFormValues, string>>;
+
+const EMPTY_VALUES: CreateUserFormValues = { name: "", email: "", password: "", role: "user" };
+
+function validate(values: CreateUserFormValues): FieldErrors {
+	const errors: FieldErrors = {};
+	if (!values.name.trim()) errors.name = m.admin_users_form_name_required();
+	if (!values.email.trim()) errors.email = m.admin_users_form_email_required();
+	if (values.password.length < 8) errors.password = m.admin_users_form_password_required();
+
+	return errors;
+}
+
+function CreateUserSummary({ values }: { values: CreateUserFormValues }) {
+	const ready = Object.keys(validate(values)).length === 0;
+	const checks = [
+		{ label: m.admin_users_form_name_required(), ok: values.name.trim().length > 0 },
+		{ label: m.admin_users_form_email_required(), ok: values.email.trim().length > 0 },
+		{ label: m.admin_users_form_password_required(), ok: values.password.length >= 8 },
+	];
+
+	return (
+		<AdminSection title={m.admin_users_form_summary_title()}>
+			<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs">
+				<dt className="text-muted-foreground">{m.admin_users_role_label()}</dt>
+				<dd className="text-foreground truncate font-medium">
+					{values.role === "admin" ? m.admin_users_role_admin() : m.admin_users_role_user()}
+				</dd>
+			</dl>
+			<ul className="border-border/70 mt-4 flex flex-col gap-2 border-t pt-3">
+				{checks.map((check) => (
+					<li key={check.label} className={cn("flex items-start gap-2 text-xs", check.ok ? "text-muted-foreground" : "text-destructive")}>
+						{check.ok ? (
+							<Check className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+						) : (
+							<CircleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+						)}
+						<span>{check.label}</span>
+					</li>
+				))}
+			</ul>
+			<p className="text-muted-foreground mt-3 text-xs">
+				{ready ? m.admin_users_account_signup_desc() : m.admin_users_invalid_fields_hint()}
+			</p>
+		</AdminSection>
+	);
+}
+
+/** Full-page create form: identity, role and the initial password are sent in one request. */
+export function CreateUserForm({
+	onCreate,
+	onCancel,
+	isCreating,
+}: {
+	onCreate: (body: AdminCreateUser) => Promise<boolean>;
+	onCancel: () => void;
+	isCreating: boolean;
+}) {
+	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+	const [showValidation, setShowValidation] = useState(false);
+	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	const form = useForm({
+		defaultValues: { ...EMPTY_VALUES },
+		onSubmit: async ({ value }) => {
+			const errors = validate(value);
+			setFieldErrors(errors);
+			if (Object.keys(errors).length > 0) return;
+
+			setSubmitError(null);
+			const created = await onCreate({
+				name: value.name.trim(),
+				email: value.email.trim(),
+				password: value.password,
+				role: value.role,
+			});
+			// A failed create keeps every field and what was typed.
+			if (!created) setSubmitError(m.admin_users_failed_to_create());
+		},
+	});
+
+	return (
+		<form
+			className="flex min-w-0 flex-col gap-5"
+			onSubmit={(event) => {
+				event.preventDefault();
+				setShowValidation(true);
+				detach(form.handleSubmit());
+			}}
+		>
+			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+				<div className="flex min-w-0 flex-col gap-5">
+					<AdminFormSection title={m.admin_users_form_identity_title()} description={m.admin_users_form_identity_desc()} icon={UserRound}>
+						<form.Field name="name">
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="create-user-name">{m.common_name()}</Label>
+									<Input
+										id="create-user-name"
+										name="user-name"
+										autoComplete="name"
+										required
+										maxLength={100}
+										value={field.state.value}
+										onBlur={() => setShowValidation(true)}
+										onChange={(event) => field.handleChange(event.target.value)}
+										aria-invalid={showValidation && fieldErrors.name !== undefined}
+									/>
+									{showValidation && fieldErrors.name && <FieldError>{fieldErrors.name}</FieldError>}
+								</div>
+							)}
+						</form.Field>
+						<form.Field name="email">
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="create-user-email">{m.common_email_label()}</Label>
+									<Input
+										id="create-user-email"
+										name="user-email"
+										type="email"
+										autoComplete="email"
+										required
+										value={field.state.value}
+										onBlur={() => setShowValidation(true)}
+										onChange={(event) => field.handleChange(event.target.value)}
+										aria-invalid={showValidation && fieldErrors.email !== undefined}
+									/>
+									{showValidation && fieldErrors.email && <FieldError>{fieldErrors.email}</FieldError>}
+								</div>
+							)}
+						</form.Field>
+					</AdminFormSection>
+
+					<AdminFormSection title={m.admin_users_form_role_title()} description={m.admin_users_form_role_desc()} icon={ShieldCheck}>
+						<form.Field name="role">
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label>{m.admin_users_role_label()}</Label>
+									<Select value={field.state.value} onValueChange={(value) => value !== null && field.handleChange(value)}>
+										<SelectTrigger className="w-full" aria-label={m.admin_users_role_label()}>
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectGroup>
+												<SelectItem value="user">{m.admin_users_user_word()}</SelectItem>
+												<SelectItem value="admin">{m.admin_users_role_admin()}</SelectItem>
+											</SelectGroup>
+										</SelectContent>
+									</Select>
+								</div>
+							)}
+						</form.Field>
+					</AdminFormSection>
+
+					<AdminFormSection title={m.admin_users_form_security_title()} description={m.admin_users_form_security_desc()} icon={KeyRound}>
+						<form.Field name="password">
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="create-user-password">{m.app_password()}</Label>
+									<Input
+										id="create-user-password"
+										name="user-password"
+										type="password"
+										autoComplete="new-password"
+										required
+										minLength={8}
+										maxLength={128}
+										value={field.state.value}
+										onBlur={() => setShowValidation(true)}
+										onChange={(event) => field.handleChange(event.target.value)}
+										aria-invalid={showValidation && fieldErrors.password !== undefined}
+									/>
+									{showValidation && fieldErrors.password && <FieldError>{fieldErrors.password}</FieldError>}
+								</div>
+							)}
+						</form.Field>
+					</AdminFormSection>
+				</div>
+
+				<aside className="min-w-0 self-start lg:sticky lg:top-4">
+					<form.Subscribe selector={(state) => state.values}>{(values) => <CreateUserSummary values={values} />}</form.Subscribe>
+				</aside>
+			</div>
+
+			{submitError && (
+				<Alert variant="destructive">
+					<CircleAlert />
+					<AlertDescription>{submitError}</AlertDescription>
+				</Alert>
+			)}
+
+			<AdminStickyActions>
+				<Button type="button" variant="outline" onClick={onCancel}>
+					{m.common_cancel()}
+				</Button>
+				<form.Subscribe selector={(state) => Object.keys(validate(state.values)).length > 0}>
+					{(invalid) => (
+						<AsyncButton
+							type="submit"
+							isPending={isCreating}
+							pendingLabel={m.admin_users_creating_account()}
+							disabled={invalid}
+							className="gap-2"
+						>
+							<UserPlus className="size-4" />
+							{m.app_create_account()}
+						</AsyncButton>
+					)}
+				</form.Subscribe>
+			</AdminStickyActions>
+		</form>
+	);
+}
