@@ -4935,5 +4935,10 @@
 	"web_hits_subtitle": "Hits.",
 	"admin_dashboard_last_added_category": "Fresh content",
 	"admin_dashboard_last_added_title": "Recent",
-	"admin_dashboard_last_added_subtitle": "Added."
+	"admin_dashboard_last_added_subtitle": "Added.",
+	"auth_server_unreachable_title": "Server unreachable",
+	"auth_server_unreachable_desc": "We could not reach the server. Check your connection and try again.",
+	"auth_no_access_title": "No access",
+	"auth_no_access_desc": "Your account does not have access to this page.",
+	"auth_session_expired_notice": "Your session has expired. Sign in again to continue."
 }

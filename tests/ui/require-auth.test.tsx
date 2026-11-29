@@ -1,12 +1,16 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { BootstrapResponse } from "@reelvault/sdk";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { m } from "@/paraglide/messages";
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture, SESSION } from "../bootstrap-fixture";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /** The live auth guard reads the viewer bootstrap, not a separate /me request. */
 
 ensureDom();
+overwriteGetLocale(() => "en");
 
 const { cleanup, render, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
@@ -18,8 +22,8 @@ function MockLoadingScreen() {
 	return <div data-testid="loading" />;
 }
 
-function MockAppErrorState({ onRetry }: { onRetry: () => void }) {
-	return <button type="button" data-testid="network-error" onClick={onRetry} />;
+function MockAppErrorState({ title, onRetry }: { title?: string; onRetry: () => void }) {
+	return <button type="button" data-testid="network-error" aria-label={title} onClick={onRetry} />;
 }
 
 await mock.module("@tanstack/react-router", () => ({
@@ -98,7 +102,40 @@ describe("RequireAuth", () => {
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("network-error")).toBeTruthy(), { timeout: 4000 });
 
+		expect(view.getByTestId("network-error").getAttribute("aria-label")).toBe(m.auth_server_unreachable_title());
 		expect(navigate).not.toHaveBeenCalled();
+		expect(view.queryByTestId("protected")).toBeNull();
+	});
+
+	test("never shows a password form when the server is unreachable", async () => {
+		reelvault.bootstrap.get = () => Promise.reject(new Error("offline"));
+
+		const view = renderGuard();
+		await waitFor(() => expect(view.getByTestId("network-error")).toBeTruthy(), { timeout: 4000 });
+
+		expect(view.container.querySelector("form")).toBeNull();
+		expect(view.container.querySelector('input[type="password"]')).toBeNull();
+		expect(view.queryByRole("textbox")).toBeNull();
+	});
+
+	test("sends an expired session to login with a translated reason", async () => {
+		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(401, "Unauthorized", null, "/v1/bootstrap"));
+
+		const view = renderGuard();
+		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", search: { reason: "session_expired" }, replace: true }));
+
+		expect(view.queryByTestId("network-error")).toBeNull();
+		expect(view.queryByTestId("protected")).toBeNull();
+	});
+
+	test("shows a no-access screen with a back action on a settled 403", async () => {
+		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(403, "Forbidden", null, "/v1/bootstrap"));
+
+		const view = renderGuard();
+		await waitFor(() => expect(view.getByText(m.auth_no_access_title())).toBeTruthy(), { timeout: 4000 });
+
+		expect(view.getByRole("button", { name: m.common_back() })).toBeTruthy();
+		expect(view.queryByTestId("network-error")).toBeNull();
 		expect(view.queryByTestId("protected")).toBeNull();
 	});
 

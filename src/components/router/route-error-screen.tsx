@@ -1,9 +1,12 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, use } from "react";
+import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/auth-state-screens";
 import { AlertTriangleIcon, HomeIcon, RefreshCwIcon } from "@/components/router/route-screen-icons";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { authErrorKind } from "@/utils/auth-error-state";
 import type { translateError as translateErrorFn } from "@/utils/translate-error";
 
 type TranslateError = typeof translateErrorFn;
@@ -40,6 +43,22 @@ function ErrorDescription({ error }: { error: unknown }) {
 }
 
 export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
+	const navigate = useNavigate();
+	const kind = authErrorKind(error);
+
+	// Guard failures that reached the boundary keep the same three states as the
+	// live guard. Unrelated render errors keep the generic screen below.
+	if (kind === "network")
+		return (
+			<ServerUnreachableState
+				error={error instanceof Error ? error : null}
+				onRetry={() => {
+					reset();
+				}}
+			/>
+		);
+	if (kind === "denied") return <AccessDeniedState onBack={() => detach(navigate({ to: "/dashboard" }))} />;
+
 	return (
 		<main className="text-foreground relative flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
 			<div className="pointer-events-none absolute top-1/2 left-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--destructive)_12%,transparent)_0%,transparent_70%)]" />

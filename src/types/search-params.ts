@@ -10,6 +10,17 @@ export function redirectSearchValidator(search: Record<string, unknown>): Redire
 	return typeof search.redirect === "string" ? { redirect: search.redirect } : {};
 }
 
+export interface LoginSearch extends RedirectSearch {
+	/** Only an expired session sends a translated notice to the login screen. */
+	reason?: "session_expired";
+}
+
+export function loginSearchValidator(search: Record<string, unknown>): LoginSearch {
+	const redirect = redirectSearchValidator(search);
+
+	return search.reason === "session_expired" ? { ...redirect, reason: "session_expired" } : redirect;
+}
+
 /** Result kinds offered by the search page filter (`episode` is returned but not filterable here). */
 export const SEARCH_FILTER_TYPES = ["movie", "tv_show", "person", "collection", "genre", "keyword", "company"] as const;
 export type SearchFilterType = (typeof SEARCH_FILTER_TYPES)[number];

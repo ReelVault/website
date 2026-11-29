@@ -4972,5 +4972,10 @@
 	"web_hits_subtitle": "Hity.",
 	"admin_dashboard_last_added_category": "Świeże",
 	"admin_dashboard_last_added_title": "Ostatnio",
-	"admin_dashboard_last_added_subtitle": "Dodane."
+	"admin_dashboard_last_added_subtitle": "Dodane.",
+	"auth_server_unreachable_title": "Serwer nieosiągalny",
+	"auth_server_unreachable_desc": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+	"auth_no_access_title": "Brak dostępu",
+	"auth_no_access_desc": "Twoje konto nie ma dostępu do tej strony.",
+	"auth_session_expired_notice": "Twoja sesja wygasła. Zaloguj się ponownie, aby kontynuować."
 }

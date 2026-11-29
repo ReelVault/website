@@ -1,7 +1,7 @@
 import type { BootstrapResponse } from "@reelvault/sdk";
-import { ReelVaultError } from "@reelvault/sdk/client";
 import { isRedirect, redirect } from "@tanstack/react-router";
 import { viewerQueryOptions } from "@/client/hooks/use-viewer";
+import { authErrorKind } from "@/utils/auth-error-state";
 import type { RouterContext } from "./__root";
 
 /**
@@ -24,11 +24,13 @@ export async function ensureAuthenticated(context: RouterContext): Promise<void>
 	} catch (error) {
 		if (isRedirect(error)) throw error;
 
-		// Bootstrap is public, but a rejected request is still a settled answer.
-		// A timeout/5xx is a server problem and must not silently bounce a user
-		// with a valid session to the login page.
-		if (error instanceof ReelVaultError && (error.status === 401 || error.status === 403)) {
-			redirect({ to: "/auth/login", replace: true, throw: true });
+		const kind = authErrorKind(error);
+		// Only an expired session belongs on the login page, where the translated
+		// notice explains why. A 403 is a settled refusal (the route error
+		// boundary shows the no-access screen) and a timeout/5xx is a server
+		// problem — neither must bounce a signed-in user to a password form.
+		if (kind === "expired") {
+			redirect({ to: "/auth/login", search: { reason: "session_expired" }, replace: true, throw: true });
 		}
 
 		throw error;

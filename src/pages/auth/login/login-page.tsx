@@ -43,7 +43,7 @@ export default function LoginPage() {
 	// automatic 2FA code fill-in on step two.
 	const [email, setEmail] = useState("");
 
-	const { redirect: redirectUrl } = useSearch({ from: "/auth/login" });
+	const { redirect: redirectUrl, reason } = useSearch({ from: "/auth/login" });
 
 	const navigateToProfiles = () => {
 		detach(
@@ -139,6 +139,15 @@ export default function LoginPage() {
 								<p className="text-muted-foreground mt-2 text-xs font-semibold">{getStepLabel()}</p>
 							</div>
 						</header>
+
+						{reason === "session_expired" && (
+							<p
+								role="status"
+								className="border-warning/30 bg-warning/10 text-warning mt-4 rounded-lg border px-3 py-2 text-center text-xs font-medium"
+							>
+								{m.auth_session_expired_notice()}
+							</p>
+						)}
 
 						{renderStepContent()}
 
