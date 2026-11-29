@@ -4,7 +4,7 @@ import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-librarie
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { EditLibraryForm } from "./components/edit-library-form";
 import { invalidLibraryPathCount, libraryPathHealthById } from "./components/library-health-utils";
@@ -22,28 +22,31 @@ export default function LibraryEditPage() {
 
 	if (isLoading) return <AppLoadingState label={m.admin_libraries_edit_library()} className="min-h-screen" />;
 
-	return (
-		<div className="flex flex-col gap-6">
-			<AdminBackLink to="/admin/libraries" label={m.common_back()} />
-			{library ? (
-				<>
-					<AdminPageHeader
-						icon={Layers}
-						eyebrow={m.admin_libraries_resource_management()}
-						title={m.admin_libraries_edit_library()}
-						description={m.admin_libraries_edit_desc()}
-					/>
-					<EditLibraryForm
-						key={library.id}
-						library={library}
-						onClose={goToLibraries}
-						pathHealthById={libraryPathHealthById(health)}
-						invalidPathCount={invalidLibraryPathCount(health)}
-					/>
-				</>
-			) : (
+	if (!library) {
+		return (
+			<div className="flex flex-col gap-6">
+				<AdminBackLink to="/admin/libraries" label={m.common_back()} />
 				<AppEmptyState title={m.web_library_not_found()} />
-			)}
-		</div>
+			</div>
+		);
+	}
+
+	return (
+		<AdminEditorPage
+			backTo="/admin/libraries"
+			backLabel={m.common_back()}
+			icon={Layers}
+			eyebrow={m.admin_libraries_resource_management()}
+			title={m.admin_libraries_edit_library()}
+			description={m.admin_libraries_edit_desc()}
+		>
+			<EditLibraryForm
+				key={library.id}
+				library={library}
+				onClose={goToLibraries}
+				pathHealthById={libraryPathHealthById(health)}
+				invalidPathCount={invalidLibraryPathCount(health)}
+			/>
+		</AdminEditorPage>
 	);
 }

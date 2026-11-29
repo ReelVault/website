@@ -282,3 +282,66 @@ export function EditorMessage({ message }: { message: string }) {
 		</div>
 	);
 }
+
+/** Full-page editor shell: back link, shared header and an optional sticky summary column. */
+export function AdminEditorPage({
+	backTo,
+	backLabel,
+	icon,
+	eyebrow,
+	title,
+	description,
+	actions,
+	aside,
+	children,
+}: {
+	backTo: (typeof ADMIN_BACK_LINK_ROUTES)[number];
+	backLabel: string;
+	icon: ComponentType<{ className?: string }>;
+	eyebrow: string;
+	title: string;
+	description: string;
+	actions?: ReactNode;
+	aside?: ReactNode;
+	children: ReactNode;
+}) {
+	return (
+		<div className="flex flex-col gap-6">
+			<AdminBackLink to={backTo} label={backLabel} />
+			<AdminPageHeader icon={icon} eyebrow={eyebrow} title={title} description={description} actions={actions} />
+			<div className={cn("grid min-w-0 gap-6", aside !== undefined && "lg:grid-cols-[minmax(0,1fr)_18rem]")}>
+				<div className="flex min-w-0 flex-col gap-6">{children}</div>
+				{aside !== undefined && <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">{aside}</aside>}
+			</div>
+		</div>
+	);
+}
+
+/** Inline, collapsible information panel for content that does not need a modal. */
+export function AdminInfoPanel({
+	title,
+	description,
+	children,
+	defaultOpen = false,
+	className,
+}: {
+	title: string;
+	description?: string;
+	children: ReactNode;
+	defaultOpen?: boolean;
+	className?: string;
+}) {
+	return (
+		<details open={defaultOpen} className={cn("border-border bg-card group rounded-xl border", className)}>
+			<summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+				<span className="flex min-w-0 flex-col gap-1">
+					<span className="text-foreground text-sm font-semibold">{title}</span>
+					{description !== undefined && <span className="text-muted-foreground text-xs leading-relaxed">{description}</span>}
+				</span>
+				<span className="text-muted-foreground text-xs group-open:hidden">{"+"}</span>
+				<span className="text-muted-foreground hidden text-xs group-open:inline">{"−"}</span>
+			</summary>
+			<div className="border-border/70 border-t p-4">{children}</div>
+		</details>
+	);
+}
