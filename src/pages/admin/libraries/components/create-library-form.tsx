@@ -76,10 +76,12 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 
 	return (
 		<>
-			<FullscreenDialogHeader className="gap-1.5 border-b pb-4">
-				<FullscreenDialogTitle>{m.admin_libraries_create_heading()}</FullscreenDialogTitle>
-				<FullscreenDialogDescription>{m.admin_libraries_create_desc()}</FullscreenDialogDescription>
-			</FullscreenDialogHeader>
+			<div className="border-b pb-4">
+				<FullscreenDialogHeader className="gap-1.5">
+					<FullscreenDialogTitle>{m.admin_libraries_create_heading()}</FullscreenDialogTitle>
+					<FullscreenDialogDescription>{m.admin_libraries_create_desc()}</FullscreenDialogDescription>
+				</FullscreenDialogHeader>
+			</div>
 
 			<form
 				onSubmit={(event) => {
