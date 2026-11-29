@@ -14,23 +14,23 @@
 
 	/* Brand hue: oklch(0.8573 0.2053 149.81). Light mode uses a darker tint of the
 	   same hue so links and icons keep AA contrast on near-white surfaces. */
-	--background: oklch(0.985 0.006 150);
-	--foreground: oklch(0.21 0.02 150);
+	--background: oklch(0.985 0 0);
+	--foreground: oklch(0.21 0 0);
 
 	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.21 0.02 150);
+	--card-foreground: oklch(0.21 0 0);
 	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.21 0.02 150);
+	--popover-foreground: oklch(0.21 0 0);
 
 	--primary: oklch(0.53 0.17 149.81);
 	--primary-foreground: oklch(0.99 0.005 150);
 
 	--secondary: oklch(0.91 0.11 95);
 	--secondary-foreground: oklch(0.22 0.03 95);
-	--accent: oklch(0.94 0.025 150);
-	--accent-foreground: oklch(0.21 0.02 150);
-	--muted: oklch(0.95 0.012 150);
-	--muted-foreground: oklch(0.46 0.02 150);
+	--accent: oklch(0.94 0 0);
+	--accent-foreground: oklch(0.21 0 0);
+	--muted: oklch(0.95 0 0);
+	--muted-foreground: oklch(0.46 0 0);
 
 	--success: oklch(0.5 0.15 152);
 	--success-foreground: oklch(0.98 0.02 152);
@@ -42,8 +42,8 @@
 	--destructive-foreground: oklch(0.98 0.01 150);
 
 	--ring: oklch(0.53 0.17 149.81);
-	--input: oklch(0.92 0.012 150);
-	--border: oklch(0.87 0.012 150);
+	--input: oklch(0.92 0 0);
+	--border: oklch(0.87 0 0);
 
 	--chart-1: oklch(0.53 0.17 149.81);
 	--chart-2: oklch(0.63 0.16 154);
@@ -52,30 +52,30 @@
 	--chart-5: oklch(0.84 0.1 172);
 
 	--sidebar: oklch(1 0 0);
-	--sidebar-foreground: oklch(0.21 0.02 150);
+	--sidebar-foreground: oklch(0.21 0 0);
 	--sidebar-primary: oklch(0.53 0.17 149.81);
 	--sidebar-primary-foreground: oklch(0.99 0.005 150);
-	--sidebar-accent: oklch(0.94 0.025 150);
-	--sidebar-accent-foreground: oklch(0.21 0.02 150);
+	--sidebar-accent: oklch(0.94 0 0);
+	--sidebar-accent-foreground: oklch(0.21 0 0);
 	--sidebar-ring: oklch(0.53 0.17 149.81);
-	--sidebar-border: oklch(0.87 0.012 150);
+	--sidebar-border: oklch(0.87 0 0);
 
 	--frame: oklch(1 0 0 / 0.78);
 	--frame-strong: oklch(1 0 0 / 0.94);
-	--cinema-shadow: 0 10px 24px oklch(0.21 0.02 150 / 0.08);
+	--cinema-shadow: 0 10px 24px oklch(0.21 0 0 / 0.08);
 }
 html:has([data-announcement-banner]) {
 	--announcement-height: 41px;
 }
 
 .dark {
-	--background: oklch(0.125 0.008 150);
-	--foreground: oklch(0.96 0.012 150);
+	--background: oklch(0.12 0 0);
+	--foreground: oklch(0.95 0 0);
 
-	--card: oklch(0.165 0.008 150);
-	--card-foreground: oklch(0.96 0.012 150);
-	--popover: oklch(0.165 0.008 150);
-	--popover-foreground: oklch(0.96 0.012 150);
+	--card: oklch(0.16 0 0);
+	--card-foreground: oklch(0.95 0 0);
+	--popover: oklch(0.16 0 0);
+	--popover-foreground: oklch(0.95 0 0);
 
 	/* The requested brand accent, used verbatim in the dark cinema theme. */
 	--primary: oklch(0.8573 0.2053 149.81);
@@ -83,10 +83,10 @@ html:has([data-announcement-banner]) {
 
 	--secondary: oklch(0.86 0.15 95);
 	--secondary-foreground: oklch(0.14 0.03 95);
-	--accent: oklch(0.26 0.035 150);
-	--accent-foreground: oklch(0.98 0.01 150);
-	--muted: oklch(0.23 0.012 150);
-	--muted-foreground: oklch(0.73 0.02 150);
+	--accent: oklch(0.25 0 0);
+	--accent-foreground: oklch(0.98 0 0);
+	--muted: oklch(0.22 0 0);
+	--muted-foreground: oklch(0.7 0 0);
 
 	--success: oklch(0.72 0.16 154);
 	--success-foreground: oklch(0.14 0.04 154);
@@ -98,8 +98,8 @@ html:has([data-announcement-banner]) {
 	--destructive-foreground: oklch(0.96 0.01 150);
 
 	--ring: oklch(0.8573 0.2053 149.81);
-	--input: oklch(0.23 0.012 150);
-	--border: oklch(0.3 0.015 150);
+	--input: oklch(0.22 0 0);
+	--border: oklch(0.28 0 0);
 
 	--chart-1: oklch(0.8573 0.2053 149.81);
 	--chart-2: oklch(0.76 0.18 154);
@@ -107,19 +107,19 @@ html:has([data-announcement-banner]) {
 	--chart-4: oklch(0.56 0.12 166);
 	--chart-5: oklch(0.46 0.09 172);
 
-	--sidebar: oklch(0.145 0.008 150);
-	--sidebar-foreground: oklch(0.96 0.012 150);
+	--sidebar: oklch(0.14 0 0);
+	--sidebar-foreground: oklch(0.95 0 0);
 	--sidebar-primary: oklch(0.8573 0.2053 149.81);
 	--sidebar-primary-foreground: oklch(0.12 0.02 150);
-	--sidebar-accent: oklch(0.21 0.015 150);
-	--sidebar-accent-foreground: oklch(0.96 0.012 150);
+	--sidebar-accent: oklch(0.2 0 0);
+	--sidebar-accent-foreground: oklch(0.95 0 0);
 	--sidebar-ring: oklch(0.8573 0.2053 149.81);
-	--sidebar-border: oklch(0.3 0.015 150);
+	--sidebar-border: oklch(0.28 0 0);
 
 	/* Shared cinema interface vocabulary. Primary and secondary remain the brand colours. */
-	--frame: oklch(0.18 0.01 150 / 0.72);
-	--frame-strong: oklch(0.2 0.012 150 / 0.92);
-	--cinema-shadow: 0 10px 24px oklch(0.04 0.01 150 / 0.25);
+	--frame: oklch(0.18 0 0 / 0.72);
+	--frame-strong: oklch(0.2 0 0 / 0.92);
+	--cinema-shadow: 0 10px 24px oklch(0.04 0 0 / 0.25);
 }
 /* Per-profile accent: remap existing theme tokens only — buttons, links and
    focus rings all read --primary / --ring / their sidebar counterparts. */
