@@ -56,7 +56,7 @@ describe("local videos libraries", () => {
 	test("update sends the widened type while leaving other library fields intact", async () => {
 		await localLibrariesApi.update("lib-1", { name: "Personal videos", type: "local_videos" });
 
-		expect(requests[0]?.method).toBe("PUT");
+		expect(requests[0]?.method).toBe("PATCH");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ name: "Personal videos", type: "local_videos" });
 	});
 

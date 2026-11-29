@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type React from "react";
 import { useRef, useState } from "react";
-import { useCreateProfile } from "@/client/hooks/use-profiles";
+import { useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -98,7 +98,23 @@ export default function SetupPage() {
 	const { isLoading: statusLoading, isError: statusError, isRequired, tokenRequired, refetch } = useIsSetupRequired();
 	const setupMutation = useCreateAdmin();
 	const profileMutation = useCreateProfile();
+	const updateProfileMutation = useUpdateProfile();
 	const queryClient = useQueryClient();
+	// Better Auth creates the account's first profile on sign-up. The wizard edits
+	// that profile instead of adding a second one with the same owner.
+	const { profiles, isLoading: profilesLoading } = useProfiles(setupMutation.isSuccess || readResumableStep() > 0);
+
+	// The auto-created profile already carries the account name; show that value
+	// instead of asking the user to retype a second profile name from scratch.
+	const [lastProfiles, setLastProfiles] = useState(profiles);
+	if (profiles !== lastProfiles) {
+		setLastProfiles(profiles);
+		const first = profiles[0];
+		if (first && profileName === "") {
+			setProfileName(first.name);
+			setProfileKids(first.kids);
+		}
+	}
 
 	const stepOrder = setupStepOrder(tokenRequired);
 	const stepIndex = Math.min(currentStep, stepOrder.length - 1);
@@ -167,7 +183,7 @@ export default function SetupPage() {
 	};
 
 	const submitSetup = async () => {
-		if (setupMutation.isPending || profileMutation.isPending) return;
+		if (setupMutation.isPending || profileMutation.isPending || updateProfileMutation.isPending) return;
 
 		const validationErrors = validateStep();
 		const hasErrors = Object.values(validationErrors).some(Boolean);
@@ -203,7 +219,12 @@ export default function SetupPage() {
 			if (!(profileCreated || profileSubmittingRef.current)) {
 				profileSubmittingRef.current = true;
 				try {
-					await profileMutation.mutateAsync({ name: profileName.trim(), kids: profileKids });
+					const existing = profiles[0];
+					if (existing) {
+						await updateProfileMutation.mutateAsync({ id: existing.id, data: { name: profileName.trim(), kids: profileKids } });
+					} else {
+						await profileMutation.mutateAsync({ name: profileName.trim(), kids: profileKids });
+					}
 					setProfileCreated(true);
 				} finally {
 					profileSubmittingRef.current = false;
@@ -261,7 +282,12 @@ export default function SetupPage() {
 				<AsyncButton
 					type="submit"
 					className="sm:ml-auto"
-					isPending={setupMutation.isPending || profileMutation.isPending}
+					isPending={
+						setupMutation.isPending ||
+						profileMutation.isPending ||
+						updateProfileMutation.isPending ||
+						(stepId === "profile" && profilesLoading)
+					}
 					pendingLabel={m.setup_configuring()}
 				>
 					{primaryActionLabel()}
@@ -284,7 +310,9 @@ export default function SetupPage() {
 				<form onSubmit={handleSubmit} noValidate className="flex flex-col gap-8">
 					{setupMutation.isError && <AppErrorState title={m.setup_failed_to_configure()} description={mutationErrorDescription()} />}
 
-					{profileMutation.isError && <AppErrorState title={m.auth_failed_to_create_profile_short()} error={profileMutation.error} />}
+					{(profileMutation.isError || updateProfileMutation.isError) && (
+						<AppErrorState title={m.auth_failed_to_create_profile_short()} error={profileMutation.error ?? updateProfileMutation.error} />
+					)}
 
 					{stepId === "token" && (
 						<SetupStepToken value={form.setupToken} onChange={(val) => update("setupToken", val)} error={fieldErrors.setupToken} />
@@ -307,7 +335,7 @@ export default function SetupPage() {
 
 					{stepId === "profile" && (
 						<SetupStepProfile
-							name={profileName}
+							name={profileName.trim() === "" ? (profiles[0]?.name ?? "") : profileName}
 							kids={profileKids}
 							error={fieldErrors.name}
 							onNameChange={(value) => {

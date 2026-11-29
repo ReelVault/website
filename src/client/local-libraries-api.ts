@@ -31,7 +31,7 @@ class LocalLibrariesResource extends BaseResource {
 	}
 
 	update(id: string, body: LocalUpdateLibrary): Promise<LocalLibraryWithRelations> {
-		return this._put<LocalLibraryWithRelations>(`/libraries/${encodeURIComponent(id)}`, { body: JSON.stringify(body) });
+		return this._patch<LocalLibraryWithRelations>(`/libraries/${encodeURIComponent(id)}`, { body: JSON.stringify(body) });
 	}
 }
 

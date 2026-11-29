@@ -153,7 +153,10 @@ export const apiFetcher: Fetcher = async (url, init) => {
 		credentials: "include",
 		cache: "no-store",
 	});
-	if (response.status === 401) handleUnauthorized(url);
+	if (response.status === 401)
+		handleUnauthorized(url).catch(() => {
+			// The auth probe already fell through to the login redirect.
+		});
 
 	return response;
 };
@@ -179,7 +182,7 @@ let unauthorizedRedirecting = false;
  * signed out) and public pages must not bounce, so those are excluded. The
  * router guard only runs on navigation — this covers background queries.
  */
-function handleUnauthorized(requestUrl: string): void {
+async function handleUnauthorized(requestUrl: string): Promise<void> {
 	if (typeof window === "undefined") return;
 
 	let pathname: string;
@@ -199,6 +202,27 @@ function handleUnauthorized(requestUrl: string): void {
 	if (unauthorizedRedirecting) return;
 
 	unauthorizedRedirecting = true;
+
+	// A rotated session or a transient auth-cache miss can answer one request
+	// with 401 while the session is still valid. Ask the auth endpoint before
+	// throwing the whole profile away; a real expiry still redirects below.
+	try {
+		const response = await fetch(`${getReelVaultApiUrl()}/v1/auth/get-session`, {
+			credentials: "include",
+			cache: "no-store",
+		});
+		if (response.ok) {
+			const payload: unknown = await response.json();
+			if (typeof payload === "object" && payload !== null && "session" in payload && payload.session) {
+				unauthorizedRedirecting = false;
+
+				return;
+			}
+		}
+	} catch {
+		// Network failure falls through to the login screen, which offers retry.
+	}
+
 	queryClient.removeQueries({ queryKey: authKeys.me() });
 	queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
 	window.location.assign("/auth/login");

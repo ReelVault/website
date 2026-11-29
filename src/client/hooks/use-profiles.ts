@@ -58,11 +58,13 @@ export const profilesQueryOptions = () => ({
 	staleTime: 120_000,
 });
 
-export function useProfiles() {
-	const query = useQuery(profilesQueryOptions());
+const EMPTY_PROFILES: never[] = [];
+
+export function useProfiles(enabled = true) {
+	const query = useQuery({ ...profilesQueryOptions(), enabled });
 
 	return {
-		profiles: query.data ?? [],
+		profiles: query.data ?? EMPTY_PROFILES,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,
