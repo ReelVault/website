@@ -8,6 +8,7 @@ import { CommandPaletteLauncher } from "@/components/command-palette/command-pal
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
+import { RandomPickLauncher } from "@/components/random-pick/random-pick-launcher";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
@@ -80,6 +81,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						<OfflineBanner />
 						<PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />
 						<CommandPaletteLauncher />
+						<RandomPickLauncher />
 						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}
 						<Suspense fallback={null}>
 							<Toaster theme="system" richColors closeButton position="bottom-right" />

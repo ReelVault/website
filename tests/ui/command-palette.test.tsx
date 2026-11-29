@@ -12,6 +12,7 @@ const { act, cleanup, fireEvent, render, screen } = await import("@testing-libra
 const DASHBOARD_OPTION = /Dashboard/;
 const SEARCH_OPTION = /Search for/;
 const CATALOG_OPTION = /Search the catalog/;
+const RANDOM_OPTION = /Random unwatched/;
 
 const navigate = mock((_options: unknown) => Promise.resolve());
 const router = await import("@tanstack/react-router");
@@ -79,6 +80,7 @@ await mock.module("@/utils/player-command-bridge", () => ({
 const CommandPalette = (await import("@/components/command-palette/command-palette")).default;
 const { CommandPaletteLauncher } = await import("@/components/command-palette/command-palette-launcher");
 const { setCommandPaletteOpen } = await import("@/utils/command-palette-store");
+const { closeRandomPick, getRandomPickRequest } = await import("@/utils/random-pick-bridge");
 
 let client: QueryClient;
 function wrapper({ children }: { children: ReactNode }) {
@@ -92,6 +94,7 @@ beforeAll(() => {
 afterEach(() => {
 	cleanup();
 	setCommandPaletteOpen(false);
+	closeRandomPick();
 	navigate.mockClear();
 });
 
@@ -114,6 +117,23 @@ describe("command palette interaction", () => {
 			fireEvent.keyDown(input, { key: "Enter" });
 		});
 		expect(navigate).toHaveBeenCalledWith({ to: "/dashboard" });
+	});
+
+	test("the random command asks for one unwatched pick instead of navigating", async () => {
+		render(<CommandPalette open />, { wrapper });
+		const input = await screen.findByRole("combobox");
+
+		act(() => {
+			fireEvent.change(input, { target: { value: "random" } });
+		});
+		const option = screen.getByRole("option", { name: RANDOM_OPTION });
+		expect(option).toBeDefined();
+
+		act(() => {
+			fireEvent.click(option);
+		});
+		expect(getRandomPickRequest()).toEqual({ unwatched: true });
+		expect(navigate).not.toHaveBeenCalled();
 	});
 
 	test("Ctrl+K opens the palette for an authenticated session", async () => {

@@ -1,0 +1,111 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Shuffle } from "lucide-react";
+import { resolveApiAssetUrl } from "@/client/client";
+import type { DiscoverPick } from "@/client/discover-api";
+import { useDiscoverCardTarget } from "@/client/hooks/use-discover-card-target";
+import { type RandomPickRequest, useRandomPick } from "@/client/hooks/use-random-pick";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { detach } from "@/lib/detach";
+import { cardEpisodeLabel } from "@/pages/web/upcoming/utils/upcoming-calendar";
+import { m } from "@/paraglide/messages";
+import { isNoCandidatesError } from "@/utils/random-pick-error";
+
+function reasonLabel(pick: DiscoverPick): string {
+	return pick.reason === "unwatched" ? m.web_random_reason_unwatched() : m.web_random_reason_random();
+}
+
+/** Shows the server's pick and waits for confirmation before any navigation. */
+export function RandomPickDialog({ request, onClose }: { request: RandomPickRequest; onClose: () => void }) {
+	const { data: pick, error, isPending, reroll } = useRandomPick(request);
+	const navigate = useNavigate();
+	const target = useDiscoverCardTarget(pick);
+	const poster = resolveApiAssetUrl(pick?.imagePath);
+	const title = pick?.title ?? m.web_random_fallback_title();
+	const episodeLabel = pick === undefined ? undefined : cardEpisodeLabel(pick);
+	const noCandidates = isNoCandidatesError(error);
+	const failed = error !== null && !noCandidates;
+
+	const play = () => {
+		if (!target.playableId) return;
+		onClose();
+		detach(navigate({ to: "/player/$id", params: { id: target.playableId } }));
+	};
+
+	const open = () => {
+		if (pick === undefined) return;
+		onClose();
+		if (target.detailsId !== undefined) {
+			detach(navigate({ to: "/details/$id", params: { id: target.detailsId } }));
+		} else {
+			detach(navigate({ to: "/search", search: { q: pick.subtitle ?? pick.title } }));
+		}
+	};
+
+	return (
+		<Dialog
+			open
+			onOpenChange={(next) => {
+				if (!next) onClose();
+			}}
+		>
+			<DialogContent size="md">
+				<DialogHeader>
+					<DialogTitle>{m.web_random_dialog_title()}</DialogTitle>
+					<DialogDescription>{m.web_random_dialog_description()}</DialogDescription>
+				</DialogHeader>
+
+				{pick && (
+					<div className="flex items-start gap-4">
+						{poster ? (
+							<img src={poster} alt="" className="bg-muted h-40 w-28 shrink-0 rounded-lg object-cover" />
+						) : (
+							<div className="bg-muted h-40 w-28 shrink-0 rounded-lg" aria-hidden="true" />
+						)}
+						<div className="flex min-w-0 flex-col gap-2">
+							<h3 className="text-foreground text-lg font-semibold">{title}</h3>
+							<p className="text-muted-foreground text-sm">{pick.subtitle ?? ""}</p>
+							<p className="text-muted-foreground flex flex-wrap gap-2 text-sm">
+								<span>{pick.type === "movie" ? m.web_upcoming_movie_label() : m.web_upcoming_type_episode()}</span>
+								{episodeLabel && <span>{episodeLabel}</span>}
+								{pick.year !== null && <span>{pick.year}</span>}
+							</p>
+							<p className="text-primary text-sm font-medium">{reasonLabel(pick)}</p>
+							<p className="text-muted-foreground text-xs">{m.web_random_source_library()}</p>
+						</div>
+					</div>
+				)}
+
+				{isPending && <p className="text-muted-foreground py-8 text-center text-sm">{m.web_random_resolving()}</p>}
+
+				{noCandidates && (
+					<p role="status" className="text-muted-foreground py-4 text-sm">
+						{m.web_random_no_candidates()}
+					</p>
+				)}
+
+				{!(noCandidates || isPending || pick) && failed && (
+					<p role="alert" className="text-destructive py-4 text-sm">
+						{m.web_random_failed()}
+					</p>
+				)}
+
+				<DialogFooter>
+					<Button type="button" variant="ghost" onClick={onClose}>
+						{m.web_random_cancel()}
+					</Button>
+					<Button type="button" variant="outline" onClick={() => reroll()} disabled={isPending}>
+						<Shuffle aria-hidden="true" />
+						{m.web_random_reroll()}
+					</Button>
+					<Button type="button" variant="outline" onClick={open} disabled={pick === undefined}>
+						{m.web_random_open()}
+					</Button>
+					<Button type="button" onClick={play} disabled={target.playableId === undefined || target.isLoading}>
+						{m.web_random_play()}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}

@@ -3,9 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { useDiscovery } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
+import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { openRandomPick } from "@/utils/random-pick-bridge";
 import { DiscoverRow } from "./components/discover-row";
 import { DiscoveryEmpty } from "./components/discovery-empty";
 import { DiscoveryLoading } from "./components/discovery-loading";
@@ -23,6 +25,12 @@ export default function DiscoveryPage() {
 		<div className="cinema-page">
 			<main className="cinema-shell relative">
 				<DiscoveryHero />
+
+				<div className="mt-2 flex flex-wrap items-center gap-3">
+					<Button type="button" variant="outline" onClick={() => openRandomPick({ unwatched: true })}>
+						{m.web_random_button()}
+					</Button>
+				</div>
 
 				{discoverQuery.isLoading && <DiscoveryLoading />}
 

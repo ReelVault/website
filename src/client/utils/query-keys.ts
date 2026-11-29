@@ -326,6 +326,7 @@ export const discoveryKeys = {
 	view: () => ["discover", "view"] as const,
 	upcomingAll: () => [...discoveryKeys.all, "upcoming"] as const,
 	upcoming: (params: object) => [...discoveryKeys.upcomingAll(), params] as const,
+	random: (request: object, attempt: number) => [...discoveryKeys.all, "random", request, attempt] as const,
 };
 
 export const episodeKeys = {

@@ -26,12 +26,14 @@ import { setCommandPaletteOpen } from "@/utils/command-palette-store";
 import { filterHiddenPages } from "@/utils/hidden-pages";
 import { applyLibraryOrder } from "@/utils/library-order-preferences";
 import { getPlayerPaletteCommands, subscribePlayerPaletteCommands } from "@/utils/player-command-bridge";
+import { openRandomPick } from "@/utils/random-pick-bridge";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 
 const GROUP_LABELS: Record<PaletteCommandGroup, () => string> = {
 	navigation: () => m.settings_command_group_navigation(),
 	libraries: () => m.settings_command_group_libraries(),
 	search: () => m.settings_command_group_search(),
+	discover: () => m.settings_command_group_discover(),
 	title: () => m.settings_command_group_title(),
 	player: () => m.settings_command_group_player(),
 };
@@ -114,6 +116,17 @@ export default function CommandPalette({ open }: { open: boolean }) {
 	if (browseTo && browseLabel) {
 		commands.push({ id: "library-default-type", label: browseLabel, group: "libraries", run: goTo(browseTo) });
 	}
+
+	commands.push({
+		id: "discover-random-unwatched",
+		label: m.settings_command_random_unwatched(),
+		group: "discover",
+		keywords: "random losowy roulette",
+		run: () => {
+			closePalette();
+			openRandomPick({ unwatched: true });
+		},
+	});
 
 	commands.push({ id: "search-catalog", label: m.settings_command_search_catalog(), group: "search", run: goSearch() });
 	const trimmedQuery = query.trim();

@@ -1,4 +1,4 @@
-export const PALETTE_COMMAND_GROUPS = ["navigation", "libraries", "search", "title", "player"] as const;
+export const PALETTE_COMMAND_GROUPS = ["navigation", "libraries", "search", "discover", "title", "player"] as const;
 
 export type PaletteCommandGroup = (typeof PALETTE_COMMAND_GROUPS)[number];
 

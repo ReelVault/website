@@ -1,5 +1,5 @@
-import type { Page } from "@reelvault/sdk/common";
 import { BaseResource, type ResourceConfig } from "@reelvault/sdk/client";
+import type { Page } from "@reelvault/sdk/common";
 import { apiFetcher, getReelVaultApiUrl } from "./client";
 
 /** The card contract shared by the upcoming calendar and the random pick. */
@@ -17,6 +17,11 @@ export interface DiscoverCard {
 	available: boolean;
 }
 
+export interface DiscoverPick extends DiscoverCard {
+	reason: "random" | "unwatched";
+	source: "library";
+}
+
 export type DiscoverTypeFilter = "any" | "movie" | "episode";
 
 export interface UpcomingParams {
@@ -26,6 +31,13 @@ export interface UpcomingParams {
 	type?: DiscoverTypeFilter | undefined;
 	page?: number | undefined;
 	limit?: number | undefined;
+}
+
+export interface RandomPickParams {
+	type?: DiscoverTypeFilter | undefined;
+	unwatched?: boolean | undefined;
+	libraryId?: string | undefined;
+	genreId?: string | undefined;
 }
 
 /** Only the parameters the server accepts are sent; `any` is the server default. */
@@ -42,10 +54,29 @@ export function upcomingQuery(params: UpcomingParams): Record<string, string | n
 	return query;
 }
 
-/** This endpoint has no SDK client method yet; the transport and envelope come from the SDK. */
+/** The random pick always asks for `unwatched=true` from the palette and the Discover button. */
+export function randomPickQuery(params: RandomPickParams): Record<string, string | boolean> {
+	const query: Record<string, string | boolean> = {};
+
+	if (params.type !== undefined && params.type !== "any") query.type = params.type;
+	if (params.unwatched !== undefined) query.unwatched = params.unwatched;
+	if (params.libraryId !== undefined && params.libraryId !== "") query.libraryId = params.libraryId;
+	if (params.genreId !== undefined && params.genreId !== "") query.genreId = params.genreId;
+
+	return query;
+}
+
+/**
+ * These two endpoints have no SDK client method yet. The transport and the page
+ * envelope come from the SDK; only the thin resource bindings are local.
+ */
 class DiscoverResource extends BaseResource {
 	upcoming(params: UpcomingParams): Promise<Page<DiscoverCard>> {
 		return this._get<Page<DiscoverCard>>("/discover/upcoming", { query: upcomingQuery(params), skipCache: true });
+	}
+
+	random(params: RandomPickParams): Promise<DiscoverPick> {
+		return this._get<DiscoverPick>("/discover/random", { query: randomPickQuery(params), skipCache: true });
 	}
 }
 
@@ -65,4 +96,5 @@ const resource = new DiscoverResource(config);
 
 export const discoverApi = {
 	upcoming: (params: UpcomingParams) => resource.upcoming(params),
+	random: (params: RandomPickParams) => resource.random(params),
 };

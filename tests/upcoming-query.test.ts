@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { DiscoverCard } from "@/client/discover-api";
-import { upcomingQuery } from "@/client/discover-api";
+import { randomPickQuery, upcomingQuery } from "@/client/discover-api";
+import { discoveryKeys } from "@/client/utils/query-keys";
 import { groupUpcomingByDay } from "@/pages/web/upcoming/utils/upcoming-calendar";
 import {
 	addUtcDays,
@@ -73,6 +74,11 @@ describe("upcoming request payload", () => {
 		expect(upcomingSearchWithPage({ from: "2026-12-01", page: 4 }, 5)).toEqual({ from: "2026-12-01", page: 5 });
 		expect(upcomingSearchWithPage({ from: "2026-12-01", page: 4 }, 1)).toEqual({ from: "2026-12-01", page: undefined });
 	});
+
+	test("calendar and random keys do not share a cache bucket", () => {
+		expect(discoveryKeys.upcoming({ page: 2 })).not.toEqual(discoveryKeys.random({ unwatched: true }, 0));
+		expect(discoveryKeys.random({ unwatched: true }, 0)).not.toEqual(discoveryKeys.random({ unwatched: true }, 1));
+	});
 });
 
 describe("server-ordered calendar", () => {
@@ -91,3 +97,14 @@ describe("server-ordered calendar", () => {
 	});
 });
 
+describe("random request payload", () => {
+	test("asks for one unwatched candidate from the server", () => {
+		expect(randomPickQuery({ type: "any", unwatched: true })).toEqual({ unwatched: true });
+		expect(randomPickQuery({ type: "episode", unwatched: true, libraryId: "lib-1", genreId: "genre-1" })).toEqual({
+			type: "episode",
+			unwatched: true,
+			libraryId: "lib-1",
+			genreId: "genre-1",
+		});
+	});
+});
