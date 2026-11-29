@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { UP_NEXT_LIMIT } from "@/client/episode-navigation-api";
+import { UP_NEXT_LIMIT } from "@/client/episode-navigation-types";
 import { episodeKeys } from "@/client/utils/query-keys";
 import { isNextEpisodeOverlayVisible } from "@/pages/player/utils/player-next-episode";
 import { upNextReasonLabel } from "@/pages/player/utils/player-up-next";

@@ -1,6 +1,6 @@
+import type { BackupTarget, BackupTargetView } from "@reelvault/sdk/client";
 import { Check, Cloud, HardDrive, Pencil, RefreshCw, Server, ShieldCheck } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { BackupTarget, BackupTargetStatus } from "@/client/admin-backup-targets-api";
 import { useAdminBackupTargets } from "@/client/hooks/use-admin-backup-targets";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -31,7 +31,7 @@ function issueText(issue: TargetIssue): string {
 	return m.admin_backup_targets_issue_common({ target: issue.target });
 }
 
-function StatusRow({ status }: { status: BackupTargetStatus }) {
+function StatusRow({ status }: { status: BackupTargetView["status"] }) {
 	return (
 		<dl className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
 			<div>

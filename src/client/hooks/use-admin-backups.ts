@@ -1,10 +1,10 @@
+import type { AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
 import { activeStreamsBlocking } from "@/utils/stream-block";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
-import { adminDatabaseRestoreApi, type LibraryPathMapping } from "../admin-database-restore-api";
 import { reelvault } from "../client";
 import { adminKeys } from "../utils/query-keys";
 
@@ -66,23 +66,15 @@ export function useAdminBackups() {
 
 	/** Read-only preview of one backup, including the optional library path remap plan. */
 	const restorePreviewMutation = useMutation({
-		mutationFn: ({ fileName, pathRemap }: { fileName: string; pathRemap?: LibraryPathMapping[] }) =>
-			adminDatabaseRestoreApi.preview(fileName, { pathRemap }),
+		mutationFn: (body: AdminDatabaseRestoreRequest) => reelvault.admin.previewDatabaseRestore(body),
 		onError: (error) => toastError(m.admin_database_restore_preview_failed(), error),
 	});
 
 	// A restore restarts the server, which ends the streams playing, so the server holds it back while any play.
 	// The warning offers to restore anyway (`force`); any other error is reported as before.
 	const restoreMutation = useMutation({
-		mutationFn: ({
-			fileName,
-			force,
-			pathRemap,
-		}: {
-			fileName: string;
-			force?: boolean | undefined;
-			pathRemap?: LibraryPathMapping[] | undefined;
-		}) => adminDatabaseRestoreApi.restore(fileName, { force, pathRemap }),
+		mutationFn: ({ fileName, force, pathRemap }: AdminDatabaseRestoreRequest) =>
+			reelvault.admin.restoreDatabase(fileName, { force, pathRemap }),
 		onError: (error, { fileName, force, pathRemap }) => {
 			const activeStreams = activeStreamsBlocking(error);
 			if (activeStreams !== null && force !== true) {

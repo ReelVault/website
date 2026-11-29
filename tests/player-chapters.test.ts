@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { MediaChapter } from "@/client/chapters-api";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { activeChapterIndex, resolveChapterSeekTarget } from "@/pages/player/utils/player-chapters";
 
-const chapters: MediaChapter[] = [
+const chapters: MediaFileChapter[] = [
 	{ id: "c1", title: "Cold open", startSeconds: 0, endSeconds: 30, index: 0 },
 	{ id: "c2", title: null, startSeconds: 30, endSeconds: 90, index: 1 },
 	{ id: "c3", title: "Credits", startSeconds: 90, endSeconds: 120, index: 2 },

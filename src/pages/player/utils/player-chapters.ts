@@ -1,4 +1,4 @@
-import type { MediaChapter } from "@/client/chapters-api";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { ChapterThumbnailInterval } from "./player-preferences.storage";
 
 /** Hard ceiling on chapter preview sprites per title, regardless of interval or chapter count. */
@@ -10,7 +10,7 @@ export const MAX_CHAPTER_THUMBNAILS = 24;
  * total) keeps a long chapter from requesting a sprite on every pointer move.
  */
 export function chapterThumbnailTimes(
-	chapters: MediaChapter[],
+	chapters: MediaFileChapter[],
 	interval: ChapterThumbnailInterval,
 ): Array<{ chapterId: string; times: number[] }> {
 	if (interval <= 0) return [];
@@ -32,7 +32,7 @@ export function chapterThumbnailTimes(
 }
 
 /** Chapters arrive in playback order from the server; the browser never sorts them. */
-export function activeChapterIndex(chapters: MediaChapter[], currentTime: number): number {
+export function activeChapterIndex(chapters: MediaFileChapter[], currentTime: number): number {
 	for (let index = 0; index < chapters.length; index++) {
 		const chapter = chapters[index];
 		if (chapter && currentTime >= chapter.startSeconds && currentTime < chapter.endSeconds) return index;
@@ -49,7 +49,7 @@ export function activeChapterIndex(chapters: MediaChapter[], currentTime: number
  * D-pad/jump targets for chapter navigation. A backward press inside a chapter
  * first returns to its start; at the very start it moves to the previous one.
  */
-export function resolveChapterSeekTarget(chapters: MediaChapter[], currentTime: number, direction: -1 | 1): number | null {
+export function resolveChapterSeekTarget(chapters: MediaFileChapter[], currentTime: number, direction: -1 | 1): number | null {
 	if (chapters.length === 0) return null;
 
 	const index = activeChapterIndex(chapters, currentTime);

@@ -1,4 +1,5 @@
 import type { MediaMarker, PlaybackDiagnostics } from "@reelvault/sdk";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type Hls from "hls.js";
 import {
 	type Context,
@@ -12,7 +13,6 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
 import type {
 	AudioStream,
@@ -261,7 +261,7 @@ interface PlayerInfoValue {
 	mediaFileId: string;
 	metadataId: string;
 	/** Container chapters from the playback view; absent when the file has none. */
-	chapters?: MediaChapter[];
+	chapters?: MediaFileChapter[];
 	profileId?: string;
 	/** The server's queue position for this session, when it carries one. */
 	queue: PlayerSession["queue"] | undefined;
@@ -371,7 +371,7 @@ export function PlayerProvider({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	chapters: MediaChapter[];
+	chapters: MediaFileChapter[];
 	session: PlayerSession;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;

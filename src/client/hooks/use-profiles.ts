@@ -26,8 +26,8 @@ import { resetWatchlistBatch } from "./use-watchlist";
  * switch would otherwise serve the previous profile's data (continue-watching,
  * history, watchlist, notifications, downloads, discover, metadata user state).
  * Drop those roots; mounted queries refetch immediately with the new
- * `current_profile_id` cookie. `["me"]` also covers
- * `["me","playback-sessions","mine"]` and `["me","playback"]`.
+ * `current_profile_id` cookie. `["me"]` also covers `["me","playback"]`;
+ * the playback-session root is reset separately below.
  */
 function resetProfileScopedQueries(queryClient: QueryClient): void {
 	resetWatchlistBatch();

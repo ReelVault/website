@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -18,7 +18,7 @@ const state = {
 		{ id: "c1", title: "Cold open", startSeconds: 0, endSeconds: 30, index: 0 },
 		{ id: "c2", title: null, startSeconds: 30, endSeconds: 90, index: 1 },
 		{ id: "c3", title: "Credits", startSeconds: 90, endSeconds: 120, index: 2 },
-	] as MediaChapter[],
+	] as MediaFileChapter[],
 	currentTime: 40,
 	seek: mock((_time: number) => Promise.resolve()),
 };

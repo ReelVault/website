@@ -1,10 +1,11 @@
+import type { BackupTarget } from "@reelvault/sdk/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BACKUP_TARGETS_SETTING_KEY } from "@/pages/admin/database/components/backup-target-utils";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { translateCode } from "@/utils/translate-error";
-import { adminBackupTargetsApi, type BackupTarget } from "../admin-backup-targets-api";
+import { reelvault } from "../client";
 import { adminKeys } from "../utils/query-keys";
 import { useAdminSettings } from "./use-admin-settings";
 
@@ -42,7 +43,7 @@ export function useAdminBackupTargets() {
 
 	const targetsQuery = useQuery({
 		queryKey: adminKeys.backupTargets(),
-		queryFn: () => adminBackupTargetsApi.list(),
+		queryFn: () => reelvault.admin.getBackupTargets(),
 		staleTime: 60_000,
 	});
 
@@ -54,7 +55,7 @@ export function useAdminBackupTargets() {
 	};
 
 	const testMutation = useMutation({
-		mutationFn: (id: string) => adminBackupTargetsApi.test(id),
+		mutationFn: (id: string) => reelvault.admin.testBackupTarget(id),
 		onSuccess: async (result) => {
 			reportResult("test", result.id, result.ok, result.code);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.backupTargets() });
@@ -63,7 +64,7 @@ export function useAdminBackupTargets() {
 	});
 
 	const runMutation = useMutation({
-		mutationFn: (id: string) => adminBackupTargetsApi.run(id),
+		mutationFn: (id: string) => reelvault.admin.runBackupTarget(id),
 		onSuccess: async (result) => {
 			reportResult("run", result.id, result.ok, result.code);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.backupTargets() });

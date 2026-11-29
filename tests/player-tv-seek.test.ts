@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { MediaChapter } from "@/client/chapters-api";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { DEFAULT_TV_SEEK_MODE, getStoredTvSeekMode, storeTvSeekMode } from "@/pages/player/utils/player-preferences.storage";
 import { resolveSeekTarget, resolveTvSeekTarget } from "@/pages/player/utils/player-seek-step";
 
@@ -7,7 +7,7 @@ const store = new Map<string, string>();
 const originalWindow = globalThis.window;
 const originalLocalStorage = globalThis.localStorage;
 
-const chapters: MediaChapter[] = [
+const chapters: MediaFileChapter[] = [
 	{ id: "c1", title: "One", startSeconds: 0, endSeconds: 30, index: 0 },
 	{ id: "c2", title: "Two", startSeconds: 30, endSeconds: 60, index: 1 },
 	{ id: "c3", title: "Three", startSeconds: 60, endSeconds: 90, index: 2 },

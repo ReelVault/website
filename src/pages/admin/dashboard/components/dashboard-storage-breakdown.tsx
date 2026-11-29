@@ -1,6 +1,6 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Database, Layers } from "lucide-react";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
@@ -13,7 +13,7 @@ export function DashboardStorageBreakdown({
 	totalMediaFiles,
 	totalMediaSize,
 }: {
-	libraries: LocalLibraryWithRelations[];
+	libraries: LibraryWithRelations[];
 	totalMediaFiles: number;
 	totalMediaSize: number;
 }) {

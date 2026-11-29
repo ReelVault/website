@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Play, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { UP_NEXT_LIMIT, type UpNextEpisode } from "@/client/episode-navigation-api";
+import { UP_NEXT_LIMIT, type UpNextEpisode } from "@/client/episode-navigation-types";
 import { useUpNext } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";

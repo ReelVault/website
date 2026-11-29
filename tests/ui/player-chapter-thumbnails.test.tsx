@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -15,7 +15,7 @@ const state = {
 	chapters: [
 		{ id: "c1", title: "One", startSeconds: 0, endSeconds: 90, index: 0 },
 		{ id: "c2", title: "Two", startSeconds: 90, endSeconds: 180, index: 1 },
-	] as MediaChapter[],
+	] as MediaFileChapter[],
 };
 
 function MockTooltip({ children }: { children?: ReactNode }) {

@@ -1,6 +1,6 @@
+import type { DiscoverCard } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
 import { resolveApiAssetUrl } from "@/client/client";
-import type { DiscoverCard } from "@/client/discover-api";
 import { useDiscoverCardTarget } from "@/client/hooks/use-discover-card-target";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";

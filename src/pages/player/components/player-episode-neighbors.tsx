@@ -1,6 +1,6 @@
+import type { EpisodeReference } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { EpisodeSummary } from "@/client/episode-navigation-api";
 import { useEpisodeNeighbors } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -20,7 +20,7 @@ export function PlayerEpisodeNeighbors() {
 	const next = data?.next ?? null;
 	const isLoading = isPending && Boolean(info.episodeId);
 
-	const play = (episode: EpisodeSummary) => {
+	const play = (episode: EpisodeReference) => {
 		const targetMediaFileId = playableMediaFileId(episode);
 		if (!targetMediaFileId) return;
 

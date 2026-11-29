@@ -1,7 +1,7 @@
+import type { AdminDatabaseRestorePreview, AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { AlertTriangle, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import type { LibraryPathMapping, RestorePreview } from "@/client/admin-database-restore-api";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ interface RestorePreviewDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	fileName: string;
-	previewMutation: UseMutationResult<RestorePreview, Error, { fileName: string; pathRemap?: LibraryPathMapping[] | undefined }>;
+	previewMutation: UseMutationResult<AdminDatabaseRestorePreview, Error, AdminDatabaseRestoreRequest>;
 	onRestore: (fileName: string, pathRemap: LibraryPathMapping[]) => Promise<unknown>;
 	restorePending: boolean;
 }
@@ -51,7 +51,7 @@ const ISSUE_LABEL = {
 } as const satisfies Record<RemapIssue, () => string>;
 
 /** Read-only facts from the server's dry run; no deduction happens in the browser. */
-export function RestorePreviewDetails({ preview }: { preview: RestorePreview }) {
+export function RestorePreviewDetails({ preview }: { preview: AdminDatabaseRestorePreview }) {
 	return (
 		<AdminSection contentClassName="flex flex-col gap-4">
 			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">

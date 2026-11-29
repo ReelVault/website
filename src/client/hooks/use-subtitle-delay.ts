@@ -1,9 +1,9 @@
+import type { PlaybackViewResponse } from "@reelvault/sdk";
 import type { MediaFileSubtitleDelay, SeriesSubtitleDelay } from "@reelvault/sdk/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SubtitleDelayRequest } from "@/pages/player/utils/player-subtitle-delay";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
-import type { PlaybackViewWithChapters } from "../chapters-api";
 import { reelvault } from "../client";
 import { playbackSessionKeys, subtitleDelayKeys } from "../utils/query-keys";
 
@@ -19,7 +19,7 @@ interface SubtitleDelayContext {
 	queryKey: readonly unknown[];
 	previousDelay: SavedDelay | undefined;
 	viewKey: readonly unknown[];
-	previousView: PlaybackViewWithChapters | undefined;
+	previousView: PlaybackViewResponse | undefined;
 }
 
 function delayKey(target: SubtitleDelayRequest) {
@@ -59,7 +59,7 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 			await Promise.all([queryClient.cancelQueries({ queryKey }), queryClient.cancelQueries({ queryKey: viewKey })]);
 
 			const previousDelay = queryClient.getQueryData<SavedDelay>(queryKey);
-			const previousView = queryClient.getQueryData<PlaybackViewWithChapters>(viewKey);
+			const previousView = queryClient.getQueryData<PlaybackViewResponse>(viewKey);
 			const nextDelayMs = target.delayMs ?? fallbackMs;
 			queryClient.setQueryData<SavedDelay>(queryKey, (previous) =>
 				previous && "mediaFileId" in previous
@@ -69,7 +69,7 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 			// Only a file override changes this file's effective shift directly; a series
 			// change is picked up by the refetch below, which applies the server's fallback rules.
 			if (target.scope === "file") {
-				queryClient.setQueryData<PlaybackViewWithChapters>(viewKey, (previous) =>
+				queryClient.setQueryData<PlaybackViewResponse>(viewKey, (previous) =>
 					previous ? { ...previous, subtitleDelayMs: nextDelayMs } : previous,
 				);
 			}

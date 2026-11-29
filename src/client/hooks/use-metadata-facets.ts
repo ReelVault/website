@@ -1,12 +1,11 @@
-import type { FacetBucket, FacetQuery, FacetResults } from "@reelvault/sdk";
+import type { FacetBucket, FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
-import type { CatalogFilters } from "../../utils/catalog-filters";
 import { reelvault } from "../client";
 import { metadataKeys } from "../utils/query-keys";
 
 /** Count-only request for the filter options; one cached entry per filter set. */
-export function metadataFacetsQueryOptions(filters: CatalogFilters, facets: readonly string[]) {
-	const query: CatalogFilters & FacetQuery = { ...filters, facets: [...facets] };
+export function metadataFacetsQueryOptions(filters: MetadataFilters, facets: readonly string[]) {
+	const query: MetadataFilters & FacetQuery = { ...filters, facets: [...facets] };
 
 	return {
 		queryKey: metadataKeys.facets(filters, facets),
@@ -15,7 +14,7 @@ export function metadataFacetsQueryOptions(filters: CatalogFilters, facets: read
 	};
 }
 
-export function useMetadataFacets(filters: CatalogFilters, facets: readonly string[]) {
+export function useMetadataFacets(filters: MetadataFilters, facets: readonly string[]) {
 	return useQuery(metadataFacetsQueryOptions(filters, facets));
 }
 

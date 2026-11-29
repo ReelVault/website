@@ -1,6 +1,6 @@
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { ListVideo } from "lucide-react";
 import { useState } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { detach } from "@/lib/detach";
@@ -34,7 +34,7 @@ export function PlayerChaptersDrawer() {
 	);
 }
 
-function ChapterList({ chapters, onJump }: { chapters: MediaChapter[]; onJump: () => void }) {
+function ChapterList({ chapters, onJump }: { chapters: MediaFileChapter[]; onJump: () => void }) {
 	const { currentTime } = usePlayerTime();
 	const { mediaFileId, profileId } = usePlayerInfo();
 	const { seek } = usePlayerActions();

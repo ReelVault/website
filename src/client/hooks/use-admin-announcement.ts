@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
-import { announcementApi } from "../announcement-api";
+import { reelvault } from "../client";
 import { adminKeys, viewerKeys } from "../utils/query-keys";
 
 /** The banner is a singleton: writes refresh both the admin form and the bootstrap the header reads. */
@@ -12,7 +12,7 @@ export function useAdminAnnouncement() {
 
 	const query = useQuery({
 		queryKey: adminKeys.announcement(),
-		queryFn: () => announcementApi.get(),
+		queryFn: () => reelvault.admin.getAnnouncement(),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
@@ -24,7 +24,7 @@ export function useAdminAnnouncement() {
 	};
 
 	const create = useMutation({
-		mutationFn: (body: AdminCreateAnnouncement) => announcementApi.create(body),
+		mutationFn: (body: AdminCreateAnnouncement) => reelvault.admin.createAnnouncement(body),
 		onSuccess: async () => {
 			toast.success(m.toast_announcement_saved());
 			await refresh();
@@ -33,7 +33,7 @@ export function useAdminAnnouncement() {
 	});
 
 	const update = useMutation({
-		mutationFn: (body: AdminUpdateAnnouncement) => announcementApi.update(body),
+		mutationFn: (body: AdminUpdateAnnouncement) => reelvault.admin.updateAnnouncement(body),
 		onSuccess: async () => {
 			toast.success(m.toast_announcement_saved());
 			await refresh();
@@ -42,7 +42,7 @@ export function useAdminAnnouncement() {
 	});
 
 	const remove = useMutation({
-		mutationFn: () => announcementApi.remove(),
+		mutationFn: () => reelvault.admin.deleteAnnouncement(),
 		onSuccess: async () => {
 			toast.success(m.toast_announcement_deleted());
 			await refresh();

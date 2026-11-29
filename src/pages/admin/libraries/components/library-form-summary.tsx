@@ -1,6 +1,6 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { cn } from "cn";
 import { Check, CircleAlert } from "lucide-react";
-import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { libraryTypeLabel } from "./library-card-utils";
@@ -16,7 +16,7 @@ export function LibraryFormSummary({
 	className,
 }: {
 	name: string;
-	type: LocalLibraryType;
+	type: LibraryWithRelations["type"];
 	paths: readonly PathField[];
 	invalidPathCount?: number;
 	className?: string;

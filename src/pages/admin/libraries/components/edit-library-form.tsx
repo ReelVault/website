@@ -1,9 +1,9 @@
 import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor } from "@reelvault/sdk";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Database, FolderTree, Layers, Save, ServerCog, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
-import type { LocalLibraryType, LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 
 interface EditLibraryFormProps {
-	library: LocalLibraryWithRelations;
+	library: LibraryWithRelations;
 	onClose: () => void;
 	pathHealthById?: ReadonlyMap<string, LibraryPathHealth>;
 	invalidPathCount?: number;
@@ -33,7 +33,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const { updateLibrary, deleteLibrary, isUpdating: isSubmitting } = useAdminLibraries();
 
 	const [name, setName] = useState(library.name);
-	const [type, setType] = useState<LocalLibraryType>(library.type);
+	const [type, setType] = useState<LibraryWithRelations["type"]>(library.type);
 	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
 	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
 	const [paths, setPaths] = useState<PathField[]>(() =>

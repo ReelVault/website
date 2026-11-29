@@ -16,12 +16,16 @@ let bulkResult: () => Promise<{ results: Array<{ id: string; ok: boolean; code?:
 const perItemCalls: string[] = [];
 
 const realClient = await import("@/client/client");
-const realApi = await import("@/client/downloads-api");
 
 await mock.module("@/client/client", () => ({
 	...realClient,
 	reelvault: withOverrides(realClient.reelvault, {
 		downloads: withOverrides(realClient.reelvault.downloads, {
+			bulk: (body: { action: string; jobIds: string[] }) => {
+				bulkCalls.push({ action: body.action, jobIds: body.jobIds });
+
+				return bulkResult();
+			},
 			remove: (jobId: string) => {
 				perItemCalls.push(`delete:${jobId}`);
 
@@ -41,21 +45,9 @@ await mock.module("@/client/client", () => ({
 	}),
 }));
 
-await mock.module("@/client/downloads-api", () => ({
-	...realApi,
-	downloadsApi: {
-		...realApi.downloadsApi,
-		bulk: (action: string, jobIds: string[]) => {
-			bulkCalls.push({ action, jobIds });
-
-			return bulkResult();
-		},
-	},
-}));
-
 await mock.module("@/utils/toast-facade", () => ({ toast: { success: mock(), error: mock() } }));
 
-const { useDownloadBatchAction } = await import("@/client/hooks/use-downloads");
+const { useDownloadBulkAction } = await import("@/client/hooks/use-downloads");
 
 let queryClient: QueryClient;
 
@@ -80,7 +72,7 @@ afterAll(() => {
 
 describe("bulk download action", () => {
 	test("sends one server request with the action and selected ids", async () => {
-		const { result } = renderHook(() => useDownloadBatchAction(), { wrapper });
+		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
 		await act(async () => {
@@ -95,7 +87,7 @@ describe("bulk download action", () => {
 	test("splits a selection into 50-id requests", async () => {
 		const ids = Array.from({ length: 51 }, (_, index) => `job-${index + 1}`);
 		bulkResult = () => Promise.resolve({ results: [{ id: "job-51", ok: true }] });
-		const { result } = renderHook(() => useDownloadBatchAction(), { wrapper });
+		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync({ jobIds: ids, action: "cancel" });
@@ -113,7 +105,7 @@ describe("bulk download action", () => {
 					{ id: "job-2", ok: false, code: "permission.denied" },
 				],
 			});
-		const { result } = renderHook(() => useDownloadBatchAction(), { wrapper });
+		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
 		await act(async () => {
@@ -125,7 +117,7 @@ describe("bulk download action", () => {
 
 	test("falls back to bounded per-item calls only when the route is missing", async () => {
 		bulkResult = () => Promise.reject(new ReelVaultError(404, "Not Found", {}, "/v1/downloads/bulk", undefined, { method: "POST" }));
-		const { result } = renderHook(() => useDownloadBatchAction(), { wrapper });
+		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync({ jobIds: ["job-1", "job-2"], action: "cancel" });
@@ -136,7 +128,7 @@ describe("bulk download action", () => {
 
 	test("does not fall back when the server refuses the request for another reason", async () => {
 		bulkResult = () => Promise.reject(new ReelVaultError(422, "Unprocessable", {}, "/v1/downloads/bulk"));
-		const { result } = renderHook(() => useDownloadBatchAction(), { wrapper });
+		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		let failure: unknown;
 		await act(async () => {

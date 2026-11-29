@@ -1,4 +1,4 @@
-import type { DiscoverCard } from "../discover-api";
+import type { DiscoverCard } from "@reelvault/sdk/client";
 import { useMediaFilesByEpisode, useMediaFilesByMetadata } from "./use-media";
 
 /** The playable file and the details page a discover card can link to. */

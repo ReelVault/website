@@ -1,3 +1,4 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
@@ -14,7 +15,6 @@ import {
 	Tv,
 	Video,
 } from "lucide-react";
-import type { LocalLibraryType, LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,9 +34,9 @@ import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatStorageMode, libraryTypeLabel } from "./library-card-utils";
 
 interface LibraryCardHeaderProps {
-	lib: LocalLibraryWithRelations;
+	lib: LibraryWithRelations;
 	onScan: (id: string) => void;
-	onEdit: (lib: LocalLibraryWithRelations) => void;
+	onEdit: (lib: LibraryWithRelations) => void;
 	/** Opens the card's delete confirmation. */
 	onDelete: () => void;
 	onCheckErrors: (libraryPaths: string[]) => void;
@@ -44,14 +44,14 @@ interface LibraryCardHeaderProps {
 	onShowScanFindings: (libraryId: string) => void;
 }
 
-function typeIcon(type: LocalLibraryType) {
+function typeIcon(type: LibraryWithRelations["type"]) {
 	if (type === "movies") return <Clapperboard className="size-5" />;
 	if (type === "local_videos") return <Video className="size-5" />;
 
 	return <Tv className="size-5" />;
 }
 
-function typeBadgeVariant(type: LocalLibraryType) {
+function typeBadgeVariant(type: LibraryWithRelations["type"]) {
 	if (type === "movies") return "default";
 	if (type === "local_videos") return "outline";
 

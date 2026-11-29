@@ -1,16 +1,16 @@
-import type { PinnedDownloadJob } from "@/client/downloads-api";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 
 export interface DownloadGroup {
 	/** The server's metadata id, or its display title for files without one. */
 	key: string;
 	metadataId: string | null;
 	title: string;
-	type: PinnedDownloadJob["type"];
-	jobs: PinnedDownloadJob[];
+	type: DownloadsListItem["type"];
+	jobs: DownloadsListItem[];
 }
 
 /** Groups the server's page without reordering it; labels come from the server's display fields. */
-export function groupDownloadsBySeries(jobs: readonly PinnedDownloadJob[]): DownloadGroup[] {
+export function groupDownloadsBySeries(jobs: readonly DownloadsListItem[]): DownloadGroup[] {
 	const groups: DownloadGroup[] = [];
 	const byKey = new Map<string, DownloadGroup>();
 

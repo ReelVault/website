@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { SeriesProgress } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { SeriesProgressResponse } from "@/client/episode-navigation-api";
 import { episodeKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { withOverrides } from "./ui/client-mock";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
 
 beforeAll(() => ensureDom());
@@ -11,8 +12,8 @@ afterAll(() => unregisterDom());
 overwriteGetLocale(() => "en");
 
 const progressCalls: string[] = [];
-const realApi = await import("@/client/episode-navigation-api");
-const response: SeriesProgressResponse = {
+const realClient = await import("@/client/client");
+const response: SeriesProgress = {
 	metadataId: "show-1",
 	watched: 3,
 	total: 12,
@@ -37,16 +38,17 @@ const response: SeriesProgressResponse = {
 	},
 };
 
-await mock.module("@/client/episode-navigation-api", () => ({
-	...realApi,
-	episodeNavigationApi: {
-		...realApi.episodeNavigationApi,
-		progress: (metadataId: string) => {
-			progressCalls.push(metadataId);
+await mock.module("@/client/client", () => ({
+	...realClient,
+	reelvault: withOverrides(realClient.reelvault, {
+		metadata: withOverrides(realClient.reelvault.metadata, {
+			getProgress: (metadataId: string) => {
+				progressCalls.push(metadataId);
 
-			return Promise.resolve(response);
-		},
-	},
+				return Promise.resolve(response);
+			},
+		}),
+	}),
 }));
 
 const { renderHook, waitFor } = await import("@testing-library/react");

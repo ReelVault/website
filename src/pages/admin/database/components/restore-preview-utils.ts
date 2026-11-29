@@ -1,4 +1,4 @@
-import type { LibraryPathMapping, RestoreOptions } from "@/client/admin-database-restore-api";
+import type { AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
 
 export interface RemapRow extends LibraryPathMapping {
 	id: string;
@@ -100,7 +100,7 @@ export function remapFromRows(rows: readonly RemapRow[]): LibraryPathMapping[] {
 	return rows.filter((row) => issues[row.id] === undefined).map((row) => ({ from: row.from.trim(), to: row.to.trim() }));
 }
 
-export function buildRestoreBody(fileName: string, rows: readonly RemapRow[], force = false): RestoreOptions & { fileName: string } {
+export function buildRestoreBody(fileName: string, rows: readonly RemapRow[], force = false): AdminDatabaseRestoreRequest {
 	const pathRemap = remapFromRows(rows);
 
 	return { fileName, ...(force ? { force: true } : {}), ...(pathRemap.length > 0 ? { pathRemap } : {}) };

@@ -1,4 +1,4 @@
-import type { MediaChapter } from "@/client/chapters-api";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { resolveChapterSeekTarget } from "./player-chapters";
 import type { SeekStep, TvSeekMode } from "./player-preferences.storage";
 
@@ -16,7 +16,7 @@ export function resolveSeekTarget(currentTime: number, seekStep: SeekStep, direc
 
 /** D-pad presses on TV use their own step; keyboard shortcuts keep `SeekStep`. */
 export function resolveTvSeekTarget(
-	chapters: MediaChapter[],
+	chapters: MediaFileChapter[],
 	currentTime: number,
 	mode: TvSeekMode,
 	direction: -1 | 1,

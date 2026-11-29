@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import type { MediaChapter } from "@/client/chapters-api";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { chapterThumbnailTimes, MAX_CHAPTER_THUMBNAILS } from "@/pages/player/utils/player-chapters";
 import {
 	DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
@@ -11,7 +11,7 @@ const store = new Map<string, string>();
 const originalWindow = globalThis.window;
 const originalLocalStorage = globalThis.localStorage;
 
-const chapters: MediaChapter[] = [
+const chapters: MediaFileChapter[] = [
 	{ id: "c1", title: "One", startSeconds: 0, endSeconds: 300, index: 0 },
 	{ id: "c2", title: "Two", startSeconds: 300, endSeconds: 600, index: 1 },
 ];
@@ -62,7 +62,7 @@ describe("chapter thumbnail request cap", () => {
 	});
 
 	test("a wider interval schedules fewer sprites", () => {
-		const shortChapters: MediaChapter[] = [
+		const shortChapters: MediaFileChapter[] = [
 			{ id: "a", title: "A", startSeconds: 0, endSeconds: 90, index: 0 },
 			{ id: "b", title: "B", startSeconds: 90, endSeconds: 180, index: 1 },
 		];
@@ -73,7 +73,7 @@ describe("chapter thumbnail request cap", () => {
 	});
 
 	test("a long title never exceeds the global sprite cap", () => {
-		const longChapters: MediaChapter[] = [{ id: "long", title: "Long", startSeconds: 0, endSeconds: 100_000, index: 0 }];
+		const longChapters: MediaFileChapter[] = [{ id: "long", title: "Long", startSeconds: 0, endSeconds: 100_000, index: 0 }];
 		const samples = chapterThumbnailTimes(longChapters, 5).flatMap((entry) => entry.times);
 
 		expect(samples.length).toBe(MAX_CHAPTER_THUMBNAILS);

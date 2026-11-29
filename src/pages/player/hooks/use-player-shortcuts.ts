@@ -1,5 +1,5 @@
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { useEffect, useRef } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { detach } from "@/lib/detach";
 import { moveFocus, type SpatialDirection } from "@/lib/spatial-navigation";
 import { m } from "@/paraglide/messages";
@@ -29,7 +29,7 @@ interface UsePlayerShortcutsProps {
 	setSubtitleOffset?: (offset: number) => void;
 	seekStep: SeekStep;
 	tvSeekMode: TvSeekMode;
-	chapters: MediaChapter[];
+	chapters: MediaFileChapter[];
 	/** Source fps, when the server's media data includes it; frame stepping falls back to 1/24. */
 	mediaFps?: number;
 	toggleDiagnostics: () => void;

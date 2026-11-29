@@ -1,5 +1,5 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { FolderOpen, FolderTree, HardDrive, Video } from "lucide-react";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
@@ -7,7 +7,7 @@ import { formatNumber } from "@/utils/format-utils";
 import { fileCountOf } from "./library-card-utils";
 
 interface LibraryKpiGridProps {
-	libraries: LocalLibraryWithRelations[];
+	libraries: LibraryWithRelations[];
 	total: number;
 }
 

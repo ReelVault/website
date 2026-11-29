@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { chunkDownloadIds, downloadListQuery, type PinnedDownloadJob } from "@/client/downloads-api";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
+import { downloadListQuery } from "@/client/hooks/use-downloads";
+import { chunkDownloadIds } from "@/client/utils/download-batch";
 import { groupDownloadsBySeries } from "@/pages/user/downloads/download-grouping";
 
-function job(id: string, metadataId: string | null, title: string, type: PinnedDownloadJob["type"] = "series"): PinnedDownloadJob {
+function job(id: string, metadataId: string | null, title: string, type: DownloadsListItem["type"] = "series"): DownloadsListItem {
 	return {
 		id,
 		mediaFileId: `file-${id}`,

@@ -1,11 +1,18 @@
+import type { Top10Window } from "@reelvault/sdk/client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { TOP10_LIMIT, type Top10Window, top10Api } from "../top10-api";
+import { reelvault } from "../client";
 import { discoveryKeys } from "../utils/query-keys";
+
+export const TOP10_LIMIT = 10;
+
+export function isTop10Window(value: unknown): value is Top10Window {
+	return value === "week" || value === "month";
+}
 
 export const top10QueryOptions = (window: Top10Window) =>
 	queryOptions({
 		queryKey: discoveryKeys.top10(window),
-		queryFn: () => top10Api.get({ window, limit: TOP10_LIMIT }),
+		queryFn: () => reelvault.discover.getTop10({ window, limit: TOP10_LIMIT }),
 		staleTime: 60_000,
 	});
 

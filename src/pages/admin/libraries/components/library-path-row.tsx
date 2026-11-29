@@ -1,6 +1,6 @@
 import type { LibraryPathHealth } from "@reelvault/sdk";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { RefreshCw } from "lucide-react";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { LibraryPathHealthBadge } from "./library-health-indicator";
 
 interface LibraryPathRowProps {
 	libraryId: string;
-	path: LocalLibraryWithRelations["paths"][number];
+	path: LibraryWithRelations["paths"][number];
 	isPathScanning: boolean;
 	health?: LibraryPathHealth;
 	onPathScan: (libraryId: string, pathId: string) => void;

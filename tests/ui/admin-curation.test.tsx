@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
-import { adminCurationApi } from "@/client/admin-curation-api";
+import { reelvault } from "@/client/client";
 import { buildBlockBody, buildImportBody, buildMatchBody, selectedPaths, toCurationQuery } from "@/client/curation-payloads";
 import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
 import { CurationResultList } from "@/pages/admin/curation/components/curation-result-list";
@@ -83,7 +83,7 @@ describe("curation list query", () => {
 
 	test("the findings request sends the filters as server paging params", async () => {
 		responseBody = { page: 2, limit: 50, total: 0, totalPages: 0, hasMore: false, data: [] };
-		await adminCurationApi.findings(toCurationQuery({ libraryId: "lib-1", reason: "probe_failed", page: 2 }));
+		await reelvault.admin.getCurationFindings(toCurationQuery({ libraryId: "lib-1", reason: "probe_failed", page: 2 }));
 		const url = new URL(requests[0]?.url ?? "");
 
 		expect(requests[0]?.method).toBe("GET");
@@ -105,7 +105,7 @@ describe("curation bulk actions", () => {
 			"/media/Show S01E02.mkv",
 		]);
 		responseBody = { metadataId: "meta-1", results: [{ id: finding.filePath, ok: true, mediaFileId: null }] };
-		await adminCurationApi.match(buildMatchBody("lib-1", "meta-1", selectedPaths([finding]), true));
+		await reelvault.admin.matchCurationFindings(buildMatchBody("lib-1", "meta-1", selectedPaths([finding]), true));
 
 		expect(requests[0]?.method).toBe("POST");
 		expect(requests[0]?.url).toContain("/admin/curation/findings/match");
@@ -119,7 +119,7 @@ describe("curation bulk actions", () => {
 
 	test("block and unblock send the exact server body", async () => {
 		responseBody = { results: [], changedPaths: [finding.filePath] };
-		await adminCurationApi.block(buildBlockBody("lib-1", [finding.filePath], true, false));
+		await reelvault.admin.blockCurationPaths(buildBlockBody("lib-1", [finding.filePath], true, false));
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
 			libraryId: "lib-1",
 			paths: ["/media/Show S01E01.mkv"],
@@ -128,7 +128,7 @@ describe("curation bulk actions", () => {
 		});
 
 		requests.length = 0;
-		await adminCurationApi.block(buildBlockBody("lib-1", [finding.filePath], false, false));
+		await reelvault.admin.blockCurationPaths(buildBlockBody("lib-1", [finding.filePath], false, false));
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
 			libraryId: "lib-1",
 			paths: ["/media/Show S01E01.mkv"],
@@ -139,7 +139,7 @@ describe("curation bulk actions", () => {
 
 	test("manual import omits blank identifiers and keeps a found path", async () => {
 		responseBody = { metadataId: "meta-2", mediaFileId: "file-1", created: true };
-		const result = await adminCurationApi.importFinding(buildImportBody("lib-1", finding.filePath, "", ""));
+		const result = await reelvault.admin.importCurationFinding(buildImportBody("lib-1", finding.filePath, "", ""));
 		expect(requests[0]?.url).toContain("/admin/curation/import");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ libraryId: "lib-1", filePath: finding.filePath });
 		expect(result).toEqual({ metadataId: "meta-2", mediaFileId: "file-1", created: true });

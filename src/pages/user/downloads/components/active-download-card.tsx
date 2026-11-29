@@ -1,11 +1,11 @@
-import type { PinnedDownloadJob } from "@/client/downloads-api";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 
 /** Active download card (1.5 s polling comes from the page — here it is presentation only). */
-export function ActiveDownloadCard({ job, onDelete }: { job: PinnedDownloadJob; onDelete: (jobId: string) => void }) {
+export function ActiveDownloadCard({ job, onDelete }: { job: DownloadsListItem; onDelete: (jobId: string) => void }) {
 	return (
 		<div className="border-primary/30 bg-primary/5 flex flex-col gap-4 rounded-2xl border p-5 shadow-xs transition-colors">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

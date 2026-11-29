@@ -1,16 +1,17 @@
+import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import type { DownloadsListParams, PinnedDownloadJob } from "@/client/downloads-api";
+import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
 	useDeleteDownload,
-	useDownloadBatchAction,
+	useDownloadBulkAction,
 	useRetryDownload,
 	useSetDownloadPinned,
 	useUserDownloadQuota,
 	useUserDownloads,
 	useUserDownloadsPageInfo,
 } from "@/client/hooks/use-downloads";
-import type { DownloadBatchAction, DownloadBatchFailure } from "@/client/utils/download-batch";
+import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,7 +36,7 @@ import { groupDownloadsBySeries } from "./download-grouping";
 const PAGE_LIMIT = 25;
 
 function renderDownloadCard(
-	job: PinnedDownloadJob,
+	job: DownloadsListItem,
 	handlers: {
 		onDelete: (jobId: string) => void;
 		onRetry: (jobId: string) => void;
@@ -75,7 +76,7 @@ export default function DownloadsPage() {
 	const deleteMutation = useDeleteDownload();
 	const retryMutation = useRetryDownload();
 	const pinMutation = useSetDownloadPinned();
-	const batchMutation = useDownloadBatchAction();
+	const batchMutation = useDownloadBulkAction();
 	const { data: quota } = useUserDownloadQuota();
 
 	const groups = groupDownloadsBySeries(downloads);
@@ -104,7 +105,7 @@ export default function DownloadsPage() {
 		});
 	};
 
-	const handleBulkAction = async (action: DownloadBatchAction) => {
+	const handleBulkAction = async (action: DownloadBulkAction) => {
 		const jobIds = selectedJobs.filter((job) => canRunDownloadAction(job, action)).map((job) => job.id);
 		if (jobIds.length === 0) return;
 

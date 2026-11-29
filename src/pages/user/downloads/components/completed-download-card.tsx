@@ -1,5 +1,5 @@
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { Check, Download, Pin, PinOff, Trash2 } from "lucide-react";
-import type { PinnedDownloadJob } from "@/client/downloads-api";
 import { getDownloadFileUrl } from "@/client/hooks/use-downloads";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ export function CompletedDownloadCard({
 	onTogglePin,
 	isPinning = false,
 }: {
-	job: PinnedDownloadJob;
+	job: DownloadsListItem;
 	onDelete: (jobId: string) => void;
 	onTogglePin?: (jobId: string, pinned: boolean) => void;
 	isPinning?: boolean;

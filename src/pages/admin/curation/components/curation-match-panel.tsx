@@ -1,6 +1,6 @@
+import type { CurationFinding } from "@reelvault/sdk/client";
 import { Combine } from "lucide-react";
 import { useState } from "react";
-import type { CurationFinding } from "@/client/admin-curation-api";
 import { buildMatchBody, selectedPaths } from "@/client/curation-payloads";
 import { useCurationMatch } from "@/client/hooks/use-admin-curation";
 import { AsyncButton } from "@/components/async-button";

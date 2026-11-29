@@ -1,6 +1,6 @@
 import type { LibraryHealth } from "@reelvault/sdk";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { FolderOpen, Plus } from "lucide-react";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppEmptyState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -27,7 +27,7 @@ export function LibraryGrid({
 	healthByLibraryId,
 	onShowHealth,
 }: {
-	libraries: LocalLibraryWithRelations[];
+	libraries: LibraryWithRelations[];
 	isLoading: boolean;
 	scanningIds: Set<string>;
 	scanningPathIds: Set<string>;
@@ -36,7 +36,7 @@ export function LibraryGrid({
 	onCancelScans: (id: string) => void;
 	onPathScan: (libraryId: string, pathId: string) => void;
 	onDelete: (id: string, name: string) => Promise<unknown>;
-	onEdit: (lib: LocalLibraryWithRelations) => void;
+	onEdit: (lib: LibraryWithRelations) => void;
 	onCheckErrors: (libraryPaths: string[]) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;

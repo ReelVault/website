@@ -1,7 +1,7 @@
+import type { RandomPick } from "@reelvault/sdk/client";
 import { useNavigate } from "@tanstack/react-router";
 import { Shuffle } from "lucide-react";
 import { resolveApiAssetUrl } from "@/client/client";
-import type { DiscoverPick } from "@/client/discover-api";
 import { useDiscoverCardTarget } from "@/client/hooks/use-discover-card-target";
 import { type RandomPickRequest, useRandomPick } from "@/client/hooks/use-random-pick";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { cardEpisodeLabel } from "@/pages/web/upcoming/utils/upcoming-calendar";
 import { m } from "@/paraglide/messages";
 import { isNoCandidatesError } from "@/utils/random-pick-error";
 
-function reasonLabel(pick: DiscoverPick): string {
+function reasonLabel(pick: RandomPick): string {
 	return pick.reason === "unwatched" ? m.web_random_reason_unwatched() : m.web_random_reason_random();
 }
 

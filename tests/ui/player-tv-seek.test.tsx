@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import type { MediaChapter } from "@/client/chapters-api";
 import type { PlayerActionsValue } from "@/pages/player/player-context";
 import type { TvSeekMode } from "@/pages/player/utils/player-preferences.storage";
 import { ensureDom } from "./register-dom";
@@ -11,7 +11,7 @@ ensureDom();
 const state = {
 	isTv: true,
 	mode: 30 as TvSeekMode,
-	chapters: [] as MediaChapter[],
+	chapters: [] as MediaFileChapter[],
 	seek: mock((_time: number) => Promise.resolve()),
 	moveFocus: mock(),
 	feedback: mock(),
@@ -48,7 +48,7 @@ const actions: PlayerActionsValue = {
 	handleSessionTerminated: mock(),
 };
 
-function ShortcutsHarness({ mode = state.mode, chapters = state.chapters }: { mode?: TvSeekMode; chapters?: MediaChapter[] }) {
+function ShortcutsHarness({ mode = state.mode, chapters = state.chapters }: { mode?: TvSeekMode; chapters?: MediaFileChapter[] }) {
 	usePlayerShortcuts({
 		actions,
 		duration: 120,

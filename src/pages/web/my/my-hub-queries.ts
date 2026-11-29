@@ -1,7 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
-import { discoverApi } from "@/client/discover-api";
-import type { DownloadsListParams } from "@/client/downloads-api";
+import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import { metadataCardFields, watchlistFields } from "@/client/utils/fields";
 import { discoveryKeys, downloadKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
 import { resolveUpcomingRange } from "@/types/upcoming-search";
@@ -87,7 +86,7 @@ export const myHubUpcomingQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: discoveryKeys.upcoming(params),
-		queryFn: () => discoverApi.upcoming(params),
+		queryFn: () => reelvault.discover.getUpcoming(params),
 		staleTime: 60_000,
 	});
 };
