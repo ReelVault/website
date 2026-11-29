@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Captions, FileText, Globe, Languages } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	type AdminSubtitleSort,
 	useAdminDeleteSubtitle,
@@ -23,11 +23,6 @@ import { contentLanguageOptions } from "@/utils/locales";
 import { SubtitleItemRow } from "./components/subtitle-item-row";
 import { SubtitleProvidersSection } from "./components/subtitle-providers-section";
 
-const LazySubtitleDetailDialog = lazy(async () => ({
-	default: (await import("./components/subtitle-detail-dialog")).SubtitleDetailDialog,
-}));
-const LazyEditSubtitleDialog = lazy(async () => ({ default: (await import("./components/edit-subtitle-dialog")).EditSubtitleDialog }));
-
 const TYPE_FILTERS = [
 	{ value: "all", label: m.common_all(), icon: FileText },
 	{ value: "embedded", label: m.admin_subtitles_embedded(), icon: Captions },
@@ -47,16 +42,13 @@ const SORT_LABELS: Record<AdminSubtitleSort, () => string> = {
 
 export default function AdminSubtitlesPage() {
 	const languageOptions = contentLanguageOptions(m.admin_subtitles_any_language());
-	const { page: urlPage = 1, type, language, q, sort: sortParam } = useSearch({ from: "/admin/subtitles" });
-	const navigate = useNavigate({ from: "/admin/subtitles" });
+	const { page: urlPage = 1, type, language, q, sort: sortParam } = useSearch({ from: "/admin/subtitles/" });
+	const navigate = useNavigate({ from: "/admin/subtitles/" });
 	const page = urlPage;
 	const searchQuery = q ?? "";
 	// The filter runs on the server, so the text query waits until typing pauses.
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 300 });
 	const sort = sortParam ?? "added";
-	// Dialog targets are transient UI state — they stay local on purpose.
-	const [viewingId, setViewingId] = useState<string | null>(null);
-	const [editingSubtitle, setEditingSubtitle] = useState<{ id: string } | null>(null);
 
 	const filters = { type, language, q: debouncedSearch.trim() || undefined };
 	const { data, isLoading, error, refetch } = useAdminSubtitles(page, 50, filters, sort);
@@ -104,6 +96,14 @@ export default function AdminSubtitlesPage() {
 
 	const setSearchQuery = (value: string) => {
 		patchSearch({ q: value || undefined, page: undefined });
+	};
+
+	// Detail and edit are full pages; the list keeps its filters in the address.
+	const openDetails = (id: string) => {
+		detach(navigate({ to: "/admin/subtitles/$id", params: { id } }));
+	};
+	const openEdit = (id: string) => {
+		detach(navigate({ to: "/admin/subtitles/$id", params: { id }, search: { edit: true } }));
 	};
 
 	const toggleSelect = (id: string) => {
@@ -177,8 +177,8 @@ export default function AdminSubtitlesPage() {
 						{() => (
 							<SubtitleItemRow
 								subtitle={subtitle}
-								onView={setViewingId}
-								onEdit={(id) => setEditingSubtitle({ id })}
+								onView={openDetails}
+								onEdit={openEdit}
 								onDelete={handleDelete}
 								selected={selectedIds.has(subtitle.id)}
 								onToggleSelect={toggleSelect}
@@ -317,17 +317,6 @@ export default function AdminSubtitlesPage() {
 
 				<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 			</AdminSection>
-
-			{viewingId !== null && (
-				<Suspense fallback={null}>
-					<LazySubtitleDetailDialog subtitleId={viewingId} isOpen onOpenChange={(open) => !open && setViewingId(null)} />
-				</Suspense>
-			)}
-			{editingSubtitle !== null && (
-				<Suspense fallback={null}>
-					<LazyEditSubtitleDialog subtitleId={editingSubtitle.id} isOpen onOpenChange={(open) => !open && setEditingSubtitle(null)} />
-				</Suspense>
-			)}
 		</div>
 	);
 }

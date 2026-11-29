@@ -27,7 +27,7 @@ function adminSubtitlesSearchValidator(search: Record<string, unknown>): AdminSu
 	};
 }
 
-export const Route = createFileRoute("/admin/subtitles")({
+export const Route = createFileRoute("/admin/subtitles/")({
 	validateSearch: adminSubtitlesSearchValidator,
 	component: AdminSubtitlesPage,
 });
