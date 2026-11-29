@@ -7,7 +7,10 @@ import { hasNewContent, type OptionalNewContentFields } from "@/utils/new-conten
 export function NewContentBadge({ metadata }: { metadata: { type: MetadataType; title: string } & OptionalNewContentFields }) {
 	if (!hasNewContent(metadata)) return null;
 
-	const label = metadata.type === "tv_show" ? m.web_card_new_episodes_badge() : m.web_card_new_badge();
+	const label =
+		metadata.newContent === "episodes" || (metadata.newContent === undefined && metadata.type === "tv_show")
+			? m.web_card_new_episodes_badge()
+			: m.web_card_new_badge();
 
 	return (
 		<Badge size="sm" variant="primary" title={String(label)} aria-label={m.web_card_new_content_aria({ title: metadata.title })}>

@@ -4,13 +4,14 @@
  */
 export interface OptionalNewContentFields {
 	latestMediaCreatedAt?: string | null;
-	newContent?: boolean | null;
+	newContent?: "title" | "episodes" | null;
 }
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function hasNewContent(metadata: OptionalNewContentFields, now: number = Date.now()): boolean {
-	if (metadata.newContent === true) return true;
+	// The server has already applied the admin-configured window.
+	if (metadata.newContent === "title" || metadata.newContent === "episodes") return true;
 	if (typeof metadata.latestMediaCreatedAt !== "string") return false;
 
 	const createdAt = Date.parse(metadata.latestMediaCreatedAt);

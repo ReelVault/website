@@ -26,7 +26,7 @@ describe("optional new-content field", () => {
 		expect(hasNewContent({ latestMediaCreatedAt: daysAgo(15) }, NOW)).toBe(false);
 		expect(hasNewContent({}, NOW)).toBe(false);
 		expect(hasNewContent({ latestMediaCreatedAt: "not a date" }, NOW)).toBe(false);
-		expect(hasNewContent({ newContent: true }, NOW)).toBe(true);
+		expect(hasNewContent({ newContent: "episodes" }, NOW)).toBe(true);
 	});
 
 	test("TV cards say New episodes, movie cards say New, both with accessible names", () => {
