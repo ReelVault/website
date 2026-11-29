@@ -595,6 +595,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Scrub previews and TV remote seek** — the playbar offers filmstrip, single-frame, prefetch-nearby and pause-while-scrubbing preview modes with bounded prefetch and cancellation. TV D-pad left/right can seek 10/30/60 seconds or one chapter, independently of the keyboard seek step.
 - **Configurable time labels** — the playbar's elapsed/remaining/total/end slots can be chosen per profile, with screen-reader labels and the previous layout as default.
 - **Subtitle behavior** — subtitles can turn on when audio is muted and return when it is unmuted, and cues honour right-to-left text and script font fallbacks.
+- **Audio language mode and subtitle delay** — settings offer a tri-state audio preference (profile language, original track or pinned per title), and the player saves a subtitle delay for one file or a whole series with reset, optimistic updates and the existing audio-delay styling.
 - **Details view preferences** — profiles can choose which details sections to show and the order of the metadata lines, including a spoiler-free option that hides summaries and episode synopses until revealed.
 - **Display preferences and onboarding** — profiles can set interface scale, an accent palette, image resolution with local blur and a quality limit; the first-run wizard now includes a create-profile step, and user settings have a search field.
 - **Season progress shortcut** — a season menu action marks episodes up to the last watched one, with a `w` keyboard shortcut.
