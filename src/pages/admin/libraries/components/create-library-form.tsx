@@ -75,114 +75,112 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	});
 
 	return (
-		<>
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					setShowValidation(true);
-					detach(form.handleSubmit());
-				}}
-				className="flex min-w-0 flex-col gap-5"
-			>
-				<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
-					<div className="flex min-w-0 flex-col gap-5">
-						<AdminFormSection
-							title={m.admin_libraries_form_identity_title()}
-							description={m.admin_libraries_form_identity_desc()}
-							icon={Layers}
-						>
-							<form.Field name="type">
-								{(field) => <LibraryTypeSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-							</form.Field>
+		<form
+			onSubmit={(event) => {
+				event.preventDefault();
+				setShowValidation(true);
+				detach(form.handleSubmit());
+			}}
+			className="flex min-w-0 flex-col gap-5"
+		>
+			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+				<div className="flex min-w-0 flex-col gap-5">
+					<AdminFormSection
+						title={m.admin_libraries_form_identity_title()}
+						description={m.admin_libraries_form_identity_desc()}
+						icon={Layers}
+					>
+						<form.Field name="type">
+							{(field) => <LibraryTypeSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
 
-							<form.Field name="name">
-								{(field) => (
-									<div className="flex flex-col gap-1.5">
-										<Label htmlFor="create-lib-name">{m.admin_libraries_name_label()}</Label>
-										<Input
-											id="create-lib-name"
-											name="library-name"
-											autoComplete="off"
-											required
-											aria-invalid={showValidation && field.state.value.trim() === ""}
-											value={field.state.value}
-											onBlur={() => setShowValidation(true)}
-											onChange={(e) => field.handleChange(e.target.value)}
-											placeholder={libraryNamePlaceholder(field.form.state.values.type)}
-										/>
-										{showValidation && field.state.value.trim() === "" && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
-									</div>
-								)}
-							</form.Field>
-						</AdminFormSection>
-
-						<AdminFormSection
-							title={m.admin_libraries_form_sources_title()}
-							description={m.admin_libraries_form_sources_desc()}
-							icon={FolderTree}
-						>
-							<form.Field name="paths">
-								{(field) => (
-									<LibraryPathsSection
-										paths={field.state.value}
-										onChange={field.handleChange}
-										idPrefix="create"
-										showValidation={showValidation}
-										onTouch={() => setShowValidation(true)}
+						<form.Field name="name">
+							{(field) => (
+								<div className="flex flex-col gap-1.5">
+									<Label htmlFor="create-lib-name">{m.admin_libraries_name_label()}</Label>
+									<Input
+										id="create-lib-name"
+										name="library-name"
+										autoComplete="off"
+										required
+										aria-invalid={showValidation && field.state.value.trim() === ""}
+										value={field.state.value}
+										onBlur={() => setShowValidation(true)}
+										onChange={(e) => field.handleChange(e.target.value)}
+										placeholder={libraryNamePlaceholder(field.form.state.values.type)}
 									/>
-								)}
-							</form.Field>
-						</AdminFormSection>
+									{showValidation && field.state.value.trim() === "" && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
+								</div>
+							)}
+						</form.Field>
+					</AdminFormSection>
 
-						<AdminFormSection
-							title={m.admin_libraries_form_metadata_title()}
-							description={m.admin_libraries_form_metadata_desc()}
-							icon={Database}
-						>
-							<form.Field name="sidecarFlavor">
-								{(field) => <SidecarFlavorSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-							</form.Field>
-							<form.Field name="metadataLanguage">
-								{(field) => <MetadataLanguageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-							</form.Field>
-						</AdminFormSection>
-					</div>
+					<AdminFormSection
+						title={m.admin_libraries_form_sources_title()}
+						description={m.admin_libraries_form_sources_desc()}
+						icon={FolderTree}
+					>
+						<form.Field name="paths">
+							{(field) => (
+								<LibraryPathsSection
+									paths={field.state.value}
+									onChange={field.handleChange}
+									idPrefix="create"
+									showValidation={showValidation}
+									onTouch={() => setShowValidation(true)}
+								/>
+							)}
+						</form.Field>
+					</AdminFormSection>
 
-					<aside className="min-w-0 self-start lg:sticky lg:top-4">
-						<form.Subscribe selector={(state) => ({ name: state.values.name, type: state.values.type, paths: state.values.paths })}>
-							{(values) => <LibraryFormSummary name={values.name} type={values.type} paths={values.paths} />}
-						</form.Subscribe>
-					</aside>
+					<AdminFormSection
+						title={m.admin_libraries_form_metadata_title()}
+						description={m.admin_libraries_form_metadata_desc()}
+						icon={Database}
+					>
+						<form.Field name="sidecarFlavor">
+							{(field) => <SidecarFlavorSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
+						<form.Field name="metadataLanguage">
+							{(field) => <MetadataLanguageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
+					</AdminFormSection>
 				</div>
 
-				{submitError && (
-					<Alert variant="destructive">
-						<TriangleAlert />
-						<AlertDescription>{submitError}</AlertDescription>
-					</Alert>
-				)}
-
-				<AdminStickyActions>
-					<Button type="button" variant="outline" size="default" onClick={onClose}>
-						{m.common_cancel()}
-					</Button>
-					<form.Subscribe selector={(state) => !state.values.name.trim() || state.values.paths.every((path) => !path.value.trim())}>
-						{(submitDisabled) => (
-							<AsyncButton
-								type="submit"
-								size="default"
-								isPending={isSubmitting}
-								pendingLabel={m.admin_libraries_creating()}
-								disabled={submitDisabled}
-								className="gap-2 font-medium"
-							>
-								<FolderPlus className="size-4" />
-								<span>{m.admin_libraries_create_library()}</span>
-							</AsyncButton>
-						)}
+				<aside className="min-w-0 self-start lg:sticky lg:top-4">
+					<form.Subscribe selector={(state) => ({ name: state.values.name, type: state.values.type, paths: state.values.paths })}>
+						{(values) => <LibraryFormSummary name={values.name} type={values.type} paths={values.paths} />}
 					</form.Subscribe>
-				</AdminStickyActions>
-			</form>
-		</>
+				</aside>
+			</div>
+
+			{submitError && (
+				<Alert variant="destructive">
+					<TriangleAlert />
+					<AlertDescription>{submitError}</AlertDescription>
+				</Alert>
+			)}
+
+			<AdminStickyActions>
+				<Button type="button" variant="outline" size="default" onClick={onClose}>
+					{m.common_cancel()}
+				</Button>
+				<form.Subscribe selector={(state) => !state.values.name.trim() || state.values.paths.every((path) => !path.value.trim())}>
+					{(submitDisabled) => (
+						<AsyncButton
+							type="submit"
+							size="default"
+							isPending={isSubmitting}
+							pendingLabel={m.admin_libraries_creating()}
+							disabled={submitDisabled}
+							className="gap-2 font-medium"
+						>
+							<FolderPlus className="size-4" />
+							<span>{m.admin_libraries_create_library()}</span>
+						</AsyncButton>
+					)}
+				</form.Subscribe>
+			</AdminStickyActions>
+		</form>
 	);
 }

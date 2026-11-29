@@ -371,8 +371,12 @@ export function AdminInfoPanel({
 					<span className="text-foreground text-sm font-semibold">{title}</span>
 					{description !== undefined && <span className="text-muted-foreground text-xs leading-relaxed">{description}</span>}
 				</span>
-				<span className="text-muted-foreground text-xs group-open:hidden">{"+"}</span>
-				<span className="text-muted-foreground hidden text-xs group-open:inline">{"−"}</span>
+				<span className="text-muted-foreground text-xs group-open:hidden" aria-hidden="true">
+					{"+"}
+				</span>
+				<span className="text-muted-foreground hidden text-xs group-open:inline" aria-hidden="true">
+					{"−"}
+				</span>
 			</summary>
 			<div className="border-border/70 border-t p-4">{children}</div>
 		</details>

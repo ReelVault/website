@@ -5,7 +5,7 @@ import { LibraryHealthNotice, LibraryPathHealthBadge } from "@/pages/admin/libra
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
-/** The list and the editor show the same short health text; the full reason stays in the dialog. */
+/** The list and the editor show the same short health text; the full reason stays in the inline panel. */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());

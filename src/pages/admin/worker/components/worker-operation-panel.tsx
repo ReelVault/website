@@ -73,7 +73,7 @@ export function WorkerOperationPanel({ operation, workerTimeouts, isOpen, onClos
 		setCurrentPage(1);
 	};
 
-	if (!isOpen || !operation) return null;
+	if (!(isOpen && operation)) return null;
 
 	const meta = getWorkerMeta(operation.type);
 
