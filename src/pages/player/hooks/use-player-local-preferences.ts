@@ -2,12 +2,15 @@ import { useSyncExternalStore } from "react";
 import { getAudioDelay, getServerAudioDelay, subscribeAudioDelay } from "../utils/player-audio-delay";
 import {
 	type AspectMode,
+	type ChapterThumbnailInterval,
 	DEFAULT_ASPECT_MODE,
+	DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
 	DEFAULT_SEEK_STEP,
 	DEFAULT_SUBTITLE_FONT,
 	DEFAULT_SUBTITLE_OUTLINE,
 	DEFAULT_SUBTITLE_SCALE,
 	getStoredAspectMode,
+	getStoredChapterThumbnailInterval,
 	getStoredSeekStep,
 	getStoredSubtitleFont,
 	getStoredSubtitleOutline,
@@ -16,6 +19,7 @@ import {
 	type SubtitleFont,
 	type SubtitleOutline,
 	subscribeAspectMode,
+	subscribeChapterThumbnailInterval,
 	subscribeSeekStep,
 	subscribeSubtitleFont,
 	subscribeSubtitleOutline,
@@ -46,4 +50,13 @@ export function useSubtitleOutline(): SubtitleOutline {
 
 export function useSubtitleScale(): number {
 	return useSyncExternalStore(subscribeSubtitleScale, getStoredSubtitleScale, () => DEFAULT_SUBTITLE_SCALE);
+}
+
+/** Chapter thumbnails are a browser-only preference scoped to the active profile. */
+export function useChapterThumbnailInterval(profileId?: string): ChapterThumbnailInterval {
+	return useSyncExternalStore(
+		subscribeChapterThumbnailInterval,
+		() => getStoredChapterThumbnailInterval(profileId),
+		() => DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
+	);
 }

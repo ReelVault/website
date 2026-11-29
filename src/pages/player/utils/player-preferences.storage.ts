@@ -6,12 +6,16 @@ const ASPECT_MODE_STORAGE_KEY = "reelvault:player:aspectMode";
 const SUBTITLE_FONT_STORAGE_KEY = "reelvault:player:subtitleFont";
 const SUBTITLE_OUTLINE_STORAGE_KEY = "reelvault:player:subtitleOutline";
 const SUBTITLE_SCALE_STORAGE_KEY = "reelvault:player:subtitleScale";
+const CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY = "reelvault:player:chapterThumbnailInterval";
 
 export type SeekStep = 15 | 30;
 export type AspectMode = "fit" | "fill" | "stretch" | "zoom";
 /** The UI fonts the subtitle overlay can use; all three are CSS-variable tokens. */
 export type SubtitleFont = "sans" | "heading" | "mono";
 export type SubtitleOutline = "on" | "off";
+/** 0 disables chapter previews; the other values are sampling intervals in seconds. */
+export type ChapterThumbnailInterval = 0 | 5 | 10 | 30;
+export const CHAPTER_THUMBNAIL_INTERVAL_OPTIONS: readonly ChapterThumbnailInterval[] = [0, 5, 10, 30];
 
 export const DEFAULT_SEEK_STEP: SeekStep = 15;
 export const DEFAULT_ASPECT_MODE: AspectMode = "fit";
@@ -21,12 +25,14 @@ export const SUBTITLE_SCALE_MIN = 80;
 export const SUBTITLE_SCALE_MAX = 150;
 export const SUBTITLE_SCALE_STEP = 10;
 export const DEFAULT_SUBTITLE_SCALE = 100;
+export const DEFAULT_CHAPTER_THUMBNAIL_INTERVAL: ChapterThumbnailInterval = 10;
 
 const seekStepListeners = new Set<() => void>();
 const aspectModeListeners = new Set<() => void>();
 const subtitleFontListeners = new Set<() => void>();
 const subtitleOutlineListeners = new Set<() => void>();
 const subtitleScaleListeners = new Set<() => void>();
+const chapterThumbnailIntervalListeners = new Set<() => void>();
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -242,4 +248,34 @@ export const subscribeSubtitleScale = (listener: () => void): (() => void) => {
 	subtitleScaleListeners.add(listener);
 
 	return () => subtitleScaleListeners.delete(listener);
+};
+
+/** The server has no preference field for this, so the key is scoped to the profile id. */
+const chapterThumbnailIntervalKey = (profileId?: string) => `${CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY}:${profileId ?? "guest"}`;
+
+export const getStoredChapterThumbnailInterval = (profileId?: string): ChapterThumbnailInterval => {
+	if (typeof window === "undefined") return DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
+
+	try {
+		const stored = localStorage.getItem(chapterThumbnailIntervalKey(profileId));
+
+		return CHAPTER_THUMBNAIL_INTERVAL_OPTIONS.find((option) => String(option) === stored) ?? DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
+	} catch {
+		return DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
+	}
+};
+
+export const storeChapterThumbnailInterval = (interval: ChapterThumbnailInterval, profileId?: string): void => {
+	try {
+		localStorage.setItem(chapterThumbnailIntervalKey(profileId), String(interval));
+	} catch {
+		// Private mode can reject writes; the next read falls back to the default.
+	}
+	for (const listener of chapterThumbnailIntervalListeners) listener();
+};
+
+export const subscribeChapterThumbnailInterval = (listener: () => void): (() => void) => {
+	chapterThumbnailIntervalListeners.add(listener);
+
+	return () => chapterThumbnailIntervalListeners.delete(listener);
 };

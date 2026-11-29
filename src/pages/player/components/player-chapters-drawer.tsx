@@ -5,8 +5,10 @@ import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { useChapterThumbnailInterval } from "../hooks/use-player-local-preferences";
+import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerTime } from "../player-context";
-import { activeChapterIndex } from "../utils/player-chapters";
+import { activeChapterIndex, chapterThumbnailTimes } from "../utils/player-chapters";
 import { formatTime } from "../utils/player-utils";
 import { PlayerControlButton } from "./player-control-button";
 
@@ -34,13 +36,20 @@ export function PlayerChaptersDrawer() {
 
 function ChapterList({ chapters, onJump }: { chapters: MediaChapter[]; onJump: () => void }) {
 	const { currentTime } = usePlayerTime();
+	const { mediaFileId, profileId } = usePlayerInfo();
 	const { seek } = usePlayerActions();
+	const interval = useChapterThumbnailInterval(profileId);
+	// The sprite/VTT queries are shared with the scrub preview; they only start
+	// when thumbnails are enabled and this list is actually mounted (drawer open).
+	const { getThumbnailAt } = usePlayerTrickplay(mediaFileId, { enabled: interval > 0 });
+	const thumbnails = chapterThumbnailTimes(chapters, interval);
 	const activeIndex = activeChapterIndex(chapters, currentTime);
 
 	return (
 		<div data-player-chapter-list className="custom-scrollbar flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
 			{chapters.map((chapter, index) => {
 				const title = chapter.title ?? m.player_chapter({ index: chapter.index + 1 });
+				const chapterSamples = thumbnails.find((sample) => sample.chapterId === chapter.id)?.times ?? [];
 
 				return (
 					<button
@@ -67,6 +76,39 @@ function ChapterList({ chapters, onJump }: { chapters: MediaChapter[]; onJump: (
 							<span className="text-muted-foreground text-xs tabular-nums">
 								{m.player_chapter_time_range({ start: formatTime(chapter.startSeconds), end: formatTime(chapter.endSeconds) })}
 							</span>
+							{chapterSamples.length > 0 && (
+								<span data-player-chapter-thumbs className="flex items-center gap-1">
+									{chapterSamples.map((time) => {
+										const frame = getThumbnailAt(time);
+										if (!(frame.found && frame.url)) return null;
+
+										const width = frame.width ?? 160;
+										const scale = 40 / width;
+
+										return (
+											<span
+												key={`${chapter.id}-${time}`}
+												data-player-chapter-thumb
+												title={m.player_chapter_thumbnail_time({ time: formatTime(time) })}
+												className="relative block size-10 shrink-0 overflow-hidden rounded-sm bg-black"
+											>
+												<span
+													className="absolute top-0 left-0"
+													style={{
+														width,
+														height: frame.height ?? 90,
+														transform: `scale(${scale})`,
+														transformOrigin: "top left",
+														backgroundImage: `url(${frame.url})`,
+														backgroundPosition: `-${frame.x ?? 0}px -${frame.y ?? 0}px`,
+														backgroundRepeat: "no-repeat",
+													}}
+												/>
+											</span>
+										);
+									})}
+								</span>
+							)}
 						</span>
 					</button>
 				);

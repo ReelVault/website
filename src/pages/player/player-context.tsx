@@ -262,6 +262,7 @@ interface PlayerInfoValue {
 	metadataId: string;
 	/** Container chapters from the playback view; absent when the file has none. */
 	chapters?: MediaChapter[];
+	profileId?: string;
 	/** The server's queue position for this session, when it carries one. */
 	queue: PlayerSession["queue"] | undefined;
 	episodeId?: string | null;
@@ -448,6 +449,7 @@ export function PlayerProvider({
 			mediaFileId,
 			metadataId: mediaFile.metadataId,
 			chapters,
+			profileId,
 			queue: session.queue,
 			episodeId: mediaFile.episodeId ?? null,
 			sessionId: session.sessionId,
@@ -462,6 +464,7 @@ export function PlayerProvider({
 			mediaFileId,
 			mediaFile.metadataId,
 			chapters,
+			profileId,
 			mediaFile.episodeId,
 			session.sessionId,
 			session.mode,

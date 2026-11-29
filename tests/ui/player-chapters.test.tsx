@@ -66,10 +66,13 @@ await mock.module("@/pages/player/player-context", () => ({
 await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 	usePlayerTrickplay: () => ({ getThumbnailAt: () => ({ found: false }), markSpriteUnavailable: mock() }),
 }));
-await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({ useSeekStep: () => 15 }));
+await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
+	useSeekStep: () => 15,
+	useChapterThumbnailInterval: () => 10,
+}));
 await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({ useDisplayRefreshRate: () => undefined }));
 
-const { cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const { PlayerProgressBar } = await import("@/pages/player/components/player-progress-bar");
 const { PlayerChapterControls } = await import("@/pages/player/components/player-chapter-controls");
 const { PlayerChaptersDrawer } = await import("@/pages/player/components/player-chapters-drawer");
@@ -85,7 +88,10 @@ afterEach(() => {
 	state.seek.mockClear();
 });
 
-afterAll(() => {
+afterAll(async () => {
+	await act(async () => {
+		// Flush pending scheduler work before the DOM globals are removed.
+	});
 	cleanup();
 	unregisterDom();
 });

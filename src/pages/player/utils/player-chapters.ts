@@ -1,4 +1,35 @@
 import type { MediaChapter } from "@/client/chapters-api";
+import type { ChapterThumbnailInterval } from "./player-preferences.storage";
+
+/** Hard ceiling on chapter preview sprites per title, regardless of interval or chapter count. */
+export const MAX_CHAPTER_THUMBNAILS = 24;
+
+/**
+ * Sample points for chapter previews, grouped by chapter. Trickplay sprites are
+ * reused through getThumbnailAt(); sampling at fixed intervals (and capping the
+ * total) keeps a long chapter from requesting a sprite on every pointer move.
+ */
+export function chapterThumbnailTimes(
+	chapters: MediaChapter[],
+	interval: ChapterThumbnailInterval,
+): Array<{ chapterId: string; times: number[] }> {
+	if (interval <= 0) return [];
+
+	const samples: Array<{ chapterId: string; times: number[] }> = [];
+	let remaining = MAX_CHAPTER_THUMBNAILS;
+	for (const chapter of chapters) {
+		if (remaining <= 0) break;
+
+		const times: number[] = [];
+		for (let time = chapter.startSeconds; time < chapter.endSeconds && times.length < remaining; time += interval) {
+			times.push(time);
+		}
+		samples.push({ chapterId: chapter.id, times });
+		remaining -= times.length;
+	}
+
+	return samples;
+}
 
 /** Chapters arrive in playback order from the server; the browser never sorts them. */
 export function activeChapterIndex(chapters: MediaChapter[], currentTime: number): number {
