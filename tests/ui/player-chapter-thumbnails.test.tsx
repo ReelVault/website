@@ -67,7 +67,7 @@ await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 	}),
 }));
 
-const { cleanup, fireEvent, render, within } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const { PlayerChaptersDrawer } = await import("@/pages/player/components/player-chapters-drawer");
 
 afterEach(() => {
@@ -75,7 +75,10 @@ afterEach(() => {
 	state.interval = 10;
 });
 
-afterAll(() => {
+afterAll(async () => {
+	await act(async () => {
+		// Flush pending scheduler work before the DOM globals are removed.
+	});
 	cleanup();
 	unregisterDom();
 });

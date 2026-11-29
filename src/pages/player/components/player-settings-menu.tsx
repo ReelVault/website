@@ -27,16 +27,19 @@ import {
 	useChapterThumbnailInterval,
 	usePreviewMode,
 	useSeekStep,
+	useTvSeekMode,
 } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
 import { setAudioDelay } from "../utils/player-audio-delay";
-import type { AspectMode, ChapterThumbnailInterval } from "../utils/player-preferences.storage";
+import type { AspectMode, ChapterThumbnailInterval, TvSeekMode } from "../utils/player-preferences.storage";
 import {
 	CHAPTER_THUMBNAIL_INTERVAL_OPTIONS,
 	storeAspectMode,
 	storeChapterThumbnailInterval,
 	storePreviewMode,
 	storeSeekStep,
+	storeTvSeekMode,
+	TV_SEEK_MODES,
 } from "../utils/player-preferences.storage";
 import { PREVIEW_MODES, type PreviewMode } from "../utils/player-preview";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
@@ -57,6 +60,10 @@ function previewModeLabel(mode: PreviewMode): string {
 	if (mode === "prefetch") return m.player_preview_mode_prefetch();
 
 	return m.player_preview_mode_pause();
+}
+
+function tvSeekModeLabel(mode: TvSeekMode): string {
+	return mode === "chapter" ? m.player_tv_seek_chapter() : m.player_tv_seek_seconds({ seconds: mode });
 }
 
 const ASPECT_OPTIONS: ReadonlyArray<{ value: AspectMode; readonly label: string }> = [
@@ -217,6 +224,7 @@ export function PlayerSettingsMenu({
 	const { profile } = useCurrentUser();
 	const chapterThumbnailInterval = useChapterThumbnailInterval(profile?.id);
 	const previewMode = usePreviewMode();
+	const tvSeekMode = useTvSeekMode();
 	const hasChapters = (info.chapters?.length ?? 0) > 0;
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -418,6 +426,26 @@ export function PlayerSettingsMenu({
 					</section>
 
 					<section className="flex flex-col gap-1">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_tv_seek_heading()}</p>
+						{TV_SEEK_MODES.map((mode) => (
+							<button
+								key={String(mode)}
+								type="button"
+								aria-pressed={tvSeekMode === mode}
+								onClick={() => storeTvSeekMode(mode)}
+								className={cn(
+									"hover:bg-accent flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors",
+									tvSeekMode === mode && "bg-primary/10",
+								)}
+							>
+								{tvSeekModeLabel(mode)}
+								{tvSeekMode === mode && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
+							</button>
+						))}
+						<p className="text-muted-foreground px-1 text-xs">{m.player_tv_seek_hint()}</p>
+					</section>
+
+					<section className="flex flex-col gap-1">
 						<PreferenceRow
 							label={m.admin_users_autoplay_next()}
 							checked={preferences?.autoplay ?? false}
@@ -613,6 +641,25 @@ export function PlayerSettingsMenu({
 								</DropdownMenuRadioItem>
 							))}
 						</DropdownMenuRadioGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuRadioGroup
+							value={String(tvSeekMode)}
+							onValueChange={(value) => {
+								const mode = TV_SEEK_MODES.find((candidate) => String(candidate) === value);
+								if (mode !== undefined) storeTvSeekMode(mode);
+							}}
+						>
+							<DropdownMenuLabel>{m.player_tv_seek_heading()}</DropdownMenuLabel>
+							{TV_SEEK_MODES.map((mode) => (
+								<DropdownMenuRadioItem key={String(mode)} value={String(mode)} className="cursor-pointer">
+									{tvSeekModeLabel(mode)}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+						<DropdownMenuGroup>
+							<p className="text-muted-foreground px-2 text-xs">{m.player_tv_seek_hint()}</p>
+						</DropdownMenuGroup>
 
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>

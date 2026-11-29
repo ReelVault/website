@@ -9,6 +9,7 @@ import {
 	DEFAULT_SUBTITLE_FONT,
 	DEFAULT_SUBTITLE_OUTLINE,
 	DEFAULT_SUBTITLE_SCALE,
+	DEFAULT_TV_SEEK_MODE,
 	getStoredAspectMode,
 	getStoredChapterThumbnailInterval,
 	getStoredPreviewMode,
@@ -16,6 +17,7 @@ import {
 	getStoredSubtitleFont,
 	getStoredSubtitleOutline,
 	getStoredSubtitleScale,
+	getStoredTvSeekMode,
 	type SeekStep,
 	type SubtitleFont,
 	type SubtitleOutline,
@@ -26,6 +28,8 @@ import {
 	subscribeSubtitleFont,
 	subscribeSubtitleOutline,
 	subscribeSubtitleScale,
+	subscribeTvSeekMode,
+	type TvSeekMode,
 } from "../utils/player-preferences.storage";
 import { DEFAULT_PREVIEW_MODE, type PreviewMode } from "../utils/player-preview";
 
@@ -66,4 +70,8 @@ export function useChapterThumbnailInterval(profileId?: string): ChapterThumbnai
 
 export function usePreviewMode(): PreviewMode {
 	return useSyncExternalStore(subscribePreviewMode, getStoredPreviewMode, () => DEFAULT_PREVIEW_MODE);
+}
+
+export function useTvSeekMode(): TvSeekMode {
+	return useSyncExternalStore(subscribeTvSeekMode, getStoredTvSeekMode, () => DEFAULT_TV_SEEK_MODE);
 }

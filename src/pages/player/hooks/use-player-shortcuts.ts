@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { MediaChapter } from "@/client/chapters-api";
 import { detach } from "@/lib/detach";
 import { moveFocus, type SpatialDirection } from "@/lib/spatial-navigation";
 import { m } from "@/paraglide/messages";
@@ -8,8 +9,8 @@ import type { PlayerActionsValue } from "../player-context";
 import { isBitmapSubtitle } from "../utils/player.types";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { frameStepTarget } from "../utils/player-fps";
-import type { SeekStep } from "../utils/player-preferences.storage";
-import { resolveSeekTarget } from "../utils/player-seek-step";
+import type { SeekStep, TvSeekMode } from "../utils/player-preferences.storage";
+import { resolveSeekTarget, resolveTvSeekTarget } from "../utils/player-seek-step";
 import { nextPlaybackRate } from "../utils/player-speed";
 import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
 
@@ -27,6 +28,8 @@ interface UsePlayerShortcutsProps {
 	adjustSubtitleOffset?: (delta: number) => void;
 	setSubtitleOffset?: (offset: number) => void;
 	seekStep: SeekStep;
+	tvSeekMode: TvSeekMode;
+	chapters: MediaChapter[];
 	/** Source fps, when the server's media data includes it; frame stepping falls back to 1/24. */
 	mediaFps?: number;
 	toggleDiagnostics: () => void;
@@ -62,6 +65,8 @@ export function usePlayerShortcuts({
 	adjustSubtitleOffset,
 	setSubtitleOffset,
 	seekStep,
+	tvSeekMode,
+	chapters,
 	mediaFps,
 	toggleDiagnostics,
 	hasNextEpisode,
@@ -83,6 +88,8 @@ export function usePlayerShortcuts({
 		adjustSubtitleOffset,
 		setSubtitleOffset,
 		seekStep,
+		tvSeekMode,
+		chapters,
 		mediaFps,
 		actions,
 		toggleDiagnostics,
@@ -105,6 +112,8 @@ export function usePlayerShortcuts({
 			adjustSubtitleOffset,
 			setSubtitleOffset,
 			seekStep,
+			tvSeekMode,
+			chapters,
 			mediaFps,
 			actions,
 			toggleDiagnostics,
@@ -197,6 +206,27 @@ export function usePlayerShortcuts({
 					e.preventDefault();
 					revealControls();
 					requestAnimationFrame(focusFirstPlayerControl);
+
+					return;
+				}
+
+				// With focus on the video, left/right are the remote's relative seek keys.
+				// Keyboard seek shortcuts (J/L and the stored seek step) stay unchanged.
+				if (!inControls && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+					const dpadDirection: -1 | 1 = e.key === "ArrowLeft" ? -1 : 1;
+					const tvDuration = mediaDuration > 0 ? mediaDuration : Number.POSITIVE_INFINITY;
+					const tvTarget = resolveTvSeekTarget(
+						stateRef.current.chapters,
+						getAbsTime(video.currentTime),
+						stateRef.current.tvSeekMode,
+						dpadDirection,
+						tvDuration,
+					);
+					if (tvTarget !== null) {
+						e.preventDefault();
+						detach(() => doSeek(tvTarget));
+						showPlayerFeedback({ type: "seek", value: tvTarget });
+					}
 
 					return;
 				}

@@ -9,6 +9,7 @@ const SUBTITLE_OUTLINE_STORAGE_KEY = "reelvault:player:subtitleOutline";
 const SUBTITLE_SCALE_STORAGE_KEY = "reelvault:player:subtitleScale";
 const CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY = "reelvault:player:chapterThumbnailInterval";
 const PREVIEW_MODE_STORAGE_KEY = "reelvault:player:previewMode";
+const TV_SEEK_MODE_STORAGE_KEY = "reelvault:player:tvSeekMode";
 
 export type SeekStep = 15 | 30;
 export type AspectMode = "fit" | "fill" | "stretch" | "zoom";
@@ -18,6 +19,9 @@ export type SubtitleOutline = "on" | "off";
 /** 0 disables chapter previews; the other values are sampling intervals in seconds. */
 export type ChapterThumbnailInterval = 0 | 5 | 10 | 30;
 export const CHAPTER_THUMBNAIL_INTERVAL_OPTIONS: readonly ChapterThumbnailInterval[] = [0, 5, 10, 30];
+/** Relative seek applied to D-pad left/right on TV; desktop keyboard keeps `SeekStep`. */
+export type TvSeekMode = 10 | 30 | 60 | "chapter";
+export const TV_SEEK_MODES: readonly TvSeekMode[] = [10, 30, 60, "chapter"];
 
 export const DEFAULT_SEEK_STEP: SeekStep = 15;
 export const DEFAULT_ASPECT_MODE: AspectMode = "fit";
@@ -28,6 +32,7 @@ export const SUBTITLE_SCALE_MAX = 150;
 export const SUBTITLE_SCALE_STEP = 10;
 export const DEFAULT_SUBTITLE_SCALE = 100;
 export const DEFAULT_CHAPTER_THUMBNAIL_INTERVAL: ChapterThumbnailInterval = 10;
+export const DEFAULT_TV_SEEK_MODE: TvSeekMode = 30;
 
 const seekStepListeners = new Set<() => void>();
 const aspectModeListeners = new Set<() => void>();
@@ -36,6 +41,7 @@ const subtitleOutlineListeners = new Set<() => void>();
 const subtitleScaleListeners = new Set<() => void>();
 const chapterThumbnailIntervalListeners = new Set<() => void>();
 const previewModeListeners = new Set<() => void>();
+const tvSeekModeListeners = new Set<() => void>();
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -308,4 +314,31 @@ export const subscribePreviewMode = (listener: () => void): (() => void) => {
 	previewModeListeners.add(listener);
 
 	return () => previewModeListeners.delete(listener);
+};
+
+export const getStoredTvSeekMode = (): TvSeekMode => {
+	if (typeof window === "undefined") return DEFAULT_TV_SEEK_MODE;
+
+	try {
+		const stored = localStorage.getItem(TV_SEEK_MODE_STORAGE_KEY);
+
+		return TV_SEEK_MODES.find((mode) => String(mode) === stored) ?? DEFAULT_TV_SEEK_MODE;
+	} catch {
+		return DEFAULT_TV_SEEK_MODE;
+	}
+};
+
+export const storeTvSeekMode = (mode: TvSeekMode): void => {
+	try {
+		localStorage.setItem(TV_SEEK_MODE_STORAGE_KEY, String(mode));
+	} catch {
+		// Private mode can reject writes; the next read falls back to the default.
+	}
+	for (const listener of tvSeekModeListeners) listener();
+};
+
+export const subscribeTvSeekMode = (listener: () => void): (() => void) => {
+	tvSeekModeListeners.add(listener);
+
+	return () => tvSeekModeListeners.delete(listener);
 };

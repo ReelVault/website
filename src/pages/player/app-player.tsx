@@ -13,7 +13,7 @@ import { PlayerChrome } from "./components/player-chrome";
 import { useAudioDelayApplication } from "./hooks/use-audio-delay.hook";
 import { useCaptionTrack } from "./hooks/use-caption-track";
 import { usePlayerCommandBridge } from "./hooks/use-player-command-bridge";
-import { useAspectMode, useAudioDelay, useSeekStep } from "./hooks/use-player-local-preferences";
+import { useAspectMode, useAudioDelay, useSeekStep, useTvSeekMode } from "./hooks/use-player-local-preferences";
 import { usePlayerShortcuts } from "./hooks/use-player-shortcuts";
 import { usePlayerTouchGestures } from "./hooks/use-player-touch-gestures";
 import type { PendingChange } from "./player-context";
@@ -134,6 +134,7 @@ export function AppPlayer({
 function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const info = usePlayerInfo();
 	const seekStep = useSeekStep();
+	const tvSeekMode = useTvSeekMode();
 	const aspectMode = useAspectMode();
 	const actions = usePlayerActions();
 	const actionsRef = useRef(actions);
@@ -584,6 +585,8 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 		adjustSubtitleOffset: subtitles.adjustSubtitleOffset,
 		setSubtitleOffset: subtitles.setSubtitleOffset,
 		seekStep,
+		tvSeekMode,
+		chapters: info.chapters ?? [],
 		mediaFps,
 		toggleDiagnostics: diagnosticsToggle.toggle,
 		hasNextEpisode: Boolean(nextEpisode.nextEpisode),

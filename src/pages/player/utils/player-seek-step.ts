@@ -1,4 +1,6 @@
-import type { SeekStep } from "./player-preferences.storage";
+import type { MediaChapter } from "@/client/chapters-api";
+import { resolveChapterSeekTarget } from "./player-chapters";
+import type { SeekStep, TvSeekMode } from "./player-preferences.storage";
 
 /**
  * Seek keys and remote D-pad steps use the stored preference instead of a
@@ -10,4 +12,17 @@ export function resolveSeekTarget(currentTime: number, seekStep: SeekStep, direc
 	if (direction < 0) return Math.max(0, target);
 
 	return Math.min(duration, target);
+}
+
+/** D-pad presses on TV use their own step; keyboard shortcuts keep `SeekStep`. */
+export function resolveTvSeekTarget(
+	chapters: MediaChapter[],
+	currentTime: number,
+	mode: TvSeekMode,
+	direction: -1 | 1,
+	duration = Number.POSITIVE_INFINITY,
+): number | null {
+	if (mode === "chapter") return resolveChapterSeekTarget(chapters, currentTime, direction);
+
+	return Math.max(0, Math.min(duration, currentTime + direction * mode));
 }
