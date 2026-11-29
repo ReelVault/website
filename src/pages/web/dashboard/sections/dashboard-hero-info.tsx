@@ -2,9 +2,11 @@ import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Calendar, Check, Clock, Info, Play, Plus } from "lucide-react";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
+import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -12,11 +14,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
+import { isTitleWatched } from "@/utils/spoiler-free";
 import { toast } from "@/utils/toast-facade";
 
 export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation }) {
 	const { data: streamData } = usePlaybackSuggestion(metadata.id);
 	const suggestion = streamData?.suggestion;
+	const watchStatus = useWatchStatus(metadata.id);
+	const watched = isTitleWatched({ status: watchStatus.status });
 
 	const { isOnWatchlist } = useIsOnWatchlist(metadata.id);
 	const watchlistToggle = useWatchlistToggle();
@@ -56,7 +61,12 @@ export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation
 					</Link>
 				</div>
 
-				<p className="text-muted-foreground line-clamp-3 max-w-2xl text-base leading-relaxed font-normal sm:text-lg">{metadata.overview}</p>
+				<SpoilerText
+					key={metadata.id}
+					text={metadata.overview}
+					watched={watched}
+					className="text-muted-foreground line-clamp-3 max-w-2xl text-base leading-relaxed font-normal sm:text-lg"
+				/>
 
 				<div className="flex flex-wrap items-center gap-4 pt-2">
 					{suggestion && (

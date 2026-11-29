@@ -6,6 +6,7 @@ import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { SpoilerText } from "@/components/spoiler-text";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -13,6 +14,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
+import { isTitleWatched } from "@/utils/spoiler-free";
 import { DetailsHeaderDesktopTitle } from "../components/details-header-desktop-title";
 import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
 import { DetailsHeaderMenu } from "../components/details-header-menu";
@@ -45,6 +47,7 @@ export default function DetailsHeader({
 	const { data: view } = useDetailsView(metadata.id);
 	const playableMediaFileId = view?.smartPlay?.mediaFileId;
 	const actions = view?.actions;
+	const titleWatched = isTitleWatched({ isWatched: view?.userState.isWatched, status: view?.userState.progress?.status });
 
 	// The media-files query is already cached by the versions badge, so the
 	// probed stream fields cost no extra request here.
@@ -158,9 +161,13 @@ export default function DetailsHeader({
 							<div className="mb-4">
 								<SectionHeading title={m.admin_metadata_plot_description()} />
 							</div>
-							<p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
-								{metadata.overview ?? m.web_metadata_overview_no_description()}
-							</p>
+							<SpoilerText
+								key={metadata.id}
+								text={metadata.overview}
+								watched={titleWatched}
+								fallback={m.web_metadata_overview_no_description()}
+								className="text-muted-foreground text-sm leading-relaxed sm:text-base"
+							/>
 						</div>
 
 						<DetailsHeaderSpecs

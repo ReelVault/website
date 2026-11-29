@@ -1,5 +1,6 @@
 import { Calendar, Check, Clock, Layers } from "lucide-react";
 import type { useEpisodes } from "@/client/hooks/use-episodes";
+import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
@@ -85,7 +86,13 @@ export function DetailsEpisodeInfo({ episode, filesLength, defaultFile, isWatche
 					/>
 				</div>
 			)}
-			<p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">{episode.overview ?? m.web_no_episode_description()}</p>
+			<SpoilerText
+				key={episode.id}
+				text={episode.overview}
+				watched={isWatched}
+				fallback={m.web_no_episode_description()}
+				className="text-muted-foreground line-clamp-3 text-sm leading-relaxed"
+			/>
 		</div>
 	);
 }

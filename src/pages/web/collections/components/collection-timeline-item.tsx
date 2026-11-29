@@ -1,13 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
+import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
 import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { SpoilerText } from "@/components/spoiler-text";
 import { Separator } from "@/components/ui/separator";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
+import { isTitleWatched } from "@/utils/spoiler-free";
 
 export type CollectionMetadataItem = NonNullable<ReturnType<typeof useMetadataCollection>["data"]>["data"][number];
 
@@ -17,6 +20,9 @@ interface CollectionTimelineItemProps {
 }
 
 export function CollectionTimelineItem({ movie, index }: CollectionTimelineItemProps) {
+	const watchStatus = useWatchStatus(movie.id);
+	const watched = isTitleWatched({ status: watchStatus.status });
+
 	return (
 		<LazyRender minHeight={320} rootMargin="350px 0px">
 			{() => (
@@ -33,9 +39,13 @@ export function CollectionTimelineItem({ movie, index }: CollectionTimelineItemP
 								{movie.rating.avgScore > 0 && <RatingBadge score={movie.rating.avgScore} />}
 							</div>
 							<h3 className="font-heading mt-4 text-2xl font-bold tracking-tight text-balance">{movie.title}</h3>
-							<p className="text-muted-foreground mt-4 max-w-2xl leading-relaxed">
-								{movie.overview != null && movie.overview !== "" ? movie.overview : m.web_description_unavailable()}
-							</p>
+							<SpoilerText
+								key={movie.id}
+								text={movie.overview}
+								watched={watched}
+								fallback={m.web_description_unavailable()}
+								className="text-muted-foreground mt-4 max-w-2xl leading-relaxed"
+							/>
 							<Link
 								to="/details/$id"
 								params={{ id: movie.id }}
