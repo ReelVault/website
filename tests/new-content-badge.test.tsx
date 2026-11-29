@@ -1,13 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { hasNewContent } from "@/utils/new-content-badge";
+import { hasNewContent, newContentKind } from "@/utils/new-content-badge";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
 const { cleanup, render } = await import("@testing-library/react");
-const { NewContentBadge } = await import("@/components/cards/new-content-badge");
+const { NewContentLabel } = await import("@/components/cards/new-content-label");
 
 const NOW = Date.parse("2026-11-29T00:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
@@ -27,21 +27,24 @@ describe("optional new-content field", () => {
 		expect(hasNewContent({}, NOW)).toBe(false);
 		expect(hasNewContent({ latestMediaCreatedAt: "not a date" }, NOW)).toBe(false);
 		expect(hasNewContent({ newContent: "episodes" }, NOW)).toBe(true);
+		expect(newContentKind({ type: "tv_show", latestMediaCreatedAt: daysAgo(2) }, NOW)).toBe("episodes");
+		expect(newContentKind({ type: "movie", newContent: "title" }, NOW)).toBe("title");
 	});
 
-	test("TV cards say New episodes, movie cards say New, both with accessible names", () => {
-		const show = render(<NewContentBadge metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
-		expect(show.getByText("New episodes")).not.toBeNull();
+	test("series get a New season ribbon and movies get Recently added", () => {
+		const show = render(<NewContentLabel metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
+		expect(show.getByText("New season")).not.toBeNull();
 		expect(show.getByLabelText("New content in Series")).not.toBeNull();
+		expect(show.getByText("New season").className).toContain("absolute");
 		cleanup();
 
-		const movie = render(<NewContentBadge metadata={{ type: "movie", title: "Film", latestMediaCreatedAt: daysAgo(2) }} />);
-		expect(movie.getByText("New")).not.toBeNull();
+		const movie = render(<NewContentLabel metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
+		expect(movie.getByText("Recently added")).not.toBeNull();
 		expect(movie.getByLabelText("New content in Film")).not.toBeNull();
 	});
 
-	test("cards without the field render no badge", () => {
-		const view = render(<NewContentBadge metadata={{ type: "movie", title: "Old film" }} />);
+	test("cards without the field render no ribbon", () => {
+		const view = render(<NewContentLabel metadata={{ type: "movie", title: "Old film" }} />);
 
 		expect(view.container.textContent).toBe("");
 	});

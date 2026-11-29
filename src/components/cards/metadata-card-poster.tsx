@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
 import type { getMetadataPoster } from "@/utils/metadata-utils";
+import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
+import { NewContentLabel } from "./new-content-label";
 
 export function MetadataCardPoster({
 	metadata,
@@ -37,7 +39,7 @@ export function MetadataCardPoster({
 	onRefreshMetadata,
 	onRefreshImages,
 }: {
-	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
 	size?: "default" | "lg";
 	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
 	fluid?: boolean;
@@ -107,6 +109,8 @@ export function MetadataCardPoster({
 					sizes={imageSizes}
 					className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
+
+				<NewContentLabel metadata={metadata} />
 
 				{/* Subtle Watch Status & Quick Actions (Top Left) */}
 				<div className="absolute top-2.5 left-2.5 z-30 flex items-center gap-1.5">

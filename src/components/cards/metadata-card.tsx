@@ -13,7 +13,6 @@ import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
 import { MetadataCardPoster } from "./metadata-card-poster";
-import { NewContentBadge } from "./new-content-badge";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
 
@@ -111,7 +110,6 @@ export function MetadataCard({
 						</h3>
 						<div className="flex items-center gap-2">
 							<span className="text-muted-foreground text-xs font-bold">{year}</span>
-							<NewContentBadge metadata={metadata} />
 							{!hideRatingOverlay && metadata.rating.avgScore > 0 && (
 								<>
 									<div className="bg-border h-1 w-1 rounded-full" />
