@@ -12,7 +12,14 @@ import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { type LibraryCardSize, type LibraryViewMode, setLibraryViewPreferences } from "@/utils/library-view-preferences";
+import {
+	type LibraryCardSize,
+	type LibrarySortBy,
+	type LibrarySortOrder,
+	type LibraryViewMode,
+	setLibraryViewPreferences,
+	setLibraryViewSort,
+} from "@/utils/library-view-preferences";
 import { runTransition } from "@/utils/view-transitions";
 import { CARD_SIZE_GRID_CLASS, LibraryContentGrid } from "./library-content-grid";
 import { LibraryHeader } from "./library-header";
@@ -155,6 +162,10 @@ export function LibraryLayout({
 		if (!profile) return;
 		setLibraryViewPreferences(profile.id, { ...viewPreferences, ...patch });
 	};
+	const rememberSort = (patch: { sortBy?: LibrarySortBy; sortOrder?: LibrarySortOrder }) => {
+		if (!profile) return;
+		setLibraryViewSort(profile.id, patch);
+	};
 
 	return (
 		<div className="cinema-page">
@@ -205,9 +216,15 @@ export function LibraryLayout({
 				newIn7Days={state.newIn7Days}
 				setNewIn7Days={filterUpdate(actions.setNewIn7Days)}
 				sortBy={state.sortBy}
-				setSortBy={filterUpdate(actions.setSortBy)}
+				setSortBy={(value) => {
+					rememberSort({ sortBy: value });
+					filterUpdate(actions.setSortBy)(value);
+				}}
 				sortOrder={state.sortOrder}
-				setSortOrder={filterUpdate(actions.setSortOrder)}
+				setSortOrder={(value) => {
+					rememberSort({ sortOrder: value });
+					filterUpdate(actions.setSortOrder)(value);
+				}}
 				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
