@@ -104,14 +104,14 @@ function AdminHeader() {
 	const subId = segments[2];
 	// Plugin ids are noisy in the breadcrumb — show the display name from the
 	// shared plugins cache when the segment is a plugin id.
-	const breadcrumbId =
-		resourceKey === "plugins" && subId && subId !== "pages"
-			? (plugins.find((plugin) => plugin.id === decodeURIComponent(subId))?.name ?? subId)
-			: subId === "new"
-				? m.admin_common_new()
-				: subId && subId.length > 18
-					? `${subId.slice(0, 8)}…`
-					: (subId ?? "");
+	let breadcrumbId = subId ?? "";
+	if (resourceKey === "plugins" && subId && subId !== "pages") {
+		breadcrumbId = plugins.find((plugin) => plugin.id === decodeURIComponent(subId))?.name ?? subId;
+	} else if (subId === "new") {
+		breadcrumbId = m.admin_common_new();
+	} else if (subId && subId.length > 18) {
+		breadcrumbId = `${subId.slice(0, 8)}…`;
+	}
 	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
 
 	let apiStatus: Status = "success";
