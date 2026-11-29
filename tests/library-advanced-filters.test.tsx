@@ -3,6 +3,13 @@ import type { LibraryToolbarProps } from "@/pages/web/_libraries/components/libr
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
 
+const MORE_FILTERS = /More filters/;
+const MORE_FILTERS_WITH_COUNT = /More filters 2/;
+const GENRE = /Genre/;
+const YEAR = /Year/;
+const RATING = /Rating/;
+const noop = () => undefined;
+
 overwriteGetLocale(() => "en");
 ensureDom();
 
@@ -14,8 +21,6 @@ const { countAdvancedFilters } = await import("@/pages/web/_libraries/components
 const { LibraryToolbar } = await import("@/pages/web/_libraries/components/library-toolbar");
 
 function props(patch: Partial<LibraryToolbarProps> = {}): LibraryToolbarProps {
-	const noop = () => undefined;
-
 	return {
 		view: "grid",
 		cardSize: "normal",
@@ -104,10 +109,10 @@ describe("advanced filter disclosure", () => {
 	test("only search, genre, year, rating and sorting stay on the toolbar", () => {
 		const view = render(<LibraryToolbar {...props()} />);
 
-		expect(view.getAllByRole("button", { name: /More filters/ }).length).toBeGreaterThan(0);
-		expect(view.getAllByRole("button", { name: /Genre/ }).length).toBeGreaterThan(0);
-		expect(view.getAllByRole("button", { name: /Year/ }).length).toBeGreaterThan(0);
-		expect(view.getAllByRole("button", { name: /Rating/ }).length).toBeGreaterThan(0);
+		expect(view.getAllByRole("button", { name: MORE_FILTERS }).length).toBeGreaterThan(0);
+		expect(view.getAllByRole("button", { name: GENRE }).length).toBeGreaterThan(0);
+		expect(view.getAllByRole("button", { name: YEAR }).length).toBeGreaterThan(0);
+		expect(view.getAllByRole("button", { name: RATING }).length).toBeGreaterThan(0);
 		expect(view.queryByRole("button", { name: "Decade" })).toBeNull();
 		expect(view.queryByRole("button", { name: "Resolution" })).toBeNull();
 	});
@@ -126,7 +131,7 @@ describe("advanced filter disclosure", () => {
 		);
 
 		expect(countAdvancedFilters(props({ decade: "2020", newIn7Days: true }))).toBe(2);
-		expect(view.getAllByRole("button", { name: /More filters 2/ }).length).toBeGreaterThan(0);
+		expect(view.getAllByRole("button", { name: MORE_FILTERS_WITH_COUNT }).length).toBeGreaterThan(0);
 		expect(view.getByText("Decade: 2020s")).not.toBeNull();
 		expect(view.getByText("New in 7 days")).not.toBeNull();
 
@@ -138,7 +143,7 @@ describe("advanced filter disclosure", () => {
 
 	test("opening More filters reveals the grouped advanced sections", () => {
 		const view = render(<LibraryToolbar {...props()} />);
-		const trigger = view.getAllByRole("button", { name: /More filters/ })[0];
+		const trigger = view.getAllByRole("button", { name: MORE_FILTERS })[0];
 		if (!trigger) throw new Error("More filters trigger is missing");
 
 		act(() => {

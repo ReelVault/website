@@ -85,7 +85,11 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 											<div className="flex flex-wrap items-center gap-2">
 												<h3 className="text-foreground text-base font-semibold tracking-tight">{versionTitle}</h3>
 												{file.qualityTag && <Badge size="sm">{file.qualityTag}</Badge>}
-												{copies > 1 && <Badge size="sm" title={m.web_file_copies_hint()}>{m.web_file_copies_badge({ count: copies })}</Badge>}
+												{copies > 1 && (
+													<Badge size="sm" title={m.web_file_copies_hint()}>
+														{m.web_file_copies_badge({ count: copies })}
+													</Badge>
+												)}
 												{progress?.status === "watched" && <Badge variant="success">{m.common_watched_badge()}</Badge>}
 												{progress?.status === "in_progress" && (
 													<Badge variant="primary">{m.common_percent_value({ value: progressPercent })}</Badge>

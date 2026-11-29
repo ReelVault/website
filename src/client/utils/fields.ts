@@ -1,4 +1,3 @@
-import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import type {
 	Collection,
 	CollectionWithRelations,
@@ -12,6 +11,7 @@ import type {
 	Season,
 	Watchlist,
 } from "@reelvault/sdk";
+import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 
 type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
 	infer Head extends string,

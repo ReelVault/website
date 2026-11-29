@@ -16,6 +16,7 @@ import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 import { parseResolutionFilter } from "@/utils/catalog-filters";
 import { LIBRARY_CARD_SIZES, type LibraryCardSize, type LibraryViewMode } from "@/utils/library-view-preferences";
+import { countAdvancedFilters } from "./library-advanced-filters";
 import {
 	decadeLabel,
 	FacetOptionControl,
@@ -29,7 +30,6 @@ import {
 	WatchedFilterControl,
 	watchedLabel,
 } from "./library-filter-controls";
-import { countAdvancedFilters } from "./library-advanced-filters";
 import { isDefaultRatingRange, type LibraryRatingRange } from "./library-rating";
 import {
 	isOneOf,
@@ -598,9 +598,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 
 				<Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
 					<SheetTrigger
-						render={
-							<Button variant="outline" className={advancedCount > 0 ? "border-primary min-h-11 lg:hidden" : "min-h-11 lg:hidden"} />
-						}
+						render={<Button variant="outline" className={advancedCount > 0 ? "border-primary min-h-11 lg:hidden" : "min-h-11 lg:hidden"} />}
 					>
 						<SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
 						{m.web_more_filters()}

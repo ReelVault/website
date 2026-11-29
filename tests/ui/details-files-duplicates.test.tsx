@@ -6,6 +6,8 @@ import { ensureDom, unregisterDom } from "./register-dom";
 
 /** Duplicate versions stay separate rows but explain which folder each one came from. */
 
+const PLAY_LINK = /Play/;
+
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
@@ -87,7 +89,7 @@ describe("duplicate video versions", () => {
 		expect(view.getAllByTitle("/media/primary/Anthology").length).toBeGreaterThan(0);
 		expect(view.getAllByTitle("/media/backup/Anthology").length).toBeGreaterThan(0);
 		expect(view.queryByText("2 copies", { selector: "h3" })).toBeNull();
-		expect(view.getAllByRole("link", { name: /Play/ }).map((link) => link.getAttribute("href"))).toEqual([
+		expect(view.getAllByRole("link", { name: PLAY_LINK }).map((link) => link.getAttribute("href"))).toEqual([
 			"/player/file-a",
 			"/player/file-b",
 			"/player/file-c",

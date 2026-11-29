@@ -12,8 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
-import { DetailsEpisodes } from "../components/details-episodes";
 import { seasonWatchedProgress } from "../components/details-episode-utils";
+import { DetailsEpisodes } from "../components/details-episodes";
 import { SeasonWatchedStatus, seasonWatchedAriaLabel } from "../components/details-season-watched-status";
 import { SeasonWatchedUpToHere } from "../components/details-season-watched-up-to-here";
 import { DetailsSection } from "../components/details-section";
@@ -179,9 +179,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 						<DetailsSection
 							key={special.id}
 							title={m.player_special_episodes()}
-							action={
-								<SeasonWatchedStatus progress={specialProgress} ariaLabel={seasonWatchedAriaLabel(specialName, specialProgress)} />
-							}
+							action={<SeasonWatchedStatus progress={specialProgress} ariaLabel={seasonWatchedAriaLabel(specialName, specialProgress)} />}
 						>
 							<div className="flex flex-col gap-8">
 								<SeasonEpisodes

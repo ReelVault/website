@@ -6,6 +6,9 @@ import { ensureDom, unregisterDom } from "./register-dom";
 
 /** A show with one regular season has no season level to pick: episodes render directly. */
 
+let currentSeasons: SeasonWithEpisodes[] = [];
+let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
+
 beforeAll(() => ensureDom());
 beforeEach(() => ensureDom());
 
@@ -30,10 +33,10 @@ const { overwriteGetLocale } = await import("@/paraglide/runtime");
 
 overwriteGetLocale(() => "en");
 
-let currentSeasons: SeasonWithEpisodes[] = [];
-let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
-
 const SEASON_TWO_NAME = /Season 2/;
+const SEASON_ONE_WATCHED = /Season 1: 1 of 1 episodes watched/;
+const SEASON_TWO_WATCHED = /Season 2: 1 of 2 episodes watched/;
+const FLAT_SEASON_WATCHED = /Season 1: 2 of 2 episodes watched/;
 const MockLazySeasonDownloadDialog = () => null;
 const MockScrollArea = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 const MockScrollBar = () => null;
@@ -210,7 +213,7 @@ describe("details seasons", () => {
 
 		const view = renderSeasons("title-watched");
 
-		const status = view.getByRole("img", { name: /Season 1: 2 of 2 episodes watched/ });
+		const status = view.getByRole("img", { name: FLAT_SEASON_WATCHED });
 		expect(status.textContent).toContain("2/2");
 		expect(status.querySelector("svg")).not.toBeNull();
 	});
@@ -226,13 +229,13 @@ describe("details seasons", () => {
 
 		const view = renderSeasons("title-multi-watched");
 
-		const first = view.getByRole("button", { name: /Season 1: 1 of 1 episodes watched/ });
+		const first = view.getByRole("button", { name: SEASON_ONE_WATCHED });
 		expect(first.textContent).toContain("Season 1");
 		expect(first.textContent).toContain("S1");
 		expect(first.textContent).toContain("1/1");
 		expect(first.querySelector("svg")).not.toBeNull();
 
-		const second = view.getByRole("button", { name: /Season 2: 1 of 2 episodes watched/ });
+		const second = view.getByRole("button", { name: SEASON_TWO_WATCHED });
 		expect(second.textContent).toContain("Season 2");
 		expect(second.textContent).toContain("S2");
 		expect(second.textContent).toContain("1/2");

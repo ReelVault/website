@@ -83,14 +83,10 @@ function OptionCount({ count }: { count: number | undefined }) {
 
 // The slider emits either a single number or a value array; only a two-element
 // array is a meaningful range commit. Returns null when the payload is unusable.
-function readRange(
-	value: number | readonly number[],
-	fallback: [number, number],
-	precision?: number,
-): [number, number] | null {
+function readRange(value: number | readonly number[], fallback: [number, number], precision?: number): [number, number] | null {
 	if (typeof value === "number" || value.length !== 2) return null;
 
-	const round = (value: number): number => (precision === undefined ? value : Number(value.toFixed(precision)));
+	const round = (part: number): number => (precision === undefined ? part : Number(part.toFixed(precision)));
 	const low = round(value[0] ?? fallback[0]);
 	const high = round(value[1] ?? fallback[1]);
 

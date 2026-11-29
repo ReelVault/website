@@ -21,10 +21,7 @@ export interface SeasonWatchedProgress {
  * are checked against `playback.fileProgress`. An episode with any watched file
  * counts as watched, so alternate versions cannot hide completed episodes.
  */
-export function seasonWatchedProgress(
-	episodes: readonly EpisodeForBoundary[],
-	playback?: PlaybackForBoundary,
-): SeasonWatchedProgress {
+export function seasonWatchedProgress(episodes: readonly EpisodeForBoundary[], playback?: PlaybackForBoundary): SeasonWatchedProgress {
 	let watched = 0;
 	let inProgress = 0;
 	for (const episode of episodes) {

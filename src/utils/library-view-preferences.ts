@@ -151,10 +151,7 @@ export function setLibraryViewPreferences(profileId: string, preferences: Librar
 }
 
 /** Remember the sorting chosen in a library as the profile's next default. */
-export function setLibraryViewSort(
-	profileId: string,
-	patch: Partial<Pick<LibraryDefaultFilters, "sortBy" | "sortOrder">>,
-): void {
+export function setLibraryViewSort(profileId: string, patch: Partial<Pick<LibraryDefaultFilters, "sortBy" | "sortOrder">>): void {
 	const current = getLibraryViewPreferences(profileId);
 
 	setLibraryViewPreferences(profileId, { ...current, defaultFilters: { ...current.defaultFilters, ...patch } });

@@ -19,9 +19,9 @@ import {
 	isDefaultRatingRange,
 	LIBRARY_RATING_MAX,
 	LIBRARY_RATING_MIN,
+	type LibraryRatingRange,
 	normalizeRatingRange,
 	ratingRangeFromParams,
-	type LibraryRatingRange,
 } from "./library-rating";
 
 const CURRENT_YEAR = new Date().getFullYear();

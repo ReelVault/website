@@ -1,19 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { buildLibraryRequestParams } from "@/client/hooks/use-library-metadata";
 import { metadataKeys } from "@/client/utils/query-keys";
-import { m } from "@/paraglide/messages";
-import { overwriteGetLocale } from "@/paraglide/runtime";
-import { validateLibrarySearch } from "@/routes/-library-search";
-import {
-	buildLibrarySearch,
-	type LibraryFilterState,
-} from "@/pages/web/_libraries/components/use-library-logic";
 import {
 	isDefaultRatingRange,
 	normalizeRatingRange,
 	parseRatingBound,
 	ratingRangeFromParams,
 } from "@/pages/web/_libraries/components/library-rating";
+import { buildLibrarySearch, type LibraryFilterState } from "@/pages/web/_libraries/components/use-library-logic";
+import { m } from "@/paraglide/messages";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { validateLibrarySearch } from "@/routes/-library-search";
 
 overwriteGetLocale(() => "en");
 

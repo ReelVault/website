@@ -3,9 +3,12 @@ import { formatNumber } from "@/utils/format-utils";
 const FILE_SIZES = ["Bytes", "KB", "MB", "GB", "TB"] as const;
 const LOG_1024 = Math.log(1024);
 
+const WINDOWS_SEPARATOR = /\\/g;
+const TRAILING_SEPARATORS = /\/+$/;
+
 /** Full parent path of a media file, normalising both POSIX and Windows separators. */
 export function parentFolderPath(filePath: string): string {
-	const normalized = filePath.replace(/\\/g, "/").replace(/\/+$/, "");
+	const normalized = filePath.replace(WINDOWS_SEPARATOR, "/").replace(TRAILING_SEPARATORS, "");
 	const separator = normalized.lastIndexOf("/");
 
 	return separator < 0 ? "" : normalized.slice(0, separator);

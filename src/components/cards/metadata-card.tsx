@@ -12,8 +12,8 @@ import { getMetadataPoster } from "@/utils/metadata-utils";
 import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
-import { NewContentBadge } from "./new-content-badge";
 import { MetadataCardPoster } from "./metadata-card-poster";
+import { NewContentBadge } from "./new-content-badge";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
 
