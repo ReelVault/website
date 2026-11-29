@@ -1,4 +1,5 @@
 import type { MetadataStorageMode } from "@reelvault/sdk";
+import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { m } from "@/paraglide/messages";
 
 export interface PathField {
@@ -29,3 +30,11 @@ export const STORAGE_MODE_LABELS: Record<string, string> = {
 		return m.admin_libraries_db_and_sidecar_mode();
 	},
 };
+
+/** The name hint follows the library type; local videos are named from their folder. */
+export function libraryNamePlaceholder(type: LocalLibraryType): string {
+	if (type === "movies") return m.admin_libraries_name_movies_placeholder();
+	if (type === "tv_shows") return m.admin_libraries_name_series_placeholder();
+
+	return m.admin_libraries_name_local_placeholder();
+}

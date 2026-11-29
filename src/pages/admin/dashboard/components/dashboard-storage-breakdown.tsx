@@ -1,19 +1,19 @@
-import type { LibraryWithRelations } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Database, Layers } from "lucide-react";
+import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
-import { fileCountOf } from "../../libraries/components/library-card-utils";
+import { fileCountOf, libraryTypeLabel } from "../../libraries/components/library-card-utils";
 
 export function DashboardStorageBreakdown({
 	libraries,
 	totalMediaFiles,
 	totalMediaSize,
 }: {
-	libraries: LibraryWithRelations[];
+	libraries: LocalLibraryWithRelations[];
 	totalMediaFiles: number;
 	totalMediaSize: number;
 }) {
@@ -56,7 +56,7 @@ export function DashboardStorageBreakdown({
 											<p className="text-foreground text-sm font-bold">{lib.name}</p>
 											<p className="text-muted-foreground text-xs">
 												{m.admin_libraries_type_summary({
-													type: lib.type === "movies" ? m.admin_libraries_type_movies() : m.admin_libraries_type_series(),
+													type: libraryTypeLabel(lib.type),
 													items: m.common_items_count({ count: libCount }),
 												})}
 											</p>

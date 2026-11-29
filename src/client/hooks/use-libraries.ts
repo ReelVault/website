@@ -5,6 +5,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "../library-queries";
+import { type LocalCreateLibrary, type LocalUpdateLibrary, localLibrariesApi } from "../local-libraries-api";
 import { libraryKeys } from "../utils/query-keys";
 
 export function useLibrariesQuery(type: "movies" | "tv_shows") {
@@ -75,7 +76,7 @@ export function useAdminLibraries() {
 	const queryClient = useQueryClient();
 	const librariesQuery = useQuery({
 		queryKey: libraryKeys.admin(),
-		queryFn: () => reelvault.libraries.getAll(),
+		queryFn: () => localLibrariesApi.getAll(),
 	});
 
 	const invalidateLibraries = () => queryClient.invalidateQueries({ queryKey: libraryKeys.all });
@@ -155,7 +156,7 @@ export function useAdminLibraries() {
 		},
 	});
 	const createMutation = useMutation({
-		mutationFn: (data: Parameters<typeof reelvault.libraries.create>[0]) => reelvault.libraries.create(data),
+		mutationFn: (data: LocalCreateLibrary) => localLibrariesApi.create(data),
 		onSuccess: async () => {
 			await invalidateLibraries();
 			toast.success(m.toast_library_created());
@@ -166,8 +167,7 @@ export function useAdminLibraries() {
 		},
 	});
 	const updateMutation = useMutation({
-		mutationFn: ({ id, data }: { id: string; data: Parameters<typeof reelvault.libraries.update>[1] }) =>
-			reelvault.libraries.update(id, data),
+		mutationFn: ({ id, data }: { id: string; data: LocalUpdateLibrary }) => localLibrariesApi.update(id, data),
 		onSuccess: async () => {
 			await invalidateLibraries();
 			toast.success(m.toast_library_updated());

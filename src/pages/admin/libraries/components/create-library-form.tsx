@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { FolderPlus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
+import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import {
@@ -18,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
-import { createPathField } from "./library-constants";
+import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
@@ -36,7 +37,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	const form = useForm({
 		defaultValues: {
 			name: "",
-			type: "movies" as "movies" | "tv_shows",
+			type: "movies" as LocalLibraryType,
 			sidecarFlavor: "reelvault" as SidecarFlavor,
 			metadataLanguage: null as string | null,
 			paths: [createPathField()] as PathField[],
@@ -101,11 +102,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 								required
 								value={field.state.value}
 								onChange={(e) => field.handleChange(e.target.value)}
-								placeholder={
-									field.form.state.values.type === "movies"
-										? m.admin_libraries_name_movies_placeholder()
-										: m.admin_libraries_name_series_placeholder()
-								}
+								placeholder={libraryNamePlaceholder(field.form.state.values.type)}
 							/>
 						</div>
 					)}

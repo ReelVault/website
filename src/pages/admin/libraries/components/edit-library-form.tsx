@@ -1,8 +1,9 @@
-import type { LibraryProviderPriority, LibraryWithRelations, SidecarFlavor } from "@reelvault/sdk";
+import type { LibraryProviderPriority, SidecarFlavor } from "@reelvault/sdk";
 import { Save } from "lucide-react";
 import { useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
+import type { LocalLibraryType, LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,14 +12,14 @@ import { Switch } from "@/components/ui/switch";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
-import { createPathField } from "./library-constants";
+import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 
 interface EditLibraryFormProps {
-	library: LibraryWithRelations;
+	library: LocalLibraryWithRelations;
 	onClose: () => void;
 }
 
@@ -26,7 +27,7 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 	const { updateLibrary, isUpdating: isSubmitting } = useAdminLibraries();
 
 	const [name, setName] = useState(library.name);
-	const [type, setType] = useState<"movies" | "tv_shows">(library.type);
+	const [type, setType] = useState<LocalLibraryType>(library.type);
 	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
 	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
 	const [paths, setPaths] = useState<PathField[]>(() =>
@@ -101,7 +102,7 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 					required
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					placeholder={type === "movies" ? m.admin_libraries_name_movies_placeholder() : m.admin_libraries_name_series_placeholder()}
+					placeholder={libraryNamePlaceholder(type)}
 				/>
 			</div>
 

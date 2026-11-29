@@ -1,7 +1,8 @@
-import type { LibraryHealth, LibraryWithRelations } from "@reelvault/sdk";
+import type { LibraryHealth } from "@reelvault/sdk";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdminLibraries, useCheckLibraryErrors, useLibraryHealth } from "@/client/hooks/use-libraries";
+import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -15,7 +16,7 @@ import { LibraryHeader } from "./components/library-header";
 import { LibraryHealthDialog } from "./components/library-health-dialog";
 import { LibraryKpiGrid } from "./components/library-kpi-grid";
 
-const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LibraryWithRelations, b: LibraryWithRelations) => number> = {
+const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LocalLibraryWithRelations, b: LocalLibraryWithRelations) => number> = {
 	name: (a, b) => a.name.localeCompare(b.name),
 	newest: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
 	files: (a, b) => fileCountOf(b) - fileCountOf(a),
@@ -65,7 +66,7 @@ export default function AdminLibrariesPage() {
 
 	const handlePathScan = (libraryId: string, pathId: string) => detach(scanLibraryPath({ libraryId, pathId }));
 
-	const openEditModal = (lib: LibraryWithRelations) => {
+	const openEditModal = (lib: LocalLibraryWithRelations) => {
 		detach(navigate({ to: "/admin/libraries/$id", params: { id: lib.id } }));
 	};
 
@@ -93,10 +94,13 @@ export default function AdminLibrariesPage() {
 
 	let movieLibs = 0;
 	let tvLibs = 0;
+	let localLibs = 0;
 	for (const lib of libraries) {
 		if (lib.type === "movies") movieLibs++;
 
 		if (lib.type === "tv_shows") tvLibs++;
+
+		if (lib.type === "local_videos") localLibs++;
 	}
 
 	const normalizedQuery = search.trim().toLowerCase();
@@ -135,6 +139,7 @@ export default function AdminLibrariesPage() {
 					totalCount={libraries.length}
 					movieCount={movieLibs}
 					tvCount={tvLibs}
+					localCount={localLibs}
 				/>
 			)}
 

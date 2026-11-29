@@ -1,10 +1,10 @@
-import { Clapperboard } from "lucide-react";
+import { Clapperboard, Video } from "lucide-react";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
-export type LibraryTypeFilter = "all" | "movies" | "tv_shows";
+export type LibraryTypeFilter = "all" | "movies" | "tv_shows" | "local_videos";
 
 export const LIBRARY_SORT_OPTIONS = ["name", "newest", "files", "size"] as const;
 
@@ -29,6 +29,7 @@ interface LibraryFilterBarProps {
 	totalCount: number;
 	movieCount: number;
 	tvCount: number;
+	localCount: number;
 }
 
 export function LibraryFilterBar({
@@ -41,6 +42,7 @@ export function LibraryFilterBar({
 	totalCount,
 	movieCount,
 	tvCount,
+	localCount,
 }: LibraryFilterBarProps) {
 	return (
 		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -49,7 +51,7 @@ export function LibraryFilterBar({
 				value={[typeFilter]}
 				onValueChange={(val) => {
 					const selected = val[0];
-					if (selected === "all" || selected === "movies" || selected === "tv_shows") {
+					if (selected === "all" || selected === "movies" || selected === "tv_shows" || selected === "local_videos") {
 						onTypeFilterChange(selected);
 					}
 				}}
@@ -69,6 +71,11 @@ export function LibraryFilterBar({
 				<ToggleGroupItem value="tv_shows" aria-label={m.admin_libraries_filter_series()}>
 					<span>{m.web_watchlist_stats_series()}</span>
 					<span className="bg-muted py-0.2 text-muted-foreground rounded-full px-1.5 font-mono text-xs">{tvCount}</span>
+				</ToggleGroupItem>
+				<ToggleGroupItem value="local_videos" aria-label={m.admin_libraries_filter_local_videos()}>
+					<Video className="text-primary size-3.5" />
+					<span>{m.admin_libraries_type_local_videos()}</span>
+					<span className="bg-muted py-0.2 text-muted-foreground rounded-full px-1.5 font-mono text-xs">{localCount}</span>
 				</ToggleGroupItem>
 			</ToggleGroup>
 

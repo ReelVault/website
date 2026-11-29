@@ -5424,5 +5424,9 @@
 	"admin_backup_targets_issue_common": "Cel {target}: nieprawidłowy identyfikator, flaga enabled lub liczba retencji.",
 	"backup_targets_invalid": "Skonfigurowane cele kopii zapasowych są nieprawidłowe.",
 	"backup_target_invalid": "Konfiguracja celu kopii zapasowej jest nieprawidłowa.",
-	"backup_target_unsupported": "Ten typ celu kopii zapasowej nie jest obsługiwany na tym serwerze."
+	"backup_target_unsupported": "Ten typ celu kopii zapasowej nie jest obsługiwany na tym serwerze.",
+	"admin_libraries_type_local_videos": "Lokalne wideo",
+	"admin_libraries_local_videos_description": "Tytuły pochodzą z nazw folderów i plików, bez dopasowania do internetowej bazy. Postęp jest zapisywany dla każdego pliku.",
+	"admin_libraries_name_local_placeholder": "Filmy domowe",
+	"admin_libraries_filter_local_videos": "Filtruj lokalne wideo"
 }

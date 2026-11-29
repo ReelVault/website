@@ -1,7 +1,7 @@
-import type { LibraryWithRelations } from "@reelvault/sdk";
 import { RefreshCw, Server } from "lucide-react";
 import { useState } from "react";
 import { reelvault } from "@/client/client";
+import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
@@ -9,7 +9,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 
-export function DashboardHeader({ libraries }: { libraries: LibraryWithRelations[] }) {
+export function DashboardHeader({ libraries }: { libraries: LocalLibraryWithRelations[] }) {
 	const [isScanningAll, setIsScanningAll] = useState(false);
 
 	const scanAllLibraries = async () => {

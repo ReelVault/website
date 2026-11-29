@@ -1,5 +1,5 @@
-import type { LibraryWithRelations } from "@reelvault/sdk";
 import { AlertTriangle, Copy, FileWarning, Pencil, RefreshCw, ScanSearch, Trash2, XCircle } from "lucide-react";
+import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import {
 	ContextMenuContent,
 	ContextMenuGroup,
@@ -10,10 +10,10 @@ import {
 import { m } from "@/paraglide/messages";
 
 interface LibraryCardContextMenuProps {
-	lib: LibraryWithRelations;
+	lib: LocalLibraryWithRelations;
 	onScan: (id: string) => void;
 	onCancelScans: (id: string) => void;
-	onEdit: (lib: LibraryWithRelations) => void;
+	onEdit: (lib: LocalLibraryWithRelations) => void;
 	/** Opens the card's delete confirmation. */
 	onDelete: () => void;
 	onCheckErrors: (libraryPaths: string[]) => void;
