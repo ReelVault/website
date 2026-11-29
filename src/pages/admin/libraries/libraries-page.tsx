@@ -14,6 +14,7 @@ import { LibraryHeader } from "./components/library-header";
 import { LibraryHealthPanel } from "./components/library-health-panel";
 import { libraryHealthByLibraryId } from "./components/library-health-utils";
 import { LibraryKpiGrid } from "./components/library-kpi-grid";
+import { LibraryOrderEditor } from "./components/library-order-editor";
 
 const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LocalLibraryWithRelations, b: LocalLibraryWithRelations) => number> = {
 	name: (a, b) => a.name.localeCompare(b.name),
@@ -119,6 +120,8 @@ export default function AdminLibrariesPage() {
 			/>
 
 			{!isLoading && libraries.length > 0 && <LibraryKpiGrid libraries={libraries} total={total} />}
+
+			{!isLoading && <LibraryOrderEditor libraries={libraries} />}
 
 			{libraries.length > 0 && (
 				<LibraryFilterBar

@@ -35,6 +35,11 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		description: m.admin_settings_global_operation_cap(),
 	},
 
+	"catalog.libraryOrder": {
+		label: m.admin_libraries_global_order_title(),
+		description: m.admin_libraries_global_order_desc(),
+	},
+
 	"catalog.newContentWindowDays": {
 		label: m.admin_settings_catalog_new_content_days(),
 		description: m.admin_settings_catalog_new_content_days_description(),
