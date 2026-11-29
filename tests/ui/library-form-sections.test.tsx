@@ -20,11 +20,12 @@ describe("library type selector", () => {
 	test("shows three compact choices with the current one pressed", () => {
 		const onChange = mock<(type: LocalLibraryType) => void>();
 		const view = render(<LibraryTypeSelector value="movies" onChange={onChange} />);
-		const buttons = ["Movies", "Series", "Local videos"].map((name) => view.getByRole("button", { name }));
+		const buttons = [/Movies/, /Series/, /Local videos/].map((name) => view.getByRole("button", { name }));
 
 		expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
 		expect(buttons[1]?.getAttribute("aria-pressed")).toBe("false");
-		expect(view.container.textContent).not.toContain("Feature-length and short film catalog.");
+		expect(view.getByText("Feature-length and short film catalog.")).toBeTruthy();
+		expect(view.container.textContent).not.toContain("TV program collections");
 
 		fireEvent.click(buttons[1] as HTMLElement);
 		expect(onChange).toHaveBeenCalledWith("tv_shows");
