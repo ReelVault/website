@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getReelVaultApiUrl, reelvault } from "@/client/client";
 import { mediaKeys } from "@/client/utils/query-keys";
+import { detach } from "@/lib/detach";
+import { prefetchUrls } from "../utils/player-preview";
 import { parseVttTimestamp } from "../utils/vtt-timestamp";
 
 export interface TrickplayCue {
@@ -166,9 +168,73 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 		return { found: false };
 	};
 
+	/** Bounded neighbourhood for prefetch mode — never one request per pointer pixel. */
+	const getPrefetchFrames = (timeSeconds: number): TrickplayFrame[] => {
+		if (cues.length === 0) return [];
+
+		const exact = cues.findIndex((cue) => timeSeconds >= cue.startTime && timeSeconds < cue.endTime);
+		const center = exact === -1 ? 0 : exact;
+		const start = Math.max(0, center - 1);
+		const end = Math.min(cues.length, center + 2);
+
+		return cues
+			.slice(start, end)
+			.filter((cue) => !unavailableSprites.has(cue.url))
+			.map((cue) => ({
+				found: true,
+				url: cue.url,
+				x: cue.x,
+				y: cue.y,
+				width: cue.width,
+				height: cue.height,
+			}));
+	};
+
 	return {
 		hasTrickplay: cues.length > 0,
 		getThumbnailAt,
+		getPrefetchFrames,
 		markSpriteUnavailable,
 	};
+}
+
+/**
+ * Prefetches a bounded set of trickplay sprites and aborts the previous batch
+ * as soon as the preview moves on, the mode changes, or the player unmounts.
+ */
+export function useTrickplayPrefetch(getFrames: (timeSeconds: number) => TrickplayFrame[], enabled: boolean) {
+	const controllerRef = useRef<AbortController | null>(null);
+
+	const cancel = () => {
+		controllerRef.current?.abort();
+		controllerRef.current = null;
+	};
+
+	const prefetch = (timeSeconds: number) => {
+		cancel();
+		if (!enabled) return;
+
+		const urls = prefetchUrls(getFrames(timeSeconds));
+		if (urls.length === 0) return;
+
+		const controller = new AbortController();
+		controllerRef.current = controller;
+		for (const url of urls) {
+			detach(() => fetch(url, { signal: controller.signal, credentials: "include" }));
+		}
+	};
+
+	useEffect(() => {
+		if (!enabled) {
+			controllerRef.current?.abort();
+			controllerRef.current = null;
+		}
+
+		return () => {
+			controllerRef.current?.abort();
+			controllerRef.current = null;
+		};
+	}, [enabled]);
+
+	return { prefetch, cancel };
 }

@@ -65,10 +65,12 @@ await mock.module("@/pages/player/player-context", () => ({
 
 await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 	usePlayerTrickplay: () => ({ getThumbnailAt: () => ({ found: false }), markSpriteUnavailable: mock() }),
+	useTrickplayPrefetch: () => ({ prefetch: mock(), cancel: mock() }),
 }));
 await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
 	useSeekStep: () => 15,
 	useChapterThumbnailInterval: () => 10,
+	usePreviewMode: () => "filmstrip",
 }));
 await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({ useDisplayRefreshRate: () => undefined }));
 

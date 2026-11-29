@@ -11,6 +11,7 @@ import {
 	DEFAULT_SUBTITLE_SCALE,
 	getStoredAspectMode,
 	getStoredChapterThumbnailInterval,
+	getStoredPreviewMode,
 	getStoredSeekStep,
 	getStoredSubtitleFont,
 	getStoredSubtitleOutline,
@@ -20,11 +21,13 @@ import {
 	type SubtitleOutline,
 	subscribeAspectMode,
 	subscribeChapterThumbnailInterval,
+	subscribePreviewMode,
 	subscribeSeekStep,
 	subscribeSubtitleFont,
 	subscribeSubtitleOutline,
 	subscribeSubtitleScale,
 } from "../utils/player-preferences.storage";
+import { DEFAULT_PREVIEW_MODE, type PreviewMode } from "../utils/player-preview";
 
 /** Local player preferences live outside React state: every consumer sees a change immediately. */
 export function useSeekStep(): SeekStep {
@@ -59,4 +62,8 @@ export function useChapterThumbnailInterval(profileId?: string): ChapterThumbnai
 		() => getStoredChapterThumbnailInterval(profileId),
 		() => DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
 	);
+}
+
+export function usePreviewMode(): PreviewMode {
+	return useSyncExternalStore(subscribePreviewMode, getStoredPreviewMode, () => DEFAULT_PREVIEW_MODE);
 }

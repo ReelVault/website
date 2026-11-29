@@ -1,14 +1,15 @@
 import { cn } from "cn";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useDisplayRefreshRate } from "../hooks/use-display-refresh-rate";
-import { useSeekStep } from "../hooks/use-player-local-preferences";
-import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
+import { usePreviewMode, useSeekStep } from "../hooks/use-player-local-preferences";
+import { type TrickplayFrame, usePlayerTrickplay, useTrickplayPrefetch } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
 import { activeChapterIndex } from "../utils/player-chapters";
 import { formatFps, mayJudder } from "../utils/player-fps";
 import type { SeekStep } from "../utils/player-preferences.storage";
+import { previewFrameKey, shouldUpdatePreview } from "../utils/player-preview";
 import { resolveSeekTarget } from "../utils/player-seek-step";
 import { formatTime } from "../utils/player-utils";
 
@@ -52,12 +53,17 @@ export function PlayerProgressBar() {
 	// The server omits `chapters` when a file has none (the SDK type predates it).
 	const chapters = info.chapters ?? [];
 	const { currentTime, finishTime } = usePlayerTime();
-	const { seek } = usePlayerActions();
+	const { seek, videoRef } = usePlayerActions();
 	const { markers } = usePlayerMarkers();
+	const previewMode = usePreviewMode();
 	// Trickplay artifacts + VTT are only fetched after the first pointer
 	// interaction with the bar — they are useless until the user hovers/scrubs.
 	const [wantsTrickplay, setWantsTrickplay] = useState(false);
-	const { getThumbnailAt, markSpriteUnavailable } = usePlayerTrickplay(mediaFileId, { enabled: wantsTrickplay });
+	const { getThumbnailAt, getPrefetchFrames, markSpriteUnavailable } = usePlayerTrickplay(mediaFileId, { enabled: wantsTrickplay });
+	const { prefetch, cancel } = useTrickplayPrefetch(getPrefetchFrames, previewMode === "prefetch");
+	const [lockedFrame, setLockedFrame] = useState<TrickplayFrame | null>(null);
+	const lastPrefetchKeyRef = useRef<string | null>(null);
+	const wasPlayingRef = useRef(false);
 
 	// Two layers: transcoded (server, darker — can span hours) under buffered
 	// (what hls.js appended to video.buffered, brighter — right at the playhead)
@@ -83,26 +89,65 @@ export function PlayerProgressBar() {
 			? markers.find((segment) => activeTooltipTime >= segment.startSeconds && activeTooltipTime <= segment.endSeconds)
 			: undefined;
 
-	const trickplayFrame = activeTooltipTime !== null ? getThumbnailAt(activeTooltipTime) : { found: false };
+	const hoveredFrame = activeTooltipTime !== null ? getThumbnailAt(activeTooltipTime) : { found: false };
+	// Single-frame mode keeps the first sprite of a hover; the other modes follow the cue under the pointer.
+	const trickplayFrame = previewMode === "single" && lockedFrame?.found ? lockedFrame : hoveredFrame;
+
+	const resumeAfterScrub = () => {
+		if (previewMode !== "pause" || !wasPlayingRef.current) return;
+
+		wasPlayingRef.current = false;
+		const video = videoRef.current;
+		if (video) detach(() => video.play());
+	};
 
 	const commitSeek = () => {
 		setIsScrubbing(false);
 		detach(() => seek(scrubTime));
+		resumeAfterScrub();
+	};
+
+	const timeFromEvent = (clientX: number, currentTarget: HTMLElement): { time: number; percent: number } | null => {
+		const rect = currentTarget.getBoundingClientRect();
+		if (rect.width <= 0) return null;
+
+		const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+
+		return { time: ratio * safeDuration, percent: ratio * 100 };
 	};
 
 	const updateHoverFromEvent = (clientX: number, currentTarget: HTMLElement) => {
-		const rect = currentTarget.getBoundingClientRect();
-		if (rect.width <= 0) return;
+		const position = timeFromEvent(clientX, currentTarget);
+		if (!position) return;
 
-		const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-		setHoverTime(ratio * safeDuration);
-		setHoverPercent(ratio * 100);
+		setHoverTime(position.time);
+		setHoverPercent(position.percent);
+
+		if (previewMode === "prefetch") {
+			const key = previewFrameKey(getThumbnailAt(position.time));
+			if (key !== null && key !== lastPrefetchKeyRef.current) {
+				lastPrefetchKeyRef.current = key;
+				prefetch(position.time);
+			}
+		}
+	};
+
+	const lockFrame = (time: number) => {
+		if (previewMode !== "single") return;
+
+		setLockedFrame((previous) => {
+			const next = getThumbnailAt(time);
+			const shouldUpdate = shouldUpdatePreview("single", previewFrameKey(previous ?? { found: false }), previewFrameKey(next));
+
+			return shouldUpdate ? next : previous;
+		});
 	};
 
 	const handlePointerEnter = (event: React.PointerEvent<HTMLDivElement>) => {
 		setWantsTrickplay(true);
 		setIsHovering(true);
 		updateHoverFromEvent(event.clientX, event.currentTarget);
+		lockFrame(timeFromEvent(event.clientX, event.currentTarget)?.time ?? 0);
 	};
 
 	const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -113,6 +158,9 @@ export function PlayerProgressBar() {
 		setIsHovering(false);
 		setHoverTime(null);
 		setHoverPercent(null);
+		setLockedFrame(null);
+		lastPrefetchKeyRef.current = null;
+		cancel();
 	};
 
 	return (
@@ -145,6 +193,7 @@ export function PlayerProgressBar() {
 			</div>
 
 			<div
+				data-player-progress-track
 				className="group/track relative flex h-10 w-full cursor-pointer items-center"
 				onPointerEnter={handlePointerEnter}
 				onPointerMove={handlePointerMove}
@@ -158,7 +207,10 @@ export function PlayerProgressBar() {
 						}}
 					>
 						{trickplayFrame.found && trickplayFrame.url ? (
-							<div className="flex flex-col items-center gap-1.5 overflow-hidden rounded-xl border border-white/20 bg-black/95 p-1.5 shadow-2xl">
+							<div
+								data-player-preview-frame
+								className="flex flex-col items-center gap-1.5 overflow-hidden rounded-xl border border-white/20 bg-black/95 p-1.5 shadow-2xl"
+							>
 								{/* Opacity, not display: the browser must still request the sprite so a deleted one can be caught. */}
 								<img
 									src={trickplayFrame.url}
@@ -312,6 +364,13 @@ export function PlayerProgressBar() {
 						setWantsTrickplay(true);
 						setScrubTime(currentTime);
 						setIsScrubbing(true);
+						lockFrame(currentTime);
+
+						if (previewMode === "pause") {
+							const video = videoRef.current;
+							wasPlayingRef.current = Boolean(video && !video.paused);
+							if (wasPlayingRef.current) video?.pause();
+						}
 					}}
 					onChange={(event) => setScrubTime(Number(event.target.value))}
 					onPointerUp={(event) => {
@@ -325,6 +384,7 @@ export function PlayerProgressBar() {
 					}}
 					onPointerCancel={() => {
 						setIsScrubbing(false);
+						resumeAfterScrub();
 					}}
 					onKeyDown={(event) => {
 						// The global shortcuts skip focused inputs, so the slider owns its keys: arrows

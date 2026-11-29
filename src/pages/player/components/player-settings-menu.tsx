@@ -21,7 +21,13 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useIsMobile } from "@/hooks/use-mobile";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { useAspectMode, useAudioDelay, useChapterThumbnailInterval, useSeekStep } from "../hooks/use-player-local-preferences";
+import {
+	useAspectMode,
+	useAudioDelay,
+	useChapterThumbnailInterval,
+	usePreviewMode,
+	useSeekStep,
+} from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
 import { setAudioDelay } from "../utils/player-audio-delay";
 import type { AspectMode, ChapterThumbnailInterval } from "../utils/player-preferences.storage";
@@ -29,8 +35,10 @@ import {
 	CHAPTER_THUMBNAIL_INTERVAL_OPTIONS,
 	storeAspectMode,
 	storeChapterThumbnailInterval,
+	storePreviewMode,
 	storeSeekStep,
 } from "../utils/player-preferences.storage";
+import { PREVIEW_MODES, type PreviewMode } from "../utils/player-preview";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
 import { getVersionLabel } from "../utils/player-utils";
 import { AudioDelayControl } from "./player-audio-delay-control";
@@ -41,6 +49,14 @@ const SEEK_STEP_OPTIONS = [15, 30] as const;
 
 function chapterThumbnailLabel(interval: ChapterThumbnailInterval): string {
 	return interval === 0 ? m.player_chapter_thumbnails_off() : m.player_chapter_thumbnails_option({ seconds: interval });
+}
+
+function previewModeLabel(mode: PreviewMode): string {
+	if (mode === "filmstrip") return m.player_preview_mode_filmstrip();
+	if (mode === "single") return m.player_preview_mode_single();
+	if (mode === "prefetch") return m.player_preview_mode_prefetch();
+
+	return m.player_preview_mode_pause();
 }
 
 const ASPECT_OPTIONS: ReadonlyArray<{ value: AspectMode; readonly label: string }> = [
@@ -200,6 +216,7 @@ export function PlayerSettingsMenu({
 	const audioDelay = useAudioDelay();
 	const { profile } = useCurrentUser();
 	const chapterThumbnailInterval = useChapterThumbnailInterval(profile?.id);
+	const previewMode = usePreviewMode();
 	const hasChapters = (info.chapters?.length ?? 0) > 0;
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -382,6 +399,25 @@ export function PlayerSettingsMenu({
 					)}
 
 					<section className="flex flex-col gap-1">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_preview_mode_heading()}</p>
+						{PREVIEW_MODES.map((mode) => (
+							<button
+								key={mode}
+								type="button"
+								aria-pressed={previewMode === mode}
+								onClick={() => storePreviewMode(mode)}
+								className={cn(
+									"hover:bg-accent flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors",
+									previewMode === mode && "bg-primary/10",
+								)}
+							>
+								{previewModeLabel(mode)}
+								{previewMode === mode && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
+							</button>
+						))}
+					</section>
+
+					<section className="flex flex-col gap-1">
 						<PreferenceRow
 							label={m.admin_users_autoplay_next()}
 							checked={preferences?.autoplay ?? false}
@@ -561,6 +597,22 @@ export function PlayerSettingsMenu({
 								</DropdownMenuGroup>
 							</>
 						)}
+
+						<DropdownMenuSeparator />
+						<DropdownMenuRadioGroup
+							value={previewMode}
+							onValueChange={(value) => {
+								const mode = PREVIEW_MODES.find((candidate) => candidate === value);
+								if (mode) storePreviewMode(mode);
+							}}
+						>
+							<DropdownMenuLabel>{m.player_preview_mode_heading()}</DropdownMenuLabel>
+							{PREVIEW_MODES.map((mode) => (
+								<DropdownMenuRadioItem key={mode} value={mode} className="cursor-pointer">
+									{previewModeLabel(mode)}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
 
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>

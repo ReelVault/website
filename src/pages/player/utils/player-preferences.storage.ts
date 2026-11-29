@@ -1,4 +1,5 @@
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
+import { DEFAULT_PREVIEW_MODE, PREVIEW_MODES, type PreviewMode } from "./player-preview";
 
 const PLAYBACK_RATE_STORAGE_KEY = "reelvault:player:playbackRate";
 const SEEK_STEP_STORAGE_KEY = "reelvault:player:seekStep";
@@ -7,6 +8,7 @@ const SUBTITLE_FONT_STORAGE_KEY = "reelvault:player:subtitleFont";
 const SUBTITLE_OUTLINE_STORAGE_KEY = "reelvault:player:subtitleOutline";
 const SUBTITLE_SCALE_STORAGE_KEY = "reelvault:player:subtitleScale";
 const CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY = "reelvault:player:chapterThumbnailInterval";
+const PREVIEW_MODE_STORAGE_KEY = "reelvault:player:previewMode";
 
 export type SeekStep = 15 | 30;
 export type AspectMode = "fit" | "fill" | "stretch" | "zoom";
@@ -33,6 +35,7 @@ const subtitleFontListeners = new Set<() => void>();
 const subtitleOutlineListeners = new Set<() => void>();
 const subtitleScaleListeners = new Set<() => void>();
 const chapterThumbnailIntervalListeners = new Set<() => void>();
+const previewModeListeners = new Set<() => void>();
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -278,4 +281,31 @@ export const subscribeChapterThumbnailInterval = (listener: () => void): (() => 
 	chapterThumbnailIntervalListeners.add(listener);
 
 	return () => chapterThumbnailIntervalListeners.delete(listener);
+};
+
+export const getStoredPreviewMode = (): PreviewMode => {
+	if (typeof window === "undefined") return DEFAULT_PREVIEW_MODE;
+
+	try {
+		const stored = localStorage.getItem(PREVIEW_MODE_STORAGE_KEY);
+
+		return PREVIEW_MODES.find((mode) => mode === stored) ?? DEFAULT_PREVIEW_MODE;
+	} catch {
+		return DEFAULT_PREVIEW_MODE;
+	}
+};
+
+export const storePreviewMode = (mode: PreviewMode): void => {
+	try {
+		localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, mode);
+	} catch {
+		// Private mode can reject writes; the next read falls back to the default.
+	}
+	for (const listener of previewModeListeners) listener();
+};
+
+export const subscribePreviewMode = (listener: () => void): (() => void) => {
+	previewModeListeners.add(listener);
+
+	return () => previewModeListeners.delete(listener);
 };
