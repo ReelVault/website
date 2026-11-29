@@ -4,6 +4,7 @@ import { usePluginManifestRealtimeSync } from "@/client/hooks/use-plugin-ui";
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AnnouncementBanner } from "@/components/announcement-banner";
+import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
@@ -78,6 +79,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						{children}
 						<OfflineBanner />
 						<PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />
+						<CommandPaletteLauncher />
 						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}
 						<Suspense fallback={null}>
 							<Toaster theme="system" richColors closeButton position="bottom-right" />

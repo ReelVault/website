@@ -45,9 +45,7 @@ export function DashboardRowPreferences() {
 						return (
 							<li key={id} className="border-border bg-background/40 flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm">
 								<Switch checked={visible} onCheckedChange={() => commit(toggleDashboardRow(preferences, id))} aria-label={label} />
-								<Badge variant="secondary" className="font-mono text-xs">
-									{index + 1}
-								</Badge>
+								<Badge variant="secondary">{index + 1}</Badge>
 								<span className="min-w-0 flex-1 truncate">{label}</span>
 								<button
 									type="button"

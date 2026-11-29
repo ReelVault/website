@@ -11,6 +11,7 @@ import { toast } from "@/utils/toast-facade";
 import { PlayerChrome } from "./components/player-chrome";
 import { useAudioDelayApplication } from "./hooks/use-audio-delay.hook";
 import { useCaptionTrack } from "./hooks/use-caption-track";
+import { usePlayerCommandBridge } from "./hooks/use-player-command-bridge";
 import { useAspectMode, useAudioDelay, useSeekStep } from "./hooks/use-player-local-preferences";
 import { usePlayerShortcuts } from "./hooks/use-player-shortcuts";
 import { usePlayerTouchGestures } from "./hooks/use-player-touch-gestures";
@@ -552,6 +553,16 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	// -------------------------------------------------------------------------
 	// -------------------------------------------------------------------------
+
+	usePlayerCommandBridge(
+		{ videoRef: actions.videoRef, userPlayIntentRef: actions.userPlayIntentRef },
+		{
+			subtitles: subtitles.subtitles,
+			selectedSubtitleId: subtitles.selectedSubtitleId,
+			setSelectedSubtitleId: subtitles.setSelectedSubtitleId,
+		},
+		!shortcutsDisabled,
+	);
 
 	usePlayerShortcuts({
 		actions,

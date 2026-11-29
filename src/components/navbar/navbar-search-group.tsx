@@ -1,8 +1,7 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { type MouseEvent, useEffect } from "react";
+import type { MouseEvent } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { detach } from "@/lib/detach";
 import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
 import { Button } from "../ui/button";
@@ -11,33 +10,13 @@ import { Kbd } from "../ui/kbd";
 const DESKTOP_SEARCH_QUERY = "(min-width: 1536px)";
 
 /**
- * Search entry point in the navbar. The search lives on its own page so results
- * get the full viewport; Ctrl+K opens it from anywhere.
+ * Search entry point in the navbar. The search lives on its own page; the global
+ * Ctrl/Cmd+K shortcut now opens the command palette, which offers a search jump.
  */
 export function NavbarSearchGroup() {
 	const { pathname } = useLocation();
-	const navigate = useNavigate();
 	const isDesktopSearch = useMediaQuery(DESKTOP_SEARCH_QUERY);
 	const isActive = pathname === "/search";
-
-	useEffect(() => {
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (!((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) {
-				return;
-			}
-
-			event.preventDefault();
-			if (isActive) {
-				document.getElementById(GLOBAL_SEARCH_INPUT_ID)?.focus();
-				return;
-			}
-
-			detach(navigate({ to: "/search" }));
-		};
-		window.addEventListener("keydown", handleKeyDown);
-
-		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [isActive, navigate]);
 
 	const label = m.components_search_open_shortcut();
 	const activeProps = isActive ? { "aria-current": "page" as const } : {};
@@ -52,7 +31,6 @@ export function NavbarSearchGroup() {
 		<>
 			<Button
 				aria-label={label}
-				aria-keyshortcuts="Control+K"
 				variant="ghost"
 				size="icon-lg"
 				className="2xl:hidden"
@@ -64,7 +42,6 @@ export function NavbarSearchGroup() {
 			<div className={isDesktopSearch ? "hidden 2xl:block" : "hidden"}>
 				<Button
 					aria-label={label}
-					aria-keyshortcuts="Control+K"
 					variant="field"
 					size="lg"
 					className="w-64"
