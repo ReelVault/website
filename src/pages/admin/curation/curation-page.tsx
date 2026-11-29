@@ -18,8 +18,8 @@ import { m } from "@/paraglide/messages";
 import type { CurationPageSearch } from "@/types/search-params";
 import { CurationFilterBar } from "./components/curation-filter-bar";
 import { CurationFindingsList } from "./components/curation-findings-list";
-import { CurationImportDialog } from "./components/curation-import-dialog";
-import { CurationMatchDialog } from "./components/curation-match-dialog";
+import { CurationImportPanel } from "./components/curation-import-panel";
+import { CurationMatchPanel } from "./components/curation-match-panel";
 import { CurationResultList } from "./components/curation-result-list";
 
 /** The report is server-paged; selection is the only list state kept in the browser. */
@@ -40,8 +40,7 @@ export default function CurationPage() {
 	const { blockMutation } = useCurationBlock();
 
 	const [selected, setSelected] = useState<CurationFinding[]>([]);
-	const [matchOpen, setMatchOpen] = useState(false);
-	const [importOpen, setImportOpen] = useState(false);
+	const [activePanel, setActivePanel] = useState<"match" | "import" | null>(null);
 	const [blockResult, setBlockResult] = useState<CurationItemResult[] | null>(null);
 
 	usePageTitle(m.admin_curation_title());
@@ -125,7 +124,13 @@ export default function CurationPage() {
 
 			<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
 				<span className="text-sm font-medium">{m.admin_curation_selected_count({ count: selected.length })}</span>
-				<Button type="button" size="sm" variant="outline" disabled={!canActOnSelection} onClick={() => setMatchOpen(true)}>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					disabled={!canActOnSelection}
+					onClick={() => setActivePanel((current) => (current === "match" ? null : "match"))}
+				>
 					{m.admin_curation_match()}
 				</Button>
 				<ConfirmAction
@@ -152,7 +157,12 @@ export default function CurationPage() {
 					confirmLabel={m.admin_curation_unblock()}
 					onConfirm={() => detach(applyBlock(false))}
 				/>
-				<Button type="button" size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					onClick={() => setActivePanel((current) => (current === "import" ? null : "import"))}
+				>
 					<Upload className="size-3.5" aria-hidden="true" />
 					{m.admin_curation_import()}
 				</Button>
@@ -164,6 +174,23 @@ export default function CurationPage() {
 				{mixedLibraries && <p className="text-warning text-xs">{m.admin_curation_mixed_libraries()}</p>}
 			</div>
 
+			{activePanel === "match" && (
+				<CurationMatchPanel
+					key={`match:${selectionLibraryId}`}
+					selected={selected}
+					onApplied={() => setSelected([])}
+					onClose={() => setActivePanel(null)}
+				/>
+			)}
+			{activePanel === "import" && (
+				<CurationImportPanel
+					key={`import:${selectionLibraryId}:${selected[0]?.filePath ?? ""}`}
+					libraryId={selectionLibraryId}
+					filePath={selected[0]?.filePath ?? ""}
+					onClose={() => setActivePanel(null)}
+				/>
+			)}
+
 			{blockResult && (
 				<section className="border-border/70 bg-card flex flex-col gap-2 rounded-xl border p-4">
 					<h2 className="text-sm font-semibold">{m.admin_curation_results_title()}</h2>
@@ -173,19 +200,6 @@ export default function CurationPage() {
 			)}
 
 			{findingsView}
-
-			{matchOpen && (
-				<CurationMatchDialog open={matchOpen} onOpenChange={setMatchOpen} selected={selected} onApplied={() => setSelected([])} />
-			)}
-			{importOpen && (
-				<CurationImportDialog
-					key={`${selectionLibraryId}:${selected[0]?.filePath ?? ""}`}
-					open={importOpen}
-					onOpenChange={setImportOpen}
-					libraryId={selectionLibraryId}
-					filePath={selected[0]?.filePath ?? ""}
-				/>
-			)}
 		</div>
 	);
 }

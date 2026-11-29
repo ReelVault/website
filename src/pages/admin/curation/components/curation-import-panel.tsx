@@ -4,20 +4,19 @@ import { buildImportBody } from "@/client/curation-payloads";
 import { useCurationImport } from "@/client/hooks/use-admin-curation";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { AdminInfoPanel } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
-interface CurationImportDialogProps {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+interface CurationImportPanelProps {
 	libraryId: string;
 	filePath: string;
+	onClose: () => void;
 }
 
-/** DEC-01: importing creates the record but keeps the finding until it is matched. */
-export function CurationImportDialog({ open, onOpenChange, libraryId, filePath }: CurationImportDialogProps) {
+/** Inline manual import: create a playable file from an unmatched path. */
+export function CurationImportPanel({ libraryId, filePath, onClose }: CurationImportPanelProps) {
 	const [library, setLibrary] = useState(libraryId);
 	const [path, setPath] = useState(filePath);
 	const [metadataId, setMetadataId] = useState("");
@@ -27,18 +26,12 @@ export function CurationImportDialog({ open, onOpenChange, libraryId, filePath }
 	const canImport = library.trim() !== "" && path.trim() !== "";
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-2xl">
-				<DialogHeader className="gap-1.5">
-					<DialogTitle>
-						<span className="flex items-center gap-2">
-							<Upload className="text-primary size-5" aria-hidden="true" />
-							{m.admin_curation_import_title()}
-						</span>
-					</DialogTitle>
-					<DialogDescription>{m.admin_curation_import_description()}</DialogDescription>
-				</DialogHeader>
-
+		<AdminInfoPanel
+			title={m.admin_curation_import_title()}
+			description={m.admin_curation_import_description()}
+			defaultOpen
+		>
+			<div className="flex flex-col gap-4">
 				<div className="flex flex-col gap-3">
 					<Field className="gap-2">
 						<FieldLabel>{m.admin_curation_import_library()}</FieldLabel>
@@ -73,10 +66,7 @@ export function CurationImportDialog({ open, onOpenChange, libraryId, filePath }
 					</div>
 				)}
 
-				<DialogFooter className="border-t">
-					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-						{m.common_close()}
-					</Button>
+				<div className="flex flex-wrap items-center gap-2">
 					<AsyncButton
 						type="button"
 						disabled={!canImport}
@@ -84,10 +74,14 @@ export function CurationImportDialog({ open, onOpenChange, libraryId, filePath }
 						pendingLabel={m.admin_curation_importing()}
 						onClick={() => importMutation.mutate(buildImportBody(library.trim(), path.trim(), metadataId.trim(), title.trim()))}
 					>
+						<Upload className="size-4" aria-hidden="true" />
 						{m.admin_curation_import()}
 					</AsyncButton>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+					<Button type="button" variant="ghost" onClick={onClose}>
+						{m.common_close()}
+					</Button>
+				</div>
+			</div>
+		</AdminInfoPanel>
 	);
 }

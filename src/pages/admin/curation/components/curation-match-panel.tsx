@@ -6,22 +6,21 @@ import { useCurationMatch } from "@/client/hooks/use-admin-curation";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
+import { AdminInfoPanel } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { CurationResultList } from "./curation-result-list";
 
-interface CurationMatchDialogProps {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
+interface CurationMatchPanelProps {
 	selected: readonly CurationFinding[];
 	onApplied: () => void;
+	onClose: () => void;
 }
 
-/** Bulk match previews every path first; the write only runs after the admin confirms. */
-export function CurationMatchDialog({ open, onOpenChange, selected, onApplied }: CurationMatchDialogProps) {
+/** Inline match editor: dry-run every selected path, then confirm the write. */
+export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMatchPanelProps) {
 	const [metadataId, setMetadataId] = useState("");
 	const { previewMutation, applyMutation } = useCurationMatch();
 	const paths = selectedPaths(selected);
@@ -32,22 +31,16 @@ export function CurationMatchDialog({ open, onOpenChange, selected, onApplied }:
 	const apply = async () => {
 		await applyMutation.mutateAsync(buildMatchBody(libraryId, metadataId.trim(), paths, false));
 		onApplied();
-		onOpenChange(false);
+		onClose();
 	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-2xl">
-				<DialogHeader className="gap-1.5">
-					<DialogTitle>
-						<span className="flex items-center gap-2">
-							<Combine className="text-primary size-5" aria-hidden="true" />
-							{m.admin_curation_match_title()}
-						</span>
-					</DialogTitle>
-					<DialogDescription>{m.admin_curation_match_description({ count: paths.length })}</DialogDescription>
-				</DialogHeader>
-
+		<AdminInfoPanel
+			title={m.admin_curation_match_title()}
+			description={m.admin_curation_match_description({ count: paths.length })}
+			defaultOpen
+		>
+			<div className="flex flex-col gap-4">
 				<Field className="gap-2">
 					<FieldLabel>{m.admin_curation_match_metadata_id()}</FieldLabel>
 					<Input
@@ -59,16 +52,22 @@ export function CurationMatchDialog({ open, onOpenChange, selected, onApplied }:
 					<p className="text-muted-foreground text-xs">{m.admin_curation_match_metadata_hint()}</p>
 				</Field>
 
-				<AsyncButton
-					type="button"
-					variant="outline"
-					disabled={!canPreview}
-					isPending={previewMutation.isPending}
-					pendingLabel={m.admin_curation_previewing()}
-					onClick={() => previewMutation.mutate(buildMatchBody(libraryId, metadataId.trim(), paths, true))}
-				>
-					{m.admin_curation_preview()}
-				</AsyncButton>
+				<div className="flex flex-wrap items-center gap-2">
+					<AsyncButton
+						type="button"
+						variant="outline"
+						disabled={!canPreview}
+						isPending={previewMutation.isPending}
+						pendingLabel={m.admin_curation_previewing()}
+						onClick={() => previewMutation.mutate(buildMatchBody(libraryId, metadataId.trim(), paths, true))}
+					>
+						<Combine className="size-4" aria-hidden="true" />
+						{m.admin_curation_preview()}
+					</AsyncButton>
+					<Button type="button" variant="ghost" onClick={onClose}>
+						{m.common_close()}
+					</Button>
+				</div>
 
 				{preview && (
 					<div className="border-border/80 flex flex-col gap-3 rounded-xl border p-4">
@@ -88,13 +87,7 @@ export function CurationMatchDialog({ open, onOpenChange, selected, onApplied }:
 						/>
 					</div>
 				)}
-
-				<DialogFooter className="border-t">
-					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-						{m.common_close()}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+			</div>
+		</AdminInfoPanel>
 	);
 }
