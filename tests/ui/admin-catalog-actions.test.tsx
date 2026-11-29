@@ -207,10 +207,12 @@ await mock.module("@/client/hooks/use-admin-metadata-editor", () => ({
 	}),
 }));
 
+const adminMediaHookModule = await import("@/client/hooks/use-admin-media");
 const scanCalls: unknown[] = [];
 let scanResult: unknown = null;
 let isScanning = false;
 await mock.module("@/client/hooks/use-admin-media", () => ({
+	...adminMediaHookModule,
 	useAdminMediaFile: () => ({
 		data: {
 			id: "file-1",

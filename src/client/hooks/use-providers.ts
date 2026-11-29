@@ -47,6 +47,9 @@ export function flattenProviderSearchResults<T extends object>(
 
 	const flattened: Array<T & { providerId: string }> = [];
 	for (const group of groups) {
+		// Search mocks and older servers may return a group without a result list.
+		if (!Array.isArray(group.results)) continue;
+
 		for (const item of group.results) {
 			flattened.push({ ...item, providerId: group.providerId });
 		}
