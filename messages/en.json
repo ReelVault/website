@@ -5626,5 +5626,7 @@
 	"toast_admin_metadata_split_done": "The title was split.",
 	"toast_admin_metadata_split_failed": "The title could not be split.",
 	"toast_admin_metadata_split_preview_failed": "Could not preview the split.",
-	"admin_metadata_merge_conflict_other": "Other conflict"
+	"admin_metadata_merge_conflict_other": "Other conflict",
+	"admin_settings_catalog_new_content_days": "New content badge window (days)",
+	"admin_settings_catalog_new_content_days_description": "How long a title or a series with a newly added episode keeps its \"New\" badge. 0 disables the badge."
 }

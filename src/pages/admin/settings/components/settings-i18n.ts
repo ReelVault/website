@@ -35,6 +35,11 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		description: m.admin_settings_global_operation_cap(),
 	},
 
+	"catalog.newContentWindowDays": {
+		label: m.admin_settings_catalog_new_content_days(),
+		description: m.admin_settings_catalog_new_content_days_description(),
+	},
+
 	// ==================== STREAMING & FFMPEG ====================
 	"ffmpeg.hwaccel": {
 		label: m.admin_settings_hwaccel_ffmpeg(),

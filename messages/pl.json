@@ -5665,5 +5665,7 @@
 	"toast_admin_metadata_split_done": "Podzielono tytuł.",
 	"toast_admin_metadata_split_failed": "Nie udało się podzielić tytułu.",
 	"toast_admin_metadata_split_preview_failed": "Nie udało się wygenerować podglądu podziału.",
-	"admin_metadata_merge_conflict_other": "Inny konflikt"
+	"admin_metadata_merge_conflict_other": "Inny konflikt",
+	"admin_settings_catalog_new_content_days": "Okno oznaczenia nowości (dni)",
+	"admin_settings_catalog_new_content_days_description": "Jak długo tytuł lub serial z nowo dodanym odcinkiem zachowuje oznaczenie „Nowe”. 0 wyłącza oznaczenie."
 }
