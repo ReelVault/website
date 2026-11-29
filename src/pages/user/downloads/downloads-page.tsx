@@ -25,6 +25,7 @@ import { ActiveDownloadCard } from "./components/active-download-card";
 import { AutoDeletePreviewSection } from "./components/auto-delete-preview";
 import { CompletedDownloadCard } from "./components/completed-download-card";
 import { DownloadsManagerControls } from "./components/downloads-manager-controls";
+import { DownloadsSmartPanel } from "./components/downloads-smart-panel";
 import { FailedDownloadCard } from "./components/failed-download-card";
 import { canRunDownloadAction } from "./download-actions";
 import { groupDownloadsBySeries } from "./download-grouping";
@@ -74,6 +75,9 @@ export default function DownloadsPage() {
 	const metadataIds = groups.flatMap((group) => (group.metadataId ? [group.metadataId] : []));
 	const { data: titles = [] } = useMetadataCards(metadataIds);
 	const titleById = new Map(titles.map((title) => [title.id, title.title]));
+	const series = groups.flatMap((group) =>
+		group.metadataId ? [{ id: group.metadataId, title: titleById.get(group.metadataId) ?? group.metadataId }] : [],
+	);
 
 	const selectedJobs = downloads.filter((job) => selectedIds.has(job.id));
 	const allOnPageSelected = downloads.length > 0 && downloads.every((job) => selectedIds.has(job.id));
@@ -248,6 +252,8 @@ export default function DownloadsPage() {
 			)}
 
 			<AutoDeletePreviewSection />
+
+			<DownloadsSmartPanel series={series} />
 
 			<DownloadsManagerControls
 				params={params}

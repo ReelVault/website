@@ -353,6 +353,11 @@ export const downloadKeys = {
 	listParams: (params: object) => [...downloadKeys.listAll(), params] as const,
 	status: (jobId?: string | null) => [...downloadKeys.all, "status", jobId] as const,
 	autoDeletePreview: () => [...downloadKeys.all, "auto-delete", "preview"] as const,
+	smartPlan: (metadataId: string, limit?: number) =>
+		limit === undefined
+			? ([...downloadKeys.all, "smart", metadataId] as const)
+			: ([...downloadKeys.all, "smart", metadataId, limit] as const),
+	smartPlanAll: () => [...downloadKeys.all, "smart"] as const,
 	adminJobs: (params?: object) =>
 		params ? ([...downloadKeys.all, "admin", "jobs", params] as const) : ([...downloadKeys.all, "admin", "jobs"] as const),
 };

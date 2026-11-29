@@ -47,6 +47,8 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 		isPending: false,
 		mutateAsync: mock(() => Promise.resolve({ success: true as const, pinned: true })),
 	}),
+	useSmartDownloadPlan: () => ({ data: undefined, isLoading: false, isError: false, error: undefined, refetch: mock() }),
+	useQueueSmartDownloads: () => ({ isPending: false, mutateAsync: mock(() => Promise.resolve()) }),
 	useDeleteDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
 	useRetryDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
 	useDownloadBatchAction: () => ({
@@ -113,7 +115,7 @@ describe("downloads manager", () => {
 		jobs = [job("job-1", "series-a"), job("job-2", null), job("job-3", "series-a")];
 		const view = await renderPage();
 
-		expect(view.getByText("Series A")).toBeTruthy();
+		expect(view.getByRole("heading", { name: "Series A" })).toBeTruthy();
 		expect(view.getByText("Without a series")).toBeTruthy();
 		expect(view.getByText("2 downloads in this group")).toBeTruthy();
 		expect(view.getAllByRole("checkbox")).toHaveLength(4);

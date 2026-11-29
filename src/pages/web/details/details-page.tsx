@@ -26,6 +26,11 @@ const LazyDetailsSeasons = lazy(async () => {
 
 	return { default: mod.DetailsSeasons };
 });
+const LazySmartDownloads = lazy(async () => {
+	const mod = await import("@/components/smart-downloads-section");
+
+	return { default: mod.SmartDownloadsSection };
+});
 const LazyDetailsHistory = lazy(async () => {
 	const mod = await import("./sections/details-history");
 
@@ -113,6 +118,16 @@ export default function DetailsByIdPage() {
 							<Suspense fallback={null}>
 								{/* key: remount on title change so stored/picked season state resets. */}
 								<LazyDetailsSeasons key={metadata.id} metadataId={metadata.id} />
+							</Suspense>
+						)}
+					</LazyRender>
+				)}
+
+				{metadata.type === "tv_show" && (
+					<LazyRender minHeight={240} rootMargin="400px 0px">
+						{() => (
+							<Suspense fallback={null}>
+								<LazySmartDownloads metadataId={metadata.id} />
 							</Suspense>
 						)}
 					</LazyRender>

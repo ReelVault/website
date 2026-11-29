@@ -5,12 +5,18 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { type DownloadsListParams, downloadsApi, type PinnedDownloadJob } from "../downloads-api";
+import {
+	type DownloadQuality,
+	type DownloadsListParams,
+	downloadsApi,
+	type PinnedDownloadJob,
+	type SmartDownloadRequest,
+} from "../downloads-api";
 import { type DownloadBatchAction, runDownloadBatch } from "../utils/download-batch";
 import { pollWhile } from "../utils/poll-while";
 import { downloadKeys } from "../utils/query-keys";
 
-export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
+export type { DownloadQuality } from "../downloads-api";
 
 export const userDownloadsQueryOptions = (params: DownloadsListParams = {}) => ({
 	queryKey: Object.keys(params).length > 0 ? downloadKeys.listParams(params) : downloadKeys.list(),
@@ -139,6 +145,35 @@ export function useSetDownloadPinned() {
 		},
 		onError: (error) => {
 			toastError(m.toast_download_pin_failed(), error, m.toast_plugins_unexpected_error());
+		},
+	});
+}
+
+/** Server-owned FIFO plan for a series; nothing is queued by reading it. */
+export function useSmartDownloadPlan(metadataId: string, limit?: number) {
+	return useQuery({
+		queryKey: downloadKeys.smartPlan(metadataId, limit),
+		queryFn: () => downloadsApi.smartPlan(metadataId, limit),
+		enabled: metadataId.length > 0,
+		staleTime: 0,
+	});
+}
+
+/** Queues the server's planned window; each episode's outcome comes back in `results`. */
+export function useQueueSmartDownloads() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async (payload: SmartDownloadRequest) => await downloadsApi.queueSmart(payload),
+		onSuccess: async ({ results }) => {
+			toast.success(m.toast_downloads_smart_queued({ count: results.filter((result) => result.ok).length }));
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() }),
+				queryClient.invalidateQueries({ queryKey: downloadKeys.smartPlanAll() }),
+			]);
+		},
+		onError: (error) => {
+			toastError(m.toast_downloads_smart_failed(), error, m.toast_plugins_unexpected_error());
 		},
 	});
 }
