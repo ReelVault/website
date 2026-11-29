@@ -1,11 +1,13 @@
 import { useParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
 import { DetailsPageSkeleton } from "./components/details-page-skeleton";
 import DetailsHeader from "./sections/details-header";
 
@@ -60,6 +62,7 @@ const LazyPluginTabHost = lazy(async () => {
 export default function DetailsByIdPage() {
 	const { id } = useParams({ from: "/_web/details/$id" });
 	const detailsViewQuery = useDetailsView(id);
+	const layout = useDetailsViewPreferences();
 	usePageTitle(detailsViewQuery.data?.metadata.title);
 
 	if (detailsViewQuery.isLoading) return <DetailsPageSkeleton />;
@@ -102,7 +105,7 @@ export default function DetailsByIdPage() {
 					)}
 				</LazyRender>
 
-				{metadata.type === "movie" && (
+				{isDetailsSectionVisible(layout, "technicalInfo") && metadata.type === "movie" && (
 					<LazyRender minHeight={200} rootMargin="400px 0px">
 						{() => (
 							<Suspense fallback={null}>
@@ -112,7 +115,7 @@ export default function DetailsByIdPage() {
 					</LazyRender>
 				)}
 
-				{metadata.type === "tv_show" && (
+				{isDetailsSectionVisible(layout, "seasons") && metadata.type === "tv_show" && (
 					<LazyRender minHeight={350} rootMargin="400px 0px">
 						{() => (
 							<Suspense fallback={null}>
@@ -133,39 +136,46 @@ export default function DetailsByIdPage() {
 					</LazyRender>
 				)}
 
-				<LazyRender minHeight={240} rootMargin="400px 0px">
-					{() => (
-						<Suspense fallback={null}>
-							<LazyDetailsHistory metadataId={metadata.id} isSeries={metadata.type === "tv_show"} />
-						</Suspense>
-					)}
-				</LazyRender>
-
-				<LazyRender minHeight={240} rootMargin="400px 0px">
-					{() => (
-						<Suspense fallback={null}>
-							<LazyDetailsCast cast={metadata.cast} />
-						</Suspense>
-					)}
-				</LazyRender>
-
-				<LazyRender minHeight={350} rootMargin="400px 0px">
-					{() => (
-						<Suspense fallback={null}>
-							<LazyDetailsRelated metadataId={id} />
-						</Suspense>
-					)}
-				</LazyRender>
-
-				{actorsToDisplay.map((actor) => (
-					<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
+				{isDetailsSectionVisible(layout, "history") && (
+					<LazyRender minHeight={240} rootMargin="400px 0px">
 						{() => (
 							<Suspense fallback={null}>
-								<LazyDetailsSimilarByActor actor={actor} currentMetadataId={id} />
+								<LazyDetailsHistory metadataId={metadata.id} isSeries={metadata.type === "tv_show"} />
 							</Suspense>
 						)}
 					</LazyRender>
-				))}
+				)}
+
+				{isDetailsSectionVisible(layout, "cast") && (
+					<LazyRender minHeight={240} rootMargin="400px 0px">
+						{() => (
+							<Suspense fallback={null}>
+								<LazyDetailsCast cast={metadata.cast} />
+							</Suspense>
+						)}
+					</LazyRender>
+				)}
+
+				{isDetailsSectionVisible(layout, "similar") && (
+					<LazyRender minHeight={350} rootMargin="400px 0px">
+						{() => (
+							<Suspense fallback={null}>
+								<LazyDetailsRelated metadataId={id} />
+							</Suspense>
+						)}
+					</LazyRender>
+				)}
+
+				{isDetailsSectionVisible(layout, "similar") &&
+					actorsToDisplay.map((actor) => (
+						<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
+							{() => (
+								<Suspense fallback={null}>
+									<LazyDetailsSimilarByActor actor={actor} currentMetadataId={id} />
+								</Suspense>
+							)}
+						</LazyRender>
+					))}
 
 				{/* PLUGIN TABS (host details) — renders nothing when there is no contribution */}
 				<Suspense fallback={null}>

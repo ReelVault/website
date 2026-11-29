@@ -3,6 +3,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
+import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
 import { SettingsCategory } from "@/components/profile-preferences/settings-category";
 import { WebDisplayPreferences } from "@/components/profile-preferences/web-display-preferences";
@@ -120,6 +121,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			<HiddenPages profileId={profileId} />
 			<SettingsCategory title={m.settings_general_title()} description={m.settings_general_hint()}>
 				<GeneralPreferencesGrid preferences={preferences} onChange={updatePreferencesPatch} />
+			</SettingsCategory>
+			<SettingsCategory title={m.settings_details_view_title()} description={m.settings_details_view_hint()}>
+				<DetailsViewPreferences />
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_web_display_title()} description={m.settings_web_display_hint()}>
 				<WebDisplayPreferences profileId={profileId} />
