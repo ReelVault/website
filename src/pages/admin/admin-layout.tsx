@@ -107,7 +107,11 @@ function AdminHeader() {
 	const breadcrumbId =
 		resourceKey === "plugins" && subId && subId !== "pages"
 			? (plugins.find((plugin) => plugin.id === decodeURIComponent(subId))?.name ?? subId)
-			: (subId ?? "");
+			: subId === "new"
+				? m.admin_common_new()
+				: subId && subId.length > 18
+					? `${subId.slice(0, 8)}…`
+					: (subId ?? "");
 	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
 
 	let apiStatus: Status = "success";
