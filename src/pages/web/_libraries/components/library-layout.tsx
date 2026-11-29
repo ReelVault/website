@@ -176,6 +176,9 @@ export function LibraryLayout({
 				range={state.range}
 				setRange={filterUpdate(actions.setRange)}
 				yearRange={data.yearRange}
+				ratingRange={state.ratingRange}
+				setRatingRange={filterUpdate(actions.setRatingRange)}
+				ratingRangeBounds={data.ratingRange}
 				durationRange={state.durationRange}
 				setDurationRange={filterUpdate(actions.setDurationRange)}
 				durationBounds={data.durationRange}

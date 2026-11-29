@@ -15,6 +15,14 @@ import {
 	type LibrarySortOrder,
 } from "@/utils/library-view-preferences";
 import { addedFromLast7Days } from "@/utils/new-in-7-days";
+import {
+	isDefaultRatingRange,
+	LIBRARY_RATING_MAX,
+	LIBRARY_RATING_MIN,
+	normalizeRatingRange,
+	ratingRangeFromParams,
+	type LibraryRatingRange,
+} from "./library-rating";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1900;
@@ -61,11 +69,12 @@ function useLibrarySearchParams() {
 	return { readString, readNumber };
 }
 
-interface LibraryFilterState {
+export interface LibraryFilterState {
 	debouncedSearch: string;
 	sortBy: LibrarySortBy;
 	sortOrder: LibrarySortOrder;
 	debouncedRange: [number, number];
+	debouncedRatingRange: LibraryRatingRange;
 	selectedGenresForFilter: string[];
 	debouncedDurationRange: [number, number];
 	watchedStatus: LibraryWatchedFilter;
@@ -85,7 +94,7 @@ const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
 
 // Library filters own their keys of the route's query string — every managed
 // param is set or explicitly dropped (undefined); foreign params pass through.
-function buildLibrarySearch<TSearch extends object>(
+export function buildLibrarySearch<TSearch extends object>(
 	prev: TSearch,
 	filters: LibraryFilterState,
 ): TSearch & Record<string, string | undefined> {
@@ -96,6 +105,8 @@ function buildLibrarySearch<TSearch extends object>(
 		sortOrder: filters.sortOrder !== "asc" ? filters.sortOrder : undefined,
 		yearFrom: filters.debouncedRange[0] !== YEAR_MIN ? String(filters.debouncedRange[0]) : undefined,
 		yearTo: filters.debouncedRange[1] !== CURRENT_YEAR ? String(filters.debouncedRange[1]) : undefined,
+		ratingFrom: isDefaultRatingRange(filters.debouncedRatingRange) ? undefined : String(filters.debouncedRatingRange[0]),
+		ratingTo: isDefaultRatingRange(filters.debouncedRatingRange) ? undefined : String(filters.debouncedRatingRange[1]),
 		genres: filters.selectedGenresForFilter.length > 0 ? filters.selectedGenresForFilter.join(",") : undefined,
 		durationMin: filters.debouncedDurationRange[0] !== DURATION_SLIDER_MIN ? String(filters.debouncedDurationRange[0]) : undefined,
 		durationMax: filters.debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? String(filters.debouncedDurationRange[1]) : undefined,
@@ -131,6 +142,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const initialUserRating: LibraryRatingFilter = isOneOf(LIBRARY_RATING_VALUES, rawRating) ? rawRating : "all";
 	const initialYearFrom = readNumber("yearFrom") ?? YEAR_MIN;
 	const initialYearTo = readNumber("yearTo") ?? CURRENT_YEAR;
+	const initialRatingRange = ratingRangeFromParams(readString("ratingFrom"), readString("ratingTo"));
 	const initialGenres = readString("genres")?.split(",").filter(Boolean) ?? [...defaults.genreIds];
 	const initialDuration: [number, number] = [
 		readNumber("durationMin") ?? DURATION_SLIDER_MIN,
@@ -150,6 +162,8 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
+	const [ratingRange, setRatingRangeState] = useState<LibraryRatingRange>(initialRatingRange);
+	const setRatingRange = (value: LibraryRatingRange) => setRatingRangeState(normalizeRatingRange(value));
 	const [selectedGenresForFilter, setSelectedGenresForFilter] = useState<string[]>(initialGenres);
 	const [sortBy, setSortBy] = useState<LibrarySortBy>(initialSortBy);
 	const [sortOrder, setSortOrder] = useState<LibrarySortOrder>(initialSortOrder);
@@ -177,6 +191,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	// a shorter window fires requests mid-word while the user is still typing.
 	const debouncedSearch = useDebounce({ value: searchTerm, delay: 500 });
 	const debouncedRange = useDebounce({ value: range, delay: 300 });
+	const debouncedRatingRange = useDebounce({ value: ratingRange, delay: 300 });
 	const debouncedDurationRange = useDebounce({ value: durationRange, delay: 300 });
 	const genresQuery = useLibraryGenres();
 	const availableGenres = genresQuery.data?.data ?? [];
@@ -196,6 +211,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 						sortBy,
 						sortOrder,
 						debouncedRange,
+						debouncedRatingRange,
 						selectedGenresForFilter,
 						debouncedDurationRange,
 						watchedStatus,
@@ -224,6 +240,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		sortBy,
 		sortOrder,
 		debouncedRange,
+		debouncedRatingRange,
 		selectedGenresForFilter,
 		debouncedDurationRange,
 		watchedStatus,
@@ -246,6 +263,8 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		startsWith: activeLetter || undefined,
 		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
 		yearTo: debouncedRange[1] !== CURRENT_YEAR ? debouncedRange[1] : undefined,
+		ratingFrom: isDefaultRatingRange(debouncedRatingRange) ? undefined : debouncedRatingRange[0],
+		ratingTo: isDefaultRatingRange(debouncedRatingRange) ? undefined : debouncedRatingRange[1],
 		genreIds: selectedGenresForFilter.length > 0 ? selectedGenresForFilter.join(",") : undefined,
 		minDurationMinutes: debouncedDurationRange[0] !== DURATION_SLIDER_MIN ? debouncedDurationRange[0] : undefined,
 		maxDurationMinutes: debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? debouncedDurationRange[1] : undefined,
@@ -263,6 +282,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 
 	const resetFilters = () => {
 		setRange([YEAR_MIN, CURRENT_YEAR]);
+		setRatingRange([LIBRARY_RATING_MIN, LIBRARY_RATING_MAX]);
 		setDurationRange([DURATION_SLIDER_MIN, DURATION_SLIDER_MAX]);
 		setSelectedGenresForFilter([...defaults.genreIds]);
 		setWatchedStatus("all");
@@ -284,6 +304,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		state: {
 			searchTerm,
 			range,
+			ratingRange,
 			selectedGenresForFilter,
 			sortBy,
 			sortOrder,
@@ -304,6 +325,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		actions: {
 			setSearchTerm,
 			setRange,
+			setRatingRange,
 			setSelectedGenresForFilter,
 			setSortBy,
 			setSortOrder,
@@ -325,6 +347,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			availableGenres,
 			facetCounts: facetsQuery.data,
 			yearRange: { min: YEAR_MIN, max: CURRENT_YEAR },
+			ratingRange: { min: LIBRARY_RATING_MIN, max: LIBRARY_RATING_MAX },
 			durationRange: { min: DURATION_SLIDER_MIN, max: DURATION_SLIDER_MAX },
 		},
 	};

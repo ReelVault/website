@@ -5,6 +5,8 @@ const LIBRARY_SEARCH_KEYS = [
 	"sortOrder",
 	"yearFrom",
 	"yearTo",
+	"ratingFrom",
+	"ratingTo",
 	"genres",
 	"durationMin",
 	"durationMax",

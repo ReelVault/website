@@ -48,6 +48,8 @@ export function buildLibraryRequestParams(
 		startsWith: filters.startsWith,
 		yearFrom: filters.yearFrom,
 		yearTo: filters.yearTo,
+		ratingFrom: filters.ratingFrom,
+		ratingTo: filters.ratingTo,
 		genreIds: filters.genreIds,
 		minDurationMinutes: filters.minDurationMinutes,
 		maxDurationMinutes: filters.maxDurationMinutes,

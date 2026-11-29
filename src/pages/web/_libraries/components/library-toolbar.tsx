@@ -29,6 +29,7 @@ import {
 	WatchedFilterControl,
 	watchedLabel,
 } from "./library-filter-controls";
+import { isDefaultRatingRange, type LibraryRatingRange } from "./library-rating";
 import {
 	isOneOf,
 	LIBRARY_GROUP_BY_VALUES,
@@ -55,6 +56,9 @@ export interface LibraryToolbarProps {
 	range: [number, number];
 	setRange: (value: [number, number]) => void;
 	yearRange: { min: number; max: number };
+	ratingRange: LibraryRatingRange;
+	setRatingRange: (value: LibraryRatingRange) => void;
+	ratingRangeBounds: { min: number; max: number };
 	durationRange: [number, number];
 	setDurationRange: (value: [number, number]) => void;
 	durationBounds: { min: number; max: number };
@@ -322,6 +326,13 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 			onRemove: () => props.setRange([yearRange.min, yearRange.max]),
 		});
 	}
+	if (!isDefaultRatingRange(props.ratingRange)) {
+		chips.push({
+			key: "ratingRange",
+			label: m.web_filter_rating_range({ min: props.ratingRange[0], max: props.ratingRange[1] }),
+			onRemove: () => props.setRatingRange([props.ratingRangeBounds.min, props.ratingRangeBounds.max]),
+		});
+	}
 	if (isDurationActive) {
 		chips.push({
 			key: "duration",
@@ -397,6 +408,21 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 			step={1}
 			label={([min, max]) => m.web_filter_year_range_label({ min, max })}
 			count={yearCount}
+		/>
+	);
+	const ratingRangeControl = (
+		<RangeFilterControl
+			id="library-rating-range"
+			value={props.ratingRange}
+			onChange={props.setRatingRange}
+			bounds={props.ratingRangeBounds}
+			step={0.1}
+			precision={1}
+			label={([min, max]) =>
+				min === props.ratingRangeBounds.min && max === props.ratingRangeBounds.max
+					? m.web_filter_rating_any()
+					: m.web_filter_rating_range({ min, max })
+			}
 		/>
 	);
 	const durationControl = (
@@ -492,6 +518,9 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					<FilterPopover label={m.web_filter_year()} count={isYearActive ? 1 : 0}>
 						{yearControl}
 					</FilterPopover>
+					<FilterPopover label={m.web_filter_rating()} count={isDefaultRatingRange(props.ratingRange) ? 0 : 1}>
+						{ratingRangeControl}
+					</FilterPopover>
 					<FilterPopover label={m.web_filter_decade()} count={props.decade ? 1 : 0}>
 						{decadeControl}
 					</FilterPopover>
@@ -555,6 +584,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 							</FilterSection>
 							<FilterSection title={m.web_filter_genre()}>{genreControl}</FilterSection>
 							<FilterSection title={m.web_filter_year()}>{yearControl}</FilterSection>
+							<FilterSection title={m.web_filter_rating()}>{ratingRangeControl}</FilterSection>
 							<FilterSection title={m.web_filter_decade()}>{decadeControl}</FilterSection>
 							<FilterSection title={m.web_filter_resolution()}>{resolutionControl}</FilterSection>
 							<FilterSection title={m.web_filter_audio_language()}>{audioLanguageControl}</FilterSection>

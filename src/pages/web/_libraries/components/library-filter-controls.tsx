@@ -83,10 +83,18 @@ function OptionCount({ count }: { count: number | undefined }) {
 
 // The slider emits either a single number or a value array; only a two-element
 // array is a meaningful range commit. Returns null when the payload is unusable.
-function readRange(value: number | readonly number[], fallback: [number, number]): [number, number] | null {
+function readRange(
+	value: number | readonly number[],
+	fallback: [number, number],
+	precision?: number,
+): [number, number] | null {
 	if (typeof value === "number" || value.length !== 2) return null;
 
-	return [value[0] ?? fallback[0], value[1] ?? fallback[1]];
+	const round = (value: number): number => (precision === undefined ? value : Number(value.toFixed(precision)));
+	const low = round(value[0] ?? fallback[0]);
+	const high = round(value[1] ?? fallback[1]);
+
+	return [Math.min(low, high), Math.max(low, high)];
 }
 
 export function GenreFilterControl({
@@ -134,6 +142,7 @@ export function RangeFilterControl({
 	step,
 	label,
 	count,
+	precision,
 }: {
 	id: string;
 	value: [number, number];
@@ -142,6 +151,8 @@ export function RangeFilterControl({
 	step: number;
 	label: (range: [number, number]) => string;
 	count?: number;
+	/** Decimal places to commit, e.g. 1 for the 0–10 rating range. */
+	precision?: number;
 }) {
 	const [local, setLocal] = useState<[number, number]>(value);
 	// Adopt external resets while rendering (React's "adjust state when props change" pattern).
@@ -164,11 +175,11 @@ export function RangeFilterControl({
 				max={bounds.max}
 				step={step}
 				onValueChange={(next) => {
-					const range = readRange(next, [bounds.min, bounds.max]);
+					const range = readRange(next, [bounds.min, bounds.max], precision);
 					if (range) setLocal(range);
 				}}
 				onValueCommitted={(next) => {
-					const range = readRange(next, [bounds.min, bounds.max]);
+					const range = readRange(next, [bounds.min, bounds.max], precision);
 					if (range) onChange(range);
 				}}
 			/>
