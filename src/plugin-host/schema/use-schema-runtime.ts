@@ -5,6 +5,7 @@ import { reelvault } from "@/client/client";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { translateError } from "@/utils/translate-error";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
 import { actionConfirmation, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
@@ -99,7 +100,7 @@ export function useSchemaRuntime(
 				} catch (error) {
 					if (!isLatestFor()) return;
 
-					setDataErrors((previous) => ({ ...previous, [name]: error instanceof Error ? error.message : m.plugins_schema_load_failed() }));
+					setDataErrors((previous) => ({ ...previous, [name]: translateError(error, m.plugins_schema_load_failed()) }));
 				}
 			}),
 		).finally(() => {
@@ -143,26 +144,41 @@ export function useSchemaRuntime(
 		reloadSources(sources && sources.length > 0 ? sources : allSourceNames, scope);
 	};
 
+	/** Shared request lifecycle: call the plugin, report, refresh this and sibling surfaces, then close. */
+	const runRequest = (
+		path: string,
+		callOptions: NonNullable<Parameters<typeof reelvault.plugins.call>[2]>,
+		action: Extract<PluginSchemaAction, { type: "submit" | "call" | "delete" }>,
+		scope: SchemaScope,
+	): void => {
+		detach(
+			(async () => {
+				try {
+					await reelvault.plugins.call(pluginId, path, callOptions);
+					if (action.successToast) toast.success(toastText(action.successToast, scope));
+
+					refresh(scope, action.refresh);
+					bumpSchemaRefresh(surfaceToken);
+					if (action.close) onClose?.();
+				} catch (error) {
+					toast.error(translateError(error, m.plugins_schema_request_failed()));
+				}
+			})(),
+		);
+	};
+
 	const runAction = (action: PluginSchemaAction, scope: SchemaScope): void => {
 		switch (action.type) {
 			case "submit": {
 				const body = resolveTemplate({ ...scope.form, ...action.body }, scope);
-				detach(
-					(async () => {
-						try {
-							await reelvault.plugins.call(pluginId, String(resolveTemplate(action.path, scope)), {
-								method: action.method ?? "POST",
-								body: isRecord(body) ? body : undefined,
-							});
-							if (action.successToast) toast.success(toastText(action.successToast, scope));
-
-							refresh(scope, action.refresh);
-							bumpSchemaRefresh(surfaceToken);
-							if (action.close) onClose?.();
-						} catch (error) {
-							toast.error(error instanceof Error ? error.message : m.plugins_schema_request_failed());
-						}
-					})(),
+				runRequest(
+					String(resolveTemplate(action.path, scope)),
+					{
+						method: action.method ?? "POST",
+						body: isRecord(body) ? body : undefined,
+					},
+					action,
+					scope,
 				);
 
 				return;
@@ -174,23 +190,15 @@ export function useSchemaRuntime(
 				const path = String(resolveTemplate(action.path, scope));
 				const query = action.type === "call" ? toStringRecord(resolveTemplate(action.query ?? {}, scope)) : undefined;
 				const body = action.type === "call" && action.body ? resolveTemplate(action.body, scope) : undefined;
-				detach(
-					(async () => {
-						try {
-							await reelvault.plugins.call(pluginId, path, {
-								method,
-								...(query ? { query } : {}),
-								...(isRecord(body) ? { body } : {}),
-							});
-							if (action.successToast) toast.success(toastText(action.successToast, scope));
-
-							refresh(scope, action.refresh);
-							bumpSchemaRefresh(surfaceToken);
-							if (action.close) onClose?.();
-						} catch (error) {
-							toast.error(error instanceof Error ? error.message : m.plugins_schema_request_failed());
-						}
-					})(),
+				runRequest(
+					path,
+					{
+						method,
+						...(query ? { query } : {}),
+						...(isRecord(body) ? { body } : {}),
+					},
+					action,
+					scope,
 				);
 
 				return;

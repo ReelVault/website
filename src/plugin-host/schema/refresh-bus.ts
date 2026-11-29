@@ -9,7 +9,15 @@ const listeners = new Set<(origin: object) => void>();
 
 /** `origin` identifies the surface that changed data; it refreshes itself. */
 export function bumpSchemaRefresh(origin: object): void {
-	for (const listener of listeners) listener(origin);
+	for (const listener of listeners) {
+		// One plugin surface throwing during its refresh must not leave sibling
+		// surfaces stale — each listener is an independent subscriber.
+		try {
+			listener(origin);
+		} catch (error) {
+			console.error("Schema refresh listener failed", error);
+		}
+	}
 }
 
 export function subscribeSchemaRefresh(listener: (origin: object) => void): () => void {

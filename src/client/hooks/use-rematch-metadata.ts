@@ -21,6 +21,19 @@ export function useRematchMetadata({
 	onSuccess?: () => void;
 }) {
 	const queryClient = useQueryClient();
+	// Both writes change the same cached title/shape family; keep the key set in one place.
+	const invalidateMetadataViews = () =>
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
+			queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progress(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestions(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+		]);
+
 	const [searchParams, setSearchParams] = useState<{
 		title: string;
 		year?: number | undefined;
@@ -50,16 +63,7 @@ export function useRematchMetadata({
 			overwriteLocked?: boolean;
 		}) => reelvault.metadata.rematch(metadataId, { providerId, externalId, overwriteLocked }),
 		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
-				queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progress(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestions(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
-			]);
+			await invalidateMetadataViews();
 			toast.success(m.toast_rematch_updated());
 			onSuccess?.();
 		},
@@ -73,16 +77,7 @@ export function useRematchMetadata({
 		mutationFn: ({ providerId, externalId }: { providerId: string; externalId: string }) =>
 			reelvault.metadata.linkProvider(metadataId, { providerId, externalId }),
 		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
-				queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progress(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestions(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
-			]);
+			await invalidateMetadataViews();
 			toast.success(m.toast_rematch_filled());
 			onSuccess?.();
 		},
