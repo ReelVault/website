@@ -15,7 +15,17 @@ export interface SubtitleCue {
 	html: string;
 	vAlign: SubtitleVerticalAlign;
 	hAlign: SubtitleHorizontalAlign;
+	/** Let the browser infer direction from each cue's own text. */
+	dir: "auto";
+	/** Font fallback token for scripts the UI font does not cover; absent for LTR. */
+	fontClass: string | undefined;
 }
+
+export const SUBTITLE_SCRIPT_FALLBACK_CLASS = "font-subtitle-fallback";
+
+/** Arabic, Hebrew, Han, Hiragana, Katakana and Hangul need explicit fallbacks. */
+const SCRIPT_FALLBACK_REGEX =
+	/\p{Script=Arabic}|\p{Script=Hebrew}|\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}/u;
 
 const WHITESPACE_SPLIT_REGEX = /\s+/;
 const AN_TAG_REGEX = /\{\\an([1-9])\}/;
@@ -220,6 +230,8 @@ export function parseSubtitles(content: string): SubtitleCue[] {
 			html,
 			vAlign: vAlignOverride ?? baseSettings.vAlign,
 			hAlign: hAlignOverride ?? baseSettings.hAlign,
+			dir: "auto",
+			fontClass: SCRIPT_FALLBACK_REGEX.test(rawText) ? SUBTITLE_SCRIPT_FALLBACK_CLASS : undefined,
 		});
 	}
 
@@ -257,7 +269,7 @@ const BG_CLASSES = {
 	solid: "bg-black shadow-lg",
 };
 
-interface CueStyling {
+export interface CueStyling {
 	sizeStyle: string;
 	colorClass: string;
 	bgClass: string;
@@ -304,7 +316,7 @@ function splitCuesByPosition(cues: readonly SubtitleCue[], subtitlePosition: "to
 	return buckets;
 }
 
-const SubtitleCueItem = function SubtitleCueItem({ cue, styling }: { cue: SubtitleCue; styling: CueStyling }) {
+export const SubtitleCueItem = function SubtitleCueItem({ cue, styling }: { cue: SubtitleCue; styling: CueStyling }) {
 	let alignClass = "text-center";
 	if (cue.hAlign === "left") alignClass = "text-left self-start";
 	else if (cue.hAlign === "right") alignClass = "text-right self-end";
@@ -313,8 +325,10 @@ const SubtitleCueItem = function SubtitleCueItem({ cue, styling }: { cue: Subtit
 
 	return (
 		<div
+			dir={cue.dir}
 			className={cn(
-				"w-fit rounded-md px-24 py-1.5 font-sans font-medium tracking-wide [text-shadow:0_1px_4px_rgb(0_0_0/90%),0_2px_10px_rgb(0_0_0/80%)]",
+				"w-fit rounded-md px-24 py-1.5 font-medium tracking-wide [text-shadow:0_1px_4px_rgb(0_0_0/90%),0_2px_10px_rgb(0_0_0/80%)]",
+				cue.fontClass ?? "font-sans",
 				styling.colorClass,
 				styling.bgClass,
 				alignClass,

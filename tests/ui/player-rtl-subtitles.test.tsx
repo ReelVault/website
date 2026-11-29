@@ -1,0 +1,51 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+	type CueStyling,
+	parseSubtitles,
+	SUBTITLE_SCRIPT_FALLBACK_CLASS,
+	SubtitleCueItem,
+} from "@/pages/player/components/player-subtitle-overlay";
+
+/** Each cue gets dir=auto; the script fallback token is added only for scripts outside the UI font. */
+const styling: CueStyling = { sizeStyle: "1.5rem", colorClass: "text-white", bgClass: "bg-black/60" };
+
+function cueFor(text: string) {
+	const cue = parseSubtitles(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}`)[0];
+	if (!cue) throw new Error("expected a cue");
+
+	return cue;
+}
+
+describe("RTL subtitle cues", () => {
+	test("an Arabic cue renders with dir=auto and the fallback font token", () => {
+		const cue = cueFor("مرحبا بالعالم");
+
+		expect(cue.dir).toBe("auto");
+		expect(cue.fontClass).toBe(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+
+		const markup = renderToStaticMarkup(<SubtitleCueItem cue={cue} styling={styling} />);
+		expect(markup).toContain('dir="auto"');
+		expect(markup).toContain(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+		expect(markup).toContain("مرحبا بالعالم");
+	});
+
+	test("Hebrew and CJK cues get the same fallback token", () => {
+		expect(cueFor("שלום עולם").fontClass).toBe(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+		expect(cueFor("你好世界").fontClass).toBe(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+		expect(cueFor("こんにちは世界").fontClass).toBe(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+	});
+
+	test("an LTR cue keeps its original text and gets no fallback token", () => {
+		const cue = cueFor("Hello world");
+
+		expect(cue.dir).toBe("auto");
+		expect(cue.fontClass).toBeUndefined();
+		expect(cue.html).toBe("Hello world");
+
+		const markup = renderToStaticMarkup(<SubtitleCueItem cue={cue} styling={styling} />);
+		expect(markup).toContain('dir="auto"');
+		expect(markup).not.toContain(SUBTITLE_SCRIPT_FALLBACK_CLASS);
+		expect(markup).toContain("font-sans");
+	});
+});
