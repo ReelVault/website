@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type {
-	CursorPaginatedResponse,
+	PaginatedResponse,
 	CursorPaginationQuery,
 	FieldsQuery,
 	MetadataFilters,
@@ -30,7 +30,7 @@ const TOTAL_PAGES = 7; // 280 titles — the old client cap stopped at page 5 (2
 const requestedPages: number[] = [];
 
 /** Pre-migration server shape: `hasMore` is absent, so paging must use `totalPages`. */
-type LegacyPage<T> = Omit<CursorPaginatedResponse<T>, "hasMore">;
+type LegacyPage<T> = Omit<PaginatedResponse<T>, "hasMore">;
 
 function envelopeFor<F extends string>(
 	query: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
@@ -59,7 +59,7 @@ function installClientMock() {
 		reelvault: withOverrides(realClient.reelvault, {
 			metadata: withOverrides(realClient.reelvault.metadata, {
 				getAll: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
-					Promise.resolve(envelopeFor(query ?? {}) as CursorPaginatedResponse<SelectFields<MetadataWithRelation, F>>),
+					Promise.resolve(envelopeFor(query ?? {}) as PaginatedResponse<SelectFields<MetadataWithRelation, F>>),
 			}),
 			genres: withOverrides(realClient.reelvault.genres, {
 				getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false, data: [] }),

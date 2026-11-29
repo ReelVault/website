@@ -1,8 +1,8 @@
-import type { RealtimeEventMap, RealtimeEventMessage, RealtimeResyncFrame } from "@reelvault/sdk";
+import type { RealtimeEventMap, RealtimeEnvelope, RealtimeResyncFrame } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
 import { reelvault } from "../client";
 
-type EventCallback<T = unknown> = (data: T, event: RealtimeEventMessage<T>) => void;
+type EventCallback<T = unknown> = (data: T, event: RealtimeEnvelope<T>) => void;
 
 export type RealtimeStatus = "idle" | "connecting" | "open" | "reconnecting";
 
@@ -11,7 +11,7 @@ export type RealtimeStatus = "idle" | "connecting" | "open" | "reconnecting";
 // message shape before invoking them.
 type StoredEventCallback = EventCallback<never>;
 
-function isRealtimeEventMessage(value: unknown): value is RealtimeEventMessage<never> {
+function isRealtimeEnvelope(value: unknown): value is RealtimeEnvelope<never> {
 	return (
 		typeof value === "object" &&
 		value !== null &&
@@ -27,13 +27,13 @@ function isRealtimeEventMessage(value: unknown): value is RealtimeEventMessage<n
 	);
 }
 
-function parseRealtimeEventMessage(raw: unknown): RealtimeEventMessage<never> | null {
+function parseRealtimeEnvelope(raw: unknown): RealtimeEnvelope<never> | null {
 	if (typeof raw !== "string") return null;
 
 	try {
 		const parsed: unknown = JSON.parse(raw);
 
-		return isRealtimeEventMessage(parsed) ? parsed : null;
+		return isRealtimeEnvelope(parsed) ? parsed : null;
 	} catch {
 		return null;
 	}
@@ -234,7 +234,7 @@ class RealtimeConnection {
 
 	private readonly handleMessage = (event: MessageEvent): void => {
 		// Ignore non-JSON messages (e.g. heartbeat pong) — parse returns null.
-		const message = parseRealtimeEventMessage(event.data);
+		const message = parseRealtimeEnvelope(event.data);
 		if (!message) {
 			const control = parseJsonLoose(event.data);
 			if (isPongMessage(control)) {
@@ -292,7 +292,7 @@ class RealtimeConnection {
 		for (const listener of resyncResetListeners) listener(scope);
 	}
 
-	/** Control frames are not `RealtimeEventMessage`s: they carry no data/timestamp. */
+	/** Control frames are not `RealtimeEnvelope`s: they carry no data/timestamp. */
 	private handleControlFrame(value: unknown): void {
 		if (!isControlFrame(value)) return;
 

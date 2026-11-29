@@ -1,11 +1,11 @@
-import type { PluginPlayerState } from "@reelvault/sdk/plugin";
+import type { PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 
 /**
  * Latest playback state of the mounted player, exposed to plugin surfaces
  * through the bridge. Written by a tiny sync component inside the player (an
  * external store, so ticks do not re-render the whole plugin host).
  */
-export interface PlayerBridgeState extends PluginPlayerState {
+export interface PlayerBridgeState extends PluginUiPlayerContext {
 	seek?: ((time: number) => void) | undefined;
 }
 
