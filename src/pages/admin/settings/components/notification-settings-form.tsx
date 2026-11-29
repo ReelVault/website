@@ -1,7 +1,7 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { Check, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { MUTABLE_NOTIFICATION_CATEGORIES, type MutableNotificationCategory } from "@/utils/notification-preferences";
-import { buildInitial, readItemValue } from "./settings-group-view";
+import { buildInitial, readItemValue, settingsRevision } from "./settings-group-view";
 
 export const NOTIFICATION_SETTING_KEYS = [
 	"notifications.disabledCategories",
@@ -168,6 +168,15 @@ export function NotificationSettingsForm({
 			if (Object.keys(payload).length > 0) await onSave(payload);
 		},
 	});
+	// Reset on a real server change only; a parent re-render with a fresh array keeps the drafts.
+	const revision = settingsRevision(items);
+	const lastRevision = useRef(revision);
+	useEffect(() => {
+		if (lastRevision.current === revision) return;
+		lastRevision.current = revision;
+		form.reset(buildNotificationFormValues(items));
+	}, [revision, form, items]);
+
 	const disabled = isSaving || isResetting;
 	const normalizedQuery = searchQuery.trim().toLowerCase();
 	const isVisible = (label: string) => normalizedQuery === "" || label.toLowerCase().includes(normalizedQuery);
@@ -334,7 +343,11 @@ export function NotificationSettingsForm({
 					title={m.admin_settings_restore_section_confirm()}
 					description={m.admin_settings_reset_section_notice()}
 					confirmLabel={m.admin_settings_restore_default()}
-					onConfirm={() => onResetKeys(notificationSettingKeys(items))}
+					onConfirm={() => {
+						setErrors({});
+
+						return onResetKeys(notificationSettingKeys(items));
+					}}
 				/>
 				<Button type="submit" size="sm" disabled={disabled}>
 					<Check className="size-3.5" />

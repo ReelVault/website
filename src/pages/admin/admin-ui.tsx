@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /** Detail pages and their sub-flows may return to any admin list or parent detail. */
 const ADMIN_BACK_LINK_ROUTES = [
@@ -411,34 +412,47 @@ export function AdminTabs<T extends string>({
 	className?: string;
 }) {
 	return (
-		<div
-			role="tablist"
+		<Tabs
+			value={value}
+			onValueChange={(next: string) => {
+				const selected = items.find((item) => item.value === next);
+				if (selected) onValueChange(selected.value);
+			}}
 			aria-label={ariaLabel}
-			className={cn("border-border/70 bg-card flex flex-wrap items-center gap-1 rounded-xl border p-2 shadow-2xs", className)}
+			className={cn(
+				"border-border/70 bg-card flex flex-wrap items-center gap-1 rounded-xl border p-2 shadow-2xs data-horizontal:flex-row",
+				className,
+			)}
 		>
-			{items.map((item) => {
-				const Icon = item.icon;
-				const active = item.value === value;
+			<TabsList
+				aria-label={ariaLabel}
+				className={cn(
+					"flex w-full flex-wrap items-center gap-1 bg-transparent p-0",
+					"group-data-horizontal/tabs:h-auto sm:group-data-horizontal/tabs:h-auto",
+				)}
+			>
+				{items.map((item) => {
+					const Icon = item.icon;
 
-				return (
-					<button
-						key={item.value}
-						type="button"
-						role="tab"
-						aria-selected={active}
-						disabled={item.disabled}
-						onClick={() => onValueChange(item.value)}
-						className={cn(
-							"focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50",
-							active ? "bg-muted text-foreground shadow-2xs" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-						)}
-					>
-						{Icon !== undefined && <Icon className="size-4" />}
-						<span>{item.label}</span>
-						{item.badge}
-					</button>
-				);
-			})}
-		</div>
+					return (
+						<TabsTrigger
+							key={item.value}
+							value={item.value}
+							disabled={item.disabled}
+							className={cn(
+								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors outline-none",
+								"hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:outline-none",
+								"data-active:bg-muted data-active:text-foreground data-active:shadow-2xs",
+								"group-data-[variant=default]/tabs-list:data-active:bg-muted group-data-[variant=default]/tabs-list:data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-2xs",
+							)}
+						>
+							{Icon !== undefined && <Icon className="size-4" />}
+							<span>{item.label}</span>
+							{item.badge}
+						</TabsTrigger>
+					);
+				})}
+			</TabsList>
+		</Tabs>
 	);
 }

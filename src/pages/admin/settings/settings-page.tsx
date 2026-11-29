@@ -1,4 +1,4 @@
-import type { ImportSystemSettings } from "@reelvault/sdk";
+import type { ImportSystemSettings, SystemSettingItemView } from "@reelvault/sdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
@@ -11,6 +11,7 @@ import {
 	FolderSearch,
 	Globe,
 	Image as ImageIcon,
+	type LucideIcon,
 	Megaphone,
 	RefreshCw,
 	RotateCcw,
@@ -66,6 +67,16 @@ const SETTINGS_TABS = [
 ] as const;
 const DEFAULT_SETTINGS_TAB = "resources";
 
+interface SettingsTabDescriptor {
+	value: (typeof SETTINGS_TABS)[number];
+	icon: LucideIcon;
+	label: string;
+	title: string;
+	description: string;
+	items: SystemSettingItemView[];
+	isNotifications?: boolean;
+}
+
 /** A file this page may import: the settings export, version 1, with its settings object. */
 function isSettingsExport(value: unknown): value is ImportSystemSettings {
 	if (typeof value !== "object" || value === null) return false;
@@ -107,7 +118,109 @@ export default function AdminSettingsPage() {
 	const handleResetAll = () => resetSettings();
 	const notificationItems = settings?.system.filter((item) => item.key.startsWith("notifications.")) ?? [];
 	const systemItems = settings?.system.filter((item) => !item.key.startsWith("notifications.")) ?? [];
-	const notificationFormKey = notificationItems.map((item) => `${item.key}:${JSON.stringify(item.value)}`).join("|");
+	const settingsTabs: SettingsTabDescriptor[] = [
+		{
+			value: "resources",
+			icon: Cpu,
+			label: m.admin_settings_cpu_section(),
+			title: m.admin_settings_smart_resources(),
+			description: m.admin_settings_cpu_profile_description(),
+			items: settings?.resources ?? [],
+		},
+		{
+			value: "workers",
+			icon: Activity,
+			label: m.admin_settings_tab_workers(),
+			title: m.admin_settings_background_queues(),
+			description: m.admin_settings_scheduler_description(),
+			items: settings?.workers ?? [],
+		},
+		{
+			value: "streaming",
+			icon: Tv,
+			label: m.admin_settings_tab_streaming(),
+			title: m.admin_settings_streaming_hwaccel(),
+			description: m.admin_settings_transcoding_engine_description(),
+			items: settings?.streaming ?? [],
+		},
+		{
+			value: "scanning",
+			icon: FolderSearch,
+			label: m.admin_settings_tab_scanning(),
+			title: m.admin_settings_scanning_formats(),
+			description: m.admin_settings_indexing_description(),
+			items: settings?.scanning ?? [],
+		},
+		{
+			value: "images",
+			icon: ImageIcon,
+			label: m.admin_settings_tab_images(),
+			title: m.admin_settings_images_section(),
+			description: m.admin_settings_webp_description(),
+			items: settings?.images ?? [],
+		},
+		{
+			value: "markers",
+			icon: Bookmark,
+			label: m.admin_settings_tab_markers(),
+			title: m.admin_settings_markers_section(),
+			description: m.admin_settings_markers_description(),
+			items: settings?.markers ?? [],
+		},
+		{
+			value: "trickplay",
+			icon: Clapperboard,
+			label: m.admin_settings_tab_trickplay(),
+			title: m.admin_settings_trickplay_section(),
+			description: m.admin_settings_trickplay_description(),
+			items: settings?.trickplay ?? [],
+		},
+		{
+			value: "playback_defaults",
+			icon: UserCheck,
+			label: m.admin_settings_tab_player(),
+			title: m.admin_settings_default_player_prefs(),
+			description: m.admin_settings_new_profile_defaults(),
+			items: settings?.playback_defaults ?? [],
+		},
+		{
+			value: "downloads",
+			icon: Download,
+			label: m.admin_settings_tab_downloads(),
+			title: m.admin_settings_downloads_section(),
+			description: m.admin_settings_downloads_description(),
+			items: settings?.downloads ?? [],
+		},
+		{
+			value: "network",
+			icon: Globe,
+			label: m.admin_settings_network(),
+			title: m.admin_settings_network_section(),
+			description: m.admin_settings_domains_description(),
+			items: settings?.network ?? [],
+		},
+		...(notificationItems.length > 0
+			? [
+					{
+						value: "notifications" as const,
+						icon: Bell,
+						label: m.admin_settings_notifications_tab(),
+						title: m.admin_settings_notifications_heading(),
+						description: m.admin_settings_notifications_description(),
+						items: notificationItems,
+						isNotifications: true,
+					},
+				]
+			: []),
+		{
+			value: "system",
+			icon: Sliders,
+			label: m.admin_settings_tab_system(),
+			title: m.admin_settings_advanced_section(),
+			description: m.admin_settings_cache_description(),
+			items: systemItems,
+		},
+	];
 
 	const handleExport = async () => {
 		try {
@@ -220,56 +333,16 @@ export default function AdminSettingsPage() {
 							<Megaphone className="size-3.5" />
 							<span>{m.admin_announcement_tab()}</span>
 						</TabsTrigger>
-						<TabsTrigger value="resources" size="comfortable">
-							<Cpu className="size-3.5" />
-							<span>{m.admin_settings_cpu_section()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="workers" size="comfortable">
-							<Activity className="size-3.5" />
-							<span>{m.admin_settings_tab_workers()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="streaming" size="comfortable">
-							<Tv className="size-3.5" />
-							<span>{m.admin_settings_tab_streaming()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="scanning" size="comfortable">
-							<FolderSearch className="size-3.5" />
-							<span>{m.admin_settings_tab_scanning()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="images" size="comfortable">
-							<ImageIcon className="size-3.5" />
-							<span>{m.admin_settings_tab_images()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="markers" size="comfortable">
-							<Bookmark className="size-3.5" />
-							<span>{m.admin_settings_tab_markers()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="trickplay" size="comfortable">
-							<Clapperboard className="size-3.5" />
-							<span>{m.admin_settings_tab_trickplay()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="playback_defaults" size="comfortable">
-							<UserCheck className="size-3.5" />
-							<span>{m.admin_settings_tab_player()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="downloads" size="comfortable">
-							<Download className="size-3.5" />
-							<span>{m.admin_settings_tab_downloads()}</span>
-						</TabsTrigger>
-						<TabsTrigger value="network" size="comfortable">
-							<Globe className="size-3.5" />
-							<span>{m.admin_settings_network()}</span>
-						</TabsTrigger>
-						{notificationItems.length > 0 && (
-							<TabsTrigger value="notifications" size="comfortable">
-								<Bell className="size-3.5" />
-								<span>{m.admin_settings_notifications_tab()}</span>
-							</TabsTrigger>
-						)}
-						<TabsTrigger value="system" size="comfortable">
-							<Sliders className="size-3.5" />
-							<span>{m.admin_settings_tab_system()}</span>
-						</TabsTrigger>
+						{settingsTabs.map((descriptor) => {
+							const Icon = descriptor.icon;
+
+							return (
+								<TabsTrigger key={descriptor.value} value={descriptor.value} size="comfortable">
+									<Icon className="size-3.5" />
+									<span>{descriptor.label}</span>
+								</TabsTrigger>
+							);
+						})}
 						{/* PLUGIN TABS (host settings) — render nothing when there is no contribution */}
 						<Suspense fallback={null}>
 							<LazyPluginTabTriggers host="settings" />
@@ -284,167 +357,36 @@ export default function AdminSettingsPage() {
 							</AdminSection>
 						</TabsContent>
 
-						<TabsContent value="resources">
-							<AdminSection title={m.admin_settings_smart_resources()} description={m.admin_settings_cpu_profile_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.resources}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="workers">
-							<AdminSection title={m.admin_settings_background_queues()} description={m.admin_settings_scheduler_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.workers}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="streaming">
-							<AdminSection title={m.admin_settings_streaming_hwaccel()} description={m.admin_settings_transcoding_engine_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.streaming}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="scanning">
-							<AdminSection title={m.admin_settings_scanning_formats()} description={m.admin_settings_indexing_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.scanning}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="images">
-							<AdminSection title={m.admin_settings_images_section()} description={m.admin_settings_webp_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.images}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="markers">
-							<AdminSection title={m.admin_settings_markers_section()} description={m.admin_settings_markers_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.markers}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="trickplay">
-							<AdminSection title={m.admin_settings_trickplay_section()} description={m.admin_settings_trickplay_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.trickplay}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="playback_defaults">
-							<AdminSection title={m.admin_settings_default_player_prefs()} description={m.admin_settings_new_profile_defaults()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.playback_defaults}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="downloads">
-							<AdminSection title={m.admin_settings_downloads_section()} description={m.admin_settings_downloads_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.downloads}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
-
-						<TabsContent value="network">
-							<AdminSection title={m.admin_settings_network_section()} description={m.admin_settings_domains_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={settings.network}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-							<AdminSection title={m.admin_settings_remote_access()} description={m.admin_settings_remote_ready_hint()}>
-								<RemoteAccessCard />
-							</AdminSection>
-						</TabsContent>
-
-						{notificationItems.length > 0 && (
-							<TabsContent value="notifications">
-								<AdminSection title={m.admin_settings_notifications_heading()} description={m.admin_settings_notifications_description()}>
-									<NotificationSettingsForm
-										key={notificationFormKey}
-										searchQuery={searchQuery}
-										items={notificationItems}
-										onSave={handleSave}
-										onResetKeys={handleResetKeys}
-										isSaving={isUpdating}
-										isResetting={isResetting}
-									/>
+						{settingsTabs.map((descriptor) => (
+							<TabsContent key={descriptor.value} value={descriptor.value}>
+								<AdminSection title={descriptor.title} description={descriptor.description}>
+									{descriptor.isNotifications ? (
+										<NotificationSettingsForm
+											searchQuery={searchQuery}
+											items={descriptor.items}
+											onSave={handleSave}
+											onResetKeys={handleResetKeys}
+											isSaving={isUpdating}
+											isResetting={isResetting}
+										/>
+									) : (
+										<SettingsGroupView
+											searchQuery={searchQuery}
+											items={descriptor.items}
+											onSave={handleSave}
+											onResetKeys={handleResetKeys}
+											isSaving={isUpdating}
+											isResetting={isResetting}
+										/>
+									)}
 								</AdminSection>
+								{descriptor.value === "network" && (
+									<AdminSection title={m.admin_settings_remote_access()} description={m.admin_settings_remote_ready_hint()}>
+										<RemoteAccessCard />
+									</AdminSection>
+								)}
 							</TabsContent>
-						)}
-
-						<TabsContent value="system">
-							<AdminSection title={m.admin_settings_advanced_section()} description={m.admin_settings_cache_description()}>
-								<SettingsGroupView
-									searchQuery={searchQuery}
-									items={systemItems}
-									onSave={handleSave}
-									onResetKeys={handleResetKeys}
-									isSaving={isUpdating}
-									isResetting={isResetting}
-								/>
-							</AdminSection>
-						</TabsContent>
+						))}
 
 						<Suspense fallback={null}>
 							<LazyPluginTabContents host="settings" />

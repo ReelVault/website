@@ -1,0 +1,137 @@
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import type { SystemSettingItemView, SystemSettingsGrouped } from "@reelvault/sdk";
+import { cloneElement, type ReactElement, useState } from "react";
+import { m } from "@/paraglide/messages";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom } from "./register-dom";
+
+/** Editing a setting must survive the parent re-render caused by the settings search. */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+
+interface ConfirmProps {
+	trigger: ReactElement<{ onClick?: () => void }>;
+	onConfirm: () => unknown;
+	confirmLabel: string;
+}
+
+function MockConfirmAction({ trigger, onConfirm, confirmLabel }: ConfirmProps) {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<div>
+			{cloneElement(trigger, { onClick: () => setOpen(true) })}
+			{open ? (
+				<button type="button" onClick={() => onConfirm()}>
+					{confirmLabel}
+				</button>
+			) : null}
+		</div>
+	);
+}
+
+function noop() {
+	// No action needed in this test mock.
+}
+
+function NoopPluginTabs() {
+	return null;
+}
+
+await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
+
+const guardModule = await import("@/hooks/use-unsaved-changes-guard");
+await mock.module("@/hooks/use-unsaved-changes-guard", () => ({
+	...guardModule,
+	useUnsavedChangesGuard: () => ({ leaveRequested: false, answerLeave: noop }),
+}));
+
+const tabHostModule = await import("@/plugin-host/tab-host");
+await mock.module("@/plugin-host/tab-host", () => ({
+	...tabHostModule,
+	PluginTabTriggers: NoopPluginTabs,
+	PluginTabContents: NoopPluginTabs,
+}));
+
+const router = await import("@tanstack/react-router");
+await mock.module("@tanstack/react-router", () => ({
+	...router,
+	useNavigate: () => mock(noop),
+	useSearch: () => ({ tab: "resources" }),
+}));
+
+function item(key: string, value: unknown, overrides: Partial<SystemSettingItemView> = {}): SystemSettingItemView {
+	return { key, group: "resources", type: typeof value, value, default: value, isCustom: false, ...overrides };
+}
+
+function makeSettings(value: string): SystemSettingsGrouped {
+	return {
+		resources: [item("custom.testSetting", value, { type: "string", default: "from-server" })],
+		workers: [],
+		streaming: [],
+		scanning: [],
+		images: [],
+		markers: [],
+		trickplay: [],
+		playback_defaults: [],
+		downloads: [],
+		network: [],
+		system: [],
+	};
+}
+
+// A fresh response object on every render models a background refetch with the same payload.
+let currentValue = "from-server";
+const settingsHook = await import("@/client/hooks/use-admin-settings");
+await mock.module("@/client/hooks/use-admin-settings", () => ({
+	...settingsHook,
+	useAdminSettings: () => ({
+		settings: makeSettings(currentValue),
+		isLoading: false,
+		isFetching: false,
+		error: null,
+		refetch: () => Promise.resolve(),
+		updateSettings: (updates: Record<string, unknown>) => {
+			currentValue = String(updates["custom.testSetting"]);
+
+			return Promise.resolve(makeSettings(currentValue));
+		},
+		isUpdating: false,
+		resetSettings: () => Promise.resolve(),
+		isResetting: false,
+		exportSettings: () => Promise.resolve({}),
+		importSettings: () => Promise.resolve(),
+		isImporting: false,
+	}),
+}));
+
+const { default: AdminSettingsPage } = await import("@/pages/admin/settings/settings-page");
+
+afterEach(cleanup);
+
+describe("admin settings search UI", () => {
+	test("keeps an unsaved edit while searching and re-seeds after a save", async () => {
+		currentValue = "from-server";
+		const view = render(<AdminSettingsPage />);
+		const field = () => view.getByLabelText("custom.testSetting") as HTMLInputElement;
+
+		await waitFor(() => expect(field()).toBeTruthy());
+		fireEvent.change(field(), { target: { value: "my edit" } });
+		expect(field().value).toBe("my edit");
+
+		fireEvent.change(view.getByPlaceholderText(m.admin_settings_search_placeholder()), { target: { value: "testSetting" } });
+		expect(field().value).toBe("my edit");
+
+		fireEvent.click(view.getByRole("button", { name: m.common_save_changes() }));
+		await waitFor(() => expect(currentValue).toBe("my edit"));
+		view.rerender(<AdminSettingsPage />);
+		expect(field().value).toBe("my edit");
+
+		currentValue = "from-server-again";
+		view.rerender(<AdminSettingsPage />);
+		expect(field().value).toBe("from-server-again");
+	});
+});
