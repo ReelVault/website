@@ -1,21 +1,17 @@
 import type { ReactNode } from "react";
+import { X } from "lucide-react";
 import { useLibraryErrorsCheckStatus } from "@/client/hooks/use-libraries";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
-/** Most problematic files the dialog lists; the summary still counts all of them. */
+/** Most problematic files the panel lists; the summary still counts all of them. */
 const LISTED_FILE_LIMIT = 200;
 /** Longest FFmpeg message shown per file; the full text stays in the stored check result. */
 const MESSAGE_PREVIEW_LENGTH = 300;
 
-interface LibraryErrorsCheckDialogProps {
-	operationId: string | null;
-	isOpen: boolean;
-	onOpenChange: (open: boolean) => void;
-}
-
 /** The result of a queued FFmpeg error check: progress while it runs, then the files it found problems in. */
-export function LibraryErrorsCheckDialog({ operationId, isOpen, onOpenChange }: LibraryErrorsCheckDialogProps) {
+export function LibraryErrorsCheckPanel({ operationId, onClose }: { operationId: string; onClose: () => void }) {
 	const statusQuery = useLibraryErrorsCheckStatus(operationId);
 	const status = statusQuery.data;
 	const result = status?.result ?? null;
@@ -64,14 +60,17 @@ export function LibraryErrorsCheckDialog({ operationId, isOpen, onOpenChange }: 
 	}
 
 	return (
-		<Dialog open={isOpen} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-3xl">
-				<DialogHeader>
-					<DialogTitle>{m.admin_libraries_errors_title()}</DialogTitle>
-					<DialogDescription>{m.admin_libraries_errors_description()}</DialogDescription>
-				</DialogHeader>
-				{content}
-			</DialogContent>
-		</Dialog>
+		<AdminSection
+			title={m.admin_libraries_errors_title()}
+			description={m.admin_libraries_errors_description()}
+			actions={
+				<Button tone="muted" variant="ghost" size="sm" onClick={onClose}>
+					<X className="size-3.5" aria-hidden="true" />
+					{m.common_close()}
+				</Button>
+			}
+		>
+			{content}
+		</AdminSection>
 	);
 }

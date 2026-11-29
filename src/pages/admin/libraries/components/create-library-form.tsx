@@ -67,7 +67,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 				});
 				onClose();
 			} catch (error) {
-				// The mutation already toasts; the dialog itself must show the reason
+				// The mutation already toasts; the form must show the reason
 				// inline (e.g. 409 path_conflict) or it looks frozen on failure.
 				setSubmitError(getSdkErrorMessage(error) ?? m.admin_libraries_create_failed());
 			}

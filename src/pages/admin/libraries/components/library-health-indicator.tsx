@@ -26,7 +26,7 @@ export function LibraryPathHealthBadge({ health, className }: { health: LibraryP
 	return null;
 }
 
-/** Count plus a one-line explanation; the optional button opens the full path-health dialog. */
+/** Count plus a one-line explanation; the optional button reveals the full path-health panel. */
 export function LibraryHealthNotice({
 	count,
 	onOpenDetails,

@@ -1,21 +1,15 @@
-import { AlertTriangle, FileQuestion } from "lucide-react";
+import { AlertTriangle, FileQuestion, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLibraryIgnoredAssets } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
-export function IgnoredAssetsDialog({
-	libraryId,
-	isOpen,
-	onOpenChange,
-}: {
-	libraryId: string | null;
-	isOpen: boolean;
-	onOpenChange: (open: boolean) => void;
-}) {
-	const { data: assets, isLoading, isError, error, refetch } = useLibraryIgnoredAssets(libraryId ?? "", isOpen && libraryId !== null);
+/** Inline, read-only list of the files a library deliberately skipped. */
+export function IgnoredAssetsPanel({ libraryId, onClose }: { libraryId: string; onClose: () => void }) {
+	const { data: assets, isLoading, isError, error, refetch } = useLibraryIgnoredAssets(libraryId, true);
 
 	let assetsBody: ReactNode;
 	if (isLoading) {
@@ -49,18 +43,18 @@ export function IgnoredAssetsDialog({
 	}
 
 	return (
-		<Dialog open={isOpen} onOpenChange={onOpenChange}>
-			<DialogContent size="lg">
-				<DialogHeader>
-					<DialogTitle>
-						<AlertTriangle className="text-muted-foreground size-5" />
-						{m.admin_libraries_skipped_assets()}
-					</DialogTitle>
-					<DialogDescription>{m.admin_libraries_sidecar_skipped()}</DialogDescription>
-				</DialogHeader>
-
-				<div className="max-h-100 overflow-y-auto">{assetsBody}</div>
-			</DialogContent>
-		</Dialog>
+		<AdminSection
+			title={m.admin_libraries_skipped_assets()}
+			description={m.admin_libraries_sidecar_skipped()}
+			badge={<AlertTriangle className="text-muted-foreground size-4" aria-hidden="true" />}
+			actions={
+				<Button tone="muted" variant="ghost" size="sm" onClick={onClose}>
+					<X className="size-3.5" aria-hidden="true" />
+					{m.common_close()}
+				</Button>
+			}
+		>
+			<div className="max-h-100 overflow-y-auto">{assetsBody}</div>
+		</AdminSection>
 	);
 }

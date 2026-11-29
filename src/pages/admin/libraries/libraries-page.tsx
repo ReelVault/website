@@ -5,13 +5,13 @@ import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { IgnoredAssetsDialog } from "./components/ignored-assets-dialog";
+import { IgnoredAssetsPanel } from "./components/ignored-assets-panel";
 import { fileCountOf } from "./components/library-card-utils";
-import { LibraryErrorsCheckDialog } from "./components/library-errors-check-dialog";
+import { LibraryErrorsCheckPanel } from "./components/library-errors-check-panel";
 import { LibraryFilterBar, type LibrarySortOption, type LibraryTypeFilter } from "./components/library-filter-bar";
 import { LibraryGrid } from "./components/library-grid";
 import { LibraryHeader } from "./components/library-header";
-import { LibraryHealthDialog } from "./components/library-health-dialog";
+import { LibraryHealthPanel } from "./components/library-health-panel";
 import { libraryHealthByLibraryId } from "./components/library-health-utils";
 import { LibraryKpiGrid } from "./components/library-kpi-grid";
 
@@ -66,7 +66,7 @@ export default function AdminLibrariesPage() {
 		detach(navigate({ to: "/admin/libraries/$id/findings", params: { id: libraryId }, search: { status: "active" } }));
 	};
 
-	/** Queues the check and opens its result dialog, which follows the check until it has completed. */
+	/** Queues the check and reveals its result panel, which follows the check until it has completed. */
 	const queueErrorsCheck = async (libraryPaths: string[]) => {
 		try {
 			const queued = await checkErrorsMutation.mutateAsync(libraryPaths);
@@ -155,24 +155,21 @@ export default function AdminLibrariesPage() {
 				onShowHealth={setHealthLibraryId}
 			/>
 
-			<LibraryHealthDialog
-				libraryName={libraries.find((lib) => lib.id === healthLibraryId)?.name ?? null}
-				health={healthLibraryId ? healthByLibraryId.get(healthLibraryId) : undefined}
-				isOpen={healthLibraryId !== null}
-				isValidating={health.isFetching}
-				onOpenChange={(open) => !open && setHealthLibraryId(null)}
-				onValidate={() => detach(health.refetch())}
-			/>
-			<LibraryErrorsCheckDialog
-				operationId={errorsCheckOperationId}
-				isOpen={errorsCheckOperationId !== null}
-				onOpenChange={(open) => !open && setErrorsCheckOperationId(null)}
-			/>
-			<IgnoredAssetsDialog
-				libraryId={ignoredAssetsLibraryId}
-				isOpen={ignoredAssetsLibraryId !== null}
-				onOpenChange={(open) => !open && setIgnoredAssetsLibraryId(null)}
-			/>
+			{healthLibraryId !== null && (
+				<LibraryHealthPanel
+					libraryName={libraries.find((lib) => lib.id === healthLibraryId)?.name ?? ""}
+					health={healthByLibraryId.get(healthLibraryId)}
+					isValidating={health.isFetching}
+					onValidate={() => detach(health.refetch())}
+					onClose={() => setHealthLibraryId(null)}
+				/>
+			)}
+			{errorsCheckOperationId !== null && (
+				<LibraryErrorsCheckPanel operationId={errorsCheckOperationId} onClose={() => setErrorsCheckOperationId(null)} />
+			)}
+			{ignoredAssetsLibraryId !== null && (
+				<IgnoredAssetsPanel libraryId={ignoredAssetsLibraryId} onClose={() => setIgnoredAssetsLibraryId(null)} />
+			)}
 		</div>
 	);
 }
