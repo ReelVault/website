@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { formatDuration } from "@/utils/duration-utils";
-import { formatFileSize } from "@/utils/file-utils";
+import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
 import {
 	formatCountdown,
 	formatDate,
@@ -99,6 +99,12 @@ describe("locale-aware formatters", () => {
 	it("formatDate and formatDateTime handle null gracefully", () => {
 		expect(formatDate(null)).toBe("—");
 		expect(formatDateTime(null)).toBe("—");
+	});
+
+	it("parent folder paths split POSIX and Windows paths", () => {
+		expect(parentFolderPath("/media/movies/Anthology/movie.mkv")).toBe("/media/movies/Anthology");
+		expect(parentFolderPath("D:\\Media\\Anthology\\movie.mkv")).toBe("D:/Media/Anthology");
+		expect(parentFolderPath("movie.mkv")).toBe("");
 	});
 
 	it("formatTimeAgo formats recent thresholds in English", () => {

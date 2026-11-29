@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Clock, FileVideo, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
+import { Clock, FileVideo, Folder, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useViewer } from "@/client/hooks/use-viewer";
@@ -22,7 +22,7 @@ import { getVersionLabel } from "@/pages/player/utils/player-utils";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
 import { formatDuration } from "@/utils/duration-utils";
-import { formatFileSize } from "@/utils/file-utils";
+import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
 import { formatBitrate } from "@/utils/format-utils";
 import { DetailsSection } from "../components/details-section";
 
@@ -51,11 +51,21 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 	const files = view.mediaFiles;
 	if (files.length <= 1) return null;
 
+	// Same name + size in different folders is a legitimate second copy, not a
+	// duplicate row: label it instead of merging or changing playback order.
+	const copyCounts = new Map<string, number>();
+	for (const file of files) {
+		const key = `${file.fileName}|${file.size ?? "unknown"}`;
+		copyCounts.set(key, (copyCounts.get(key) ?? 0) + 1);
+	}
+
 	return (
 		<DetailsSection title={m.web_available_video_versions()}>
 			<div className="flex flex-col gap-3">
 				{files.map((file, index) => {
 					const versionTitle = getVersionLabel(file.edition, file.qualityTag, index);
+					const copies = copyCounts.get(`${file.fileName}|${file.size ?? "unknown"}`) ?? 1;
+					const parentPath = parentFolderPath(file.filePath);
 
 					// Server returns per-file playback status (fileProgress) — index by file id.
 					const progress = playback?.fileProgress[file.id];
@@ -75,6 +85,7 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 											<div className="flex flex-wrap items-center gap-2">
 												<h3 className="text-foreground text-base font-semibold tracking-tight">{versionTitle}</h3>
 												{file.qualityTag && <Badge size="sm">{file.qualityTag}</Badge>}
+												{copies > 1 && <Badge size="sm" title={m.web_file_copies_hint()}>{m.web_file_copies_badge({ count: copies })}</Badge>}
 												{progress?.status === "watched" && <Badge variant="success">{m.common_watched_badge()}</Badge>}
 												{progress?.status === "in_progress" && (
 													<Badge variant="primary">{m.common_percent_value({ value: progressPercent })}</Badge>
@@ -116,6 +127,12 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 													</Badge>
 												)}
 											</div>
+											{parentPath && (
+												<span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs" title={parentPath}>
+													<Folder className="size-3.5 shrink-0" aria-hidden="true" />
+													<span className="truncate">{m.web_file_folder_line({ folder: parentPath })}</span>
+												</span>
+											)}
 										</div>
 									</div>
 

@@ -3,6 +3,14 @@ import { formatNumber } from "@/utils/format-utils";
 const FILE_SIZES = ["Bytes", "KB", "MB", "GB", "TB"] as const;
 const LOG_1024 = Math.log(1024);
 
+/** Full parent path of a media file, normalising both POSIX and Windows separators. */
+export function parentFolderPath(filePath: string): string {
+	const normalized = filePath.replace(/\\/g, "/").replace(/\/+$/, "");
+	const separator = normalized.lastIndexOf("/");
+
+	return separator < 0 ? "" : normalized.slice(0, separator);
+}
+
 export function formatFileSize(bytes: number): string {
 	if (bytes === 0) return "0 Bytes";
 
