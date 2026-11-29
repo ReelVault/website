@@ -1,11 +1,9 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Clapperboard, Clock, FileVideo, HardDrive, Layers, RefreshCw, Save, Search, ShieldCheck, Trash2, Tv } from "lucide-react";
-import { Suspense, useState } from "react";
 import { useDeleteTrickplay } from "@/client/hooks/use-admin-trickplay";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
-import { LazyReassignMediaFileDialog } from "@/components/lazy-dialogs";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,10 +25,9 @@ interface MediaFileHeaderProps {
 
 export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, refreshStatus, onRefresh, onSave }: MediaFileHeaderProps) {
 	const isMovie = file.library.type === "movies";
-	const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
 	const navigate = useNavigate();
 	const deleteTrickplay = useDeleteTrickplay();
-	const openPage = (to: "/admin/media/$id/scan" | "/admin/media/$id/reidentify") =>
+	const openPage = (to: "/admin/media/$id/scan" | "/admin/media/$id/reidentify" | "/admin/media/$id/reassign") =>
 		detach(() => navigate({ to, params: { id: mediaFileId } }));
 
 	return (
@@ -81,7 +78,7 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 								<span>{m.components_media_file_reidentify()}</span>
 							</Button>
 
-							<Button variant="outline" size="sm" onClick={() => setIsReassignDialogOpen(true)}>
+							<Button variant="outline" size="sm" onClick={() => openPage("/admin/media/$id/reassign")}>
 								<Layers className="text-primary size-4" />
 								<span>{m.components_media_file_change_metadata_assignment()}</span>
 							</Button>
@@ -145,18 +142,6 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 						</div>
 					)}
 				</CardContent>
-
-				{isReassignDialogOpen && (
-					<Suspense fallback={null}>
-						<LazyReassignMediaFileDialog
-							open={isReassignDialogOpen}
-							onOpenChange={setIsReassignDialogOpen}
-							mediaFileId={mediaFileId}
-							fileName={file.fileName}
-							mediaType={isMovie ? "movie" : "tv_show"}
-						/>
-					</Suspense>
-				)}
 			</Card>
 		</>
 	);
