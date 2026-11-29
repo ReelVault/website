@@ -1,4 +1,4 @@
-import type { FacetResults, MetadataGroupBy } from "@reelvault/sdk";
+import type { FacetResults, MetadataGroupBy, MetadataResolutionFilter } from "@reelvault/sdk";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
+import { parseResolutionFilter } from "@/utils/catalog-filters";
 import { LIBRARY_CARD_SIZES, type LibraryCardSize, type LibraryViewMode } from "@/utils/library-view-preferences";
 import {
 	decadeLabel,
@@ -65,8 +66,8 @@ export interface LibraryToolbarProps {
 	setActiveLetter: (value: string) => void;
 	decade: string;
 	setDecade: (value: string) => void;
-	resolution: string;
-	setResolution: (value: string) => void;
+	resolution: MetadataResolutionFilter | "";
+	setResolution: (value: MetadataResolutionFilter | "") => void;
 	audioLanguage: string;
 	setAudioLanguage: (value: string) => void;
 	subtitleLanguage: string;
@@ -345,7 +346,13 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	}
 	const facetChips: Array<[string, string, string, string, (value: string) => void]> = [
 		["decade", m.web_filter_decade(), decadeLabel(props.decade), props.decade, props.setDecade],
-		["resolution", m.web_filter_resolution(), resolutionLabel(props.resolution), props.resolution, props.setResolution],
+		[
+			"resolution",
+			m.web_filter_resolution(),
+			resolutionLabel(props.resolution),
+			props.resolution,
+			(value) => props.setResolution(parseResolutionFilter(value)),
+		],
 		["audioLanguage", m.web_filter_audio_language(), languageLabel(props.audioLanguage), props.audioLanguage, props.setAudioLanguage],
 		[
 			"subtitleLanguage",
@@ -425,7 +432,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 		<FacetOptionControl
 			options={resolutionOptions}
 			selected={props.resolution}
-			onChange={props.setResolution}
+			onChange={(value) => props.setResolution(parseResolutionFilter(value))}
 			ariaLabel={m.web_filter_resolution()}
 			labelFor={(option) => resolutionLabel(option.value)}
 		/>

@@ -1,22 +1,20 @@
-import type { MetadataFilters } from "@reelvault/sdk";
+import { METADATA_RESOLUTION_VALUES, type MetadataFilters, type MetadataResolutionFilter } from "@reelvault/sdk";
 
 /**
- * Stream-derived catalog filters. The facets are part of the SDK contract;
- * these query keys mirror the facet names so a selected bucket can be sent
- * back to the server without downloading a title list in the browser.
+ * Stream-derived catalog filters. The facets and the matching list filters are
+ * part of the SDK contract, so the website only needs the shared metadata type.
  */
-export interface CatalogMediaFilters {
-	resolution?: string | undefined;
-	audioLanguage?: string | undefined;
-	subtitleLanguage?: string | undefined;
-}
+export type CatalogFilters = MetadataFilters;
 
-export type CatalogFilters = MetadataFilters & CatalogMediaFilters;
+/** Parses a URL/select value into the typed resolution filter, dropping unknown buckets. */
+export function parseResolutionFilter(value: string | null | undefined): MetadataResolutionFilter | "" {
+	return METADATA_RESOLUTION_VALUES.find((candidate) => candidate === value) ?? "";
+}
 
 export const CATALOG_MEDIA_FACETS = ["resolution", "audioLanguage", "subtitleLanguage"] as const;
 export type CatalogMediaFacet = (typeof CATALOG_MEDIA_FACETS)[number];
 
-const MEDIA_FACET_FILTER: Record<CatalogMediaFacet, keyof CatalogMediaFilters> = {
+const MEDIA_FACET_FILTER: Record<CatalogMediaFacet, keyof MetadataFilters> = {
 	resolution: "resolution",
 	audioLanguage: "audioLanguage",
 	subtitleLanguage: "subtitleLanguage",

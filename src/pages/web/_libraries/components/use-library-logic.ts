@@ -1,4 +1,4 @@
-import type { MetadataGroupBy, MetadataType } from "@reelvault/sdk";
+import type { MetadataGroupBy, MetadataResolutionFilter, MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
@@ -6,7 +6,7 @@ import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-prefe
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import { facetFilters } from "@/utils/catalog-filters";
+import { facetFilters, parseResolutionFilter } from "@/utils/catalog-filters";
 import {
 	defaultTypeForLibrary,
 	LIBRARY_DEFAULT_SORT_BY_VALUES as LIBRARY_SORT_BY_VALUES,
@@ -71,7 +71,7 @@ interface LibraryFilterState {
 	userRating: LibraryRatingFilter;
 	letter: string;
 	decade: string;
-	resolution: string;
+	resolution: MetadataResolutionFilter | "";
 	audioLanguage: string;
 	subtitleLanguage: string;
 	groupBy: MetadataGroupBy;
@@ -136,7 +136,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const rawLetter = readString("letter");
 	const initialLetter = rawLetter && LIBRARY_LETTER_PATTERN.test(rawLetter.toUpperCase()) ? rawLetter.toUpperCase() : "";
 	const initialDecade = readString("decade") ?? "";
-	const initialResolution = readString("resolution") ?? "";
+	const initialResolution = parseResolutionFilter(readString("resolution"));
 	const initialAudioLanguage = readString("audioLanguage") ?? "";
 	const initialSubtitleLanguage = readString("subtitleLanguage") ?? "";
 	const rawGroupBy = readString("groupBy");

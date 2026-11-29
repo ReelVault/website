@@ -9,7 +9,7 @@ import type {
 	RequireFields,
 } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { CatalogMediaFilters } from "../../utils/catalog-filters";
+
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
@@ -19,7 +19,7 @@ export type LibraryMetadataResponse = PaginatedResponse<RequireFields<MetadataWi
 	groups?: CatalogGroup[];
 };
 
-export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting & MetadataGrouping & CatalogMediaFilters;
+export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting & MetadataGrouping;
 
 export interface UseLibraryMetadataInfiniteOptions {
 	limit?: number;
