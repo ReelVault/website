@@ -1,7 +1,9 @@
 import { History } from "lucide-react";
 import { reelvault } from "@/client/client";
 import { useAdminEndedLiveSessions } from "@/client/hooks/use-admin-live-activity";
+import { AppEmptyState } from "@/components/app-states";
 import { ResponsiveDataList } from "@/components/responsive-data-list";
+import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimestamp } from "@/utils/format-utils";
 import { translateByKey } from "@/utils/translate-error";
@@ -47,14 +49,13 @@ export function EndedSessionsList() {
 	const sessions = query.data?.data ?? [];
 
 	return (
-		<section className="flex flex-col gap-3 pt-2">
-			<div className="flex items-center gap-2">
-				<History className="text-muted-foreground size-4" />
-				<h4 className="text-foreground text-xs font-bold">{m.admin_live_ended_title()}</h4>
-			</div>
-
+		<AdminSection
+			title={m.admin_live_ended_title()}
+			badge={<History className="text-muted-foreground size-4" aria-hidden="true" />}
+			contentClassName="flex flex-col gap-3"
+		>
 			{sessions.length === 0 ? (
-				<p className="text-muted-foreground text-sm">{m.admin_live_ended_empty()}</p>
+				<AppEmptyState title={m.admin_live_ended_empty()} />
 			) : (
 				<ResponsiveDataList
 					items={sessions}
@@ -98,6 +99,6 @@ export function EndedSessionsList() {
 					renderCard={(session) => <EndedSessionCard session={session} />}
 				/>
 			)}
-		</section>
+		</AdminSection>
 	);
 }

@@ -1,9 +1,8 @@
 import { Activity, Cpu, HardDrive, MemoryStick } from "lucide-react";
 import type { useAdminResources } from "@/client/hooks/use-admin-resources";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { AdminStatCard } from "@/pages/admin/admin-ui";
+import { AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { shortTimeFormatter } from "@/utils/format-utils";
@@ -109,18 +108,13 @@ export function ResourceMetricsGrid({ current }: { current: ResourceCurrent }) {
 			</div>
 
 			{activeWorkers.length > 0 && (
-				<Card variant="subtle">
-					<CardHeader>
-						<CardTitle>{m.admin_resources_active_workers()}</CardTitle>
-					</CardHeader>
-					<CardContent className="flex flex-wrap gap-2">
-						{activeWorkers.map(([workerId, count]) => (
-							<Badge key={workerId} variant="outline" font="mono">
-								{m.admin_resources_worker_label({ workerId })} <span className="text-foreground ml-1 font-semibold">{count}</span>
-							</Badge>
-						))}
-					</CardContent>
-				</Card>
+				<AdminSection title={m.admin_resources_active_workers()} contentClassName="flex flex-wrap gap-2">
+					{activeWorkers.map(([workerId, count]) => (
+						<Badge key={workerId} variant="outline" font="mono">
+							{m.admin_resources_worker_label({ workerId })} <span className="text-foreground ml-1 font-semibold">{count}</span>
+						</Badge>
+					))}
+				</AdminSection>
 			)}
 		</div>
 	);
