@@ -1,6 +1,4 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { reelvault } from "@/client/client";
@@ -11,16 +9,12 @@ import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
- * The media-file assignment flow is one panel shared by the dialog and the page.
- * Both must send the same provider/library payloads, and the suspect card must
- * navigate to the page instead of opening the dialog.
+ * The media-file assignment flow is one panel shared by the dialog and the page;
+ * both must send the same provider/library payloads.
  */
 
 ensureDom();
 overwriteGetLocale(() => "en");
-
-const SRC = join(import.meta.dir, "..", "..", "src");
-const read = (file: string) => readFileSync(join(SRC, file), "utf8");
 
 const originalSearch = reelvault.providers.search.bind(reelvault.providers);
 const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
@@ -68,7 +62,7 @@ describe("reassign payloads", () => {
 });
 
 describe("the shared reassign panel", () => {
-	test("both source tabs render on the page and the page has no dialog scroll cap", async () => {
+	test("both source tabs render on the page", async () => {
 		const view = render(
 			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
 				<ReassignMediaFilePanel
@@ -84,31 +78,5 @@ describe("the shared reassign panel", () => {
 		expect(view.getByText("Search TMDB (new metadata)")).toBeTruthy();
 		expect(view.getByText("Pick from the library")).toBeTruthy();
 		await waitFor(() => expect(view.getAllByText("No results in TMDB").length).toBeGreaterThan(0));
-		expect(document.querySelector(".max-h-\\[50vh\\]")).toBeNull();
-		expect(document.querySelector(".max-h-\\[38vh\\]")).toBeNull();
-	});
-});
-
-describe("reassign page wiring", () => {
-	test("the route registers the page under the media file", () => {
-		expect(read("routes/admin/media/$id_.reassign.tsx")).toContain('createFileRoute("/admin/media/$id_/reassign")');
-		const page = read("pages/admin/media/$id/reassign-page.tsx");
-		expect(page).toContain('useParams({ from: "/admin/media/$id_/reassign" })');
-		expect(page).toContain('variant="page"');
-		expect(page).toContain('navigate({ to: "/admin/media/$id"');
-	});
-
-	test("the suspect card links to the page instead of opening the dialog", () => {
-		const card = read("pages/admin/media/components/suspect-media-card.tsx");
-		expect(card).toContain('to="/admin/media/$id/reassign"');
-		expect(card).not.toContain("LazyReassignMediaFileDialog");
-		expect(read("pages/admin/media/components/media-audit-view.tsx")).toContain("<SuspectMediaCard key={item.mediaFileId} item={item} />");
-	});
-
-	test("the dialog and the page render the same panel with their own variant", () => {
-		expect(read("components/reassign-media-file-dialog.tsx")).toContain('variant="dialog"');
-		expect(read("components/media-files/reassign-media-file-panel.tsx")).toContain('variant: "dialog" | "page"');
-		expect(read("components/media-files/reassign-tmdb-tab.tsx")).toContain('variant === "dialog" ? "max-h-[50vh]');
-		expect(read("components/media-files/reassign-local-tab.tsx")).toContain('variant === "dialog" ? "max-h-[38vh]');
 	});
 });

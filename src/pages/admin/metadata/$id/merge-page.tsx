@@ -81,6 +81,7 @@ function MetadataMergeEditor({
 	const candidates = candidatesQuery.data?.filter((item) => item.id !== metadataId) ?? [];
 	const preview = mergePreviewMutation.data;
 	const canPreview = selectedSourceIds.length > 0;
+	const selectedSourceIdSet = new Set(selectedSourceIds);
 
 	const toggleSource = (id: string) => {
 		setSelectedSourceIds((current) => (current.includes(id) ? current.filter((candidate) => candidate !== id) : [...current, id]));
@@ -130,7 +131,7 @@ function MetadataMergeEditor({
 						<MergeMetadataCandidateItem
 							key={candidate.id}
 							candidate={candidate}
-							isSelected={selectedSourceIds.includes(candidate.id)}
+							isSelected={selectedSourceIdSet.has(candidate.id)}
 							onSelect={toggleSource}
 						/>
 					))}

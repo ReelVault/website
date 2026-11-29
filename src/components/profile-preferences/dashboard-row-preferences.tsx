@@ -30,6 +30,7 @@ export function DashboardRowPreferences() {
 
 	if (!profile) return null;
 
+	const hidden = new Set(preferences.hidden);
 	const commit = (next: typeof preferences) => setDashboardRowPreferences(profile.id, next);
 
 	return (
@@ -40,7 +41,7 @@ export function DashboardRowPreferences() {
 				<ol className="flex flex-col gap-2">
 					{preferences.order.map((id, index) => {
 						const label = ROW_LABELS[id]();
-						const visible = !preferences.hidden.includes(id);
+						const visible = !hidden.has(id);
 
 						return (
 							<li key={id} className="border-border bg-background/40 flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm">
