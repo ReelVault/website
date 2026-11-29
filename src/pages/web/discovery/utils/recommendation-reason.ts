@@ -29,3 +29,8 @@ export function formatRecommendationReason(reason: RecommendationReason): string
 export function recommendationReasonMap(reasons: readonly RecommendationReason[] | undefined): Map<string, string> {
 	return new Map((reasons ?? []).map((reason) => [reason.metadataId, formatRecommendationReason(reason)]));
 }
+
+/** The server reasons themselves, kept so a card can explain a title on request. */
+export function recommendationReasonById(reasons: readonly RecommendationReason[] | undefined): Map<string, RecommendationReason> {
+	return new Map((reasons ?? []).map((reason) => [reason.metadataId, reason]));
+}

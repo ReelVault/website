@@ -12,12 +12,13 @@ import { DiscoverRow } from "./components/discover-row";
 import { DiscoveryEmpty } from "./components/discovery-empty";
 import { DiscoveryLoading } from "./components/discovery-loading";
 import { DiscoveryHero } from "./sections/discovery-hero";
-import { recommendationReasonMap } from "./utils/recommendation-reason";
+import { recommendationReasonById, recommendationReasonMap } from "./utils/recommendation-reason";
 
 export default function DiscoveryPage() {
 	usePageTitle(m.navbar_discovery());
 	const { discoverQuery, discoverView, discoveryItems } = useDiscovery();
 	const reasons = recommendationReasonMap(discoverView?.recommendationReasons);
+	const reasonsById = recommendationReasonById(discoverView?.recommendationReasons);
 	// Servers before 1.3.9 send only the combined list.
 	const hasTypedRows = discoverView?.recommendedMovies !== undefined || discoverView?.recommendedShows !== undefined;
 
@@ -56,12 +57,14 @@ export default function DiscoveryPage() {
 									description={m.web_based_on_activity()}
 									items={discoverView.recommendedMovies ?? []}
 									captions={reasons}
+									reasons={reasonsById}
 								/>
 								<DiscoverRow
 									title={m.web_shows_for_you()}
 									description={m.web_based_on_activity()}
 									items={discoverView.recommendedShows ?? []}
 									captions={reasons}
+									reasons={reasonsById}
 								/>
 							</>
 						) : (
@@ -70,6 +73,7 @@ export default function DiscoveryPage() {
 								description={m.web_based_on_activity()}
 								items={discoverView.recommendations}
 								captions={reasons}
+								reasons={reasonsById}
 							/>
 						)}
 						<LazyRender minHeight={350} rootMargin="400px 0px">

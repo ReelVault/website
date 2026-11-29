@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { formatRecommendationReason, recommendationReasonMap } from "@/pages/web/discovery/utils/recommendation-reason";
+import {
+	formatRecommendationReason,
+	recommendationReasonById,
+	recommendationReasonMap,
+} from "@/pages/web/discovery/utils/recommendation-reason";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 // Deterministic locale for the message lookups below.
@@ -40,5 +44,14 @@ describe("recommendation reason text", () => {
 			["m1", "More from The Dark Knight Collection"],
 			["m2", "With Keanu Reeves"],
 		]);
+	});
+
+	test("keeps the raw reasons for the why-this dialog", () => {
+		const reason = { metadataId: "m1", kind: "seed" as const, label: "Arrival", seedId: "m0" };
+		const byId = recommendationReasonById([reason]);
+
+		expect(byId.get("m1")).toEqual(reason);
+		expect(byId.has("m2")).toBe(false);
+		expect(recommendationReasonById(undefined).size).toBe(0);
 	});
 });
