@@ -1,6 +1,7 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
+import { useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import { SectionHeading } from "@/components/section-heading";
@@ -44,6 +45,11 @@ export default function DetailsHeader({
 	const { data: view } = useDetailsView(metadata.id);
 	const playableMediaFileId = view?.smartPlay?.mediaFileId;
 	const actions = view?.actions;
+
+	// The media-files query is already cached by the versions badge, so the
+	// probed stream fields cost no extra request here.
+	const { data: mediaFiles = [] } = useMediaFilesByMetadata(metadata.id);
+	const technicalFile = mediaFiles.find((file) => file.isDefault && !file.episodeId) ?? mediaFiles.find((file) => !file.episodeId);
 
 	const blurred = useBackdropBlur();
 	const backdrop = getMetadataBackdrop(metadata);
@@ -163,6 +169,7 @@ export default function DetailsHeader({
 							keywords={metadata.keywords}
 							providers={metadata.providers}
 							mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
+							technical={technicalFile}
 						/>
 					</SimpleAnimation>
 				</div>

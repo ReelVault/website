@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Building2, Clapperboard, ExternalLink, Tag } from "lucide-react";
+import { Building2, Clapperboard, ExternalLink, Monitor, Tag } from "lucide-react";
 import { formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import { type DetailsMediaTechnical, getMediaSpecBadges, getMediaSpecBitrates } from "@/utils/details-media-badges";
 
 interface DetailsHeaderSpecsProps {
 	directors: Array<{ id: string; name: string }>;
@@ -10,12 +11,16 @@ interface DetailsHeaderSpecsProps {
 	keywords?: Array<{ id: string; name: string }>;
 	providers?: Array<{ id: string; name: string; externalId: string }>;
 	mediaType: "movie" | "tv_show";
+	technical?: DetailsMediaTechnical | null;
 }
 
-export function DetailsHeaderSpecs({ directors, studios, keywords, providers, mediaType }: DetailsHeaderSpecsProps) {
+export function DetailsHeaderSpecs({ directors, studios, keywords, providers, mediaType, technical }: DetailsHeaderSpecsProps) {
 	// TV shows have no series-level directors (TMDB carries creators separately),
 	// so the empty section is hidden instead of showing "no data".
 	const showDirecting = directors.length > 0;
+	const badges = getMediaSpecBadges(technical);
+	const bitrates = getMediaSpecBitrates(technical);
+	const hasBitrates = bitrates.video !== null || bitrates.audio !== null;
 
 	return (
 		<div className="border-border/70 mt-8 flex flex-col gap-4 border-y py-5">
@@ -67,6 +72,30 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 						</div>
 					</div>
 				)}
+				{badges.length > 0 || hasBitrates ? (
+					<div className="flex flex-col gap-2">
+						<span className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold">
+							<Monitor className="text-primary size-3.5" aria-hidden="true" /> {m.web_specs_media()}
+						</span>
+						<div className="flex flex-wrap items-center gap-1.5">
+							{badges.map((badge) => (
+								<Badge key={badge.id} variant="muted" size="lg">
+									{badge.label}
+								</Badge>
+							))}
+							{bitrates.video && (
+								<Badge key="video-bitrate" variant="outline" size="lg">
+									{m.web_specs_video_bitrate({ value: bitrates.video })}
+								</Badge>
+							)}
+							{bitrates.audio && (
+								<Badge key="audio-bitrate" variant="outline" size="lg">
+									{m.web_specs_audio_bitrate({ value: bitrates.audio })}
+								</Badge>
+							)}
+						</div>
+					</div>
+				) : null}
 			</div>
 
 			{providers && providers.length > 0 && (
