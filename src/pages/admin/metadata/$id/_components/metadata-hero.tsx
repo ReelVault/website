@@ -20,6 +20,7 @@ export function MetadataHero({
 	onOpenPosterDialog,
 	onOpenIdentifyDialog,
 	onOpenMergeDialog,
+	onOpenSplitDialog,
 	onRefresh,
 	onRefreshImages,
 	onSave,
@@ -37,6 +38,7 @@ export function MetadataHero({
 	onOpenPosterDialog: () => void;
 	onOpenIdentifyDialog: () => void;
 	onOpenMergeDialog: () => void;
+	onOpenSplitDialog: () => void;
 	onRefresh: () => void;
 	onRefreshImages: () => void;
 	onSave: () => void;
@@ -111,6 +113,7 @@ export function MetadataHero({
 					onSave={onSave}
 					onOpenIdentifyDialog={onOpenIdentifyDialog}
 					onOpenMergeDialog={onOpenMergeDialog}
+					onOpenSplitDialog={onOpenSplitDialog}
 					onRefresh={onRefresh}
 					onRefreshImages={onRefreshImages}
 					onDelete={onDelete}

@@ -30,6 +30,7 @@ const MetadataArtworkDialog = lazy(async () => ({
 	default: (await import("./_components/metadata-artwork-dialog")).MetadataArtworkDialog,
 }));
 const MergeMetadataDialog = lazy(async () => ({ default: (await import("./_components/merge-metadata-dialog")).MergeMetadataDialog }));
+const SplitMetadataDialog = lazy(async () => ({ default: (await import("./_components/split-metadata-dialog")).SplitMetadataDialog }));
 
 type MetadataEditorController = ReturnType<typeof useAdminMetadataEditor>;
 type MetadataEditorData = NonNullable<MetadataEditorController["metadataQuery"]["data"]>;
@@ -75,8 +76,9 @@ function MetadataEditorContent({
 	const navigate = useNavigate();
 	const openIdentifyPage = () => detach(() => navigate({ to: "/admin/metadata/$id/identify", params: { id: metadataId } }));
 	const [mergeOpen, setMergeOpen] = useState(false);
+	const [splitOpen, setSplitOpen] = useState(false);
 
-	const { updateMutation, deleteMutation, refreshMutation, refreshImagesMutation, deleteImageMutation, mergeMutation } = editor;
+	const { updateMutation, deleteMutation, refreshMutation, refreshImagesMutation, deleteImageMutation } = editor;
 	const generatePreviews = useRegenerateTrickplay();
 
 	const { basic, overview, lockedFields, setField, toggleFieldLock, handleLockAll, handleUnlockAll, handleSave } = useMetadataForm(
@@ -103,6 +105,7 @@ function MetadataEditorContent({
 				onOpenPosterDialog={() => openArtworkDialog("poster")}
 				onOpenIdentifyDialog={openIdentifyPage}
 				onOpenMergeDialog={() => setMergeOpen(true)}
+				onOpenSplitDialog={() => setSplitOpen(true)}
 				onRefresh={() => refreshMutation.mutate()}
 				onRefreshImages={() => refreshImagesMutation.mutate()}
 				onGeneratePreviews={() => detach(generatePreviews.mutateAsync({ scope: "title", id: metadataId, force: false }))}
@@ -155,13 +158,12 @@ function MetadataEditorContent({
 			)}
 			{mergeOpen && (
 				<Suspense fallback={null}>
-					<MergeMetadataDialog
-						metadata={metadata}
-						open={mergeOpen}
-						onOpenChange={setMergeOpen}
-						onMerge={(sourceId) => mergeMutation.mutateAsync(sourceId)}
-						isMerging={mergeMutation.isPending}
-					/>
+					<MergeMetadataDialog metadata={metadata} open={mergeOpen} onOpenChange={setMergeOpen} />
+				</Suspense>
+			)}
+			{splitOpen && (
+				<Suspense fallback={null}>
+					<SplitMetadataDialog metadataId={metadataId} open={splitOpen} onOpenChange={setSplitOpen} />
 				</Suspense>
 			)}
 		</div>

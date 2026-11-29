@@ -1,4 +1,4 @@
-import { Combine, ImageDown, Lock, MoreHorizontal, RefreshCw, Save, Search, Trash2, Unlock, Wand2 } from "lucide-react";
+import { Combine, ImageDown, Lock, MoreHorizontal, RefreshCw, Save, Scissors, Search, Trash2, Unlock, Wand2 } from "lucide-react";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ interface MetadataHeroActionsProps {
 	onSave: () => void;
 	onOpenIdentifyDialog: () => void;
 	onOpenMergeDialog: () => void;
+	onOpenSplitDialog: () => void;
 	onRefresh: () => void;
 	onRefreshImages: () => void;
 	onDelete: () => Promise<unknown>;
@@ -37,6 +38,7 @@ export function MetadataHeroActions({
 	onSave,
 	onOpenIdentifyDialog,
 	onOpenMergeDialog,
+	onOpenSplitDialog,
 	onRefresh,
 	onRefreshImages,
 	onDelete,
@@ -89,6 +91,10 @@ export function MetadataHeroActions({
 					<DropdownMenuItem onClick={onOpenMergeDialog}>
 						<Combine className="text-primary size-4" />
 						<span>{m.admin_metadata_link_to_other()}</span>
+					</DropdownMenuItem>
+					<DropdownMenuItem onClick={onOpenSplitDialog}>
+						<Scissors className="text-primary size-4" />
+						<span>{m.admin_metadata_split_action()}</span>
 					</DropdownMenuItem>
 					<DropdownMenuItem onClick={onRefresh} disabled={isRefreshing}>
 						<RefreshCw className="size-4" />

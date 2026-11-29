@@ -20,6 +20,7 @@ export function MergeMetadataCandidateItem({ candidate, isSelected, onSelect }: 
 	return (
 		<button
 			type="button"
+			aria-pressed={isSelected}
 			onClick={() => onSelect(candidate.id)}
 			className={cn(
 				"flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 text-left transition-[border-color,background-color,color,box-shadow]",

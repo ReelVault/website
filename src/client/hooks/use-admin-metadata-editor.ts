@@ -44,20 +44,6 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const refreshMutationRaw = useRefreshMetadata();
 	const refreshImagesMutation = { ...refreshImagesMutationRaw, mutate: () => refreshImagesMutationRaw.mutate(metadataId) };
 	const refreshMutation = { ...refreshMutationRaw, mutate: () => refreshMutationRaw.mutate(metadataId) };
-	const mergeMutation = useMutation({
-		mutationFn: (sourceMetadataId: string) => reelvault.metadata.merge(metadataId, sourceMetadataId),
-		onSuccess: async () => {
-			await Promise.all([
-				invalidateMetadata(),
-				queryClient.refetchQueries({ queryKey: metadataKeys.adminEditor(metadataId), type: "active" }),
-			]);
-			toast.success(m.toast_metadata_linked());
-		},
-		onError: (error) => {
-			console.error("Failed to merge metadata", error);
-			toastError(m.toast_metadata_link_failed(), error);
-		},
-	});
 	const deleteImageMutation = useMutation({
 		mutationFn: (imageId: string) => reelvault.images.delete(imageId, true),
 		onSuccess: async () => {
@@ -74,7 +60,6 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		refreshMutation,
 		refreshImagesMutation,
 		deleteImageMutation,
-		mergeMutation,
 	};
 }
 

@@ -50,6 +50,19 @@ const dynamicMessages = {
 	admin_curation_probe_failed: () => m.admin_curation_probe_failed(),
 	admin_curation_too_many_ids: (inputs) =>
 		hasParams(inputs, ["limit"]) ? m.admin_curation_too_many_ids({ limit: String(inputs.limit) }) : null,
+	// Merge and split use stable codes for the conflicts a preview can reject.
+	metadata_merge_duplicate_source: () => m.metadata_merge_duplicate_source(),
+	metadata_merge_episode_conflict: () => m.metadata_merge_episode_conflict(),
+	metadata_merge_foreign_source: () => m.metadata_merge_foreign_source(),
+	metadata_merge_foreign_target: () => m.metadata_merge_foreign_target(),
+	metadata_merge_no_op: () => m.metadata_merge_no_op(),
+	metadata_merge_no_sources: () => m.metadata_merge_no_sources(),
+	metadata_merge_same_id: () => m.metadata_merge_same_id(),
+	metadata_merge_too_many_sources: (inputs) =>
+		hasParams(inputs, ["limit"]) ? m.metadata_merge_too_many_sources({ limit: String(inputs.limit) }) : null,
+	metadata_split_foreign_metadata: () => m.metadata_split_foreign_metadata(),
+	metadata_split_no_files: () => m.metadata_split_no_files(),
+	metadata_split_no_op: () => m.metadata_split_no_op(),
 	// Server-owned action reasons on admin DTOs (`actions.<name>.reason`).
 	permission_denied: () => m.admin_action_permission_denied(),
 	user_self: () => m.admin_action_user_self(),
