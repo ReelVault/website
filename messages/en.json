@@ -5106,5 +5106,10 @@
 	"settings_library_default_sort_hint": "Applied when the URL has no sort order.",
 	"settings_library_default_genre_hint": "Genres selected here start every library view; URL filters still win.",
 	"settings_library_default_note": "URL filters always take priority over these defaults.",
-	"settings_library_view_reset": "Restore default view"
+	"settings_library_view_reset": "Restore default view",
+	"settings_library_order_hint": "Move libraries into the order you prefer for this profile.",
+	"settings_library_order_move_up": "Move {library} earlier",
+	"settings_library_order_move_down": "Move {library} later",
+	"settings_library_order_reset": "Restore server order",
+	"settings_library_order_edit": "Reorder libraries"
 }

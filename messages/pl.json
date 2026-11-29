@@ -5143,5 +5143,10 @@
 	"settings_library_default_sort_hint": "Stosowane, gdy adres URL nie zawiera sortowania.",
 	"settings_library_default_genre_hint": "Gatunki wybrane tutaj startują w każdym widoku biblioteki; filtry z adresu URL mają pierwszeństwo.",
 	"settings_library_default_note": "Filtry w adresie URL zawsze mają pierwszeństwo przed tymi ustawieniami.",
-	"settings_library_view_reset": "Przywróć domyślny widok"
+	"settings_library_view_reset": "Przywróć domyślny widok",
+	"settings_library_order_hint": "Ustaw biblioteki w kolejności preferowanej dla tego profilu.",
+	"settings_library_order_move_up": "Przesuń {library} wyżej",
+	"settings_library_order_move_down": "Przesuń {library} niżej",
+	"settings_library_order_reset": "Przywróć kolejność z serwera",
+	"settings_library_order_edit": "Zmień kolejność bibliotek"
 }

@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
+import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import {
 	NavigationMenu,
 	NavigationMenuContent,
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/navigation-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+import { applyLibraryOrder } from "@/utils/library-order-preferences";
 import type { NavbarEntry } from "./use-navbar-entries";
 
 type LibraryType = "movies" | "tv_shows";
@@ -62,7 +64,8 @@ const QUICK_ACCESS = [
 function LibraryMenuPanel({ type }: { type: LibraryType }) {
 	const { data, isPending } = useLibrariesQuery(type);
 	const pathname = useLocation({ select: (location) => location.pathname });
-	const libraries = data?.data ?? [];
+	const { ids } = useLibraryOrder();
+	const libraries = applyLibraryOrder(ids, data?.data ?? []);
 	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
 	const openLibrary = libraries.find((library) => pathname === `${type === "movies" ? "/movies" : "/series"}/${library.id}`);
 	const target = openLibrary ?? libraries[0];
@@ -172,7 +175,8 @@ export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
 /** Mobile sheet: the libraries of one type, indented under their section entry. */
 export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; onNavigate: () => void }) {
 	const { data } = useLibrariesQuery(type);
-	const libraries = data?.data ?? [];
+	const { ids } = useLibraryOrder();
+	const libraries = applyLibraryOrder(ids, data?.data ?? []);
 	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
 
 	if (libraries.length < 2) return null;
