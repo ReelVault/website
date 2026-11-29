@@ -88,7 +88,16 @@ const dynamicMessages = {
 			? m.database_restore_blocked_active_streams({ activeStreams: String(inputs.activeStreams) })
 			: null,
 	database_backup_invalid: () => m.database_backup_invalid(),
+	database_backup_not_found: () => m.database_backup_not_found(),
 	database_backup_failed: () => m.database_backup_failed(),
+	database_restore_invalid_manifest: () => m.database_restore_invalid_manifest(),
+	database_restore_newer_schema: (inputs) =>
+		hasParams(inputs, ["unknownTags"]) ? m.database_restore_newer_schema({ unknownTags: String(inputs.unknownTags) }) : null,
+	database_restore_insufficient_disk_space: () => m.database_restore_insufficient_disk_space(),
+	database_restore_invalid_path_mapping: (inputs) =>
+		hasParams(inputs, ["reason", "path"])
+			? m.database_restore_invalid_path_mapping({ reason: String(inputs.reason), path: String(inputs.path) })
+			: null,
 	progress_transfer_same_profile: () => m.progress_transfer_same_profile(),
 	progress_transfer_foreign_profile: (inputs) =>
 		hasParams(inputs, ["profileId"]) ? m.progress_transfer_foreign_profile({ profileId: String(inputs.profileId) }) : null,

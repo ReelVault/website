@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Database, HeartPulse, Plus, RefreshCw, Upload, Wrench } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useRef } from "react";
+import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { useAdminBackups } from "@/client/hooks/use-admin-backups";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -14,6 +14,7 @@ import { toast } from "@/utils/toast-facade";
 import { DatabaseBackupCard } from "./components/database-backup-card";
 import { DatabaseMigrationsSection } from "./components/database-migrations-section";
 import { DatabaseStatsGrid } from "./components/database-stats-grid";
+import { RestorePreviewDialog } from "./components/restore-preview-dialog";
 
 const SKELETON_KEYS = ["1", "2", "3"] as const;
 
@@ -25,6 +26,7 @@ export default function AdminDatabasePage() {
 		deleteBackupMutation,
 		uploadBackupMutation,
 		restoreMutation,
+		restorePreviewMutation,
 		restoreBlock,
 		confirmRestoreBlock,
 		dismissRestoreBlock,
@@ -33,6 +35,7 @@ export default function AdminDatabasePage() {
 	} = useAdminBackups();
 	const { settings } = useAdminSettings();
 	const uploadInputRef = useRef<HTMLInputElement>(null);
+	const [previewFile, setPreviewFile] = useState<string | null>(null);
 	const uploadEnabled = (settings ? Object.values(settings).flat() : []).some(
 		(item) => item.key === "system.database.backupUploadEnabled" && item.value === true,
 	);
@@ -85,14 +88,7 @@ export default function AdminDatabasePage() {
 						onDelete={(fileName) => {
 							detach(handleDeleteBackup(fileName));
 						}}
-						onRestore={(fileName) => {
-							detach(
-								(async () => {
-									await restoreMutation.mutateAsync({ fileName });
-									toast.success(m.admin_database_restore_queued());
-								})(),
-							);
-						}}
+						onPreview={setPreviewFile}
 						restorePending={restoreMutation.isPending}
 					/>
 				))}
@@ -110,6 +106,19 @@ export default function AdminDatabasePage() {
 				isPending={restoreMutation.isPending}
 				onConfirm={confirmRestoreBlock}
 				onCancel={dismissRestoreBlock}
+			/>
+			<RestorePreviewDialog
+				open={previewFile !== null}
+				onOpenChange={(open) => {
+					if (!open) setPreviewFile(null);
+				}}
+				fileName={previewFile ?? ""}
+				previewMutation={restorePreviewMutation}
+				restorePending={restoreMutation.isPending}
+				onRestore={async (fileName, pathRemap) => {
+					await restoreMutation.mutateAsync({ fileName, pathRemap });
+					toast.success(m.admin_database_restore_queued());
+				}}
 			/>
 			<AdminPageHeader
 				icon={Database}

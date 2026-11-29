@@ -1,4 +1,4 @@
-import { ArchiveRestore, Clock, Database, Download, Trash2 } from "lucide-react";
+import { Clock, Database, Download, Eye, Trash2 } from "lucide-react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ interface DatabaseBackupCardProps {
 	backup: BackupItem;
 	isPending: boolean;
 	onDelete: (fileName: string) => void;
-	onRestore: (fileName: string) => void;
+	onPreview: (fileName: string) => void;
 	restorePending: boolean;
 }
 
@@ -20,7 +20,7 @@ function downloadUrl(fileName: string): string {
 	return `${getReelVaultApiUrl()}/v1/admin/database/backups/${encodeURIComponent(fileName)}/download`;
 }
 
-export function DatabaseBackupCard({ backup, isPending, onDelete, onRestore, restorePending }: DatabaseBackupCardProps) {
+export function DatabaseBackupCard({ backup, isPending, onDelete, onPreview, restorePending }: DatabaseBackupCardProps) {
 	return (
 		<div className="border-border/80 bg-card/60 hover:border-primary/40 flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex items-center gap-3.5">
@@ -45,18 +45,10 @@ export function DatabaseBackupCard({ backup, isPending, onDelete, onRestore, res
 					<Download className="size-3.5" />
 					{m.admin_database_download()}
 				</Button>
-				<ConfirmAction
-					trigger={
-						<Button variant="ghost" size="sm" disabled={restorePending}>
-							<ArchiveRestore className="size-3.5" />
-							{m.admin_database_restore()}
-						</Button>
-					}
-					title={m.admin_database_restore_title({ name: backup.fileName })}
-					description={m.admin_database_restore_description()}
-					confirmLabel={m.admin_database_restore()}
-					onConfirm={() => onRestore(backup.fileName)}
-				/>
+				<Button variant="ghost" size="sm" disabled={restorePending} onClick={() => onPreview(backup.fileName)}>
+					<Eye className="size-3.5" />
+					{m.admin_database_preview_restore()}
+				</Button>
 				<ConfirmAction
 					trigger={
 						<Button variant="destructive-ghost" size="sm" disabled={isPending}>

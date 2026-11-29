@@ -1,0 +1,109 @@
+import type { LibraryPathMapping, RestoreOptions } from "@/client/admin-database-restore-api";
+
+export interface RemapRow extends LibraryPathMapping {
+	id: string;
+}
+
+export type RemapIssue = "empty" | "traversal" | "not_absolute" | "identity" | "duplicate_from" | "duplicate_to" | "overlap";
+
+export type RemapIssues = Record<string, RemapIssue | undefined>;
+
+const SEPARATOR = /[\\/]/;
+const ABSOLUTE_ROOT = /^(\/|[A-Za-z]:[\\/]|\\\\)/;
+const TRAILING_SEPARATORS = /\/+$/;
+
+type RootIssue = Extract<RemapIssue, "traversal" | "not_absolute">;
+
+/** Mirrors the server's root rules in the browser so an invalid remap never leaves the dialog. */
+function rootIssue(value: string): RootIssue | null {
+	if (value.includes("\0") || value.split(SEPARATOR).includes("..")) return "traversal";
+	if (!ABSOLUTE_ROOT.test(value)) return "not_absolute";
+
+	return null;
+}
+
+function normalizeRoot(value: string): string {
+	return value.replace(SEPARATOR, "/").replace(TRAILING_SEPARATORS, "") || "/";
+}
+
+function overlaps(left: string, right: string): boolean {
+	return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
+}
+
+/**
+ * Validates every row and returns an issue keyed by row id. The server repeats
+ * these checks, but showing them before preview keeps the form understandable.
+ */
+export function validateRemapRows(rows: readonly RemapRow[]): RemapIssues {
+	const issues: RemapIssues = {};
+	const normalized: Array<{ id: string; from: string; to: string }> = [];
+
+	for (const row of rows) {
+		const from = row.from.trim();
+		const to = row.to.trim();
+		if (from === "" || to === "") {
+			issues[row.id] = "empty";
+
+			continue;
+		}
+
+		const issue = rootIssue(from) ?? rootIssue(to);
+		if (issue !== null) {
+			issues[row.id] = issue;
+
+			continue;
+		}
+
+		const fromRoot = normalizeRoot(from);
+		const toRoot = normalizeRoot(to);
+		if (fromRoot === toRoot) {
+			issues[row.id] = "identity";
+
+			continue;
+		}
+
+		normalized.push({ id: row.id, from: fromRoot, to: toRoot });
+	}
+
+	for (const row of normalized) {
+		const fromCount = normalized.filter((item) => item.from === row.from).length;
+		const toCount = normalized.filter((item) => item.to === row.to).length;
+		if (fromCount > 1) issues[row.id] = "duplicate_from";
+		else if (toCount > 1) issues[row.id] = "duplicate_to";
+	}
+
+	for (let i = 0; i < normalized.length; i += 1) {
+		for (let j = i + 1; j < normalized.length; j += 1) {
+			const left = normalized[i];
+			const right = normalized[j];
+			if (left === undefined || right === undefined) continue;
+
+			if (
+				overlaps(left.from, right.from) ||
+				overlaps(left.to, right.to) ||
+				overlaps(left.from, right.to) ||
+				overlaps(left.to, right.from)
+			) {
+				issues[left.id] ??= "overlap";
+				issues[right.id] ??= "overlap";
+			}
+		}
+	}
+
+	return issues;
+}
+
+/** Only valid, complete rows are sent; an empty remap is omitted entirely. */
+export function remapFromRows(rows: readonly RemapRow[]): LibraryPathMapping[] {
+	const issues = validateRemapRows(rows);
+
+	return rows.filter((row) => issues[row.id] === undefined).map((row) => ({ from: row.from.trim(), to: row.to.trim() }));
+}
+
+export function buildRestoreBody(fileName: string, rows: readonly RemapRow[], force = false): RestoreOptions & { fileName: string } {
+	const pathRemap = remapFromRows(rows);
+
+	return { fileName, ...(force ? { force: true } : {}), ...(pathRemap.length > 0 ? { pathRemap } : {}) };
+}
+
+export const newRemapRow = (): RemapRow => ({ id: crypto.randomUUID(), from: "", to: "" });
