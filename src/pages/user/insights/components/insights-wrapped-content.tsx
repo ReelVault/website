@@ -71,6 +71,10 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 	// Keyboard controls (ArrowLeft / ArrowRight)
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
+			// A focused button/link keeps its native Space activation; without this
+			// guard the global handler advances the slide under the user's cursor.
+			if (e.key === " " && e.target instanceof HTMLElement && e.target.closest("button, a, [role='button']")) return;
+
 			if (e.key === "ArrowRight" || e.key === " ") {
 				e.preventDefault();
 				setSlideIndex((prev) => (prev < TOTAL_SLIDES - 1 ? prev + 1 : prev));

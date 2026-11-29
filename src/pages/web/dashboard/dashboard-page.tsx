@@ -28,7 +28,8 @@ const ROW_MIN_HEIGHT: Record<DashboardRowId, number> = {
 export default function DashboardPage() {
 	usePageTitle(m.navbar_dashboard());
 	const layout = useDashboardRowPreferences();
-	const visibleRows = layout.order.filter((id) => !layout.hidden.includes(id));
+	const hiddenRows = new Set(layout.hidden);
+	const visibleRows = layout.order.filter((id) => !hiddenRows.has(id));
 
 	return (
 		<div className="bg-background relative min-h-screen w-full overflow-x-hidden">

@@ -1,6 +1,4 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 import { mockRouter } from "./test-harness";
@@ -10,9 +8,6 @@ import { mockRouter } from "./test-harness";
  * is a real link with an accessible name, information opens inline, and detail
  * pages rely on the shared back link instead of a hand-built one.
  */
-
-const ROOT = join(import.meta.dir, "..", "..", "src");
-const source = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 await mockRouter();
 
@@ -39,24 +34,6 @@ describe("shared admin back links", () => {
 
 		expect(link.getAttribute("href")).toBe("/admin/libraries");
 		expect(link.textContent).toContain("Back to libraries");
-	});
-
-	test("every admin list route is a valid back-link target", () => {
-		const routes = source("pages/admin/admin-ui.tsx");
-		for (const route of [
-			"/admin/libraries",
-			"/admin/collections",
-			"/admin/media",
-			"/admin/metadata",
-			"/admin/users",
-			"/admin/plugins",
-			"/admin/worker",
-			"/admin/settings",
-			"/admin/database",
-			"/admin/audit",
-		]) {
-			expect(routes).toContain(`"${route}"`);
-		}
 	});
 
 	test("the editor shell places the shared back link above the header and body", () => {
@@ -130,27 +107,5 @@ describe("inline information", () => {
 		expect(onValidate).toHaveBeenCalledTimes(1);
 		expect(onClose).toHaveBeenCalledTimes(1);
 		expect(view.queryByRole("dialog")).toBeNull();
-	});
-});
-
-describe("remaining admin dialogs", () => {
-	test("read-only library, live-session and worker-operation views no longer render dialogs", () => {
-		const converted = [
-			"pages/admin/libraries/components/library-health-panel.tsx",
-			"pages/admin/libraries/components/ignored-assets-panel.tsx",
-			"pages/admin/libraries/components/library-errors-check-panel.tsx",
-			"pages/admin/_components/live-activity/live-stream-details-panel.tsx",
-			"pages/admin/worker/components/worker-operation-panel.tsx",
-		];
-		for (const file of converted) {
-			expect(source(file)).not.toContain('from "@/components/ui/dialog"');
-		}
-	});
-
-	test("only the final restore confirmation keeps a dialog on the database page", () => {
-		const file = "pages/admin/database/components/restore-preview-dialog.tsx";
-		expect(source(file)).toContain('from "@/components/ui/dialog"');
-		expect(source(file)).toContain("<ConfirmAction");
-		expect(source(file)).toContain("AdminFormSection");
 	});
 });

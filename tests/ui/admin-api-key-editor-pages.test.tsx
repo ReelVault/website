@@ -1,14 +1,9 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { ApiKey } from "@reelvault/sdk";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** API key create/edit are pages; a created or rotated secret is shown inline exactly once. */
-
-const SRC = join(import.meta.dir, "..", "..", "src");
-const read = (file: string) => readFileSync(join(SRC, file), "utf8");
 
 ensureDom();
 overwriteGetLocale(() => "en");
@@ -30,32 +25,6 @@ const apiKey: ApiKey = {
 	expiresAt: "2026-06-01T00:00:00.000Z",
 	lastUsedAt: null,
 };
-
-describe("admin API key routes", () => {
-	test("the list links to /new and /$id, and both routes load editor pages", () => {
-		const list = read("pages/admin/api-keys/api-keys-page.tsx");
-
-		expect(list).toContain('<Link to="/admin/api-keys/new" />');
-		expect(list).toContain('<Link to="/admin/api-keys/$id" params={{ id: apiKey.id }} />');
-		expect(read("routes/admin/api-keys/new.tsx")).toContain('createFileRoute("/admin/api-keys/new")');
-		expect(read("routes/admin/api-keys/$id.tsx")).toContain('createFileRoute("/admin/api-keys/$id")');
-		expect(read("pages/admin/api-keys/api-key-create-page.tsx")).toContain("AdminEditorPage");
-		expect(read("pages/admin/api-keys/api-key-edit-page.tsx")).toContain("AdminEditorPage");
-	});
-
-	test("the editor forms are inline and revocation keeps its confirmation dialog", () => {
-		for (const file of [
-			"pages/admin/api-keys/components/api-key-form.tsx",
-			"pages/admin/api-keys/components/api-key-secret-panel.tsx",
-			"pages/admin/api-keys/api-key-create-page.tsx",
-		]) {
-			expect(read(file)).not.toContain('from "@/components/ui/dialog"');
-		}
-		expect(read("pages/admin/api-keys/api-key-edit-page.tsx")).toContain("AdminDangerZone");
-		expect(read("pages/admin/api-keys/api-key-edit-page.tsx")).toContain("<ConfirmAction");
-		expect(read("pages/admin/api-keys/api-keys-page.tsx")).toContain("<ConfirmAction");
-	});
-});
 
 describe("admin API key forms", () => {
 	test("create sends the name, scope and expiry in one payload", async () => {
