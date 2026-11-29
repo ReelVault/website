@@ -3356,6 +3356,7 @@
 	"player_audio_delay_slider": "Audio delay in seconds",
 	"player_audio_delay_value": "{seconds}",
 	"player_audio_description_badge": "Audio description",
+	"player_audio_description_badge_short": "AD",
 	"player_audio_equalizer": "Audio equalizer",
 	"player_audio_original_note": "Original audio with no extra correction",
 	"player_audio_subtitles": "Audio & subtitles",

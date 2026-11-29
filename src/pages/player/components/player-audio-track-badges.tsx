@@ -1,23 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import type { AudioStream } from "../utils/player.types";
 
-/**
- * Optional DTO fields an audio-description track can expose. The current SDK
- * audio stream DTO has neither, so the AD badge stays dormant until the server
- * contract adds one — no title or filename guessing in the player.
- */
-export interface AudioDescriptionFlags {
-	isAudioDescription?: boolean;
-	isVisualImpaired?: boolean;
-}
-
-export interface AudioTrackBadgeFlags extends AudioDescriptionFlags {
-	isCommentary?: boolean;
-}
-
-export function hasAudioDescriptionFlag(stream: AudioDescriptionFlags): boolean {
-	return stream.isAudioDescription === true || stream.isVisualImpaired === true;
-}
+/** Flags come from the audio stream DTO; titles and file names are never inspected. */
+export type AudioTrackBadgeFlags = Partial<Pick<AudioStream, "isCommentary" | "isVisualImpaired">>;
 
 export function AudioTrackBadges({ stream }: { stream: AudioTrackBadgeFlags }) {
 	return (
@@ -27,9 +13,15 @@ export function AudioTrackBadges({ stream }: { stream: AudioTrackBadgeFlags }) {
 					{m.player_commentary_badge()}
 				</Badge>
 			)}
-			{hasAudioDescriptionFlag(stream) && (
-				<Badge variant="info" size="xs" className="shrink-0">
-					{m.player_audio_description_badge()}
+			{stream.isVisualImpaired === true && (
+				<Badge
+					variant="info"
+					size="xs"
+					className="shrink-0"
+					title={m.player_audio_description_badge()}
+					aria-label={m.player_audio_description_badge()}
+				>
+					{m.player_audio_description_badge_short()}
 				</Badge>
 			)}
 		</>

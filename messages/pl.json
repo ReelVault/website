@@ -3379,6 +3379,7 @@
 	"player_audio_delay_slider": "Opóźnienie dźwięku w sekundach",
 	"player_audio_delay_value": "{seconds}",
 	"player_audio_description_badge": "Audiodeskrypcja",
+	"player_audio_description_badge_short": "AD",
 	"player_audio_equalizer": "Korektor dźwięku",
 	"player_audio_original_note": "Dźwięk oryginalny bez dodatkowej korekcji",
 	"player_audio_subtitles": "Dźwięk i napisy",
