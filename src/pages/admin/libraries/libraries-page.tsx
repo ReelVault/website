@@ -5,7 +5,6 @@ import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { CreateLibraryDialog } from "./components/create-library-dialog";
 import { IgnoredAssetsDialog } from "./components/ignored-assets-dialog";
 import { fileCountOf } from "./components/library-card-utils";
 import { LibraryErrorsCheckDialog } from "./components/library-errors-check-dialog";
@@ -44,7 +43,6 @@ export default function AdminLibrariesPage() {
 	const [search, setSearch] = useState("");
 	const [typeFilter, setTypeFilter] = useState<LibraryTypeFilter>("all");
 	const [sort, setSort] = useState<LibrarySortOption>("name");
-	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 	const navigate = useNavigate();
 	const [ignoredAssetsLibraryId, setIgnoredAssetsLibraryId] = useState<string | null>(null);
 	const checkErrorsMutation = useCheckLibraryErrors();
@@ -115,7 +113,7 @@ export default function AdminLibrariesPage() {
 		<div className="flex flex-col gap-6">
 			<LibraryHeader
 				total={total}
-				onAddClick={() => setIsCreateModalOpen(true)}
+				onAddClick={() => detach(navigate({ to: "/admin/libraries/new" }))}
 				onScanAll={() => scanAllLibraries()}
 				isScanningAll={isScanningAll}
 			/>
@@ -151,7 +149,7 @@ export default function AdminLibrariesPage() {
 				onCheckErrors={handleCheckErrors}
 				onShowIgnoredAssets={setIgnoredAssetsLibraryId}
 				onShowScanFindings={openScanFindings}
-				onAddClick={() => setIsCreateModalOpen(true)}
+				onAddClick={() => detach(navigate({ to: "/admin/libraries/new" }))}
 				hasSearchQuery={Boolean(search.trim()) || typeFilter !== "all"}
 				healthByLibraryId={healthByLibraryId}
 				onShowHealth={setHealthLibraryId}
@@ -170,7 +168,6 @@ export default function AdminLibrariesPage() {
 				isOpen={errorsCheckOperationId !== null}
 				onOpenChange={(open) => !open && setErrorsCheckOperationId(null)}
 			/>
-			<CreateLibraryDialog isOpen={isCreateModalOpen} onOpenChange={setIsCreateModalOpen} />
 			<IgnoredAssetsDialog
 				libraryId={ignoredAssetsLibraryId}
 				isOpen={ignoredAssetsLibraryId !== null}

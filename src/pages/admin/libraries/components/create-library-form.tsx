@@ -6,7 +6,6 @@ import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
-import { FullscreenDialogDescription, FullscreenDialogHeader, FullscreenDialogTitle } from "@/components/fullscreen-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -25,9 +24,11 @@ import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 
 interface CreateLibraryFormProps {
 	onClose: () => void;
+	/** Page mode omits the dialog header; the route supplies the shared page header. */
+	variant?: "dialog" | "page";
 }
 
-export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
+export function CreateLibraryForm({ onClose, variant = "dialog" }: CreateLibraryFormProps) {
 	const { createLibrary, isCreating: isSubmitting } = useAdminLibraries();
 	const [submitError, setSubmitError] = useState<string>();
 	const [showValidation, setShowValidation] = useState(false);
@@ -76,12 +77,12 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 
 	return (
 		<>
-			<div className="border-b pb-4">
-				<FullscreenDialogHeader className="gap-1.5">
-					<FullscreenDialogTitle>{m.admin_libraries_create_heading()}</FullscreenDialogTitle>
-					<FullscreenDialogDescription>{m.admin_libraries_create_desc()}</FullscreenDialogDescription>
-				</FullscreenDialogHeader>
-			</div>
+			{variant === "dialog" && (
+				<div className="border-b pb-4">
+					<h2 className="text-lg font-semibold">{m.admin_libraries_create_heading()}</h2>
+					<p className="text-muted-foreground text-sm">{m.admin_libraries_create_desc()}</p>
+				</div>
+			)}
 
 			<form
 				onSubmit={(event) => {

@@ -4,7 +4,7 @@ import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { CreateLibraryDialog } from "@/pages/admin/libraries/components/create-library-dialog";
+import { CreateLibraryForm } from "@/pages/admin/libraries/components/create-library-form";
 import { m } from "@/paraglide/messages";
 
 /**
@@ -14,7 +14,7 @@ import { m } from "@/paraglide/messages";
  */
 export function SetupStepLibraries() {
 	const { libraries, isLoading, error, refetch, scanLibrary, isScanning } = useAdminLibraries();
-	const [isDialogOpen, setIsDialogOpen] = useState(false);
+	const [isCreating, setIsCreating] = useState(false);
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -50,12 +50,16 @@ export function SetupStepLibraries() {
 				</ul>
 			)}
 
-			<Button type="button" variant="outline" className="self-start" onClick={() => setIsDialogOpen(true)}>
-				<Plus className="size-4" />
-				{m.setup_libraries_add()}
-			</Button>
-
-			<CreateLibraryDialog isOpen={isDialogOpen} onOpenChange={setIsDialogOpen} />
+			{isCreating ? (
+				<div className="border-border rounded-xl border p-4 sm:p-5">
+					<CreateLibraryForm variant="page" onClose={() => setIsCreating(false)} />
+				</div>
+			) : (
+				<Button type="button" variant="outline" className="self-start" onClick={() => setIsCreating(true)}>
+					<Plus className="size-4" />
+					{m.setup_libraries_add()}
+				</Button>
+			)}
 		</div>
 	);
 }
