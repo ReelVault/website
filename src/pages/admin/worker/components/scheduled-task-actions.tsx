@@ -1,7 +1,6 @@
 import { Braces, PauseCircle, Play, PlayCircle, Settings2, Square } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 
@@ -57,65 +56,65 @@ export function ScheduledTaskActions({
 	};
 
 	return (
-		<div className="flex shrink-0 items-center justify-end gap-2 pt-2 sm:pt-0">
-			{/* Pausing stops automatic runs only; manual runs and the queue stay available. */}
-			<Button
-				tone="muted"
-				type="button"
-				variant="outline"
-				size="sm"
-				disabled={isBusy}
-				onClick={() => onToggleSchedule(taskId, !scheduleEnabled)}
-			>
-				{scheduleEnabled ? <PauseCircle className="size-3.5" /> : <PlayCircle className="size-3.5" />}
-				<span>{scheduleEnabled ? m.admin_workers_pause_word() : m.admin_workers_resume_word()}</span>
-			</Button>
-			<Button
-				tone="muted"
-				type="button"
-				variant="outline"
-				size="sm"
-				onClick={() => onConfigureTriggers(taskId)}
-				title={m.admin_workers_edit_trigger_schedule()}
-			>
-				<Settings2 className="size-3.5" />
-				<span>{m.admin_workers_schedule_word()}</span>
-			</Button>
-
-			{isRunning || isQueued ? (
-				<Button type="button" variant="destructive" size="sm" disabled={isBusy} onClick={() => onCancelTask(taskId)}>
-					<Square className="size-3.5 fill-current" />
-					<span>{m.admin_workers_stop_word()}</span>
+		<div className="flex min-w-0 flex-col gap-3">
+			<div className="flex shrink-0 flex-wrap items-center justify-end gap-2 pt-2 sm:pt-0">
+				{/* Pausing stops automatic runs only; manual runs and the queue stay available. */}
+				<Button
+					tone="muted"
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={isBusy}
+					onClick={() => onToggleSchedule(taskId, !scheduleEnabled)}
+				>
+					{scheduleEnabled ? <PauseCircle className="size-3.5" /> : <PlayCircle className="size-3.5" />}
+					<span>{scheduleEnabled ? m.admin_workers_pause_word() : m.admin_workers_resume_word()}</span>
 				</Button>
-			) : (
-				<>
-					<Button
-						tone="muted"
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						disabled={isBusy}
-						onClick={() => setIsPayloadOpen(true)}
-						className="w-8.5"
-						title={m.admin_workers_run_with_payload()}
-						aria-label={m.admin_workers_run_with_payload()}
-					>
-						<Braces className="size-3.5" />
-					</Button>
-					<Button type="button" variant="default" size="sm" disabled={isBusy} onClick={() => onRunTask(taskId)}>
-						<Play className="size-3.5 fill-current" />
-						<span>{m.admin_workers_run_word()}</span>
-					</Button>
-				</>
-			)}
+				<Button
+					tone="muted"
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={() => onConfigureTriggers(taskId)}
+					title={m.admin_workers_edit_trigger_schedule()}
+				>
+					<Settings2 className="size-3.5" />
+					<span>{m.admin_workers_schedule_word()}</span>
+				</Button>
 
-			<Dialog open={isPayloadOpen} onOpenChange={setIsPayloadOpen}>
-				<DialogContent className="sm:max-w-lg">
-					<DialogHeader className="gap-1.5">
-						<DialogTitle>{m.admin_workers_run_payload_title({ task: taskName })}</DialogTitle>
-						<DialogDescription>{m.admin_workers_run_payload_description()}</DialogDescription>
-					</DialogHeader>
-					<div className="flex flex-col gap-2">
+				{isRunning || isQueued ? (
+					<Button type="button" variant="destructive" size="sm" disabled={isBusy} onClick={() => onCancelTask(taskId)}>
+						<Square className="size-3.5 fill-current" />
+						<span>{m.admin_workers_stop_word()}</span>
+					</Button>
+				) : (
+					<>
+						<Button
+							tone="muted"
+							type="button"
+							variant="outline"
+							size="icon-sm"
+							disabled={isBusy}
+							onClick={() => setIsPayloadOpen(true)}
+							className="w-8.5"
+							title={m.admin_workers_run_with_payload()}
+							aria-label={m.admin_workers_run_with_payload()}
+						>
+							<Braces className="size-3.5" />
+						</Button>
+						<Button type="button" variant="default" size="sm" disabled={isBusy} onClick={() => onRunTask(taskId)}>
+							<Play className="size-3.5 fill-current" />
+							<span>{m.admin_workers_run_word()}</span>
+						</Button>
+					</>
+				)}
+
+				{isPayloadOpen && (
+					<div className="border-border bg-muted/25 flex flex-col gap-3 rounded-xl border p-4">
+						<div className="flex flex-col gap-1">
+							<p className="text-sm font-semibold">{m.admin_workers_run_payload_title({ task: taskName })}</p>
+							<p className="text-muted-foreground text-xs">{m.admin_workers_run_payload_description()}</p>
+						</div>
 						<Textarea
 							value={payloadDraft}
 							onChange={(event) => {
@@ -131,18 +130,18 @@ export function ScheduledTaskActions({
 								{m.admin_workers_run_payload_invalid()}
 							</p>
 						)}
+						<div className="flex justify-end gap-2">
+							<Button type="button" variant="outline" onClick={() => setIsPayloadOpen(false)}>
+								{m.common_cancel()}
+							</Button>
+							<Button type="button" onClick={runWithPayload}>
+								<Play className="size-3.5 fill-current" />
+								{m.admin_workers_run_word()}
+							</Button>
+						</div>
 					</div>
-					<DialogFooter className="gap-3 border-t">
-						<Button type="button" variant="outline" onClick={() => setIsPayloadOpen(false)}>
-							{m.common_cancel()}
-						</Button>
-						<Button type="button" onClick={runWithPayload}>
-							<Play className="size-3.5 fill-current" />
-							{m.admin_workers_run_word()}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+				)}
+			</div>
 		</div>
 	);
 }
