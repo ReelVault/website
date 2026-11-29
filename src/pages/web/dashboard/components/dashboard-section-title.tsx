@@ -26,7 +26,10 @@ export default function DashboardSectionTitle({
 					<Icon className="size-4" aria-hidden="true" />
 					{category}
 				</p>
-				<h2 className="font-heading text-foreground flex gap-1 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl lg:text-6xl">
+				<h2
+					aria-label={`${title} ${subtitle}`}
+					className="font-heading text-foreground flex gap-1 text-4xl leading-[0.95] font-black tracking-tight uppercase sm:text-5xl lg:text-6xl"
+				>
 					{/* <Icon className="absolute -right-18 -bottom-4 size-24 opacity-5" aria-hidden="true" /> */}
 					{title}
 					<span className="from-primary to-primary/60 bg-linear-to-r bg-clip-text text-transparent">{subtitle}</span>
