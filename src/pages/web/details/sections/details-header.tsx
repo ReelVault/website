@@ -2,6 +2,7 @@ import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
@@ -44,6 +45,7 @@ export default function DetailsHeader({
 	const playableMediaFileId = view?.smartPlay?.mediaFileId;
 	const actions = view?.actions;
 
+	const blurred = useBackdropBlur();
 	const backdrop = getMetadataBackdrop(metadata);
 	const primary = getMetadataPoster(metadata);
 	const year = getYearFromDate(metadata.releaseDate);
@@ -67,6 +69,7 @@ export default function DetailsHeader({
 					priority
 					sizes="100vw"
 					dim={25}
+					blurred={blurred}
 					className="object-cover"
 				/>
 				<div className="from-background/90 via-background/70 to-background absolute inset-0 bg-linear-to-b" />

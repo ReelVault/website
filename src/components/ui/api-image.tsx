@@ -1,16 +1,12 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
+import { getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 import { Image, type ImageLoaderProps } from "./image";
 
-const IMAGE_SUPPORTED_WIDTHS = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1000, 1080, 1200, 1500, 1920] as const;
-
-function snapToSupportedWidth(targetWidth: number): number {
-	const rounded = Math.round(targetWidth);
-	const maxSupportedWidth = IMAGE_SUPPORTED_WIDTHS[IMAGE_SUPPORTED_WIDTHS.length - 1] ?? IMAGE_SUPPORTED_WIDTHS[0];
-
-	return IMAGE_SUPPORTED_WIDTHS.find((w) => w >= rounded) ?? maxSupportedWidth;
-}
+// The same fill widths the Image component uses; each candidate is snapped to
+// a supported resource width with DPR and the user's quality limit applied.
+const FILL_CSS_WIDTHS = [384, 640, 1080, 1500] as const;
 
 export function buildImageUrl(
 	fileId: string | null | undefined,
@@ -40,19 +36,20 @@ export function buildImageUrl(
 	}
 
 	if (options?.width) {
-		const snappedWidth = snapToSupportedWidth(options.width);
+		const snappedWidth = snapImageWidth(options.width);
 		url.searchParams.set("width", String(snappedWidth));
 		url.searchParams.set("w", String(snappedWidth));
 	}
 
 	if (options?.height) {
-		const snappedHeight = snapToSupportedWidth(options.height);
+		const snappedHeight = snapImageWidth(options.height);
 		url.searchParams.set("height", String(snappedHeight));
 	}
 
 	if (options?.quality) {
-		url.searchParams.set("quality", String(options.quality));
-		url.searchParams.set("q", String(options.quality));
+		const quality = snapImageQuality(options.quality);
+		url.searchParams.set("quality", String(quality));
+		url.searchParams.set("q", String(quality));
 	}
 
 	return url.toString();
@@ -63,7 +60,7 @@ export function apiImageLoader({ src, width, quality }: ImageLoaderProps): strin
 
 	try {
 		const url = new URL(src, window.location.origin);
-		const snapped = snapToSupportedWidth(width);
+		const snapped = snapImageWidth(imageWidthForDisplay(width, getDevicePixelRatio()));
 		url.searchParams.set("width", String(snapped));
 		url.searchParams.set("w", String(snapped));
 		if (quality) {
@@ -83,6 +80,7 @@ export function ApiImage({
 	placeholder = true,
 	zoom = false,
 	dim,
+	blurred = false,
 	className,
 	...props
 }: Omit<ComponentProps<typeof Image>, "src"> & {
@@ -91,6 +89,7 @@ export function ApiImage({
 	placeholder?: boolean;
 	zoom?: boolean;
 	dim?: 25 | 50 | 55;
+	blurred?: boolean;
 }) {
 	let width = 500;
 	if (props.width) {
@@ -101,14 +100,34 @@ export function ApiImage({
 
 	const source = fileId && buildImageUrl(fileId, { width, cacheKey });
 	const placeholderSrc = placeholder && fileId ? buildImageUrl(fileId, { width: 32, quality: 45, cacheKey }) : undefined;
+	const dpr = getDevicePixelRatio();
+	const candidates: string[] = [];
+	if (fileId) {
+		if (props.fill) {
+			for (const cssWidth of FILL_CSS_WIDTHS) {
+				const resourceWidth = imageWidthForDisplay(cssWidth, dpr);
+				const url = buildImageUrl(fileId, { width: resourceWidth, cacheKey });
+				if (url) candidates.push(`${url} ${resourceWidth}w`);
+			}
+		} else {
+			for (const scale of [1, 2]) {
+				const url = buildImageUrl(fileId, { width: snapImageWidth(width * scale), cacheKey });
+				if (url) candidates.push(`${url} ${scale}x`);
+			}
+		}
+	}
+	const srcSet = candidates.length > 0 ? candidates.join(", ") : undefined;
 
 	return (
 		<Image
 			src={source}
 			placeholderSrc={placeholderSrc}
+			srcSet={srcSet}
 			loader={apiImageLoader}
 			className={cn(
 				"object-cover",
+				// The blur lives in the UI component: call sites only pass the boolean token.
+				blurred && "scale-105 blur-sm",
 				zoom && "transition-transform duration-300 group-hover:scale-105",
 				dim === 25 && "opacity-25",
 				dim === 50 && "opacity-50",

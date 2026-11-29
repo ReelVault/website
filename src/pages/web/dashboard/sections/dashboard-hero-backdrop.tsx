@@ -1,3 +1,4 @@
+import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
 
@@ -14,6 +15,8 @@ export function DashboardHeroBackdrop({
 	isActive: boolean;
 	priority: boolean;
 }) {
+	const blurred = useBackdropBlur();
+
 	return (
 		<SimpleAnimation trigger="mount" direction="scale" duration={700} animate={["transform"]} className="absolute inset-0">
 			<div
@@ -21,7 +24,7 @@ export function DashboardHeroBackdrop({
 				style={{ opacity: isActive ? 1 : 0 }}
 				aria-hidden={!isActive}
 			>
-				<ApiImage fileId={fileId} cacheKey={cacheKey} alt={alt} fill priority={priority} className="object-cover" />
+				<ApiImage fileId={fileId} cacheKey={cacheKey} alt={alt} fill priority={priority} blurred={blurred} className="object-cover" />
 			</div>
 		</SimpleAnimation>
 	);

@@ -5,6 +5,7 @@ import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
 import { SettingsCategory } from "@/components/profile-preferences/settings-category";
+import { WebDisplayPreferences } from "@/components/profile-preferences/web-display-preferences";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -117,6 +118,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			<HiddenPages profileId={profileId} />
 			<SettingsCategory title={m.settings_general_title()} description={m.settings_general_hint()}>
 				<GeneralPreferencesGrid preferences={preferences} onChange={updatePreferencesPatch} />
+			</SettingsCategory>
+			<SettingsCategory title={m.settings_web_display_title()} description={m.settings_web_display_hint()}>
+				<WebDisplayPreferences />
 			</SettingsCategory>
 
 			<div>
