@@ -49,6 +49,7 @@ import {
 	isForbiddenPlaybackError,
 	toPlaybackError,
 } from "../utils/player-preferences.storage";
+import { findRecapMarker, shouldAutoSkipMarker } from "../utils/player-recap";
 import { consumeSleepAfterEpisode } from "../utils/player-sleep-timer";
 import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "../utils/player-subtitle-mute";
 import type { PlayerTimeStore } from "../utils/player-time-store";
@@ -1191,21 +1192,29 @@ export function usePlayerController({
 
 	const lastAutoSkippedMarkerIdRef = useRef<string | null>(null);
 
+	const replayRecap = () => {
+		const recap = findRecapMarker(markers, mediaFileId);
+		if (!recap) return;
+
+		// One-shot override: treating this marker as already handled keeps the
+		// entry effect from auto-skipping this replay. Leaving the recap clears
+		// the guard, so a later entry still follows the profile preference.
+		lastAutoSkippedMarkerIdRef.current = recap.id;
+		detach(() => seek(recap.startSeconds));
+	};
+
 	useEffect(() => {
 		if (!(activeMarker && canPlay)) return;
 
-		if (lastAutoSkippedMarkerIdRef.current === activeMarker.id) return;
-
-		let shouldAutoSkip = false;
-		if (activeMarker.type === "intro" && profilePreferences?.autoSkipIntro) {
-			shouldAutoSkip = true;
-		} else if (activeMarker.type === "credits" && profilePreferences?.autoSkipCredits) {
-			shouldAutoSkip = true;
-		} else if (activeMarker.type === "recap" && profilePreferences?.autoSkipRecap) {
-			shouldAutoSkip = true;
-		}
-
-		if (shouldAutoSkip) {
+		if (
+			shouldAutoSkipMarker({
+				marker: activeMarker,
+				autoSkipIntro: profilePreferences?.autoSkipIntro,
+				autoSkipCredits: profilePreferences?.autoSkipCredits,
+				autoSkipRecap: profilePreferences?.autoSkipRecap,
+				lastAutoSkippedMarkerId: lastAutoSkippedMarkerIdRef.current,
+			})
+		) {
 			lastAutoSkippedMarkerIdRef.current = activeMarker.id;
 			// react-doctor-disable-next-line react-doctor/no-pass-live-state-to-parent
 			detach(() => seek(activeMarker.endSeconds));
@@ -1460,7 +1469,7 @@ export function usePlayerController({
 		autoplay: profilePreferences?.autoplay ?? false,
 	};
 
-	const markersValue = { markers, activeMarker, skipActiveMarker };
+	const markersValue = { markers, activeMarker, skipActiveMarker, replayRecap };
 
 	return {
 		playlistRevision,

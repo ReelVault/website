@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Check, Keyboard, Settings, SlidersHorizontal } from "lucide-react";
+import { Check, Keyboard, RotateCcw, Settings, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useMediaFilesByEpisode, useMediaFilesByMetadata } from "@/client/hooks/use-media";
@@ -19,7 +19,7 @@ import {
 	useTimeLabels,
 	useTvSeekMode,
 } from "../hooks/use-player-local-preferences";
-import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
+import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerSettings, usePlayerVolume } from "../player-context";
 import { setAudioDelay } from "../utils/player-audio-delay";
 import type { AspectMode, ChapterThumbnailInterval, TvSeekMode } from "../utils/player-preferences.storage";
 import {
@@ -33,6 +33,7 @@ import {
 	TV_SEEK_MODES,
 } from "../utils/player-preferences.storage";
 import { PREVIEW_MODES, type PreviewMode } from "../utils/player-preview";
+import { findRecapMarker } from "../utils/player-recap";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
 import { TIME_LABEL_SLOTS, type TimeLabelSlot } from "../utils/player-time-labels";
 import { getVersionLabel } from "../utils/player-utils";
@@ -290,6 +291,8 @@ export function PlayerSettingsMenu({
 	const { maxBitrate, onQualityChange } = usePlayerSettings();
 	const { playbackRate } = usePlayerVolume();
 	const actions = usePlayerActions();
+	const { markers, replayRecap } = usePlayerMarkers();
+	const hasRecapMarker = findRecapMarker(markers, info.mediaFileId) !== undefined;
 	const seekStep = useSeekStep();
 	const aspectMode = useAspectMode();
 	const audioDelay = useAudioDelay();
@@ -563,6 +566,22 @@ export function PlayerSettingsMenu({
 											onToggle={toggleAutoSkipIntro}
 										/>
 									</SettingsSection>
+
+									{hasRecapMarker && (
+										<>
+											<Separator />
+											<SettingsSection title={m.player_replay_recap()} description={m.player_settings_replay_recap_description()}>
+												<button
+													type="button"
+													onClick={openFromSettings(replayRecap)}
+													className="hover:bg-accent flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors"
+												>
+													<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />
+													{m.player_replay_recap()}
+												</button>
+											</SettingsSection>
+										</>
+									)}
 
 									{onOpenEqualizer && (
 										<>

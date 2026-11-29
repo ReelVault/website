@@ -324,6 +324,8 @@ interface PlayerMarkersValue {
 	markers: MediaMarker[];
 	activeMarker: MediaMarker | null;
 	skipActiveMarker: () => void;
+	/** Restarts the recap from its start without auto-skipping it this time. */
+	replayRecap: () => void;
 }
 
 const PlayerMarkersContext = createPlayerContext<PlayerMarkersValue>("usePlayerMarkers");

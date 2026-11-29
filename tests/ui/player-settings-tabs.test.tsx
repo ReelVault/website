@@ -16,6 +16,8 @@ const onQualityChange = mock();
 const setPlaybackRate = mock();
 const updatePreferences = mock();
 const navigate = mock();
+const replayRecap = mock();
+let hasRecapMarker = false;
 const versions = [
 	{
 		id: "file-1",
@@ -106,6 +108,12 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 await mock.module("@/pages/player/player-context", () => ({
 	usePlayerActions: () => ({ setPlaybackRate }),
 	usePlayerInfo: () => ({ episodeId: "ep-1", metadataId: null, mediaFileId: "file-1", chapters: [] }),
+	usePlayerMarkers: () => ({
+		markers: hasRecapMarker ? [{ id: "recap-1", mediaFileId: "file-1", type: "recap" }] : [],
+		activeMarker: null,
+		skipActiveMarker: mock(),
+		replayRecap,
+	}),
 	usePlayerSettings: () => ({ maxBitrate: undefined, onQualityChange }),
 	usePlayerVolume: () => ({ playbackRate: 1 }),
 }));
@@ -128,6 +136,8 @@ beforeEach(() => {
 	setPlaybackRate.mockClear();
 	updatePreferences.mockClear();
 	navigate.mockClear();
+	replayRecap.mockClear();
+	hasRecapMarker = false;
 });
 
 afterEach(cleanup);
@@ -287,5 +297,32 @@ describe("player settings tabs", () => {
 		const tabsList = within(dialog).getByRole("tablist");
 		expect(tabsList.className).toContain("grid-cols-2");
 		for (const tab of within(tabsList).getAllByRole("tab")) expect(tab.className).toContain("min-h-11");
+	});
+
+	test("hides Play recap when this file has no recap marker", async () => {
+		const view = renderSettings();
+		const dialog = await openSettings(view);
+		await switchTab(dialog, "Behavior");
+
+		expect(within(dialog).queryByRole("button", { name: "Play recap" })).toBeNull();
+	});
+
+	test("offers a named, keyboard-reachable Play recap action that replays and closes the menu", async () => {
+		hasRecapMarker = true;
+		const view = renderSettings();
+		const dialog = await openSettings(view);
+		await switchTab(dialog, "Behavior");
+
+		const replayButton = within(dialog).getByRole("button", { name: "Play recap" });
+		expect(replayButton.tagName).toBe("BUTTON");
+		expect(replayButton.textContent).toContain("Play recap");
+
+		await act(async () => {
+			replayButton.focus();
+			fireEvent.click(replayButton);
+			await Promise.resolve();
+		});
+		expect(replayRecap).toHaveBeenCalledTimes(1);
+		expect(view.queryByRole("dialog")).toBeNull();
 	});
 });
