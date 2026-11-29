@@ -324,6 +324,8 @@ export const titleHistoryKeys = {
 export const discoveryKeys = {
 	all: ["discover"] as const,
 	view: () => ["discover", "view"] as const,
+	upcomingAll: () => [...discoveryKeys.all, "upcoming"] as const,
+	upcoming: (params: object) => [...discoveryKeys.upcomingAll(), params] as const,
 };
 
 export const episodeKeys = {
