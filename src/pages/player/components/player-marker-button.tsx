@@ -33,7 +33,7 @@ export function PlayerMarkerButton() {
 				isNextEpisodeOverlayShowing ? "bottom-64" : "bottom-28 sm:bottom-24",
 			)}
 		>
-			<Button shape="pill" variant="outline" onClick={skipActiveMarker} size="lg">
+			<Button shape="pill" variant="outline" onClick={skipActiveMarker} size="lg" aria-label={label}>
 				<FastForward className="text-primary size-4" aria-hidden="true" />
 				<span>{label}</span>
 			</Button>

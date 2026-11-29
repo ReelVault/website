@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { lazy, type PointerEvent as ReactPointerEvent, Suspense, useEffect, useState } from "react";
+import { lazy, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, Suspense, useEffect, useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { setPlayerBridgeState } from "@/plugin-host/player-bridge-state";
@@ -7,6 +7,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { usePlayerMediaSession } from "../hooks/use-player-media-session";
 import type { usePlayerTouchGestures } from "../hooks/use-player-touch-gestures";
 import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime, usePlayerVolume } from "../player-context";
+import { PlayerAnnouncer } from "./player-announcer";
 import { PlayerFeedbackHud } from "./player-feedback-hud";
 import { PlayerFooter } from "./player-footer";
 import { PlayerHeader } from "./player-header";
@@ -63,14 +64,18 @@ export function PlayerChrome({
 	onShortcutsDisabledChange,
 }: PlayerChromeProps) {
 	const [equalizerOpen, setEqualizerOpen] = useState(false);
+	const [focusWithin, setFocusWithin] = useState(false);
+	// A focused control keeps the whole chrome on screen: blurring it on auto-hide
+	// would lose the keyboard position (and leave arrow keys moving among hidden buttons).
+	const chromeVisible = controlsVisible || focusWithin;
+	const handleFocus = () => {
+		setFocusWithin(true);
+		keepControlsVisible();
+	};
+	const handleBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+		if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
+	};
 
-	// Focus must not stay on a control that has faded out, or the arrow keys would keep moving between hidden buttons.
-	useEffect(() => {
-		if (controlsVisible) return;
-
-		const active = document.activeElement;
-		if (active instanceof HTMLElement && active.closest("[data-player-chrome]")) active.blur();
-	}, [controlsVisible]);
 	return (
 		<>
 			{/* Headless subscribers — media session sync; renders null */}
@@ -86,8 +91,9 @@ export function PlayerChrome({
 				</Suspense>
 			)}
 			<PlayerMarkerButton />
-			<PlayerSubtitleOverlay controlsVisible={controlsVisible} />
+			<PlayerSubtitleOverlay controlsVisible={chromeVisible} />
 			<PlayerFeedbackHud />
+			<PlayerAnnouncer />
 
 			{/* Controls chrome — pointer-events-none on container so clicks outside header/footer pass through to playback surface */}
 			<div
@@ -95,13 +101,15 @@ export function PlayerChrome({
 				className={cn(
 					"from-background/80 to-background/60 pointer-events-none absolute inset-0 z-20 flex flex-col justify-between bg-linear-to-t via-transparent px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-opacity duration-300 sm:px-6 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-12 lg:pt-6 lg:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
 					{
-						"opacity-100": controlsVisible,
-						"opacity-0": !controlsVisible,
+						"opacity-100": chromeVisible,
+						"opacity-0": !chromeVisible,
 					},
 				)}
 				onMouseEnter={keepControlsVisible}
+				onFocus={handleFocus}
+				onBlur={handleBlur}
 			>
-				<div className={controlsVisible ? "pointer-events-auto" : "pointer-events-none"}>
+				<div className={chromeVisible ? "pointer-events-auto" : "pointer-events-none"}>
 					<PlayerHeader />
 				</div>
 
@@ -111,8 +119,8 @@ export function PlayerChrome({
 					tabIndex={-1}
 					aria-label={m.player_toggle_playback()}
 					className={cn("flex-1 cursor-pointer appearance-none border-none bg-transparent p-0 text-left outline-none", {
-						"pointer-events-auto": controlsVisible,
-						"pointer-events-none": !controlsVisible,
+						"pointer-events-auto": chromeVisible,
+						"pointer-events-none": !chromeVisible,
 					})}
 					onClick={surface.onClick}
 					onDoubleClick={surface.onDoubleClick}
@@ -122,7 +130,7 @@ export function PlayerChrome({
 					onPointerCancel={touchGestures.onPointerCancel}
 				/>
 
-				<div className={controlsVisible ? "pointer-events-auto" : "pointer-events-none"}>
+				<div className={chromeVisible ? "pointer-events-auto" : "pointer-events-none"}>
 					<PlayerFooter>
 						<PlayerFooterPlugins />
 						<Suspense fallback={null}>

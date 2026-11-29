@@ -25,6 +25,7 @@ import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+import { announcePlayerChange } from "../components/player-announcer";
 import type { PlaybackSettings, PlayerMediaFile, PlayerSession, SubtitlePreferences } from "../utils/player.types";
 import {
 	applyVolumeToElement,
@@ -44,7 +45,7 @@ import {
 } from "../utils/player-preferences.storage";
 import { consumeSleepAfterEpisode } from "../utils/player-sleep-timer";
 import type { PlayerTimeStore } from "../utils/player-time-store";
-import { type BufferedRange, hasBufferAt, isSafeSeek } from "../utils/player-utils";
+import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek } from "../utils/player-utils";
 
 // Same for "no markers" — applyTime/markersValue must not get fresh identities
 // on every controller render.
@@ -225,7 +226,7 @@ export function usePlayerController({
 	const [bufferedRanges, setBufferedRanges] = useState<BufferedRange[]>([]);
 	const [canPlay, setCanPlay] = useState(false);
 	const [isBuffering, setIsBuffering] = useState(true);
-	const [playerError, setPlayerError] = useState(false);
+	const [playerError, setPlayerErrorState] = useState(false);
 	const [isPaused, setIsPaused] = useState(true);
 	// Values live in PlayerVolumeContext (provider-owned); the controller drives the element through the setters only.
 	const { setVolume, setMuted, setPlaybackRate } = volumeState;
@@ -236,7 +237,7 @@ export function usePlayerController({
 	}, [isNextEpisodeDismissed]);
 	const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
 	const initialSubtitleId = session.subtitlesEnabled && session.subtitleId ? session.subtitleId : undefined;
-	const [selectedSubtitleId, setSelectedSubtitleId] = useState<string | undefined>(initialSubtitleId);
+	const [selectedSubtitleId, setSelectedSubtitleIdState] = useState<string | undefined>(initialSubtitleId);
 	// Default search language comes from the profile preferences (server data),
 	// not a hardcoded locale.
 	const [subtitleLanguage, setSubtitleLanguage] = useState(profilePreferences?.subtitleLanguage ?? "en");
@@ -342,6 +343,20 @@ export function usePlayerController({
 	// while the view query holds no data (a fresh [] per render would re-fire effects).
 	const subtitles = useMemo(() => viewQuery.data?.subtitles ?? [], [viewQuery.data?.subtitles]);
 	const selectedSubtitle = subtitles.find((subtitle) => subtitle.id === selectedSubtitleId);
+
+	// One selection path for the dialog, the keyboard shortcuts and subtitle downloads:
+	// every switch is announced, without tying the live region to the playhead.
+	const setSelectedSubtitleId = (subId: string | undefined) => {
+		setSelectedSubtitleIdState(subId);
+		if (subId === undefined) {
+			announcePlayerChange(m.player_subtitles_disabled());
+
+			return;
+		}
+
+		const subtitle = subtitles.find((candidate) => candidate.id === subId);
+		announcePlayerChange(m.player_a11y_subtitle_changed({ label: subtitle?.label ?? subtitle?.language ?? subId }));
+	};
 
 	const subtitleContentQuery = useSubtitleContent(selectedSubtitle?.id);
 	const subtitleSearchMutation = useSubtitleSearch(mediaFileId, subtitleLanguage);
@@ -484,14 +499,14 @@ export function usePlayerController({
 			// react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
 			setIsBuffering(true);
 			// react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
-			setPlayerError(false);
+			setPlayerErrorState(false);
 			// react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
 			setIsDiagnosticsOpen(false);
 			hasStartedInitialResumeRef.current = false;
 			hasAppliedInitialResumeRef.current = false;
 		} else {
 			// react-doctor-disable-next-line react-doctor/no-adjust-state-on-prop-change
-			setPlayerError(false);
+			setPlayerErrorState(false);
 			hasStartedInitialResumeRef.current = false;
 		}
 	}, [applyTime, playbackConfigKey, setBufferedRanges, videoRef]);
@@ -515,6 +530,7 @@ export function usePlayerController({
 		restoredPlaybackConfigRef.current = playbackConfigKey;
 		if (pendingPosition !== null) {
 			hasAppliedInitialResumeRef.current = true;
+			announcePlayerChange(m.player_a11y_resumed({ position: formatTime(position) }));
 		}
 	}, [applyTime, playbackConfigKey, videoRef]);
 
@@ -627,7 +643,7 @@ export function usePlayerController({
 
 		// Surface the failure instead of hanging on the loading spinner — the
 		// error overlay's m.admin_resume() button re-runs this recovery.
-		setPlayerError(true);
+		setPlayerErrorState(true);
 	}, []);
 
 	const reconnectAfterSessionExpiry = useCallback(async () => {
@@ -1236,6 +1252,12 @@ export function usePlayerController({
 	// footer) hold no local ref to write through.
 	const setUserPlayIntent = (playing: boolean) => {
 		userPlayIntentRef.current = playing;
+	};
+
+	// Consumers clear the flag on recovery; only a real failure needs to be spoken.
+	const setPlayerError = (failed: boolean) => {
+		setPlayerErrorState(failed);
+		if (failed) announcePlayerChange(m.player_a11y_error());
 	};
 
 	const actions = {

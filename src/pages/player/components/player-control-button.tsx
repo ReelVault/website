@@ -10,10 +10,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
  * triggers) so an open menu's trigger is visibly highlighted.
  */
 export const controlButtonVariants = {
-	icon: "flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:cursor-pointer hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-	wide: "flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-muted-foreground transition-colors hover:cursor-pointer hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
+	icon: "flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:cursor-pointer hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+	wide: "flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-muted-foreground transition-colors hover:cursor-pointer hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
 	primary:
-		"group flex size-12 items-center justify-center rounded-full bg-foreground text-background transition-transform hover:cursor-pointer hover:scale-110 active:scale-95",
+		"group flex size-12 items-center justify-center rounded-full bg-foreground text-background transition-transform hover:cursor-pointer hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
 } as const;
 
 export function PlayerControlButton({

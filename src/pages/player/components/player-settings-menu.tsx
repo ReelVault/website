@@ -119,7 +119,11 @@ function SpeedSlider({
 				step={0.25}
 				value={playbackRate}
 				aria-label={m.player_speed_playback_playbackrate_2({ playbackRate })}
-				className="[&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:border-border [&::-webkit-slider-thumb]:bg-foreground absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-progress]:bg-transparent [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border"
+				aria-valuemin={speedMin}
+				aria-valuemax={speedMax}
+				aria-valuenow={playbackRate}
+				aria-valuetext={m.player_speed_activeevent_value({ speed: String(playbackRate) })}
+				className="focus-visible:ring-primary [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:border-border [&::-webkit-slider-thumb]:bg-foreground absolute inset-0 z-10 h-full w-full cursor-pointer appearance-none bg-transparent focus-visible:ring-2 focus-visible:outline-none [&::-moz-range-progress]:bg-transparent [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border"
 				onChange={(e) => onRateChange(Number(e.target.value))}
 			/>
 		</div>

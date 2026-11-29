@@ -14,6 +14,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { AppPlayer } from "./app-player";
 import { CinemaPreRollOverlay } from "./components/cinema-pre-roll-overlay";
+import { announcePlayerChange } from "./components/player-announcer";
 import { useClientCapabilities } from "./hooks/use-client-capabilities";
 import type { PendingChange } from "./player-context";
 
@@ -28,6 +29,14 @@ const getStoredBitrate = (): number | undefined => {
 		return undefined;
 	}
 };
+
+function qualityLabel(bitrate: number | undefined): string {
+	if (bitrate === 5000) return m.player_quality_high();
+	if (bitrate === 2500) return m.player_quality_hd();
+	if (bitrate === 1200) return m.player_saver();
+
+	return m.player_quality_auto();
+}
 
 export default function PlayerByIdPage() {
 	const { id } = useParams({ from: "/player/$id" });
@@ -135,10 +144,13 @@ export default function PlayerByIdPage() {
 				onQualityChange: (bitrate) => {
 					setChangeKind("quality");
 					setMaxBitrate(bitrate);
+					announcePlayerChange(m.player_a11y_quality_changed({ label: qualityLabel(bitrate) }));
 				},
 				onAudioStreamChange: (index) => {
 					setChangeKind("audio");
 					setAudioStreamIndex(index);
+					const stream = viewQuery.data.mediaFile.audioStreams.find((candidate) => candidate.index === index);
+					announcePlayerChange(m.player_a11y_audio_changed({ label: stream?.language ?? m.player_default_track() }));
 				},
 			}}
 			pendingChange={sessionQuery.isFetching ? changeKind : null}

@@ -60,7 +60,7 @@ export function PlayerNextEpisodeOverlay() {
 					<button
 						type="button"
 						onClick={() => setIsNextEpisodeDismissed(true)}
-						className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-full p-1 transition-colors"
+						className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-primary rounded-full p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
 						aria-label={m.player_close_notification()}
 					>
 						<X className="size-4" />
