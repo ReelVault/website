@@ -103,7 +103,7 @@ export function ContinueWatchingSection() {
 							}}
 							isPinning={pinningMetadataId === item.metadata.id}
 							onTogglePin={(pinItem) => {
-								detach(togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned }));
+								togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned });
 							}}
 						/>
 					</div>

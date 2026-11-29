@@ -108,7 +108,7 @@ export function useContinueWatching() {
 		dismissingMetadataId: dismissMutation.variables?.metadata.id,
 		restore: restoreMutation.mutateAsync,
 		restoringMediaFileId: restoreMutation.variables?.mediaFileId,
-		togglePin: pinMutation.mutateAsync,
+		togglePin: pinMutation.mutate,
 		pinningMetadataId: pinMutation.variables?.metadataId,
 		markAsWatched: markAsWatchedMutation.mutateAsync,
 		isMarkingWatched: markAsWatchedMutation.isPending,
