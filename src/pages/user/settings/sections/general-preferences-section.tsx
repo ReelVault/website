@@ -120,7 +120,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				</Button>
 			</div>
 			<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} />
-			<NotificationCategories profileId={profileId} />
+			<div id="settings-notifications">
+				<NotificationCategories profileId={profileId} />
+			</div>
 			<MutedNotificationTypes profileId={profileId} />
 			<HiddenPages profileId={profileId} />
 			<SettingsCategory title={m.settings_general_title()} description={m.settings_general_hint()}>
@@ -133,7 +135,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			<SettingsCategory title={m.settings_dashboard_rows_title()} description={m.settings_dashboard_rows_hint()}>
 				<DashboardRowPreferences />
 			</SettingsCategory>
-			<SettingsCategory title={m.settings_library_view_title()} description={m.settings_library_view_hint()}>
+			<SettingsCategory id="settings-view" title={m.settings_library_view_title()} description={m.settings_library_view_hint()}>
 				<LibraryViewPreferences />
 			</SettingsCategory>
 			<SettingsCategory title={m.web_rating_scale_label()}>

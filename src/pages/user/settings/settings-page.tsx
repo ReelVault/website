@@ -66,7 +66,7 @@ export default function UserSettingsPage() {
 					<section aria-label={m.user_settings_section_general()} hidden={!isVisible("general")}>
 						<GeneralPreferencesSection profileId={profile.id} />
 					</section>
-					<section aria-label={m.user_settings_section_playback()} hidden={!isVisible("playback")}>
+					<section id="settings-player" aria-label={m.user_settings_section_playback()} hidden={!isVisible("playback")}>
 						<PlaybackPreferencesSection profileId={profile.id} />
 					</section>
 					<section aria-label={m.user_settings_section_danger()} hidden={!isVisible("danger")}>
