@@ -1,0 +1,70 @@
+import { Link } from "@tanstack/react-router";
+import { useSeriesProgress } from "@/client/hooks/use-episode-navigation";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { m } from "@/paraglide/messages";
+import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/utils/episode-play-navigation";
+
+/** Series progress, next episode and last-watched summary come from the server's progress view. */
+export function DetailsSeriesProgress({ metadataId }: { metadataId: string }) {
+	const { data } = useSeriesProgress(metadataId);
+	if (!data) return null;
+
+	const { watched, total, percent, nextEpisode, lastWatchedEpisode } = data;
+	const progressText = m.details_series_progress({ watched, total, percent });
+	const nextMediaFileId = nextEpisode ? playableMediaFileId(nextEpisode) : null;
+
+	return (
+		<section className="border-border/60 bg-background/40 flex max-w-3xl flex-col gap-2 rounded-xl border p-4" aria-label={progressText}>
+			<span className="text-foreground text-sm font-medium">{progressText}</span>
+			<Progress value={percent} aria-label={progressText} className="w-full gap-1.5" />
+
+			{total === 0 ? (
+				<p className="text-muted-foreground text-xs" data-testid="series-progress-empty">
+					{m.details_series_no_episodes()}
+				</p>
+			) : (
+				<>
+					<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+						<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.details_series_up_next()}</span>
+						{nextEpisode ? (
+							<div className="flex flex-wrap items-center gap-2">
+								<span className="text-foreground text-xs">{formatEpisodeLabel(nextEpisode)}</span>
+								{nextMediaFileId ? (
+									<Button
+										nativeButton={false}
+										size="sm"
+										variant="outline"
+										render={
+											<Link
+												to="/player/$id"
+												params={{ id: nextMediaFileId }}
+												search={resumePlaySearch(nextEpisode.resumePositionSeconds)}
+											/>
+										}
+										aria-label={m.player_play_from_here()}
+									>
+										{m.player_play_from_here()}
+									</Button>
+								) : (
+									<Button size="sm" variant="outline" disabled aria-label={m.player_play_from_here()}>
+										{m.player_play_from_here()}
+									</Button>
+								)}
+							</div>
+						) : (
+							<p className="text-muted-foreground text-xs" data-testid="series-progress-caught-up">
+								{m.details_series_all_caught_up()}
+							</p>
+						)}
+					</div>
+					<p className="text-muted-foreground text-xs">
+						{lastWatchedEpisode
+							? m.details_series_last_watched({ episode: formatEpisodeLabel(lastWatchedEpisode) })
+							: m.details_series_not_started()}
+					</p>
+				</>
+			)}
+		</section>
+	);
+}

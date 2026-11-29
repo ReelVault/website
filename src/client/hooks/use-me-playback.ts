@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { mePlaybackKeys, metadataKeys, watchedHistoryKeys } from "../utils/query-keys";
+import { episodeKeys, mePlaybackKeys, metadataKeys, watchedHistoryKeys } from "../utils/query-keys";
 
 export function usePlaybackSuggestion(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
@@ -58,7 +58,11 @@ export function usePlaybackMutations(metadataId?: string) {
 			queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
 		];
 		if (metadataId) {
-			invalidations.push(queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }));
+			invalidations.push(
+				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+				queryClient.invalidateQueries({ queryKey: episodeKeys.seriesProgress(metadataId) }),
+				queryClient.invalidateQueries({ queryKey: episodeKeys.upNextAll(metadataId) }),
+			);
 		}
 
 		await Promise.all(invalidations);

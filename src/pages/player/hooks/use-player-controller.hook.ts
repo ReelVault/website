@@ -19,7 +19,7 @@ import {
 } from "@/client/hooks/use-player-playback";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { useSeasons } from "@/client/hooks/use-seasons";
-import { mePlaybackKeys, playbackSessionKeys, profileKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
+import { episodeKeys, mePlaybackKeys, playbackSessionKeys, profileKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
 import { useInterval } from "@/hooks/use-interval";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -619,12 +619,13 @@ export function usePlayerController({
 					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 					queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
+					queryClient.invalidateQueries({ queryKey: episodeKeys.seriesProgress(mediaFile.metadataId) }),
 				]);
 			} catch (error) {
 				console.error("Failed to sync playback progress:", error);
 			}
 		},
-		[mediaFileId, queryClient],
+		[mediaFile.metadataId, mediaFileId, queryClient],
 	);
 
 	const navigate = useNavigate();
