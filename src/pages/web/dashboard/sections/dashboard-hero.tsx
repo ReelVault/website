@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
-import { HeroProgressIndicator } from "../components/hero-progress-indicator";
+import { HeroSlideIndicator } from "../components/hero-slide-indicator";
 import { useHeroRotator } from "../hooks/use-hero-rotator";
 import { DashboardHeroBackdrop } from "./dashboard-hero-backdrop";
 import { DashboardHeroEmpty } from "./dashboard-hero-empty";
@@ -23,7 +23,8 @@ export default function DashboardHero() {
 
 	const trending = discoverView?.trending ?? [];
 	const items = (recommendations.length > 0 ? recommendations : trending).slice(0, 5);
-	const { current, goTo } = useHeroRotator({ length: items.length });
+	const itemsKey = items.map((item) => item.id).join(",");
+	const { current, goTo, revision, autoRotate, durationMs } = useHeroRotator({ length: items.length, itemsKey });
 
 	// Warm every slide's smart-play suggestion in one parallel wave so slide
 	// rotation reads the cache instead of firing a request per rotation.
@@ -122,7 +123,13 @@ export default function DashboardHero() {
 									aria-label={m.web_show_slide({ index1: index + 1 })}
 									aria-pressed={index === current}
 								>
-									<HeroProgressIndicator metadataId={item.id} active={index === current} orientation="vertical" />
+									<HeroSlideIndicator
+										active={index === current}
+										autoRotate={autoRotate}
+										orientation="vertical"
+										durationMs={durationMs}
+										resetKey={`${current}-${revision}`}
+									/>
 								</Button>
 							))}
 						</div>
@@ -146,7 +153,13 @@ export default function DashboardHero() {
 							aria-label={m.web_show_slide({ index1: index + 1 })}
 							aria-pressed={index === current}
 						>
-							<HeroProgressIndicator metadataId={item.id} active={index === current} orientation="horizontal" />
+							<HeroSlideIndicator
+								active={index === current}
+								autoRotate={autoRotate}
+								orientation="horizontal"
+								durationMs={durationMs}
+								resetKey={`${current}-${revision}`}
+							/>
 						</Button>
 					))}
 				</div>

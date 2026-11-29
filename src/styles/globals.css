@@ -256,6 +256,39 @@ html[data-accent="rose"] {
 	}
 }
 
+/** Hero slide countdown: one clean fill per rotation, vertical or horizontal. **/
+@keyframes hero-slide-fill-y {
+	from {
+		transform: scaleY(0);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes hero-slide-fill-x {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.hero-slide-fill-y {
+	transform-origin: top;
+	animation-name: hero-slide-fill-y;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+
+.hero-slide-fill-x {
+	transform-origin: left;
+	animation-name: hero-slide-fill-x;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+
 /** Animations **/
 @keyframes loading {
 	0% {
