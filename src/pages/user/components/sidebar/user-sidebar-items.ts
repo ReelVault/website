@@ -19,8 +19,7 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 		},
 		href: "/my",
 		icon: UserRound,
-		// The server adds the `my` route id in a parallel branch; until navigation
-		// advertises it, an unmapped entry stays visible to signed-in profiles.
+		routeId: "my",
 	},
 	{
 		get label() {
