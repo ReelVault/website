@@ -8,6 +8,7 @@ export interface ProfilePreferencesState {
 	autoSkipCredits: boolean;
 	autoSkipRecap: boolean;
 	audioLanguage: string;
+	audioLanguageMode: ProfilePreferences["audioLanguageMode"];
 	subtitleLanguage: string;
 	/** Comma-separated language priority list tried after `subtitleLanguage`. */
 	subtitleFallbackLanguages: string;
@@ -39,6 +40,7 @@ export const EMPTY_PREFERENCES: ProfilePreferencesState = {
 	autoSkipCredits: false,
 	autoSkipRecap: false,
 	audioLanguage: "",
+	audioLanguageMode: "pinned",
 	subtitleLanguage: "",
 	subtitleFallbackLanguages: "",
 	subtitlesEnabled: true,
@@ -67,6 +69,7 @@ export const PREFERENCE_STATE_KEYS = [
 	"autoSkipCredits",
 	"autoSkipRecap",
 	"audioLanguage",
+	"audioLanguageMode",
 	"subtitleLanguage",
 	"subtitleFallbackLanguages",
 	"subtitlesEnabled",
@@ -108,6 +111,7 @@ export function toPreferencesState(value: ProfilePreferences): ProfilePreference
 		autoSkipCredits: value.autoSkipCredits,
 		autoSkipRecap: value.autoSkipRecap,
 		audioLanguage: value.audioLanguage ?? "",
+		audioLanguageMode: value.audioLanguageMode,
 		subtitleLanguage: value.subtitleLanguage ?? "",
 		subtitleFallbackLanguages: value.subtitleFallbackLanguages ?? "",
 		subtitlesEnabled: value.subtitlesEnabled,

@@ -11,18 +11,22 @@ export function PreferenceSelect({
 	value,
 	onChange,
 	options,
+	ariaLabel,
+	descriptionId,
 }: {
 	label: string;
 	description?: string;
 	value: string;
 	onChange: (value: string) => void;
 	options: string[][];
+	ariaLabel?: string;
+	descriptionId?: string;
 }) {
 	return (
 		<Field className="gap-2">
 			<FieldLabel>{label}</FieldLabel>
 			<Select value={value} onValueChange={(nextValue) => nextValue !== null && onChange(nextValue)}>
-				<SelectTrigger>
+				<SelectTrigger aria-label={ariaLabel} aria-describedby={descriptionId}>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
@@ -35,7 +39,7 @@ export function PreferenceSelect({
 					</SelectGroup>
 				</SelectContent>
 			</Select>
-			{description ? <FieldDescription>{description}</FieldDescription> : null}
+			{description ? <FieldDescription id={descriptionId}>{description}</FieldDescription> : null}
 		</Field>
 	);
 }

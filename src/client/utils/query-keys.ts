@@ -112,6 +112,12 @@ export const mePlaybackKeys = {
 			: ([...mePlaybackKeys.all, "continue-watching", { sortBy, sortOrder: sortOrder ?? "desc" }] as const),
 };
 
+export const subtitleDelayKeys = {
+	all: ["me", "subtitle-delay"] as const,
+	file: (mediaFileId: string) => [...subtitleDelayKeys.all, "file", mediaFileId] as const,
+	series: (metadataId: string) => [...subtitleDelayKeys.all, "series", metadataId] as const,
+};
+
 export const subtitleKeys = {
 	all: ["subtitles"] as const,
 	content: (subtitleId: string | undefined) => [...subtitleKeys.all, "content", subtitleId] as const,

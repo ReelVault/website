@@ -8,10 +8,33 @@ interface LanguageSelectionPreferencesProps {
 	onChange: (patch: Partial<ProfilePreferencesState>) => void;
 }
 
+const AUDIO_LANGUAGE_MODES: ReadonlyArray<ProfilePreferencesState["audioLanguageMode"]> = ["pinned", "profile", "original"];
+const AUDIO_MODE_DESCRIPTION_ID = "audio-language-mode-description";
+
+function isAudioLanguageMode(value: string): value is ProfilePreferencesState["audioLanguageMode"] {
+	return AUDIO_LANGUAGE_MODES.some((mode) => mode === value);
+}
+
 /** Preferred viewing/subtitle languages and the smart-selection toggles that depend on them. */
 export function LanguageSelectionPreferences({ preferences, onChange }: LanguageSelectionPreferencesProps) {
 	return (
 		<div className="flex flex-col gap-5">
+			<PreferenceSelect
+				label={m.settings_audio_mode_label()}
+				description={m.settings_audio_mode_desc()}
+				descriptionId={AUDIO_MODE_DESCRIPTION_ID}
+				ariaLabel={m.settings_audio_mode_label()}
+				value={preferences.audioLanguageMode}
+				onChange={(value) => {
+					if (isAudioLanguageMode(value)) onChange({ audioLanguageMode: value });
+				}}
+				options={[
+					["profile", m.settings_audio_mode_profile()],
+					["original", m.settings_audio_mode_original()],
+					["pinned", m.settings_audio_mode_pinned()],
+				]}
+			/>
+
 			<div className="grid gap-5 sm:grid-cols-2">
 				<PreferenceSelect
 					label={m.settings_preferred_viewing_language()}

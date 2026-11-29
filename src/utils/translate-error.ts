@@ -92,6 +92,10 @@ const dynamicMessages = {
 			: null,
 	admin_settings_unknown_key: (inputs) => (hasParams(inputs, ["key"]) ? m.admin_settings_unknown_key({ key: String(inputs.key) }) : null),
 	auth_email_registered: () => m.auth_email_registered(),
+	// Stable failures of the saved subtitle-delay endpoints.
+	playback_subtitle_delay_out_of_range: (inputs) =>
+		hasParams(inputs, ["min", "max"]) ? m.playback_subtitle_delay_out_of_range({ min: String(inputs.min), max: String(inputs.max) }) : null,
+	playback_subtitle_delay_id_required: () => m.playback_subtitle_delay_id_required(),
 	// Server-owned action decisions reuse these codes; see resource-actions.service.ts.
 	play_no_files: () => m.admin_media_no_files(),
 	play_unavailable: () => m.media_file_disabled(),

@@ -15,7 +15,11 @@ export interface MediaChaptersResponse {
 	chapters?: MediaChapter[];
 }
 
-export type PlaybackViewWithChapters = PlaybackViewResponse & MediaChaptersResponse;
+/** The server also stamps the effective subtitle shift onto the view; older servers omit it. */
+export type PlaybackViewWithChapters = PlaybackViewResponse &
+	MediaChaptersResponse & {
+		subtitleDelayMs?: number | undefined;
+	};
 
 /** The playback view is the same request as the SDK method, with the extra chapters field typed locally. */
 class ChaptersResource extends BaseResource {

@@ -58,6 +58,7 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 				autoSkipCredits: preferences.autoSkipCredits,
 				autoSkipRecap: preferences.autoSkipRecap,
 				audioLanguage: preferences.audioLanguage,
+				audioLanguageMode: preferences.audioLanguageMode,
 				subtitleLanguage: preferences.subtitleLanguage,
 				subtitleFallbackLanguages: preferences.subtitleFallbackLanguages,
 				subtitlesEnabled: preferences.subtitlesEnabled,

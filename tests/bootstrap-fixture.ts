@@ -8,6 +8,7 @@ export const PREFERENCES: ProfilePreferences = {
 	autoSkipCredits: false,
 	autoSkipRecap: false,
 	audioLanguage: null,
+	audioLanguageMode: "pinned",
 	subtitleLanguage: null,
 	subtitleFallbackLanguages: null,
 	subtitlesEnabled: true,

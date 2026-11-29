@@ -50,6 +50,7 @@ import { getVersionLabel } from "../utils/player-utils";
 import { AudioDelayControl } from "./player-audio-delay-control";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerShortcutsDialog } from "./player-shortcuts-dialog";
+import { SubtitleDelayControl } from "./player-subtitle-delay-control";
 
 const SEEK_STEP_OPTIONS = [15, 30] as const;
 
@@ -355,6 +356,11 @@ export function PlayerSettingsMenu({
 						<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="mx-1" />
 					</section>
 
+					<section className="flex flex-col gap-2">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_subtitle_delay_heading()}</p>
+						<SubtitleDelayControl mediaFileId={info.mediaFileId} metadataId={info.metadataId} className="mx-1" />
+					</section>
+
 					<section className="flex flex-col gap-1">
 						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_seek_step_heading()}</p>
 						{SEEK_STEP_OPTIONS.map((step) => (
@@ -596,6 +602,14 @@ export function PlayerSettingsMenu({
 							<DropdownMenuLabel>{m.player_audio_delay_heading()}</DropdownMenuLabel>
 							<div className="px-2 pt-1 pb-2">
 								<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="w-full" />
+							</div>
+						</DropdownMenuGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>{m.player_subtitle_delay_heading()}</DropdownMenuLabel>
+							<div className="px-2 pt-1 pb-2">
+								<SubtitleDelayControl mediaFileId={info.mediaFileId} metadataId={info.metadataId} className="w-full" />
 							</div>
 						</DropdownMenuGroup>
 

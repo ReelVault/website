@@ -80,6 +80,19 @@ const PLAYER_PATH_PREFIX_REGEX = /^\/player\//;
 // every closure that captures transcodedRanges (seek → actions slice).
 const EMPTY_BUFFERED_RANGES: BufferedRange[] = [];
 
+/** Adopts a changed server delay while rendering; manual subtitle nudges survive unchanged refetches. */
+function adoptSavedSubtitleOffset(
+	savedMs: number | undefined,
+	previousMs: number | undefined,
+	setPreviousMs: (value: number | undefined) => void,
+	setOffset: (seconds: number) => void,
+): void {
+	if (savedMs === undefined || savedMs === previousMs) return;
+
+	setPreviousMs(savedMs);
+	setOffset(savedMs / 1000);
+}
+
 export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null>): PlayerVolumeState {
 	const [volume, setVolumeState] = useState<number>(getStoredVolume);
 	const [isMuted, setIsMutedState] = useState<boolean>(getStoredMuted);
@@ -331,6 +344,10 @@ export function usePlayerController({
 	// -------------------------------------------------------------------------
 
 	const viewQuery = useQuery({ ...playbackViewQueryOptions(mediaFileId) });
+	// The playback view carries the profile's effective saved shift.
+	const savedSubtitleDelayMs = viewQuery.data?.subtitleDelayMs;
+	const [lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs] = useState(savedSubtitleDelayMs);
+	adoptSavedSubtitleOffset(savedSubtitleDelayMs, lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs, setSubtitleOffset);
 	// TV-series-only data: the hook keys off episodeId, so movies skip it.
 	const seasonsQuery = useSeasons(mediaFile.episodeId ? mediaFile.metadataId : "");
 	const diagnosticsQuery = usePlaybackDiagnostics(sessionId, isDiagnosticsOpen, DIAGNOSTICS_POLL_INTERVAL_MS);
