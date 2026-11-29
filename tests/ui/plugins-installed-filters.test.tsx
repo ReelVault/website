@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -39,11 +40,16 @@ const catalog = [
 
 const searchState: { view: string; category?: string } = { view: "installed" };
 
+function TestLink({ children }: { children?: ReactNode }) {
+	return <span>{children}</span>;
+}
+
 const router = await import("@tanstack/react-router");
 const adminUi = await import("@/pages/admin/admin-ui");
 
 await mock.module("@tanstack/react-router", () => ({
 	...router,
+	Link: TestLink,
 	useSearch: () => ({ ...searchState }),
 	useNavigate: () => () => Promise.resolve(),
 }));
@@ -124,21 +130,13 @@ await mock.module("@/client/hooks/use-plugin-catalog", () => ({
 	}),
 }));
 
-// The cards and dialogs have their own behaviour; the page's filtering is what this file checks.
+// The cards have their own behaviour; the page's filtering is what this file checks.
 function PluginCard({ plugin }: { plugin: { name: string } }) {
 	return <div data-testid="installed-card">{plugin.name}</div>;
 }
 
 function PluginCatalogCard({ entry }: { entry: { name: string } }) {
 	return <div data-testid="catalog-card">{entry.name}</div>;
-}
-
-function PluginRepositoriesDialog() {
-	return null;
-}
-
-function PluginUploadDialog() {
-	return null;
 }
 
 await mock.module("@/pages/admin/plugins/components/plugin-card", () => ({
@@ -148,14 +146,6 @@ await mock.module("@/pages/admin/plugins/components/plugin-card", () => ({
 await mock.module("@/pages/admin/plugins/components/plugin-catalog-card", () => ({
 	PluginCatalogCard,
 	pluginCatalogCategoryLabel: (category: string) => category,
-}));
-
-await mock.module("@/pages/admin/plugins/components/plugin-repositories-dialog", () => ({
-	PluginRepositoriesDialog,
-}));
-
-await mock.module("@/pages/admin/plugins/components/plugin-upload-dialog", () => ({
-	PluginUploadDialog,
 }));
 
 const { default: AdminPluginsPage } = await import("@/pages/admin/plugins/plugins-page");

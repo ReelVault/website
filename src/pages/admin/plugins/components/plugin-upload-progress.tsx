@@ -43,6 +43,38 @@ function StatusIcon({ entry }: { entry: PluginArchiveEntry }) {
 	}
 }
 
+/** Per-file statuses, reused by the fixed queue card and the upload page's result section. */
+export function PluginUploadStatusList({ entries, currentEntryId }: { entries: PluginArchiveEntry[]; currentEntryId?: string }) {
+	return (
+		<div className="flex max-h-60 flex-col gap-2 overflow-y-auto">
+			{entries.map((entry) => (
+				<div key={entry.id} className="flex flex-col gap-1">
+					<div className="flex items-center gap-2">
+						<StatusIcon entry={entry} />
+						<span className="text-foreground min-w-0 flex-1 truncate text-xs font-medium" title={entry.file.name}>
+							{entry.file.name}
+						</span>
+						<span className="text-muted-foreground shrink-0 font-mono text-xs">{formatFileSize(entry.file.size)}</span>
+					</div>
+					<div className="flex items-center justify-between gap-2 pl-6">
+						<span className={entry.status === "failed" ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
+							{statusLabel(entry)}
+						</span>
+						{currentEntryId === entry.id && entry.totalBytes > 0 && entry.status === "uploading" && (
+							<span className="text-muted-foreground font-mono text-xs">
+								{m.common_percent_value({ value: Math.round((entry.uploadedBytes / entry.totalBytes) * 100) })}
+							</span>
+						)}
+					</div>
+					{entry.error && (
+						<span className="bg-destructive/10 text-destructive rounded-md px-2 py-1 text-xs wrap-break-word">{entry.error}</span>
+					)}
+				</div>
+			))}
+		</div>
+	);
+}
+
 interface PluginUploadProgressProps {
 	entries: PluginArchiveEntry[];
 	summary: PluginArchiveSummary | null;
@@ -108,36 +140,7 @@ export function PluginUploadProgress({ entries, summary, onClose }: PluginUpload
 				</Progress>
 			)}
 
-			<div className="flex max-h-60 flex-col gap-2 overflow-y-auto">
-				{entries.map((entry) => {
-					const isCurrent = summary?.currentEntry?.id === entry.id;
-
-					return (
-						<div key={entry.id} className="flex flex-col gap-1">
-							<div className="flex items-center gap-2">
-								<StatusIcon entry={entry} />
-								<span className="text-foreground min-w-0 flex-1 truncate text-xs font-medium" title={entry.file.name}>
-									{entry.file.name}
-								</span>
-								<span className="text-muted-foreground shrink-0 font-mono text-xs">{formatFileSize(entry.file.size)}</span>
-							</div>
-							<div className="flex items-center justify-between gap-2 pl-6">
-								<span className={entry.status === "failed" ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
-									{statusLabel(entry)}
-								</span>
-								{isCurrent && entry.totalBytes > 0 && entry.status === "uploading" && (
-									<span className="text-muted-foreground font-mono text-xs">
-										{m.common_percent_value({ value: Math.round((entry.uploadedBytes / entry.totalBytes) * 100) })}
-									</span>
-								)}
-							</div>
-							{entry.error && (
-								<span className="bg-destructive/10 text-destructive rounded-md px-2 py-1 text-xs wrap-break-word">{entry.error}</span>
-							)}
-						</div>
-					);
-				})}
-			</div>
+			<PluginUploadStatusList entries={entries} currentEntryId={summary?.currentEntry?.id} />
 		</div>
 	);
 }

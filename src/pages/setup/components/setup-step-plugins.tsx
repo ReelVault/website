@@ -9,8 +9,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { AdminInfoPanel } from "@/pages/admin/admin-ui";
 import { pluginCatalogCategoryLabel } from "@/pages/admin/plugins/components/plugin-catalog-card";
-import { PluginUploadDialog } from "@/pages/admin/plugins/components/plugin-upload-dialog";
+import { PluginUploadForm } from "@/pages/admin/plugins/components/plugin-upload-form";
 import { PluginUploadProgress } from "@/pages/admin/plugins/components/plugin-upload-progress";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
@@ -33,7 +34,8 @@ function pluginStateBadge(plugin: PluginRuntimeStatus): { status: "success" | "e
 /**
  * First-run step: pick plugins from the catalog (installing enables them
  * server-side) or upload a local archive. Reuses the admin catalog hook and
- * upload dialog; the step is optional — "Finish" works with zero installs.
+ * upload form in an inline panel; the step is optional — "Finish" works with
+ * zero installs.
  */
 export function SetupStepPlugins() {
 	const {
@@ -201,17 +203,16 @@ export function SetupStepPlugins() {
 				</>
 			)}
 
-			<Button type="button" variant="outline" className="self-start" disabled={isBusy} onClick={() => setIsUploadOpen(true)}>
+			<Button type="button" variant="outline" className="self-start" disabled={isBusy} onClick={() => setIsUploadOpen((open) => !open)}>
 				<Upload className="size-4" />
 				{m.setup_plugins_upload()}
 			</Button>
 
-			<PluginUploadDialog
-				open={isUploadOpen}
-				onOpenChange={setIsUploadOpen}
-				onInstall={(files) => detach(installArchive(files))}
-				isBusy={isBusy}
-			/>
+			{isUploadOpen && (
+				<AdminInfoPanel title={m.admin_plugins_upload_page_title()} description={m.admin_plugins_upload_dialog_description()} defaultOpen>
+					<PluginUploadForm onInstall={(files) => detach(installArchive(files))} isBusy={isBusy} />
+				</AdminInfoPanel>
+			)}
 			<PluginUploadProgress entries={archiveEntries} summary={archiveSummary} onClose={clearArchiveEntries} />
 		</div>
 	);

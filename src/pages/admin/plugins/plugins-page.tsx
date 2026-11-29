@@ -1,5 +1,5 @@
 import type { PluginCatalogEntry } from "@reelvault/sdk";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Puzzle, RefreshCw, Store, Upload } from "lucide-react";
 import { useState } from "react";
@@ -14,9 +14,6 @@ import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-
 import { m } from "@/paraglide/messages";
 import { PluginCard } from "./components/plugin-card";
 import { PluginCatalogCard, pluginCatalogCategoryLabel } from "./components/plugin-catalog-card";
-import { PluginRepositoriesDialog } from "./components/plugin-repositories-dialog";
-import { PluginUploadDialog } from "./components/plugin-upload-dialog";
-import { PluginUploadProgress } from "./components/plugin-upload-progress";
 import { usePluginCatalogActions } from "./plugin-catalog-actions";
 
 type CatalogView = "available" | "installed";
@@ -80,38 +77,16 @@ export default function AdminPluginsPage() {
 		catalogQuery,
 		unavailableRepositories,
 		repositories,
-		installArchive,
-		archiveEntries,
-		archiveSummary,
 		isInstallingArchive,
-		clearArchiveEntries,
 		uninstallPlugin,
-		createRepository,
-		updateRepository,
-		deleteRepository,
-		refreshRepository,
 		isInstalling,
 		isUninstalling,
-		isCreatingRepository,
-		isUpdatingRepository,
-		isDeletingRepository,
-		isRefreshingRepository,
 	} = usePluginCatalog();
 	const catalogActions = usePluginCatalogActions(plugins);
 
 	const [searchQuery, setSearchQuery] = useState("");
-	const [repositoriesOpen, setRepositoriesOpen] = useState(false);
-	const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
-	const isCatalogBusy =
-		isInstalling ||
-		isInstallingArchive ||
-		isUninstalling ||
-		isCreatingRepository ||
-		isUpdatingRepository ||
-		isDeletingRepository ||
-		isRefreshingRepository;
-	const isBusy = isCatalogBusy || isReloadingAll || isEnabling || isDisabling || isReloading;
+	const isBusy = isInstalling || isInstallingArchive || isUninstalling || isReloadingAll || isEnabling || isDisabling || isReloading;
 
 	const availableCount = catalog.filter((entry) => entry.status !== "installed").length;
 	// The choices count what the current view lists: installed plugins in that view, catalog entries otherwise.
@@ -173,11 +148,11 @@ export default function AdminPluginsPage() {
 				actions={
 					catalogActions.canManage ? (
 						<>
-							<Button variant="outline" size="sm" onClick={() => setUploadDialogOpen(true)} disabled={isBusy}>
+							<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/plugins/upload" />} disabled={isBusy}>
 								<Upload className={cn("size-3.5", { "animate-pulse": isInstallingArchive })} />
 								{m.admin_plugins_upload_install()}
 							</Button>
-							<Button variant="outline" size="sm" onClick={() => setRepositoriesOpen(true)}>
+							<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/plugins/repositories" />}>
 								<Store className="size-3.5" />
 								{m.admin_plugins_repositories_manage()}
 							</Button>
@@ -347,26 +322,6 @@ export default function AdminPluginsPage() {
 					)}
 				</AdminSection>
 			)}
-
-			<PluginRepositoriesDialog
-				open={repositoriesOpen}
-				onOpenChange={setRepositoriesOpen}
-				repositories={repositories}
-				isBusy={isCatalogBusy}
-				onCreate={createRepository}
-				onUpdate={updateRepository}
-				onDelete={deleteRepository}
-				onRefresh={refreshRepository}
-			/>
-
-			<PluginUploadDialog
-				open={uploadDialogOpen}
-				onOpenChange={setUploadDialogOpen}
-				onInstall={(files) => detach(installArchive(files))}
-				isBusy={isCatalogBusy}
-			/>
-
-			<PluginUploadProgress entries={archiveEntries} summary={archiveSummary} onClose={clearArchiveEntries} />
 		</div>
 	);
 }
