@@ -1,20 +1,14 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Sparkles } from "lucide-react";
 import { useDiscovery } from "@/client/hooks/use-discovery";
 import { m } from "@/paraglide/messages";
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
 
-// The discovery endpoint returns raw DTOs that are structurally compatible with
-// MetadataWithRelation; narrow them with a runtime check instead of an unsafe
-// type assertion.
-const isMetadataWithRelation = (item: unknown): item is MetadataWithRelation =>
-	typeof item === "object" && item !== null && "id" in item && "title" in item;
-
 export default function DashboardRecommendations() {
 	const { discoverQuery, discoverView } = useDiscovery();
 
-	const recommendations = (discoverView?.recommendations ?? []).filter((item) => isMetadataWithRelation(item));
-	const trending = (discoverView?.trending ?? []).filter((item) => isMetadataWithRelation(item));
+	// The projected rows are already typed by the SDK's discover response.
+	const recommendations = discoverView?.recommendations ?? [];
+	const trending = discoverView?.trending ?? [];
 	const baseItems = recommendations.length > 0 ? recommendations : trending;
 	const isFallbackTrending = recommendations.length === 0 && trending.length > 0;
 

@@ -4,6 +4,7 @@ import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use
 import { useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
+import type { detailsViewFields } from "@/client/utils/fields";
 import { SectionHeading } from "@/components/section-heading";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { SpoilerText } from "@/components/spoiler-text";
@@ -32,14 +33,7 @@ const handleCopyLink = async () => {
 	await copyToClipboard(window.location.href, m.components_collection_card_title_link());
 };
 
-export default function DetailsHeader({
-	metadata,
-}: {
-	metadata: RequireFields<
-		MetadataWithRelation,
-		"id,originalTitle,type,title,overview,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,crew.job,crew.data.id,crew.data.name,companies.id,companies.name,providers.id,providers.name,providers.externalId,providers.type,keywords.id,keywords.name"
-	>;
-}) {
+export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsViewFields> }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
 	const refreshMetadataMutation = useRefreshMetadata();
@@ -81,7 +75,7 @@ export default function DetailsHeader({
 					sizes="100vw"
 					dim={25}
 					blurred={blurred}
-					className="object-cover"
+					className="object-cover grayscale"
 				/>
 				<div className="from-background/90 via-background/70 to-background absolute inset-0 bg-linear-to-b" />
 				<div className="from-background to-background/30 absolute inset-0 bg-linear-to-r via-transparent" />

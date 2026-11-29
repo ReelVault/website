@@ -55,14 +55,14 @@ export default function DiscoveryPage() {
 								<DiscoverRow
 									title={m.web_movies_for_you()}
 									description={m.web_based_on_activity()}
-									items={discoverView.recommendedMovies ?? []}
+									items={discoverView.recommendedMovies}
 									captions={reasons}
 									reasons={reasonsById}
 								/>
 								<DiscoverRow
 									title={m.web_shows_for_you()}
 									description={m.web_based_on_activity()}
-									items={discoverView.recommendedShows ?? []}
+									items={discoverView.recommendedShows}
 									captions={reasons}
 									reasons={reasonsById}
 								/>

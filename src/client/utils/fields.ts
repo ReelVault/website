@@ -5,10 +5,12 @@ import type {
 	EpisodeWithRelations,
 	FieldPath,
 	Library,
+	MediaFileWithRelation,
 	MetadataWithRelation,
 	Person,
 	Profile,
 	Season,
+	SelectFields,
 	Watchlist,
 } from "@reelvault/sdk";
 import type { OptionalNewContentFields } from "@/utils/new-content-badge";
@@ -47,6 +49,30 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"latestMediaCreatedAt",
 	"newContent",
 );
+
+/**
+ * One projection for every discovery section: poster cards plus the dashboard
+ * hero (which adds the overview, collection link and backdrop).
+ */
+export const discoverFields = defineFields<MetadataCardProjection>()(
+	"id",
+	"type",
+	"title",
+	"overview",
+	"releaseDate",
+	"rating",
+	"genres.id",
+	"genres.name",
+	"collections.id",
+	"images.imageType",
+	"images.data.id",
+	"images.data.updatedAt",
+	"latestMediaCreatedAt",
+	"newContent",
+);
+
+/** The row shape returned by the projected discover view, shared by its consumers. */
+export type DiscoverMetadata = SelectFields<MetadataWithRelation, typeof discoverFields>;
 
 export const metadataInfoFields = defineFields<MetadataWithRelation>()(
 	"id",
@@ -97,6 +123,9 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 	"providers.name",
 	"providers.externalId",
 );
+
+/** Details composite projection: the current details fields plus the cast image cache key. */
+export const detailsViewFields = `${metadataDetailsFields},cast.data.updatedAt` as const;
 
 export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation>()(
 	"id",
@@ -175,3 +204,20 @@ export const collectionAdminFields = defineFields<CollectionWithRelations>()(
 );
 
 export const personAdminFields = defineFields<Person>()("id", "name", "imageId");
+
+/** Admin media list projection: the card renders these columns and the stream counts. */
+export const adminMediaFileFields = defineFields<MediaFileWithRelation>()(
+	"id",
+	"fileName",
+	"filePath",
+	"formatName",
+	"duration",
+	"size",
+	"isDefault",
+	"qualityTag",
+	"source",
+	"library.name",
+	"audioStreams",
+	"subtitles",
+	"episodeId",
+);

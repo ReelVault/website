@@ -1,9 +1,9 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Calendar, Check, Clock, Info, Play, Plus } from "lucide-react";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
+import type { DiscoverMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { SpoilerText } from "@/components/spoiler-text";
@@ -17,7 +17,7 @@ import { getYearFromDate } from "@/utils/date-utils";
 import { isTitleWatched } from "@/utils/spoiler-free";
 import { toast } from "@/utils/toast-facade";
 
-export function DashboardHeroInfo({ metadata }: { metadata: MetadataWithRelation }) {
+export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) {
 	const { data: streamData } = usePlaybackSuggestion(metadata.id);
 	const suggestion = streamData?.suggestion;
 	const watchStatus = useWatchStatus(metadata.id);

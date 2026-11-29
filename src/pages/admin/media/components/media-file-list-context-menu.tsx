@@ -1,7 +1,8 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileWithRelation, RequireFields } from "@reelvault/sdk";
 
 import { Link } from "@tanstack/react-router";
 import { Layers, Pencil, Play, Trash2 } from "lucide-react";
+import type { adminMediaFileFields } from "@/client/utils/fields";
 import { ConfirmAction } from "@/components/confirm-action";
 import {
 	ContextMenuContent,
@@ -13,7 +14,7 @@ import {
 import { m } from "@/paraglide/messages";
 
 /** Same projection the admin list requests — the menu renders ids/names only. */
-type MediaListRow = Pick<MediaFileWithRelation, "id" | "fileName" | "filePath" | "library">;
+type MediaListRow = RequireFields<MediaFileWithRelation, typeof adminMediaFileFields>;
 
 interface MediaFileListContextMenuProps {
 	file: MediaListRow;

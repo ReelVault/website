@@ -1,7 +1,13 @@
-import type { MetadataSorting, MetadataType } from "@reelvault/sdk";
+import type { DetailsViewSection, MetadataSorting, MetadataType } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { metadataCardFields, metadataDetailsFields, metadataInfoFields, metadataRecentlyAddedFields } from "../utils/fields";
+import {
+	detailsViewFields,
+	metadataCardFields,
+	metadataDetailsFields,
+	metadataInfoFields,
+	metadataRecentlyAddedFields,
+} from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
 
 export function useMetadata(metadataId: string) {
@@ -13,15 +19,19 @@ export function useMetadata(metadataId: string) {
 	});
 }
 
+/** Similar and collection stay lazy (separate viewport-gated hooks), so the
+ * composite only computes the four sections this page reads on every visit. */
+const detailsViewSections = ["mediaFiles", "seasons", "userState", "smartPlay"] satisfies DetailsViewSection[];
+
 /**
  * Composite details payload (metadata, media files, seasons, user state,
- * smart play, similar) — one server round-trip for the whole details screen.
+ * smart play) — one server round-trip for the whole details screen.
  * Sections share this query via the same key, so it fires exactly once.
  */
 export const detailsViewQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.detailsView(id),
-		queryFn: () => reelvault.metadata.getDetailsView(id),
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: detailsViewSections }),
 		staleTime: 30_000,
 	});
 

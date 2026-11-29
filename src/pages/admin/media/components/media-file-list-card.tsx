@@ -1,6 +1,7 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AudioLines, Clock, FileVideo, HardDrive, Pencil, Play, Subtitles, Trash2 } from "lucide-react";
+import type { adminMediaFileFields } from "@/client/utils/fields";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,21 +13,7 @@ import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { MediaFileListContextMenu } from "./media-file-list-context-menu";
 
-type MediaListRow = Pick<
-	MediaFileWithRelation,
-	| "id"
-	| "fileName"
-	| "filePath"
-	| "formatName"
-	| "duration"
-	| "size"
-	| "isDefault"
-	| "qualityTag"
-	| "source"
-	| "library"
-	| "audioStreams"
-	| "subtitles"
->;
+type MediaListRow = RequireFields<MediaFileWithRelation, typeof adminMediaFileFields>;
 
 interface MediaFileListCardProps {
 	file: MediaListRow;

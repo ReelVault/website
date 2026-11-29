@@ -1,5 +1,6 @@
-import type { DiscoverResponse, RecommendationReason } from "@reelvault/sdk";
+import type { RecommendationReason } from "@reelvault/sdk";
 import { useId, useState } from "react";
+import type { DiscoverMetadata } from "@/client/utils/fields";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
 import { SectionHeading } from "@/components/section-heading";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { RecommendationReasonDialog } from "./recommendation-reason-dialog";
 
-export type DiscoverItem = DiscoverResponse["recommendations"][number];
+export type DiscoverItem = DiscoverMetadata;
 
 interface DiscoverRowProps {
 	title: string;
