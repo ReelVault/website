@@ -26,7 +26,13 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { announcePlayerChange } from "../components/player-announcer";
-import type { PlaybackSettings, PlayerMediaFile, PlayerSession, SubtitlePreferences } from "../utils/player.types";
+import {
+	isBitmapSubtitle,
+	type PlaybackSettings,
+	type PlayerMediaFile,
+	type PlayerSession,
+	type SubtitlePreferences,
+} from "../utils/player.types";
 import {
 	applyVolumeToElement,
 	disposeAudioBoost,
@@ -44,6 +50,7 @@ import {
 	toPlaybackError,
 } from "../utils/player-preferences.storage";
 import { consumeSleepAfterEpisode } from "../utils/player-sleep-timer";
+import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "../utils/player-subtitle-mute";
 import type { PlayerTimeStore } from "../utils/player-time-store";
 import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek } from "../utils/player-utils";
 
@@ -229,15 +236,26 @@ export function usePlayerController({
 	const [playerError, setPlayerErrorState] = useState(false);
 	const [isPaused, setIsPaused] = useState(true);
 	// Values live in PlayerVolumeContext (provider-owned); the controller drives the element through the setters only.
-	const { setVolume, setMuted, setPlaybackRate } = volumeState;
+	const { setVolume, setMuted: setVolumeMuted, setPlaybackRate } = volumeState;
 	const [isNextEpisodeDismissed, setIsNextEpisodeDismissed] = useState(false);
 	const isNextEpisodeDismissedRef = useRef(false);
 	useEffect(() => {
 		isNextEpisodeDismissedRef.current = isNextEpisodeDismissed;
 	}, [isNextEpisodeDismissed]);
 	const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
+	// Mute/subtitle coordination uses refs so it never changes the effect graph
+	// that protects seek, resume and HLS recovery.
+	const isMutedRef = useRef(volumeState.isMuted);
+	const subtitleMuteStateRef = useRef<SubtitleMuteState>(INITIAL_SUBTITLE_MUTE_STATE);
+	useEffect(() => {
+		isMutedRef.current = volumeState.isMuted;
+	}, [volumeState.isMuted]);
 	const initialSubtitleId = session.subtitlesEnabled && session.subtitleId ? session.subtitleId : undefined;
 	const [selectedSubtitleId, setSelectedSubtitleIdState] = useState<string | undefined>(initialSubtitleId);
+	const selectedSubtitleIdRef = useRef(selectedSubtitleId);
+	useEffect(() => {
+		selectedSubtitleIdRef.current = selectedSubtitleId;
+	}, [selectedSubtitleId]);
 	// Default search language comes from the profile preferences (server data),
 	// not a hardcoded locale.
 	const [subtitleLanguage, setSubtitleLanguage] = useState(profilePreferences?.subtitleLanguage ?? "en");
@@ -346,7 +364,7 @@ export function usePlayerController({
 
 	// One selection path for the dialog, the keyboard shortcuts and subtitle downloads:
 	// every switch is announced, without tying the live region to the playhead.
-	const setSelectedSubtitleId = (subId: string | undefined) => {
+	const applySubtitleSelection = (subId: string | undefined) => {
 		setSelectedSubtitleIdState(subId);
 		if (subId === undefined) {
 			announcePlayerChange(m.player_subtitles_disabled());
@@ -356,6 +374,34 @@ export function usePlayerController({
 
 		const subtitle = subtitles.find((candidate) => candidate.id === subId);
 		announcePlayerChange(m.player_a11y_subtitle_changed({ label: subtitle?.label ?? subtitle?.language ?? subId }));
+	};
+
+	// An explicit choice made while muted must survive the later unmute.
+	const setSelectedSubtitleId = (subId: string | undefined) => {
+		if (isMutedRef.current) subtitleMuteStateRef.current = { ...subtitleMuteStateRef.current, explicitChoice: true };
+		applySubtitleSelection(subId);
+	};
+
+	// Every mute entry point (buttons, shortcuts, touch gestures, volumechange,
+	// remote commands) goes through the actions slice, so this is the one place
+	// that couples subtitles to mute. The element/HLS path stays unchanged.
+	const setMuted = (muted: boolean) => {
+		const wasMuted = isMutedRef.current;
+		if (muted !== wasMuted) {
+			const trackIds = subtitles.filter((subtitle) => !isBitmapSubtitle(subtitle.format)).map((subtitle) => subtitle.id);
+			const next = subtitleSelectionOnMute({
+				wasMuted,
+				muted,
+				currentId: selectedSubtitleIdRef.current,
+				trackIds,
+				state: subtitleMuteStateRef.current,
+			});
+			subtitleMuteStateRef.current = next.state;
+			isMutedRef.current = muted;
+			if (next.id !== selectedSubtitleIdRef.current) applySubtitleSelection(next.id);
+		}
+
+		setVolumeMuted(muted);
 	};
 
 	const subtitleContentQuery = useSubtitleContent(selectedSubtitle?.id);
@@ -440,11 +486,6 @@ export function usePlayerController({
 	useEffect(() => {
 		settingsRef.current = settings;
 	}, [settings]);
-
-	const selectedSubtitleIdRef = useRef(selectedSubtitleId);
-	useEffect(() => {
-		selectedSubtitleIdRef.current = selectedSubtitleId;
-	}, [selectedSubtitleId]);
 
 	// Languages of the tracks the user is actually watching — persisted with the
 	// progress so the whole title/series remembers them (pkt: per-series prefs).
