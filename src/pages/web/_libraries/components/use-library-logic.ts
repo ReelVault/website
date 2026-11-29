@@ -14,6 +14,7 @@ import {
 	type LibrarySortBy,
 	type LibrarySortOrder,
 } from "@/utils/library-view-preferences";
+import { addedFromLast7Days } from "@/utils/new-in-7-days";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1900;
@@ -77,6 +78,7 @@ interface LibraryFilterState {
 	groupBy: MetadataGroupBy;
 	foldersFirst: boolean;
 	unwatchedFirst: boolean;
+	newIn7Days: boolean;
 }
 
 const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
@@ -107,6 +109,7 @@ function buildLibrarySearch<TSearch extends object>(
 		groupBy: filters.groupBy === "none" ? undefined : filters.groupBy,
 		foldersFirst: filters.foldersFirst ? "true" : undefined,
 		unwatchedFirst: filters.unwatchedFirst ? "true" : undefined,
+		newIn7Days: filters.newIn7Days ? "true" : undefined,
 	};
 }
 
@@ -143,6 +146,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const initialGroupBy: MetadataGroupBy = isOneOf(LIBRARY_GROUP_BY_VALUES, rawGroupBy) ? rawGroupBy : "none";
 	const initialFoldersFirst = readString("foldersFirst") === "true";
 	const initialUnwatchedFirst = readString("unwatchedFirst") === "true";
+	const initialNewIn7Days = readString("newIn7Days") === "true";
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
@@ -160,6 +164,14 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const [groupBy, setGroupBy] = useState<MetadataGroupBy>(initialGroupBy);
 	const [foldersFirst, setFoldersFirst] = useState(initialFoldersFirst);
 	const [unwatchedFirst, setUnwatchedFirst] = useState(initialUnwatchedFirst);
+	const [newIn7Days, setNewIn7DaysState] = useState(initialNewIn7Days);
+	// The bound is a fact sent to the server, not a URL filter: one value per mount/toggle
+	// keeps the query key stable and avoids a client-side date scan.
+	const [addedFrom, setAddedFrom] = useState<string | undefined>(() => (initialNewIn7Days ? addedFromLast7Days() : undefined));
+	const setNewIn7Days = (value: boolean) => {
+		setNewIn7DaysState(value);
+		setAddedFrom(value ? addedFromLast7Days() : undefined);
+	};
 
 	// 500 ms matches the app-wide search debounce (global search, admin pages) —
 	// a shorter window fires requests mid-word while the user is still typing.
@@ -196,6 +208,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 						groupBy,
 						foldersFirst,
 						unwatchedFirst,
+						newIn7Days,
 					}),
 				replace: true,
 				// Keep the history state (the navbar's preset marker), so writing filters does not remount the page.
@@ -223,6 +236,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		groupBy,
 		foldersFirst,
 		unwatchedFirst,
+		newIn7Days,
 		navigate,
 	]);
 
@@ -241,6 +255,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		resolution: resolution || undefined,
 		audioLanguage: audioLanguage || undefined,
 		subtitleLanguage: subtitleLanguage || undefined,
+		addedFrom,
 	};
 	// Grouping and folder order change ordering only, so they never reach the facet counts.
 	const filters = { ...serverFilters, sortBy, sortOrder, groupBy, foldersFirst, unwatchedFirst };
@@ -260,6 +275,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		setGroupBy("none");
 		setFoldersFirst(false);
 		setUnwatchedFirst(false);
+		setNewIn7Days(false);
 		setSortBy(defaults.sortBy);
 		setSortOrder(defaults.sortOrder);
 	};
@@ -282,6 +298,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			groupBy,
 			foldersFirst,
 			unwatchedFirst,
+			newIn7Days,
 		},
 		filters,
 		actions: {
@@ -301,6 +318,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			setGroupBy,
 			setFoldersFirst,
 			setUnwatchedFirst,
+			setNewIn7Days,
 			resetFilters,
 		},
 		data: {

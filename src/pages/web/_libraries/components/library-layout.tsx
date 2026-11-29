@@ -199,6 +199,8 @@ export function LibraryLayout({
 				setFoldersFirst={filterUpdate(actions.setFoldersFirst)}
 				unwatchedFirst={state.unwatchedFirst}
 				setUnwatchedFirst={filterUpdate(actions.setUnwatchedFirst)}
+				newIn7Days={state.newIn7Days}
+				setNewIn7Days={filterUpdate(actions.setNewIn7Days)}
 				sortBy={state.sortBy}
 				setSortBy={filterUpdate(actions.setSortBy)}
 				sortOrder={state.sortOrder}

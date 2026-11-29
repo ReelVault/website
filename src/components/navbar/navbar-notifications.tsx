@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRight, Bell, BellOff, Check, CheckCheck } from "lucide-react";
 import { startTransition, useState } from "react";
+import { useNewIn7DaysCount } from "@/client/hooks/use-library-metadata";
 import { useNotifications, useUnreadNotificationCount } from "@/client/hooks/use-notifications";
+import { librariesQueryOptions } from "@/client/library-queries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -10,10 +13,13 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/u
 import { SkeletonList } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 import { formatTimeAgo } from "@/utils/format-utils";
+import { addedFromLast7Days } from "@/utils/new-in-7-days";
 import { getNotificationColor, getNotificationIcon, getNotificationText } from "@/utils/notification-utils";
+import { NewIn7DaysEntry } from "./new-in-7-days-entry";
 
 export function NavbarNotifications() {
 	const [open, setOpen] = useState(false);
+	const [addedFrom, setAddedFrom] = useState(addedFromLast7Days);
 	const navigate = useNavigate();
 	const unreadNotifications = useUnreadNotificationCount();
 	const unreadCount = unreadNotifications.data?.count ?? 0;
@@ -21,10 +27,35 @@ export function NavbarNotifications() {
 	// the user actually opens the menu; the unread count badge stays live.
 	const { notifications, isLoading, markRead, markAllRead, isMarkingRead, isMarkingAllRead } = useNotifications(false, { enabled: open });
 
+	// The shortcut targets the first library of a type; it is resolved while the menu is open,
+	// so the bell adds no library requests until the user looks at it.
+	const movieLibraries = useQuery({ ...librariesQueryOptions("movies"), enabled: open });
+	const showLibraries = useQuery({ ...librariesQueryOptions("tv_shows"), enabled: open });
+	let target: { id: string; type: "movies" | "tv_shows"; metadataType: "movie" | "tv_show" } | null = null;
+	const firstMovieLibrary = movieLibraries.data?.data[0];
+	const firstShowLibrary = showLibraries.data?.data[0];
+	if (firstMovieLibrary) {
+		target = { id: firstMovieLibrary.id, type: "movies", metadataType: "movie" };
+	} else if (firstShowLibrary) {
+		target = { id: firstShowLibrary.id, type: "tv_shows", metadataType: "tv_show" };
+	}
+	const newIn7DaysCount = useNewIn7DaysCount({
+		libraryId: target?.id ?? "",
+		type: target?.metadataType ?? "movie",
+		addedFrom,
+		enabled: open && target !== null,
+	});
+
 	const quickNotifications = notifications.slice(0, 5);
 
 	return (
-		<DropdownMenu open={open} onOpenChange={setOpen}>
+		<DropdownMenu
+			open={open}
+			onOpenChange={(next) => {
+				if (next) setAddedFrom(addedFromLast7Days());
+				setOpen(next);
+			}}
+		>
 			<DropdownMenuTrigger
 				render={
 					<Button
@@ -70,6 +101,12 @@ export function NavbarNotifications() {
 						</Button>
 					)}
 				</div>
+
+				{target && (
+					<div className="border-border/40 border-b p-2">
+						<NewIn7DaysEntry libraryId={target.id} libraryType={target.type} count={newIn7DaysCount.data} />
+					</div>
+				)}
 
 				<div className="divide-border/20 max-h-88 divide-y overflow-y-auto">
 					{isLoading && (

@@ -57,6 +57,7 @@ export function buildLibraryRequestParams(
 		resolution: filters.resolution,
 		audioLanguage: filters.audioLanguage,
 		subtitleLanguage: filters.subtitleLanguage,
+		addedFrom: filters.addedFrom,
 		sortBy: filters.sortBy,
 		sortOrder: filters.sortOrder,
 		groupBy: filters.groupBy,
@@ -85,6 +86,27 @@ export function libraryMetadataInfiniteQueryOptions(
 
 export function useLibraryMetadataInfinite(libraryId: string, type: MetadataType, options: UseLibraryMetadataInfiniteOptions = {}) {
 	return useInfiniteQuery(libraryMetadataInfiniteQueryOptions(libraryId, type, options));
+}
+
+/** Whole-result count from one server page — the bell shortcut never scans a loaded list. */
+export function useNewIn7DaysCount({
+	libraryId,
+	type,
+	addedFrom,
+	enabled = true,
+}: {
+	libraryId: string;
+	type: MetadataType;
+	addedFrom: string;
+	enabled?: boolean;
+}) {
+	return useQuery({
+		queryKey: metadataKeys.newIn7DaysCount({ libraryId, type, addedFrom }),
+		queryFn: () => reelvault.metadata.getAll(buildLibraryRequestParams(libraryId, type, 1, 1, { type, addedFrom })),
+		select: (response) => response.total,
+		enabled,
+		staleTime: 1000 * 60,
+	});
 }
 
 export function useLibraryGenres() {

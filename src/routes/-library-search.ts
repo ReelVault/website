@@ -18,6 +18,7 @@ const LIBRARY_SEARCH_KEYS = [
 	"groupBy",
 	"foldersFirst",
 	"unwatchedFirst",
+	"newIn7Days",
 ] as const;
 
 type LibrarySearch = Partial<Record<(typeof LIBRARY_SEARCH_KEYS)[number], string>>;

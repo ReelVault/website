@@ -78,6 +78,8 @@ export interface LibraryToolbarProps {
 	setFoldersFirst: (value: boolean) => void;
 	unwatchedFirst: boolean;
 	setUnwatchedFirst: (value: boolean) => void;
+	newIn7Days: boolean;
+	setNewIn7Days: (value: boolean) => void;
 	sortBy: LibrarySortBy;
 	setSortBy: (value: LibrarySortBy) => void;
 	sortOrder: LibrarySortOrder;
@@ -379,6 +381,9 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	if (props.unwatchedFirst) {
 		chips.push({ key: "unwatchedFirst", label: m.web_library_unwatched_first(), onRemove: () => props.setUnwatchedFirst(false) });
 	}
+	if (props.newIn7Days) {
+		chips.push({ key: "newIn7Days", label: m.web_filter_new_in_7_days(), onRemove: () => props.setNewIn7Days(false) });
+	}
 
 	const genreControl = (
 		<GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} counts={genreCounts} />
@@ -468,6 +473,17 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 						ariaLabel={m.web_library_quick_search()}
 					/>
 				</div>
+
+				<Button
+					type="button"
+					variant={props.newIn7Days ? "default" : "outline"}
+					size="sm"
+					aria-pressed={props.newIn7Days}
+					aria-label={m.web_filter_new_in_7_days()}
+					onClick={() => props.setNewIn7Days(!props.newIn7Days)}
+				>
+					{m.web_filter_new_in_7_days()}
+				</Button>
 
 				<div className="hidden flex-wrap items-center gap-2 lg:flex">
 					<FilterPopover label={m.web_filter_genre()} count={props.selectedGenres.length} wide>
