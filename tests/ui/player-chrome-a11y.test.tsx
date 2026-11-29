@@ -7,7 +7,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
  * Chrome-level accessibility: keyboard focus keeps the controls on screen, and
- * Base UI menus (used by the player settings) close on Escape without a trap.
+ * Base UI dialogs (used by the player settings) close on Escape without a trap.
  */
 
 ensureDom();
@@ -133,8 +133,9 @@ describe("player chrome focus", () => {
 describe("player menus", () => {
 	test("menus delegate dismissal to the Escape-aware Base UI primitives", () => {
 		const settings = source("components/player-settings-menu.tsx");
-		expect(settings).toContain("<DropdownMenu");
-		expect(settings).toContain("DropdownMenuContent");
+		expect(settings).toContain("<Dialog");
+		expect(settings).toContain("DialogContent");
+		expect(settings).toContain("TabsList");
 
 		const tracks = source("components/player-audio-subtitles-dialog.tsx");
 		expect(tracks).toContain("FullscreenDialogTrigger");
