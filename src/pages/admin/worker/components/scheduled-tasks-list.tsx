@@ -1,5 +1,5 @@
 import type { TaskTrigger, WorkerCategory, WorkerOperation, WorkerSummary } from "@reelvault/sdk";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { AppEmptyState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -7,9 +7,8 @@ import { m } from "@/paraglide/messages";
 import type { WorkerRunParams } from "./scheduled-task-actions";
 import { ScheduledTasksCategoryGroup } from "./scheduled-tasks-category-group";
 import { ScheduledTasksFilters } from "./scheduled-tasks-filters";
+import { TaskTriggersPanel } from "./task-triggers-panel";
 import { getScheduledTaskMeta } from "./worker-utils";
-
-const TaskTriggersDialog = lazy(async () => ({ default: (await import("./task-triggers-dialog")).TaskTriggersDialog }));
 
 const PREFERRED_CATEGORIES = [
 	"library",
@@ -80,8 +79,8 @@ export function ScheduledTasksList({
 		return true;
 	});
 
-	// Find the current live task object from props so dialog stays updated in real-time
-	const selectedTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
+	// Find the current live task object from props so the panel stays updated in real-time.
+	const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
 
 	const cats = new Set<WorkerCategory>();
 	for (const t of tasks) {
@@ -147,18 +146,16 @@ export function ScheduledTasksList({
 				})}
 			</div>
 
-			{selectedTaskId && (
-				<Suspense fallback={null}>
-					<TaskTriggersDialog
-						task={selectedTask}
-						isOpen={Boolean(selectedTaskId)}
-						onClose={() => setSelectedTaskId(null)}
-						onSave={async (taskId, triggers) => {
-							await onUpdateTriggers(taskId, triggers);
-						}}
-						isSaving={isUpdatingTriggers}
-					/>
-				</Suspense>
+			{selectedTask && (
+				<TaskTriggersPanel
+					key={selectedTask.id}
+					task={selectedTask}
+					onClose={() => setSelectedTaskId(null)}
+					onSave={async (taskId, triggers) => {
+						await onUpdateTriggers(taskId, triggers);
+					}}
+					isSaving={isUpdatingTriggers}
+				/>
 			)}
 		</div>
 	);
