@@ -1,3 +1,4 @@
+import { afterAll } from "bun:test";
 import { Window } from "happy-dom";
 
 /**
@@ -36,6 +37,22 @@ export function ensureDom(): void {
 	};
 	for (const key of Object.getOwnPropertyNames(window)) install(key);
 	for (const key of ["window", "document", "navigator"]) install(key);
+}
+
+/**
+ * Registers the shared flush + teardown for a UI test file. Call once, alongside
+ * the file's `ensureDom()` call. Optional teardown (mock restores, fetch restores)
+ * runs after the flush and before the browser-like globals are removed.
+ */
+export function registerDomSuite(teardown?: () => void | Promise<void>): void {
+	afterAll(async () => {
+		// Let React's scheduler finish queued work before the globals go away.
+		await new Promise<void>((resolve) => {
+			setTimeout(resolve, 0);
+		});
+		await teardown?.();
+		unregisterDom();
+	});
 }
 
 export function unregisterDom(): void {

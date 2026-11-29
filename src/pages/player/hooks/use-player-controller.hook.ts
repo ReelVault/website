@@ -1,4 +1,5 @@
 import type { MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
@@ -26,13 +27,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { announcePlayerChange } from "../components/player-announcer";
-import {
-	isBitmapSubtitle,
-	type PlaybackSettings,
-	type PlayerMediaFile,
-	type PlayerSession,
-	type SubtitlePreferences,
-} from "../utils/player.types";
+import { isBitmapSubtitle, type PlaybackSettings, type PlayerMediaFile, type SubtitlePreferences } from "../utils/player.types";
 import {
 	applyVolumeToElement,
 	disposeAudioBoost,
@@ -167,7 +162,7 @@ export function usePlayerController({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	session: PlayerSession;
+	session: SessionQueueResponse;
 	sessionId: string;
 	/** Resume point from the server episode row the viewer selected, if any. */
 	resumePositionSeconds: number | undefined;

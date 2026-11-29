@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { Announcement, BootstrapResponse } from "@reelvault/sdk";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture } from "../bootstrap-fixture";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The banner is a server fact from bootstrap; only dismissal is local. */
 
@@ -12,21 +12,12 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
-function MockLink({ to, children, ...props }: { to: string; children: ReactNode }) {
-	return (
-		<a href={to} {...props}>
-			{children}
-		</a>
-	);
-}
-
 let currentViewer: BootstrapResponse | null = null;
 
 // Other UI tests mock these modules too; re-installing them before each test
 // keeps this file's viewer and Link isolated from those partial mocks.
 async function installMocks() {
-	const router = await import("@tanstack/react-router");
-	await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+	await mockRouter();
 
 	const viewerHooks = await import("@/client/hooks/use-viewer");
 	await mock.module("@/client/hooks/use-viewer", () => ({

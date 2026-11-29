@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
 import { AdminDangerZone, AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The form primitives are shared by the library create/edit screens: one card shape,
  * one sticky action bar and one destructive section, all built on the existing UI kit. */
@@ -10,12 +10,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 function Icon() {
 	return <span data-testid="section-icon" />;

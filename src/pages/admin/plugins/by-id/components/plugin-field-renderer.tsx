@@ -11,10 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
 
-export type PluginConfigField = PluginConfigDetails["fields"][number];
-
 interface PluginFieldRendererProps {
-	field: PluginConfigField;
+	field: PluginConfigDetails["fields"][number];
 	value: unknown;
 	showSecret: boolean;
 	onToggleSecret: () => void;
@@ -22,7 +20,7 @@ interface PluginFieldRendererProps {
 }
 
 interface FieldRendererProps {
-	field: PluginConfigField;
+	field: PluginConfigDetails["fields"][number];
 	value: unknown;
 	onChange: (val: unknown) => void;
 }
@@ -118,7 +116,7 @@ function NumberFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 }
 
 interface SelectFieldRendererProps extends FieldRendererProps {
-	options: NonNullable<PluginConfigField["options"]>;
+	options: NonNullable<PluginConfigDetails["fields"][number]["options"]>;
 }
 
 /** Select fields render a dropdown over the declared options. */

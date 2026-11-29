@@ -8,8 +8,6 @@ import { useEntityRefreshMutation } from "./use-entity-refresh";
 
 export type EpisodeResponse = Awaited<ReturnType<typeof reelvault.episodes.getAll<typeof episodeFields>>>;
 
-export type EpisodeItem = EpisodeResponse["data"][number];
-
 export interface UseEpisodesOptions {
 	page?: number;
 	limit?: number;

@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { SearchResult } from "@reelvault/sdk";
 import { cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /**
  * Server search results are already card-ready. Each type must land on its own
@@ -13,23 +13,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-interface MockLinkProps {
-	to: string;
-	params?: { id: string };
-	children: ReactNode;
-}
-
-function MockLink({ to, params, children, ...props }: MockLinkProps) {
-	return (
-		<a href={params?.id ? to.replace("$id", params.id) : to} {...props}>
-			{children}
-		</a>
-	);
-}
-
-await mock.module("@tanstack/react-router", () => ({
-	Link: MockLink,
-}));
+await mockRouter();
 
 const {
 	CollectionSearchCard,

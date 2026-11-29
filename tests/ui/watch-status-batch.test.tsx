@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import type { WatchStatusesResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /**
  * Every poster on a grid asks for its own watch status, but the cards that mount together must
@@ -41,15 +41,10 @@ afterEach(() => {
 	requests.length = 0;
 });
 
-afterAll(async () => {
+afterAll(() => {
 	reelvault.me.getWatchStatuses = originalGetWatchStatuses;
-	// React can still have a scheduler callback queued after the last unmount;
-	// dropping `window` before it runs breaks its event lookup in the next file.
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
 });
+registerDomSuite();
 
 describe("poster watch status", () => {
 	test("sixty cards that mount together load their status with one request", async () => {

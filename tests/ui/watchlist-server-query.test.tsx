@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { WatchlistPageSearch } from "@/types/search-params";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * The watchlist page asks the server for one page with filters, sort and paging applied.
@@ -43,20 +43,15 @@ const serverPage = {
 	hasMore: false,
 };
 
-const realClient = await import("@/client/client");
+await mockClientResource({
+	me: {
+		getWatchlist: (query: WatchlistRequest) => {
+			requests.push(query);
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		me: withOverrides(realClient.reelvault.me, {
-			getWatchlist: (query: WatchlistRequest) => {
-				requests.push(query);
-
-				return Promise.resolve(serverPage);
-			},
-		}),
-	}),
-}));
+			return Promise.resolve(serverPage);
+		},
+	},
+});
 
 const { useWatchlist } = await import("@/client/hooks/use-watchlist");
 
@@ -79,14 +74,8 @@ afterEach(() => {
 	requests.length = 0;
 });
 
-afterAll(async () => {
-	// Let React's scheduler finish any work queued by the last assertions before
-	// the browser-like globals disappear.
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("watchlist server query", () => {

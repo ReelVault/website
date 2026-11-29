@@ -1,10 +1,10 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import type { QueryClient as QueryClientInstance } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * Filter options must be counted by the server's facet endpoint, not by downloading
@@ -42,33 +42,28 @@ const serverFacets: FacetResults = {
 const facetRequests: Array<MetadataFilters & FacetQuery> = [];
 const listRequests: unknown[] = [];
 
-const realClient = await import("@/client/client");
-
 function installClientMock() {
-	return mock.module("@/client/client", () => ({
-		...realClient,
-		reelvault: withOverrides(realClient.reelvault, {
-			metadata: withOverrides(realClient.reelvault.metadata, {
-				getFacets: (query: MetadataFilters & FacetQuery) => {
-					facetRequests.push(query);
+	return mockClientResource({
+		metadata: {
+			getFacets: (query: MetadataFilters & FacetQuery) => {
+				facetRequests.push(query);
 
-					return Promise.resolve(serverFacets);
-				},
-				getAll: (query: unknown) => {
-					listRequests.push(query);
+				return Promise.resolve(serverFacets);
+			},
+			getAll: (query: unknown) => {
+				listRequests.push(query);
 
-					return Promise.resolve({ data: [], page: 1, limit: 40, total: 0, totalPages: 0, hasMore: false });
-				},
-			}),
-			genres: withOverrides(realClient.reelvault.genres, {
-				getAll: (query: unknown) => {
-					listRequests.push(query);
+				return Promise.resolve({ data: [], page: 1, limit: 40, total: 0, totalPages: 0, hasMore: false });
+			},
+		},
+		genres: {
+			getAll: (query: unknown) => {
+				listRequests.push(query);
 
-					return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false });
-				},
-			}),
-		}),
-	}));
+				return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false });
+			},
+		},
+	});
 }
 
 await installClientMock();
@@ -101,12 +96,8 @@ afterEach(() => {
 	listRequests.length = 0;
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("metadata facets", () => {

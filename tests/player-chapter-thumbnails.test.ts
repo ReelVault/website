@@ -68,8 +68,9 @@ describe("chapter thumbnail request cap", () => {
 		];
 		const count = (interval: 0 | 5 | 10 | 30) => chapterThumbnailTimes(shortChapters, interval).flatMap((entry) => entry.times).length;
 
-		expect(count(5)).toBeGreaterThan(count(10));
-		expect(count(10)).toBeGreaterThan(count(30));
+		expect(count(5)).toBe(24);
+		expect(count(10)).toBe(18);
+		expect(count(30)).toBe(6);
 	});
 
 	test("a long title never exceeds the global sprite cap", () => {

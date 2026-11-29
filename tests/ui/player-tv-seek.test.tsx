@@ -88,59 +88,9 @@ afterEach(() => {
 	state.feedback.mockClear();
 });
 
-function press(key: string) {
-	fireEvent.keyDown(document.body, { key });
-}
-
 describe("TV D-pad seek", () => {
-	test("left and right use the stored TV step, not the keyboard step", () => {
-		render(<ShortcutsHarness />);
-
-		press("ArrowRight");
-		expect(state.seek).toHaveBeenCalledWith(70);
-
-		press("ArrowLeft");
-		expect(state.seek).toHaveBeenCalledWith(10);
-	});
-
-	test("60-second mode clamps to the media duration", () => {
-		state.video.currentTime = 100;
-		render(<ShortcutsHarness mode={60} />);
-
-		press("ArrowRight");
-		expect(state.seek).toHaveBeenCalledWith(120);
-	});
-
-	test("chapter mode moves one chapter per press", () => {
-		state.chapters = [
-			{ id: "c1", title: "One", startSeconds: 0, endSeconds: 30, index: 0 },
-			{ id: "c2", title: "Two", startSeconds: 30, endSeconds: 60, index: 1 },
-			{ id: "c3", title: "Three", startSeconds: 60, endSeconds: 90, index: 2 },
-		];
-		render(<ShortcutsHarness mode="chapter" />);
-
-		press("ArrowRight");
-		expect(state.seek).toHaveBeenCalledWith(60);
-
-		press("ArrowLeft");
-		expect(state.seek).toHaveBeenCalledWith(30);
-	});
-
-	test("keyboard shortcuts keep the 15-second step", () => {
-		render(<ShortcutsHarness />);
-
-		press("l");
-		expect(state.seek).toHaveBeenCalledWith(55);
-	});
-
-	test("on desktop the arrow keys keep the keyboard step", () => {
-		state.isTv = false;
-		render(<ShortcutsHarness />);
-
-		press("ArrowRight");
-		expect(state.seek).toHaveBeenCalledWith(55);
-	});
-
+	// Seek step values are owned by tests/player-tv-seek.test.ts; this file only
+	// verifies the shortcut layer routes a press to focus movement or to seek.
 	test("focus inside the controls moves focus instead of seeking", () => {
 		const view = render(
 			<div data-player-chrome>

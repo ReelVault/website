@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { episodeKeys } from "@/client/utils/query-keys";
-import { withOverrides } from "./ui/client-mock";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { mockClientResource } from "./ui/test-harness";
 
 /** Neighbors are fetched from the server at the episode's season boundary; the client does not derive them. */
 
@@ -11,33 +11,29 @@ beforeAll(() => ensureDom());
 afterAll(() => unregisterDom());
 
 const calls: Array<[string, string]> = [];
-const realClient = await import("@/client/client");
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		metadata: withOverrides(realClient.reelvault.metadata, {
-			getEpisodeNeighbors: (metadataId: string, episodeId: string) => {
-				calls.push([metadataId, episodeId]);
+await mockClientResource({
+	metadata: {
+		getEpisodeNeighbors: (metadataId: string, episodeId: string) => {
+			calls.push([metadataId, episodeId]);
 
-				return Promise.resolve({
-					metadataId,
-					episodeId,
-					previous: null,
-					next: {
-						episodeId: "s2e1",
-						mediaFileId: "file-s2e1",
-						title: "A New Season",
-						seasonNumber: 2,
-						episodeNumber: 1,
-						available: true,
-						resumePositionSeconds: 30,
-					},
-				});
-			},
-		}),
-	}),
-}));
+			return Promise.resolve({
+				metadataId,
+				episodeId,
+				previous: null,
+				next: {
+					episodeId: "s2e1",
+					mediaFileId: "file-s2e1",
+					title: "A New Season",
+					seasonNumber: 2,
+					episodeNumber: 1,
+					available: true,
+					resumePositionSeconds: 30,
+				},
+			});
+		},
+	},
+});
 
 const { renderHook, waitFor } = await import("@testing-library/react");
 const { useEpisodeNeighbors } = await import("@/client/hooks/use-episode-navigation");

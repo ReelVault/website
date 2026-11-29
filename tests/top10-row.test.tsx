@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
@@ -70,13 +70,10 @@ beforeEach(() => {
 	retries = 0;
 });
 afterEach(() => cleanup());
-afterAll(async () => {
+afterAll(() => {
 	mock.restore();
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
 });
+registerDomSuite();
 
 describe("Top 10 row", () => {
 	test("renders the server order with ranks and plays in each accessible name", () => {

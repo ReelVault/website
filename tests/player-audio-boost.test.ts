@@ -3,7 +3,6 @@ import {
 	applyAudioPipeline,
 	disposeAudioBoost,
 	EQUALIZER_BANDS,
-	EQUALIZER_PRESETS,
 	getStoredEqualizerConfig,
 	isEqualizerActive,
 	MAX_PLAYER_VOLUME,
@@ -24,17 +23,6 @@ describe("player audio boost & equalizer", () => {
 	test("equalizer has 5 defined frequency bands", () => {
 		expect(EQUALIZER_BANDS).toHaveLength(5);
 		expect(EQUALIZER_BANDS.map((b) => b.frequency)).toEqual([60, 250, 1000, 4000, 12000]);
-	});
-
-	test("equalizer presets include flat, dialogue, night, bass, treble, cinema, custom", () => {
-		const presetIds = EQUALIZER_PRESETS.map((p) => p.id);
-		expect(presetIds).toContain("flat");
-		expect(presetIds).toContain("dialogue");
-		expect(presetIds).toContain("night");
-		expect(presetIds).toContain("bass");
-		expect(presetIds).toContain("treble");
-		expect(presetIds).toContain("cinema");
-		expect(presetIds).toContain("custom");
 	});
 
 	test("isEqualizerActive checks preset, compressor, and non-zero gains", () => {

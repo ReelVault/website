@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type {
 	CursorPaginationQuery,
 	FieldsQuery,
@@ -10,8 +10,8 @@ import type {
 } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * A library larger than five pages must keep loading from the server envelope's
@@ -51,21 +51,16 @@ function envelopeFor<F extends string>(
 	};
 }
 
-const realClient = await import("@/client/client");
-
 function installClientMock() {
-	return mock.module("@/client/client", () => ({
-		...realClient,
-		reelvault: withOverrides(realClient.reelvault, {
-			metadata: withOverrides(realClient.reelvault.metadata, {
-				getAll: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
-					Promise.resolve(envelopeFor(query ?? {}) as PaginatedResponse<SelectFields<MetadataWithRelation, F>>),
-			}),
-			genres: withOverrides(realClient.reelvault.genres, {
-				getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false, data: [] }),
-			}),
-		}),
-	}));
+	return mockClientResource({
+		metadata: {
+			getAll: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
+				Promise.resolve(envelopeFor(query ?? {}) as PaginatedResponse<SelectFields<MetadataWithRelation, F>>),
+		},
+		genres: {
+			getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false, data: [] }),
+		},
+	});
 }
 
 await installClientMock();
@@ -87,13 +82,7 @@ afterEach(() => {
 	requestedPages.length = 0;
 });
 
-afterAll(async () => {
-	// Let React's scheduler finish queued work before the browser-like globals go away.
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("library infinite paging", () => {
 	test("loads every server page past the old five-page / 200-item cap", async () => {

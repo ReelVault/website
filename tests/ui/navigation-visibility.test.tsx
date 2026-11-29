@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { profileKeys } from "@/client/utils/query-keys";
 import { ADMIN_NAVIGATION, bootstrapFixture, PREFERENCES, SESSION, USER_NAVIGATION } from "../bootstrap-fixture";
 import { currentProfileState } from "./current-profile-state";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** Menu visibility comes from the server's viewer, never from `user.role`. */
 
@@ -76,13 +76,10 @@ afterEach(() => {
 	currentProfileState.profile = null;
 });
 
-afterAll(async () => {
+afterAll(() => {
 	reelvault.bootstrap.get = originalGet;
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
 });
+registerDomSuite();
 
 describe("viewer-driven navigation", () => {
 	test("admin session sees every mapped user page and the admin panel link", async () => {

@@ -43,15 +43,10 @@ describe("my hub route and navigation", () => {
 		expect(menu).toContain("m.navbar_my_reelvault()");
 	});
 
-	it("keeps server-driven navigation filtering intact", () => {
-		const navigation = { admin: [], user: ["home", "my", "watchlist"], hidden: ["collections"], pluginPages: [] };
-		const visible = (routeId?: string) =>
-			routeId === undefined || (navigation.user.includes(routeId) && !navigation.hidden.includes(routeId));
+	it("pins which sidebar entries are server-driven", () => {
+		const routeIds = USER_NAV_ITEMS.map((item) => item.routeId).filter((id): id is string => id !== undefined);
 
-		expect(visible(USER_NAV_ITEMS.find((item) => item.href === "/my")?.routeId)).toBe(true);
-		expect(visible("watchlist")).toBe(true);
-		expect(visible("collections")).toBe(false);
-		expect(visible("history")).toBe(false);
+		expect(routeIds).toEqual(["my", "history", "settings"]);
 	});
 });
 

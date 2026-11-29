@@ -1,8 +1,8 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** Profile creation is a route; the detail page links to it and the form keeps PIN/kids semantics. */
 
@@ -16,12 +16,7 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { CreateProfileForm } = await import("@/pages/admin/users/$id/components/create-profile-form");
 
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("admin profile-create route", () => {
 	test("the detail page links to /admin/users/$id/profiles/new", () => {

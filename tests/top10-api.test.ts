@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { discoveryKeys } from "@/client/utils/query-keys";
-import { withOverrides } from "./ui/client-mock";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { mockClientResource } from "./ui/test-harness";
 
 /** The ranking is a server fact: the hook sends the window and the bounded limit, never reorders items. */
 
@@ -14,20 +14,16 @@ afterAll(() => {
 });
 
 const calls: Array<{ window?: string; limit?: number; type?: string }> = [];
-const realClient = await import("@/client/client");
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		discover: withOverrides(realClient.reelvault.discover, {
-			getTop10: (query: { window?: string; limit?: number; type?: string }) => {
-				calls.push(query);
+await mockClientResource({
+	discover: {
+		getTop10: (query: { window?: string; limit?: number; type?: string }) => {
+			calls.push(query);
 
-				return Promise.resolve({ window: query.window ?? "week", since: "", generatedAt: "", items: [] });
-			},
-		}),
-	}),
-}));
+			return Promise.resolve({ window: query.window ?? "week", since: "", generatedAt: "", items: [] });
+		},
+	},
+});
 
 const { renderHook, waitFor } = await import("@testing-library/react");
 const { isTop10Window, TOP10_LIMIT, useTop10 } = await import("@/client/hooks/use-top10");

@@ -3,8 +3,8 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { withOverrides } from "./ui/client-mock";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { mockClientResource } from "./ui/test-harness";
 
 /** Bulk actions use one bounded server request; only a missing route falls back to per-item calls. */
 
@@ -15,35 +15,30 @@ let bulkResult: () => Promise<{ results: Array<{ id: string; ok: boolean; code?:
 	Promise.resolve({ results: [{ id: "job-1", ok: true }] });
 const perItemCalls: string[] = [];
 
-const realClient = await import("@/client/client");
+await mockClientResource({
+	downloads: {
+		bulk: (body: { action: string; jobIds: string[] }) => {
+			bulkCalls.push({ action: body.action, jobIds: body.jobIds });
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		downloads: withOverrides(realClient.reelvault.downloads, {
-			bulk: (body: { action: string; jobIds: string[] }) => {
-				bulkCalls.push({ action: body.action, jobIds: body.jobIds });
+			return bulkResult();
+		},
+		remove: (jobId: string) => {
+			perItemCalls.push(`delete:${jobId}`);
 
-				return bulkResult();
-			},
-			remove: (jobId: string) => {
-				perItemCalls.push(`delete:${jobId}`);
+			return Promise.resolve({ success: true });
+		},
+		retry: (jobId: string) => {
+			perItemCalls.push(`retry:${jobId}`);
 
-				return Promise.resolve({ success: true });
-			},
-			retry: (jobId: string) => {
-				perItemCalls.push(`retry:${jobId}`);
+			return Promise.resolve({});
+		},
+		cancel: (jobId: string) => {
+			perItemCalls.push(`cancel:${jobId}`);
 
-				return Promise.resolve({});
-			},
-			cancel: (jobId: string) => {
-				perItemCalls.push(`cancel:${jobId}`);
-
-				return Promise.resolve({ success: true });
-			},
-		}),
-	}),
-}));
+			return Promise.resolve({ success: true });
+		},
+	},
+});
 
 await mock.module("@/utils/toast-facade", () => ({ toast: { success: mock(), error: mock() } }));
 

@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ContinueWatchingItem, ContinueWatchingQuery } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /** Sort parameters go to the server; the browser keeps its order and its choice across reloads. */
 
@@ -45,19 +45,15 @@ function serverOrder(query: ContinueWatchingQuery): ContinueWatchingItem[] {
 	return [ALPHA, ZEBRA, MIDDLE];
 }
 
-const realClient = await import("@/client/client");
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		me: withOverrides(realClient.reelvault.me, {
-			getContinueWatching: (query?: ContinueWatchingQuery | number) => {
-				const resolved = typeof query === "number" ? { limit: query } : (query ?? {});
-				requests.push(resolved);
-				return Promise.resolve({ data: serverOrder(resolved) });
-			},
-		}),
-	}),
-}));
+await mockClientResource({
+	me: {
+		getContinueWatching: (query?: ContinueWatchingQuery | number) => {
+			const resolved = typeof query === "number" ? { limit: query } : (query ?? {});
+			requests.push(resolved);
+			return Promise.resolve({ data: serverOrder(resolved) });
+		},
+	},
+});
 
 const { useContinueWatching } = await import("@/client/hooks/use-continue-watching");
 
@@ -100,12 +96,8 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("continue watching server-side sort", () => {

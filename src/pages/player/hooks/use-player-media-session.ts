@@ -1,13 +1,14 @@
+import type { SmartPlaySuggestion } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
 import { detach, noopCleanup } from "@/lib/detach";
-import type { CurrentEpisodeInfo, NextEpisodeInfo } from "../utils/player.types";
+import type { CurrentEpisodeInfo } from "../utils/player.types";
 
 interface UsePlayerMediaSessionProps {
 	videoRef: React.RefObject<HTMLVideoElement | null>;
 	userPlayIntentRef: React.RefObject<boolean>;
 	title: string;
 	currentEpisode: CurrentEpisodeInfo | null;
-	nextEpisode: NextEpisodeInfo | null;
+	nextEpisode: SmartPlaySuggestion | null;
 	duration: number;
 	currentTime: number;
 	playbackRate: number;

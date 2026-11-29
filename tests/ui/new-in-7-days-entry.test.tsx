@@ -2,32 +2,18 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bu
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The bell shortcut carries the server count and links into the filtered library. */
 
 beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
-function MockLink({
-	to,
-	params,
-	search,
-	children,
-}: {
-	to: string;
-	params: { id: string };
-	search: { newIn7Days: string };
-	children: ReactNode;
-}) {
-	return <a href={`${to.replace("$id", params.id)}?newIn7Days=${search.newIn7Days}`}>{children}</a>;
-}
-
 function MockDropdownMenuItem({ children, render }: { children: ReactNode; render?: ReactElement }) {
 	return render ? cloneElement(render, undefined, children) : <div>{children}</div>;
 }
 
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+await mockRouter();
 await mock.module("@/components/ui/dropdown-menu", () => ({ DropdownMenuItem: MockDropdownMenuItem }));
 
 const ITEMS_TEXT = /items/;

@@ -1,9 +1,9 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ApiKey } from "@reelvault/sdk";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** API key create/edit are pages; a created or rotated secret is shown inline exactly once. */
 
@@ -18,12 +18,7 @@ const { CreateApiKeyForm, EditApiKeyForm } = await import("@/pages/admin/api-key
 const { ApiKeySecretPanel } = await import("@/pages/admin/api-keys/components/api-key-secret-panel");
 
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 const apiKey: ApiKey = {
 	id: "key-1",

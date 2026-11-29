@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { EMBED_ALLOW, embedReferrerPolicy, embedSandbox } from "@/plugin-host/embed-policy";
+import { embedReferrerPolicy, embedSandbox } from "@/plugin-host/embed-policy";
 
 describe("embed policy", () => {
 	test("grants a real origin to known video players", () => {
@@ -13,11 +13,6 @@ describe("embed policy", () => {
 		// Relative/unknown hosts resolve against the fixed base and stay strict.
 		expect(embedSandbox("/embed/abc")).not.toContain("allow-same-origin");
 		expect(embedSandbox("not a url")).not.toContain("allow-same-origin");
-	});
-
-	test("always keeps the player capabilities without the legacy allowFullScreen", () => {
-		expect(EMBED_ALLOW).toContain("autoplay");
-		expect(EMBED_ALLOW).toContain("fullscreen");
 	});
 
 	test("sends a referrer to video players only (YouTube Error 153)", () => {

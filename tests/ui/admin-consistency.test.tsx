@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /**
  * Shared admin chrome and the panels that replaced read-only dialogs: a back link
@@ -14,12 +14,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 const ROOT = join(import.meta.dir, "..", "..", "src");
 const source = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-function MockLink({ to, children }: { to: string; children: ReactNode }) {
-	return <a href={to}>{children}</a>;
-}
-
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+await mockRouter();
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { AdminBackLink, AdminEditorPage, AdminInfoPanel } = await import("@/pages/admin/admin-ui");

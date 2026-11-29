@@ -1,8 +1,8 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The admin password editor is a route with inline validation and server-owned 2FA rules. */
 
@@ -16,12 +16,7 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { ChangePasswordForm } = await import("@/pages/admin/users/$id/components/change-password-form");
 
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 function fill(view: ReturnType<typeof render>, password: string, confirm: string) {
 	fireEvent.change(view.getByLabelText("New password"), { target: { value: password } });

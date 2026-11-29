@@ -3,8 +3,8 @@ import type { RemoteAccessDiagnostics } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /** The page must render only the server's facts: the admin resource is replaced, no checks run in the browser. */
 
@@ -33,19 +33,15 @@ const diagnostics: RemoteAccessDiagnostics = {
 let nextDiagnostics: () => Promise<RemoteAccessDiagnostics> = () => Promise.resolve(diagnostics);
 let requestCount = 0;
 
-const realClient = await import("@/client/client");
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		admin: withOverrides(realClient.reelvault.admin, {
-			getRemoteAccessDiagnostics: () => {
-				requestCount += 1;
+await mockClientResource({
+	admin: {
+		getRemoteAccessDiagnostics: () => {
+			requestCount += 1;
 
-				return nextDiagnostics();
-			},
-		}),
-	}),
-}));
+			return nextDiagnostics();
+		},
+	},
+});
 await mock.module("@/utils/toast-facade", () => ({ toast: { success: mock(), error: mock() } }));
 
 const { RemoteAccessCard } = await import("@/pages/admin/settings/components/remote-access-card");

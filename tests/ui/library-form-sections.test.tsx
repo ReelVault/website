@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { createPathField } from "@/pages/admin/libraries/components/library-constants";
@@ -6,7 +6,7 @@ import { LibraryFormSummary } from "@/pages/admin/libraries/components/library-f
 import { LibraryPathsSection } from "@/pages/admin/libraries/components/library-paths-section";
 import { LibraryTypeSelector } from "@/pages/admin/libraries/components/library-type-selector";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The library form sections share one structure, a compact type choice and a
  * path list that sorts client-side without changing any path values. */
@@ -19,12 +19,7 @@ const LOCAL_BUTTON = /Local videos/;
 
 beforeAll(() => ensureDom());
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("library type selector", () => {
 	test("shows three compact choices with the current one pressed", () => {

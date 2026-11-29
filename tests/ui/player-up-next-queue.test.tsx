@@ -69,32 +69,8 @@ afterEach(() => {
 });
 
 describe("player up-next overlay", () => {
-	test("renders the five server rows in the order received with their reason labels", () => {
-		queue = [
-			ENTRY("e-1", 1, { reason: "resume", resumePositionSeconds: 45 }),
-			ENTRY("e-2", 2, { reason: "unwatched" }),
-			ENTRY("e-3", 3),
-			ENTRY("e-4", 4, { reason: "rewatch" }),
-			ENTRY("e-5", 5, { available: false, mediaFileId: null }),
-		];
-
-		const { getAllByRole, getByText } = render(<PlayerNextEpisodeOverlay />);
-		const labels = getAllByRole("button")
-			.map((button) => button.getAttribute("aria-label") ?? "")
-			.filter((label) => label.startsWith("S1:E"));
-
-		expect(labels).toEqual([
-			"S1:E1 - Episode 1 — Resume",
-			"S1:E2 - Episode 2 — Unwatched",
-			"S1:E3 - Episode 3 — Next episode",
-			"S1:E4 - Episode 4 — Rewatch",
-			"S1:E5 - Episode 5 — Unavailable",
-		]);
-		expect(getByText("Up next")).toBeTruthy();
-		expect(
-			getAllByRole("button").filter((button) => button.getAttribute("aria-label")?.startsWith("S1:E") && button.hasAttribute("disabled")),
-		).toHaveLength(1);
-	});
+	// Server order and reason-label values are owned by tests/player-up-next-queue.test.ts;
+	// this file keeps the interaction wiring: selection and the empty state.
 
 	test("selecting a row starts playback at the server resume position", () => {
 		queue = [ENTRY("e-1", 1, { reason: "resume", resumePositionSeconds: 45 })];
