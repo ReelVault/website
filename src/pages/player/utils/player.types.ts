@@ -1,5 +1,4 @@
-import type { MediaFile, MediaFileWithRelation, SmartPlaySuggestion } from "@reelvault/sdk";
-import type { SessionQueueResponse } from "@reelvault/sdk/common";
+import type { MediaFile, MediaFileWithRelation } from "@reelvault/sdk";
 
 /**
  * Single source of truth for the media file shape the player needs.
@@ -14,14 +13,6 @@ export interface CurrentEpisodeInfo {
 	episodeNumber: number;
 	title: string | null;
 }
-
-/** The next target, including its optional display fields, comes from the server. */
-export type NextEpisodeInfo = SmartPlaySuggestion;
-
-export type AudioStream = MediaFileWithRelation["audioStreams"][number];
-
-/** Session creation carries the queue position; replays of the same session keep it. */
-export type PlayerSession = SessionQueueResponse;
 
 /**
  * User-controlled playback settings, grouped so they travel as one unit

@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { MediaFile } from "@reelvault/sdk";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** Identical files from two roots collapse into one row with a copies badge. */
 
@@ -11,15 +11,7 @@ const PLAY_LINK = /Play/;
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-function MockLink({ to, params, children, ...props }: { to: string; params?: { id: string }; children: ReactNode }) {
-	return (
-		<a href={params?.id ? to.replace("$id", params.id) : to} {...props}>
-			{children}
-		</a>
-	);
-}
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+await mockRouter();
 
 let files: MediaFile[] = [];
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
@@ -64,12 +56,8 @@ function makeFile(id: string, filePath: string, fileName = "movie.mkv"): MediaFi
 }
 
 afterEach(() => cleanup());
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("duplicate video versions", () => {

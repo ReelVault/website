@@ -9,12 +9,10 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { RecommendationReasonDialog } from "./recommendation-reason-dialog";
 
-export type DiscoverItem = DiscoverMetadata;
-
 interface DiscoverRowProps {
 	title: string;
 	description: string;
-	items: DiscoverItem[];
+	items: DiscoverMetadata[];
 	/** Text under each card, keyed by metadata id. */
 	captions?: ReadonlyMap<string, string> | undefined;
 	/** Server reasons, keyed by metadata id; a card only offers "Why this?" when one exists. */

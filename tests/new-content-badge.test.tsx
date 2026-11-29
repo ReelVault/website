@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { hasNewContent, newContentKind } from "@/utils/new-content-badge";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
@@ -13,12 +13,7 @@ const NOW = Date.parse("2026-11-29T00:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
 
 afterEach(() => cleanup());
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("optional new-content field", () => {
 	test("a date within 14 days marks new content; older, absent and invalid values do not", () => {

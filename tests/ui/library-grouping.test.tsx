@@ -1,24 +1,15 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { CatalogGroup, MetadataGroupBy, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** Grouping is a server query modifier; the browser only renders the envelope's groups. */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-function MockLink({ to, params, children, ...props }: { to: string; params?: { id: string }; children: ReactNode }) {
-	return (
-		<a href={params?.id ? to.replace("$id", params.id) : to} {...props}>
-			{children}
-		</a>
-	);
-}
-
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+await mockRouter();
 
 const { cleanup, render } = await import("@testing-library/react");
 const { buildLibraryRequestParams } = await import("@/client/hooks/use-library-metadata");

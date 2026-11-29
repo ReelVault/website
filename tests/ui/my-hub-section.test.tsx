@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { MyHubSection } from "@/pages/web/my/components/my-hub-section";
 import { m } from "@/paraglide/messages";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** One section owns its own skeleton, retry and empty state, independent of the other rows. */
 
@@ -32,12 +32,7 @@ function renderSection(query: ReturnType<typeof queryState>, isEmpty = false) {
 
 afterEach(cleanup);
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("my hub section states", () => {
 	test("renders the skeleton while its query is pending", () => {

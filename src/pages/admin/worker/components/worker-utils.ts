@@ -3,8 +3,6 @@ import { useSyncExternalStore } from "react";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
 
-export type ItemStatus = WorkerOperation["status"];
-
 export interface WorkerTotals {
 	waiting: number;
 	active: number;
@@ -14,7 +12,7 @@ export interface WorkerTotals {
 
 export const WORKER_ITEMS_PAGE_SIZE = 25;
 
-export const labels: Record<ItemStatus, string> = {
+export const labels: Record<WorkerOperation["status"], string> = {
 	pending: m.admin_workers_queued(),
 	running: m.worker_status_in_progress(),
 	completed: m.admin_worker_finished_word(),

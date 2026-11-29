@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /**
  * The self-service create form owns the kids flag value that reaches the create
@@ -89,12 +89,8 @@ afterEach(() => {
 	navigate.mockClear();
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("create-profile kids flag", () => {

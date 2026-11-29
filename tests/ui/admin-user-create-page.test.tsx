@@ -1,8 +1,8 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** Creating a user is a full page: the list links to the route and the form submits one payload. */
 
@@ -16,12 +16,7 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { CreateUserForm } = await import("@/pages/admin/users/components/create-user-form");
 
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 function fillForm(view: ReturnType<typeof render>) {
 	fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });

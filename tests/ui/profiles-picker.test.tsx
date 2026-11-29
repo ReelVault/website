@@ -1,10 +1,10 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
 import { detach } from "@/lib/detach";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { currentProfileState } from "./current-profile-state";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 const ADD_PROFILE_LINK = /Add profile/;
 
@@ -169,12 +169,8 @@ afterEach(() => {
 	switchProfile.mockImplementation(() => Promise.resolve());
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("profile picker", () => {

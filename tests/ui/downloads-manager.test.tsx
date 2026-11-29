@@ -6,6 +6,7 @@ import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The server pages and describes the list; the page only renders it and forwards selections. */
 
@@ -82,15 +83,7 @@ function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
 
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
 
-function MockLink({ to, params, children, ...props }: { to: string; params?: { id: string }; children: ReactNode }) {
-	return (
-		<a href={params?.id ? to.replace("$id", params.id) : to} {...props}>
-			{children}
-		</a>
-	);
-}
-
-await mock.module("@tanstack/react-router", () => ({ Link: MockLink }));
+await mockRouter();
 
 const EMPTY_LIST_HINT = /No files have been queued for download yet/;
 

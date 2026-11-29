@@ -1,5 +1,6 @@
-import type { MediaMarker, PlaybackDiagnostics } from "@reelvault/sdk";
+import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, SmartPlaySuggestion } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
+import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import type Hls from "hls.js";
 import {
 	type Context,
@@ -15,13 +16,10 @@ import {
 } from "react";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
 import type {
-	AudioStream,
 	CurrentEpisodeInfo,
-	NextEpisodeInfo,
 	PlaybackSettings,
 	PlaybackSettingsActions,
 	PlayerMediaFile,
-	PlayerSession,
 	SubtitleBackground,
 	SubtitleCandidate,
 	SubtitleColor,
@@ -217,7 +215,7 @@ interface PlayerDiagnosticsValue {
 	diagnostics: PlaybackDiagnostics | undefined;
 	isPending: boolean;
 	isError: boolean;
-	session: PlayerSession;
+	session: SessionQueueResponse;
 	clientMetrics?: {
 		videoWidth: number;
 		videoHeight: number;
@@ -264,7 +262,7 @@ interface PlayerInfoValue {
 	chapters?: MediaFileChapter[];
 	profileId?: string;
 	/** The server's queue position for this session, when it carries one. */
-	queue: PlayerSession["queue"] | undefined;
+	queue: SessionQueueResponse["queue"] | undefined;
 	episodeId?: string | null;
 	sessionId: string;
 	title: string;
@@ -273,7 +271,7 @@ interface PlayerInfoValue {
 	fps?: number;
 	playbackConfigKey: string;
 	playlistRevision: number;
-	mode: PlayerSession["mode"];
+	mode: SessionQueueResponse["mode"];
 }
 
 const PlayerInfoContext = createPlayerContext<PlayerInfoValue>("usePlayerInfo");
@@ -287,8 +285,8 @@ export function usePlayerInfo(): PlayerInfoValue {
 // ---------------------------------------------------------------------------
 
 interface PlayerSettingsValue extends PlaybackSettings, PlaybackSettingsActions {
-	audioStreams: AudioStream[];
-	selectedAudioStream: AudioStream | undefined;
+	audioStreams: Array<MediaFileWithRelation["audioStreams"][number]>;
+	selectedAudioStream: MediaFileWithRelation["audioStreams"][number] | undefined;
 }
 
 const PlayerSettingsContext = createPlayerContext<PlayerSettingsValue>("usePlayerSettings");
@@ -303,7 +301,7 @@ export function usePlayerSettings(): PlayerSettingsValue {
 
 interface PlayerNextEpisodeValue {
 	currentEpisode: CurrentEpisodeInfo | null;
-	nextEpisode: NextEpisodeInfo | null;
+	nextEpisode: SmartPlaySuggestion | null;
 	isNextEpisodeLoading: boolean;
 	playNextEpisode: () => void;
 	isNextEpisodeDismissed: boolean;
@@ -372,7 +370,7 @@ export function PlayerProvider({
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
 	chapters: MediaFileChapter[];
-	session: PlayerSession;
+	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
 	mediaFps?: number;

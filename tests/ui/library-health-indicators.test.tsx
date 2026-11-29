@@ -1,21 +1,16 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { LibraryPathHealth } from "@reelvault/sdk";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { LibraryHealthNotice, LibraryPathHealthBadge } from "@/pages/admin/libraries/components/library-health-indicator";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The list and the editor show the same short health text; the full reason stays in the inline panel. */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 afterEach(cleanup);
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 function path(exists: boolean, watchStatus: "watching" | "unwatchable"): LibraryPathHealth {
 	return { pathId: "path-1", path: "/media/movies", exists, isDirectory: true, watchStatus };

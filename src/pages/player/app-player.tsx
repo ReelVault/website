@@ -1,4 +1,5 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
+import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { cn } from "cn";
 import type Hls from "hls.js";
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ import {
 	usePlayerSubtitles,
 	usePlayerVolume,
 } from "./player-context";
-import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile, PlayerSession } from "./utils/player.types";
+import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 import { aspectModeClass } from "./utils/player-aspect";
 import { isAudioPipelineActive } from "./utils/player-audio-boost";
 import { parseFrameRate } from "./utils/player-fps";
@@ -79,7 +80,7 @@ export function AppPlayer({
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
 	chapters: MediaFileChapter[];
-	session: PlayerSession;
+	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
 	settings: PlaybackSettings;

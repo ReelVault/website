@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { HistoryExport, HistoryExportQuery } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * The browser only wraps the server's bytes in a Blob. Filters, formats, counts and the filename
@@ -32,19 +32,15 @@ const jsonExport: HistoryExport = {
 const exportCalls: Array<HistoryExportQuery | undefined> = [];
 let exportResult: () => Promise<HistoryExport> = () => Promise.resolve(csvExport);
 
-const realClient = await import("@/client/client");
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		me: withOverrides(realClient.reelvault.me, {
-			exportHistory: (query?: HistoryExportQuery) => {
-				exportCalls.push(query);
+await mockClientResource({
+	me: {
+		exportHistory: (query?: HistoryExportQuery) => {
+			exportCalls.push(query);
 
-				return exportResult();
-			},
-		}),
-	}),
-}));
+			return exportResult();
+		},
+	},
+});
 
 const toastErrors: Array<{ message: string; error: unknown }> = [];
 await mock.module("@/utils/toast-utils", () => ({
@@ -103,16 +99,12 @@ afterEach(() => {
 	clickSpy?.mockRestore();
 	cleanup();
 });
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	if (originalCreateObjectURL) Object.defineProperty(URL, "createObjectURL", originalCreateObjectURL);
 	else Reflect.deleteProperty(URL, "createObjectURL");
 	if (originalRevokeObjectURL) Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectURL);
 	else Reflect.deleteProperty(URL, "revokeObjectURL");
 	mock.restore();
-	unregisterDom();
 });
 
 async function bytesOf(blob: Blob): Promise<number[]> {

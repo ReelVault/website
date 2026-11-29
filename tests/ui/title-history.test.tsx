@@ -1,12 +1,12 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { AddTitleHistoryEntry, SeasonWithEpisodes, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { translateByKey, translateError } from "@/utils/translate-error";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /** The title page only renders the server's counters, rows and order — it never computes them. */
 
@@ -27,32 +27,28 @@ let addResult: () => Promise<{ success: true }>;
 let deleteResult: () => Promise<{ success: true }>;
 let currentSeasons: SeasonWithEpisodes[] = [];
 
-const realClient = await import("@/client/client");
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		metadata: withOverrides(realClient.reelvault.metadata, {
-			getHistory: (metadataId: string, query?: TitleHistoryQuery) => {
-				expect(metadataId).toBe("title-1");
-				historyQueries.push(query);
+await mockClientResource({
+	metadata: {
+		getHistory: (metadataId: string, query?: TitleHistoryQuery) => {
+			expect(metadataId).toBe("title-1");
+			historyQueries.push(query);
 
-				return historyResult();
-			},
-			addHistory: (metadataId: string, body: AddTitleHistoryEntry) => {
-				expect(metadataId).toBe("title-1");
-				addBodies.push(body);
+			return historyResult();
+		},
+		addHistory: (metadataId: string, body: AddTitleHistoryEntry) => {
+			expect(metadataId).toBe("title-1");
+			addBodies.push(body);
 
-				return addResult();
-			},
-			deleteHistory: (metadataId: string, historyId: string) => {
-				expect(metadataId).toBe("title-1");
-				deletedIds.push(historyId);
+			return addResult();
+		},
+		deleteHistory: (metadataId: string, historyId: string) => {
+			expect(metadataId).toBe("title-1");
+			deletedIds.push(historyId);
 
-				return deleteResult();
-			},
-		}),
-	}),
-}));
+			return deleteResult();
+		},
+	},
+});
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
 	useDetailsView: () => ({ data: { seasons: currentSeasons }, isPending: false, isError: false, error: null, refetch: () => undefined }),
@@ -245,12 +241,8 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("title history section", () => {

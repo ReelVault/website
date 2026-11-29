@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { UniversalSearchRequest } from "@/client/utils/search-request";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * The search page asks the server for one page with q, types and paging applied.
@@ -23,20 +23,15 @@ const serverPage = {
 	data: [{ type: "movie" as const, id: "m1", title: "Zulu", year: 2026 }],
 };
 
-const realClient = await import("@/client/client");
+await mockClientResource({
+	search: {
+		get: (query: UniversalSearchRequest) => {
+			requests.push(query);
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		search: withOverrides(realClient.reelvault.search, {
-			get: (query: UniversalSearchRequest) => {
-				requests.push(query);
-
-				return Promise.resolve(serverPage);
-			},
-		}),
-	}),
-}));
+			return Promise.resolve(serverPage);
+		},
+	},
+});
 
 const { useUniversalSearch } = await import("@/client/hooks/use-universal-search");
 const { buildSearchRequest } = await import("@/client/utils/search-request");
@@ -62,12 +57,8 @@ afterEach(() => {
 	requests.length = 0;
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("universal server search", () => {

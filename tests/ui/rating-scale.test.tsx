@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { CreateUserRatingRequest, UserRating } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { reelvault } from "@/client/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The profile chooses a display scale; the SDK always receives the exact 0–10 value. */
 
@@ -45,12 +45,8 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	reelvault.me.rate = originalRate;
-	unregisterDom();
 });
 
 describe("rating scale conversion", () => {

@@ -1,18 +1,17 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { SeriesProgress } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { episodeKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { withOverrides } from "./ui/client-mock";
 import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { mockClientResource } from "./ui/test-harness";
 
 beforeAll(() => ensureDom());
 afterAll(() => unregisterDom());
 overwriteGetLocale(() => "en");
 
 const progressCalls: string[] = [];
-const realClient = await import("@/client/client");
 const response: SeriesProgress = {
 	metadataId: "show-1",
 	watched: 3,
@@ -38,18 +37,15 @@ const response: SeriesProgress = {
 	},
 };
 
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		metadata: withOverrides(realClient.reelvault.metadata, {
-			getProgress: (metadataId: string) => {
-				progressCalls.push(metadataId);
+await mockClientResource({
+	metadata: {
+		getProgress: (metadataId: string) => {
+			progressCalls.push(metadataId);
 
-				return Promise.resolve(response);
-			},
-		}),
-	}),
-}));
+			return Promise.resolve(response);
+		},
+	},
+});
 
 const { renderHook, waitFor } = await import("@testing-library/react");
 const { useSeriesProgress } = await import("@/client/hooks/use-episode-navigation");

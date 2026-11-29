@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /**
  * The admin catalog actions now live on pages and inline panels. These checks cover the
@@ -23,14 +23,6 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 
 const navigations: Array<{ to: string; params?: { id: string } }> = [];
 let routeParams: Record<string, string> = { id: "meta-1" };
-
-function MockLink({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
-	return (
-		<a href={to} className={className}>
-			{children}
-		</a>
-	);
-}
 
 let identifyApplied = 0;
 function MockIdentifyPanel({ initialTitle, onApplied }: { initialTitle: string; onApplied: () => void }) {
@@ -106,17 +98,14 @@ const splitCounts = {
 	providerIdsCreated: 1,
 };
 
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({
-	...router,
-	Link: MockLink,
+await mockRouter({
 	useNavigate: () => (options: { to: string; params?: { id: string } }) => {
 		navigations.push(options);
 
 		return Promise.resolve();
 	},
 	useParams: () => routeParams,
-}));
+});
 
 const queryModule = await import("@tanstack/react-query");
 let candidates: unknown[] = [];

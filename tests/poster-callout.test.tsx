@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { resolvePosterCallout } from "@/components/cards/poster-callout";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
@@ -11,12 +11,7 @@ const { PosterCallout } = await import("@/components/cards/poster-callout");
 const { Top10Rank } = await import("@/components/cards/top10-rank");
 
 afterEach(() => cleanup());
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("poster call-out labels", () => {
 	test("only the three server-backed labels exist, with Top 10 winning over new content", () => {

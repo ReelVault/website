@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { currentProfileState } from "./current-profile-state";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The shared profile menu carries the active profile's kids flag into both navbar variants. */
 
@@ -42,12 +42,8 @@ afterEach(() => {
 	currentProfileState.profile = null;
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("navbar profile menu kids flag", () => {

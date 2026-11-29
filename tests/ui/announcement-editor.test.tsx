@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { toast } from "@/utils/toast-facade";
 import { translateByKey } from "@/utils/translate-error";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** The admin editor sends SDK-typed payloads and shows translated server error codes. */
 
@@ -76,15 +76,11 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(async () => {
+afterAll(() => {
 	globalThis.fetch = originalFetch;
 	cleanup();
-	// Let React's scheduled work finish before the DOM globals are removed.
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
-	unregisterDom();
 });
+registerDomSuite();
 
 describe("AnnouncementEditor", () => {
 	test("creates an announcement with SDK-shaped payload fields", async () => {

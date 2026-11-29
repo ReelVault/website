@@ -1,10 +1,10 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { BootstrapResponse } from "@reelvault/sdk";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture } from "../bootstrap-fixture";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The dialog is gated on a version change and dismissed once per release. */
 
@@ -14,19 +14,10 @@ overwriteGetLocale(() => "en");
 const FILTER_HIGHLIGHT = /Library filters now use server-counted/;
 const GROUP_HIGHLIGHT = /Group by decade or genre/;
 
-function MockLink({ to, hash, children, ...props }: { to: string; hash?: string; children: ReactNode }) {
-	return (
-		<a href={`${to}${hash ? `#${hash}` : ""}`} {...props}>
-			{children}
-		</a>
-	);
-}
-
 let viewer: BootstrapResponse;
 
 async function installMocks() {
-	const router = await import("@tanstack/react-router");
-	await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+	await mockRouter();
 	const viewerModule = await import("@/client/hooks/use-viewer");
 	await mock.module("@/client/hooks/use-viewer", () => ({ ...viewerModule, useViewer: () => ({ viewer }) }));
 }
@@ -52,12 +43,8 @@ beforeEach(async () => {
 
 afterEach(() => cleanup());
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("what's new version gate", () => {

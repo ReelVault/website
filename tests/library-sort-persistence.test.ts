@@ -1,6 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { renderHook } from "@testing-library/react";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 
 /** Sorting chosen in a library becomes the profile's default for the next library. */
 
@@ -44,13 +44,9 @@ afterEach(() => {
 	currentSearch = {};
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
 	Reflect.deleteProperty(globalThis, "localStorage");
-	unregisterDom();
 });
 
 describe("last sorting per profile", () => {

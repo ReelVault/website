@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { ContinueWatchingItem, ContinueWatchingQuery } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { withOverrides } from "./client-mock";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
+import { mockClientResource } from "./test-harness";
 
 /**
  * Paused titles are durable server rows: one `includeDismissed` response carries both
@@ -86,38 +86,34 @@ const pinCalls: string[] = [];
 const unpinCalls: string[] = [];
 let pinFails = false;
 
-const realClient = await import("@/client/client");
-await mock.module("@/client/client", () => ({
-	...realClient,
-	reelvault: withOverrides(realClient.reelvault, {
-		me: withOverrides(realClient.reelvault.me, {
-			getContinueWatching: (query?: ContinueWatchingQuery | number) => {
-				requests.push(typeof query === "number" ? { limit: query } : (query ?? {}));
-				return Promise.resolve({ data: rows.map((row) => ({ ...row })) });
-			},
-			dismissContinueWatching: (metadataId: string) => {
-				rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, dismissedAt: "2026-11-29T10:00:00.000Z" } : row));
-				return Promise.resolve({ success: true as const });
-			},
-			updatePlaybackProgress: (mediaFileId: string, body: { position: number }) => {
-				restoreCalls.push([mediaFileId, body]);
-				rows = rows.map((row) => (row.mediaFileId === mediaFileId ? { ...row, dismissedAt: null } : row));
-				return Promise.resolve({ success: true as const });
-			},
-			pinContinueWatching: (metadataId: string) => {
-				pinCalls.push(metadataId);
-				if (pinFails) return Promise.reject(new Error("pin failed"));
-				rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: true } : row));
-				return Promise.resolve({ success: true as const });
-			},
-			unpinContinueWatching: (metadataId: string) => {
-				unpinCalls.push(metadataId);
-				rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: false } : row));
-				return Promise.resolve({ success: true as const });
-			},
-		}),
-	}),
-}));
+await mockClientResource({
+	me: {
+		getContinueWatching: (query?: ContinueWatchingQuery | number) => {
+			requests.push(typeof query === "number" ? { limit: query } : (query ?? {}));
+			return Promise.resolve({ data: rows.map((row) => ({ ...row })) });
+		},
+		dismissContinueWatching: (metadataId: string) => {
+			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, dismissedAt: "2026-11-29T10:00:00.000Z" } : row));
+			return Promise.resolve({ success: true as const });
+		},
+		updatePlaybackProgress: (mediaFileId: string, body: { position: number }) => {
+			restoreCalls.push([mediaFileId, body]);
+			rows = rows.map((row) => (row.mediaFileId === mediaFileId ? { ...row, dismissedAt: null } : row));
+			return Promise.resolve({ success: true as const });
+		},
+		pinContinueWatching: (metadataId: string) => {
+			pinCalls.push(metadataId);
+			if (pinFails) return Promise.reject(new Error("pin failed"));
+			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: true } : row));
+			return Promise.resolve({ success: true as const });
+		},
+		unpinContinueWatching: (metadataId: string) => {
+			unpinCalls.push(metadataId);
+			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: false } : row));
+			return Promise.resolve({ success: true as const });
+		},
+	},
+});
 
 const { default: DashboardContinueWatching } = await import("@/pages/web/dashboard/sections/dashboard-continue-watching");
 
@@ -154,12 +150,8 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("continue watching paused section", () => {

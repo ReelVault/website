@@ -1,9 +1,9 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { NetworkError, ReelVaultError } from "@reelvault/sdk/client";
-import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The route error boundary must keep the same three auth states as the live guard. */
 
@@ -12,21 +12,7 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, render } = await import("@testing-library/react");
 const navigate = mock((_options: { to: string }) => undefined);
-const router = await import("@tanstack/react-router");
-
-function MockLink({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
-	return (
-		<a href={to} className={className}>
-			{children}
-		</a>
-	);
-}
-
-await mock.module("@tanstack/react-router", () => ({
-	...router,
-	useNavigate: () => navigate,
-	Link: MockLink,
-}));
+await mockRouter({ useNavigate: () => navigate });
 
 const { RouteErrorScreen } = await import("@/components/router/route-error-screen");
 

@@ -1,35 +1,21 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { ResourceActions } from "@reelvault/sdk";
 import { cleanup, render } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** Details actions are rendered from the server decision, never from the user's role. */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-interface MockLinkProps {
-	to: string;
-	params?: { id: string };
-	children: ReactNode;
-}
-
-function MockLink({ to, params, children, ...props }: MockLinkProps) {
-	return (
-		<a href={params?.id ? to.replace("$id", params.id) : to} {...props}>
-			{children}
-		</a>
-	);
-}
-
 function MockPluginSlotHost() {
 	return null;
 }
 
-await mock.module("@tanstack/react-router", () => ({ Link: MockLink }));
+await mockRouter();
 await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackMutations: () => ({ resetProgress: mock() }) }));
 await mock.module("@/plugin-host/slot-host.lazy", () => ({ PluginSlotHost: MockPluginSlotHost }));
 

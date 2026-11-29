@@ -1,7 +1,7 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { LibraryToolbarProps } from "@/pages/web/_libraries/components/library-toolbar";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 
 const MORE_FILTERS = /More filters/;
 const MORE_FILTERS_WITH_COUNT = /More filters 2/;
@@ -75,12 +75,8 @@ function props(patch: Partial<LibraryToolbarProps> = {}): LibraryToolbarProps {
 }
 
 afterEach(() => cleanup());
-afterAll(async () => {
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("advanced filter disclosure", () => {

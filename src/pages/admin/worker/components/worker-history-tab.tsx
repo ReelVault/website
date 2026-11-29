@@ -12,9 +12,9 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { PurgeHistoryAction } from "./purge-history-action";
 import { WorkerOperationCard } from "./worker-operation-card";
-import type { ItemStatus, WorkerTotals } from "./worker-utils";
+import type { WorkerTotals } from "./worker-utils";
 
-type HistoryStatusFilter = "all" | ItemStatus;
+type HistoryStatusFilter = "all" | WorkerOperation["status"];
 
 /**
  * Operations history tab. Filter + page live in the URL (`?status=`, `?page=`)

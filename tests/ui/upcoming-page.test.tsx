@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { ReactNode } from "react";
 import type { UpcomingDayGroup } from "@/pages/web/upcoming/utils/upcoming-calendar";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
+import { mockRouter } from "./test-harness";
 
 /** The calendar renders server pages in server order and keeps all filter state in the URL hook. */
 ensureDom();
@@ -10,31 +10,7 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
 
-interface MockLinkProps {
-	to: string;
-	params?: { id: string };
-	search?: { q?: string };
-	children: ReactNode;
-	className?: string;
-	"aria-label"?: string;
-}
-
-function MockLink({ to, params, search, children, ...props }: MockLinkProps) {
-	let href = to;
-	if (params?.id !== undefined) {
-		href = to.replace("$id", params.id);
-	} else if (search?.q !== undefined) {
-		href = `${to}?q=${encodeURIComponent(search.q)}`;
-	}
-
-	return (
-		<a href={href} {...props}>
-			{children}
-		</a>
-	);
-}
-
-await mock.module("@tanstack/react-router", () => ({ Link: MockLink }));
+await mockRouter();
 
 const setFrom = mock((_value: string) => undefined);
 const setTo = mock((_value: string) => undefined);

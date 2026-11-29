@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SeasonWithEpisodes } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /** A show with one regular season has no season level to pick: episodes render directly. */
 
@@ -153,15 +153,10 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(async () => {
-	// Let React's scheduler finish queued work before the browser-like globals go away.
-	await new Promise<void>((resolve) => {
-		setTimeout(resolve, 0);
-	});
+registerDomSuite(() => {
 	mock.restore();
 	if (originalLocalStorage === undefined) Reflect.deleteProperty(globalThis, "localStorage");
 	else Object.defineProperty(globalThis, "localStorage", { value: originalLocalStorage, configurable: true, writable: true });
-	unregisterDom();
 });
 
 describe("details seasons", () => {

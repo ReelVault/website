@@ -1,6 +1,6 @@
-import type { PlaybackViewResponse, Season } from "@reelvault/sdk";
+import type { PlaybackViewResponse, Season, SmartPlaySuggestion } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
-import type { CurrentEpisodeInfo, NextEpisodeInfo } from "./player.types";
+import type { CurrentEpisodeInfo } from "./player.types";
 
 type PlaybackEpisode = PlaybackViewResponse["episode"] | undefined;
 type PlaybackSuggestion = PlaybackViewResponse["nextEpisode"] | undefined;
@@ -28,7 +28,7 @@ export function toCurrentEpisodeInfo(
 }
 
 /** The next target is entirely server-owned — no local derivation or copy. */
-export function toNextEpisodeInfo(suggestion: PlaybackSuggestion): NextEpisodeInfo | null {
+export function toNextEpisodeInfo(suggestion: PlaybackSuggestion): SmartPlaySuggestion | null {
 	return suggestion ?? null;
 }
 
@@ -49,8 +49,8 @@ export function resolveNextEpisode({
 	nextMovieMediaFileId: string | undefined;
 	currentMovieIndex: number;
 	collectionId: string | undefined;
-	serverNextEpisode: NextEpisodeInfo | null;
-}): NextEpisodeInfo | null {
+	serverNextEpisode: SmartPlaySuggestion | null;
+}): SmartPlaySuggestion | null {
 	if (!(isCollectionMode && nextMovieItem && nextMovieMediaFileId)) return serverNextEpisode;
 
 	return {
@@ -63,7 +63,7 @@ export function resolveNextEpisode({
 }
 
 /** Human label built from the display fields the server sent with the suggestion. */
-export function getNextEpisodeLabel(nextEpisode: NextEpisodeInfo | null): string | null {
+export function getNextEpisodeLabel(nextEpisode: SmartPlaySuggestion | null): string | null {
 	if (!nextEpisode) return null;
 
 	const { seasonNumber, episodeNumber, episodeTitle, seriesTitle, year } = nextEpisode;
@@ -77,7 +77,7 @@ export function getNextEpisodeLabel(nextEpisode: NextEpisodeInfo | null): string
 }
 
 /** Series and year, shown under the episode label when the server supplied them. */
-export function getNextEpisodeSubLabel(nextEpisode: NextEpisodeInfo | null): string | null {
+export function getNextEpisodeSubLabel(nextEpisode: SmartPlaySuggestion | null): string | null {
 	if (!nextEpisode) return null;
 
 	const { seasonNumber, episodeNumber, seriesTitle, year } = nextEpisode;
@@ -94,7 +94,7 @@ export function isNextEpisodeOverlayVisible({
 	isDismissed,
 	shouldShow,
 }: {
-	nextEpisode: NextEpisodeInfo | null;
+	nextEpisode: SmartPlaySuggestion | null;
 	/** The server's queue can supply the overlay even without a smart-play suggestion. */
 	hasUpNext?: boolean;
 	canPlay: boolean;

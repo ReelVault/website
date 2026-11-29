@@ -1,9 +1,9 @@
+import type { MediaFileWithRelation } from "@reelvault/sdk";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
-import type { AudioStream } from "../utils/player.types";
 
 /** Flags come from the audio stream DTO; titles and file names are never inspected. */
-export type AudioTrackBadgeFlags = Partial<Pick<AudioStream, "isCommentary" | "isVisualImpaired">>;
+export type AudioTrackBadgeFlags = Partial<Pick<MediaFileWithRelation["audioStreams"][number], "isCommentary" | "isVisualImpaired">>;
 
 export function AudioTrackBadges({ stream }: { stream: AudioTrackBadgeFlags }) {
 	return (
