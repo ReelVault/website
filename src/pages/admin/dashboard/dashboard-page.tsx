@@ -1,7 +1,7 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useAdminDashboardView } from "@/client/hooks/use-admin-dashboard-view";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
-import { AppErrorState } from "@/components/app-states";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { DashboardAuditFeed } from "./components/dashboard-audit-feed";
@@ -48,21 +48,7 @@ export default function AdminDashboardPage() {
 	}
 
 	if (dashboardViewQuery.isPending) {
-		return (
-			<div className="flex flex-col gap-6" role="status" aria-busy="true">
-				<div className="bg-muted/60 h-24 animate-pulse rounded-xl" />
-				<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-					<div className="bg-muted/60 h-40 animate-pulse rounded-xl" />
-					<div className="bg-muted/60 h-40 animate-pulse rounded-xl" />
-					<div className="bg-muted/60 h-40 animate-pulse rounded-xl" />
-				</div>
-				<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-					<div className="bg-muted/60 h-64 animate-pulse rounded-xl" />
-					<div className="bg-muted/60 h-64 animate-pulse rounded-xl" />
-					<div className="bg-muted/60 h-64 animate-pulse rounded-xl" />
-				</div>
-			</div>
-		);
+		return <AppLoadingState className="min-h-[32rem]" />;
 	}
 
 	const totalMediaFiles = stats?.media?.totalFiles ?? 0;

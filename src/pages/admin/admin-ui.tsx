@@ -7,15 +7,36 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
-/** Admin routes a back link can return to, including the detail pages sub-flows return to. */
+/** Detail pages and their sub-flows may return to any admin list or parent detail. */
 const ADMIN_BACK_LINK_ROUTES = [
-	"/admin/users",
+	"/admin/analytics",
+	"/admin/api-keys",
+	"/admin/audit",
 	"/admin/collections",
+	"/admin/companies",
+	"/admin/curation",
+	"/admin/dashboard",
+	"/admin/database",
+	"/admin/downloads",
+	"/admin/genres",
+	"/admin/keywords",
+	"/admin/libraries",
+	"/admin/logs",
+	"/admin/markers",
 	"/admin/media",
 	"/admin/media/$id",
 	"/admin/metadata",
 	"/admin/metadata/$id",
-	"/admin/libraries",
+	"/admin/people",
+	"/admin/plugins",
+	"/admin/providers",
+	"/admin/resources",
+	"/admin/settings",
+	"/admin/subtitles",
+	"/admin/trickplay",
+	"/admin/updates",
+	"/admin/users",
+	"/admin/worker",
 ] as const;
 
 type AdminBackRoute = (typeof ADMIN_BACK_LINK_ROUTES)[number];

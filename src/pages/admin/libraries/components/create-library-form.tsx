@@ -24,11 +24,10 @@ import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 
 interface CreateLibraryFormProps {
 	onClose: () => void;
-	/** Page mode omits the dialog header; the route supplies the shared page header. */
-	variant?: "dialog" | "page";
 }
 
-export function CreateLibraryForm({ onClose, variant = "dialog" }: CreateLibraryFormProps) {
+/** The route supplies the shared page header; the form only owns fields and actions. */
+export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	const { createLibrary, isCreating: isSubmitting } = useAdminLibraries();
 	const [submitError, setSubmitError] = useState<string>();
 	const [showValidation, setShowValidation] = useState(false);
@@ -77,13 +76,6 @@ export function CreateLibraryForm({ onClose, variant = "dialog" }: CreateLibrary
 
 	return (
 		<>
-			{variant === "dialog" && (
-				<div className="border-b pb-4">
-					<h2 className="text-lg font-semibold">{m.admin_libraries_create_heading()}</h2>
-					<p className="text-muted-foreground text-sm">{m.admin_libraries_create_desc()}</p>
-				</div>
-			)}
-
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();

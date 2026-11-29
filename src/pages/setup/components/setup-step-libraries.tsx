@@ -52,7 +52,7 @@ export function SetupStepLibraries() {
 
 			{isCreating ? (
 				<div className="border-border rounded-xl border p-4 sm:p-5">
-					<CreateLibraryForm variant="page" onClose={() => setIsCreating(false)} />
+					<CreateLibraryForm onClose={() => setIsCreating(false)} />
 				</div>
 			) : (
 				<Button type="button" variant="outline" className="self-start" onClick={() => setIsCreating(true)}>

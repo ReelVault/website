@@ -79,19 +79,19 @@ export function LibraryGrid({
 		}
 
 		return (
-			<div className="border-border/80 bg-card/50 flex flex-col items-center justify-center rounded-2xl border border-dashed p-12 text-center">
-				<div className="border-border bg-muted/40 text-muted-foreground flex size-14 items-center justify-center rounded-2xl border shadow-xs">
-					<FolderOpen className="text-primary size-7" />
-				</div>
-				<h3 className="text-foreground mt-4 text-lg font-semibold">{m.admin_libraries_empty_heading()}</h3>
-				<p className="text-muted-foreground mt-1.5 max-w-md text-sm">{m.admin_libraries_empty_desc()}</p>
-				{onAddClick !== undefined && (
-					<Button type="button" size="default" onClick={onAddClick} className="mt-5">
-						<Plus className="size-4" />
-						<span>{m.admin_libraries_add_first_library()}</span>
-					</Button>
-				)}
-			</div>
+			<AppEmptyState
+				icon={FolderOpen}
+				title={m.admin_libraries_empty_heading()}
+				description={m.admin_libraries_empty_desc()}
+				action={
+					onAddClick === undefined ? undefined : (
+						<Button type="button" size="default" onClick={onAddClick}>
+							<Plus className="size-4" aria-hidden="true" />
+							<span>{m.admin_libraries_add_first_library()}</span>
+						</Button>
+					)
+				}
+			/>
 		);
 	}
 

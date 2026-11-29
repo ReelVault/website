@@ -20,7 +20,7 @@ export default function LibraryCreatePage() {
 			title={m.admin_libraries_create_heading()}
 			description={m.admin_libraries_create_desc()}
 		>
-			<CreateLibraryForm variant="page" onClose={() => detach(navigate({ to: "/admin/libraries" }))} />
+			<CreateLibraryForm onClose={() => detach(navigate({ to: "/admin/libraries" }))} />
 		</AdminEditorPage>
 	);
 }
