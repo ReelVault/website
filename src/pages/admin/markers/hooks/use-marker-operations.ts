@@ -1,10 +1,9 @@
 import type { CreateMediaMarker, MediaMarker } from "@reelvault/sdk";
-import { useState } from "react";
 import { reelvault } from "@/client/client";
 import { useAdminSetMarkers } from "@/client/hooks/use-admin-markers";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
-import type { MarkerFormData } from "../components/marker-dialog";
+import type { MarkerFormData } from "../components/marker-form";
 
 /**
  * The file's whole marker list. The admin list is filtered on the server, so a save must
@@ -21,22 +20,9 @@ async function loadFileMarkers(mediaFileId: string): Promise<MediaMarker[] | nul
 }
 
 export function useMarkerOperations() {
-	const [dialogOpen, setDialogOpen] = useState(false);
-	const [editingMarker, setEditingMarker] = useState<MediaMarker | null>(null);
-
-	const openCreateDialog = () => {
-		setEditingMarker(null);
-		setDialogOpen(true);
-	};
-
-	const openEditDialog = (marker: MediaMarker) => {
-		setEditingMarker(marker);
-		setDialogOpen(true);
-	};
-
 	const saveMutation = useAdminSetMarkers();
 
-	const handleFormSubmit = async (formData: MarkerFormData) => {
+	const saveMarker = async (formData: MarkerFormData, editingMarker: MediaMarker | null) => {
 		if (saveMutation.isPending) return;
 
 		const { mediaFileId, type, startSeconds, endSeconds, label } = formData;
@@ -90,7 +76,6 @@ export function useMarkerOperations() {
 			mediaFileId,
 			updatedMarkers: newMarkersList,
 		});
-		setDialogOpen(false);
 	};
 
 	const handleDeleteMarker = async (marker: MediaMarker) => {
@@ -117,13 +102,8 @@ export function useMarkerOperations() {
 	};
 
 	return {
-		dialogOpen,
-		setDialogOpen,
-		editingMarker,
-		openCreateDialog,
-		openEditDialog,
 		isPending: saveMutation.isPending,
-		handleFormSubmit,
+		saveMarker,
 		handleDeleteMarker,
 	};
 }

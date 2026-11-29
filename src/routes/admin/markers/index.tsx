@@ -17,7 +17,7 @@ function adminMarkersSearchValidator(search: Record<string, unknown>): AdminMark
 	};
 }
 
-export const Route = createFileRoute("/admin/markers")({
+export const Route = createFileRoute("/admin/markers/")({
 	validateSearch: adminMarkersSearchValidator,
 	component: AdminMarkersPage,
 });

@@ -295,6 +295,7 @@ export const adminKeys = {
 	mediaMarkers: () => [...adminKeys.all, "media-markers"] as const,
 	mediaMarkersList: (filters: { type?: string | undefined; source?: string | undefined; q?: string | undefined }) =>
 		[...adminKeys.mediaMarkers(), filters] as const,
+	mediaMarkersForFile: (mediaFileId: string) => [...adminKeys.mediaMarkers(), "file", mediaFileId] as const,
 	remoteAccessDiagnostics: () => [...adminKeys.all, "network", "remote-access"] as const,
 	announcement: () => [...adminKeys.all, "announcement"] as const,
 	curationFindingsAll: () => [...adminKeys.all, "curation-findings"] as const,

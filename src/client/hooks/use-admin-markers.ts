@@ -19,6 +19,16 @@ export function useAdminMediaMarkers(filters: MediaMarkerFilters & { page?: numb
 	});
 }
 
+/** All markers of one media file, used by the edit page to find a marker by id. */
+export function useAdminFileMarkers(mediaFileId: string, enabled: boolean) {
+	return useQuery<MediaMarker[]>({
+		queryKey: adminKeys.mediaMarkersForFile(mediaFileId),
+		queryFn: () => reelvault.media.getMarkers(mediaFileId),
+		enabled,
+		staleTime: 60_000,
+	});
+}
+
 /** Replaces the markers of every media file an NDJSON export names; the outcome says what was written. */
 export function useImportAdminMarkers() {
 	const queryClient = useQueryClient();

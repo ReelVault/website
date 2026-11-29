@@ -2,7 +2,7 @@ import type { MediaMarker } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Bookmark } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "@/client/hooks/use-admin-markers";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
@@ -21,8 +21,6 @@ import { isMediaMarkerType } from "./components/marker-types";
 import { useMarkerOperations } from "./hooks/use-marker-operations";
 import { MarkerListSection } from "./sections/marker-list-section";
 
-const MarkerDialog = lazy(async () => ({ default: (await import("./components/marker-dialog")).MarkerDialog }));
-
 const MARKER_SOURCES: ReadonlyArray<MediaMarker["source"]> = ["automatic", "manual", "plugin"];
 const isMarkerSource = (value: string): value is MediaMarker["source"] => MARKER_SOURCES.some((source) => source === value);
 
@@ -30,8 +28,8 @@ export default function AdminMediaMarkersPage() {
 	const queryClient = useQueryClient();
 	const [page, setPage] = useState(1);
 
-	const searchParams = useSearch({ from: "/admin/markers" });
-	const navigate = useNavigate({ from: "/admin/markers" });
+	const searchParams = useSearch({ from: "/admin/markers/" });
+	const navigate = useNavigate({ from: "/admin/markers/" });
 	const search = searchParams.q ?? "";
 	const typeFilter = searchParams.type ?? "all";
 	const sourceFilter = searchParams.source ?? "all";
@@ -93,8 +91,12 @@ export default function AdminMediaMarkersPage() {
 	const total = markersQuery.data?.total ?? 0;
 	const totalPages = markersQuery.data?.totalPages ?? 1;
 
-	const { dialogOpen, setDialogOpen, editingMarker, openCreateDialog, openEditDialog, isPending, handleFormSubmit, handleDeleteMarker } =
-		useMarkerOperations();
+	const { handleDeleteMarker } = useMarkerOperations();
+
+	// Creating and editing are full pages; the list keeps its filters in the address.
+	const openCreate = () => detach(navigate({ to: "/admin/markers/new" }));
+	const openEdit = (marker: MediaMarker) =>
+		detach(navigate({ to: "/admin/markers/$id", params: { id: marker.id }, search: { file: marker.mediaFileId } }));
 
 	const stats = {
 		intros: statsQuery.data?.markers?.introsCount ?? 0,
@@ -119,7 +121,7 @@ export default function AdminMediaMarkersPage() {
 						onTypeFilterChange={setTypeFilter}
 						sourceFilter={sourceFilter}
 						onSourceFilterChange={setSourceFilter}
-						onOpenCreateDialog={openCreateDialog}
+						onOpenCreateDialog={openCreate}
 						onExport={handleExport}
 						onImportFile={handleImportFile}
 					/>
@@ -143,24 +145,12 @@ export default function AdminMediaMarkersPage() {
 				search={search}
 				typeFilter={typeFilter}
 				sourceFilter={sourceFilter}
-				onOpenEdit={openEditDialog}
+				onOpenEdit={openEdit}
 				onDelete={(marker) => detach(() => handleDeleteMarker(marker))}
 				onCopy={(value, label) => detach(() => copyToClipboard(value, label))}
 			/>
 
 			<SimplePagination currentPage={page} totalPages={totalPages} isLoading={markersQuery.isFetching} onPageChange={setPage} />
-
-			{dialogOpen && (
-				<Suspense fallback={null}>
-					<MarkerDialog
-						open={dialogOpen}
-						onOpenChange={setDialogOpen}
-						editingMarker={editingMarker}
-						isPending={isPending}
-						onSubmit={handleFormSubmit}
-					/>
-				</Suspense>
-			)}
 		</div>
 	);
 }
