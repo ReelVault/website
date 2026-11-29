@@ -2,12 +2,16 @@ import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 
 const PLAYBACK_RATE_STORAGE_KEY = "reelvault:player:playbackRate";
 const SEEK_STEP_STORAGE_KEY = "reelvault:player:seekStep";
+const ASPECT_MODE_STORAGE_KEY = "reelvault:player:aspectMode";
 
 export type SeekStep = 15 | 30;
+export type AspectMode = "fit" | "fill" | "stretch" | "zoom";
 
 export const DEFAULT_SEEK_STEP: SeekStep = 15;
+export const DEFAULT_ASPECT_MODE: AspectMode = "fit";
 
 const seekStepListeners = new Set<() => void>();
+const aspectModeListeners = new Set<() => void>();
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -101,4 +105,35 @@ export const subscribeSeekStep = (listener: () => void): (() => void) => {
 	seekStepListeners.add(listener);
 
 	return () => seekStepListeners.delete(listener);
+};
+
+function isAspectMode(value: string | null): value is AspectMode {
+	return value === "fit" || value === "fill" || value === "stretch" || value === "zoom";
+}
+
+export const getStoredAspectMode = (): AspectMode => {
+	if (typeof window === "undefined") return DEFAULT_ASPECT_MODE;
+
+	try {
+		const stored = localStorage.getItem(ASPECT_MODE_STORAGE_KEY);
+
+		return isAspectMode(stored) ? stored : DEFAULT_ASPECT_MODE;
+	} catch {
+		return DEFAULT_ASPECT_MODE;
+	}
+};
+
+export const storeAspectMode = (mode: AspectMode): void => {
+	try {
+		localStorage.setItem(ASPECT_MODE_STORAGE_KEY, mode);
+	} catch {
+		// Private mode can reject writes; the in-memory React state still updates.
+	}
+	for (const listener of aspectModeListeners) listener();
+};
+
+export const subscribeAspectMode = (listener: () => void): (() => void) => {
+	aspectModeListeners.add(listener);
+
+	return () => aspectModeListeners.delete(listener);
 };

@@ -21,15 +21,43 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useIsMobile } from "@/hooks/use-mobile";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { useSeekStep } from "../hooks/use-player-local-preferences";
+import { useAspectMode, useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
-import { storeSeekStep } from "../utils/player-preferences.storage";
+import type { AspectMode } from "../utils/player-preferences.storage";
+import { storeAspectMode, storeSeekStep } from "../utils/player-preferences.storage";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
 import { getVersionLabel } from "../utils/player-utils";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerShortcutsDialog } from "./player-shortcuts-dialog";
 
 const SEEK_STEP_OPTIONS = [15, 30] as const;
+
+const ASPECT_OPTIONS: ReadonlyArray<{ value: AspectMode; readonly label: string }> = [
+	{
+		value: "fit",
+		get label() {
+			return m.player_aspect_fit();
+		},
+	},
+	{
+		value: "fill",
+		get label() {
+			return m.player_aspect_fill();
+		},
+	},
+	{
+		value: "stretch",
+		get label() {
+			return m.player_aspect_stretch();
+		},
+	},
+	{
+		value: "zoom",
+		get label() {
+			return m.player_aspect_zoom();
+		},
+	},
+];
 
 const QUALITY_OPTIONS: ReadonlyArray<{
 	value: "auto" | "5000" | "2500" | "1200";
@@ -157,6 +185,7 @@ export function PlayerSettingsMenu({
 	const { playbackRate } = usePlayerVolume();
 	const actions = usePlayerActions();
 	const seekStep = useSeekStep();
+	const aspectMode = useAspectMode();
 	const { profile } = useCurrentUser();
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -288,6 +317,25 @@ export function PlayerSettingsMenu({
 							</button>
 						))}
 						<p className="text-muted-foreground px-1 text-xs">{m.player_frame_step_hint()}</p>
+					</section>
+
+					<section className="flex flex-col gap-1">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_aspect_heading()}</p>
+						{ASPECT_OPTIONS.map((option) => (
+							<button
+								key={option.value}
+								type="button"
+								aria-pressed={aspectMode === option.value}
+								onClick={() => storeAspectMode(option.value)}
+								className={cn(
+									"hover:bg-accent flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors",
+									aspectMode === option.value && "bg-primary/10",
+								)}
+							>
+								{option.label}
+								{aspectMode === option.value && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
+							</button>
+						))}
 					</section>
 
 					<section className="flex flex-col gap-1">
@@ -423,6 +471,22 @@ export function PlayerSettingsMenu({
 						<DropdownMenuGroup>
 							<p className="text-muted-foreground px-2 text-xs">{m.player_frame_step_hint()}</p>
 						</DropdownMenuGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuRadioGroup
+							value={aspectMode}
+							onValueChange={(value) => {
+								const option = ASPECT_OPTIONS.find((candidate) => candidate.value === value);
+								if (option) storeAspectMode(option.value);
+							}}
+						>
+							<DropdownMenuLabel>{m.player_aspect_heading()}</DropdownMenuLabel>
+							{ASPECT_OPTIONS.map((option) => (
+								<DropdownMenuRadioItem key={option.value} value={option.value} className="cursor-pointer">
+									{option.label}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
 
 						<DropdownMenuSeparator />
 						<DropdownMenuGroup>

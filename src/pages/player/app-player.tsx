@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { PlayerChrome } from "./components/player-chrome";
 import { useCaptionTrack } from "./hooks/use-caption-track";
-import { useSeekStep } from "./hooks/use-player-local-preferences";
+import { useAspectMode, useSeekStep } from "./hooks/use-player-local-preferences";
 import { usePlayerShortcuts } from "./hooks/use-player-shortcuts";
 import { usePlayerTouchGestures } from "./hooks/use-player-touch-gestures";
 import type { PendingChange } from "./player-context";
@@ -26,6 +26,7 @@ import {
 	usePlayerVolume,
 } from "./player-context";
 import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile, PlayerSession } from "./utils/player.types";
+import { aspectModeClass } from "./utils/player-aspect";
 import { isAudioPipelineActive } from "./utils/player-audio-boost";
 import { parseFrameRate } from "./utils/player-fps";
 import { toPlaybackError } from "./utils/player-preferences.storage";
@@ -123,6 +124,7 @@ export function AppPlayer({
 function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const info = usePlayerInfo();
 	const seekStep = useSeekStep();
+	const aspectMode = useAspectMode();
 	const actions = usePlayerActions();
 	const actionsRef = useRef(actions);
 	const subtitles = usePlayerSubtitles();
@@ -680,7 +682,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 			>
 				<video
 					ref={setVideoNode}
-					className="absolute inset-0 size-full"
+					className={cn("absolute inset-0 size-full", aspectModeClass(aspectMode))}
 					playsInline
 					crossOrigin="anonymous"
 					onClick={handleSurfaceClick}
