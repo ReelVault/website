@@ -11,7 +11,6 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { BanUserDialog } from "../components/ban-user-dialog";
 import { blockAccount, toggleAccountRole, unblockAccount } from "../user-account-actions";
-import { ChangePasswordDialog } from "./components/change-password-dialog";
 import { ProfileCard } from "./components/profile-card";
 import { UserAccountHeader } from "./sections/user-account-header";
 import { UserManagementCard } from "./sections/user-management-card";
@@ -29,14 +28,11 @@ export default function AdminUserProfilesPage() {
 		refetch: refetchProfiles,
 		updateProfile,
 		deleteProfile,
-		setPassword,
 		isSaving,
 		isDeleting,
-		isSettingPassword,
 	} = useAdminUserProfiles(params.id);
 	const { user: fallbackUser, updateUser, isUpdating } = useAdminUser(params.id);
 	const deleteUserMutation = useAdminDeleteUser();
-	const [passwordOpen, setPasswordOpen] = useState(false);
 	const [banOpen, setBanOpen] = useState(false);
 
 	const user = fullUserQuery.data?.user ?? fallbackUser;
@@ -94,7 +90,7 @@ export default function AdminUserProfilesPage() {
 				isDeleting={deleteUserMutation.isPending}
 				onToggleRole={() => detach(toggleRole)}
 				onToggleBan={() => detach(toggleBan)}
-				onOpenPassword={() => setPasswordOpen(true)}
+				onOpenPassword={() => detach(navigate({ to: "/admin/users/$id/password", params: { id: params.id } }))}
 				onRemoveUser={() => detach(removeUser)}
 			/>
 
@@ -150,7 +146,6 @@ export default function AdminUserProfilesPage() {
 				))}
 			</div>
 
-			<ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} onSubmit={setPassword} isPending={isSettingPassword} />
 			<BanUserDialog
 				userName={banOpen ? (user?.name ?? null) : null}
 				isPending={isUpdating}
