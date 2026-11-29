@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { SeasonWithEpisodes } from "@reelvault/sdk";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -62,6 +63,17 @@ await mock.module("@/pages/web/details/components/details-episodes", () => ({ De
 
 const { DetailsSeasons } = await import("@/pages/web/details/sections/details-seasons");
 
+/** The season-level watched action uses React Query, so the fixture needs a provider. */
+function renderSeasons(metadataId: string) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+	return render(
+		<QueryClientProvider client={client}>
+			<DetailsSeasons metadataId={metadataId} />
+		</QueryClientProvider>,
+	);
+}
+
 function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonWithEpisodes {
 	const createdAt = new Date("2026-01-01T00:00:00.000Z");
 
@@ -122,7 +134,7 @@ describe("details seasons", () => {
 	test("one regular season renders its episodes directly under Episodes", () => {
 		currentSeasons = [makeSeason("s1", 1, ["Pilot", "The second"])];
 
-		const view = render(<DetailsSeasons metadataId="title-flat" />);
+		const view = renderSeasons("title-flat");
 
 		expect(headings(view.container)).toEqual(["Episodes"]);
 		expect(view.container.textContent).not.toContain("Seasons & episodes");
@@ -133,7 +145,7 @@ describe("details seasons", () => {
 	test("two seasons keep the season selector and only show the picked season", () => {
 		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1"])];
 
-		const view = render(<DetailsSeasons metadataId="title-multi" />);
+		const view = renderSeasons("title-multi");
 
 		expect(headings(view.container)).toEqual(["Seasons & episodes"]);
 		expect(view.container.textContent).toContain("Season 1");
@@ -148,7 +160,7 @@ describe("details seasons", () => {
 	test("specials stay in a separate section next to the flat regular season", () => {
 		currentSeasons = [makeSeason("s1", 1, ["Regular"]), makeSeason("s0", 0, ["Special"])];
 
-		const view = render(<DetailsSeasons metadataId="title-specials" />);
+		const view = renderSeasons("title-specials");
 
 		expect(headings(view.container)).toEqual(["Episodes", "Specials"]);
 		expect(view.container.textContent).not.toContain("Season 1");

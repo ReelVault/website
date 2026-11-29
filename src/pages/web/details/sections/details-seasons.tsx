@@ -13,6 +13,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
+import { SeasonWatchedUpToHere } from "../components/details-season-watched-up-to-here";
 import { DetailsSection } from "../components/details-section";
 
 const isKnownSeason = (seasons: Array<{ id: string }>, seasonId: string | null | undefined): seasonId is string =>
@@ -27,18 +28,21 @@ function SeasonEpisodes({
 	episodes,
 	playback,
 	download,
+	shortcutEnabled,
 }: {
 	metadataId: string;
 	seasonId: string | null;
 	episodes: SeasonWithEpisodes["episodes"];
 	playback: DetailsPlayback;
 	download: ActionDecision | undefined;
+	shortcutEnabled: boolean;
 }) {
 	const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
 
 	return (
 		<>
-			<div className="flex justify-end">
+			<div className="flex justify-end gap-2">
+				<SeasonWatchedUpToHere metadataId={metadataId} episodes={episodes} playback={playback} shortcutEnabled={shortcutEnabled} />
 				<Button
 					type="button"
 					variant="outline"
@@ -148,6 +152,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 							episodes={regularSeason.episodes}
 							playback={playback}
 							download={download}
+							shortcutEnabled
 						/>
 					</div>
 				</DetailsSection>
@@ -160,6 +165,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 								episodes={special.episodes}
 								playback={playback}
 								download={download}
+								shortcutEnabled={false}
 							/>
 						</div>
 					</DetailsSection>
@@ -206,6 +212,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 					episodes={seasons.find((season) => season.id === selectedSeasonId)?.episodes ?? []}
 					playback={playback}
 					download={download}
+					shortcutEnabled={selectedSeasonId !== null}
 				/>
 			</div>
 		</DetailsSection>
