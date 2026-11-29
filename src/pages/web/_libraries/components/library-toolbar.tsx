@@ -587,7 +587,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 							{advancedCount > 0 && <Badge size="count">{advancedCount}</Badge>}
 							<ChevronDown data-icon="inline-end" aria-hidden="true" />
 						</PopoverTrigger>
-						<PopoverContent align="start" className="max-h-[70svh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-4">
+						<PopoverContent align="start" className="max-h-[70svh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto">
 							{advancedSections}
 						</PopoverContent>
 					</Popover>
