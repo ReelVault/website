@@ -5128,5 +5128,20 @@
 	"user_downloads_smart_error": "Nie udało się wczytać planu inteligentnego pobierania.",
 	"user_downloads_smart_no_episodes": "Brak dostępnych odcinków",
 	"user_downloads_smart_all_downloaded": "Wszystko jest pobrane",
-	"user_downloads_smart_all_downloaded_note": "Serwer nie ma więcej odcinków do zakolejkowania dla tego serialu."
+	"user_downloads_smart_all_downloaded_note": "Serwer nie ma więcej odcinków do zakolejkowania dla tego serialu.",
+	"settings_library_view_title": "Widok biblioteki",
+	"settings_library_view_hint": "Układ i filtry początkowe każdej otwieranej biblioteki.",
+	"settings_library_view_grid": "Siatka",
+	"settings_library_view_list": "Lista",
+	"settings_library_card_size": "Rozmiar kart",
+	"settings_library_card_size_hint": "Dotyczy tylko widoku siatki.",
+	"settings_library_card_compact": "Kompaktowy",
+	"settings_library_card_normal": "Normalny",
+	"settings_library_card_large": "Duży",
+	"settings_library_default_type": "Domyślny typ treści",
+	"settings_library_default_type_hint": "Używany dla skrótów biblioteki, gdy typ nie został określony.",
+	"settings_library_default_sort_hint": "Stosowane, gdy adres URL nie zawiera sortowania.",
+	"settings_library_default_genre_hint": "Gatunki wybrane tutaj startują w każdym widoku biblioteki; filtry z adresu URL mają pierwszeństwo.",
+	"settings_library_default_note": "Filtry w adresie URL zawsze mają pierwszeństwo przed tymi ustawieniami.",
+	"settings_library_view_reset": "Przywróć domyślny widok"
 }

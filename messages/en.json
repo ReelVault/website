@@ -5091,5 +5091,20 @@
 	"user_downloads_smart_error": "The smart download plan could not be loaded.",
 	"user_downloads_smart_no_episodes": "No episodes available",
 	"user_downloads_smart_all_downloaded": "Everything is downloaded",
-	"user_downloads_smart_all_downloaded_note": "The server has no remaining episodes to queue for this series."
+	"user_downloads_smart_all_downloaded_note": "The server has no remaining episodes to queue for this series.",
+	"settings_library_view_title": "Library view",
+	"settings_library_view_hint": "Layout and starting filters for every library you open.",
+	"settings_library_view_grid": "Grid",
+	"settings_library_view_list": "List",
+	"settings_library_card_size": "Card size",
+	"settings_library_card_size_hint": "Applies to grid view only.",
+	"settings_library_card_compact": "Compact",
+	"settings_library_card_normal": "Normal",
+	"settings_library_card_large": "Large",
+	"settings_library_default_type": "Default content type",
+	"settings_library_default_type_hint": "Used for library shortcuts when a type is not specified.",
+	"settings_library_default_sort_hint": "Applied when the URL has no sort order.",
+	"settings_library_default_genre_hint": "Genres selected here start every library view; URL filters still win.",
+	"settings_library_default_note": "URL filters always take priority over these defaults.",
+	"settings_library_view_reset": "Restore default view"
 }

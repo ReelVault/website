@@ -5,6 +5,7 @@ import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
+import { LibraryViewPreferences } from "@/components/profile-preferences/library-view-preferences";
 import { SettingsCategory } from "@/components/profile-preferences/settings-category";
 import { SpoilerFreePreference } from "@/components/profile-preferences/spoiler-free-preference";
 import { WebDisplayPreferences } from "@/components/profile-preferences/web-display-preferences";
@@ -126,6 +127,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			<SettingsCategory title={m.settings_details_view_title()} description={m.settings_details_view_hint()}>
 				<SpoilerFreePreference />
 				<DetailsViewPreferences />
+			</SettingsCategory>
+			<SettingsCategory title={m.settings_library_view_title()} description={m.settings_library_view_hint()}>
+				<LibraryViewPreferences />
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_web_display_title()} description={m.settings_web_display_hint()}>
 				<WebDisplayPreferences profileId={profileId} />

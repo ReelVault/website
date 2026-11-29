@@ -23,6 +23,34 @@ export interface UseLibraryMetadataInfiniteOptions {
 /** The filters an unfiltered library view sends; the route loaders prefetch page 1 under this key. */
 export const DEFAULT_LIBRARY_FILTERS: UseLibraryMetadataInfiniteFilters = { sortBy: "title", sortOrder: "asc" };
 
+/** The exact server request built from one page's filters (no client-side filtering). */
+export function buildLibraryRequestParams(
+	libraryId: string,
+	type: MetadataType,
+	page: number,
+	limit: number,
+	filters: UseLibraryMetadataInfiniteFilters,
+) {
+	return {
+		fields: metadataCardFields,
+		page,
+		limit,
+		type: filters.type ?? type,
+		libraryIds: libraryId,
+		title: filters.title,
+		startsWith: filters.startsWith,
+		yearFrom: filters.yearFrom,
+		yearTo: filters.yearTo,
+		genreIds: filters.genreIds,
+		minDurationMinutes: filters.minDurationMinutes,
+		maxDurationMinutes: filters.maxDurationMinutes,
+		watchedStatus: filters.watchedStatus,
+		userRating: filters.userRating,
+		sortBy: filters.sortBy,
+		sortOrder: filters.sortOrder,
+	};
+}
+
 /** Infinite-query options, exported so route loaders can prefetch page 1 into the same cache entry. */
 export function libraryMetadataInfiniteQueryOptions(
 	libraryId: string,
@@ -33,28 +61,8 @@ export function libraryMetadataInfiniteQueryOptions(
 
 	return {
 		queryKey: metadataKeys.library(libraryId, type, limit, filters),
-		queryFn: async ({ pageParam }: { pageParam: number }) => {
-			const response = await reelvault.metadata.getAll({
-				fields: metadataCardFields,
-				page: pageParam,
-				limit,
-				type,
-				libraryIds: libraryId,
-				title: filters.title,
-				startsWith: filters.startsWith,
-				yearFrom: filters.yearFrom,
-				yearTo: filters.yearTo,
-				genreIds: filters.genreIds,
-				minDurationMinutes: filters.minDurationMinutes,
-				maxDurationMinutes: filters.maxDurationMinutes,
-				watchedStatus: filters.watchedStatus,
-				userRating: filters.userRating,
-				sortBy: filters.sortBy,
-				sortOrder: filters.sortOrder,
-			});
-
-			return response;
-		},
+		queryFn: async ({ pageParam }: { pageParam: number }) =>
+			await reelvault.metadata.getAll(buildLibraryRequestParams(libraryId, type, pageParam, limit, filters)),
 		initialPageParam: 1,
 		getNextPageParam: (lastPage: LibraryMetadataResponse) => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
 		staleTime: 1000 * 60 * 5,

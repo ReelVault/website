@@ -1,5 +1,5 @@
 import type { FacetResults } from "@reelvault/sdk";
-import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { facetBuckets } from "@/client/hooks/use-metadata-facets";
 import { PageToolbar } from "@/components/page-toolbar";
@@ -9,8 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_CARD_SIZES, type LibraryCardSize, type LibraryViewMode } from "@/utils/library-view-preferences";
 import {
 	GenreFilterControl,
 	LetterFilterControl,
@@ -30,6 +32,10 @@ import {
 } from "./use-library-logic";
 
 export interface LibraryToolbarProps {
+	view: LibraryViewMode;
+	cardSize: LibraryCardSize;
+	setView: (value: LibraryViewMode) => void;
+	setCardSize: (value: LibraryCardSize) => void;
 	libraryName: string;
 	totalItems: number;
 	searchTerm: string;
@@ -74,6 +80,61 @@ const SORT_LABELS: Record<LibrarySortBy, () => string> = {
 
 function sortLabel(value: LibrarySortBy): string {
 	return SORT_LABELS[value]();
+}
+
+const CARD_SIZE_LABELS: Record<LibraryCardSize, () => string> = {
+	compact: () => m.settings_library_card_compact(),
+	normal: () => m.settings_library_card_normal(),
+	large: () => m.settings_library_card_large(),
+};
+
+/** Local layout choice — it never changes the server query or its paging. */
+function ViewControls({
+	view,
+	cardSize,
+	setView,
+	setCardSize,
+}: Pick<LibraryToolbarProps, "view" | "cardSize" | "setView" | "setCardSize">) {
+	return (
+		<div className="flex items-center gap-1">
+			<ToggleGroup
+				variant="chip"
+				size="sm"
+				value={[view]}
+				aria-label={m.settings_library_view_title()}
+				onValueChange={(next) => {
+					if (next[0] === "grid" || next[0] === "list") setView(next[0]);
+				}}
+			>
+				<ToggleGroupItem value="grid" aria-label={m.settings_library_view_grid()}>
+					<LayoutGrid className="size-4" aria-hidden="true" />
+				</ToggleGroupItem>
+				<ToggleGroupItem value="list" aria-label={m.settings_library_view_list()}>
+					<List className="size-4" aria-hidden="true" />
+				</ToggleGroupItem>
+			</ToggleGroup>
+			{view === "grid" && (
+				<Select
+					value={cardSize}
+					onValueChange={(value) => {
+						const picked = LIBRARY_CARD_SIZES.find((size) => size === value);
+						if (picked) setCardSize(picked);
+					}}
+				>
+					<SelectTrigger aria-label={m.settings_library_card_size()} className="min-h-10 min-w-32">
+						<SelectValue>{CARD_SIZE_LABELS[cardSize]()}</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						{LIBRARY_CARD_SIZES.map((size) => (
+							<SelectItem key={size} value={size}>
+								{CARD_SIZE_LABELS[size]()}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
+		</div>
+	);
 }
 
 /** One toolbar facet: a pill trigger with an active-count badge and its own popover. */
@@ -268,6 +329,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					</FilterPopover>
 					<div className="bg-border mx-1 h-6 w-px" aria-hidden="true" />
 					<SortControls sortBy={props.sortBy} setSortBy={props.setSortBy} sortOrder={props.sortOrder} setSortOrder={props.setSortOrder} />
+					<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
 				</div>
 
 				<Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
@@ -291,6 +353,9 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 									sortOrder={props.sortOrder}
 									setSortOrder={props.setSortOrder}
 								/>
+							</FilterSection>
+							<FilterSection title={m.settings_library_view_title()}>
+								<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
 							</FilterSection>
 							<FilterSection title={m.web_filter_genre()}>{genreControl}</FilterSection>
 							<FilterSection title={m.web_filter_year()}>{yearControl}</FilterSection>

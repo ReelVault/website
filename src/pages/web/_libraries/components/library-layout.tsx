@@ -1,17 +1,20 @@
 import type { Library, MetadataType, RequireFields } from "@reelvault/sdk";
 import type { InfiniteData } from "@tanstack/react-query";
 import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from "react";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import {
 	type LibraryMetadataResponse,
 	type UseLibraryMetadataInfiniteFilters,
 	useLibraryMetadataInfinite,
 } from "@/client/hooks/use-library-metadata";
+import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { type LibraryCardSize, type LibraryViewMode, setLibraryViewPreferences } from "@/utils/library-view-preferences";
 import { runTransition } from "@/utils/view-transitions";
-import { LibraryContentGrid } from "./library-content-grid";
+import { CARD_SIZE_GRID_CLASS, LibraryContentGrid } from "./library-content-grid";
 import { LibraryHeader } from "./library-header";
 import { LibraryToolbar } from "./library-toolbar";
 import { useLibraryLogic } from "./use-library-logic";
@@ -20,11 +23,15 @@ function LibraryInfiniteContent({
 	libraryId,
 	type,
 	filters,
+	view,
+	cardSize,
 	onTotalItemsChange,
 }: {
 	libraryId: string;
 	type: MetadataType;
 	filters: UseLibraryMetadataInfiniteFilters;
+	view: LibraryViewMode;
+	cardSize: LibraryCardSize;
 	onTotalItemsChange?: (total: number) => void;
 }) {
 	const queryResult = useLibraryMetadataInfinite(libraryId, type, {
@@ -70,7 +77,7 @@ function LibraryInfiniteContent({
 
 	// First load (no data at all) → skeleton; when filters change
 	// the old grid stays on screen until the fresh data commits.
-	if (queryResult.isPending && displayMetadata.length === 0) return <GridSkeleton />;
+	if (queryResult.isPending && displayMetadata.length === 0) return <GridSkeleton cardSize={cardSize} />;
 
 	// A failed later page keeps the loaded grid; the grid offers its own retry.
 	if (queryResult.isError && displayMetadata.length === 0) {
@@ -92,6 +99,8 @@ function LibraryInfiniteContent({
 		<ViewTransition update={{ default: "none", filter: "auto" }}>
 			<LibraryContentGrid
 				validMetadata={displayMetadata}
+				view={view}
+				cardSize={cardSize}
 				isLoadingMore={queryResult.isFetchingNextPage}
 				hasNextPage={queryResult.hasNextPage}
 				hasError={queryResult.isError}
@@ -105,10 +114,10 @@ function LibraryInfiniteContent({
 
 const SKELETON_PLACEHOLDERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
 
-function GridSkeleton() {
+function GridSkeleton({ cardSize }: { cardSize: LibraryCardSize }) {
 	return (
 		<div className="cinema-shell py-8" aria-busy="true">
-			<div className="poster-shelf">
+			<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
 				{SKELETON_PLACEHOLDERS.map((placeholder) => (
 					<div key={placeholder} className="flex flex-col gap-3">
 						<Skeleton className="aspect-2/3 w-full" />
@@ -134,13 +143,24 @@ export function LibraryLayout({
 }) {
 	const metadataType: MetadataType = currentLibrary.type === "movies" ? "movie" : "tv_show";
 	const { state, actions, data, filters } = useLibraryLogic(currentLibrary.id, metadataType);
+	const { profile } = useCurrentUser();
+	const viewPreferences = useLibraryViewPreferences();
 	const [totalItems, setTotalItems] = useState(0);
+
+	const updateView = (patch: Partial<Pick<typeof viewPreferences, "view" | "cardSize">>) => {
+		if (!profile) return;
+		setLibraryViewPreferences(profile.id, { ...viewPreferences, ...patch });
+	};
 
 	return (
 		<div className="cinema-page">
 			<LibraryHeader currentLibrary={currentLibrary} allLibraries={allLibraries} />
 
 			<LibraryToolbar
+				view={viewPreferences.view}
+				cardSize={viewPreferences.cardSize}
+				setView={(view) => updateView({ view })}
+				setCardSize={(cardSize) => updateView({ cardSize })}
 				libraryName={currentLibrary.name}
 				totalItems={totalItems}
 				searchTerm={state.searchTerm}
@@ -168,7 +188,14 @@ export function LibraryLayout({
 				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
-			<LibraryInfiniteContent libraryId={currentLibrary.id} type={metadataType} filters={filters} onTotalItemsChange={setTotalItems} />
+			<LibraryInfiniteContent
+				libraryId={currentLibrary.id}
+				type={metadataType}
+				filters={filters}
+				view={viewPreferences.view}
+				cardSize={viewPreferences.cardSize}
+				onTotalItemsChange={setTotalItems}
+			/>
 		</div>
 	);
 }

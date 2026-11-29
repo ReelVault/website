@@ -2,20 +2,27 @@ import type { MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
+import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
+import {
+	defaultTypeForLibrary,
+	LIBRARY_DEFAULT_SORT_BY_VALUES as LIBRARY_SORT_BY_VALUES,
+	LIBRARY_DEFAULT_SORT_ORDER_VALUES as LIBRARY_SORT_ORDER_VALUES,
+	type LibrarySortBy,
+	type LibrarySortOrder,
+} from "@/utils/library-view-preferences";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1900;
 
-export const LIBRARY_SORT_BY_VALUES = ["title", "sortTitle", "releaseDate", "popularity", "recentlyAdded", "updatedAt"] as const;
-export const LIBRARY_SORT_ORDER_VALUES = ["asc", "desc"] as const;
+export type { LibrarySortBy, LibrarySortOrder };
+export { LIBRARY_SORT_BY_VALUES, LIBRARY_SORT_ORDER_VALUES };
+
 export const LIBRARY_WATCHED_VALUES = ["all", "watched", "unwatched", "in_progress"] as const;
 export const LIBRARY_RATING_VALUES = ["all", "liked", "disliked", "unrated"] as const;
 
-export type LibrarySortBy = (typeof LIBRARY_SORT_BY_VALUES)[number];
-export type LibrarySortOrder = (typeof LIBRARY_SORT_ORDER_VALUES)[number];
 export type LibraryWatchedFilter = (typeof LIBRARY_WATCHED_VALUES)[number];
 export type LibraryRatingFilter = (typeof LIBRARY_RATING_VALUES)[number];
 
@@ -90,18 +97,22 @@ function buildLibrarySearch<TSearch extends object>(
 export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const navigate = useNavigate();
 	const { readString, readNumber } = useLibrarySearchParams();
+	// URL params win; the profile defaults only seed params that are absent. The
+	// values stay local to this mount so changing a default never refilters an
+	// already open library behind the user's back.
+	const defaults = useLibraryViewPreferences().defaultFilters;
 
 	const rawSortBy = readString("sortBy");
-	const initialSortBy: LibrarySortBy = isOneOf(LIBRARY_SORT_BY_VALUES, rawSortBy) ? rawSortBy : "title";
+	const initialSortBy: LibrarySortBy = isOneOf(LIBRARY_SORT_BY_VALUES, rawSortBy) ? rawSortBy : defaults.sortBy;
 	const rawSortOrder = readString("sortOrder");
-	const initialSortOrder: LibrarySortOrder = isOneOf(LIBRARY_SORT_ORDER_VALUES, rawSortOrder) ? rawSortOrder : "asc";
+	const initialSortOrder: LibrarySortOrder = isOneOf(LIBRARY_SORT_ORDER_VALUES, rawSortOrder) ? rawSortOrder : defaults.sortOrder;
 	const rawWatched = readString("watched");
 	const initialWatchedStatus: LibraryWatchedFilter = isOneOf(LIBRARY_WATCHED_VALUES, rawWatched) ? rawWatched : "all";
 	const rawRating = readString("rating");
 	const initialUserRating: LibraryRatingFilter = isOneOf(LIBRARY_RATING_VALUES, rawRating) ? rawRating : "all";
 	const initialYearFrom = readNumber("yearFrom") ?? YEAR_MIN;
 	const initialYearTo = readNumber("yearTo") ?? CURRENT_YEAR;
-	const initialGenres = readString("genres")?.split(",").filter(Boolean) ?? [];
+	const initialGenres = readString("genres")?.split(",").filter(Boolean) ?? [...defaults.genreIds];
 	const initialDuration: [number, number] = [
 		readNumber("durationMin") ?? DURATION_SLIDER_MIN,
 		readNumber("durationMax") ?? DURATION_SLIDER_MAX,
@@ -171,6 +182,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	]);
 
 	const serverFilters = {
+		type: defaultTypeForLibrary(defaults.type, type),
 		title: debouncedSearch || undefined,
 		startsWith: activeLetter || undefined,
 		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
@@ -187,12 +199,12 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const resetFilters = () => {
 		setRange([YEAR_MIN, CURRENT_YEAR]);
 		setDurationRange([DURATION_SLIDER_MIN, DURATION_SLIDER_MAX]);
-		setSelectedGenresForFilter([]);
+		setSelectedGenresForFilter([...defaults.genreIds]);
 		setWatchedStatus("all");
 		setUserRating("all");
 		setActiveLetter("");
-		setSortBy("title");
-		setSortOrder("asc");
+		setSortBy(defaults.sortBy);
+		setSortOrder(defaults.sortOrder);
 	};
 
 	return {
