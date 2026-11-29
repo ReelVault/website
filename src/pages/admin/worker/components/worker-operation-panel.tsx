@@ -20,13 +20,13 @@ import { formatDate, getWorkerMeta, WORKER_ITEMS_PAGE_SIZE } from "./worker-util
 interface WorkerOperationPanelProps {
 	operation: WorkerOperation | null;
 	workerTimeouts: Map<string, number>;
-	isOpen: boolean;
+	isOpen?: boolean | undefined;
 	onClose: () => void;
 	onRefresh?: () => void;
 }
 
 /** Inline job inspector: filters, table and pagination stay on the worker page. */
-export function WorkerOperationPanel({ operation, workerTimeouts, isOpen, onClose, onRefresh }: WorkerOperationPanelProps) {
+export function WorkerOperationPanel({ operation, workerTimeouts, isOpen = true, onClose, onRefresh }: WorkerOperationPanelProps) {
 	const [currentPage, setCurrentPage] = useState(1);
 	const [searchQuery, setSearchQuery] = useState("");
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 300 });
