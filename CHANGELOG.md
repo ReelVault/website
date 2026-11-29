@@ -673,6 +673,10 @@ Measured against a local 1.4.0 development server with a 10-title seeded catalog
 
 ### Fixes
 
+- **Admin settings keep unsaved edits while the search field filters the page**, and the form re-seeds only when the server values actually change.
+- **Switching profiles refreshes the active playback session list** instead of leaving the previous profile's sessions in place.
+- **Subtitle edits no longer refetch the static provider registry**, so the admin subtitle page makes fewer requests.
+- **Playback progress writes use the shared SDK transport**, so the keepalive write survives page teardown everywhere.
 - **Offline reload no longer blocks public pages** — the root guard only redirects to setup when bootstrap answers successfully with `setup.next === "setup"`. A network error, timeout or 5xx leaves the shell rendering, so the connection state and retry stay available instead of a blank error screen.
 - **Library deep links keep their filters** — opening `/movies` or `/series` with `groupBy`, `foldersFirst`, `newIn7Days` or any other library query now forwards the query when the first library is chosen, instead of redirecting to the library and silently dropping it.
 - **Split dashboard headings read as one sentence** — the two coloured title spans now carry one accessible name, so screen readers no longer announce "RecommendedFor you.".
