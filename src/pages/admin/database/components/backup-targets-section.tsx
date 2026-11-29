@@ -6,11 +6,11 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { detach } from "@/lib/detach";
+import { AdminFormSection, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatTimeAgo } from "@/utils/format-utils";
@@ -189,32 +189,49 @@ export function BackupTargetsSection() {
 	}
 
 	return (
-		<section
-			className="border-border/80 bg-card/40 flex flex-col gap-4 rounded-xl border p-4 sm:p-5"
-			aria-labelledby="backup-targets-heading"
-		>
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div>
-					<h2 id="backup-targets-heading" className="text-foreground text-base font-semibold">
-						{m.admin_backup_targets_title()}
-					</h2>
-					<p className="text-muted-foreground text-xs">{m.admin_backup_targets_description()}</p>
-				</div>
+		<AdminSection
+			title={m.admin_backup_targets_title()}
+			description={m.admin_backup_targets_description()}
+			actions={
 				<Button variant="outline" size="sm" onClick={openEditor}>
 					<Pencil className="size-3.5" aria-hidden="true" />
 					{m.admin_backup_targets_edit_json()}
 				</Button>
-			</div>
-
-			{content}
-
-			<Dialog open={editorOpen} onOpenChange={setEditorOpen}>
-				<DialogContent className="sm:max-w-2xl">
-					<DialogHeader className="gap-1.5">
-						<DialogTitle>{m.admin_backup_targets_editor_title()}</DialogTitle>
-						<DialogDescription>{m.admin_backup_targets_editor_description()}</DialogDescription>
-					</DialogHeader>
-					<div className="flex flex-col gap-3">
+			}
+		>
+			{editorOpen && (
+				<AdminFormSection
+					title={m.admin_backup_targets_editor_title()}
+					description={m.admin_backup_targets_editor_description()}
+					actions={
+						<>
+							<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setEditorOpen(false)}>
+								{m.common_cancel()}
+							</Button>
+							<Button
+								type="button"
+								size="sm"
+								disabled={parsed.issues.length > 0 || isSavingSettings}
+								onClick={() => {
+									detach(
+										(async () => {
+											await saveTargets(parsed.targets);
+											setEditorOpen(false);
+										})(),
+									);
+								}}
+							>
+								{isSavingSettings ? (
+									<RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
+								) : (
+									<Check className="size-3.5" aria-hidden="true" />
+								)}
+								{m.common_save_changes()}
+							</Button>
+						</>
+					}
+				>
+					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="backup-targets-json">{m.admin_backup_targets_editor_label()}</Label>
 						<Textarea
 							id="backup-targets-json"
@@ -224,52 +241,30 @@ export function BackupTargetsSection() {
 							spellCheck={false}
 							aria-invalid={parsed.issues.length > 0}
 						/>
-						<div className="flex flex-wrap gap-2">
-							<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("local")}>
-								{m.admin_backup_targets_add_local()}
-							</Button>
-							<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("s3")}>
-								{m.admin_backup_targets_add_s3()}
-							</Button>
-							<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("sftp")}>
-								{m.admin_backup_targets_add_sftp()}
-							</Button>
-						</div>
-						<p className="text-warning text-xs" role="status">
-							{m.admin_backup_targets_secret_notice()}
-						</p>
-						{parsed.issues.map((issue) => (
-							<p key={`${issue.code}-${issue.target}`} role="alert" className="text-destructive text-xs">
-								{issueText(issue)}
-							</p>
-						))}
 					</div>
-					<DialogFooter className="gap-3 border-t sm:justify-between">
-						<Button type="button" variant="outline" onClick={() => setEditorOpen(false)}>
-							{m.common_cancel()}
+					<div className="flex flex-wrap gap-2">
+						<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("local")}>
+							{m.admin_backup_targets_add_local()}
 						</Button>
-						<Button
-							type="button"
-							disabled={parsed.issues.length > 0 || isSavingSettings}
-							onClick={() => {
-								detach(
-									(async () => {
-										await saveTargets(parsed.targets);
-										setEditorOpen(false);
-									})(),
-								);
-							}}
-						>
-							{isSavingSettings ? (
-								<RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
-							) : (
-								<Check className="size-3.5" aria-hidden="true" />
-							)}
-							{m.common_save_changes()}
+						<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("s3")}>
+							{m.admin_backup_targets_add_s3()}
 						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
-		</section>
+						<Button type="button" variant="outline" size="sm" onClick={() => addTemplate("sftp")}>
+							{m.admin_backup_targets_add_sftp()}
+						</Button>
+					</div>
+					<p className="text-warning text-xs" role="status">
+						{m.admin_backup_targets_secret_notice()}
+					</p>
+					{parsed.issues.map((issue) => (
+						<p key={`${issue.code}-${issue.target}`} role="alert" className="text-destructive text-xs">
+							{issueText(issue)}
+						</p>
+					))}
+				</AdminFormSection>
+			)}
+
+			{content}
+		</AdminSection>
 	);
 }

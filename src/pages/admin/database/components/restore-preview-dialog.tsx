@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
+import { AdminFormSection, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatFullDateTime, formatNumber } from "@/utils/format-utils";
@@ -52,7 +53,7 @@ const ISSUE_LABEL = {
 /** Read-only facts from the server's dry run; no deduction happens in the browser. */
 export function RestorePreviewDetails({ preview }: { preview: RestorePreview }) {
 	return (
-		<div className="border-border/80 flex flex-col gap-4 rounded-xl border p-4">
+		<AdminSection contentClassName="flex flex-col gap-4">
 			<dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
 				<Detail label={m.admin_database_restore_preview_manifest()}>{preview.manifestStatus}</Detail>
 				<Detail label={m.admin_database_restore_preview_file()}>{preview.backup.fileName}</Detail>
@@ -125,7 +126,7 @@ export function RestorePreviewDetails({ preview }: { preview: RestorePreview }) 
 					</p>
 				)}
 			</div>
-		</div>
+		</AdminSection>
 	);
 }
 
@@ -179,18 +180,16 @@ export function RestorePreviewDialog({
 					)}
 					{preview && <RestorePreviewDetails preview={preview} />}
 
-					<section className="border-border/80 flex flex-col gap-3 rounded-xl border p-4">
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							<div>
-								<h4 className="text-sm font-medium">{m.admin_database_restore_remap_title()}</h4>
-								<p className="text-muted-foreground text-xs">{m.admin_database_restore_remap_description()}</p>
-							</div>
+					<AdminFormSection
+						title={m.admin_database_restore_remap_title()}
+						description={m.admin_database_restore_remap_description()}
+						actions={
 							<Button type="button" variant="outline" size="sm" onClick={() => setRows((current) => [...current, newRemapRow()])}>
 								<Plus className="size-3.5" aria-hidden="true" />
 								{m.admin_database_restore_remap_add()}
 							</Button>
-						</div>
-
+						}
+					>
 						{rows.length === 0 ? (
 							<p className="text-muted-foreground text-xs">{m.admin_database_restore_remap_empty()}</p>
 						) : (
@@ -257,9 +256,9 @@ export function RestorePreviewDialog({
 							<RefreshCw className="size-3.5" aria-hidden="true" />
 							{m.admin_database_restore_refresh_preview()}
 						</AsyncButton>
-					</section>
 
-					{hasIssues && <p className="text-destructive text-xs">{m.admin_database_restore_remap_invalid()}</p>}
+						{hasIssues && <p className="text-destructive text-xs">{m.admin_database_restore_remap_invalid()}</p>}
+					</AdminFormSection>
 				</div>
 
 				<DialogFooter className="gap-3 border-t sm:justify-between">
