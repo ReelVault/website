@@ -13,13 +13,17 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
+import { seasonWatchedProgress } from "../components/details-episode-utils";
+import { SeasonWatchedStatus, seasonWatchedAriaLabel } from "../components/details-season-watched-status";
 import { SeasonWatchedUpToHere } from "../components/details-season-watched-up-to-here";
 import { DetailsSection } from "../components/details-section";
 
 const isKnownSeason = (seasons: Array<{ id: string }>, seasonId: string | null | undefined): seasonId is string =>
 	seasonId !== null && seasonId !== undefined && seasons.some((season) => season.id === seasonId);
 
-type DetailsPlayback = Parameters<typeof DetailsEpisodes>[0]["playback"];
+type DetailsPlayback = NonNullable<Parameters<typeof DetailsEpisodes>[0]["playback"]> & {
+	fileProgress?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
+};
 
 /** One season's episode list and its season-level download, shared by the flat and the multi-season layouts. */
 function SeasonEpisodes({
@@ -33,7 +37,7 @@ function SeasonEpisodes({
 	metadataId: string;
 	seasonId: string | null;
 	episodes: SeasonWithEpisodes["episodes"];
-	playback: DetailsPlayback;
+	playback: DetailsPlayback | undefined;
 	download: ActionDecision | undefined;
 	shortcutEnabled: boolean;
 }) {
@@ -142,9 +146,20 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// One regular season needs no season picker: show its episodes directly.
 	const [regularSeason] = regularSeasons;
 	if (regularSeasons.length === 1 && regularSeason) {
+		const regularProgress = seasonWatchedProgress(regularSeason.episodes, playback);
+		const regularName = m.components_season_number_label({ number: regularSeason.seasonNumber });
+
 		return (
 			<>
-				<DetailsSection title={m.web_episodes()} action={progressBadge}>
+				<DetailsSection
+					title={m.web_episodes()}
+					action={
+						<div className="flex items-center gap-2">
+							<SeasonWatchedStatus progress={regularProgress} ariaLabel={seasonWatchedAriaLabel(regularName, regularProgress)} />
+							{progressBadge}
+						</div>
+					}
+				>
 					<div className="flex flex-col gap-8">
 						<SeasonEpisodes
 							metadataId={metadataId}
@@ -156,20 +171,31 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 						/>
 					</div>
 				</DetailsSection>
-				{specialSeasons.map((special) => (
-					<DetailsSection key={special.id} title={m.player_special_episodes()}>
-						<div className="flex flex-col gap-8">
-							<SeasonEpisodes
-								metadataId={metadataId}
-								seasonId={special.id}
-								episodes={special.episodes}
-								playback={playback}
-								download={download}
-								shortcutEnabled={false}
-							/>
-						</div>
-					</DetailsSection>
-				))}
+				{specialSeasons.map((special) => {
+					const specialProgress = seasonWatchedProgress(special.episodes, playback);
+					const specialName = m.components_special_episodes();
+
+					return (
+						<DetailsSection
+							key={special.id}
+							title={m.player_special_episodes()}
+							action={
+								<SeasonWatchedStatus progress={specialProgress} ariaLabel={seasonWatchedAriaLabel(specialName, specialProgress)} />
+							}
+						>
+							<div className="flex flex-col gap-8">
+								<SeasonEpisodes
+									metadataId={metadataId}
+									seasonId={special.id}
+									episodes={special.episodes}
+									playback={playback}
+									download={download}
+									shortcutEnabled={false}
+								/>
+							</div>
+						</DetailsSection>
+					);
+				})}
 			</>
 		);
 	}
@@ -181,6 +207,11 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 					<div className="flex w-max gap-3 p-2">
 						{seasons.map((season) => {
 							const isSelected = season.id === selectedSeasonId;
+							const progress = seasonWatchedProgress(season.episodes, playback);
+							const seasonName =
+								season.seasonNumber === 0
+									? m.components_special_episodes()
+									: m.components_season_number_label({ number: season.seasonNumber });
 
 							return (
 								<Button
@@ -190,15 +221,13 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 									key={season.id}
 									onClick={() => handleSelectSeason(season.id)}
 									className="min-w-20"
+									aria-label={seasonWatchedAriaLabel(seasonName, progress)}
 								>
-									<span className="hidden md:inline">
-										{season.seasonNumber === 0
-											? m.components_special_episodes()
-											: m.components_season_number_label({ number: season.seasonNumber })}
-									</span>
+									<span className="hidden md:inline">{seasonName}</span>
 									<span className="inline md:hidden">
 										{season.seasonNumber === 0 ? m.components_special_episodes_short() : `S${season.seasonNumber}`}
 									</span>
+									<SeasonWatchedStatus progress={progress} />
 								</Button>
 							);
 						})}

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
-import { getDefaultEpisodeFileId, lastWatchedEpisodeIndex } from "@/pages/web/details/components/details-episode-utils";
+import {
+	getDefaultEpisodeFileId,
+	lastWatchedEpisodeIndex,
+	seasonWatchedProgress,
+} from "@/pages/web/details/components/details-episode-utils";
 
 type Episode = SeasonWithEpisodes["episodes"][number];
 
@@ -82,5 +86,52 @@ describe("season up to here boundary", () => {
 	test("the default file of an episode is the one the action targets", () => {
 		expect(getDefaultEpisodeFileId(episode("e7", 7, true))).toBe("file-7");
 		expect(getDefaultEpisodeFileId(episode("e8", 8))).toBeUndefined();
+	});
+});
+
+describe("watched season progress", () => {
+	const episodes = [episode("w1", 1, true), episode("w2", 2, true), episode("w3", 3, true)];
+
+	test("counts watched episode files from server progress only", () => {
+		const progress = seasonWatchedProgress(episodes, {
+			episodes: { w1: { status: "watched" }, w2: { status: "watched" }, w3: { status: "watched" } },
+			fileProgress: {
+				"file-1": { status: "watched" },
+				"file-2": { status: "watched" },
+				"file-3": { status: "unwatched" },
+			},
+		});
+
+		expect(progress).toEqual({ watched: 2, total: 3, complete: false, inProgress: false });
+	});
+
+	test("a fully watched season is complete; a partial file is in progress", () => {
+		expect(
+			seasonWatchedProgress(episodes, {
+				fileProgress: {
+					"file-1": { status: "watched" },
+					"file-2": { status: "watched" },
+					"file-3": { status: "in_progress", progress: { position: 30, duration: 600 } },
+				},
+			}),
+		).toEqual({ watched: 2, total: 3, complete: false, inProgress: true });
+		expect(
+			seasonWatchedProgress(episodes, {
+				fileProgress: {
+					"file-1": { status: "watched" },
+					"file-2": { status: "watched" },
+					"file-3": { status: "watched" },
+				},
+			}),
+		).toEqual({ watched: 3, total: 3, complete: true, inProgress: false });
+	});
+
+	test("an episode without media files cannot be inferred from episode status alone", () => {
+		const progress = seasonWatchedProgress([episode("no-file", 1), episode("w1", 2, true)], {
+			episodes: { "no-file": { status: "watched" } },
+			fileProgress: { "file-2": { status: "watched" } },
+		});
+
+		expect(progress).toEqual({ watched: 1, total: 2, complete: false, inProgress: false });
 	});
 });

@@ -21,6 +21,8 @@ const testStorage = {
 };
 beforeEach(() => {
 	Object.defineProperty(globalThis, "localStorage", { value: testStorage, configurable: true, writable: true });
+	currentProgress = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
+	currentSeasons = [];
 });
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
@@ -29,6 +31,7 @@ const { overwriteGetLocale } = await import("@/paraglide/runtime");
 overwriteGetLocale(() => "en");
 
 let currentSeasons: SeasonWithEpisodes[] = [];
+let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 
 const SEASON_TWO_NAME = /Season 2/;
 const MockLazySeasonDownloadDialog = () => null;
@@ -46,7 +49,7 @@ await mock.module("@/client/hooks/use-metadata-queries", () => ({
 	useDetailsView: () => ({
 		data: {
 			seasons: currentSeasons,
-			userState: { progress: { totalEpisodes: 2, completedEpisodes: 1, episodes: {} } },
+			userState: { progress: currentProgress },
 			actions: { download: { allowed: true } },
 		},
 		isPending: false,
@@ -72,6 +75,34 @@ function renderSeasons(metadataId: string) {
 			<DetailsSeasons metadataId={metadataId} />
 		</QueryClientProvider>,
 	);
+}
+
+function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["mediaFiles"] {
+	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+
+	return [
+		{
+			id: `${episodeId}-file`,
+			createdAt,
+			updatedAt: createdAt,
+			bitRate: null,
+			duration: 600,
+			edition: null,
+			episodeId,
+			fileName: `${episodeId}.mkv`,
+			filePath: `/media/${episodeId}.mkv`,
+			formatName: null,
+			isDefault: true,
+			isEnabled: true,
+			libraryId: "library-1",
+			metadataId: "title-1",
+			movieId: null,
+			qualityTag: null,
+			size: 1000,
+			source: null,
+			sourceMtimeMs: null,
+		},
+	];
 }
 
 function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonWithEpisodes {
@@ -102,7 +133,7 @@ function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonW
 			stableKey: `${id}-e${index + 1}`,
 			createdAt,
 			updatedAt: createdAt,
-			mediaFiles: [],
+			mediaFiles: filesFor(`${id}-e${index + 1}`),
 		})),
 	};
 }
@@ -166,5 +197,45 @@ describe("details seasons", () => {
 		expect(view.container.textContent).not.toContain("Season 1");
 		expect(view.container.textContent).not.toContain("Special episodes");
 		expect(episodeLists(view.container)).toEqual(["Regular", "Special"]);
+	});
+
+	test("the flat layout shows watched progress and a check near the Episodes heading", () => {
+		currentSeasons = [makeSeason("s1", 1, ["Pilot", "Second"])];
+		currentProgress = {
+			totalEpisodes: 2,
+			completedEpisodes: 2,
+			episodes: {},
+			fileProgress: { "s1-e1-file": { status: "watched" }, "s1-e2-file": { status: "watched" } },
+		};
+
+		const view = renderSeasons("title-watched");
+
+		const status = view.getByRole("img", { name: /Season 1: 2 of 2 episodes watched/ });
+		expect(status.textContent).toContain("2/2");
+		expect(status.querySelector("svg")).not.toBeNull();
+	});
+
+	test("season buttons keep both labels and show their own progress", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1", "S2E2"])];
+		currentProgress = {
+			totalEpisodes: 3,
+			completedEpisodes: 2,
+			episodes: {},
+			fileProgress: { "s1-e1-file": { status: "watched" }, "s2-e1-file": { status: "watched" } },
+		};
+
+		const view = renderSeasons("title-multi-watched");
+
+		const first = view.getByRole("button", { name: /Season 1: 1 of 1 episodes watched/ });
+		expect(first.textContent).toContain("Season 1");
+		expect(first.textContent).toContain("S1");
+		expect(first.textContent).toContain("1/1");
+		expect(first.querySelector("svg")).not.toBeNull();
+
+		const second = view.getByRole("button", { name: /Season 2: 1 of 2 episodes watched/ });
+		expect(second.textContent).toContain("Season 2");
+		expect(second.textContent).toContain("S2");
+		expect(second.textContent).toContain("1/2");
+		expect(second.querySelector("svg")).toBeNull();
 	});
 });

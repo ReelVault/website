@@ -6,6 +6,43 @@ import { formatDuration } from "@/utils/duration-utils";
 type EpisodeForBoundary = SeasonWithEpisodes["episodes"][number];
 interface PlaybackForBoundary {
 	episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
+	fileProgress?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null } | undefined>;
+}
+
+export interface SeasonWatchedProgress {
+	watched: number;
+	total: number;
+	complete: boolean;
+	inProgress: boolean;
+}
+
+/**
+ * Season progress comes only from server state: each episode's media file ids
+ * are checked against `playback.fileProgress`. An episode with any watched file
+ * counts as watched, so alternate versions cannot hide completed episodes.
+ */
+export function seasonWatchedProgress(
+	episodes: readonly EpisodeForBoundary[],
+	playback?: PlaybackForBoundary,
+): SeasonWatchedProgress {
+	let watched = 0;
+	let inProgress = 0;
+	for (const episode of episodes) {
+		const states = episode.mediaFiles.map((file) => playback?.fileProgress?.[file.id]);
+		if (states.some((state) => state?.status === "watched")) {
+			watched++;
+
+			continue;
+		}
+		if (states.some((state) => state?.status === "in_progress" || (state?.progress?.position ?? 0) > 0)) inProgress++;
+	}
+
+	return {
+		watched,
+		total: episodes.length,
+		complete: episodes.length > 0 && watched === episodes.length,
+		inProgress: inProgress > 0,
+	};
 }
 
 /** The default file of an episode is the one the episode card plays and the bulk actions act on. */
