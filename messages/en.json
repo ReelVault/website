@@ -138,7 +138,7 @@
 	"admin_audit_any_resource_type": "All resource types",
 	"announcement_dismiss": "Dismiss announcement",
 	"announcement_invalid_level": "Invalid announcement level.",
-	"announcement_invalid_link": "The link must be an http or https URL.",
+	"announcement_invalid_link": "Enter an http(s) URL or a path starting with /.",
 	"announcement_level_critical": "Important",
 	"announcement_level_info": "Information",
 	"announcement_level_warning": "Warning",

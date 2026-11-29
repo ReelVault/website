@@ -54,7 +54,7 @@ function toFormValues(announcement: Announcement | null): FormValues {
 
 type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
-/** Mirrors the SDK bounds and the server's http(s)-only link rule before a request is sent. */
+/** Mirrors the SDK bounds and the server's link rule before a request is sent. */
 function validate(values: FormValues): FieldErrors {
 	const errors: FieldErrors = {};
 	const title = values.title.trim();
@@ -68,7 +68,7 @@ function validate(values: FormValues): FieldErrors {
 	else if (message.length > 2000) errors.message = m.admin_announcement_message_too_long();
 
 	if (link.length > 2048) errors.link = m.admin_announcement_link_too_long();
-	else if (link !== "" && !isValidAnnouncementLink(link)) errors.link = m.announcement_invalid_link();
+	else if (values.link !== "" && !isValidAnnouncementLink(values.link)) errors.link = m.announcement_invalid_link();
 
 	if (!LEVELS.includes(values.level)) errors.level = m.announcement_invalid_level();
 

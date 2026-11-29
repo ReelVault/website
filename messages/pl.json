@@ -140,7 +140,7 @@
 	"admin_audit_any_resource_type": "Wszystkie typy zasobów",
 	"announcement_dismiss": "Zamknij ogłoszenie",
 	"announcement_invalid_level": "Nieprawidłowy poziom ogłoszenia.",
-	"announcement_invalid_link": "Link musi być adresem http lub https.",
+	"announcement_invalid_link": "Podaj adres http(s) lub ścieżkę zaczynającą się od /.",
 	"announcement_level_critical": "Ważne",
 	"announcement_level_info": "Informacja",
 	"announcement_level_warning": "Ostrzeżenie",

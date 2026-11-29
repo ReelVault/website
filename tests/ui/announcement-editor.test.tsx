@@ -19,6 +19,8 @@ const originalFetch = globalThis.fetch;
 spyOn(toast, "success").mockImplementation(() => undefined);
 spyOn(toast, "error").mockImplementation(() => undefined);
 
+const INVALID_LINK_MESSAGE = "Enter an http(s) URL or a path starting with /.";
+
 const stored: Announcement = {
 	id: "announcement-1",
 	title: "Existing title",
@@ -74,8 +76,13 @@ afterEach(() => {
 	cleanup();
 });
 
-afterAll(() => {
+afterAll(async () => {
 	globalThis.fetch = originalFetch;
+	cleanup();
+	// Let React's scheduled work finish before the DOM globals are removed.
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 	unregisterDom();
 });
 
@@ -119,15 +126,37 @@ describe("AnnouncementEditor", () => {
 		});
 	});
 
-	test("rejects a javascript link before sending a request", async () => {
+	test("accepts a root-relative link and sends it unchanged", async () => {
 		const view = renderEditor();
 		await waitForEditor(view);
 		fillValidForm(view);
-		fireEvent.change(view.getByLabelText("Link (optional)"), { target: { value: ["javascript", "alert(1)"].join(":") } });
+		fireEvent.change(view.getByLabelText("Link (optional)"), { target: { value: "/admin/settings?tab=announcement" } });
 		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
 
-		await waitFor(() => expect(view.getByText("The link must be an http or https URL.")).not.toBeNull());
-		expect(requests.some(({ method }) => method === "POST" || method === "PUT")).toBe(false);
+		await waitFor(() => expect(requests.some(({ method }) => method === "POST")).toBe(true));
+		const post = requests.find(({ method }) => method === "POST");
+		expect(JSON.parse(post?.body ?? "{}")).toHaveProperty("link", "/admin/settings?tab=announcement");
+	});
+
+	test("rejects unsafe and non-root-relative links before sending a request", async () => {
+		for (const link of [
+			["javascript", "alert(1)"].join(":"),
+			"data:text/html,<script>alert(1)</script>",
+			"//evil.example/path",
+			["/", "\\evil.example"].join(""),
+			"   ",
+		]) {
+			requests = [];
+			const view = renderEditor();
+			await waitForEditor(view);
+			fillValidForm(view);
+			fireEvent.change(view.getByLabelText("Link (optional)"), { target: { value: link } });
+			fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
+
+			await waitFor(() => expect(view.getByText(INVALID_LINK_MESSAGE)).not.toBeNull());
+			expect(requests.some(({ method }) => method === "POST" || method === "PUT")).toBe(false);
+			cleanup();
+		}
 	});
 
 	test("shows the translated server message for announcement.invalid_link", async () => {
@@ -139,11 +168,11 @@ describe("AnnouncementEditor", () => {
 		fillValidForm(view);
 		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
 
-		await waitFor(() => expect(view.getByText("The link must be an http or https URL.")).not.toBeNull());
+		await waitFor(() => expect(view.getByText(INVALID_LINK_MESSAGE)).not.toBeNull());
 	});
 
 	test("both announcement validation codes are in the translation catalog", () => {
-		expect(translateByKey("announcement.invalid_link")).toBe("The link must be an http or https URL.");
+		expect(translateByKey("announcement.invalid_link")).toBe(INVALID_LINK_MESSAGE);
 		expect(translateByKey("announcement.invalid_level")).toBe("Invalid announcement level.");
 	});
 });

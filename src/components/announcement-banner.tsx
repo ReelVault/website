@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
-import { dismissAnnouncement, readDismissedAnnouncementId } from "@/utils/announcement-dismissal";
+import { announcementRevision, dismissAnnouncementRevision, readDismissedAnnouncementRevision } from "@/utils/announcement-dismissal";
 import { safeAnnouncementLink } from "@/utils/announcement-link";
 import { Button } from "./ui/button";
 
@@ -23,21 +23,24 @@ const LEVEL_CLASS: Record<AnnouncementLevel, string> = {
 
 /**
  * Server-owned announcement in the app header. The only local state is the
- * dismissal id: closing hides this announcement until the server publishes a
- * different one. No HTML is rendered — title, message and link text are plain text.
+ * dismissed revision: closing hides this announcement until the server publishes
+ * a new one. No HTML is rendered — title, message and link text are plain text.
  */
 export function AnnouncementBanner() {
 	const { viewer } = useViewer();
 	const announcement = viewer?.announcement;
-	const [dismissedId, setDismissedId] = useState(readDismissedAnnouncementId);
+	const [dismissedRevision, setDismissedRevision] = useState(readDismissedAnnouncementRevision);
 
-	if (!announcement?.active || dismissedId === announcement.id) return null;
+	if (!announcement?.active) return null;
+
+	const revision = announcementRevision(announcement.id, announcement.updatedAt);
+	if (dismissedRevision === revision) return null;
 
 	const link = safeAnnouncementLink(announcement.link, window.location.origin);
 	const levelClass = LEVEL_CLASS[announcement.level];
 	const close = () => {
-		dismissAnnouncement(announcement.id);
-		setDismissedId(announcement.id);
+		dismissAnnouncementRevision(revision);
+		setDismissedRevision(revision);
 	};
 
 	return (

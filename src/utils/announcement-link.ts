@@ -1,10 +1,17 @@
+const WHITESPACE = /\s/;
+
 /**
- * The admin API accepts only absolute http(s) destinations. Used for form
- * validation before a request, so unsafe schemes never reach the server.
+ * Matches the server's link rule: an absolute http(s) URL or a root-relative
+ * path with exactly one leading slash. Protocol-relative `//host`, backslashes,
+ * whitespace and other schemes are refused before they reach the API.
  */
 export function isValidAnnouncementLink(value: string): boolean {
+	const link = value.trim();
+	if (link === "" || WHITESPACE.test(link) || link.includes("\\")) return false;
+	if (link.startsWith("/")) return !link.startsWith("//");
+
 	try {
-		const url = new URL(value);
+		const url = new URL(link);
 
 		return url.protocol === "http:" || url.protocol === "https:";
 	} catch {

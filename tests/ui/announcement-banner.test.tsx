@@ -1,8 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { Announcement, BootstrapResponse } from "@reelvault/sdk";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { viewerKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture } from "../bootstrap-fixture";
 import { ensureDom, unregisterDom } from "./register-dom";
@@ -22,9 +20,22 @@ function MockLink({ to, children, ...props }: { to: string; children: ReactNode 
 	);
 }
 
-const router = await import("@tanstack/react-router");
-await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+let currentViewer: BootstrapResponse | null = null;
 
+// Other UI tests mock these modules too; re-installing them before each test
+// keeps this file's viewer and Link isolated from those partial mocks.
+async function installMocks() {
+	const router = await import("@tanstack/react-router");
+	await mock.module("@tanstack/react-router", () => ({ ...router, Link: MockLink }));
+
+	const viewerHooks = await import("@/client/hooks/use-viewer");
+	await mock.module("@/client/hooks/use-viewer", () => ({
+		...viewerHooks,
+		useViewer: () => ({ viewer: currentViewer, hasPermission: () => false }),
+	}));
+}
+
+await installMocks();
 const { AnnouncementBanner } = await import("@/components/announcement-banner");
 
 function announcement(overrides: Partial<Announcement> = {}): Announcement {
@@ -39,20 +50,14 @@ function announcement(overrides: Partial<Announcement> = {}): Announcement {
 	};
 }
 
-/** Seed the viewer's bootstrap query directly; no network request is involved. */
 function renderBanner(value: Announcement | null) {
-	const payload: BootstrapResponse = bootstrapFixture({ announcement: value });
-	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	queryClient.setQueryData(viewerKeys.bootstrap(), payload);
+	currentViewer = bootstrapFixture({ announcement: value });
 
-	return render(
-		<QueryClientProvider client={queryClient}>
-			<AnnouncementBanner />
-		</QueryClientProvider>,
-	);
+	return render(<AnnouncementBanner />);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+	await installMocks();
 	localStorage.clear();
 });
 
@@ -80,15 +85,25 @@ describe("AnnouncementBanner", () => {
 		expect(view.queryByText("Scheduled maintenance")).toBeNull();
 	});
 
-	test("closing hides the banner and keeps it hidden across mounts", () => {
+	test("closing hides the banner and the same revision stays hidden across mounts", () => {
 		const view = renderBanner(announcement());
 		fireEvent.click(view.getByRole("button", { name: "Dismiss announcement" }));
 
 		expect(view.queryByText("Scheduled maintenance")).toBeNull();
-		expect(localStorage.getItem("reelvault:announcement:dismissed")).toBe("announcement-1");
+		expect(localStorage.getItem("reelvault:announcement:dismissed")).toBe("announcement-1:2026-11-29T00:00:00.000Z");
 
 		const remounted = renderBanner(announcement());
 		expect(remounted.container.querySelector("[data-announcement-banner]")).toBeNull();
+	});
+
+	test("an edited revision of the same id shows the banner again", () => {
+		const first = renderBanner(announcement());
+		fireEvent.click(first.getByRole("button", { name: "Dismiss announcement" }));
+		expect(first.queryByText("Scheduled maintenance")).toBeNull();
+		cleanup();
+
+		const edited = renderBanner(announcement({ title: "New schedule", updatedAt: "2026-11-30T00:00:00.000Z" }));
+		expect(edited.getByText("New schedule")).not.toBeNull();
 	});
 
 	test("a new announcement id shows the banner again", () => {
@@ -99,7 +114,7 @@ describe("AnnouncementBanner", () => {
 
 		const next = renderBanner(announcement({ id: "announcement-2", title: "Network upgrade" }));
 		expect(next.getByText("Network upgrade")).not.toBeNull();
-		expect(localStorage.getItem("reelvault:announcement:dismissed")).toBe("announcement-1");
+		expect(localStorage.getItem("reelvault:announcement:dismissed")).toBe("announcement-1:2026-11-29T00:00:00.000Z");
 	});
 
 	test("level drives the styling class and the accessible label", () => {
@@ -127,6 +142,12 @@ describe("AnnouncementBanner", () => {
 		const internalLink = internal.container.querySelector("a");
 		expect(internalLink?.getAttribute("href")).toBe("/dashboard");
 		expect(internalLink?.getAttribute("target")).toBeNull();
+		cleanup();
+
+		const rootRelative = renderBanner(announcement({ link: "/admin/settings?tab=announcement" }));
+		const rootLink = rootRelative.container.querySelector("a");
+		expect(rootLink?.getAttribute("href")).toBe("/admin/settings?tab=announcement");
+		expect(rootLink?.getAttribute("target")).toBeNull();
 		cleanup();
 
 		const external = renderBanner(announcement({ link: "https://example.com/status" }));
