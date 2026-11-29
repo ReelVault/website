@@ -3,6 +3,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
+import { DashboardRowPreferences } from "@/components/profile-preferences/dashboard-row-preferences";
 import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
 import { LibraryViewPreferences } from "@/components/profile-preferences/library-view-preferences";
@@ -127,6 +128,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			<SettingsCategory title={m.settings_details_view_title()} description={m.settings_details_view_hint()}>
 				<SpoilerFreePreference />
 				<DetailsViewPreferences />
+			</SettingsCategory>
+			<SettingsCategory title={m.settings_dashboard_rows_title()} description={m.settings_dashboard_rows_hint()}>
+				<DashboardRowPreferences />
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_library_view_title()} description={m.settings_library_view_hint()}>
 				<LibraryViewPreferences />

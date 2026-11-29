@@ -5111,5 +5111,8 @@
 	"settings_library_order_move_up": "Move {library} earlier",
 	"settings_library_order_move_down": "Move {library} later",
 	"settings_library_order_reset": "Restore server order",
-	"settings_library_order_edit": "Reorder libraries"
+	"settings_library_order_edit": "Reorder libraries",
+	"settings_dashboard_rows_title": "Home rows",
+	"settings_dashboard_rows_hint": "Choose which home shelves appear and in what order.",
+	"settings_dashboard_rows_reset": "Restore default rows"
 }

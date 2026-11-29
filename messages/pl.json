@@ -5148,5 +5148,8 @@
 	"settings_library_order_move_up": "Przesuń {library} wyżej",
 	"settings_library_order_move_down": "Przesuń {library} niżej",
 	"settings_library_order_reset": "Przywróć kolejność z serwera",
-	"settings_library_order_edit": "Zmień kolejność bibliotek"
+	"settings_library_order_edit": "Zmień kolejność bibliotek",
+	"settings_dashboard_rows_title": "Rzędy strony głównej",
+	"settings_dashboard_rows_hint": "Wybierz, które rzędy pojawiają się na stronie głównej i w jakiej kolejności.",
+	"settings_dashboard_rows_reset": "Przywróć domyślne rzędy"
 }
