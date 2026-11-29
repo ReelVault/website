@@ -18,7 +18,12 @@ const { CreateApiKeyForm, EditApiKeyForm } = await import("@/pages/admin/api-key
 const { ApiKeySecretPanel } = await import("@/pages/admin/api-keys/components/api-key-secret-panel");
 
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 const apiKey: ApiKey = {
 	id: "key-1",

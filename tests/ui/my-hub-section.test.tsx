@@ -32,7 +32,10 @@ function renderSection(query: ReturnType<typeof queryState>, isEmpty = false) {
 
 afterEach(cleanup);
 
-afterAll(() => {
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 	unregisterDom();
 });
 

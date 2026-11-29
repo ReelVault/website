@@ -16,7 +16,12 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { CreateUserForm } = await import("@/pages/admin/users/components/create-user-form");
 
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 function fillForm(view: ReturnType<typeof render>) {
 	fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });

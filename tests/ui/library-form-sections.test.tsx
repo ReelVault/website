@@ -19,7 +19,12 @@ const LOCAL_BUTTON = /Local videos/;
 
 beforeAll(() => ensureDom());
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 describe("library type selector", () => {
 	test("shows three compact choices with the current one pressed", () => {

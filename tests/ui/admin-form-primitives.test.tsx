@@ -10,7 +10,12 @@ import { ensureDom, unregisterDom } from "./register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 function Icon() {
 	return <span data-testid="section-icon" />;

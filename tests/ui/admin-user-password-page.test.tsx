@@ -16,7 +16,12 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { ChangePasswordForm } = await import("@/pages/admin/users/$id/components/change-password-form");
 
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 function fill(view: ReturnType<typeof render>, password: string, confirm: string) {
 	fireEvent.change(view.getByLabelText("New password"), { target: { value: password } });

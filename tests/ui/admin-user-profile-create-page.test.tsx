@@ -16,7 +16,12 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { CreateProfileForm } = await import("@/pages/admin/users/$id/components/create-profile-form");
 
 afterEach(cleanup);
-afterAll(unregisterDom);
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	unregisterDom();
+});
 
 describe("admin profile-create route", () => {
 	test("the detail page links to /admin/users/$id/profiles/new", () => {
