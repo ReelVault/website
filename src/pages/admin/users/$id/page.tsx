@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { ArrowRightLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { useAdminDeleteUser, useAdminUser } from "@/client/hooks/use-admin-user";
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
@@ -14,6 +14,7 @@ import { blockAccount, toggleAccountRole, unblockAccount } from "../user-account
 import { ChangePasswordDialog } from "./components/change-password-dialog";
 import { CreateProfileDialog } from "./components/create-profile-dialog";
 import { ProfileCard } from "./components/profile-card";
+import { ProgressTransferDialog } from "./components/progress-transfer-dialog";
 import { UserAccountHeader } from "./sections/user-account-header";
 import { UserManagementCard } from "./sections/user-management-card";
 import { UserSessionsSection } from "./sections/user-sessions-section";
@@ -41,6 +42,7 @@ export default function AdminUserProfilesPage() {
 	const deleteUserMutation = useAdminDeleteUser();
 	const [createOpen, setCreateOpen] = useState(false);
 	const [passwordOpen, setPasswordOpen] = useState(false);
+	const [transferOpen, setTransferOpen] = useState(false);
 	const [banOpen, setBanOpen] = useState(false);
 
 	const user = fullUserQuery.data?.user ?? fallbackUser;
@@ -128,9 +130,14 @@ export default function AdminUserProfilesPage() {
 
 			<div className="flex flex-col gap-5">
 				{profiles.length > 0 && (
-					<Button onClick={() => setCreateOpen(true)} className="w-fit">
-						<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
-					</Button>
+					<div className="flex flex-wrap gap-2">
+						<Button onClick={() => setCreateOpen(true)}>
+							<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
+						</Button>
+						<Button variant="outline" onClick={() => setTransferOpen(true)}>
+							<ArrowRightLeft className="size-4" aria-hidden="true" /> {m.admin_users_transfer_progress_button()}
+						</Button>
+					</div>
 				)}
 				{profiles.map((profile) => (
 					<ProfileCard
@@ -146,6 +153,7 @@ export default function AdminUserProfilesPage() {
 			</div>
 
 			<CreateProfileDialog open={createOpen} onOpenChange={setCreateOpen} onCreate={createProfile} isCreating={isCreating} />
+			<ProgressTransferDialog open={transferOpen} onOpenChange={setTransferOpen} userId={params.id} profiles={profiles} />
 			<ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} onSubmit={setPassword} isPending={isSettingPassword} />
 			<BanUserDialog
 				userName={banOpen ? (user?.name ?? null) : null}

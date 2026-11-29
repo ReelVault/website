@@ -89,6 +89,12 @@ const dynamicMessages = {
 			: null,
 	database_backup_invalid: () => m.database_backup_invalid(),
 	database_backup_failed: () => m.database_backup_failed(),
+	progress_transfer_same_profile: () => m.progress_transfer_same_profile(),
+	progress_transfer_foreign_profile: (inputs) =>
+		hasParams(inputs, ["profileId"]) ? m.progress_transfer_foreign_profile({ profileId: String(inputs.profileId) }) : null,
+	progress_transfer_foreign_series: (inputs) =>
+		hasParams(inputs, ["metadataId"]) ? m.progress_transfer_foreign_series({ metadataId: String(inputs.metadataId) }) : null,
+	progress_transfer_no_progress: () => m.progress_transfer_no_progress(),
 	database_backup_upload_disabled: () => m.database_backup_upload_disabled(),
 	subtitle_invalid_upload: () => m.subtitle_invalid_upload(),
 	plugin_subtitle_provider_disabled: () => m.plugin_subtitle_provider_disabled(),
