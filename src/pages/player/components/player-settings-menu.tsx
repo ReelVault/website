@@ -21,12 +21,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useIsMobile } from "@/hooks/use-mobile";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { useAspectMode, useSeekStep } from "../hooks/use-player-local-preferences";
+import { useAspectMode, useAudioDelay, useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
+import { setAudioDelay } from "../utils/player-audio-delay";
 import type { AspectMode } from "../utils/player-preferences.storage";
 import { storeAspectMode, storeSeekStep } from "../utils/player-preferences.storage";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
 import { getVersionLabel } from "../utils/player-utils";
+import { AudioDelayControl } from "./player-audio-delay-control";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerShortcutsDialog } from "./player-shortcuts-dialog";
 
@@ -186,6 +188,7 @@ export function PlayerSettingsMenu({
 	const actions = usePlayerActions();
 	const seekStep = useSeekStep();
 	const aspectMode = useAspectMode();
+	const audioDelay = useAudioDelay();
 	const { profile } = useCurrentUser();
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -297,6 +300,11 @@ export function PlayerSettingsMenu({
 							{m.player_speed_playback_playbackrate({ playbackRate })}
 						</p>
 						<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="mx-1" />
+					</section>
+
+					<section className="flex flex-col gap-2">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_audio_delay_heading()}</p>
+						<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="mx-1" />
 					</section>
 
 					<section className="flex flex-col gap-1">
@@ -456,6 +464,14 @@ export function PlayerSettingsMenu({
 							<DropdownMenuLabel>{m.player_speed_playback_playbackrate({ playbackRate })}</DropdownMenuLabel>
 							<div className="px-2 pt-1 pb-2">
 								<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="w-full" />
+							</div>
+						</DropdownMenuGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>{m.player_audio_delay_heading()}</DropdownMenuLabel>
+							<div className="px-2 pt-1 pb-2">
+								<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="w-full" />
 							</div>
 						</DropdownMenuGroup>
 

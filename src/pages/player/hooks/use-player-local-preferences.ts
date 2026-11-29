@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { getAudioDelay, getServerAudioDelay, subscribeAudioDelay } from "../utils/player-audio-delay";
 import {
 	type AspectMode,
 	DEFAULT_ASPECT_MODE,
@@ -17,4 +18,9 @@ export function useSeekStep(): SeekStep {
 
 export function useAspectMode(): AspectMode {
 	return useSyncExternalStore(subscribeAspectMode, getStoredAspectMode, () => DEFAULT_ASPECT_MODE);
+}
+
+/** Session-only audio delay: no localStorage, no server value to hydrate. */
+export function useAudioDelay(): number {
+	return useSyncExternalStore(subscribeAudioDelay, getAudioDelay, getServerAudioDelay);
 }

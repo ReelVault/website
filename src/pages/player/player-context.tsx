@@ -6,6 +6,7 @@ import {
 	type ReactNode,
 	type RefObject,
 	useContext,
+	useEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -28,6 +29,7 @@ import type {
 	SubtitlePreferences,
 	SubtitleSize,
 } from "./utils/player.types";
+import { resetAudioDelayForMedia } from "./utils/player-audio-delay";
 import { createPlayerTimeStore, type PlayerTimeStore } from "./utils/player-time-store";
 import type { BufferedRange } from "./utils/player-utils";
 
@@ -387,6 +389,10 @@ export function PlayerProvider({
 	// One store per mounted player — lives for the whole PlayerProvider lifetime
 	// (PlayerPage remounts it on media-file navigation).
 	const [timeStore] = useState(() => createPlayerTimeStore(mediaFile.duration ?? 0));
+	// Audio delay is session-scoped; a different source starts with zero delay.
+	useEffect(() => {
+		resetAudioDelayForMedia(mediaFileId);
+	}, [mediaFileId]);
 	// The <video> ref and the volume slice are owned HERE, not by the controller:
 	// the provider publishes them through PlayerVolumeContext, whose memoized
 	// value only changes when volume/mute/rate actually change.
