@@ -1,10 +1,13 @@
-import { RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
+import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { PreferenceLanguageList, PreferenceSelect } from "@/components/preference-controls";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+import { applyLibraryOrder, moveLibrary, resetLibraryOrder, setLibraryOrder } from "@/utils/library-order-preferences";
 import {
 	isDefaultLibraryViewPreferences,
 	LIBRARY_CARD_SIZES,
@@ -45,6 +48,73 @@ const SORT_LABELS = {
 
 const OPTIONS = <T extends string>(values: readonly T[], labels: Record<T, () => string>): string[][] =>
 	values.map((value) => [value, labels[value]()]);
+
+/** Reorder each library kind; the order is local to the profile and never changes server data. */
+function LibraryOrderPreferences() {
+	const { profile } = useCurrentUser();
+	const movies = useLibrariesQuery("movies").data?.data ?? [];
+	const shows = useLibrariesQuery("tv_shows").data?.data ?? [];
+	const { ids } = useLibraryOrder();
+	const allLibraries = [...movies, ...shows];
+	if (!profile || allLibraries.length < 2) return null;
+
+	const ordered = applyLibraryOrder(ids, allLibraries);
+	const groups = [
+		{ key: "movies", title: m.navbar_movies(), libraries: ordered.filter((library) => library.type === "movies") },
+		{ key: "shows", title: m.navbar_series(), libraries: ordered.filter((library) => library.type === "tv_shows") },
+	].filter((group) => group.libraries.length > 1);
+
+	if (groups.length === 0) return null;
+
+	const move = (id: string, direction: -1 | 1) => setLibraryOrder(profile.id, moveLibrary(ids, allLibraries, id, direction));
+
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-col gap-1">
+				<p className="text-sm font-medium">{m.settings_library_order_edit()}</p>
+				<p className="text-muted-foreground text-xs">{m.settings_library_order_hint()}</p>
+			</div>
+			{groups.map((group) => (
+				<div key={group.key} className="border-border rounded-xl border p-3">
+					<p className="text-muted-foreground mb-2 text-xs font-semibold uppercase">{group.title}</p>
+					<ol className="flex flex-col">
+						{group.libraries.map((library, index) => (
+							<li key={library.id} className="flex min-h-10 items-center gap-2 text-sm">
+								<span className="flex-1 truncate">{library.name}</span>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									disabled={index === 0}
+									aria-label={m.settings_library_order_move_up({ library: library.name })}
+									onClick={() => move(library.id, -1)}
+								>
+									<ArrowUp aria-hidden="true" />
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									disabled={index === group.libraries.length - 1}
+									aria-label={m.settings_library_order_move_down({ library: library.name })}
+									onClick={() => move(library.id, 1)}
+								>
+									<ArrowDown aria-hidden="true" />
+								</Button>
+							</li>
+						))}
+					</ol>
+				</div>
+			))}
+			<div>
+				<Button type="button" variant="outline" size="sm" onClick={() => resetLibraryOrder(profile.id)}>
+					<RotateCcw className="size-3.5" aria-hidden="true" />
+					{m.settings_library_order_reset()}
+				</Button>
+			</div>
+		</div>
+	);
+}
 
 /** Layout and filter defaults that the server has no profile fields for, stored per profile. */
 export function LibraryViewPreferences() {
@@ -134,6 +204,7 @@ export function LibraryViewPreferences() {
 					{m.settings_library_view_reset()}
 				</Button>
 			</div>
+			<LibraryOrderPreferences />
 		</div>
 	);
 }
