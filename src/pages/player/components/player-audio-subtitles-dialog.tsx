@@ -21,6 +21,7 @@ import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/
 import { usePlayerSettings, usePlayerSubtitles } from "../player-context";
 import {
 	isBitmapSubtitle,
+	needsAssBurnInConfirmation,
 	type SubtitleBackground,
 	type SubtitleColor,
 	type SubtitlePosition,
@@ -37,6 +38,7 @@ import {
 	storeSubtitleScale,
 } from "../utils/player-preferences.storage";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleOverlayStyle } from "../utils/player-subtitle-style";
+import { AssBurnInConfirmation } from "./player-ass-burn-in-confirmation";
 import { AudioTrackBadges } from "./player-audio-track-badges";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerSubtitleSearchPanel } from "./player-subtitle-search-panel";
@@ -308,6 +310,7 @@ export function PlayerAudioSubtitlesDialog() {
 	const subtitleScale = useSubtitleScale();
 
 	const [isOpen, setIsOpen] = useState(false);
+	const [pendingAssSubtitleId, setPendingAssSubtitleId] = useState<string | undefined>();
 	const [activeTab, setActiveTab] = useState<"media" | "styling" | "sync" | "search">("media");
 	const [showIncompatibleAudio, setShowIncompatibleAudio] = useState(false);
 	const [showIncompatibleSubtitles, setShowIncompatibleSubtitles] = useState(false);
@@ -331,6 +334,12 @@ export function PlayerAudioSubtitlesDialog() {
 	if (subtitleOffset === 0) offsetStatus = m.player_subtitles_in_sync();
 	else if (subtitleOffset > 0) offsetStatus = m.player_subtitles_delayed();
 	else offsetStatus = m.player_subtitles_early();
+
+	const selectSubtitle = (id?: string) => {
+		const subtitle = subtitles.find((candidate) => candidate.id === id);
+		if (subtitle && needsAssBurnInConfirmation(subtitle)) setPendingAssSubtitleId(subtitle.id);
+		else setSelectedSubtitleId(id);
+	};
 
 	const handleOpenChange = (open: boolean) => {
 		setIsOpen(open);
@@ -475,7 +484,7 @@ export function PlayerAudioSubtitlesDialog() {
 								<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
 									<button
 										type="button"
-										onClick={() => setSelectedSubtitleId(undefined)}
+										onClick={() => selectSubtitle()}
 										className={cn(
 											"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
 											!selectedSubtitleId ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
@@ -496,7 +505,7 @@ export function PlayerAudioSubtitlesDialog() {
 												key={subtitle.id}
 												type="button"
 												disabled={isBitmap}
-												onClick={() => setSelectedSubtitleId(subtitle.id)}
+												onClick={() => selectSubtitle(subtitle.id)}
 												className={cn(
 													"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
 													isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
@@ -800,6 +809,15 @@ export function PlayerAudioSubtitlesDialog() {
 						<PlayerSubtitleSearchPanel />
 					</TabsContent>
 				</Tabs>
+
+				<AssBurnInConfirmation
+					open={pendingAssSubtitleId !== undefined}
+					onCancel={() => setPendingAssSubtitleId(undefined)}
+					onConfirm={() => {
+						if (pendingAssSubtitleId) setSelectedSubtitleId(pendingAssSubtitleId);
+						setPendingAssSubtitleId(undefined);
+					}}
+				/>
 			</FullscreenDialogContent>
 		</FullscreenDialog>
 	);

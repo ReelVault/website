@@ -109,3 +109,17 @@ export function toCaptionFormat(format?: string): CaptionFormat | undefined {
 
 	return FORMAT_MAP[normalized] ?? "vtt";
 }
+
+/**
+ * Embedded ASS/SSA is extracted by the server as WebVTT, so it renders in the
+ * browser. External ASS is served as the original text, which the overlay
+ * cannot draw faithfully — ask before switching to it. Format comes from the
+ * DTO, never from the file name.
+ */
+export function needsAssBurnInConfirmation(subtitle: { format?: string | null; type?: "embedded" | "external" | null }): boolean {
+	if (subtitle.type === "embedded") return false;
+
+	const format = subtitle.format?.toLowerCase().trim().replace(LEADING_DOT_REGEX, "");
+
+	return format === "ass" || format === "ssa";
+}
