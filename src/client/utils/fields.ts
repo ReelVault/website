@@ -1,3 +1,4 @@
+import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import type {
 	Collection,
 	CollectionWithRelations,
@@ -29,7 +30,10 @@ export function defineFields<T>() {
 	return (...paths: ReadonlyArray<FieldPath<T>>): string => paths.join(",");
 }
 
-export const metadataCardFields = defineFields<MetadataWithRelation>()(
+/** The optional new-content fields are ignored by older servers and read by newer ones. */
+type MetadataCardProjection = MetadataWithRelation & OptionalNewContentFields;
+
+export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"id",
 	"type",
 	"title",
@@ -40,6 +44,8 @@ export const metadataCardFields = defineFields<MetadataWithRelation>()(
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
+	"latestMediaCreatedAt",
+	"newContent",
 );
 
 export const metadataInfoFields = defineFields<MetadataWithRelation>()(

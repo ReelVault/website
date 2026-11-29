@@ -9,8 +9,10 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
+import { NewContentBadge } from "./new-content-badge";
 import { MetadataCardPoster } from "./metadata-card-poster";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
@@ -22,7 +24,7 @@ export function MetadataCard({
 	transitionName,
 	caption,
 }: {
-	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
 	size?: "default" | "lg";
 	/** Fills the parent grid cell instead of holding a fixed width — for poster grids. */
 	fluid?: boolean;
@@ -109,6 +111,7 @@ export function MetadataCard({
 						</h3>
 						<div className="flex items-center gap-2">
 							<span className="text-muted-foreground text-xs font-bold">{year}</span>
+							<NewContentBadge metadata={metadata} />
 							{!hideRatingOverlay && metadata.rating.avgScore > 0 && (
 								<>
 									<div className="bg-border h-1 w-1 rounded-full" />
