@@ -1,4 +1,4 @@
-import type { MetadataType } from "@reelvault/sdk";
+import type { MetadataGroupBy, MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
@@ -23,6 +23,7 @@ export { LIBRARY_SORT_BY_VALUES, LIBRARY_SORT_ORDER_VALUES };
 
 export const LIBRARY_WATCHED_VALUES = ["all", "watched", "unwatched", "in_progress"] as const;
 export const LIBRARY_RATING_VALUES = ["all", "liked", "disliked", "unrated"] as const;
+export const LIBRARY_GROUP_BY_VALUES: readonly MetadataGroupBy[] = ["none", "decade", "genre"];
 
 export type LibraryWatchedFilter = (typeof LIBRARY_WATCHED_VALUES)[number];
 export type LibraryRatingFilter = (typeof LIBRARY_RATING_VALUES)[number];
@@ -73,6 +74,9 @@ interface LibraryFilterState {
 	resolution: string;
 	audioLanguage: string;
 	subtitleLanguage: string;
+	groupBy: MetadataGroupBy;
+	foldersFirst: boolean;
+	unwatchedFirst: boolean;
 }
 
 const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
@@ -100,6 +104,9 @@ function buildLibrarySearch<TSearch extends object>(
 		resolution: filters.resolution === "" ? undefined : filters.resolution,
 		audioLanguage: filters.audioLanguage === "" ? undefined : filters.audioLanguage,
 		subtitleLanguage: filters.subtitleLanguage === "" ? undefined : filters.subtitleLanguage,
+		groupBy: filters.groupBy === "none" ? undefined : filters.groupBy,
+		foldersFirst: filters.foldersFirst ? "true" : undefined,
+		unwatchedFirst: filters.unwatchedFirst ? "true" : undefined,
 	};
 }
 
@@ -132,6 +139,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const initialResolution = readString("resolution") ?? "";
 	const initialAudioLanguage = readString("audioLanguage") ?? "";
 	const initialSubtitleLanguage = readString("subtitleLanguage") ?? "";
+	const rawGroupBy = readString("groupBy");
+	const initialGroupBy: MetadataGroupBy = isOneOf(LIBRARY_GROUP_BY_VALUES, rawGroupBy) ? rawGroupBy : "none";
+	const initialFoldersFirst = readString("foldersFirst") === "true";
+	const initialUnwatchedFirst = readString("unwatchedFirst") === "true";
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
@@ -146,6 +157,9 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const [resolution, setResolution] = useState(initialResolution);
 	const [audioLanguage, setAudioLanguage] = useState(initialAudioLanguage);
 	const [subtitleLanguage, setSubtitleLanguage] = useState(initialSubtitleLanguage);
+	const [groupBy, setGroupBy] = useState<MetadataGroupBy>(initialGroupBy);
+	const [foldersFirst, setFoldersFirst] = useState(initialFoldersFirst);
+	const [unwatchedFirst, setUnwatchedFirst] = useState(initialUnwatchedFirst);
 
 	// 500 ms matches the app-wide search debounce (global search, admin pages) —
 	// a shorter window fires requests mid-word while the user is still typing.
@@ -179,6 +193,9 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 						resolution,
 						audioLanguage,
 						subtitleLanguage,
+						groupBy,
+						foldersFirst,
+						unwatchedFirst,
 					}),
 				replace: true,
 				// Keep the history state (the navbar's preset marker), so writing filters does not remount the page.
@@ -203,12 +220,15 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		resolution,
 		audioLanguage,
 		subtitleLanguage,
+		groupBy,
+		foldersFirst,
+		unwatchedFirst,
 		navigate,
 	]);
 
 	const serverFilters = {
 		type: defaultTypeForLibrary(defaults.type, type),
-		title: debouncedSearch || undefined,
+		q: debouncedSearch || undefined,
 		startsWith: activeLetter || undefined,
 		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
 		yearTo: debouncedRange[1] !== CURRENT_YEAR ? debouncedRange[1] : undefined,
@@ -222,7 +242,8 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		audioLanguage: audioLanguage || undefined,
 		subtitleLanguage: subtitleLanguage || undefined,
 	};
-	const filters = { ...serverFilters, sortBy, sortOrder };
+	// Grouping and folder order change ordering only, so they never reach the facet counts.
+	const filters = { ...serverFilters, sortBy, sortOrder, groupBy, foldersFirst, unwatchedFirst };
 	const facetsQuery = useMetadataFacets(facetFilters({ ...serverFilters, libraryIds: libraryId, type }), LIBRARY_FACETS);
 
 	const resetFilters = () => {
@@ -236,6 +257,9 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		setResolution("");
 		setAudioLanguage("");
 		setSubtitleLanguage("");
+		setGroupBy("none");
+		setFoldersFirst(false);
+		setUnwatchedFirst(false);
 		setSortBy(defaults.sortBy);
 		setSortOrder(defaults.sortOrder);
 	};
@@ -255,6 +279,9 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			resolution,
 			audioLanguage,
 			subtitleLanguage,
+			groupBy,
+			foldersFirst,
+			unwatchedFirst,
 		},
 		filters,
 		actions: {
@@ -271,6 +298,9 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 			setResolution,
 			setAudioLanguage,
 			setSubtitleLanguage,
+			setGroupBy,
+			setFoldersFirst,
+			setUnwatchedFirst,
 			resetFilters,
 		},
 		data: {

@@ -1,6 +1,6 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { CatalogGroup, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { RefreshCw, Search } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type Ref, useEffect, useRef } from "react";
 import { useInView } from "react-intersection-observer";
 import type { metadataCardFields } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
@@ -10,6 +10,7 @@ import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
+import { libraryGroupSections } from "@/utils/library-grouping";
 import type { LibraryCardSize, LibraryViewMode } from "@/utils/library-view-preferences";
 import { LibraryContentList } from "./library-content-list";
 
@@ -46,6 +47,38 @@ function LoadMoreFeedback({
 	);
 }
 
+type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+
+function GroupHeading({ label, count }: { label: string; count: number }) {
+	return (
+		<h2 className="mb-4 flex items-baseline gap-2 text-lg font-semibold">
+			{label}
+			<span className="text-muted-foreground text-xs font-normal tabular-nums">{m.common_items_count({ count })}</span>
+		</h2>
+	);
+}
+
+function PosterGrid({ items, cardSize }: { items: CardMetadata[]; cardSize: LibraryCardSize }) {
+	return (
+		<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
+			{items.map((content) => (
+				<LazyRender key={content.id} minHeight={340} rootMargin="350px 0px" className="flex justify-center">
+					{() => (
+						<SimpleAnimation direction="up" duration={240} className="w-full">
+							<MetadataCard
+								metadata={content}
+								fluid
+								transitionName={`title-${content.id}`}
+								size={cardSize === "large" ? "lg" : "default"}
+							/>
+						</SimpleAnimation>
+					)}
+				</LazyRender>
+			))}
+		</div>
+	);
+}
+
 export function LibraryContentGrid({
 	validMetadata,
 	view = "grid",
@@ -54,14 +87,17 @@ export function LibraryContentGrid({
 	hasNextPage,
 	hasError,
 	onLoadMore,
+	groups,
 }: {
-	validMetadata: Array<RequireFields<MetadataWithRelation, typeof metadataCardFields>>;
+	validMetadata: CardMetadata[];
 	view?: LibraryViewMode;
 	cardSize?: LibraryCardSize;
 	isLoadingMore?: boolean;
 	hasNextPage?: boolean;
 	hasError?: boolean;
 	onLoadMore?: () => void;
+	/** Whole-result group counts from the server envelope, used only to segment the loaded rows. */
+	groups?: CatalogGroup[];
 }) {
 	const { ref: loadMoreRef, inView } = useInView({
 		rootMargin: "300px",
@@ -89,43 +125,59 @@ export function LibraryContentGrid({
 		);
 	}
 
+	const sections = libraryGroupSections(groups, validMetadata);
+	const loadMore = (ref?: Ref<HTMLDivElement>) =>
+		hasNextPage ? (
+			<div ref={ref} className="mt-8 flex min-h-15 justify-center py-8">
+				<LoadMoreFeedback isLoadingMore={isLoadingMore} hasError={hasError} onLoadMore={onLoadMore} />
+			</div>
+		) : null;
+
+	if (sections.length > 0) {
+		if (view === "list") {
+			return (
+				<>
+					{sections.map((section) => (
+						<section key={section.key} aria-label={section.label} className="py-2">
+							<div className="cinema-shell pt-4">
+								<GroupHeading label={section.label} count={section.count} />
+							</div>
+							<LibraryContentList items={section.items} />
+						</section>
+					))}
+					{loadMore()}
+				</>
+			);
+		}
+
+		return (
+			<main className="cinema-shell py-8">
+				<div className="flex flex-col gap-10">
+					{sections.map((section) => (
+						<section key={section.key} aria-label={section.label}>
+							<GroupHeading label={section.label} count={section.count} />
+							<PosterGrid items={section.items} cardSize={cardSize} />
+						</section>
+					))}
+				</div>
+				{loadMore(loadMoreRef)}
+			</main>
+		);
+	}
+
 	if (view === "list") {
 		return (
 			<>
 				<LibraryContentList items={validMetadata} />
-				{hasNextPage && (
-					<div className="flex min-h-15 justify-center py-8">
-						<LoadMoreFeedback isLoadingMore={isLoadingMore} hasError={hasError} onLoadMore={onLoadMore} />
-					</div>
-				)}
+				{loadMore()}
 			</>
 		);
 	}
 
 	return (
 		<main className="cinema-shell py-8">
-			<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
-				{validMetadata.map((content) => (
-					<LazyRender key={content.id} minHeight={340} rootMargin="350px 0px" className="flex justify-center">
-						{() => (
-							<SimpleAnimation direction="up" duration={240} className="w-full">
-								<MetadataCard
-									metadata={content}
-									fluid
-									transitionName={`title-${content.id}`}
-									size={cardSize === "large" ? "lg" : "default"}
-								/>
-							</SimpleAnimation>
-						)}
-					</LazyRender>
-				))}
-			</div>
-
-			{hasNextPage && (
-				<div ref={loadMoreRef} className="mt-8 flex min-h-15 justify-center py-8">
-					<LoadMoreFeedback isLoadingMore={isLoadingMore} hasError={hasError} onLoadMore={onLoadMore} />
-				</div>
-			)}
+			<PosterGrid items={validMetadata} cardSize={cardSize} />
+			{loadMore(loadMoreRef)}
 		</main>
 	);
 }

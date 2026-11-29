@@ -54,6 +54,9 @@ function LibraryInfiniteContent({
 	// both read `displayData`, so a filter change never shows the new total
 	// over the old grid while the transition commits.
 	const totalCount = displayData?.pages[0]?.total ?? 0;
+	// Whole-result group counts come from the first page envelope; later pages
+	// repeat the same groups while appending rows inside them.
+	const groups = displayData?.pages[0]?.groups;
 
 	// State follows the query during render (React's "adjusting state when a prop changes" pattern), so the
 	// grid never paints a frame behind the query: a filter change arms the transition commit below, and
@@ -104,6 +107,7 @@ function LibraryInfiniteContent({
 				isLoadingMore={queryResult.isFetchingNextPage}
 				hasNextPage={queryResult.hasNextPage}
 				hasError={queryResult.isError}
+				groups={groups}
 				onLoadMore={() => {
 					detach(queryResult.fetchNextPage());
 				}}
@@ -189,6 +193,12 @@ export function LibraryLayout({
 				setAudioLanguage={filterUpdate(actions.setAudioLanguage)}
 				subtitleLanguage={state.subtitleLanguage}
 				setSubtitleLanguage={filterUpdate(actions.setSubtitleLanguage)}
+				groupBy={state.groupBy}
+				setGroupBy={filterUpdate(actions.setGroupBy)}
+				foldersFirst={state.foldersFirst}
+				setFoldersFirst={filterUpdate(actions.setFoldersFirst)}
+				unwatchedFirst={state.unwatchedFirst}
+				setUnwatchedFirst={filterUpdate(actions.setUnwatchedFirst)}
 				sortBy={state.sortBy}
 				setSortBy={filterUpdate(actions.setSortBy)}
 				sortOrder={state.sortOrder}

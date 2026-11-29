@@ -1,5 +1,7 @@
 import type {
+	CatalogGroup,
 	MetadataFilters,
+	MetadataGrouping,
 	MetadataSorting,
 	MetadataType,
 	MetadataWithRelation,
@@ -12,9 +14,12 @@ import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 
-export type LibraryMetadataResponse = PaginatedResponse<RequireFields<MetadataWithRelation, typeof metadataCardFields>>;
+/** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. */
+export type LibraryMetadataResponse = PaginatedResponse<RequireFields<MetadataWithRelation, typeof metadataCardFields>> & {
+	groups?: CatalogGroup[];
+};
 
-export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting & CatalogMediaFilters;
+export type UseLibraryMetadataInfiniteFilters = MetadataFilters & MetadataSorting & MetadataGrouping & CatalogMediaFilters;
 
 export interface UseLibraryMetadataInfiniteOptions {
 	limit?: number;
@@ -38,6 +43,7 @@ export function buildLibraryRequestParams(
 		limit,
 		type: filters.type ?? type,
 		libraryIds: libraryId,
+		q: filters.q,
 		title: filters.title,
 		startsWith: filters.startsWith,
 		yearFrom: filters.yearFrom,
@@ -53,6 +59,9 @@ export function buildLibraryRequestParams(
 		subtitleLanguage: filters.subtitleLanguage,
 		sortBy: filters.sortBy,
 		sortOrder: filters.sortOrder,
+		groupBy: filters.groupBy,
+		foldersFirst: filters.foldersFirst,
+		unwatchedFirst: filters.unwatchedFirst,
 	};
 }
 

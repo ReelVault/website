@@ -15,6 +15,9 @@ const LIBRARY_SEARCH_KEYS = [
 	"resolution",
 	"audioLanguage",
 	"subtitleLanguage",
+	"groupBy",
+	"foldersFirst",
+	"unwatchedFirst",
 ] as const;
 
 type LibrarySearch = Partial<Record<(typeof LIBRARY_SEARCH_KEYS)[number], string>>;

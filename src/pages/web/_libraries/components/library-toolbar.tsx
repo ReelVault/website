@@ -1,4 +1,4 @@
-import type { FacetResults } from "@reelvault/sdk";
+import type { FacetResults, MetadataGroupBy } from "@reelvault/sdk";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
@@ -28,6 +29,7 @@ import {
 } from "./library-filter-controls";
 import {
 	isOneOf,
+	LIBRARY_GROUP_BY_VALUES,
 	LIBRARY_SORT_BY_VALUES,
 	type LibraryRatingFilter,
 	type LibrarySortBy,
@@ -68,6 +70,12 @@ export interface LibraryToolbarProps {
 	setAudioLanguage: (value: string) => void;
 	subtitleLanguage: string;
 	setSubtitleLanguage: (value: string) => void;
+	groupBy: MetadataGroupBy;
+	setGroupBy: (value: MetadataGroupBy) => void;
+	foldersFirst: boolean;
+	setFoldersFirst: (value: boolean) => void;
+	unwatchedFirst: boolean;
+	setUnwatchedFirst: (value: boolean) => void;
 	sortBy: LibrarySortBy;
 	setSortBy: (value: LibrarySortBy) => void;
 	sortOrder: LibrarySortOrder;
@@ -171,6 +179,56 @@ function FilterSection({ title, children }: { title: string; children: ReactNode
 			<h3 className="text-muted-foreground text-sm font-semibold">{title}</h3>
 			{children}
 		</section>
+	);
+}
+
+const GROUP_LABELS: Record<MetadataGroupBy, () => string> = {
+	none: () => m.web_library_group_none(),
+	decade: () => m.web_library_group_decade(),
+	genre: () => m.web_library_group_genre(),
+};
+
+function groupLabel(value: MetadataGroupBy): string {
+	return GROUP_LABELS[value]();
+}
+
+/** Ordering modifiers — the server applies them before paging and sends whole-result group counts. */
+function GroupingControls({
+	groupBy,
+	setGroupBy,
+	foldersFirst,
+	setFoldersFirst,
+	unwatchedFirst,
+	setUnwatchedFirst,
+}: Pick<LibraryToolbarProps, "groupBy" | "setGroupBy" | "foldersFirst" | "setFoldersFirst" | "unwatchedFirst" | "setUnwatchedFirst">) {
+	return (
+		<div className="flex flex-col gap-3">
+			<Select
+				value={groupBy}
+				onValueChange={(value) => {
+					if (isOneOf(LIBRARY_GROUP_BY_VALUES, value)) setGroupBy(value);
+				}}
+			>
+				<SelectTrigger aria-label={m.web_library_group_by()} className="min-h-10 min-w-40">
+					<SelectValue>{groupLabel(groupBy)}</SelectValue>
+				</SelectTrigger>
+				<SelectContent>
+					{LIBRARY_GROUP_BY_VALUES.map((value) => (
+						<SelectItem key={value} value={value}>
+							{groupLabel(value)}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			<span className="flex items-center justify-between gap-3 text-sm">
+				{m.web_library_folders_first()}
+				<Switch checked={foldersFirst} onCheckedChange={setFoldersFirst} aria-label={m.web_library_folders_first()} />
+			</span>
+			<span className="flex items-center justify-between gap-3 text-sm">
+				{m.web_library_unwatched_first()}
+				<Switch checked={unwatchedFirst} onCheckedChange={setUnwatchedFirst} aria-label={m.web_library_unwatched_first()} />
+			</span>
+		</div>
 	);
 }
 
@@ -299,6 +357,20 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 		if (value) chips.push({ key, label: `${label}: ${displayValue}`, onRemove: () => setter("") });
 	}
 
+	if (props.groupBy !== "none") {
+		chips.push({
+			key: "groupBy",
+			label: `${m.web_library_group_by()}: ${groupLabel(props.groupBy)}`,
+			onRemove: () => props.setGroupBy("none"),
+		});
+	}
+	if (props.foldersFirst) {
+		chips.push({ key: "foldersFirst", label: m.web_library_folders_first(), onRemove: () => props.setFoldersFirst(false) });
+	}
+	if (props.unwatchedFirst) {
+		chips.push({ key: "unwatchedFirst", label: m.web_library_unwatched_first(), onRemove: () => props.setUnwatchedFirst(false) });
+	}
+
 	const genreControl = (
 		<GenreFilterControl genres={props.genres} selected={props.selectedGenres} onChange={props.setSelectedGenres} counts={genreCounts} />
 	);
@@ -326,6 +398,16 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} counts={watchedCounts} />;
 	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={ratingCounts} />;
 	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
+	const groupingControl = (
+		<GroupingControls
+			groupBy={props.groupBy}
+			setGroupBy={props.setGroupBy}
+			foldersFirst={props.foldersFirst}
+			setFoldersFirst={props.setFoldersFirst}
+			unwatchedFirst={props.unwatchedFirst}
+			setUnwatchedFirst={props.setUnwatchedFirst}
+		/>
+	);
 	const decadeControl = (
 		<FacetOptionControl
 			options={decadeOptions}
@@ -372,6 +454,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 						value={props.searchTerm}
 						onChange={props.setSearchTerm}
 						placeholder={m.web_search_in_library({ name: props.libraryName })}
+						ariaLabel={m.web_library_quick_search()}
 					/>
 				</div>
 
@@ -406,6 +489,12 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					<FilterPopover label={m.web_filter_letter()} count={props.activeLetter ? 1 : 0} wide>
 						{letterControl}
 					</FilterPopover>
+					<FilterPopover
+						label={m.web_library_group_by()}
+						count={props.groupBy !== "none" || props.foldersFirst || props.unwatchedFirst ? 1 : 0}
+					>
+						{groupingControl}
+					</FilterPopover>
 					<div className="bg-border mx-1 h-6 w-px" aria-hidden="true" />
 					<SortControls sortBy={props.sortBy} setSortBy={props.setSortBy} sortOrder={props.sortOrder} setSortOrder={props.setSortOrder} />
 					<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
@@ -433,6 +522,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 									setSortOrder={props.setSortOrder}
 								/>
 							</FilterSection>
+							<FilterSection title={m.web_library_group_by()}>{groupingControl}</FilterSection>
 							<FilterSection title={m.settings_library_view_title()}>
 								<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
 							</FilterSection>
