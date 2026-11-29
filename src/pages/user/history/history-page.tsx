@@ -9,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { HistoryCard } from "./components/history-card";
+import { HistoryExportSection } from "./components/history-export-section";
 import { HistorySkeleton } from "./components/history-skeleton";
 
 export default function HistoryPage() {
@@ -52,6 +53,8 @@ export default function HistoryPage() {
 					)
 				}
 			/>
+
+			<HistoryExportSection />
 
 			{history.length === 0 ? (
 				<AppEmptyState
