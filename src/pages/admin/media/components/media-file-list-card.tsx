@@ -133,22 +133,22 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 						</div>
 
 						<div className="flex items-center gap-2">
-							{file.audioStreams.length > 0 && (
+							{file.audioStreamCount > 0 && (
 								<span
 									className="flex items-center gap-1 text-xs"
-									title={m.admin_media_audio_tracks_count_title({ count: file.audioStreams.length })}
+									title={m.admin_media_audio_tracks_count_title({ count: file.audioStreamCount })}
 								>
 									<AudioLines className="text-primary size-3" />
-									<span>{file.audioStreams.length}</span>
+									<span>{file.audioStreamCount}</span>
 								</span>
 							)}
-							{file.subtitles.length > 0 && (
+							{file.subtitleCount > 0 && (
 								<span
 									className="flex items-center gap-1 text-xs"
-									title={m.admin_media_subtitle_tracks_count_title({ count: file.subtitles.length })}
+									title={m.admin_media_subtitle_tracks_count_title({ count: file.subtitleCount })}
 								>
 									<Subtitles className="text-primary size-3" />
-									<span>{file.subtitles.length}</span>
+									<span>{file.subtitleCount}</span>
 								</span>
 							)}
 						</div>

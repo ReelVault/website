@@ -209,7 +209,7 @@ export const collectionAdminFields = defineFields<CollectionWithRelations>()(
 
 export const personAdminFields = defineFields<Person>()("id", "name", "imageId");
 
-/** Admin media list projection: the card renders these columns and the stream counts. */
+/** Admin media list projection: the card renders these columns and projected stream counts. */
 export const adminMediaFileFields = defineFields<MediaFileWithRelation>()(
 	"id",
 	"fileName",
@@ -221,7 +221,7 @@ export const adminMediaFileFields = defineFields<MediaFileWithRelation>()(
 	"qualityTag",
 	"source",
 	"library.name",
-	"audioStreams",
-	"subtitles",
+	"audioStreamCount",
+	"subtitleCount",
 	"episodeId",
 );
