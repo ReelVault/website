@@ -11,6 +11,7 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { BackupTargetsSection } from "./components/backup-targets-section";
 import { DatabaseBackupCard } from "./components/database-backup-card";
 import { DatabaseMigrationsSection } from "./components/database-migrations-section";
 import { DatabaseStatsGrid } from "./components/database-stats-grid";
@@ -204,6 +205,8 @@ export default function AdminDatabasePage() {
 			) : null}
 
 			<DatabaseMigrationsSection />
+
+			<BackupTargetsSection />
 
 			<AdminSection title={m.admin_database_available_snapshots()} description={m.admin_database_retention_notice()}>
 				{backupsContent}

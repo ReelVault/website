@@ -104,6 +104,9 @@ const dynamicMessages = {
 	progress_transfer_foreign_series: (inputs) =>
 		hasParams(inputs, ["metadataId"]) ? m.progress_transfer_foreign_series({ metadataId: String(inputs.metadataId) }) : null,
 	progress_transfer_no_progress: () => m.progress_transfer_no_progress(),
+	backup_targets_invalid: () => m.backup_targets_invalid(),
+	backup_target_invalid: () => m.backup_target_invalid(),
+	backup_target_unsupported: () => m.backup_target_unsupported(),
 	database_backup_upload_disabled: () => m.database_backup_upload_disabled(),
 	subtitle_invalid_upload: () => m.subtitle_invalid_upload(),
 	plugin_subtitle_provider_disabled: () => m.plugin_subtitle_provider_disabled(),

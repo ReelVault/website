@@ -281,6 +281,7 @@ export const adminKeys = {
 	liveActivity: () => [...adminKeys.all, "live-activity"] as const,
 	endedLiveSessions: () => [...adminKeys.all, "live-activity", "ended"] as const,
 	backups: () => [...adminKeys.all, "database", "backups"] as const,
+	backupTargets: () => [...adminKeys.all, "backups", "targets"] as const,
 	databaseMigrations: () => [...adminKeys.all, "database", "migrations"] as const,
 	metadataProviders: () => [...adminKeys.all, "metadata-providers"] as const,
 	mediaMarkers: () => [...adminKeys.all, "media-markers"] as const,
