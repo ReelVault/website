@@ -41,6 +41,15 @@ const dynamicMessages = {
 	// Announcement validation codes returned by POST/PUT /admin/announcement.
 	announcement_invalid_link: () => m.announcement_invalid_link(),
 	announcement_invalid_level: () => m.announcement_invalid_level(),
+	// Curator per-item codes and the stable failures of bulk match / import.
+	admin_curation_duplicate_path: () => m.admin_curation_duplicate_path(),
+	admin_curation_finding_not_found: () => m.admin_curation_finding_not_found(),
+	admin_curation_foreign_metadata: () => m.admin_curation_foreign_metadata(),
+	admin_curation_match_failed: () => m.admin_curation_match_failed(),
+	admin_curation_metadata_not_found: () => m.admin_curation_metadata_not_found(),
+	admin_curation_probe_failed: () => m.admin_curation_probe_failed(),
+	admin_curation_too_many_ids: (inputs) =>
+		hasParams(inputs, ["limit"]) ? m.admin_curation_too_many_ids({ limit: String(inputs.limit) }) : null,
 	// Server-owned action reasons on admin DTOs (`actions.<name>.reason`).
 	permission_denied: () => m.admin_action_permission_denied(),
 	user_self: () => m.admin_action_user_self(),

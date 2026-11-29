@@ -291,6 +291,8 @@ export const adminKeys = {
 		[...adminKeys.mediaMarkers(), filters] as const,
 	remoteAccessDiagnostics: () => [...adminKeys.all, "network", "remote-access"] as const,
 	announcement: () => [...adminKeys.all, "announcement"] as const,
+	curationFindingsAll: () => [...adminKeys.all, "curation-findings"] as const,
+	curationFindings: (filters: object) => [...adminKeys.curationFindingsAll(), filters] as const,
 };
 
 export const providersKeys = {

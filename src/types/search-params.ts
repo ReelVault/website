@@ -179,6 +179,46 @@ export function parseMetadataStartsWith(value: unknown): string | undefined {
 	return typeof value === "string" && STARTS_WITH_PATTERN.test(value) ? value : undefined;
 }
 
+export const CURATION_STATUSES = ["active", "ignored", "all"] as const;
+export const CURATION_REASONS = ["recognition_failed", "type_mismatch", "no_metadata_match", "probe_failed"] as const;
+
+export type CurationStatusFilter = (typeof CURATION_STATUSES)[number];
+export type CurationReasonFilter = (typeof CURATION_REASONS)[number];
+
+export interface CurationPageSearch {
+	q?: string;
+	libraryId?: string;
+	status?: CurationStatusFilter;
+	reason?: CurationReasonFilter;
+	blocked?: boolean;
+	page?: number;
+}
+
+export function pickCurationValue<T extends string>(value: unknown, allowed: readonly T[]): T | undefined {
+	return typeof value === "string" ? allowed.find((candidate) => candidate === value) : undefined;
+}
+
+/** Curation filters are strings in the URL; invalid values drop so the server keeps its defaults. */
+export function curationSearchValidator(search: Record<string, unknown>): CurationPageSearch {
+	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
+	const libraryId = typeof search.libraryId === "string" && search.libraryId !== "" ? search.libraryId : undefined;
+	const status = pickCurationValue(search.status, CURATION_STATUSES);
+	const reason = pickCurationValue(search.reason, CURATION_REASONS);
+	let blocked: boolean | undefined;
+	if (search.blocked === "true" || search.blocked === true) blocked = true;
+	else if (search.blocked === "false" || search.blocked === false) blocked = false;
+	const page = parseSearchPage(search.page);
+
+	return {
+		...(q === undefined ? {} : { q }),
+		...(libraryId === undefined ? {} : { libraryId }),
+		...(status === undefined ? {} : { status }),
+		...(reason === undefined ? {} : { reason }),
+		...(blocked === undefined ? {} : { blocked }),
+		...(page === undefined ? {} : { page }),
+	};
+}
+
 /** Reads back values written by the previous JSON-quoting serializer. */
 function decodeJsonQuotedString(raw: string): string {
 	if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {

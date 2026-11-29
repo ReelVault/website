@@ -5,6 +5,7 @@ import {
 	Bookmark,
 	Building2,
 	Clapperboard,
+	ClipboardCheck,
 	Database,
 	Download,
 	FileText,
@@ -66,6 +67,7 @@ export const staticMenuGroups: MenuGroup[] = [
 		group: m.admin_sidebar_metadata(),
 		items: [
 			{ name: m.admin_nav_metadata(), href: "/admin/metadata", icon: FileText, routeId: "admin.metadata" },
+			{ name: m.admin_nav_curation(), href: "/admin/curation", icon: ClipboardCheck },
 			{ name: m.admin_nav_providers(), href: "/admin/providers", icon: ServerCog },
 			{ name: m.admin_nav_genres(), href: "/admin/genres", icon: Tag },
 			{ name: m.admin_nav_keywords(), href: "/admin/keywords", icon: Hash },
