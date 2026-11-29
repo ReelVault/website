@@ -1,14 +1,16 @@
 import type { CollectionSortMode } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
+import { Save } from "lucide-react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { useState } from "react";
 import { reelvault } from "@/client/client";
 import { useAdminCollection, useAdminCollections } from "@/client/hooks/use-admin-collections";
 import { collectionOrderItemFields } from "@/client/utils/fields";
 import { metadataKeys } from "@/client/utils/query-keys";
+import { AsyncButton } from "@/components/async-button";
 import { detach } from "@/lib/detach";
-import { EditorMessage } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminStickyActions, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { COLLECTION_SORT_OPTIONS, getCollectionSortConfig } from "../components/collection-sort-options";
 import { CollectionEditorSkeleton } from "./components/collection-editor-skeleton";
@@ -148,6 +150,8 @@ export default function AdminCollectionEditorPage() {
 
 	const saveDisabled = isSubmitting || !name.trim() || (sortMode === "manual" && (itemsQuery.isLoading || orderItems.length === 0));
 
+	const handleSaveClick = () => detach(handleSave());
+
 	return (
 		<div className="flex flex-col gap-6">
 			<CollectionEditorHeader
@@ -155,9 +159,7 @@ export default function AdminCollectionEditorPage() {
 				collection={collection}
 				isSubmitting={isSubmitting}
 				saveDisabled={saveDisabled}
-				onSave={() => {
-					detach(handleSave());
-				}}
+				onSave={handleSaveClick}
 			/>
 
 			<CollectionNameCard name={name} onNameChange={handleNameChange} />
@@ -175,6 +177,14 @@ export default function AdminCollectionEditorPage() {
 				isSubmitting={isSubmitting}
 				onMoveItem={moveItem}
 			/>
+
+			<AdminStickyActions>
+				<AdminBackLink to="/admin/collections" label={m.common_cancel()} />
+				<AsyncButton isPending={isSubmitting} pendingLabel={m.common_saving_dots()} disabled={saveDisabled} onClick={handleSaveClick}>
+					<Save className="size-4" aria-hidden="true" />
+					{m.common_save_changes()}
+				</AsyncButton>
+			</AdminStickyActions>
 		</div>
 	);
 }

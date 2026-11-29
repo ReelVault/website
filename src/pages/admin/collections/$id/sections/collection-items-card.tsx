@@ -1,9 +1,9 @@
 import type { CollectionSortMode } from "@reelvault/sdk";
 import type { ReactNode } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SkeletonList } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { COLLECTION_SORT_OPTIONS } from "../../components/collection-sort-options";
 import { CollectionOrderItemRow, type OrderItem } from "../components/collection-order-item-row";
@@ -31,23 +31,11 @@ export function CollectionItemsCard({
 
 	let itemsContent: ReactNode;
 	if (isError) {
-		itemsContent = (
-			<div className="border-destructive/40 bg-destructive/5 text-destructive rounded-xl border p-4 text-sm">
-				{m.admin_collections_fetch_failed_retry()}
-			</div>
-		);
+		itemsContent = <AppErrorState title={m.admin_collections_fetch_failed_retry()} />;
 	} else if (isLoading) {
-		itemsContent = (
-			<div className="flex flex-col gap-2">
-				<SkeletonList count={5} itemClassName="h-14" />
-			</div>
-		);
+		itemsContent = <AppLoadingState />;
 	} else if (orderItems.length === 0) {
-		itemsContent = (
-			<div className="border-border text-muted-foreground rounded-xl border p-6 text-center text-sm">
-				{m.admin_collections_no_titles_yet()}
-			</div>
-		);
+		itemsContent = <AppEmptyState title={m.admin_collections_no_titles_yet()} />;
 	} else {
 		itemsContent = (
 			<ScrollArea className="h-96">
@@ -69,26 +57,19 @@ export function CollectionItemsCard({
 	}
 
 	return (
-		<Card>
-			<CardHeader>
-				<div className="flex items-center justify-between">
-					<div className="flex flex-col gap-1">
-						<CardTitle>
-							{sortMode === "manual"
-								? m.admin_collections_manual_order_count({ count: orderItems.length })
-								: m.admin_collections_titles_in_collection_count({ count: orderItems.length })}
-						</CardTitle>
-						<CardDescription>
-							{sortMode === "manual" ? m.admin_collections_order_help() : m.admin_collections_sorted_by_label({ sort: currentSortLabel })}
-						</CardDescription>
-					</div>
-					{isLoading && <Spinner size="default" />}
-				</div>
-			</CardHeader>
-			<CardContent>
-				{itemsContent}
-				{sortMode === "manual" && orderDirty && <p className="text-primary mt-3 text-xs">{m.admin_collections_order_changed_save()}</p>}
-			</CardContent>
-		</Card>
+		<AdminFormSection
+			title={
+				sortMode === "manual"
+					? m.admin_collections_manual_order_count({ count: orderItems.length })
+					: m.admin_collections_titles_in_collection_count({ count: orderItems.length })
+			}
+			description={
+				sortMode === "manual" ? m.admin_collections_order_help() : m.admin_collections_sorted_by_label({ sort: currentSortLabel })
+			}
+			badge={isLoading ? <Spinner size="default" /> : undefined}
+		>
+			{itemsContent}
+			{sortMode === "manual" && orderDirty && <p className="text-primary mt-3 text-xs">{m.admin_collections_order_changed_save()}</p>}
+		</AdminFormSection>
 	);
 }
