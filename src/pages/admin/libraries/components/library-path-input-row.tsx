@@ -1,74 +1,75 @@
-import { FolderOpen, HardDrive, Trash2 } from "lucide-react";
+import type { LibraryPathHealth } from "@reelvault/sdk";
+import { CircleAlert, FolderOpen, HardDrive, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { STORAGE_MODE_LABELS } from "./library-constants";
+import { LibraryPathHealthBadge } from "./library-health-indicator";
 
 interface LibraryPathInputRowProps {
 	path: PathField;
 	index: number;
 	idPrefix: string;
 	canRemove: boolean;
+	showValidation?: boolean;
+	health?: LibraryPathHealth;
 	onUpdate: (index: number, update: Partial<Omit<PathField, "id">>) => void;
 	onRemove: (index: number) => void;
 	onOpenPicker: (index: number) => void;
 }
 
-export function LibraryPathInputRow({ path, index, idPrefix, canRemove, onUpdate, onRemove, onOpenPicker }: LibraryPathInputRowProps) {
+/** One source path: value, folder picker, storage mode and status on a single compact line. */
+export function LibraryPathInputRow({
+	path,
+	index,
+	idPrefix,
+	canRemove,
+	showValidation = false,
+	health,
+	onUpdate,
+	onRemove,
+	onOpenPicker,
+}: LibraryPathInputRowProps) {
 	const currentMode = path.metadataStorageMode ?? "default";
+	const isEmpty = path.value.trim() === "" && showValidation;
 
 	return (
-		<div className="border-border/80 bg-muted/20 hover:border-border/90 hover:bg-muted/30 flex flex-col gap-3.5 rounded-xl border p-4 transition-[border-color,background-color,color,box-shadow] duration-150">
-			<div className="flex items-center justify-between">
-				<div className="flex items-center gap-2">
+		<div className="border-border/70 bg-muted/20 flex flex-col gap-2 rounded-lg border p-2.5 sm:flex-row sm:items-center">
+			<div className="flex min-w-0 flex-1 items-center gap-2">
+				<span className="text-muted-foreground w-4 shrink-0 text-center text-xs font-medium tabular-nums" aria-hidden="true">
+					{index + 1}
+				</span>
+				<Input
+					id={`${idPrefix}-path-${index}`}
+					name={`library-path-${index}`}
+					autoComplete="off"
+					aria-invalid={isEmpty}
+					aria-label={m.admin_libraries_directory_path_label({ index: index + 1 })}
+					required
+					value={path.value}
+					onChange={(e) => onUpdate(index, { value: e.target.value })}
+					placeholder={m.admin_libraries_path_placeholder()}
+					font="mono"
+					className="min-w-0 flex-1 text-xs"
+				/>
+				{isEmpty && <CircleAlert className="text-destructive size-4 shrink-0" aria-hidden="true" />}
+				<Button
+					type="button"
+					variant="secondary"
+					size="icon-sm"
+					onClick={() => onOpenPicker(index)}
+					title={m.admin_libraries_browse_server_folders()}
+					aria-label={m.admin_libraries_browse_server_folders()}
+					className="shrink-0"
+				>
 					<FolderOpen className="text-primary size-4" />
-					<span className="text-foreground text-xs font-semibold">{m.admin_libraries_directory_number({ index: index + 1 })}</span>
-				</div>
-				{canRemove && (
-					<Button type="button" variant="destructive-ghost" size="sm" onClick={() => onRemove(index)}>
-						<Trash2 className="size-3.5" />
-						<span>{m.common_delete()}</span>
-					</Button>
-				)}
+				</Button>
 			</div>
 
-			<div className="flex flex-col gap-1.5">
-				<span className="text-muted-foreground text-xs">{m.admin_libraries_system_path()}</span>
-				<div className="flex items-center gap-2">
-					<Input
-						id={`${idPrefix}-path-${index}`}
-						name={`library-path-${index}`}
-						autoComplete="off"
-						aria-label={m.admin_libraries_directory_path_label({ index: index + 1 })}
-						required
-						value={path.value}
-						onChange={(e) => onUpdate(index, { value: e.target.value })}
-						placeholder={m.admin_libraries_path_placeholder()}
-						font="mono"
-						className="flex-1"
-					/>
-					<Button
-						type="button"
-						variant="secondary"
-						size="default"
-						onClick={() => onOpenPicker(index)}
-						title={m.admin_libraries_browse_server_folders()}
-						aria-label={m.admin_libraries_browse_server_folders()}
-						className="shrink-0"
-					>
-						<FolderOpen className="text-primary size-4" />
-						<span className="hidden text-xs font-medium sm:inline">{m.admin_libraries_browse()}</span>
-					</Button>
-				</div>
-			</div>
-
-			<div className="border-border/50 flex flex-col gap-1.5 border-t pt-2.5">
-				<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-					<HardDrive className="size-3.5" />
-					<span>{m.admin_libraries_metadata_write_mode()}</span>
-				</div>
+			<div className="flex items-center gap-2 sm:w-52">
+				<HardDrive className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
 				<Select
 					value={currentMode}
 					onValueChange={(value) => {
@@ -79,7 +80,11 @@ export function LibraryPathInputRow({ path, index, idPrefix, canRemove, onUpdate
 						}
 					}}
 				>
-					<SelectTrigger density="compact" aria-label={m.admin_libraries_metadata_mode_aria({ index: index + 1 })} className="w-full">
+					<SelectTrigger
+						density="compact"
+						aria-label={m.admin_libraries_metadata_mode_aria({ index: index + 1 })}
+						className="min-w-0 flex-1"
+					>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent className="w-[calc(100vw-4rem)] sm:w-120">
@@ -111,6 +116,20 @@ export function LibraryPathInputRow({ path, index, idPrefix, canRemove, onUpdate
 						</SelectGroup>
 					</SelectContent>
 				</Select>
+				{health !== undefined && <LibraryPathHealthBadge health={health} />}
+				{canRemove && (
+					<Button
+						type="button"
+						variant="destructive-ghost"
+						size="icon-sm"
+						onClick={() => onRemove(index)}
+						title={m.common_delete()}
+						aria-label={m.admin_libraries_remove_path({ index: index + 1 })}
+						className="shrink-0"
+					>
+						<Trash2 className="size-3.5" />
+					</Button>
+				)}
 			</div>
 		</div>
 	);

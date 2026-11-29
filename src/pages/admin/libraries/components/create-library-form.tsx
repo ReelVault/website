@@ -1,25 +1,23 @@
 import type { SidecarFlavor } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
-import { FolderPlus, TriangleAlert } from "lucide-react";
+import { Database, FolderPlus, FolderTree, Layers, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
-import {
-	FullscreenDialogDescription,
-	FullscreenDialogFooter,
-	FullscreenDialogHeader,
-	FullscreenDialogTitle,
-} from "@/components/fullscreen-dialog";
+import { FullscreenDialogDescription, FullscreenDialogHeader, FullscreenDialogTitle } from "@/components/fullscreen-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
+import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
+import { LibraryFormSummary } from "./library-form-summary";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
@@ -29,10 +27,10 @@ interface CreateLibraryFormProps {
 	onClose: () => void;
 }
 
-/** TanStack Form pilot (T5): static-shape form — typed fields + submit gating. */
 export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	const { createLibrary, isCreating: isSubmitting } = useAdminLibraries();
 	const [submitError, setSubmitError] = useState<string>();
+	const [showValidation, setShowValidation] = useState(false);
 
 	const form = useForm({
 		defaultValues: {
@@ -53,7 +51,10 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 						]
 					: [],
 			);
-			if (!value.name.trim() || validPaths.length === 0) return;
+			if (!value.name.trim() || validPaths.length === 0) {
+				setShowValidation(true);
+				return;
+			}
 
 			setSubmitError(undefined);
 			try {
@@ -75,7 +76,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 
 	return (
 		<>
-			<FullscreenDialogHeader className="gap-1.5 border-b">
+			<FullscreenDialogHeader className="gap-1.5 border-b pb-4">
 				<FullscreenDialogTitle>{m.admin_libraries_create_heading()}</FullscreenDialogTitle>
 				<FullscreenDialogDescription>{m.admin_libraries_create_desc()}</FullscreenDialogDescription>
 			</FullscreenDialogHeader>
@@ -83,42 +84,81 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
+					setShowValidation(true);
 					detach(form.handleSubmit());
 				}}
-				className="flex flex-col gap-6"
+				className="flex min-w-0 flex-col gap-5"
 			>
-				<form.Field name="type">
-					{(field) => <LibraryTypeSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-				</form.Field>
+				<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+					<div className="flex min-w-0 flex-col gap-5">
+						<AdminFormSection
+							title={m.admin_libraries_form_identity_title()}
+							description={m.admin_libraries_form_identity_desc()}
+							icon={Layers}
+						>
+							<form.Field name="type">
+								{(field) => <LibraryTypeSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+							</form.Field>
 
-				<form.Field name="name">
-					{(field) => (
-						<div className="flex flex-col gap-2">
-							<Label htmlFor="create-lib-name">{m.admin_libraries_name_label()}</Label>
-							<Input
-								id="create-lib-name"
-								name="library-name"
-								autoComplete="off"
-								required
-								value={field.state.value}
-								onChange={(e) => field.handleChange(e.target.value)}
-								placeholder={libraryNamePlaceholder(field.form.state.values.type)}
-							/>
-						</div>
-					)}
-				</form.Field>
+							<form.Field name="name">
+								{(field) => (
+									<div className="flex flex-col gap-1.5">
+										<Label htmlFor="create-lib-name">{m.admin_libraries_name_label()}</Label>
+										<Input
+											id="create-lib-name"
+											name="library-name"
+											autoComplete="off"
+											required
+											aria-invalid={showValidation && field.state.value.trim() === ""}
+											value={field.state.value}
+											onBlur={() => setShowValidation(true)}
+											onChange={(e) => field.handleChange(e.target.value)}
+											placeholder={libraryNamePlaceholder(field.form.state.values.type)}
+										/>
+										{showValidation && field.state.value.trim() === "" && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
+									</div>
+								)}
+							</form.Field>
+						</AdminFormSection>
 
-				<form.Field name="paths">
-					{(field) => <LibraryPathsSection paths={field.state.value} onChange={field.handleChange} idPrefix="create" showDashedAddButton />}
-				</form.Field>
+						<AdminFormSection
+							title={m.admin_libraries_form_sources_title()}
+							description={m.admin_libraries_form_sources_desc()}
+							icon={FolderTree}
+						>
+							<form.Field name="paths">
+								{(field) => (
+									<LibraryPathsSection
+										paths={field.state.value}
+										onChange={field.handleChange}
+										idPrefix="create"
+										showValidation={showValidation}
+										onTouch={() => setShowValidation(true)}
+									/>
+								)}
+							</form.Field>
+						</AdminFormSection>
 
-				<form.Field name="sidecarFlavor">
-					{(field) => <SidecarFlavorSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-				</form.Field>
+						<AdminFormSection
+							title={m.admin_libraries_form_metadata_title()}
+							description={m.admin_libraries_form_metadata_desc()}
+							icon={Database}
+						>
+							<form.Field name="sidecarFlavor">
+								{(field) => <SidecarFlavorSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+							</form.Field>
+							<form.Field name="metadataLanguage">
+								{(field) => <MetadataLanguageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+							</form.Field>
+						</AdminFormSection>
+					</div>
 
-				<form.Field name="metadataLanguage">
-					{(field) => <MetadataLanguageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
-				</form.Field>
+					<aside className="min-w-0 self-start lg:sticky lg:top-4">
+						<form.Subscribe selector={(state) => ({ name: state.values.name, type: state.values.type, paths: state.values.paths })}>
+							{(values) => <LibraryFormSummary name={values.name} type={values.type} paths={values.paths} />}
+						</form.Subscribe>
+					</aside>
+				</div>
 
 				{submitError && (
 					<Alert variant="destructive">
@@ -127,7 +167,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 					</Alert>
 				)}
 
-				<FullscreenDialogFooter className="gap-3 border-t sm:justify-end">
+				<AdminStickyActions>
 					<Button type="button" variant="outline" size="default" onClick={onClose}>
 						{m.common_cancel()}
 					</Button>
@@ -146,7 +186,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 							</AsyncButton>
 						)}
 					</form.Subscribe>
-				</FullscreenDialogFooter>
+				</AdminStickyActions>
 			</form>
 		</>
 	);

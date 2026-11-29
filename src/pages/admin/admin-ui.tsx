@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
 /** Detail-page admin routes a back link can return to. */
-const ADMIN_BACK_LINK_ROUTES = ["/admin/users", "/admin/collections", "/admin/media", "/admin/metadata"] as const;
+const ADMIN_BACK_LINK_ROUTES = ["/admin/users", "/admin/collections", "/admin/media", "/admin/metadata", "/admin/libraries"] as const;
 
 /** Shared back-navigation affordance for admin detail pages, rendered above the page header. */
 export function AdminBackLink({ to, label }: { to: (typeof ADMIN_BACK_LINK_ROUTES)[number]; label: string }) {
@@ -157,7 +157,7 @@ export function AdminStickyActions({ children, className }: { children: ReactNod
 	return (
 		<div
 			className={cn(
-				"bg-background/95 border-border/70 sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-end sm:-mx-6 sm:px-6",
+				"bg-background/95 border-border/70 sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6",
 				className,
 			)}
 		>

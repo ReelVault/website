@@ -1,9 +1,10 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { Layers } from "lucide-react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
+import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { EditLibraryForm } from "./components/edit-library-form";
 
@@ -20,21 +21,16 @@ export default function LibraryEditPage() {
 	if (isLoading) return <AppLoadingState label={m.admin_libraries_edit_library()} className="min-h-screen" />;
 
 	return (
-		<div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
-			<Link
-				to="/admin/libraries"
-				className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
-			>
-				<ArrowLeft className="size-4" aria-hidden="true" />
-				{m.common_back()}
-			</Link>
-
+		<div className="flex flex-col gap-6">
+			<AdminBackLink to="/admin/libraries" label={m.common_back()} />
 			{library ? (
 				<>
-					<header className="flex flex-col gap-3">
-						<h1 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{m.admin_libraries_edit_library()}</h1>
-						<p className="text-muted-foreground text-sm">{m.admin_libraries_edit_desc()}</p>
-					</header>
+					<AdminPageHeader
+						icon={Layers}
+						eyebrow={m.admin_libraries_resource_management()}
+						title={m.admin_libraries_edit_library()}
+						description={m.admin_libraries_edit_desc()}
+					/>
 					<EditLibraryForm key={library.id} library={library} onClose={goToLibraries} />
 				</>
 			) : (

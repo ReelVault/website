@@ -1,18 +1,22 @@
-import type { LibraryProviderPriority, SidecarFlavor } from "@reelvault/sdk";
-import { Save } from "lucide-react";
+import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor } from "@reelvault/sdk";
+import { Database, FolderTree, Layers, Save, ServerCog, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import type { LocalLibraryType, LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { detach } from "@/lib/detach";
+import { AdminDangerZone, AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
+import { LibraryFormSummary } from "./library-form-summary";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
@@ -21,10 +25,12 @@ import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 interface EditLibraryFormProps {
 	library: LocalLibraryWithRelations;
 	onClose: () => void;
+	pathHealthById?: ReadonlyMap<string, LibraryPathHealth>;
+	invalidPathCount?: number;
 }
 
-export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
-	const { updateLibrary, isUpdating: isSubmitting } = useAdminLibraries();
+export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathCount = 0 }: EditLibraryFormProps) {
+	const { updateLibrary, deleteLibrary, isUpdating: isSubmitting } = useAdminLibraries();
 
 	const [name, setName] = useState(library.name);
 	const [type, setType] = useState<LocalLibraryType>(library.type);
@@ -34,6 +40,7 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 		library.paths.map((p) => createPathField(p.path, p.metadataStorageMode ?? undefined)),
 	);
 	const [providerPriorities, setProviderPriorities] = useState<LibraryProviderPriority[]>(() => library.providerPriorities ?? []);
+	const [showValidation, setShowValidation] = useState(false);
 	const { data: metadataProviders = [] } = useAdminMetadataProviders();
 	const providers = metadataProviders.map((provider) => ({
 		id: provider.id,
@@ -49,6 +56,9 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 			return [...rest, { providerId, priority: priority || globalPriority, enabled }];
 		});
 	}
+
+	const hasName = name.trim().length > 0;
+	const hasPaths = paths.some((path) => path.value.trim().length > 0);
 
 	const submitChanges = () => {
 		const validPaths = paths.flatMap(({ value, metadataStorageMode }) =>
@@ -83,78 +93,137 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 		});
 	};
 
+	const deleteAndClose = async () => {
+		await deleteLibrary(library.id);
+		onClose();
+	};
+
 	return (
 		<form
 			onSubmit={(event) => {
 				event.preventDefault();
+				setShowValidation(true);
 				submitChanges();
 			}}
-			className="flex flex-col gap-6"
+			className="flex min-w-0 flex-col gap-5"
 		>
-			<LibraryTypeSelector value={type} onChange={setType} />
+			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+				<div className="flex min-w-0 flex-col gap-5">
+					<AdminFormSection
+						title={m.admin_libraries_form_identity_title()}
+						description={m.admin_libraries_form_identity_desc()}
+						icon={Layers}
+					>
+						<LibraryTypeSelector value={type} onChange={setType} />
 
-			<div className="flex flex-col gap-2">
-				<Label htmlFor="edit-lib-name">{m.admin_libraries_name_label()}</Label>
-				<Input
-					id="edit-lib-name"
-					name="library-name"
-					autoComplete="off"
-					required
-					value={name}
-					onChange={(e) => setName(e.target.value)}
-					placeholder={libraryNamePlaceholder(type)}
-				/>
+						<div className="flex flex-col gap-1.5">
+							<Label htmlFor="edit-lib-name">{m.admin_libraries_name_label()}</Label>
+							<Input
+								id="edit-lib-name"
+								name="library-name"
+								autoComplete="off"
+								required
+								aria-invalid={showValidation && !hasName}
+								value={name}
+								onBlur={() => setShowValidation(true)}
+								onChange={(e) => {
+									setName(e.target.value);
+									setShowValidation(true);
+								}}
+								placeholder={libraryNamePlaceholder(type)}
+							/>
+							{showValidation && !hasName && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
+						</div>
+					</AdminFormSection>
+
+					<AdminFormSection
+						title={m.admin_libraries_form_sources_title()}
+						description={m.admin_libraries_form_sources_desc()}
+						icon={FolderTree}
+					>
+						<LibraryPathsSection
+							paths={paths}
+							onChange={setPaths}
+							idPrefix="edit"
+							showValidation={showValidation}
+							onTouch={() => setShowValidation(true)}
+							pathHealthById={pathHealthById}
+						/>
+					</AdminFormSection>
+
+					<AdminFormSection
+						title={m.admin_libraries_form_metadata_title()}
+						description={m.admin_libraries_form_metadata_desc()}
+						icon={Database}
+					>
+						<SidecarFlavorSelector value={sidecarFlavor} onChange={setSidecarFlavor} />
+						<MetadataLanguageSelector value={metadataLanguage} onChange={setMetadataLanguage} />
+					</AdminFormSection>
+
+					{providers.length > 0 && (
+						<AdminFormSection
+							title={m.admin_libraries_form_providers_title()}
+							description={m.admin_libraries_provider_overrides_desc()}
+							icon={ServerCog}
+							actions={
+								providerPriorities.length > 0 ? (
+									<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setProviderPriorities([])}>
+										{m.admin_libraries_provider_overrides_reset()}
+									</Button>
+								) : undefined
+							}
+						>
+							{providers.map((provider) => {
+								const override = providerPriorities.find((item) => item.providerId === provider.id);
+								const priority = override?.priority ?? provider.priority;
+
+								return (
+									<div key={provider.id} className="flex items-center justify-between gap-3">
+										<Label className="min-w-0 flex-1 truncate">{provider.name}</Label>
+										<Input
+											type="number"
+											min={1}
+											max={10_000}
+											value={priority}
+											onChange={(event) => {
+												const nextPriority = Number(event.target.value);
+												if (Number.isNaN(nextPriority)) return;
+												upsertPriority(provider.id, provider.priority, override?.enabled ?? provider.enabled, nextPriority);
+											}}
+											className="w-20"
+										/>
+										<Switch
+											checked={override?.enabled ?? provider.enabled}
+											onCheckedChange={(checked) => upsertPriority(provider.id, provider.priority, checked, priority)}
+										/>
+									</div>
+								);
+							})}
+						</AdminFormSection>
+					)}
+
+					<AdminDangerZone title={m.admin_libraries_form_danger_title()} description={m.admin_libraries_form_danger_desc()}>
+						<ConfirmAction
+							trigger={
+								<Button type="button" variant="destructive-outline" size="sm" className="gap-2">
+									<Trash2 className="size-3.5" />
+									{m.admin_libraries_delete_library()}
+								</Button>
+							}
+							title={m.admin_libraries_delete_confirm({ name: library.name })}
+							description={m.admin_libraries_detach_warning()}
+							confirmLabel={m.admin_libraries_delete_library()}
+							onConfirm={deleteAndClose}
+						/>
+					</AdminDangerZone>
+				</div>
+
+				<aside className="min-w-0 self-start lg:sticky lg:top-4">
+					<LibraryFormSummary name={name} type={type} paths={paths} invalidPathCount={invalidPathCount} />
+				</aside>
 			</div>
 
-			<LibraryPathsSection paths={paths} onChange={setPaths} idPrefix="edit" showDashedAddButton={paths.length === 1} />
-
-			<SidecarFlavorSelector value={sidecarFlavor} onChange={setSidecarFlavor} />
-
-			<MetadataLanguageSelector value={metadataLanguage} onChange={setMetadataLanguage} />
-
-			{/* Step 5: Metadata provider overrides (empty = global order) */}
-			{providers.length > 0 && (
-				<div className="border-border flex flex-col gap-2 rounded-2xl border p-4">
-					<div className="flex items-center justify-between gap-2">
-						<Label>{m.admin_libraries_provider_overrides()}</Label>
-						{providerPriorities.length > 0 && (
-							<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setProviderPriorities([])}>
-								{m.admin_libraries_provider_overrides_reset()}
-							</Button>
-						)}
-					</div>
-					<p className="text-muted-foreground text-xs">{m.admin_libraries_provider_overrides_desc()}</p>
-					{providers.map((provider) => {
-						const override = providerPriorities.find((item) => item.providerId === provider.id);
-						const priority = override?.priority ?? provider.priority;
-
-						return (
-							<div key={provider.id} className="flex items-center justify-between gap-3">
-								<Label className="min-w-0 flex-1 truncate">{provider.name}</Label>
-								<Input
-									type="number"
-									min={1}
-									max={10_000}
-									value={priority}
-									onChange={(event) => {
-										const nextPriority = Number(event.target.value);
-										if (Number.isNaN(nextPriority)) return;
-										upsertPriority(provider.id, provider.priority, override?.enabled ?? provider.enabled, nextPriority);
-									}}
-									className="w-20"
-								/>
-								<Switch
-									checked={override?.enabled ?? provider.enabled}
-									onCheckedChange={(checked) => upsertPriority(provider.id, provider.priority, checked, priority)}
-								/>
-							</div>
-						);
-					})}
-				</div>
-			)}
-
-			{/* Footer: on a page the save and cancel actions sit at the end of the form */}
-			<div className="border-border/60 flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:justify-end">
+			<AdminStickyActions>
 				<Button type="button" variant="outline" size="default" onClick={onClose}>
 					{m.common_cancel()}
 				</Button>
@@ -163,13 +232,13 @@ export function EditLibraryForm({ library, onClose }: EditLibraryFormProps) {
 					size="default"
 					isPending={isSubmitting}
 					pendingLabel={m.common_saving_changes()}
-					disabled={!name.trim() || paths.every((path) => !path.value.trim())}
+					disabled={!(hasName && hasPaths)}
 					className="gap-2 font-medium"
 				>
 					<Save className="size-4" />
 					<span>{m.common_save_changes()}</span>
 				</AsyncButton>
-			</div>
+			</AdminStickyActions>
 		</form>
 	);
 }

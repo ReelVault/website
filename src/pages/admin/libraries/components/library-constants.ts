@@ -16,6 +16,11 @@ export const createPathField = (value = "", metadataStorageMode?: MetadataStorag
 	metadataStorageMode,
 });
 
+/** Sort the editable path fields A–Z without losing their ids or storage modes. */
+export function sortPathFields(paths: readonly PathField[]): PathField[] {
+	return paths.toSorted((left, right) => left.value.localeCompare(right.value));
+}
+
 export const STORAGE_MODE_LABELS: Record<string, string> = {
 	get default() {
 		return m.admin_libraries_default_mode_per_config();
