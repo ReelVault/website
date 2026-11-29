@@ -207,7 +207,7 @@ async function handleUnauthorized(requestUrl: string): Promise<void> {
 	// with 401 while the session is still valid. Ask the auth endpoint before
 	// throwing the whole profile away; a real expiry still redirects below.
 	try {
-		const response = await fetch(`${getReelVaultApiUrl()}/v1/auth/get-session`, {
+		const response = await fetch(`${getReelVaultApiUrl()}/v1/me`, {
 			credentials: "include",
 			cache: "no-store",
 		});
