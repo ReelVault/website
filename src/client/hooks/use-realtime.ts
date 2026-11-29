@@ -1,4 +1,4 @@
-import type { RealtimeEventMap, RealtimeEnvelope, RealtimeResyncFrame } from "@reelvault/sdk";
+import type { RealtimeEnvelope, RealtimeEventMap, RealtimeResyncFrame } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
 import { reelvault } from "../client";
 
