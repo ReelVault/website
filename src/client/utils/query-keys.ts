@@ -1,4 +1,5 @@
 import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
+import type { Top10Window } from "../top10-api";
 import type { UniversalSearchRequest } from "./search-request";
 
 export const metadataKeys = {
@@ -347,6 +348,7 @@ export const discoveryKeys = {
 	upcomingAll: () => [...discoveryKeys.all, "upcoming"] as const,
 	upcoming: (params: object) => [...discoveryKeys.upcomingAll(), params] as const,
 	random: (request: object, attempt: number) => [...discoveryKeys.all, "random", request, attempt] as const,
+	top10: (window: Top10Window) => [...discoveryKeys.all, "top10", window] as const,
 };
 
 export const episodeKeys = {
