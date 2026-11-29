@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { UpNextEpisode } from "@/client/episode-navigation-types";
+import type { UpNextEntry } from "@reelvault/sdk/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -13,7 +13,7 @@ overwriteGetLocale(() => "en");
 const navigate = mock((_options: unknown) => Promise.resolve());
 const syncPlaybackProgress = mock(() => Promise.resolve());
 const setUserPlayIntent = mock((_playing: boolean) => undefined);
-let queue: UpNextEpisode[] = [];
+let queue: UpNextEntry[] = [];
 let nextEpisode: { mediaFileId: string } | null = null;
 
 await mock.module("@tanstack/react-router", () => ({
@@ -47,7 +47,7 @@ await mock.module("@/pages/player/player-context", () => ({
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { PlayerNextEpisodeOverlay } = await import("@/pages/player/components/player-next-episode-overlay");
 
-const ENTRY = (episodeId: string, number: number, overrides: Partial<UpNextEpisode> = {}): UpNextEpisode => ({
+const ENTRY = (episodeId: string, number: number, overrides: Partial<UpNextEntry> = {}): UpNextEntry => ({
 	episodeId,
 	mediaFileId: `file-${number}`,
 	title: `Episode ${number}`,
