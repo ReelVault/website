@@ -12,6 +12,11 @@ import { ensureDom, unregisterDom } from "./register-dom";
  * path list that sorts client-side without changing any path values. */
 
 overwriteGetLocale(() => "en");
+
+const MOVIE_BUTTON = /Movies/;
+const SERIES_BUTTON = /Series/;
+const LOCAL_BUTTON = /Local videos/;
+
 beforeAll(() => ensureDom());
 afterEach(cleanup);
 afterAll(unregisterDom);
@@ -20,7 +25,7 @@ describe("library type selector", () => {
 	test("shows three compact choices with the current one pressed", () => {
 		const onChange = mock<(type: LocalLibraryType) => void>();
 		const view = render(<LibraryTypeSelector value="movies" onChange={onChange} />);
-		const buttons = [/Movies/, /Series/, /Local videos/].map((name) => view.getByRole("button", { name }));
+		const buttons = [MOVIE_BUTTON, SERIES_BUTTON, LOCAL_BUTTON].map((name) => view.getByRole("button", { name }));
 
 		expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
 		expect(buttons[1]?.getAttribute("aria-pressed")).toBe("false");

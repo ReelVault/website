@@ -52,7 +52,7 @@ export function LibraryTypeSelector({ value, onChange }: LibraryTypeSelectorProp
 							selected={selected}
 							aria-pressed={selected}
 							onClick={() => onChange(type.value)}
-							className="w-full min-h-11"
+							className="min-h-11 w-full"
 						>
 							<Icon />
 							<span className="text-xs font-medium">{type.label()}</span>
