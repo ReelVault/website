@@ -69,6 +69,7 @@ export default function ProgressTransferPage() {
 		<AdminEditorPage
 			backTo="/admin/users/$id"
 			backLabel={m.admin_users_back_to_account()}
+			backParams={{ id }}
 			icon={ArrowRightLeft}
 			eyebrow={m.admin_users_accounts()}
 			title={m.admin_users_transfer_progress_title()}

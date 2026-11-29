@@ -43,7 +43,15 @@ const ADMIN_BACK_LINK_ROUTES = [
 type AdminBackRoute = (typeof ADMIN_BACK_LINK_ROUTES)[number];
 
 /** Shared back-navigation affordance for admin detail pages, rendered above the page header. */
-export function AdminBackLink({ to, label, params }: { to: AdminBackRoute; label: string; params?: { id: string } }) {
+export function AdminBackLink({
+	to,
+	label,
+	params,
+}: {
+	to: AdminBackRoute;
+	label: string;
+	params?: Record<string, string>;
+}) {
 	return (
 		<Button tone="muted" variant="ghost" size="sm" className="w-fit" nativeButton={false} render={<Link to={to} params={params} />}>
 			<ArrowLeft className="size-3.5" />
@@ -330,7 +338,7 @@ export function AdminEditorPage({
 }: {
 	backTo: AdminBackRoute;
 	backLabel: string;
-	backParams?: { id: string };
+	backParams?: Record<string, string>;
 	icon: ComponentType<{ className?: string }>;
 	eyebrow: string;
 	title: string;

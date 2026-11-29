@@ -20,6 +20,7 @@ export default function ProfileCreatePage() {
 		<AdminEditorPage
 			backTo="/admin/users/$id"
 			backLabel={m.admin_users_back_to_account()}
+			backParams={{ id }}
 			icon={UserRound}
 			eyebrow={m.admin_users_accounts()}
 			title={m.admin_users_create_profile()}

@@ -20,6 +20,7 @@ export default function PasswordChangePage() {
 		<AdminEditorPage
 			backTo="/admin/users/$id"
 			backLabel={m.admin_users_back_to_account()}
+			backParams={{ id }}
 			icon={KeyRound}
 			eyebrow={m.admin_users_role_security()}
 			title={m.admin_users_change_password()}
