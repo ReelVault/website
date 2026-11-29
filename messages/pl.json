@@ -4678,6 +4678,21 @@
 	"web_rating_disliked": "Niepolubione",
 	"web_rating_liked": "Polubione",
 	"web_rating_source_score": ": {value}/{max}",
+	"web_rating_sources_label": "Oceny według źródła",
+	"web_rating_sources_aggregate": "Ocena ogólna: {score}/10",
+	"web_rating_source_link_aria": "Otwórz ocenę {source}",
+	"web_rating_source_votes": [
+		{
+			"declarations": ["input count", "local cat = count: plural"],
+			"match": {
+				"cat=few": "{count} głosy",
+				"cat=many": "{count} głosów",
+				"cat=one": "{count} głos",
+				"cat=other": "{count} głosów"
+			},
+			"selectors": ["cat"]
+		}
+	],
 	"web_really_like_it": "Uwielbiam",
 	"web_recent_movies_fetch_failed": "Nie udało się pobrać ostatnio dodanych filmów.",
 	"web_recent_series_empty": "Brak ostatnio dodanych seriali",

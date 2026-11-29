@@ -23,6 +23,7 @@ import { DetailsHeaderPoster } from "../components/details-header-poster";
 import { DetailsHeaderSpecs } from "../components/details-header-specs";
 import { extractDirectors, extractStudios } from "../components/details-header-utils";
 import { DetailsPlayButton } from "../components/details-play-button";
+import { DetailsRatingSources } from "../components/details-rating-sources";
 import { DetailsSeriesProgress } from "../components/details-series-progress";
 import { DetailsUserRating } from "../components/details-user-rating";
 import { DetailsWatchlistButton } from "../components/details-watchlist-button";
@@ -185,6 +186,8 @@ export default function DetailsHeader({
 							mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
 							technical={technicalFile}
 						/>
+
+						<DetailsRatingSources rating={metadata.rating} />
 					</SimpleAnimation>
 				</div>
 			</div>

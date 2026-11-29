@@ -4645,6 +4645,19 @@
 	"web_rating_disliked": "Disliked",
 	"web_rating_liked": "Liked",
 	"web_rating_source_score": ": {value}/{max}",
+	"web_rating_sources_label": "Ratings by source",
+	"web_rating_sources_aggregate": "Overall score: {score}/10",
+	"web_rating_source_link_aria": "Open {source} rating",
+	"web_rating_source_votes": [
+		{
+			"declarations": ["input count", "local cat = count: plural"],
+			"match": {
+				"cat=one": "{count} vote",
+				"cat=other": "{count} votes"
+			},
+			"selectors": ["cat"]
+		}
+	],
 	"web_really_like_it": "I love it",
 	"web_recent_movies_fetch_failed": "Failed to fetch recently added movies.",
 	"web_recent_series_empty": "No recently added series",
