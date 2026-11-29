@@ -17,8 +17,8 @@ const setPlaybackRate = mock();
 const updatePreferences = mock();
 const navigate = mock();
 const versions = [
-	{ id: "file-1", edition: "Director's cut", qualityTag: "1080p", source: "BluRay", isDefault: true },
-	{ id: "file-2", edition: "Theatrical", qualityTag: "720p", source: "Web", isDefault: false },
+	{ id: "file-1", edition: "Director's cut", qualityTag: "1080p", source: "BluRay", isDefault: true, fileName: "movie.mkv", size: 10, library: { id: "lib-1", name: "Movies", type: "movies" } },
+	{ id: "file-2", edition: "Theatrical", qualityTag: "720p", source: "Web", isDefault: false, fileName: "movie-720.mkv", size: 20, library: { id: "lib-1", name: "Movies", type: "movies" } },
 ];
 
 const DIRECTORS_CUT = /Director's cut/;
@@ -161,9 +161,9 @@ describe("player settings tabs", () => {
 		expect(panel.getByText("Quality · Auto")).toBeTruthy();
 		for (const quality of ["Auto", "High", "HD", "Saver"]) expect(panel.getByRole("button", { name: quality })).toBeTruthy();
 		expect(panel.getByLabelText("Playback speed: 1×")).toBeTruthy();
-		expect(panel.getByText("Frame step: , / . (while paused)")).toBeTruthy();
-		expect(panel.getByText("Fit (no cropping)")).toBeTruthy();
-		expect(panel.getByText("10s per press")).toBeTruthy();
+		expect(panel.queryByText("Frame step: , / . (while paused)")).toBeNull();
+		expect(panel.queryByText("Fit (no cropping)")).toBeNull();
+		expect(panel.queryByText("10s per press")).toBeNull();
 
 		// Inactive panels are not mounted, so only one section scrolls.
 		expect(panel.queryByText("Audio delay")).toBeNull();
@@ -182,9 +182,12 @@ describe("player settings tabs", () => {
 		await switchTab(dialog, "Display");
 		expect(within(dialog).getByText("Scrub preview")).toBeTruthy();
 		expect(within(dialog).getByText("Time labels")).toBeTruthy();
+		expect(within(dialog).getByText("Fit (no cropping)")).toBeTruthy();
 		expect(within(dialog).queryByText("Audio delay")).toBeNull();
 
 		await switchTab(dialog, "Behavior");
+		expect(within(dialog).getByText("Frame step: , / . (while paused)")).toBeTruthy();
+		expect(within(dialog).getByText("10s per press")).toBeTruthy();
 		expect(within(dialog).getByText("Autoplay the next episode")).toBeTruthy();
 		expect(within(dialog).getByText("Automatically skip the intro")).toBeTruthy();
 		expect(within(dialog).getByRole("button", { name: "Audio equalizer" })).toBeTruthy();
@@ -208,13 +211,18 @@ describe("player settings tabs", () => {
 
 		await act(async () => {
 			fireEvent.click(panel.getByRole("button", { name: "High" }));
-			fireEvent.click(panel.getByRole("button", { name: "Seek 30 seconds back / forward" }));
 			fireEvent.change(panel.getByLabelText("Playback speed: 1×"), { target: { value: "1.5" } });
 			await Promise.resolve();
 		});
 		expect(onQualityChange).toHaveBeenCalledWith(5000);
-		expect(localStorage.getItem("reelvault:player:seekStep")).toBe("30");
 		expect(setPlaybackRate).toHaveBeenCalledWith(1.5);
+
+		await switchTab(dialog, "Behavior");
+		await act(async () => {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Seek 30 seconds back / forward" }));
+			await Promise.resolve();
+		});
+		expect(localStorage.getItem("reelvault:player:seekStep")).toBe("30");
 
 		await switchTab(dialog, "Display");
 		await act(async () => {

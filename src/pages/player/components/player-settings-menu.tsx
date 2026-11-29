@@ -443,46 +443,6 @@ export function PlayerSettingsMenu({
 									>
 										<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="mx-2" />
 									</SettingsSection>
-
-									<Separator />
-
-									<SettingsSection title={m.player_seek_step_heading()} description={m.player_settings_seek_description()}>
-										{SEEK_STEP_OPTIONS.map((step) => (
-											<OptionRow
-												key={step}
-												label={m.player_seek_step_description({ seconds: step })}
-												selected={seekStep === step}
-												onSelect={() => storeSeekStep(step)}
-											/>
-										))}
-										<p className="text-muted-foreground px-3 pt-1 text-xs">{m.player_frame_step_hint()}</p>
-									</SettingsSection>
-
-									<Separator />
-
-									<SettingsSection title={m.player_aspect_heading()} description={m.player_settings_aspect_description()}>
-										{ASPECT_OPTIONS.map((option) => (
-											<OptionRow
-												key={option.value}
-												label={option.label}
-												selected={aspectMode === option.value}
-												onSelect={() => storeAspectMode(option.value)}
-											/>
-										))}
-									</SettingsSection>
-
-									<Separator />
-
-									<SettingsSection title={m.player_tv_seek_heading()} description={m.player_tv_seek_hint()}>
-										{TV_SEEK_MODES.map((mode) => (
-											<OptionRow
-												key={String(mode)}
-												label={tvSeekModeLabel(mode)}
-												selected={tvSeekMode === mode}
-												onSelect={() => storeTvSeekMode(mode)}
-											/>
-										))}
-									</SettingsSection>
 								</TabsContent>
 
 								<TabsContent value="audio" className="flex flex-col gap-4 pt-0">
@@ -498,6 +458,18 @@ export function PlayerSettingsMenu({
 								</TabsContent>
 
 								<TabsContent value="display" className="flex flex-col gap-4 pt-0">
+									<Separator />
+
+									<SettingsSection title={m.player_aspect_heading()} description={m.player_settings_aspect_description()}>
+										{ASPECT_OPTIONS.map((option) => (
+											<OptionRow
+												key={option.value}
+												label={option.label}
+												selected={aspectMode === option.value}
+												onSelect={() => storeAspectMode(option.value)}
+											/>
+										))}
+									</SettingsSection>
 									<SettingsSection title={m.player_preview_mode_heading()} description={m.player_settings_preview_description()}>
 										{PREVIEW_MODES.map((mode) => (
 											<OptionRow
@@ -541,6 +513,31 @@ export function PlayerSettingsMenu({
 								</TabsContent>
 
 								<TabsContent value="behavior" className="flex flex-col gap-4 pt-0">
+									<Separator />
+
+									<SettingsSection title={m.player_seek_step_heading()} description={m.player_settings_seek_description()}>
+										{SEEK_STEP_OPTIONS.map((step) => (
+											<OptionRow
+												key={step}
+												label={m.player_seek_step_description({ seconds: step })}
+												selected={seekStep === step}
+												onSelect={() => storeSeekStep(step)}
+											/>
+										))}
+										<p className="text-muted-foreground px-3 pt-1 text-xs">{m.player_frame_step_hint()}</p>
+									</SettingsSection>
+									<Separator />
+
+									<SettingsSection title={m.player_tv_seek_heading()} description={m.player_tv_seek_hint()}>
+										{TV_SEEK_MODES.map((mode) => (
+											<OptionRow
+												key={String(mode)}
+												label={tvSeekModeLabel(mode)}
+												selected={tvSeekMode === mode}
+												onSelect={() => storeTvSeekMode(mode)}
+											/>
+										))}
+									</SettingsSection>
 									<SettingsSection title={m.player_settings_automation_heading()} description={m.player_settings_automation_description()}>
 										<PreferenceRow
 											label={m.admin_users_autoplay_next()}
