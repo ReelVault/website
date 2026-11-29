@@ -1,34 +1,50 @@
 import { Window } from "happy-dom";
 
 /**
- * Browser-like document for the component tests in this folder. A UI test file calls `ensureDom`
- * in `beforeAll` and `unregisterDom` in `afterAll`, so the rest of the suite keeps its plain Bun
- * globals. Only globals that Bun does not already provide are installed, and exactly those are
- * removed again. The tests query the rendered tree through what `render` returns, never through
- * the global `screen`, so the order of imports does not matter.
+ * Browser-like document for the component tests in this folder. UI test files share one process,
+ * so the DOM is reference counted: the first `ensureDom` installs it and the last `unregisterDom`
+ * removes it. Only globals that Bun does not already provide are installed, and exactly those are
+ * restored on teardown. The tests query the rendered tree through what `render` returns, never
+ * through the global `screen`, so the order of imports does not matter.
  */
 
 const globals = globalThis as unknown as Record<string, unknown>;
-let installed: string[] = [];
+let installed: Array<{ key: string; descriptor: PropertyDescriptor | undefined }> = [];
+let refs = 0;
 
 export function ensureDom(): void {
-	if (installed.length > 0) return;
+	// `details-seasons.test.tsx` calls `ensureDom()` twice but unregisters once; the DOM then stays
+	// installed for the rest of the process. That is acceptable and safer than tearing down a DOM
+	// another file still uses.
+	if (refs++ > 0) return;
+
 	const window = new Window({ url: "http://localhost/" });
 	const source = window as unknown as Record<string, unknown>;
-	for (const key of Object.getOwnPropertyNames(window)) {
-		if (key in globals) continue;
-		globals[key] = source[key];
-		installed.push(key);
-	}
-	for (const key of ["window", "document", "navigator"]) {
-		if (!installed.includes(key)) {
-			globals[key] = source[key];
-			installed.push(key);
-		}
-	}
+	const install = (key: string) => {
+		// Some root-level tests restore `globalThis.window`/`localStorage` to `undefined`,
+		// leaving the property present but unusable. Treat that as missing, but never
+		// overwrite a non-configurable global the runtime owns.
+		const descriptor = Object.getOwnPropertyDescriptor(globals, key);
+		if (descriptor?.configurable === false || globals[key] !== undefined) return;
+		installed.push({ key, descriptor });
+		Object.defineProperty(globals, key, {
+			value: source[key],
+			configurable: true,
+			writable: true,
+			enumerable: descriptor?.enumerable ?? true,
+		});
+	};
+	for (const key of Object.getOwnPropertyNames(window)) install(key);
+	for (const key of ["window", "document", "navigator"]) install(key);
 }
 
 export function unregisterDom(): void {
-	for (const key of installed) Reflect.deleteProperty(globals, key);
+	refs = Math.max(0, refs - 1);
+	if (refs > 0) return;
+
+	for (const { key, descriptor } of installed) {
+		Reflect.deleteProperty(globals, key);
+		if (descriptor) Object.defineProperty(globals, key, descriptor);
+	}
 	installed = [];
 }

@@ -28,7 +28,7 @@
 		"lint:oxlint": "oxlint --type-aware",
 		"deadcode": "knip-bun --config ./knip.json",
 		"check-types": "bun run generate-routes && bun run i18n && tsc --noEmit --pretty",
-		"test": "bun test",
+		"test": "bun test --isolate",
 		"----MISC": "",
 		"prepare": "lefthook install",
 		"doctor": "npx react-doctor@latest"
