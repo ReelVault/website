@@ -1,7 +1,7 @@
+import type { UpNextEntry } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Play, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { UP_NEXT_LIMIT, type UpNextEpisode } from "@/client/episode-navigation-types";
 import { useUpNext } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -10,7 +10,7 @@ import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/uti
 import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
 import { getNextEpisodeLabel, getNextEpisodeSubLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
 import { useSleepTimer } from "../utils/player-sleep-timer";
-import { upNextReasonLabel } from "../utils/player-up-next";
+import { UP_NEXT_LIMIT, upNextReasonLabel } from "../utils/player-up-next";
 import { PlayerEpisodeNeighbors } from "./player-episode-neighbors";
 
 export function PlayerNextEpisodeOverlay() {
@@ -55,7 +55,7 @@ export function PlayerNextEpisodeOverlay() {
 		}
 	}, [shouldShow, isAutoplay, isNextEpisodeDismissed, remainingTime, currentTime, duration, playNextEpisode]);
 
-	const playQueueEpisode = (episode: UpNextEpisode) => {
+	const playQueueEpisode = (episode: UpNextEntry) => {
 		const targetMediaFileId = playableMediaFileId(episode);
 		if (!targetMediaFileId) return;
 

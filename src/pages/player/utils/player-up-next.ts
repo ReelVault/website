@@ -1,5 +1,8 @@
-import type { UpNextReason } from "@/client/episode-navigation-types";
+import type { UpNextReason } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
+
+/** Next Up accepts 3–5 entries; the browser sends the limit and never reorders the result. */
+export const UP_NEXT_LIMIT = 5;
 
 const REASON_LABELS: Record<UpNextReason, () => string> = {
 	resume: m.player_up_next_reason_resume,
