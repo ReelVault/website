@@ -113,8 +113,19 @@ export function moveDetailsMetaChip(preferences: DetailsViewPreferences, id: Det
 }
 
 /** These choices stay local: no server profile-preference field exposes them. */
+const detailsViewSnapshotCache = new Map<string, { raw: string | null; value: DetailsViewPreferences }>();
+
+/** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getDetailsViewPreferences(profileId: string): DetailsViewPreferences {
-	return parseDetailsViewPreferences(readStored(`${STORAGE_PREFIX}${profileId}`));
+	const key = `${STORAGE_PREFIX}${profileId}`;
+	const raw = readStored(key);
+	const cached = detailsViewSnapshotCache.get(key);
+	if (cached?.raw === raw) return cached.value;
+
+	const value = parseDetailsViewPreferences(raw);
+	detailsViewSnapshotCache.set(key, { raw, value });
+
+	return value;
 }
 
 export function setDetailsViewPreferences(profileId: string, preferences: DetailsViewPreferences): void {

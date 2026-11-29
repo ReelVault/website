@@ -52,8 +52,19 @@ export function serializeLibraryOrder(ids: readonly string[]): string {
 	return JSON.stringify(ids);
 }
 
+const libraryOrderSnapshotCache = new Map<string, { raw: string | null; value: string[] }>();
+
+/** `useSyncExternalStore` compares snapshots by identity, so the parsed array must be cached per stored value. */
 export function getLibraryOrder(profileId: string): string[] {
-	return parseLibraryOrder(readStored(`${STORAGE_PREFIX}${profileId}`));
+	const key = `${STORAGE_PREFIX}${profileId}`;
+	const raw = readStored(key);
+	const cached = libraryOrderSnapshotCache.get(key);
+	if (cached?.raw === raw) return cached.value;
+
+	const value = parseLibraryOrder(raw);
+	libraryOrderSnapshotCache.set(key, { raw, value });
+
+	return value;
 }
 
 export function setLibraryOrder(profileId: string, ids: readonly string[]): void {

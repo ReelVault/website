@@ -130,8 +130,19 @@ export function isDefaultLibraryViewPreferences(preferences: LibraryViewPreferen
 }
 
 /** Display-only choices: the server has no profile field for layout or library defaults. */
+const libraryViewSnapshotCache = new Map<string, { raw: string | null; value: LibraryViewPreferences }>();
+
+/** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getLibraryViewPreferences(profileId: string): LibraryViewPreferences {
-	return parseLibraryViewPreferences(readStored(`${STORAGE_PREFIX}${profileId}`));
+	const key = `${STORAGE_PREFIX}${profileId}`;
+	const raw = readStored(key);
+	const cached = libraryViewSnapshotCache.get(key);
+	if (cached?.raw === raw) return cached.value;
+
+	const value = parseLibraryViewPreferences(raw);
+	libraryViewSnapshotCache.set(key, { raw, value });
+
+	return value;
 }
 
 export function setLibraryViewPreferences(profileId: string, preferences: LibraryViewPreferences): void {

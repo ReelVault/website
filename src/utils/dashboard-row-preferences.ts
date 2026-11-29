@@ -102,8 +102,19 @@ export function moveDashboardRow(preferences: DashboardRowPreferences, id: Dashb
 }
 
 /** Row layout is a display choice: the server has no profile field for it. */
+const dashboardRowSnapshotCache = new Map<string, { raw: string | null; value: DashboardRowPreferences }>();
+
+/** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getDashboardRowPreferences(profileId: string): DashboardRowPreferences {
-	return parseDashboardRowPreferences(readStored(`${STORAGE_PREFIX}${profileId}`));
+	const key = `${STORAGE_PREFIX}${profileId}`;
+	const raw = readStored(key);
+	const cached = dashboardRowSnapshotCache.get(key);
+	if (cached?.raw === raw) return cached.value;
+
+	const value = parseDashboardRowPreferences(raw);
+	dashboardRowSnapshotCache.set(key, { raw, value });
+
+	return value;
 }
 
 export function setDashboardRowPreferences(profileId: string, preferences: DashboardRowPreferences): void {
