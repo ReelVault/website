@@ -7,6 +7,9 @@ import { showPlayerFeedback } from "../components/player-feedback-hud";
 import type { PlayerActionsValue } from "../player-context";
 import { isBitmapSubtitle } from "../utils/player.types";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
+import { frameStepTarget } from "../utils/player-fps";
+import type { SeekStep } from "../utils/player-preferences.storage";
+import { resolveSeekTarget } from "../utils/player-seek-step";
 import { nextPlaybackRate } from "../utils/player-speed";
 import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
 
@@ -23,6 +26,9 @@ interface UsePlayerShortcutsProps {
 	subtitleOffset?: number;
 	adjustSubtitleOffset?: (delta: number) => void;
 	setSubtitleOffset?: (offset: number) => void;
+	seekStep: SeekStep;
+	/** Source fps, when the server's media data includes it; frame stepping falls back to 1/24. */
+	mediaFps?: number;
 	toggleDiagnostics: () => void;
 	hasNextEpisode: boolean;
 	playNextEpisode: () => void;
@@ -55,6 +61,8 @@ export function usePlayerShortcuts({
 	subtitleOffset = 0,
 	adjustSubtitleOffset,
 	setSubtitleOffset,
+	seekStep,
+	mediaFps,
 	toggleDiagnostics,
 	hasNextEpisode,
 	playNextEpisode,
@@ -74,6 +82,8 @@ export function usePlayerShortcuts({
 		subtitleOffset,
 		adjustSubtitleOffset,
 		setSubtitleOffset,
+		seekStep,
+		mediaFps,
 		actions,
 		toggleDiagnostics,
 		hasNextEpisode,
@@ -94,6 +104,8 @@ export function usePlayerShortcuts({
 			subtitleOffset,
 			adjustSubtitleOffset,
 			setSubtitleOffset,
+			seekStep,
+			mediaFps,
 			actions,
 			toggleDiagnostics,
 			hasNextEpisode,
@@ -155,6 +167,8 @@ export function usePlayerShortcuts({
 				subtitles: subtitleList,
 				selectedSubtitleId: currentSubId,
 				setSelectedSubtitleId: setSubId,
+				seekStep: currentSeekStep,
+				mediaFps: currentMediaFps,
 				actions: { seek: doSeek, getAbsoluteTime: getAbsTime, setVolume: setVol, setMuted: setMute },
 				toggleDiagnostics: toggleDiag,
 				hasNextEpisode: canNext,
@@ -229,28 +243,41 @@ export function usePlayerShortcuts({
 					break;
 				}
 
-				// Seek -10s
+				// Seek backwards by the stored step (15 or 30 seconds)
 				case "ArrowLeft":
 				case "j":
 				case "J": {
 					e.preventDefault();
 					const currentAbs = getAbsTime(video.currentTime);
-					const targetTime = Math.max(0, currentAbs - 10);
+					const targetTime = resolveSeekTarget(currentAbs, currentSeekStep, -1);
 					detach(() => doSeek(targetTime));
-					showPlayerFeedback({ type: "seek", delta: -10, value: targetTime });
+					showPlayerFeedback({ type: "seek", delta: -currentSeekStep, value: targetTime });
 					break;
 				}
 
-				// Seek +10s
+				// Seek forwards by the stored step (15 or 30 seconds)
 				case "ArrowRight":
 				case "l":
 				case "L": {
 					e.preventDefault();
 					const currentAbs = getAbsTime(video.currentTime);
 					const maxDuration = mediaDuration > 0 ? mediaDuration : Number.POSITIVE_INFINITY;
-					const targetTime = Math.min(maxDuration, currentAbs + 10);
+					const targetTime = resolveSeekTarget(currentAbs, currentSeekStep, 1, maxDuration);
 					detach(() => doSeek(targetTime));
-					showPlayerFeedback({ type: "seek", delta: 10, value: targetTime });
+					showPlayerFeedback({ type: "seek", delta: currentSeekStep, value: targetTime });
+					break;
+				}
+
+				// Frame step — paused only, using the media fps when known.
+				case ",":
+				case ".": {
+					e.preventDefault();
+					const currentAbs = getAbsTime(video.currentTime);
+					const targetTime = frameStepTarget(currentAbs, e.key === "." ? 1 : -1, video.paused, currentMediaFps);
+					if (targetTime === undefined) break;
+
+					detach(() => doSeek(targetTime));
+					showPlayerFeedback({ type: "seek", value: targetTime });
 					break;
 				}
 

@@ -86,6 +86,10 @@ await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 	usePlayerTrickplay: () => ({ getThumbnailAt: () => ({ found: false }), markSpriteUnavailable: mock() }),
 }));
 
+await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
+	useSeekStep: () => 15,
+}));
+
 const { act, cleanup, fireEvent, render, within } = await import("@testing-library/react");
 const { PlayerFooter } = await import("@/pages/player/components/player-footer");
 const { PlayerProgressBar } = await import("@/pages/player/components/player-progress-bar");

@@ -3,6 +3,8 @@ import { Keyboard } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
+import { useSeekStep } from "../hooks/use-player-local-preferences";
+import type { SeekStep } from "../utils/player-preferences.storage";
 
 // Touch gestures — no keyboard shortcuts, but they must be discoverable
 // in the same place as the shortcuts.
@@ -24,96 +26,98 @@ const TOUCH_GESTURES = [
 	},
 ];
 
-const SHORTCUTS = [
-	{
-		get key() {
-			return m.player_shortcut_space_k();
+function shortcuts(seekStep: SeekStep): Array<{ key: string; description: string }> {
+	return [
+		{
+			get key() {
+				return m.player_shortcut_space_k();
+			},
+			get description() {
+				return m.player_play_pause();
+			},
 		},
-		get description() {
-			return m.player_play_pause();
+		{
+			key: "F",
+			get description() {
+				return m.player_toggle_fullscreen();
+			},
 		},
-	},
-	{
-		key: "F",
-		get description() {
-			return m.player_toggle_fullscreen();
+		{
+			key: "M",
+			get description() {
+				return m.player_mute_unmute();
+			},
 		},
-	},
-	{
-		key: "M",
-		get description() {
-			return m.player_mute_unmute();
+		{
+			key: m.player_shortcut_arrow_jl(),
+			description: m.player_seek_step_description({ seconds: seekStep }),
 		},
-	},
-	{
-		get key() {
-			return m.player_shortcut_arrow_jl();
+		{
+			key: ", / .",
+			description: m.player_shortcut_frame_step(),
 		},
-		get description() {
-			return m.player_seek_10s();
+		{
+			key: "↑ / ↓",
+			get description() {
+				return m.player_volume_step_hint();
+			},
 		},
-	},
-	{
-		key: "↑ / ↓",
-		get description() {
-			return m.player_volume_step_hint();
+		{
+			key: "< / >",
+			get description() {
+				return m.player_speed_step_hint();
+			},
 		},
-	},
-	{
-		key: "< / >",
-		get description() {
-			return m.player_speed_step_hint();
+		{
+			key: "0 – 9",
+			get description() {
+				return m.player_jump_to_percent();
+			},
 		},
-	},
-	{
-		key: "0 – 9",
-		get description() {
-			return m.player_jump_to_percent();
+		{
+			key: "Home / End",
+			get description() {
+				return m.player_start_end();
+			},
 		},
-	},
-	{
-		key: "Home / End",
-		get description() {
-			return m.player_start_end();
+		{
+			key: "C",
+			get description() {
+				return m.player_toggle_subtitles();
+			},
 		},
-	},
-	{
-		key: "C",
-		get description() {
-			return m.player_toggle_subtitles();
+		{
+			key: "G / H",
+			get description() {
+				return m.player_subtitle_offset_100ms();
+			},
 		},
-	},
-	{
-		key: "G / H",
-		get description() {
-			return m.player_subtitle_offset_100ms();
+		{
+			key: "N",
+			get description() {
+				return m.player_go_to_next_episode();
+			},
 		},
-	},
-	{
-		key: "N",
-		get description() {
-			return m.player_go_to_next_episode();
+		{
+			key: "P",
+			get description() {
+				return m.player_toggle_pip();
+			},
 		},
-	},
-	{
-		key: "P",
-		get description() {
-			return m.player_toggle_pip();
+		{
+			key: "D / I",
+			get description() {
+				return m.player_toggle_stream_stats();
+			},
 		},
-	},
-	{
-		key: "D / I",
-		get description() {
-			return m.player_toggle_stream_stats();
+		{
+			key: "?",
+			get description() {
+				return m.player_show_shortcut_list();
+			},
 		},
-	},
-	{
-		key: "?",
-		get description() {
-			return m.player_show_shortcut_list();
-		},
-	},
-];
+	];
+}
 
 export function PlayerShortcutsDialog({
 	open,
@@ -126,6 +130,9 @@ export function PlayerShortcutsDialog({
 	shortcutsDisabled?: boolean;
 	onShortcutsDisabledChange?: (disabled: boolean) => void;
 }) {
+	const seekStep = useSeekStep();
+	const shortcutList = shortcuts(seekStep);
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent size="md">
@@ -152,7 +159,7 @@ export function PlayerShortcutsDialog({
 				</DialogHeader>
 
 				<div className={cn("grid gap-2.5 py-4", shortcutsDisabled && "pointer-events-none opacity-50")}>
-					{SHORTCUTS.map(({ key, description }) => (
+					{shortcutList.map(({ key, description }) => (
 						<div
 							key={key}
 							className="border-border/50 bg-background/50 flex items-center justify-between gap-4 rounded-lg border px-3 py-2 text-sm"

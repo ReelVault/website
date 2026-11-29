@@ -2,8 +2,11 @@ import { cn } from "cn";
 import { useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
+import type { SeekStep } from "../utils/player-preferences.storage";
+import { resolveSeekTarget } from "../utils/player-seek-step";
 import { formatTime } from "../utils/player-utils";
 
 const SEGMENT_COLORS: Record<string, { bg: string; title: string }> = {
@@ -29,16 +32,17 @@ const SEGMENT_COLORS: Record<string, { bg: string; title: string }> = {
 	},
 };
 
-const SLIDER_SEEK_STEP_SECONDS = 10;
+function sliderKeyTarget(key: string, current: number, duration: number, seekStep: SeekStep) {
+	if (key === "ArrowLeft") return resolveSeekTarget(current, seekStep, -1);
+	if (key === "ArrowRight") return resolveSeekTarget(current, seekStep, 1, duration);
+	if (key === "Home") return 0;
+	if (key === "End") return duration;
 
-const SLIDER_KEY_TARGETS: Record<string, (current: number, duration: number) => number> = {
-	ArrowLeft: (current) => Math.max(0, current - SLIDER_SEEK_STEP_SECONDS),
-	ArrowRight: (current, duration) => Math.min(duration, current + SLIDER_SEEK_STEP_SECONDS),
-	Home: () => 0,
-	End: (_, duration) => duration,
-};
+	return null;
+}
 
 export function PlayerProgressBar() {
+	const seekStep = useSeekStep();
 	const info = usePlayerInfo();
 	const { duration, mediaFileId } = info;
 	const { currentTime, finishTime } = usePlayerTime();
@@ -286,9 +290,9 @@ export function PlayerProgressBar() {
 					}}
 					onKeyDown={(event) => {
 						// The global shortcuts skip focused inputs, so the slider owns its keys: arrows
-						// use the same 10 s step as the shortcuts instead of the 0.1 s range step.
-						const target = SLIDER_KEY_TARGETS[event.key]?.(currentTime, safeDuration);
-						if (target === undefined) return;
+						// use the stored seek step instead of the 0.1 s range step.
+						const target = sliderKeyTarget(event.key, currentTime, safeDuration, seekStep);
+						if (target === null) return;
 
 						event.preventDefault();
 						detach(() => seek(target));

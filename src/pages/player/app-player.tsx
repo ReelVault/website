@@ -10,6 +10,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { PlayerChrome } from "./components/player-chrome";
 import { useCaptionTrack } from "./hooks/use-caption-track";
+import { useSeekStep } from "./hooks/use-player-local-preferences";
 import { usePlayerShortcuts } from "./hooks/use-player-shortcuts";
 import { usePlayerTouchGestures } from "./hooks/use-player-touch-gestures";
 import type { PendingChange } from "./player-context";
@@ -26,6 +27,7 @@ import {
 } from "./player-context";
 import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile, PlayerSession } from "./utils/player.types";
 import { isAudioPipelineActive } from "./utils/player-audio-boost";
+import { parseFrameRate } from "./utils/player-fps";
 import { toPlaybackError } from "./utils/player-preferences.storage";
 import { toggleFullscreen } from "./utils/player-utils";
 import { getShortcutsDisabledCookie, setShortcutsDisabledCookie } from "./utils/shortcuts-cookie";
@@ -93,6 +95,8 @@ export function AppPlayer({
 		  }
 		| undefined;
 }) {
+	const mediaFps = parseFrameRate(mediaFile.videoStreams[0]?.frameRate);
+
 	return (
 		<PlayerProvider
 			mediaFileId={mediaFileId}
@@ -106,7 +110,7 @@ export function AppPlayer({
 			profileId={profileId}
 			profilePreferences={profilePreferences}
 		>
-			<AppPlayerSurface />
+			<AppPlayerSurface mediaFps={mediaFps} />
 		</PlayerProvider>
 	);
 }
@@ -116,8 +120,9 @@ export function AppPlayer({
 // all DOM events to the controller, and renders the UI chrome on top.
 // ---------------------------------------------------------------------------
 
-function AppPlayerSurface() {
+function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const info = usePlayerInfo();
+	const seekStep = useSeekStep();
 	const actions = usePlayerActions();
 	const actionsRef = useRef(actions);
 	const subtitles = usePlayerSubtitles();
@@ -554,6 +559,8 @@ function AppPlayerSurface() {
 		subtitleOffset: subtitles.subtitleOffset,
 		adjustSubtitleOffset: subtitles.adjustSubtitleOffset,
 		setSubtitleOffset: subtitles.setSubtitleOffset,
+		seekStep,
+		mediaFps,
 		toggleDiagnostics: diagnosticsToggle.toggle,
 		hasNextEpisode: Boolean(nextEpisode.nextEpisode),
 		playNextEpisode: nextEpisode.playNextEpisode,

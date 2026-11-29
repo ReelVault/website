@@ -4,7 +4,8 @@ import type { MediaFile, MediaFileWithRelation, PlaybackSession, SmartPlaySugges
  * Single source of truth for the media file shape the player needs.
  * Previously duplicated in both `app-player.tsx` and `use-player-controller.hook.ts`.
  */
-export type PlayerMediaFile = Pick<MediaFile, "metadataId" | "duration" | "episodeId"> & Pick<MediaFileWithRelation, "audioStreams">;
+export type PlayerMediaFile = Pick<MediaFile, "metadataId" | "duration" | "episodeId"> &
+	Pick<MediaFileWithRelation, "audioStreams" | "videoStreams">;
 
 export interface CurrentEpisodeInfo {
 	episodeId: string;

@@ -21,11 +21,15 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useIsMobile } from "@/hooks/use-mobile";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
+import { storeSeekStep } from "../utils/player-preferences.storage";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
 import { getVersionLabel } from "../utils/player-utils";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerShortcutsDialog } from "./player-shortcuts-dialog";
+
+const SEEK_STEP_OPTIONS = [15, 30] as const;
 
 const QUALITY_OPTIONS: ReadonlyArray<{
 	value: "auto" | "5000" | "2500" | "1200";
@@ -152,6 +156,7 @@ export function PlayerSettingsMenu({
 	const { maxBitrate, onQualityChange } = usePlayerSettings();
 	const { playbackRate } = usePlayerVolume();
 	const actions = usePlayerActions();
+	const seekStep = useSeekStep();
 	const { profile } = useCurrentUser();
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -263,6 +268,26 @@ export function PlayerSettingsMenu({
 							{m.player_speed_playback_playbackrate({ playbackRate })}
 						</p>
 						<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="mx-1" />
+					</section>
+
+					<section className="flex flex-col gap-1">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_seek_step_heading()}</p>
+						{SEEK_STEP_OPTIONS.map((step) => (
+							<button
+								key={step}
+								type="button"
+								aria-pressed={seekStep === step}
+								onClick={() => storeSeekStep(step)}
+								className={cn(
+									"hover:bg-accent flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors",
+									seekStep === step && "bg-primary/10",
+								)}
+							>
+								{m.player_seek_step_description({ seconds: step })}
+								{seekStep === step && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
+							</button>
+						))}
+						<p className="text-muted-foreground px-1 text-xs">{m.player_frame_step_hint()}</p>
 					</section>
 
 					<section className="flex flex-col gap-1">
@@ -384,6 +409,19 @@ export function PlayerSettingsMenu({
 							<div className="px-2 pt-1 pb-2">
 								<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="w-full" />
 							</div>
+						</DropdownMenuGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuRadioGroup value={String(seekStep)} onValueChange={(value) => storeSeekStep(value === "30" ? 30 : 15)}>
+							<DropdownMenuLabel>{m.player_seek_step_heading()}</DropdownMenuLabel>
+							{SEEK_STEP_OPTIONS.map((step) => (
+								<DropdownMenuRadioItem key={step} value={String(step)} className="cursor-pointer">
+									{m.player_seek_step_description({ seconds: step })}
+								</DropdownMenuRadioItem>
+							))}
+						</DropdownMenuRadioGroup>
+						<DropdownMenuGroup>
+							<p className="text-muted-foreground px-2 text-xs">{m.player_frame_step_hint()}</p>
 						</DropdownMenuGroup>
 
 						<DropdownMenuSeparator />

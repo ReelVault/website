@@ -1,6 +1,13 @@
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 
 const PLAYBACK_RATE_STORAGE_KEY = "reelvault:player:playbackRate";
+const SEEK_STEP_STORAGE_KEY = "reelvault:player:seekStep";
+
+export type SeekStep = 15 | 30;
+
+export const DEFAULT_SEEK_STEP: SeekStep = 15;
+
+const seekStepListeners = new Set<() => void>();
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -67,4 +74,31 @@ export const getStoredPlaybackRate = (): number => {
 	} catch {
 		return 1;
 	}
+};
+
+export const getStoredSeekStep = (): SeekStep => {
+	if (typeof window === "undefined") return DEFAULT_SEEK_STEP;
+
+	try {
+		const stored = localStorage.getItem(SEEK_STEP_STORAGE_KEY);
+
+		return stored === "30" ? 30 : DEFAULT_SEEK_STEP;
+	} catch {
+		return DEFAULT_SEEK_STEP;
+	}
+};
+
+export const storeSeekStep = (step: SeekStep): void => {
+	try {
+		localStorage.setItem(SEEK_STEP_STORAGE_KEY, String(step));
+	} catch {
+		// Private mode can reject writes; the in-memory React state still updates.
+	}
+	for (const listener of seekStepListeners) listener();
+};
+
+export const subscribeSeekStep = (listener: () => void): (() => void) => {
+	seekStepListeners.add(listener);
+
+	return () => seekStepListeners.delete(listener);
 };
