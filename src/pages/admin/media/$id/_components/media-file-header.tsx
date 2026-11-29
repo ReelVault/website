@@ -1,5 +1,5 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Clapperboard, Clock, FileVideo, HardDrive, Layers, RefreshCw, Save, Search, ShieldCheck, Trash2, Tv } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useDeleteTrickplay } from "@/client/hooks/use-admin-trickplay";
@@ -10,11 +10,10 @@ import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { detach } from "@/lib/detach";
 import { AdminBackLink } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
-import { MediaFileReidentifyDialog } from "./media-file-reidentify-dialog";
-import { MediaFileScanDialog } from "./media-file-scan-dialog";
 
 interface MediaFileHeaderProps {
 	file: MediaFileWithRelation;
@@ -28,10 +27,11 @@ interface MediaFileHeaderProps {
 
 export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, refreshStatus, onRefresh, onSave }: MediaFileHeaderProps) {
 	const isMovie = file.library.type === "movies";
-	const [isScanDialogOpen, setIsScanDialogOpen] = useState(false);
 	const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
-	const [isReidentifyOpen, setIsReidentifyOpen] = useState(false);
+	const navigate = useNavigate();
 	const deleteTrickplay = useDeleteTrickplay();
+	const openPage = (to: "/admin/media/$id/scan" | "/admin/media/$id/reidentify") =>
+		detach(() => navigate({ to, params: { id: mediaFileId } }));
 
 	return (
 		<>
@@ -76,7 +76,7 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 						</div>
 
 						<div className="flex flex-wrap items-center gap-2 self-start pt-1">
-							<Button variant="outline" size="sm" onClick={() => setIsReidentifyOpen(true)}>
+							<Button variant="outline" size="sm" onClick={() => openPage("/admin/media/$id/reidentify")}>
 								<Search className="text-primary size-4" />
 								<span>{m.components_media_file_reidentify()}</span>
 							</Button>
@@ -86,7 +86,7 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 								<span>{m.components_media_file_change_metadata_assignment()}</span>
 							</Button>
 
-							<Button variant="outline" size="sm" onClick={() => setIsScanDialogOpen(true)}>
+							<Button variant="outline" size="sm" onClick={() => openPage("/admin/media/$id/scan")}>
 								<ShieldCheck className="text-success size-4" />
 								<span>{m.admin_media_scan_file()}</span>
 							</Button>
@@ -146,18 +146,6 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 					)}
 				</CardContent>
 
-				<MediaFileScanDialog
-					open={isScanDialogOpen}
-					onOpenChange={setIsScanDialogOpen}
-					mediaFileId={mediaFileId}
-					fileName={file.fileName}
-				/>
-				<MediaFileReidentifyDialog
-					metadataId={file.metadataId}
-					mediaType={isMovie ? "movie" : "tv_show"}
-					open={isReidentifyOpen}
-					onOpenChange={setIsReidentifyOpen}
-				/>
 				{isReassignDialogOpen && (
 					<Suspense fallback={null}>
 						<LazyReassignMediaFileDialog
