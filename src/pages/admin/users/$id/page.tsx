@@ -13,7 +13,6 @@ import { BanUserDialog } from "../components/ban-user-dialog";
 import { blockAccount, toggleAccountRole, unblockAccount } from "../user-account-actions";
 import { ChangePasswordDialog } from "./components/change-password-dialog";
 import { ProfileCard } from "./components/profile-card";
-import { ProgressTransferDialog } from "./components/progress-transfer-dialog";
 import { UserAccountHeader } from "./sections/user-account-header";
 import { UserManagementCard } from "./sections/user-management-card";
 import { UserSessionsSection } from "./sections/user-sessions-section";
@@ -38,7 +37,6 @@ export default function AdminUserProfilesPage() {
 	const { user: fallbackUser, updateUser, isUpdating } = useAdminUser(params.id);
 	const deleteUserMutation = useAdminDeleteUser();
 	const [passwordOpen, setPasswordOpen] = useState(false);
-	const [transferOpen, setTransferOpen] = useState(false);
 	const [banOpen, setBanOpen] = useState(false);
 
 	const user = fullUserQuery.data?.user ?? fallbackUser;
@@ -130,7 +128,11 @@ export default function AdminUserProfilesPage() {
 						<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: params.id }} />}>
 							<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
 						</Button>
-						<Button variant="outline" onClick={() => setTransferOpen(true)}>
+						<Button
+							variant="outline"
+							nativeButton={false}
+							render={<Link to="/admin/users/$id/progress-transfer" params={{ id: params.id }} />}
+						>
 							<ArrowRightLeft className="size-4" aria-hidden="true" /> {m.admin_users_transfer_progress_button()}
 						</Button>
 					</div>
@@ -148,7 +150,6 @@ export default function AdminUserProfilesPage() {
 				))}
 			</div>
 
-			<ProgressTransferDialog open={transferOpen} onOpenChange={setTransferOpen} userId={params.id} profiles={profiles} />
 			<ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} onSubmit={setPassword} isPending={isSettingPassword} />
 			<BanUserDialog
 				userName={banOpen ? (user?.name ?? null) : null}

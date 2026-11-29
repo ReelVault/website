@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { adminProgressTransferApi, type ProgressTransferBody } from "@/client/admin-progress-transfer-api";
-import { ProgressTransferCountsGrid } from "@/pages/admin/users/$id/components/progress-transfer-dialog";
+import { ProgressTransferCountsGrid } from "@/pages/admin/users/$id/components/progress-transfer-counts-grid";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { translateByKey } from "@/utils/translate-error";
 import { ensureDom, unregisterDom } from "./register-dom";
@@ -10,6 +12,9 @@ import { ensureDom, unregisterDom } from "./register-dom";
 
 ensureDom();
 overwriteGetLocale(() => "en");
+
+const SRC = join(import.meta.dir, "..", "..", "src");
+const read = (file: string) => readFileSync(join(SRC, file), "utf8");
 
 const originalFetch = globalThis.fetch;
 const requests: Array<{ method: string; url: string; body: string }> = [];
@@ -106,5 +111,23 @@ describe("admin progress transfer", () => {
 		expect(translateByKey("progress_transfer.foreign_profile", { profileId: "p-2" })).toBe("Profile p-2 does not belong to this account.");
 		expect(translateByKey("progress_transfer.foreign_series", { metadataId: "m-3" })).toBe("Series m-3 was not found on this server.");
 		expect(translateByKey("progress_transfer.no_progress")).toBe("The source profile has no progress for this series.");
+	});
+});
+
+describe("admin progress transfer page", () => {
+	test("the detail page links to the route, which renders the shared editor shell", () => {
+		expect(read("pages/admin/users/$id/page.tsx")).toContain('to="/admin/users/$id/progress-transfer"');
+		expect(read("routes/admin/users/$id_.progress-transfer.tsx")).toContain('createFileRoute("/admin/users/$id_/progress-transfer")');
+		expect(read("pages/admin/users/$id/progress-transfer-page.tsx")).toContain("AdminEditorPage");
+		expect(read("pages/admin/users/$id/progress-transfer-page.tsx")).toContain('backTo="/admin/users/$id"');
+	});
+
+	test("the form is inline and only the final confirmation uses a dialog", () => {
+		const page = read("pages/admin/users/$id/progress-transfer-page.tsx");
+
+		expect(page).toContain("<ConfirmAction");
+		expect(page).toContain("admin_users_transfer_audit_note");
+		expect(page).not.toContain('from "@/components/ui/dialog"');
+		expect(existsSync(join(SRC, "pages/admin/users/$id/components/progress-transfer-dialog.tsx"))).toBe(false);
 	});
 });
