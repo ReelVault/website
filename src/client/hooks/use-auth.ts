@@ -16,45 +16,41 @@ function clearSessionCookies(): void {
 	writeDocumentCookie("profile_unlock=; Max-Age=0; path=/;");
 }
 
-export function useLogin() {
+/** Session state and the viewer bootstrap are the two caches an auth change must refresh. */
+function useInvalidateSession() {
 	const queryClient = useQueryClient();
+
+	return () =>
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+		]);
+}
+
+export function useLogin() {
+	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
 		mutationFn: ({ email, password }: { email: string; password: string }) => reelvault.auth.login({ email, password }),
-		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
-			]);
-		},
+		onSuccess: invalidateSession,
 	});
 }
 
 export function useVerifyTotp() {
-	const queryClient = useQueryClient();
+	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.verifyTotp(code),
-		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
-			]);
-		},
+		onSuccess: invalidateSession,
 	});
 }
 
 export function useVerifyBackupCode() {
-	const queryClient = useQueryClient();
+	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.verifyBackupCode(code),
-		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
-			]);
-		},
+		onSuccess: invalidateSession,
 	});
 }
 
@@ -106,15 +102,10 @@ export function useQuickConnectGenerate() {
 }
 
 export function useQuickConnectRedeem() {
-	const queryClient = useQueryClient();
+	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
 		mutationFn: (code: string) => reelvault.auth.quickConnectRedeem(code),
-		onSuccess: async () => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
-			]);
-		},
+		onSuccess: invalidateSession,
 	});
 }

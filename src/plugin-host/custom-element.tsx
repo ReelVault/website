@@ -3,6 +3,7 @@ import { createElement, useEffect, useState } from "react";
 import { detach } from "@/lib/detach";
 import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
+import { translateError } from "@/utils/translate-error";
 import { usePluginElementHost } from "./use-plugin-element-host";
 
 interface PluginCustomElementProps {
@@ -80,7 +81,7 @@ export function PluginCustomElement({ pluginId, tag, moduleUrl, context, onClose
 				setState("ready");
 			} catch (err) {
 				if (!controller.signal.aborted) {
-					setError(err instanceof Error ? err.message : String(err));
+					setError(translateError(err, m.plugin_load_failed()));
 					setState("error");
 				}
 			}

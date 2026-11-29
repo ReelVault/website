@@ -1,5 +1,5 @@
-import type { TrickplayRegenerateRequest } from "@reelvault/sdk";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { TrickplayDeleteResult, TrickplayRegenerateRequest } from "@reelvault/sdk";
+import { type MutationFunction, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
@@ -34,13 +34,12 @@ export function useArtifactStats() {
 	return { artifacts: query.data?.artifacts ?? [], isLoading: query.isLoading, error: query.error };
 }
 
-/** Removes the trickplay previews of one media file (the player shows none until they are generated again). */
-/** Removes the core trickplay previews of several media files in one request (up to 500 files). */
-export function useDeleteTrickplayMany() {
+/** Both delete endpoints change the same two stats caches and report the same toast. */
+function useDeleteTrickplayMutation<TVariables>(mutationFn: MutationFunction<TrickplayDeleteResult, TVariables>) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (mediaFileIds: string[]) => reelvault.admin.deleteTrickplayMany(mediaFileIds),
+		mutationFn,
 		onSuccess: async (result) => {
 			toast.success(m.hooks_trickplay_removed({ count: result.artifacts }));
 			await Promise.all([
@@ -54,22 +53,14 @@ export function useDeleteTrickplayMany() {
 	});
 }
 
-export function useDeleteTrickplay() {
-	const queryClient = useQueryClient();
+/** Removes the core trickplay previews of several media files in one request (up to 500 files). */
+export function useDeleteTrickplayMany() {
+	return useDeleteTrickplayMutation((mediaFileIds: string[]) => reelvault.admin.deleteTrickplayMany(mediaFileIds));
+}
 
-	return useMutation({
-		mutationFn: (mediaFileId: string) => reelvault.admin.deleteTrickplay(mediaFileId),
-		onSuccess: async (result) => {
-			toast.success(m.hooks_trickplay_removed({ count: result.artifacts }));
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: adminKeys.trickplayStats() }),
-				queryClient.invalidateQueries({ queryKey: adminKeys.artifactStats() }),
-			]);
-		},
-		onError: (error) => {
-			toastError(m.hooks_trickplay_remove_error(), error);
-		},
-	});
+/** Removes the trickplay previews of one media file (the player shows none until they are generated again). */
+export function useDeleteTrickplay() {
+	return useDeleteTrickplayMutation((mediaFileId: string) => reelvault.admin.deleteTrickplay(mediaFileId));
 }
 
 /** Queue previews for one library: the files without previews, or every file when `force` is set. */
