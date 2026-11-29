@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
+import type { RatingScale } from "@/utils/rating-scale";
 import {
 	isOneOf,
 	LIBRARY_RATING_VALUES,
@@ -60,6 +61,18 @@ export function watchedLabel(value: LibraryWatchedFilter): string {
 
 export function ratingLabel(value: LibraryRatingFilter): string {
 	return RATING_LABELS[value]();
+}
+
+/**
+ * User ratings are stored server-side as a 0–2 bucket; the numeric scales only
+ * change how that bucket is described in the filter (4/10 and up is "liked").
+ */
+export function ratingFilterLabel(value: LibraryRatingFilter, scale: RatingScale): string {
+	if (value === "all" || value === "unrated" || scale === "like") return ratingLabel(value);
+	const min = scale === "five" ? 2 : 4;
+	const max = scale === "five" ? 5 : 10;
+
+	return value === "liked" ? m.web_rating_filter_liked_threshold({ min, max }) : m.web_rating_filter_disliked_threshold({ min, max });
 }
 
 function OptionCount({ count }: { count: number | undefined }) {
@@ -198,10 +211,12 @@ export function RatingFilterControl({
 	value,
 	onChange,
 	counts,
+	scale = "like",
 }: {
 	value: LibraryRatingFilter;
 	onChange: (value: LibraryRatingFilter) => void;
 	counts?: Readonly<Record<string, number>>;
+	scale?: RatingScale;
 }) {
 	return (
 		<ToggleGroup
@@ -217,7 +232,7 @@ export function RatingFilterControl({
 		>
 			{LIBRARY_RATING_VALUES.map((option) => (
 				<ToggleGroupItem key={option} value={option}>
-					{ratingLabel(option)}
+					{ratingFilterLabel(option, scale)}
 					<OptionCount count={counts?.[option]} />
 				</ToggleGroupItem>
 			))}

@@ -2,6 +2,7 @@ import type { FacetResults, MetadataGroupBy } from "@reelvault/sdk";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
+import { useRatingScale } from "@/client/hooks/use-rating-scale";
 import { PageToolbar } from "@/components/page-toolbar";
 import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +23,7 @@ import {
 	languageLabel,
 	RangeFilterControl,
 	RatingFilterControl,
-	ratingLabel,
+	ratingFilterLabel,
 	resolutionLabel,
 	WatchedFilterControl,
 	watchedLabel,
@@ -282,6 +283,7 @@ function SortControls({
 export function LibraryToolbar(props: LibraryToolbarProps) {
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	useOverlayHistory(isSheetOpen, () => setIsSheetOpen(false));
+	const ratingScale = useRatingScale();
 
 	const { yearRange, durationBounds, range, durationRange } = props;
 	const isYearActive = range[0] !== yearRange.min || range[1] !== yearRange.max;
@@ -330,7 +332,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	if (props.userRating !== "all") {
 		chips.push({
 			key: "rating",
-			label: `${m.web_my_rating()}: ${ratingLabel(props.userRating)}`,
+			label: `${m.web_my_rating()}: ${ratingFilterLabel(props.userRating, ratingScale)}`,
 			onRemove: () => props.setUserRating("all"),
 		});
 	}
@@ -396,7 +398,9 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 		/>
 	);
 	const watchedControl = <WatchedFilterControl value={props.watchedStatus} onChange={props.setWatchedStatus} counts={watchedCounts} />;
-	const ratingControl = <RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={ratingCounts} />;
+	const ratingControl = (
+		<RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={ratingCounts} scale={ratingScale} />
+	);
 	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
 	const groupingControl = (
 		<GroupingControls

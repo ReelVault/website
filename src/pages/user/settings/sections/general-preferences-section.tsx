@@ -7,6 +7,7 @@ import { DashboardRowPreferences } from "@/components/profile-preferences/dashbo
 import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
 import { LibraryViewPreferences } from "@/components/profile-preferences/library-view-preferences";
+import { RatingScalePreference } from "@/components/profile-preferences/rating-scale-preference";
 import { SettingsCategory } from "@/components/profile-preferences/settings-category";
 import { SpoilerFreePreference } from "@/components/profile-preferences/spoiler-free-preference";
 import { WebDisplayPreferences } from "@/components/profile-preferences/web-display-preferences";
@@ -134,6 +135,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_library_view_title()} description={m.settings_library_view_hint()}>
 				<LibraryViewPreferences />
+			</SettingsCategory>
+			<SettingsCategory title={m.web_rating_scale_label()}>
+				<RatingScalePreference />
 			</SettingsCategory>
 			<SettingsCategory title={m.settings_web_display_title()} description={m.settings_web_display_hint()}>
 				<WebDisplayPreferences profileId={profileId} />

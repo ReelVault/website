@@ -7,12 +7,18 @@ import { metadataKeys } from "../utils/query-keys";
 
 /** The slice of the details-view composite the optimistic update touches. */
 interface DetailsViewUserState {
-	userState?: { rating?: number | null } | undefined;
+	userState?: { rating?: number | null; ratingValue?: number | null } | undefined;
+}
+
+/** The exact 0–10 score plus its server-derived like/dislike bucket. */
+export interface UserRatingSelection {
+	ratingValue: number;
+	rating: number;
 }
 
 /**
- * User rating mutations. The rating value comes from the details-view composite
- * (userState.rating) — there is no separate rating query.
+ * User rating mutations. The current value comes from the details-view composite
+ * (`userState.ratingValue`, with `rating` as the legacy bucket fallback).
  */
 export function useUserRatingMutations(metadataId: string) {
 	const queryClient = useQueryClient();
@@ -22,7 +28,7 @@ export function useUserRatingMutations(metadataId: string) {
 
 	// Optimistic: the stars react before the round-trip; the invalidated
 	// composite (onSuccess) is the source of truth, a failure rolls back.
-	const patchRating = async (rating: number | null) => {
+	const patchRating = async (rating: number | null, ratingValue: number | null) => {
 		// An in-flight details refetch would otherwise land after the patch and undo it.
 		await queryClient.cancelQueries({ queryKey: metadataKeys.detailsView(metadataId) });
 		const previous = queryClient.getQueryData<DetailsViewUserState>(metadataKeys.detailsView(metadataId));
@@ -30,20 +36,21 @@ export function useUserRatingMutations(metadataId: string) {
 
 		queryClient.setQueryData<DetailsViewUserState>(metadataKeys.detailsView(metadataId), {
 			...previous,
-			userState: { ...previous.userState, rating },
+			userState: { ...previous.userState, rating, ratingValue },
 		});
 
 		return previous;
 	};
 
 	const rateMutation = useMutation({
-		mutationFn: (rating: number) => reelvault.me.rate({ metadataId, rating }),
-		onMutate: (rating) => patchRating(rating),
+		mutationFn: (selection: UserRatingSelection) =>
+			reelvault.me.rate({ metadataId, rating: selection.rating, ratingValue: selection.ratingValue }),
+		onMutate: (selection) => patchRating(selection.rating, selection.ratingValue),
 		onSuccess: async () => {
 			await invalidate();
 			toast.success(m.toast_rating_saved());
 		},
-		onError: (error, _rating, previous) => {
+		onError: (error, _selection, previous) => {
 			if (previous) {
 				queryClient.setQueryData(metadataKeys.detailsView(metadataId), previous);
 			}
@@ -53,7 +60,7 @@ export function useUserRatingMutations(metadataId: string) {
 	});
 	const deleteMutation = useMutation({
 		mutationFn: () => reelvault.me.deleteRating(metadataId),
-		onMutate: () => patchRating(null),
+		onMutate: () => patchRating(null, null),
 		onSuccess: async () => {
 			await invalidate();
 			toast.success(m.toast_rating_removed());
