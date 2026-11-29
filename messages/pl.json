@@ -4600,7 +4600,7 @@
 	"web_episode_version_version": "Wersja {qualityTag}",
 	"web_episodes": "Odcinki",
 	"web_season_progress": "{watched}/{total}",
-	"web_season_watched_aria": "Sezon {season}: obejrzano {watched} z {total} odcinków",
+	"web_season_watched_aria": "{season}: obejrzano {watched} z {total} odcinków",
 	"web_season_fully_watched": "Sezon w całości obejrzany",
 	"web_files_info_with_count": "Informacje o plikach ({count})",
 	"web_file_copies_badge": "{count} kopii",

@@ -4569,7 +4569,7 @@
 	"web_episode_version_version": "Version {qualityTag}",
 	"web_episodes": "Episodes",
 	"web_season_progress": "{watched}/{total}",
-	"web_season_watched_aria": "Season {season}: {watched} of {total} episodes watched",
+	"web_season_watched_aria": "{season}: {watched} of {total} episodes watched",
 	"web_season_fully_watched": "Season fully watched",
 	"web_files_info_with_count": "File details ({count})",
 	"web_file_copies_badge": "{count} copies",
