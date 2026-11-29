@@ -1599,7 +1599,6 @@
 	"admin_plugins_ui_surface_slot": "Buttons and widgets",
 	"admin_plugins_ui_surface_tab": "Tabs",
 	"admin_plugins_upload_dialog_description": "Pick plugin archives or drag & drop them here — one click installs everything.",
-	"admin_plugins_upload_dialog_title": "Install plugins from files",
 	"admin_plugins_upload_dropzone": "Drag & drop archives here",
 	"admin_plugins_upload_dropzone_or": "or click to choose files",
 	"admin_plugins_upload_eta": "~{seconds} s remaining",

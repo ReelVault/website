@@ -1605,7 +1605,6 @@
 	"admin_plugins_ui_surface_slot": "Przyciski i widżety",
 	"admin_plugins_ui_surface_tab": "Zakładki",
 	"admin_plugins_upload_dialog_description": "Wybierz archiwa pluginów albo przeciągnij je tutaj — zainstalujesz wszystko jednym kliknięciem.",
-	"admin_plugins_upload_dialog_title": "Instalacja pluginów z plików",
 	"admin_plugins_upload_dropzone": "Przeciągnij i upuść archiwa tutaj",
 	"admin_plugins_upload_dropzone_or": "albo kliknij, aby wybrać pliki",
 	"admin_plugins_upload_eta": "~{seconds} s pozostało",
