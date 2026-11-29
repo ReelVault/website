@@ -62,10 +62,11 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 		if (group) group.push(file);
 		else groups.set(key, [file]);
 	}
-	const versions = [...groups.values()].map((group) => {
-		const withProgress = group.find((file) => playback?.fileProgress[file.id] !== undefined);
+	const versions = [...groups.values()].flatMap((group) => {
+		const file = group.find((candidate) => playback?.fileProgress[candidate.id] !== undefined) ?? group[0];
+		if (!file) return [];
 
-		return { file: withProgress ?? group[0]!, copies: group.length, paths: group.map((file) => parentFolderPath(file.filePath)) };
+		return [{ file, copies: group.length, paths: group.map((candidate) => parentFolderPath(candidate.filePath)) }];
 	});
 
 	return (

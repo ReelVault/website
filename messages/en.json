@@ -5205,6 +5205,7 @@
 	"setup_profile_name_placeholder": "e.g. Alex",
 	"setup_profile_name_required": "Enter a profile name, or skip this step.",
 	"setup_profile_create": "Create profile",
+	"setup_profile_save": "Save profile",
 	"setup_profile_skip": "Skip for now",
 	"admin_settings_notifications_tab": "Notifications",
 	"admin_settings_notifications_heading": "Notification delivery",

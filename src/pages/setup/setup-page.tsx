@@ -128,7 +128,7 @@ export default function SetupPage() {
 	const primaryActionLabel = (): string => {
 		if (stepId === "confirm") return m.app_create_account();
 
-		if (stepId === "profile") return m.setup_profile_create();
+		if (stepId === "profile") return profiles[0] ? m.setup_profile_save() : m.setup_profile_create();
 
 		if (isLastStep) return m.setup_finish();
 

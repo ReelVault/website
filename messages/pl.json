@@ -5244,6 +5244,7 @@
 	"setup_profile_name_placeholder": "np. Alex",
 	"setup_profile_name_required": "Wpisz nazwę profilu lub pomiń ten krok.",
 	"setup_profile_create": "Utwórz profil",
+	"setup_profile_save": "Zapisz profil",
 	"setup_profile_skip": "Pomiń na razie",
 	"admin_settings_notifications_tab": "Powiadomienia",
 	"admin_settings_notifications_heading": "Dostarczanie powiadomień",

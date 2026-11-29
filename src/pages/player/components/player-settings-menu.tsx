@@ -321,11 +321,12 @@ export function PlayerSettingsMenu({
 		if (group) group.push(file);
 		else versionGroups.set(key, [file]);
 	}
-	const availableVersions = [...versionGroups.values()].map((group) => ({
-		file: group.find((candidate) => candidate.id === info.mediaFileId) ?? group[0]!,
-		copies: group.length,
-		libraries: [...new Set(group.map((candidate) => candidate.library.name))],
-	}));
+	const availableVersions = [...versionGroups.values()].flatMap((group) => {
+		const file = group.find((candidate) => candidate.id === info.mediaFileId) ?? group[0];
+		if (!file) return [];
+
+		return [{ file, copies: group.length, libraries: [...new Set(group.map((candidate) => candidate.library.name))] }];
+	});
 
 	const activeQualityLabel = QUALITY_OPTIONS.find((option) => option.bitrate === maxBitrate)?.label ?? m.player_quality_auto();
 
