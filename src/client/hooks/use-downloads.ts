@@ -5,20 +5,23 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
+import { type DownloadsListParams, downloadsApi, type PinnedDownloadJob } from "../downloads-api";
+import { type DownloadBatchAction, runDownloadBatch } from "../utils/download-batch";
 import { pollWhile } from "../utils/poll-while";
 import { downloadKeys } from "../utils/query-keys";
 
 export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
 
-export const userDownloadsQueryOptions = () => ({
-	queryKey: downloadKeys.list(),
-	queryFn: () => reelvault.downloads.list(),
+export const userDownloadsQueryOptions = (params: DownloadsListParams = {}) => ({
+	queryKey: Object.keys(params).length > 0 ? downloadKeys.listParams(params) : downloadKeys.list(),
+	queryFn: () => downloadsApi.list(params),
 });
 
-export function useUserDownloads() {
+export function useUserDownloads(params: DownloadsListParams = {}) {
 	return useQuery({
-		...userDownloadsQueryOptions(),
-		select: (response) => response.data,
+		...userDownloadsQueryOptions(params),
+		select: (response): PinnedDownloadJob[] => response.data,
+		placeholderData: keepPreviousData,
 		refetchInterval: pollWhile({
 			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
 			activeMs: 1500,
@@ -108,6 +111,59 @@ export function useDeleteDownload() {
 		onSuccess: async (_, jobId) => {
 			queryClient.removeQueries({ queryKey: downloadKeys.status(jobId) });
 			await queryClient.invalidateQueries({ queryKey: downloadKeys.list() });
+		},
+	});
+}
+
+/** Cancels one active download; the server removes its partial file. */
+export function useCancelDownload() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (jobId: string) => reelvault.downloads.cancel(jobId),
+		onError: (error) => {
+			toastError(m.toast_download_delete_failed(), error, m.toast_plugins_unexpected_error());
+		},
+		onSuccess: async () => {
+			await queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() });
+		},
+	});
+}
+
+/**
+ * Bulk actions have no server endpoint, so each selected job is sent as its own call in a bounded batch.
+ * One invalidation follows the whole batch instead of one per job.
+ */
+export function useDownloadBatchAction() {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: async ({ jobIds, action, concurrency }: { jobIds: readonly string[]; action: DownloadBatchAction; concurrency?: number }) =>
+			await runDownloadBatch(
+				jobIds,
+				action,
+				async (jobId, itemAction) => {
+					if (itemAction === "delete") await reelvault.downloads.remove(jobId);
+					else if (itemAction === "retry") await reelvault.downloads.retry(jobId);
+					else await reelvault.downloads.cancel(jobId);
+				},
+				concurrency,
+			),
+		onSuccess: async (result, { action }) => {
+			toast.success(
+				m.toast_downloads_bulk_done({
+					count: result.succeeded.length,
+					failed: result.failed.length,
+				}),
+			);
+			if (action === "delete") {
+				for (const jobId of result.succeeded) queryClient.removeQueries({ queryKey: downloadKeys.status(jobId) });
+			}
+
+			await queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() });
+		},
+		onError: (error) => {
+			toastError(m.toast_downloads_bulk_failed(), error, m.toast_plugins_unexpected_error());
 		},
 	});
 }

@@ -1,25 +1,104 @@
 import { RefreshCw } from "lucide-react";
-import { useDeleteDownload, useRetryDownload, useUserDownloadQuota, useUserDownloads } from "@/client/hooks/use-downloads";
+import { useState } from "react";
+import type { DownloadsListParams, PinnedDownloadJob } from "@/client/downloads-api";
+import {
+	useDeleteDownload,
+	useDownloadBatchAction,
+	useRetryDownload,
+	useUserDownloadQuota,
+	useUserDownloads,
+} from "@/client/hooks/use-downloads";
+import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
+import type { DownloadBatchAction } from "@/client/utils/download-batch";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { readDownloadWifiOnly, saveDownloadWifiOnly } from "@/utils/download-wifi-preference";
 import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { ActiveDownloadCard } from "./components/active-download-card";
 import { CompletedDownloadCard } from "./components/completed-download-card";
+import { DownloadsManagerControls } from "./components/downloads-manager-controls";
 import { FailedDownloadCard } from "./components/failed-download-card";
+import { canRunDownloadAction } from "./download-actions";
+import { groupDownloadsBySeries } from "./download-grouping";
+
+const PAGE_LIMIT = 25;
+
+function renderDownloadCard(
+	job: PinnedDownloadJob,
+	handlers: {
+		onDelete: (jobId: string) => void;
+		onRetry: (jobId: string) => void;
+		isRetrying: boolean;
+	},
+) {
+	if (job.status === "completed") return <CompletedDownloadCard job={job} onDelete={handlers.onDelete} />;
+	if (job.status === "pending" || job.status === "processing") return <ActiveDownloadCard job={job} onDelete={handlers.onDelete} />;
+
+	return <FailedDownloadCard job={job} onDelete={handlers.onDelete} onRetry={handlers.onRetry} isRetrying={handlers.isRetrying} />;
+}
 
 export default function DownloadsPage() {
 	// Not in the user sidebar (reached from the navbar indicator), so the layout cannot name it.
 	usePageTitle(m.user_downloads_heading());
-	const { data: downloads = [], isLoading, isError, error, refetch } = useUserDownloads();
+
+	const [params, setParams] = useState<DownloadsListParams>({
+		page: 1,
+		limit: PAGE_LIMIT,
+		sortBy: "createdAt",
+		sortOrder: "desc",
+	});
+	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+	const [wifiOnly, setWifiOnly] = useState(readDownloadWifiOnly);
+
+	const { data: downloads = [], isLoading, isError, error, refetch } = useUserDownloads(params);
 	const deleteMutation = useDeleteDownload();
 	const retryMutation = useRetryDownload();
+	const batchMutation = useDownloadBatchAction();
 	const { data: quota } = useUserDownloadQuota();
+
+	const groups = groupDownloadsBySeries(downloads);
+	const metadataIds = groups.flatMap((group) => (group.metadataId ? [group.metadataId] : []));
+	const { data: titles = [] } = useMetadataCards(metadataIds);
+	const titleById = new Map(titles.map((title) => [title.id, title.title]));
+
+	const selectedJobs = downloads.filter((job) => selectedIds.has(job.id));
+	const allOnPageSelected = downloads.length > 0 && downloads.every((job) => selectedIds.has(job.id));
+
+	const toggleJob = (jobId: string) => {
+		setSelectedIds((previous) => {
+			const next = new Set(previous);
+			if (next.has(jobId)) next.delete(jobId);
+			else next.add(jobId);
+
+			return next;
+		});
+	};
+
+	const toggleAllOnPage = () => {
+		setSelectedIds((previous) => {
+			const allSelected = downloads.length > 0 && downloads.every((job) => previous.has(job.id));
+
+			return allSelected ? new Set<string>() : new Set(downloads.map((job) => job.id));
+		});
+	};
+
+	const handleBulkAction = async (action: DownloadBatchAction) => {
+		const jobIds = selectedJobs.filter((job) => canRunDownloadAction(job, action)).map((job) => job.id);
+		if (jobIds.length === 0) return;
+
+		try {
+			await batchMutation.mutateAsync({ jobIds, action });
+			setSelectedIds(new Set());
+		} catch {
+			// Toast is handled by the hook.
+		}
+	};
 
 	const handleDelete = async (jobId: string) => {
 		// The delete hook reports a failure itself.
@@ -37,19 +116,14 @@ export default function DownloadsPage() {
 		}
 	};
 
-	const activeDownloads: typeof downloads = [];
-	const completedDownloads: typeof downloads = [];
-	const failedDownloads: typeof downloads = [];
-	for (const d of downloads) {
-		if (d.status === "completed") {
-			completedDownloads.push(d);
-		} else if (d.status === "pending" || d.status === "processing") {
-			activeDownloads.push(d);
-		} else {
-			// The union is exhausted: failed and cancelled are the remaining statuses.
-			failedDownloads.push(d);
-		}
-	}
+	const handleWifiOnlyChange = (enabled: boolean) => {
+		saveDownloadWifiOnly(enabled);
+		setWifiOnly(enabled);
+	};
+
+	const changeParams = (patch: Partial<DownloadsListParams>) => {
+		setParams((previous) => ({ ...previous, ...patch }));
+	};
 
 	const renderDownloadLists = () => {
 		if (isLoading) {
@@ -72,44 +146,56 @@ export default function DownloadsPage() {
 
 		return (
 			<div className="flex flex-col gap-8">
-				{activeDownloads.length > 0 && (
-					<section>
-						<UserSectionTitle title={m.user_downloads_in_preparation()} description={m.user_files_being_processed()} />
+				{groups.map((group) => (
+					<section key={group.metadataId ?? "no-series"}>
+						<UserSectionTitle
+							title={group.metadataId ? (titleById.get(group.metadataId) ?? group.metadataId) : m.user_downloads_no_series()}
+							description={m.user_downloads_series_group_count({ count: group.jobs.length })}
+						/>
 						<div className="flex flex-col gap-3">
-							{activeDownloads.map((job) => (
-								<ActiveDownloadCard key={job.id} job={job} onDelete={(jobId) => detach(handleDelete(jobId))} />
+							{group.jobs.map((job) => (
+								<div key={job.id} className="flex items-start gap-2.5">
+									<input
+										type="checkbox"
+										className="accent-primary mt-5 size-4 shrink-0"
+										checked={selectedIds.has(job.id)}
+										aria-label={m.user_downloads_select_job({ name: job.fileName ?? job.id })}
+										onChange={() => toggleJob(job.id)}
+									/>
+									<div className="min-w-0 flex-1">
+										{renderDownloadCard(job, {
+											onDelete: (jobId) => detach(handleDelete(jobId)),
+											onRetry: (jobId) => detach(handleRetry(jobId)),
+											isRetrying: retryMutation.isPending,
+										})}
+									</div>
+								</div>
 							))}
 						</div>
 					</section>
-				)}
+				))}
 
-				{completedDownloads.length > 0 && (
-					<section>
-						<UserSectionTitle title={m.user_downloads_ready_title()} description={m.user_downloads_ready_desc()} />
-						<div className="flex flex-col gap-3">
-							{completedDownloads.map((job) => (
-								<CompletedDownloadCard key={job.id} job={job} onDelete={(jobId) => detach(handleDelete(jobId))} />
-							))}
-						</div>
-					</section>
-				)}
-
-				{failedDownloads.length > 0 && (
-					<section>
-						<UserSectionTitle title={m.user_history_error()} description={m.user_finished_errored_jobs()} />
-						<div className="flex flex-col gap-3">
-							{failedDownloads.map((job) => (
-								<FailedDownloadCard
-									key={job.id}
-									job={job}
-									onDelete={(jobId) => detach(handleDelete(jobId))}
-									onRetry={(jobId) => detach(handleRetry(jobId))}
-									isRetrying={retryMutation.isPending}
-								/>
-							))}
-						</div>
-					</section>
-				)}
+				<div className="border-border/70 flex items-center justify-between gap-3 border-t pt-4">
+					<Button
+						variant="outline"
+						size="sm"
+						className="min-h-10"
+						disabled={(params.page ?? 1) <= 1}
+						onClick={() => changeParams({ page: (params.page ?? 1) - 1 })}
+					>
+						{m.common_previous()}
+					</Button>
+					<span className="text-muted-foreground text-xs">{m.user_downloads_page({ page: params.page ?? 1 })}</span>
+					<Button
+						variant="outline"
+						size="sm"
+						className="min-h-10"
+						disabled={downloads.length < PAGE_LIMIT}
+						onClick={() => changeParams({ page: (params.page ?? 1) + 1 })}
+					>
+						{m.common_next()}
+					</Button>
+				</div>
 			</div>
 		);
 	};
@@ -142,6 +228,18 @@ export default function DownloadsPage() {
 						: m.user_download_quota_unlimited({ used: formatFileSize(quota.usedBytes) })}
 				</p>
 			)}
+
+			<DownloadsManagerControls
+				params={params}
+				onParamsChange={changeParams}
+				selectedJobs={selectedJobs}
+				allOnPageSelected={allOnPageSelected}
+				onToggleAllOnPage={toggleAllOnPage}
+				onBulkAction={(action) => detach(handleBulkAction(action))}
+				isBulkBusy={batchMutation.isPending}
+				wifiOnly={wifiOnly}
+				onWifiOnlyChange={handleWifiOnlyChange}
+			/>
 
 			{renderDownloadLists()}
 		</div>
