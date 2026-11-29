@@ -87,7 +87,7 @@ describe("rating range server request", () => {
 	});
 
 	test("the removable chip uses the same range label as the control", () => {
-		expect(m.web_filter_rating_range({ min: 6.7, max: 8.9 })).toBe("Rating: 6.7–8.9");
-		expect(m.web_filter_rating_any()).toBe("Any rating");
+		expect(String(m.web_filter_rating_range({ min: 6.7, max: 8.9 }))).toBe("Rating: 6.7–8.9");
+		expect(String(m.web_filter_rating_any())).toBe("Any rating");
 	});
 });

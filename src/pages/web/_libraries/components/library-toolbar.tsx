@@ -29,6 +29,7 @@ import {
 	WatchedFilterControl,
 	watchedLabel,
 } from "./library-filter-controls";
+import { countAdvancedFilters } from "./library-advanced-filters";
 import { isDefaultRatingRange, type LibraryRatingRange } from "./library-rating";
 import {
 	isOneOf,
@@ -236,6 +237,57 @@ function GroupingControls({
 				{m.web_library_unwatched_first()}
 				<Switch checked={unwatchedFirst} onCheckedChange={setUnwatchedFirst} aria-label={m.web_library_unwatched_first()} />
 			</span>
+		</div>
+	);
+}
+
+/** The advanced controls, shared verbatim by the desktop popover and the mobile sheet. */
+function AdvancedFilterSections({
+	decadeControl,
+	resolutionControl,
+	audioLanguageControl,
+	subtitleLanguageControl,
+	durationControl,
+	watchedControl,
+	ratingControl,
+	letterControl,
+	groupingControl,
+	newIn7Days,
+	setNewIn7Days,
+}: {
+	decadeControl: ReactNode;
+	resolutionControl: ReactNode;
+	audioLanguageControl: ReactNode;
+	subtitleLanguageControl: ReactNode;
+	durationControl: ReactNode;
+	watchedControl: ReactNode;
+	ratingControl: ReactNode;
+	letterControl: ReactNode;
+	groupingControl: ReactNode;
+	newIn7Days: boolean;
+	setNewIn7Days: (value: boolean) => void;
+}) {
+	return (
+		<div className="flex flex-col gap-6">
+			<FilterSection title={m.web_filter_group_recent()}>
+				<span className="flex items-center justify-between gap-3 text-sm">
+					{m.web_filter_new_in_7_days()}
+					<Switch checked={newIn7Days} onCheckedChange={setNewIn7Days} aria-label={m.web_filter_new_in_7_days()} />
+				</span>
+			</FilterSection>
+			<FilterSection title={m.web_filter_group_video()}>
+				{decadeControl}
+				{resolutionControl}
+				{audioLanguageControl}
+				{subtitleLanguageControl}
+				{durationControl}
+			</FilterSection>
+			<FilterSection title={m.web_filter_group_viewing()}>
+				{watchedControl}
+				{ratingControl}
+				{letterControl}
+			</FilterSection>
+			<FilterSection title={m.web_filter_group_organisation()}>{groupingControl}</FilterSection>
 		</div>
 	);
 }
@@ -487,6 +539,22 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 		/>
 	);
 	const resultsLabel = m.common_items_count({ count: props.totalItems });
+	const advancedCount = countAdvancedFilters(props);
+	const advancedSections = (
+		<AdvancedFilterSections
+			decadeControl={decadeControl}
+			resolutionControl={resolutionControl}
+			audioLanguageControl={audioLanguageControl}
+			subtitleLanguageControl={subtitleLanguageControl}
+			durationControl={durationControl}
+			watchedControl={watchedControl}
+			ratingControl={ratingControl}
+			letterControl={letterControl}
+			groupingControl={groupingControl}
+			newIn7Days={props.newIn7Days}
+			setNewIn7Days={props.setNewIn7Days}
+		/>
+	);
 
 	return (
 		<PageToolbar>
@@ -500,17 +568,6 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					/>
 				</div>
 
-				<Button
-					type="button"
-					variant={props.newIn7Days ? "default" : "outline"}
-					size="sm"
-					aria-pressed={props.newIn7Days}
-					aria-label={m.web_filter_new_in_7_days()}
-					onClick={() => props.setNewIn7Days(!props.newIn7Days)}
-				>
-					{m.web_filter_new_in_7_days()}
-				</Button>
-
 				<div className="hidden flex-wrap items-center gap-2 lg:flex">
 					<FilterPopover label={m.web_filter_genre()} count={props.selectedGenres.length} wide>
 						{genreControl}
@@ -521,36 +578,19 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					<FilterPopover label={m.web_filter_rating()} count={isDefaultRatingRange(props.ratingRange) ? 0 : 1}>
 						{ratingRangeControl}
 					</FilterPopover>
-					<FilterPopover label={m.web_filter_decade()} count={props.decade ? 1 : 0}>
-						{decadeControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_resolution()} count={props.resolution ? 1 : 0}>
-						{resolutionControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_audio_language()} count={props.audioLanguage ? 1 : 0}>
-						{audioLanguageControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_subtitle_language()} count={props.subtitleLanguage ? 1 : 0}>
-						{subtitleLanguageControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_duration()} count={isDurationActive ? 1 : 0}>
-						{durationControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_status()} count={props.watchedStatus === "all" ? 0 : 1}>
-						{watchedControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_my_rating()} count={props.userRating === "all" ? 0 : 1}>
-						{ratingControl}
-					</FilterPopover>
-					<FilterPopover label={m.web_filter_letter()} count={props.activeLetter ? 1 : 0} wide>
-						{letterControl}
-					</FilterPopover>
-					<FilterPopover
-						label={m.web_library_group_by()}
-						count={props.groupBy !== "none" || props.foldersFirst || props.unwatchedFirst ? 1 : 0}
-					>
-						{groupingControl}
-					</FilterPopover>
+					<Popover>
+						<PopoverTrigger
+							render={<Button variant="outline" className={advancedCount > 0 ? "border-primary text-foreground min-h-10" : "min-h-10"} />}
+						>
+							<SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
+							{m.web_more_filters()}
+							{advancedCount > 0 && <Badge size="count">{advancedCount}</Badge>}
+							<ChevronDown data-icon="inline-end" aria-hidden="true" />
+						</PopoverTrigger>
+						<PopoverContent align="start" className="max-h-[70svh] w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-4">
+							{advancedSections}
+						</PopoverContent>
+					</Popover>
 					<div className="bg-border mx-1 h-6 w-px" aria-hidden="true" />
 					<SortControls sortBy={props.sortBy} setSortBy={props.setSortBy} sortOrder={props.sortOrder} setSortOrder={props.setSortOrder} />
 					<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
@@ -558,11 +598,13 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 
 				<Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
 					<SheetTrigger
-						render={<Button variant="outline" className={chips.length > 0 ? "border-primary min-h-11 lg:hidden" : "min-h-11 lg:hidden"} />}
+						render={
+							<Button variant="outline" className={advancedCount > 0 ? "border-primary min-h-11 lg:hidden" : "min-h-11 lg:hidden"} />
+						}
 					>
 						<SlidersHorizontal data-icon="inline-start" aria-hidden="true" />
-						{m.web_open_filters()}
-						{chips.length > 0 && <Badge size="count">{chips.length}</Badge>}
+						{m.web_more_filters()}
+						{advancedCount > 0 && <Badge size="count">{advancedCount}</Badge>}
 					</SheetTrigger>
 					<SheetContent side="bottom" className="max-h-[85svh] lg:hidden">
 						<SheetHeader>
@@ -578,21 +620,13 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 									setSortOrder={props.setSortOrder}
 								/>
 							</FilterSection>
-							<FilterSection title={m.web_library_group_by()}>{groupingControl}</FilterSection>
 							<FilterSection title={m.settings_library_view_title()}>
 								<ViewControls view={props.view} cardSize={props.cardSize} setView={props.setView} setCardSize={props.setCardSize} />
 							</FilterSection>
 							<FilterSection title={m.web_filter_genre()}>{genreControl}</FilterSection>
 							<FilterSection title={m.web_filter_year()}>{yearControl}</FilterSection>
 							<FilterSection title={m.web_filter_rating()}>{ratingRangeControl}</FilterSection>
-							<FilterSection title={m.web_filter_decade()}>{decadeControl}</FilterSection>
-							<FilterSection title={m.web_filter_resolution()}>{resolutionControl}</FilterSection>
-							<FilterSection title={m.web_filter_audio_language()}>{audioLanguageControl}</FilterSection>
-							<FilterSection title={m.web_filter_subtitle_language()}>{subtitleLanguageControl}</FilterSection>
-							<FilterSection title={m.web_filter_duration()}>{durationControl}</FilterSection>
-							<FilterSection title={m.web_filter_status()}>{watchedControl}</FilterSection>
-							<FilterSection title={m.web_my_rating()}>{ratingControl}</FilterSection>
-							<FilterSection title={m.web_library_alphabet_aria()}>{letterControl}</FilterSection>
+							{advancedSections}
 						</div>
 						<div className="border-border mt-auto flex gap-2 border-t p-4">
 							<Button variant="ghost" className="min-h-11" onClick={props.onReset}>
