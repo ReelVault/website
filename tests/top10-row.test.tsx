@@ -37,7 +37,9 @@ const periods: string[] = [];
 let variant: "success" | "empty" | "error" | "pending" = "success";
 let retries = 0;
 
+const top10Hook = await import("@/client/hooks/use-top10");
 await mock.module("@/client/hooks/use-top10", () => ({
+	...top10Hook,
 	useTop10: (period: string) => {
 		periods.push(period);
 

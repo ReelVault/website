@@ -440,7 +440,7 @@ export function AdminTabs<T extends string>({
 							value={item.value}
 							disabled={item.disabled}
 							className={cn(
-								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors outline-none",
+								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors outline-none sm:h-auto",
 								"hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:outline-none",
 								"data-active:bg-muted data-active:text-foreground data-active:shadow-2xs",
 								"group-data-[variant=default]/tabs-list:data-active:bg-muted group-data-[variant=default]/tabs-list:data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-2xs",
