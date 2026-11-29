@@ -66,6 +66,7 @@ await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
 	useSeekStep: () => 15,
 	usePreviewMode: () => state.mode,
 	useChapterThumbnailInterval: () => 10,
+	useTimeLabels: () => ({ elapsed: true, remaining: false, total: true, end: true }),
 }));
 
 await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({

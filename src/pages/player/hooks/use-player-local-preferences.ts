@@ -17,6 +17,7 @@ import {
 	getStoredSubtitleFont,
 	getStoredSubtitleOutline,
 	getStoredSubtitleScale,
+	getStoredTimeLabels,
 	getStoredTvSeekMode,
 	type SeekStep,
 	type SubtitleFont,
@@ -28,10 +29,12 @@ import {
 	subscribeSubtitleFont,
 	subscribeSubtitleOutline,
 	subscribeSubtitleScale,
+	subscribeTimeLabels,
 	subscribeTvSeekMode,
 	type TvSeekMode,
 } from "../utils/player-preferences.storage";
 import { DEFAULT_PREVIEW_MODE, type PreviewMode } from "../utils/player-preview";
+import { DEFAULT_TIME_LABELS, type TimeLabels } from "../utils/player-time-labels";
 
 /** Local player preferences live outside React state: every consumer sees a change immediately. */
 export function useSeekStep(): SeekStep {
@@ -74,4 +77,8 @@ export function usePreviewMode(): PreviewMode {
 
 export function useTvSeekMode(): TvSeekMode {
 	return useSyncExternalStore(subscribeTvSeekMode, getStoredTvSeekMode, () => DEFAULT_TV_SEEK_MODE);
+}
+
+export function useTimeLabels(): TimeLabels {
+	return useSyncExternalStore(subscribeTimeLabels, getStoredTimeLabels, () => DEFAULT_TIME_LABELS);
 }

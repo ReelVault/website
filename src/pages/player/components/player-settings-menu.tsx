@@ -27,6 +27,7 @@ import {
 	useChapterThumbnailInterval,
 	usePreviewMode,
 	useSeekStep,
+	useTimeLabels,
 	useTvSeekMode,
 } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerInfo, usePlayerSettings, usePlayerVolume } from "../player-context";
@@ -38,11 +39,13 @@ import {
 	storeChapterThumbnailInterval,
 	storePreviewMode,
 	storeSeekStep,
+	storeTimeLabels,
 	storeTvSeekMode,
 	TV_SEEK_MODES,
 } from "../utils/player-preferences.storage";
 import { PREVIEW_MODES, type PreviewMode } from "../utils/player-preview";
 import { PLAYBACK_SPEED_STEPS } from "../utils/player-speed";
+import { TIME_LABEL_SLOTS, type TimeLabelSlot } from "../utils/player-time-labels";
 import { getVersionLabel } from "../utils/player-utils";
 import { AudioDelayControl } from "./player-audio-delay-control";
 import { PlayerControlButton } from "./player-control-button";
@@ -64,6 +67,14 @@ function previewModeLabel(mode: PreviewMode): string {
 
 function tvSeekModeLabel(mode: TvSeekMode): string {
 	return mode === "chapter" ? m.player_tv_seek_chapter() : m.player_tv_seek_seconds({ seconds: mode });
+}
+
+function timeLabelSlotLabel(slot: TimeLabelSlot): string {
+	if (slot === "elapsed") return m.player_time_labels_elapsed();
+	if (slot === "remaining") return m.player_time_labels_remaining();
+	if (slot === "total") return m.player_time_labels_total();
+
+	return m.player_time_labels_end();
 }
 
 const ASPECT_OPTIONS: ReadonlyArray<{ value: AspectMode; readonly label: string }> = [
@@ -225,6 +236,7 @@ export function PlayerSettingsMenu({
 	const chapterThumbnailInterval = useChapterThumbnailInterval(profile?.id);
 	const previewMode = usePreviewMode();
 	const tvSeekMode = useTvSeekMode();
+	const timeLabels = useTimeLabels();
 	const hasChapters = (info.chapters?.length ?? 0) > 0;
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profile?.id);
 	// Autoplay and skip-intro are profile preferences; the player reads them live, so a flip applies right away.
@@ -446,6 +458,19 @@ export function PlayerSettingsMenu({
 					</section>
 
 					<section className="flex flex-col gap-1">
+						<p className="text-muted-foreground px-1 text-xs font-bold tracking-wider uppercase">{m.player_time_labels_heading()}</p>
+						{TIME_LABEL_SLOTS.map((slot) => (
+							<PreferenceRow
+								key={slot}
+								label={timeLabelSlotLabel(slot)}
+								checked={timeLabels[slot]}
+								disabled={false}
+								onToggle={() => storeTimeLabels({ ...timeLabels, [slot]: !timeLabels[slot] })}
+							/>
+						))}
+					</section>
+
+					<section className="flex flex-col gap-1">
 						<PreferenceRow
 							label={m.admin_users_autoplay_next()}
 							checked={preferences?.autoplay ?? false}
@@ -659,6 +684,21 @@ export function PlayerSettingsMenu({
 						</DropdownMenuRadioGroup>
 						<DropdownMenuGroup>
 							<p className="text-muted-foreground px-2 text-xs">{m.player_tv_seek_hint()}</p>
+						</DropdownMenuGroup>
+
+						<DropdownMenuSeparator />
+						<DropdownMenuGroup>
+							<DropdownMenuLabel>{m.player_time_labels_heading()}</DropdownMenuLabel>
+							{TIME_LABEL_SLOTS.map((slot) => (
+								<DropdownMenuCheckboxItem
+									key={slot}
+									checked={timeLabels[slot]}
+									onCheckedChange={() => storeTimeLabels({ ...timeLabels, [slot]: !timeLabels[slot] })}
+									className="cursor-pointer"
+								>
+									<span>{timeLabelSlotLabel(slot)}</span>
+								</DropdownMenuCheckboxItem>
+							))}
 						</DropdownMenuGroup>
 
 						<DropdownMenuSeparator />

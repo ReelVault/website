@@ -71,6 +71,7 @@ await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
 	useSeekStep: () => 15,
 	useChapterThumbnailInterval: () => 10,
 	usePreviewMode: () => "filmstrip",
+	useTimeLabels: () => ({ elapsed: true, remaining: false, total: true, end: true }),
 }));
 await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({ useDisplayRefreshRate: () => undefined }));
 

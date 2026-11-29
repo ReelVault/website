@@ -90,6 +90,7 @@ await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 await mock.module("@/pages/player/hooks/use-player-local-preferences", () => ({
 	useSeekStep: () => 15,
 	usePreviewMode: () => "filmstrip",
+	useTimeLabels: () => ({ elapsed: true, remaining: false, total: true, end: true }),
 }));
 
 await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({

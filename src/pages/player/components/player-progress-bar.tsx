@@ -1,9 +1,9 @@
 import { cn } from "cn";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useDisplayRefreshRate } from "../hooks/use-display-refresh-rate";
-import { usePreviewMode, useSeekStep } from "../hooks/use-player-local-preferences";
+import { usePreviewMode, useSeekStep, useTimeLabels } from "../hooks/use-player-local-preferences";
 import { type TrickplayFrame, usePlayerTrickplay, useTrickplayPrefetch } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
 import { activeChapterIndex } from "../utils/player-chapters";
@@ -11,6 +11,7 @@ import { formatFps, mayJudder } from "../utils/player-fps";
 import type { SeekStep } from "../utils/player-preferences.storage";
 import { previewFrameKey, shouldUpdatePreview } from "../utils/player-preview";
 import { resolveSeekTarget } from "../utils/player-seek-step";
+import { type TimeLabelSegment, timeLabelSegments } from "../utils/player-time-labels";
 import { formatTime } from "../utils/player-utils";
 
 const SEGMENT_COLORS: Record<string, { bg: string; title: string }> = {
@@ -36,6 +37,14 @@ const SEGMENT_COLORS: Record<string, { bg: string; title: string }> = {
 	},
 };
 
+function accessibleLabel(segment: TimeLabelSegment): string {
+	if (segment.slot === "elapsed") return m.player_time_label_elapsed({ time: segment.text });
+	if (segment.slot === "remaining") return m.player_time_label_remaining({ time: segment.text });
+	if (segment.slot === "total") return m.player_time_label_total({ time: segment.text });
+
+	return m.player_time_label_end({ time: segment.text });
+}
+
 function sliderKeyTarget(key: string, current: number, duration: number, seekStep: SeekStep) {
 	if (key === "ArrowLeft") return resolveSeekTarget(current, seekStep, -1);
 	if (key === "ArrowRight") return resolveSeekTarget(current, seekStep, 1, duration);
@@ -56,6 +65,7 @@ export function PlayerProgressBar() {
 	const { seek, videoRef } = usePlayerActions();
 	const { markers } = usePlayerMarkers();
 	const previewMode = usePreviewMode();
+	const timeLabels = useTimeLabels();
 	// Trickplay artifacts + VTT are only fetched after the first pointer
 	// interaction with the bar — they are useless until the user hovers/scrubs.
 	const [wantsTrickplay, setWantsTrickplay] = useState(false);
@@ -163,13 +173,27 @@ export function PlayerProgressBar() {
 		cancel();
 	};
 
+	const labelSegments = timeLabelSegments(timeLabels, displayedTime, duration, finishTime);
+	const leftLabels = labelSegments.filter((segment) => segment.slot !== "end");
+	const endLabel = labelSegments.find((segment) => segment.slot === "end");
+
 	return (
 		<>
 			<div className="flex w-full items-center justify-between">
 				<div className="text-foreground/80 flex items-center gap-2 font-mono text-sm">
-					<span>{formatTime(displayedTime)}</span>
-					<span className="text-muted-foreground">{m.common_breadcrumb_separator()}</span>
-					<span>{formatTime(duration)}</span>
+					{leftLabels.map((segment, index) => (
+						<Fragment key={segment.slot}>
+							{index > 0 && (
+								<span className="text-muted-foreground" aria-hidden="true">
+									{m.common_breadcrumb_separator()}
+								</span>
+							)}
+							<span className="whitespace-nowrap">
+								<span className="sr-only">{accessibleLabel(segment)}</span>
+								<span aria-hidden="true">{segment.text}</span>
+							</span>
+						</Fragment>
+					))}
 					{activeChapter && (
 						<span className="text-muted-foreground ml-2 max-w-48 truncate font-sans text-xs">
 							{m.player_chapter_current({ title: activeChapterTitle })}
@@ -185,10 +209,15 @@ export function PlayerProgressBar() {
 							)}
 						</div>
 					)}
-					<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
-						<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
-						<span className="text-primary font-mono text-sm font-bold">{finishTime}</span>
-					</div>
+					{endLabel && (
+						<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
+							<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
+							<span className="text-primary font-mono text-sm font-bold">
+								<span className="sr-only">{accessibleLabel(endLabel)}</span>
+								<span aria-hidden="true">{endLabel.text}</span>
+							</span>
+						</div>
+					)}
 				</div>
 			</div>
 

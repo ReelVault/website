@@ -1,5 +1,6 @@
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { DEFAULT_PREVIEW_MODE, PREVIEW_MODES, type PreviewMode } from "./player-preview";
+import { DEFAULT_TIME_LABELS, type TimeLabels } from "./player-time-labels";
 
 const PLAYBACK_RATE_STORAGE_KEY = "reelvault:player:playbackRate";
 const SEEK_STEP_STORAGE_KEY = "reelvault:player:seekStep";
@@ -10,6 +11,7 @@ const SUBTITLE_SCALE_STORAGE_KEY = "reelvault:player:subtitleScale";
 const CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY = "reelvault:player:chapterThumbnailInterval";
 const PREVIEW_MODE_STORAGE_KEY = "reelvault:player:previewMode";
 const TV_SEEK_MODE_STORAGE_KEY = "reelvault:player:tvSeekMode";
+const TIME_LABELS_STORAGE_KEY = "reelvault:player:timeLabels";
 
 export type SeekStep = 15 | 30;
 export type AspectMode = "fit" | "fill" | "stretch" | "zoom";
@@ -42,6 +44,11 @@ const subtitleScaleListeners = new Set<() => void>();
 const chapterThumbnailIntervalListeners = new Set<() => void>();
 const previewModeListeners = new Set<() => void>();
 const tvSeekModeListeners = new Set<() => void>();
+const timeLabelsListeners = new Set<() => void>();
+
+// useSyncExternalStore requires a stable object snapshot: parse only when the stored string changes.
+let cachedTimeLabelsRaw: string | null = null;
+let cachedTimeLabels: TimeLabels = DEFAULT_TIME_LABELS;
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -341,4 +348,55 @@ export const subscribeTvSeekMode = (listener: () => void): (() => void) => {
 	tvSeekModeListeners.add(listener);
 
 	return () => tvSeekModeListeners.delete(listener);
+};
+
+function parseTimeLabels(raw: string | null): TimeLabels {
+	if (!raw) return DEFAULT_TIME_LABELS;
+
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (parsed && typeof parsed === "object") {
+			const candidate: Record<string, unknown> = Object.fromEntries(Object.entries(parsed));
+
+			return {
+				elapsed: typeof candidate.elapsed === "boolean" ? candidate.elapsed : DEFAULT_TIME_LABELS.elapsed,
+				remaining: typeof candidate.remaining === "boolean" ? candidate.remaining : DEFAULT_TIME_LABELS.remaining,
+				total: typeof candidate.total === "boolean" ? candidate.total : DEFAULT_TIME_LABELS.total,
+				end: typeof candidate.end === "boolean" ? candidate.end : DEFAULT_TIME_LABELS.end,
+			};
+		}
+	} catch {
+		// Corrupt storage falls back to the default labels.
+	}
+
+	return DEFAULT_TIME_LABELS;
+}
+
+export const getStoredTimeLabels = (): TimeLabels => {
+	if (typeof window === "undefined") return DEFAULT_TIME_LABELS;
+
+	const raw = localStorage.getItem(TIME_LABELS_STORAGE_KEY);
+	if (raw !== cachedTimeLabelsRaw) {
+		cachedTimeLabelsRaw = raw;
+		cachedTimeLabels = parseTimeLabels(raw);
+	}
+
+	return cachedTimeLabels;
+};
+
+export const storeTimeLabels = (labels: TimeLabels): void => {
+	cachedTimeLabelsRaw = JSON.stringify(labels);
+	cachedTimeLabels = labels;
+	try {
+		localStorage.setItem(TIME_LABELS_STORAGE_KEY, cachedTimeLabelsRaw);
+	} catch {
+		// Private mode can reject writes; the in-memory snapshot still updates.
+	}
+	for (const listener of timeLabelsListeners) listener();
+};
+
+export const subscribeTimeLabels = (listener: () => void): (() => void) => {
+	timeLabelsListeners.add(listener);
+
+	return () => timeLabelsListeners.delete(listener);
 };
