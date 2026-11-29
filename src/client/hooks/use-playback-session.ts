@@ -5,6 +5,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { safeUuid } from "@/utils/id-utils";
 import { toastError } from "../../utils/toast-utils";
+import { chaptersApi } from "../chapters-api";
 import { reelvault } from "../client";
 import { episodeNavigationApi, type PlaybackSessionWithQueue } from "../episode-navigation-api";
 import { pollWhile } from "../utils/poll-while";
@@ -185,7 +186,7 @@ export function usePlaybackCommand(sessionId?: string) {
 /** Composite session-init payload (progress, stream selection, completed state). */
 export const playbackViewQueryOptions = (mediaFileId: string) => ({
 	queryKey: playbackSessionKeys.playbackView(mediaFileId),
-	queryFn: () => reelvault.playbackSessions.getView(mediaFileId),
+	queryFn: () => chaptersApi.playbackView(mediaFileId),
 	staleTime: 15_000,
 });
 

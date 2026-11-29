@@ -12,6 +12,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import type { MediaChapter } from "@/client/chapters-api";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
 import type {
 	AudioStream,
@@ -259,6 +260,8 @@ export function usePlayerDiagnosticsData() {
 interface PlayerInfoValue {
 	mediaFileId: string;
 	metadataId: string;
+	/** Container chapters from the playback view; absent when the file has none. */
+	chapters?: MediaChapter[];
 	/** The server's queue position for this session, when it carries one. */
 	queue: PlayerSession["queue"] | undefined;
 	episodeId?: string | null;
@@ -350,6 +353,7 @@ export type PendingChange = "quality" | "audio";
 export function PlayerProvider({
 	mediaFileId,
 	mediaFile,
+	chapters,
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
@@ -364,6 +368,7 @@ export function PlayerProvider({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
+	chapters: MediaChapter[];
 	session: PlayerSession;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
@@ -442,6 +447,7 @@ export function PlayerProvider({
 		() => ({
 			mediaFileId,
 			metadataId: mediaFile.metadataId,
+			chapters,
 			queue: session.queue,
 			episodeId: mediaFile.episodeId ?? null,
 			sessionId: session.sessionId,
@@ -455,6 +461,7 @@ export function PlayerProvider({
 		[
 			mediaFileId,
 			mediaFile.metadataId,
+			chapters,
 			mediaFile.episodeId,
 			session.sessionId,
 			session.mode,

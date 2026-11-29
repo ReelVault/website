@@ -21,6 +21,7 @@ import { PlayerSubtitleOverlay } from "./player-subtitle-overlay";
 // menus, ~2k lines + their dep trees) never lands in the critical playback
 // path. Mounted through Suspense fallback={null}, gated on open where the
 // component is controlled (same pattern as metadata-card-dialogs).
+const PlayerChaptersDrawer = lazy(async () => ({ default: (await import("./player-chapters-drawer")).PlayerChaptersDrawer }));
 const PlayerAudioSubtitlesDialog = lazy(async () => ({
 	default: (await import("./player-audio-subtitles-dialog")).PlayerAudioSubtitlesDialog,
 }));
@@ -134,6 +135,7 @@ export function PlayerChrome({
 					<PlayerFooter>
 						<PlayerFooterPlugins />
 						<Suspense fallback={null}>
+							<PlayerChaptersDrawer />
 							<PlayerEpisodesDrawer />
 							<PlayerAudioSubtitlesDialog />
 							<PlayerSleepTimerMenu />

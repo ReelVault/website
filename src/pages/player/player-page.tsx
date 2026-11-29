@@ -138,6 +138,7 @@ export default function PlayerByIdPage() {
 		<AppPlayer
 			mediaFileId={id}
 			mediaFile={viewQuery.data.mediaFile}
+			chapters={viewQuery.data.chapters ?? []}
 			session={sessionQuery.data}
 			resumePositionSeconds={resume}
 			onSessionExpired={sessionQuery.reconnect}

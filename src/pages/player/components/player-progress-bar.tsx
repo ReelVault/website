@@ -6,6 +6,7 @@ import { useDisplayRefreshRate } from "../hooks/use-display-refresh-rate";
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
+import { activeChapterIndex } from "../utils/player-chapters";
 import { formatFps, mayJudder } from "../utils/player-fps";
 import type { SeekStep } from "../utils/player-preferences.storage";
 import { resolveSeekTarget } from "../utils/player-seek-step";
@@ -48,6 +49,8 @@ export function PlayerProgressBar() {
 	const refreshRate = useDisplayRefreshRate();
 	const info = usePlayerInfo();
 	const { duration, mediaFileId, fps } = info;
+	// The server omits `chapters` when a file has none (the SDK type predates it).
+	const chapters = info.chapters ?? [];
 	const { currentTime, finishTime } = usePlayerTime();
 	const { seek } = usePlayerActions();
 	const { markers } = usePlayerMarkers();
@@ -68,6 +71,8 @@ export function PlayerProgressBar() {
 	const [hoverPercent, setHoverPercent] = useState<number | null>(null);
 
 	const displayedTime = isScrubbing ? scrubTime : currentTime;
+	const activeChapter = chapters[activeChapterIndex(chapters, displayedTime)];
+	const activeChapterTitle = activeChapter?.title ?? (activeChapter ? m.player_chapter({ index: activeChapter.index + 1 }) : "");
 	const safeDuration = Math.max(duration, 0.001); // avoid div-by-zero
 	const playedPercent = Math.min(100, Math.max(0, (displayedTime / safeDuration) * 100));
 
@@ -117,6 +122,11 @@ export function PlayerProgressBar() {
 					<span>{formatTime(displayedTime)}</span>
 					<span className="text-muted-foreground">{m.common_breadcrumb_separator()}</span>
 					<span>{formatTime(duration)}</span>
+					{activeChapter && (
+						<span className="text-muted-foreground ml-2 max-w-48 truncate font-sans text-xs">
+							{m.player_chapter_current({ title: activeChapterTitle })}
+						</span>
+					)}
 				</div>
 				<div className="flex items-center gap-2">
 					{fps !== undefined && (
@@ -229,6 +239,21 @@ export function PlayerProgressBar() {
 					})}
 
 					<span className="bg-primary absolute inset-y-0 left-0 rounded-full shadow-xs" style={{ width: `${playedPercent}%` }} />
+
+					{chapters.map((chapter) => {
+						const start = Math.min(100, Math.max(0, (chapter.startSeconds / safeDuration) * 100));
+						const title = chapter.title ?? m.player_chapter({ index: chapter.index + 1 });
+
+						return (
+							<span
+								key={chapter.id}
+								data-player-chapter-tick
+								title={m.player_chapter_marker({ title, time: formatTime(chapter.startSeconds) })}
+								className="bg-foreground/80 absolute -top-1 z-25 h-2 w-0.5 -translate-x-1/2 rounded-full"
+								style={{ left: `${start}%` }}
+							/>
+						);
+					})}
 
 					{markers.map((segment) => {
 						const isPoint = segment.type === "highlight" || segment.startSeconds === segment.endSeconds;

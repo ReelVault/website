@@ -19,6 +19,7 @@ import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
+import { PlayerChapterControls } from "./player-chapter-controls";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerProgressBar } from "./player-progress-bar";
 
@@ -117,6 +118,8 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 					>
 						{isPaused ? <Play className="ml-0.5 size-5 fill-current" /> : <Pause className="size-5 fill-current" />}
 					</PlayerControlButton>
+
+					<PlayerChapterControls />
 
 					<PlayerControlButton
 						description={m.player_seek_back_seconds({ seconds: seekStep })}

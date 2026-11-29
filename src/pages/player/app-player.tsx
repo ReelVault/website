@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type Hls from "hls.js";
 import { useEffect, useRef, useState } from "react";
+import type { MediaChapter } from "@/client/chapters-api";
 import { reelvault } from "@/client/client";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
@@ -64,6 +65,7 @@ async function loadHlsClass(): Promise<typeof Hls | null> {
 export function AppPlayer({
 	mediaFileId,
 	mediaFile,
+	chapters,
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
@@ -76,6 +78,7 @@ export function AppPlayer({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
+	chapters: MediaChapter[];
 	session: PlayerSession;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
@@ -106,6 +109,7 @@ export function AppPlayer({
 		<PlayerProvider
 			mediaFileId={mediaFileId}
 			mediaFile={mediaFile}
+			chapters={chapters}
 			session={session}
 			resumePositionSeconds={resumePositionSeconds}
 			onSessionExpired={onSessionExpired}
