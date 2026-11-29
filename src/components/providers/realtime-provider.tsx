@@ -4,6 +4,7 @@ import { type ReactNode, startTransition, useEffect, useRef } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import {
 	getRealtimeStatus,
+	onResyncReset,
 	realtimeConnection,
 	setRealtimeConnectionAllowed,
 	subscribeRealtimeStatus,
@@ -16,6 +17,7 @@ import {
 	episodeKeys,
 	libraryKeys,
 	mediaKeys,
+	mePlaybackKeys,
 	metadataKeys,
 	notificationKeys,
 	seasonKeys,
@@ -30,6 +32,27 @@ import { toast } from "@/utils/toast-facade";
 // eagerly per event caused an N×keys refetch storm; collect the affected keys
 // and flush once per window instead.
 const INVALIDATION_COALESCE_MS = 400;
+
+/** Everything realtime events update: refetched together when replay hits a gap. */
+const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
+	libraryKeys.all,
+	mediaKeys.files(),
+	mediaKeys.adminFiles(),
+	metadataKeys.all,
+	episodeKeys.all,
+	seasonKeys.all,
+	discoveryKeys.all,
+	notificationKeys.all,
+	mePlaybackKeys.progressAll(),
+	mePlaybackKeys.continueWatching(),
+	adminKeys.workerOperations(),
+	adminKeys.workers(),
+	adminKeys.workerOperationPrefix(),
+	adminKeys.workerOperationJobsPrefix(),
+	adminKeys.stats(),
+	adminKeys.cacheStats(),
+	adminSettingsKeys.all,
+];
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
@@ -89,6 +112,25 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 			}
 		});
 	}, [queryClient]);
+
+	// The replay window is bounded; when the server cannot fill a gap it sends a
+	// reset marker instead of events. Refetch the caches realtime events feed,
+	// without a toast — the indicator shows a brief, quiet status pill.
+	useEffect(
+		() =>
+			onResyncReset(() => {
+				detach(
+					(async () => {
+						try {
+							await Promise.all(RESYNC_QUERY_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+						} catch (error) {
+							console.error("Realtime resync cache invalidation failed", error);
+						}
+					})(),
+				);
+			}),
+		[queryClient],
+	);
 
 	useEffect(() => {
 		if (isLoading) return;

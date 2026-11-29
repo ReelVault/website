@@ -3769,6 +3769,7 @@
 	"rate_limit_exceeded": "Zbyt wiele żądań. Spróbuj ponownie za {retryAfterSeconds} s.",
 	"realtime_reconnected": "Połączenie przywrócone",
 	"realtime_reconnecting": "Ponawiam połączenie…",
+	"realtime_resync_refreshing": "Odświeżanie danych…",
 	"reason_audio_copy": "audio {codec} kopiowane bez zmian",
 	"reason_audio_transcode": "audio {codec} konwertowane na AAC (kodek nieobsługiwany przez klienta)",
 	"reason_video_copy": "Wideo {codec} kopiowane 1:1",

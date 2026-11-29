@@ -1,4 +1,4 @@
-import type { RealtimeEventMap, RealtimeEventMessage } from "@reelvault/sdk";
+import type { RealtimeEventMap, RealtimeEventMessage, RealtimeResyncFrame } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
 import { reelvault } from "../client";
 
@@ -16,10 +16,14 @@ function isRealtimeEventMessage(value: unknown): value is RealtimeEventMessage<n
 		typeof value === "object" &&
 		value !== null &&
 		"type" in value &&
-		"payload" in value &&
-		"occurredAt" in value &&
+		"data" in value &&
+		"seq" in value &&
+		"timestamp" in value &&
+		"version" in value &&
 		typeof value.type === "string" &&
-		typeof value.occurredAt === "string"
+		typeof value.seq === "number" &&
+		typeof value.timestamp === "string" &&
+		value.version === 1
 	);
 }
 
@@ -37,6 +41,19 @@ function parseRealtimeEventMessage(raw: unknown): RealtimeEventMessage<never> | 
 
 function isPongMessage(value: unknown): boolean {
 	return typeof value === "object" && value !== null && "type" in value && value.type === "pong";
+}
+
+function isResyncFrame(value: unknown): value is RealtimeResyncFrame {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"type" in value &&
+		"seq" in value &&
+		"version" in value &&
+		typeof value.seq === "number" &&
+		value.version === 1 &&
+		(value.type === "resync.complete" || value.type === "resync.reset")
+	);
 }
 
 function parseJsonLoose(raw: unknown): unknown {
@@ -84,6 +101,50 @@ export function subscribeRealtimeStatus(listener: () => void): () => void {
 	return () => statusListeners.delete(listener);
 }
 
+// Replay markers are a quiet status signal: the indicator can show a brief pill,
+// but a gap never raises a toast — the affected data is refetched in the background.
+export type RealtimeResyncState = "idle" | "reset";
+
+let resyncState: RealtimeResyncState = "idle";
+let resyncTimer: ReturnType<typeof setTimeout> | null = null;
+const RESYNC_STATUS_MS = 4_000;
+const resyncListeners = new Set<() => void>();
+const resyncResetListeners = new Set<(scope: string) => void>();
+
+function setResyncState(next: RealtimeResyncState): void {
+	if (resyncState === next) return;
+
+	if (resyncTimer) {
+		clearTimeout(resyncTimer);
+		resyncTimer = null;
+	}
+	resyncState = next;
+	if (next === "reset") {
+		resyncTimer = setTimeout(() => {
+			resyncTimer = null;
+			setResyncState("idle");
+		}, RESYNC_STATUS_MS);
+	}
+	for (const listener of resyncListeners) listener();
+}
+
+export function getResyncState(): RealtimeResyncState {
+	return resyncState;
+}
+
+export function subscribeResyncState(listener: () => void): () => void {
+	resyncListeners.add(listener);
+
+	return () => resyncListeners.delete(listener);
+}
+
+/** Called after a gap reset, so the provider can refetch the caches the missed events would have updated. */
+export function onResyncReset(listener: (scope: string) => void): () => void {
+	resyncResetListeners.add(listener);
+
+	return () => resyncResetListeners.delete(listener);
+}
+
 // Auth gate: without a session every connect attempt is a guaranteed 401
 // handshake (public pages like /setup subscribe through hooks mounted above the
 // session provider), so connections and reconnect loops stay disabled until the
@@ -101,6 +162,8 @@ class RealtimeConnection {
 	private pingTimer: ReturnType<typeof setInterval> | null = null;
 	private lastPongAt = 0;
 	private stableTimer: ReturnType<typeof setTimeout> | null = null;
+	/** Highest sequence seen per scope, so a profile switch never replays another profile's cursor. */
+	private readonly lastSeqByScope = new Map<string, number>();
 
 	constructor() {
 		// While the tab/app is hidden (phone in pocket, background tab) a dead
@@ -176,6 +239,8 @@ class RealtimeConnection {
 			const control = parseJsonLoose(event.data);
 			if (isPongMessage(control)) {
 				this.lastPongAt = Date.now();
+			} else if (isResyncFrame(control)) {
+				this.handleResyncFrame(control);
 			} else {
 				this.handleControlFrame(control);
 			}
@@ -183,12 +248,15 @@ class RealtimeConnection {
 			return;
 		}
 
+		const scope = this.scopeKey();
+		this.lastSeqByScope.set(scope, Math.max(this.lastSeqByScope.get(scope) ?? 0, message.seq));
+
 		const handlers = this.listeners.get(message.type);
 		if (handlers) {
 			for (const handler of handlers) {
 				// One throwing listener must not stop the others for this event.
 				try {
-					handler(message.payload, message);
+					handler(message.data, message);
 				} catch (error) {
 					console.error("Realtime event handler failed", error, { type: message.type });
 				}
@@ -200,7 +268,7 @@ class RealtimeConnection {
 		if (allHandlers) {
 			for (const handler of allHandlers) {
 				try {
-					handler(message.payload, message);
+					handler(message.data, message);
 				} catch (error) {
 					console.error("Realtime wildcard handler failed", error, { type: message.type });
 				}
@@ -208,7 +276,23 @@ class RealtimeConnection {
 		}
 	};
 
-	/** Control frames are not `RealtimeEventMessage`s: they carry no payload/occurredAt. */
+	private handleResyncFrame(frame: RealtimeResyncFrame): void {
+		const scope = this.scopeKey();
+		// The marker carries the server's current sequence. Advancing the cursor
+		// to it keeps the next reconnect from replaying already-refetched data.
+		this.lastSeqByScope.set(scope, Math.max(this.lastSeqByScope.get(scope) ?? 0, frame.seq));
+
+		if (frame.type === "resync.complete") {
+			setResyncState("idle");
+
+			return;
+		}
+
+		setResyncState("reset");
+		for (const listener of resyncResetListeners) listener(scope);
+	}
+
+	/** Control frames are not `RealtimeEventMessage`s: they carry no data/timestamp. */
 	private handleControlFrame(value: unknown): void {
 		if (!isControlFrame(value)) return;
 
@@ -252,6 +336,10 @@ class RealtimeConnection {
 		}
 	}
 
+	private scopeKey(): string {
+		return this.currentProfileId ? `profile:${this.currentProfileId}` : "user";
+	}
+
 	connect(): void {
 		if (typeof window === "undefined" || !connectionAllowed || this.socket || this.isConnecting) return;
 
@@ -259,7 +347,12 @@ class RealtimeConnection {
 		setRealtimeStatus(this.reconnectAttempts > 0 ? "reconnecting" : "connecting");
 
 		try {
-			const url = reelvault.events.getWebSocketUrl(this.currentProfileId ? { profileId: this.currentProfileId } : undefined);
+			const scope = this.scopeKey();
+			const since = this.lastSeqByScope.get(scope);
+			// A user-scoped socket has no client-visible scope id; the server resolves
+			// it from the session and ignores any cursor we cannot name safely.
+			const query = this.currentProfileId ? { profileId: this.currentProfileId, scope, ...(since === undefined ? {} : { since }) } : {};
+			const url = reelvault.events.getWebSocketUrl(query);
 			const ws = new WebSocket(url);
 			this.socket = ws;
 			ws.addEventListener("open", this.handleOpen);
@@ -333,6 +426,7 @@ class RealtimeConnection {
 		// user/profile's session ids into `subscribe_session`.
 		this.sessionSubscriptions.clear();
 		this.cleanup();
+		setResyncState("idle");
 		setRealtimeStatus("idle");
 	}
 
