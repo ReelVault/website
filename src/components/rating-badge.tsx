@@ -16,7 +16,7 @@ export function RatingBadge({
 	const value = formatRating(score);
 
 	return (
-		<Badge variant="rating" size={size} aria-label={m.components_rating_value_aria({ value })} {...props}>
+		<Badge variant="rating" size={size} role="img" aria-label={m.components_rating_value_aria({ value })} {...props}>
 			<Star aria-hidden="true" />
 			<span aria-hidden="true">{value}</span>
 		</Badge>
