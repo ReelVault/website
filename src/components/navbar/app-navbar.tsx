@@ -22,7 +22,7 @@ export function AppNavbar() {
 		<>
 			<nav
 				className={cn(
-					"border-border bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 top-0 z-40 border-b shadow-[0_1px_12px_oklch(0_0_0/0.25)] backdrop-blur-xl backdrop-saturate-150 xl:py-2",
+					"border-border bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 top-[var(--announcement-height)] z-40 border-b shadow-[0_1px_12px_oklch(0_0_0/0.25)] backdrop-blur-xl backdrop-saturate-150 xl:py-2",
 				)}
 			>
 				<div className="mx-auto flex h-14 w-full items-center px-4 sm:px-6 lg:px-8 xl:h-11 2xl:px-24">

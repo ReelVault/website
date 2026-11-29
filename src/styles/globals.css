@@ -7,6 +7,8 @@
 	--radius: 0.6rem;
 	/* Fixed top navbar: h-14 + 1px border, xl: h-11 + py-2 + 1px border (components/navbar/app-navbar.tsx). */
 	--navbar-height: 57px;
+	/* The header banner is one 40px row plus its border; :has() raises this while it is visible. */
+	--announcement-height: 0px;
 
 	--background: oklch(0.98 0.005 240);
 	--foreground: oklch(0.2 0.01 240);
@@ -57,6 +59,10 @@
 	--frame: oklch(1 0 0 / 0.78);
 	--frame-strong: oklch(1 0 0 / 0.94);
 	--cinema-shadow: 0 10px 24px oklch(0.2 0.01 240 / 0.08);
+}
+
+html:has([data-announcement-banner]) {
+	--announcement-height: 41px;
 }
 
 .dark {
@@ -175,7 +181,7 @@
 
 @layer components {
 	.cinema-page {
-		@apply relative min-h-screen overflow-x-clip bg-background pt-20 pb-28 md:pb-20 xl:pt-28;
+		@apply relative min-h-screen overflow-x-clip bg-background pt-[calc(5rem+var(--announcement-height))] pb-28 md:pb-20 xl:pt-[calc(7rem+var(--announcement-height))];
 	}
 
 	.cinema-shell {

@@ -38,6 +38,9 @@ function routeOverrideMessage(inputs: MessageParams | undefined): string | null 
  * client chunk.
  */
 const dynamicMessages = {
+	// Announcement validation codes returned by POST/PUT /admin/announcement.
+	announcement_invalid_link: () => m.announcement_invalid_link(),
+	announcement_invalid_level: () => m.announcement_invalid_level(),
 	// Server-owned action reasons on admin DTOs (`actions.<name>.reason`).
 	permission_denied: () => m.admin_action_permission_denied(),
 	user_self: () => m.admin_action_user_self(),

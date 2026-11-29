@@ -1,5 +1,6 @@
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { usePluginManifestRealtimeSync } from "@/client/hooks/use-plugin-ui";
+import { AnnouncementBanner } from "@/components/announcement-banner";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
@@ -44,6 +45,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<DocumentLocaleFlag />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
+						<AnnouncementBanner />
 						{children}
 						<OfflineBanner />
 						<PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />

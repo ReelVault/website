@@ -1,0 +1,261 @@
+import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement, AnnouncementLevel } from "@reelvault/sdk";
+import { useForm } from "@tanstack/react-form";
+import { Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { useAdminAnnouncement } from "@/client/hooks/use-admin-announcement";
+import { getSdkErrorMessage } from "@/client/sdk-error-message";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
+import { ConfirmAction } from "@/components/confirm-action";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { detach } from "@/lib/detach";
+import { m } from "@/paraglide/messages";
+import { isValidAnnouncementLink } from "@/utils/announcement-link";
+
+interface FormValues {
+	title: string;
+	message: string;
+	link: string;
+	level: AnnouncementLevel;
+	active: boolean;
+}
+
+type Controller = ReturnType<typeof useAdminAnnouncement>;
+
+const LEVELS: readonly AnnouncementLevel[] = ["info", "warning", "critical"];
+
+function isAnnouncementLevel(value: string): value is AnnouncementLevel {
+	return LEVELS.some((level) => level === value);
+}
+
+const LEVEL_MESSAGE: Record<AnnouncementLevel, () => string> = {
+	info: m.announcement_level_info,
+	warning: m.announcement_level_warning,
+	critical: m.announcement_level_critical,
+};
+
+const EMPTY_VALUES: FormValues = { title: "", message: "", link: "", level: "info", active: false };
+
+function toFormValues(announcement: Announcement | null): FormValues {
+	if (!announcement) return EMPTY_VALUES;
+
+	return {
+		title: announcement.title,
+		message: announcement.message,
+		link: announcement.link ?? "",
+		level: announcement.level,
+		active: announcement.active,
+	};
+}
+
+type FieldErrors = Partial<Record<keyof FormValues, string>>;
+
+/** Mirrors the SDK bounds and the server's http(s)-only link rule before a request is sent. */
+function validate(values: FormValues): FieldErrors {
+	const errors: FieldErrors = {};
+	const title = values.title.trim();
+	const message = values.message.trim();
+	const link = values.link.trim();
+
+	if (title.length === 0) errors.title = m.admin_announcement_title_required();
+	else if (title.length > 200) errors.title = m.admin_announcement_title_too_long();
+
+	if (message.length === 0) errors.message = m.admin_announcement_message_required();
+	else if (message.length > 2000) errors.message = m.admin_announcement_message_too_long();
+
+	if (link.length > 2048) errors.link = m.admin_announcement_link_too_long();
+	else if (link !== "" && !isValidAnnouncementLink(link)) errors.link = m.announcement_invalid_link();
+
+	if (!LEVELS.includes(values.level)) errors.level = m.announcement_invalid_level();
+
+	return errors;
+}
+
+/** Admin editor for the single server-owned banner. An active switch is part of the saved payload. */
+export function AnnouncementEditor() {
+	const controller = useAdminAnnouncement();
+
+	if (controller.isLoading) return <AppLoadingState />;
+	if (controller.error) return <AppErrorState error={controller.error} onRetry={() => detach(controller.refetch())} />;
+
+	// A new updatedAt re-seeds the form after a save without a reset effect.
+	return <AnnouncementForm key={controller.announcement?.updatedAt ?? "new"} controller={controller} />;
+}
+
+function AnnouncementForm({ controller }: { controller: Controller }) {
+	const { announcement, create, update, remove } = controller;
+	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+	const [submitError, setSubmitError] = useState<string | null>(null);
+	const id = useId();
+
+	const form = useForm({
+		defaultValues: toFormValues(announcement),
+		onSubmit: async ({ value }) => {
+			const errors = validate(value);
+			setFieldErrors(errors);
+			if (Object.keys(errors).length > 0) return;
+
+			setSubmitError(null);
+			const body = {
+				title: value.title.trim(),
+				message: value.message.trim(),
+				link: value.link.trim() === "" ? null : value.link.trim(),
+				level: value.level,
+				active: value.active,
+			};
+
+			try {
+				if (announcement) await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
+				else await create.mutateAsync(body satisfies AdminCreateAnnouncement);
+			} catch (saveError) {
+				setSubmitError(getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
+			}
+		},
+	});
+
+	const isSaving = create.isPending || update.isPending;
+
+	return (
+		<form
+			className="flex max-w-2xl flex-col gap-4"
+			onSubmit={(event) => {
+				event.preventDefault();
+				detach(form.handleSubmit());
+			}}
+		>
+			<p className="text-muted-foreground text-sm">{m.admin_announcement_description()}</p>
+
+			<div className="flex flex-col gap-1.5">
+				<Label htmlFor={`${id}-title`}>{m.admin_announcement_title()}</Label>
+				<form.Field name="title">
+					{(field) => (
+						<Input
+							id={`${id}-title`}
+							value={field.state.value}
+							onChange={(event) => field.handleChange(event.target.value)}
+							aria-invalid={fieldErrors.title !== undefined}
+						/>
+					)}
+				</form.Field>
+				{fieldErrors.title && (
+					<p role="alert" className="text-destructive text-xs">
+						{fieldErrors.title}
+					</p>
+				)}
+			</div>
+
+			<div className="flex flex-col gap-1.5">
+				<Label htmlFor={`${id}-message`}>{m.admin_announcement_message()}</Label>
+				<form.Field name="message">
+					{(field) => (
+						<Textarea
+							id={`${id}-message`}
+							value={field.state.value}
+							onChange={(event) => field.handleChange(event.target.value)}
+							aria-invalid={fieldErrors.message !== undefined}
+						/>
+					)}
+				</form.Field>
+				{fieldErrors.message && (
+					<p role="alert" className="text-destructive text-xs">
+						{fieldErrors.message}
+					</p>
+				)}
+			</div>
+
+			<div className="flex flex-col gap-1.5">
+				<Label htmlFor={`${id}-link`}>{m.admin_announcement_link()}</Label>
+				<form.Field name="link">
+					{(field) => (
+						<Input
+							id={`${id}-link`}
+							inputMode="url"
+							value={field.state.value}
+							onChange={(event) => field.handleChange(event.target.value)}
+							aria-invalid={fieldErrors.link !== undefined}
+						/>
+					)}
+				</form.Field>
+				{fieldErrors.link && (
+					<p role="alert" className="text-destructive text-xs">
+						{fieldErrors.link}
+					</p>
+				)}
+			</div>
+
+			<div className="flex flex-col gap-1.5">
+				<Label>{m.admin_announcement_level()}</Label>
+				<form.Field name="level">
+					{(field) => (
+						<Select
+							value={field.state.value}
+							onValueChange={(value) => {
+								if (value !== null && isAnnouncementLevel(value)) field.handleChange(value);
+							}}
+						>
+							<SelectTrigger aria-label={m.admin_announcement_level()}>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{LEVELS.map((level) => (
+									<SelectItem key={level} value={level}>
+										{LEVEL_MESSAGE[level]()}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					)}
+				</form.Field>
+				{fieldErrors.level && (
+					<p role="alert" className="text-destructive text-xs">
+						{fieldErrors.level}
+					</p>
+				)}
+			</div>
+
+			<div className="flex items-center gap-3">
+				<form.Field name="active">
+					{(field) => (
+						<Switch
+							id={`${id}-active`}
+							checked={field.state.value}
+							onCheckedChange={(checked) => field.handleChange(checked)}
+							aria-label={m.admin_announcement_active()}
+						/>
+					)}
+				</form.Field>
+				<Label htmlFor={`${id}-active`}>{m.admin_announcement_active()}</Label>
+			</div>
+
+			{submitError && (
+				<p role="alert" className="text-destructive text-sm">
+					{submitError}
+				</p>
+			)}
+
+			<div className="flex flex-wrap items-center gap-2">
+				<Button type="submit" disabled={isSaving}>
+					{m.admin_announcement_save()}
+				</Button>
+				{announcement && (
+					<ConfirmAction
+						trigger={
+							<Button type="button" variant="destructive-outline" disabled={remove.isPending}>
+								<Trash2 className="size-4" />
+								{m.admin_announcement_delete()}
+							</Button>
+						}
+						title={m.admin_announcement_delete_confirm()}
+						description={m.admin_announcement_delete_confirm_description()}
+						confirmLabel={m.admin_announcement_delete()}
+						onConfirm={() => remove.mutateAsync()}
+					/>
+				)}
+			</div>
+		</form>
+	);
+}

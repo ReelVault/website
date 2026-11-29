@@ -1,4 +1,4 @@
-import { ReelVaultClient } from "@reelvault/sdk/client";
+import { type Fetcher, ReelVaultClient } from "@reelvault/sdk/client";
 import { queryClient } from "@/lib/query-client";
 import { authKeys, viewerKeys } from "./utils/query-keys";
 
@@ -146,6 +146,18 @@ export function withPlaybackProgressKeepalive(url: string, options: RequestInit)
 	return { url, options: { ...options, keepalive: true } };
 }
 
+/** Shared transport for the SDK client and the few endpoints that are not SDK resources yet. */
+export const apiFetcher: Fetcher = async (url, init) => {
+	const response = await fetch(url, {
+		...init,
+		credentials: "include",
+		cache: "no-store",
+	});
+	if (response.status === 401) handleUnauthorized(url);
+
+	return response;
+};
+
 export const reelvault = new ReelVaultClient({
 	baseUrl: () => getReelVaultApiUrl(),
 	credentials: "include",
@@ -156,16 +168,7 @@ export const reelvault = new ReelVaultClient({
 	// query-level predicate below keeps the total bounded while preserving the
 	// transient-recovery behavior.
 	maxRetries: 1,
-	fetcher: async (url, init) => {
-		const response = await fetch(url, {
-			...init,
-			credentials: "include",
-			cache: "no-store",
-		});
-		if (response.status === 401) handleUnauthorized(url);
-
-		return response;
-	},
+	fetcher: apiFetcher,
 });
 
 let unauthorizedRedirecting = false;

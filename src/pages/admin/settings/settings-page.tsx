@@ -10,6 +10,7 @@ import {
 	FolderSearch,
 	Globe,
 	Image as ImageIcon,
+	Megaphone,
 	RefreshCw,
 	RotateCcw,
 	Settings,
@@ -30,6 +31,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { runTransition } from "@/utils/view-transitions";
+import { AnnouncementEditor } from "./components/announcement-editor";
 import { RemoteAccessCard } from "./components/remote-access-card";
 import { SettingsGroupView } from "./components/settings-group-view";
 
@@ -46,6 +48,7 @@ const LazyPluginTabContents = lazy(async () => {
 
 /** Compact pills in the mobile scroll row, comfortable full-width rows in the desktop nav column. */
 const SETTINGS_TABS = [
+	"announcement",
 	"resources",
 	"workers",
 	"streaming",
@@ -207,6 +210,10 @@ export default function AdminSettingsPage() {
 					className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
 				>
 					<TabsList size="lg" className="max-w-full lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:self-start">
+						<TabsTrigger value="announcement" size="comfortable">
+							<Megaphone className="size-3.5" />
+							<span>{m.admin_announcement_tab()}</span>
+						</TabsTrigger>
 						<TabsTrigger value="resources" size="comfortable">
 							<Cpu className="size-3.5" />
 							<span>{m.admin_settings_cpu_section()}</span>
@@ -259,6 +266,12 @@ export default function AdminSettingsPage() {
 
 					{/* Panels — animated only on tab change (addTransitionType "tab"). */}
 					<ViewTransition update={{ default: "none", tab: "auto" }}>
+						<TabsContent value="announcement">
+							<AdminSection title={m.admin_announcement_heading()} description={m.admin_announcement_section_description()}>
+								<AnnouncementEditor />
+							</AdminSection>
+						</TabsContent>
+
 						<TabsContent value="resources">
 							<AdminSection title={m.admin_settings_smart_resources()} description={m.admin_settings_cpu_profile_description()}>
 								<SettingsGroupView
