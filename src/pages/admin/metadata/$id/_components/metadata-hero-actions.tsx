@@ -18,9 +18,9 @@ interface MetadataHeroActionsProps {
 	isRefreshingImages?: boolean;
 	isDeleting: boolean;
 	onSave: () => void;
-	onOpenIdentifyDialog: () => void;
-	onOpenMergeDialog: () => void;
-	onOpenSplitDialog: () => void;
+	onOpenIdentifyPage: () => void;
+	onOpenMergePage: () => void;
+	onOpenSplitPage: () => void;
 	onRefresh: () => void;
 	onRefreshImages: () => void;
 	onDelete: () => Promise<unknown>;
@@ -36,9 +36,9 @@ export function MetadataHeroActions({
 	isRefreshingImages,
 	isDeleting,
 	onSave,
-	onOpenIdentifyDialog,
-	onOpenMergeDialog,
-	onOpenSplitDialog,
+	onOpenIdentifyPage,
+	onOpenMergePage,
+	onOpenSplitPage,
 	onRefresh,
 	onRefreshImages,
 	onDelete,
@@ -60,7 +60,7 @@ export function MetadataHeroActions({
 				<span>{m.common_save_changes()}</span>
 			</AsyncButton>
 
-			<Button variant="outline" size="default" onClick={onOpenIdentifyDialog}>
+			<Button variant="outline" size="default" onClick={onOpenIdentifyPage}>
 				<Search className="text-primary size-4" />
 				<span>{m.admin_metadata_match_tmdb()}</span>
 			</Button>
@@ -88,11 +88,11 @@ export function MetadataHeroActions({
 						</DropdownMenuItem>
 					)}
 					{(onLockAll !== undefined || onUnlockAll !== undefined) && <DropdownMenuSeparator />}
-					<DropdownMenuItem onClick={onOpenMergeDialog}>
+					<DropdownMenuItem onClick={onOpenMergePage}>
 						<Combine className="text-primary size-4" />
 						<span>{m.admin_metadata_link_to_other()}</span>
 					</DropdownMenuItem>
-					<DropdownMenuItem onClick={onOpenSplitDialog}>
+					<DropdownMenuItem onClick={onOpenSplitPage}>
 						<Scissors className="text-primary size-4" />
 						<span>{m.admin_metadata_split_action()}</span>
 					</DropdownMenuItem>

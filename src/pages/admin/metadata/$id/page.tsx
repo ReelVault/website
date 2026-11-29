@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { useRegenerateTrickplay } from "@/client/hooks/use-admin-trickplay";
 import { LazyRender } from "@/components/lazy-render";
@@ -25,12 +25,6 @@ const MetadataMediaFilesSection = lazy(async () => ({
 const MetadataPeopleSection = lazy(async () => ({
 	default: (await import("./_components/metadata-people-section")).MetadataPeopleSection,
 }));
-
-const MetadataArtworkDialog = lazy(async () => ({
-	default: (await import("./_components/metadata-artwork-dialog")).MetadataArtworkDialog,
-}));
-const MergeMetadataDialog = lazy(async () => ({ default: (await import("./_components/merge-metadata-dialog")).MergeMetadataDialog }));
-const SplitMetadataDialog = lazy(async () => ({ default: (await import("./_components/split-metadata-dialog")).SplitMetadataDialog }));
 
 type MetadataEditorController = ReturnType<typeof useAdminMetadataEditor>;
 type MetadataEditorData = NonNullable<MetadataEditorController["metadataQuery"]["data"]>;
@@ -71,12 +65,11 @@ function MetadataEditorContent({
 	metadata: MetadataEditorData;
 	editor: MetadataEditorController;
 }) {
-	const [dialogOpen, setDialogOpen] = useState(false);
-	const [dialogType, setDialogType] = useState<"poster" | "backdrop">("poster");
 	const navigate = useNavigate();
-	const openIdentifyPage = () => detach(() => navigate({ to: "/admin/metadata/$id/identify", params: { id: metadataId } }));
-	const [mergeOpen, setMergeOpen] = useState(false);
-	const [splitOpen, setSplitOpen] = useState(false);
+	const openPage = (
+		to: "/admin/metadata/$id/identify" | "/admin/metadata/$id/merge" | "/admin/metadata/$id/split" | "/admin/metadata/$id/artwork",
+	) => detach(() => navigate({ to, params: { id: metadataId } }));
+	const openIdentifyPage = () => openPage("/admin/metadata/$id/identify");
 
 	const { updateMutation, deleteMutation, refreshMutation, refreshImagesMutation, deleteImageMutation } = editor;
 	const generatePreviews = useRegenerateTrickplay();
@@ -85,11 +78,6 @@ function MetadataEditorContent({
 		metadata,
 		updateMutation,
 	);
-
-	const openArtworkDialog = (type: "poster" | "backdrop") => {
-		setDialogType(type);
-		setDialogOpen(true);
-	};
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -102,10 +90,10 @@ function MetadataEditorContent({
 				lockedFields={lockedFields}
 				onLockAll={handleLockAll}
 				onUnlockAll={handleUnlockAll}
-				onOpenPosterDialog={() => openArtworkDialog("poster")}
-				onOpenIdentifyDialog={openIdentifyPage}
-				onOpenMergeDialog={() => setMergeOpen(true)}
-				onOpenSplitDialog={() => setSplitOpen(true)}
+				onOpenArtworkPage={() => openPage("/admin/metadata/$id/artwork")}
+				onOpenIdentifyPage={openIdentifyPage}
+				onOpenMergePage={() => openPage("/admin/metadata/$id/merge")}
+				onOpenSplitPage={() => openPage("/admin/metadata/$id/split")}
 				onRefresh={() => refreshMutation.mutate()}
 				onRefreshImages={() => refreshImagesMutation.mutate()}
 				onGeneratePreviews={() => detach(generatePreviews.mutateAsync({ scope: "title", id: metadataId, force: false }))}
@@ -140,7 +128,7 @@ function MetadataEditorContent({
 						metadata={metadata}
 						lockedFields={lockedFields}
 						onToggleLock={toggleFieldLock}
-						onOpenDialog={openArtworkDialog}
+						onOpenPage={() => openPage("/admin/metadata/$id/artwork")}
 						onRemoveImage={(imageId) => deleteImageMutation.mutateAsync(imageId)}
 						isDeletingImage={deleteImageMutation.isPending}
 					/>
@@ -150,22 +138,6 @@ function MetadataEditorContent({
 			<Suspense fallback={<Skeleton className="h-64" />}>
 				<LazyRender>{() => <MetadataMediaFilesSection metadataId={metadataId} />}</LazyRender>
 			</Suspense>
-
-			{dialogOpen && (
-				<Suspense fallback={null}>
-					<MetadataArtworkDialog metadataId={metadataId} type={dialogType} open={dialogOpen} onOpenChange={setDialogOpen} />
-				</Suspense>
-			)}
-			{mergeOpen && (
-				<Suspense fallback={null}>
-					<MergeMetadataDialog metadata={metadata} open={mergeOpen} onOpenChange={setMergeOpen} />
-				</Suspense>
-			)}
-			{splitOpen && (
-				<Suspense fallback={null}>
-					<SplitMetadataDialog metadataId={metadataId} open={splitOpen} onOpenChange={setSplitOpen} />
-				</Suspense>
-			)}
 		</div>
 	);
 }

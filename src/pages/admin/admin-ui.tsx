@@ -7,13 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
-/** Detail-page admin routes a back link can return to. */
-const ADMIN_BACK_LINK_ROUTES = ["/admin/users", "/admin/collections", "/admin/media", "/admin/metadata", "/admin/libraries"] as const;
+/** Admin routes a back link can return to, including the detail pages sub-flows return to. */
+const ADMIN_BACK_LINK_ROUTES = [
+	"/admin/users",
+	"/admin/collections",
+	"/admin/media",
+	"/admin/media/$id",
+	"/admin/metadata",
+	"/admin/metadata/$id",
+	"/admin/libraries",
+] as const;
+
+type AdminBackRoute = (typeof ADMIN_BACK_LINK_ROUTES)[number];
 
 /** Shared back-navigation affordance for admin detail pages, rendered above the page header. */
-export function AdminBackLink({ to, label }: { to: (typeof ADMIN_BACK_LINK_ROUTES)[number]; label: string }) {
+export function AdminBackLink({ to, label, params }: { to: AdminBackRoute; label: string; params?: { id: string } }) {
 	return (
-		<Button tone="muted" variant="ghost" size="sm" className="w-fit" nativeButton={false} render={<Link to={to} />}>
+		<Button tone="muted" variant="ghost" size="sm" className="w-fit" nativeButton={false} render={<Link to={to} params={params} />}>
 			<ArrowLeft className="size-3.5" />
 			<span>{label}</span>
 		</Button>
@@ -287,6 +297,7 @@ export function EditorMessage({ message }: { message: string }) {
 export function AdminEditorPage({
 	backTo,
 	backLabel,
+	backParams,
 	icon,
 	eyebrow,
 	title,
@@ -295,8 +306,9 @@ export function AdminEditorPage({
 	aside,
 	children,
 }: {
-	backTo: (typeof ADMIN_BACK_LINK_ROUTES)[number];
+	backTo: AdminBackRoute;
 	backLabel: string;
+	backParams?: { id: string };
 	icon: ComponentType<{ className?: string }>;
 	eyebrow: string;
 	title: string;
@@ -307,7 +319,7 @@ export function AdminEditorPage({
 }) {
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminBackLink to={backTo} label={backLabel} />
+			<AdminBackLink to={backTo} label={backLabel} params={backParams} />
 			<AdminPageHeader icon={icon} eyebrow={eyebrow} title={title} description={description} actions={actions} />
 			<div className={cn("grid min-w-0 gap-6", aside !== undefined && "lg:grid-cols-[minmax(0,1fr)_18rem]")}>
 				<div className="flex min-w-0 flex-col gap-6">{children}</div>

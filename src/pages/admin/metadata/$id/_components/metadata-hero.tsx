@@ -17,10 +17,10 @@ export function MetadataHero({
 	onLockAll,
 	onUnlockAll,
 	onGeneratePreviews,
-	onOpenPosterDialog,
-	onOpenIdentifyDialog,
-	onOpenMergeDialog,
-	onOpenSplitDialog,
+	onOpenArtworkPage,
+	onOpenIdentifyPage,
+	onOpenMergePage,
+	onOpenSplitPage,
 	onRefresh,
 	onRefreshImages,
 	onSave,
@@ -35,10 +35,10 @@ export function MetadataHero({
 	onLockAll?: () => void;
 	onUnlockAll?: () => void;
 	onGeneratePreviews?: () => void;
-	onOpenPosterDialog: () => void;
-	onOpenIdentifyDialog: () => void;
-	onOpenMergeDialog: () => void;
-	onOpenSplitDialog: () => void;
+	onOpenArtworkPage: () => void;
+	onOpenIdentifyPage: () => void;
+	onOpenMergePage: () => void;
+	onOpenSplitPage: () => void;
 	onRefresh: () => void;
 	onRefreshImages: () => void;
 	onSave: () => void;
@@ -69,7 +69,7 @@ export function MetadataHero({
 						/>
 						<button
 							type="button"
-							onClick={onOpenPosterDialog}
+							onClick={onOpenArtworkPage}
 							className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 							title={m.admin_metadata_change_poster()}
 						>
@@ -111,9 +111,9 @@ export function MetadataHero({
 					isRefreshingImages={isRefreshingImages}
 					isDeleting={isDeleting}
 					onSave={onSave}
-					onOpenIdentifyDialog={onOpenIdentifyDialog}
-					onOpenMergeDialog={onOpenMergeDialog}
-					onOpenSplitDialog={onOpenSplitDialog}
+					onOpenIdentifyPage={onOpenIdentifyPage}
+					onOpenMergePage={onOpenMergePage}
+					onOpenSplitPage={onOpenSplitPage}
 					onRefresh={onRefresh}
 					onRefreshImages={onRefreshImages}
 					onDelete={onDelete}

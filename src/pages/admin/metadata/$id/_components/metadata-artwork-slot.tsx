@@ -23,7 +23,7 @@ interface ArtworkSlotProps {
 	sizes: string;
 	changeLabel: string;
 	emptyTitle: string;
-	onOpenDialog: (type: ArtworkKind) => void;
+	onOpenPage: () => void;
 	onRemoveImage: (imageId: string) => Promise<unknown>;
 	isDeletingImage: boolean;
 }
@@ -39,7 +39,7 @@ export function ArtworkSlot({
 	sizes,
 	changeLabel,
 	emptyTitle,
-	onOpenDialog,
+	onOpenPage,
 	onRemoveImage,
 	isDeletingImage,
 }: ArtworkSlotProps) {
@@ -49,7 +49,7 @@ export function ArtworkSlot({
 		return (
 			<button
 				type="button"
-				onClick={() => onOpenDialog(kind)}
+				onClick={onOpenPage}
 				className={cn(
 					"border-border/80 bg-muted/20 hover:border-primary/60 hover:bg-muted/40 flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed p-6 transition-[border-color,background-color,color,box-shadow]",
 					aspectClass,
@@ -81,7 +81,7 @@ export function ArtworkSlot({
 				<button
 					type="button"
 					aria-label={changeLabel}
-					onClick={() => onOpenDialog(kind)}
+					onClick={onOpenPage}
 					className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 				>
 					<div className="bg-background/95 text-foreground flex size-10 items-center justify-center rounded-full shadow-sm">
@@ -91,7 +91,7 @@ export function ArtworkSlot({
 			</div>
 
 			<div className="flex items-center gap-2">
-				<Button type="button" variant="outline" size="sm" onClick={() => onOpenDialog(kind)} className="flex-1">
+				<Button type="button" variant="outline" size="sm" onClick={onOpenPage} className="flex-1">
 					<ImageIcon className="text-primary size-3.5" />
 					<span>{changeLabel}</span>
 				</Button>
