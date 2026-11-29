@@ -2,12 +2,13 @@ import type { RemoteAccessCheck } from "@reelvault/sdk/common";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { CheckCircle2, Copy, ExternalLink, Globe, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
+import { useState } from "react";
 import { reelvault } from "@/client/client";
 import { adminKeys } from "@/client/utils/query-keys";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
+import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { translateByKey } from "@/utils/translate-error";
@@ -52,9 +53,9 @@ function CheckRow({ check }: { check: RemoteAccessCheck }) {
 	);
 }
 
-function SnippetPanel({ value, label, text }: { value: string; label: string; text: string }) {
+function SnippetPanel({ label, text }: { label: string; text: string }) {
 	return (
-		<TabsContent value={value} className="space-y-2 pt-3">
+		<div className="space-y-2 pt-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-muted-foreground text-xs">{label}</p>
 				<Button
@@ -70,12 +71,13 @@ function SnippetPanel({ value, label, text }: { value: string; label: string; te
 			<pre className="border-border bg-background max-h-48 overflow-auto rounded-lg border p-3 font-mono text-xs leading-relaxed">
 				{text}
 			</pre>
-		</TabsContent>
+		</div>
 	);
 }
 
 /** Remote-access wizard: server-owned checks, a short setup guide and ready-to-paste proxy configs. */
 export function RemoteAccessCard() {
+	const [snippetTab, setSnippetTab] = useState<"caddy" | "nginx" | "env">("caddy");
 	const diagnosticsQuery = useQuery({
 		queryKey: adminKeys.remoteAccessDiagnostics(),
 		queryFn: () => reelvault.admin.getRemoteAccessDiagnostics(),
@@ -163,16 +165,19 @@ export function RemoteAccessCard() {
 
 			<section className="border-border/60 space-y-2 border-t pt-3">
 				<h3 className="text-sm font-medium">{m.admin_settings_remote_snippets()}</h3>
-				<Tabs defaultValue="caddy">
-					<TabsList aria-label={m.admin_settings_remote_snippets()} variant="boxed">
-						<TabsTrigger value="caddy">{m.admin_settings_remote_tab_caddy()}</TabsTrigger>
-						<TabsTrigger value="nginx">{m.admin_settings_remote_tab_nginx()}</TabsTrigger>
-						<TabsTrigger value="env">{m.admin_settings_remote_tab_env()}</TabsTrigger>
-					</TabsList>
-					<SnippetPanel value="caddy" label={m.admin_settings_remote_tab_caddy()} text={generated.caddy} />
-					<SnippetPanel value="nginx" label={m.admin_settings_remote_tab_nginx()} text={generated.nginx} />
-					<SnippetPanel value="env" label={m.admin_settings_remote_tab_env()} text={generated.env} />
-				</Tabs>
+				<AdminTabs
+					ariaLabel={m.admin_settings_remote_snippets()}
+					value={snippetTab}
+					onValueChange={setSnippetTab}
+					items={[
+						{ value: "caddy", label: m.admin_settings_remote_tab_caddy() },
+						{ value: "nginx", label: m.admin_settings_remote_tab_nginx() },
+						{ value: "env", label: m.admin_settings_remote_tab_env() },
+					]}
+				/>
+				{snippetTab === "caddy" && <SnippetPanel label={m.admin_settings_remote_tab_caddy()} text={generated.caddy} />}
+				{snippetTab === "nginx" && <SnippetPanel label={m.admin_settings_remote_tab_nginx()} text={generated.nginx} />}
+				{snippetTab === "env" && <SnippetPanel label={m.admin_settings_remote_tab_env()} text={generated.env} />}
 			</section>
 		</div>
 	);

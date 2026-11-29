@@ -1,12 +1,12 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { Puzzle, Sliders } from "lucide-react";
+import { useState } from "react";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { resolvePluginText, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSection, AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { getPluginIcon } from "@/plugin-host/icons";
 import { PluginSurface } from "@/plugin-host/surface";
@@ -16,6 +16,7 @@ export default function PluginAdminPage() {
 	const pluginId = params.pluginId;
 	const { plugins, pluginsQuery } = useAdminPlugins();
 	const { data: manifest } = usePluginUiManifest();
+	const [selectedPage, setSelectedPage] = useState<string>();
 
 	if (pluginsQuery.isLoading) {
 		return <AppLoadingState label={m.admin_plugins_loading_view()} className="min-h-96" />;
@@ -86,29 +87,38 @@ export default function PluginAdminPage() {
 	}
 
 	const first = adminPages[0];
+	const fallbackPage = first ? `${pluginId}:${first.id}` : "";
 
 	return (
 		<div className="flex flex-col gap-6">
 			{header}
-			<Tabs defaultValue={first ? `${pluginId}:${first.id}` : undefined}>
-				<TabsList className="w-full justify-start overflow-x-auto">
-					{adminPages.map((page) => {
-						const Icon = getPluginIcon(page.icon);
+			{first && (
+				<AdminTabs
+					ariaLabel={resolvePluginText(plugin.name, pluginDefaultLocale)}
+					value={selectedPage ?? fallbackPage}
+					onValueChange={setSelectedPage}
+					items={adminPages.map((page) => ({
+						value: `${pluginId}:${page.id}`,
+						label: resolvePluginText(page.name, pluginDefaultLocale),
+						icon: getPluginIcon(page.icon),
+					}))}
+				/>
+			)}
+			{adminPages.map((page) => {
+				const value = `${pluginId}:${page.id}`;
+				if ((selectedPage ?? fallbackPage) !== value) return null;
 
-						return (
-							<TabsTrigger key={page.id} value={`${pluginId}:${page.id}`}>
-								<Icon className="size-3.5" aria-hidden="true" />
-								{resolvePluginText(page.name, pluginDefaultLocale)}
-							</TabsTrigger>
-						);
-					})}
-				</TabsList>
-				{adminPages.map((page) => (
-					<TabsContent key={page.id} value={`${pluginId}:${page.id}`}>
-						<PluginSurface pluginId={pluginId} tag={page.tag} schema={page.schema} page={page.id} className="min-h-[32rem] w-full" />
-					</TabsContent>
-				))}
-			</Tabs>
+				return (
+					<PluginSurface
+						key={page.id}
+						pluginId={pluginId}
+						tag={page.tag}
+						schema={page.schema}
+						page={page.id}
+						className="min-h-[32rem] w-full"
+					/>
+				);
+			})}
 		</div>
 	);
 }

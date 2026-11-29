@@ -1,6 +1,6 @@
 import { AlertTriangle, ListFilter } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 interface MediaViewModeToggleProps {
@@ -11,42 +11,47 @@ interface MediaViewModeToggleProps {
 	suspectCount: number | null;
 }
 
+function auditBadge(suspectCount: number | null) {
+	if (suspectCount === null) return null;
+	if (suspectCount > 0) {
+		return (
+			<Badge variant="destructive" size="compact" className="ml-1">
+				{suspectCount}
+			</Badge>
+		);
+	}
+
+	return (
+		<Badge variant="success-outline" size="sm" className="ml-1">
+			{m.admin_media_audit_zero()}
+		</Badge>
+	);
+}
+
 export function MediaViewModeToggle({ viewMode, onViewModeChange, total, suspectCount }: MediaViewModeToggleProps) {
 	return (
-		<div className="border-border/70 bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-2 shadow-2xs">
-			<ToggleGroup
-				value={[viewMode]}
-				onValueChange={(val) => {
-					const next = val[0];
-					if (next === "all" || next === "audit") {
-						onViewModeChange(next);
-					}
-				}}
-				className="justify-start gap-1"
-			>
-				<ToggleGroupItem value="all" size="sm">
-					<ListFilter className="size-3.5" />
-					<span>{m.admin_media_all_files()}</span>
-					<Badge variant="secondary" size="compact" className="ml-1">
-						{total}
-					</Badge>
-				</ToggleGroupItem>
-
-				<ToggleGroupItem value="audit" size="sm">
-					<AlertTriangle className="size-3.5" />
-					<span>{m.admin_media_match_audit()}</span>
-					{suspectCount !== null && suspectCount > 0 && (
-						<Badge variant="destructive" size="compact" className="ml-1">
-							{suspectCount}
+		<AdminTabs
+			ariaLabel={m.admin_media_view_mode_aria()}
+			value={viewMode}
+			onValueChange={onViewModeChange}
+			items={[
+				{
+					value: "all",
+					label: m.admin_media_all_files(),
+					icon: ListFilter,
+					badge: (
+						<Badge variant="secondary" size="compact" className="ml-1">
+							{total}
 						</Badge>
-					)}
-					{suspectCount === 0 && (
-						<Badge variant="success-outline" size="sm" className="ml-1">
-							{m.admin_media_audit_zero()}
-						</Badge>
-					)}
-				</ToggleGroupItem>
-			</ToggleGroup>
-		</div>
+					),
+				},
+				{
+					value: "audit",
+					label: m.admin_media_match_audit(),
+					icon: AlertTriangle,
+					badge: auditBadge(suspectCount),
+				},
+			]}
+		/>
 	);
 }

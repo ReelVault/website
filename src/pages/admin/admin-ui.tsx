@@ -383,3 +383,62 @@ export function AdminInfoPanel({
 		</details>
 	);
 }
+
+export interface AdminTabItem<T extends string> {
+	value: T;
+	label: string;
+	icon?: ComponentType<{ className?: string }>;
+	badge?: ReactNode;
+	disabled?: boolean;
+}
+
+/**
+ * Compact segmented tabs shared by admin pages. The pill bar wraps on small
+ * screens; callers own the panel content, so the same control works with URL
+ * state or local state without a second tab implementation.
+ */
+export function AdminTabs<T extends string>({
+	value,
+	onValueChange,
+	items,
+	ariaLabel,
+	className,
+}: {
+	value: T;
+	onValueChange: (value: T) => void;
+	items: ReadonlyArray<AdminTabItem<T>>;
+	ariaLabel: string;
+	className?: string;
+}) {
+	return (
+		<div
+			role="tablist"
+			aria-label={ariaLabel}
+			className={cn("border-border/70 bg-card flex flex-wrap items-center gap-1 rounded-xl border p-2 shadow-2xs", className)}
+		>
+			{items.map((item) => {
+				const Icon = item.icon;
+				const active = item.value === value;
+
+				return (
+					<button
+						key={item.value}
+						type="button"
+						role="tab"
+						aria-selected={active}
+						disabled={item.disabled}
+						onClick={() => onValueChange(item.value)}
+						className={cn(
+							"focus-visible:ring-ring inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50",
+							active ? "bg-muted text-foreground shadow-2xs" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+						)}
+					>
+						{Icon !== undefined && <Icon className="size-4" />}
+						<span>{item.label}</span>
+						{item.badge}
+					</button>
+				);
+			})}
+		</div>
+	);
+}

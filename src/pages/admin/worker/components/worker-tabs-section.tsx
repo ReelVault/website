@@ -7,8 +7,8 @@ import { useWorkerStats } from "@/client/hooks/use-worker-stats";
 import { adminKeys } from "@/client/utils/query-keys";
 import { AppLoadingState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
+import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { WORKER_TABS, type WorkerTab } from "@/routes/admin/worker";
 import { WorkerOperationPanel } from "./worker-operation-panel";
@@ -61,53 +61,53 @@ export function WorkerTabsSection({
 	}
 
 	return (
-		<Tabs
-			value={tab}
-			onValueChange={(value) => {
-				const next = WORKER_TABS.find((candidate) => candidate === value);
-				if (next !== undefined) onTabChange(next);
-			}}
-			className="flex flex-col gap-6"
-		>
-			<TabsList variant="boxed" size="lg" className="grid w-full max-w-xl grid-cols-3 max-sm:max-w-full">
-				<TabsTrigger value="scheduled" className="flex items-center">
-					<CalendarClock className="size-4" />
-					<span>{m.admin_workers_scheduled_tab()}</span>
-					<Badge variant="secondary" font="mono" size="count">
-						{tasks.length}
-					</Badge>
-				</TabsTrigger>
-				<TabsTrigger value="activity" className="flex items-center">
-					<ListTree className="size-4" />
-					<span>{m.admin_workers_activity_tab()}</span>
-					{activeOperationsTotal > 0 ? (
-						<Badge variant="default" font="mono" size="count">
-							{activeOperationsTotal}
-						</Badge>
-					) : (
-						<Badge variant="secondary" font="mono" size="count">
-							{0}
-						</Badge>
-					)}
-				</TabsTrigger>
-				<TabsTrigger value="history" className="flex items-center">
-					<History className="size-4" />
-					<span>{m.admin_workers_history_tab()}</span>
-				</TabsTrigger>
-			</TabsList>
+		<div className="flex flex-col gap-6">
+			<AdminTabs
+				ariaLabel={m.admin_workers_tabs_aria()}
+				value={tab}
+				onValueChange={(value) => {
+					const next = WORKER_TABS.find((candidate) => candidate === value);
+					if (next !== undefined) onTabChange(next);
+				}}
+				items={[
+					{
+						value: "scheduled",
+						label: m.admin_workers_scheduled_tab(),
+						icon: CalendarClock,
+						badge: (
+							<Badge variant="secondary" font="mono" size="count">
+								{tasks.length}
+							</Badge>
+						),
+					},
+					{
+						value: "activity",
+						label: m.admin_workers_activity_tab(),
+						icon: ListTree,
+						badge: (
+							<Badge variant={activeOperationsTotal > 0 ? "default" : "secondary"} font="mono" size="count">
+								{activeOperationsTotal}
+							</Badge>
+						),
+					},
+					{ value: "history", label: m.admin_workers_history_tab(), icon: History },
+				]}
+			/>
 
-			<TabsContent value="scheduled" className="flex flex-col gap-6 pt-1">
-				<WorkerScheduledTasksTab
-					autoRefresh={autoRefresh}
-					tasks={tasks}
-					isLoading={statsQuery.isLoading}
-					isError={statsQuery.isError}
-					activeOperations={activeOperations}
-				/>
-			</TabsContent>
+			{tab === "scheduled" && (
+				<div className="flex flex-col gap-6">
+					<WorkerScheduledTasksTab
+						autoRefresh={autoRefresh}
+						tasks={tasks}
+						isLoading={statsQuery.isLoading}
+						isError={statsQuery.isError}
+						activeOperations={activeOperations}
+					/>
+				</div>
+			)}
 
-			<Suspense fallback={TAB_FALLBACK}>
-				<TabsContent value="activity" className="flex flex-col gap-6 pt-1">
+			{tab === "activity" && (
+				<Suspense fallback={TAB_FALLBACK}>
 					<LazyWorkerActivityTab
 						autoRefresh={autoRefresh}
 						activeOperations={activeOperations}
@@ -115,14 +115,14 @@ export function WorkerTabsSection({
 						activeTotal={activeOperationsTotal}
 						onInspect={setInspectingOperation}
 					/>
-				</TabsContent>
-			</Suspense>
+				</Suspense>
+			)}
 
-			<Suspense fallback={TAB_FALLBACK}>
-				<TabsContent value="history" className="flex flex-col gap-6 pt-1">
+			{tab === "history" && (
+				<Suspense fallback={TAB_FALLBACK}>
 					<LazyWorkerHistoryTab autoRefresh={autoRefresh} onInspect={setInspectingOperation} />
-				</TabsContent>
-			</Suspense>
+				</Suspense>
+			)}
 
 			<WorkerOperationPanel
 				// A new operation starts on page 1 with no filters or expanded rows.
@@ -135,6 +135,6 @@ export function WorkerTabsSection({
 					detach(queryClient.invalidateQueries({ queryKey: adminKeys.workerOperations() }));
 				}}
 			/>
-		</Tabs>
+		</div>
 	);
 }

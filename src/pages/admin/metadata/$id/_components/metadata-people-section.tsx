@@ -3,8 +3,7 @@ import { ChevronDown, ChevronUp, Clapperboard, User, Users } from "lucide-react"
 import { useState } from "react";
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AdminSection } from "@/pages/admin/admin-ui";
+import { AdminSection, AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 const INITIAL_LIMIT = 12;
@@ -15,6 +14,7 @@ export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRela
 
 	const [showAllCast, setShowAllCast] = useState(false);
 	const [showAllCrew, setShowAllCrew] = useState(false);
+	const [peopleTab, setPeopleTab] = useState<"cast" | "crew">(cast.length > 0 ? "cast" : "crew");
 
 	if (cast.length === 0 && crew.length === 0) return null;
 
@@ -23,93 +23,88 @@ export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRela
 
 	return (
 		<AdminSection title={m.admin_metadata_cast_crew()} description={m.admin_metadata_cast_crew_description()}>
-			<Tabs defaultValue={cast.length > 0 ? "cast" : "crew"} className="w-full">
-				<div className="border-border/50 flex items-center justify-between gap-2 border-b pb-3">
-					<TabsList>
-						<TabsTrigger value="cast" disabled={cast.length === 0}>
-							<Users className="size-3.5" />
-							<span>{m.admin_metadata_cast_count({ count: cast.length })}</span>
-						</TabsTrigger>
-						<TabsTrigger value="crew" disabled={crew.length === 0}>
-							<Clapperboard className="size-3.5" />
-							<span>{m.admin_metadata_crew_count({ count: crew.length })}</span>
-						</TabsTrigger>
-					</TabsList>
+			<AdminTabs
+				ariaLabel={m.admin_metadata_cast_crew()}
+				value={peopleTab}
+				onValueChange={setPeopleTab}
+				items={[
+					{ value: "cast", label: m.admin_metadata_cast_count({ count: cast.length }), icon: Users, disabled: cast.length === 0 },
+					{ value: "crew", label: m.admin_metadata_crew_count({ count: crew.length }), icon: Clapperboard, disabled: crew.length === 0 },
+				]}
+			/>
+
+			{cast.length > 0 && peopleTab === "cast" && (
+				<div className="pt-4">
+					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{visibleCast.map((actor) => (
+							<PersonCard
+								key={actor.data?.id ? `cast-${actor.data.id}` : `cast-${actor.character ?? "actor"}-${actor.data?.name ?? "unknown"}`}
+								name={actor.data?.name ?? m.components_unknown_person()}
+								detail={actor.character ?? m.admin_metadata_role_unknown()}
+								imageId={actor.data?.imageId}
+								imageUpdatedAt={actor.data?.updatedAt}
+								badge={`#${actor.sortOrder + 1}`}
+							/>
+						))}
+					</div>
+
+					{cast.length > INITIAL_LIMIT && (
+						<div className="mt-4 flex justify-center">
+							<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCast((prev) => !prev)}>
+								{showAllCast ? (
+									<>
+										<ChevronUp className="size-3.5" />
+										<span>{m.admin_metadata_collapse_cast({ INITIAL_LIMIT })}</span>
+									</>
+								) : (
+									<>
+										<ChevronDown className="size-3.5" />
+										<span>{m.admin_metadata_show_all_cast({ castCount: cast.length })}</span>
+									</>
+								)}
+							</Button>
+						</div>
+					)}
 				</div>
+			)}
 
-				{cast.length > 0 && (
-					<TabsContent value="cast" className="pt-4">
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-							{visibleCast.map((actor) => (
-								<PersonCard
-									key={actor.data?.id ? `cast-${actor.data.id}` : `cast-${actor.character ?? "actor"}-${actor.data?.name ?? "unknown"}`}
-									name={actor.data?.name ?? m.components_unknown_person()}
-									detail={actor.character ?? m.admin_metadata_role_unknown()}
-									imageId={actor.data?.imageId}
-									imageUpdatedAt={actor.data?.updatedAt}
-									badge={`#${actor.sortOrder + 1}`}
-								/>
-							))}
+			{crew.length > 0 && peopleTab === "crew" && (
+				<div className="pt-4">
+					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{visibleCrew.map((member) => (
+							<PersonCard
+								key={
+									member.data?.id
+										? `crew-${member.data.id}-${member.job}`
+										: `crew-${member.data?.name ?? "unknown"}-${member.job}-${member.department}`
+								}
+								name={member.data?.name ?? m.components_unknown_person()}
+								detail={`${member.job}${member.department ? ` (${member.department})` : ""}`}
+								imageId={member.data?.imageId}
+								imageUpdatedAt={member.data?.updatedAt}
+							/>
+						))}
+					</div>
+
+					{crew.length > INITIAL_LIMIT && (
+						<div className="mt-4 flex justify-center">
+							<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCrew((prev) => !prev)}>
+								{showAllCrew ? (
+									<>
+										<ChevronUp className="size-3.5" />
+										<span>{m.admin_metadata_collapse_people({ INITIAL_LIMIT })}</span>
+									</>
+								) : (
+									<>
+										<ChevronDown className="size-3.5" />
+										<span>{m.admin_metadata_show_full_crew({ crewCount: crew.length })}</span>
+									</>
+								)}
+							</Button>
 						</div>
-
-						{cast.length > INITIAL_LIMIT && (
-							<div className="mt-4 flex justify-center">
-								<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCast((prev) => !prev)}>
-									{showAllCast ? (
-										<>
-											<ChevronUp className="size-3.5" />
-											<span>{m.admin_metadata_collapse_cast({ INITIAL_LIMIT })}</span>
-										</>
-									) : (
-										<>
-											<ChevronDown className="size-3.5" />
-											<span>{m.admin_metadata_show_all_cast({ castCount: cast.length })}</span>
-										</>
-									)}
-								</Button>
-							</div>
-						)}
-					</TabsContent>
-				)}
-
-				{crew.length > 0 && (
-					<TabsContent value="crew" className="pt-4">
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-							{visibleCrew.map((member) => (
-								<PersonCard
-									key={
-										member.data?.id
-											? `crew-${member.data.id}-${member.job}`
-											: `crew-${member.data?.name ?? "unknown"}-${member.job}-${member.department}`
-									}
-									name={member.data?.name ?? m.components_unknown_person()}
-									detail={`${member.job}${member.department ? ` (${member.department})` : ""}`}
-									imageId={member.data?.imageId}
-									imageUpdatedAt={member.data?.updatedAt}
-								/>
-							))}
-						</div>
-
-						{crew.length > INITIAL_LIMIT && (
-							<div className="mt-4 flex justify-center">
-								<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCrew((prev) => !prev)}>
-									{showAllCrew ? (
-										<>
-											<ChevronUp className="size-3.5" />
-											<span>{m.admin_metadata_collapse_people({ INITIAL_LIMIT })}</span>
-										</>
-									) : (
-										<>
-											<ChevronDown className="size-3.5" />
-											<span>{m.admin_metadata_show_full_crew({ crewCount: crew.length })}</span>
-										</>
-									)}
-								</Button>
-							</div>
-						)}
-					</TabsContent>
-				)}
-			</Tabs>
+					)}
+				</div>
+			)}
 		</AdminSection>
 	);
 }
