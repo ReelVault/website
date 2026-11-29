@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
+import { SubtitleTrackBadges } from "@/pages/player/components/player-subtitle-track-badges";
 import { isBitmapSubtitle } from "@/pages/player/utils/player.types";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -97,11 +98,7 @@ function SubtitleRow({ subtitle }: { subtitle: NonNullable<MediaFileWithRelation
 						</Badge>
 					)}
 
-					{subtitle.isForced && (
-						<Badge variant="warning-outline" size="sm">
-							{m.player_forced_word()}
-						</Badge>
-					)}
+					<SubtitleTrackBadges subtitle={subtitle} />
 				</div>
 			</div>
 

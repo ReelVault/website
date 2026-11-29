@@ -42,6 +42,7 @@ import { AssBurnInConfirmation } from "./player-ass-burn-in-confirmation";
 import { AudioTrackBadges } from "./player-audio-track-badges";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerSubtitleSearchPanel } from "./player-subtitle-search-panel";
+import { SubtitleTrackBadges } from "./player-subtitle-track-badges";
 
 let languageDisplayNames: Intl.DisplayNames | undefined;
 try {
@@ -66,17 +67,11 @@ function formatSubtitleLabel(subtitle: {
 	type?: "embedded" | "external";
 	format?: string;
 	isDefault?: boolean;
-	isForced?: boolean;
-	isHearingImpaired?: boolean;
 }): string {
 	const lang = formatSubtitleLanguage(subtitle.language);
 	const base = subtitle.label ? `${subtitle.label} [${lang}]` : lang;
 	const tags: string[] = [];
-	if (subtitle.isForced) tags.push(m.player_forced_word());
-
 	if (subtitle.isDefault) tags.push(m.admin_subtitles_default());
-
-	if (subtitle.isHearingImpaired) tags.push(m.player_sdh_word());
 
 	if (isBitmapSubtitle(subtitle.format)) tags.push(m.player_graphic_word());
 	else if (subtitle.type === "embedded") tags.push(m.player_builtin_word());
@@ -518,6 +513,7 @@ export function PlayerAudioSubtitlesDialog() {
 												</div>
 												<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
 													<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
+													<SubtitleTrackBadges subtitle={subtitle} />
 												</div>
 											</button>
 										);

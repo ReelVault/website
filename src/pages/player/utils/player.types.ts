@@ -45,6 +45,10 @@ export interface SubtitleOption {
 	format?: string;
 	isDefault?: boolean;
 	isForced?: boolean;
+	isHearingImpaired?: boolean;
+	machineTranslated?: boolean;
+	foreignPartsOnly?: boolean;
+	fps?: number | null;
 }
 
 export interface SubtitleCandidate {
