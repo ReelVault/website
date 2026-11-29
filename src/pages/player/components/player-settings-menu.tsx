@@ -384,7 +384,17 @@ export function PlayerSettingsMenu({
 											>
 												{availableVersions.map((file, idx) => {
 													const label = getVersionLabel(file.edition, file.qualityTag, idx);
-													const meta = [file.qualityTag, file.source].filter(Boolean).join(" • ");
+													const copies = availableVersions.filter(
+														(candidate) => candidate.fileName === file.fileName && candidate.size === file.size,
+													).length;
+													const meta = [
+														file.qualityTag,
+														file.source,
+														file.library.name,
+														copies > 1 ? m.web_file_copies_badge({ count: copies }) : undefined,
+													]
+														.filter(Boolean)
+														.join(" • ");
 													const isSelected = file.id === info.mediaFileId;
 
 													return (
