@@ -576,6 +576,19 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Server-owned admin actions** — user management, plugin install/configure/enable/uninstall, update install/rollback/cancel and download delete controls now follow the `allowed` and `reason` decisions on their server DTOs. A refused control is disabled and shows why (self or last admin, pinned or incompatible plugin, active streams, unavailable update or retry) instead of being guessed from a client-side role or job state.
 - **Permission-gated metadata and media bulk actions** — refresh and delete controls on both admin lists follow the viewer's `metadata.edit`, `metadata.delete` and `media.manage` permissions; the existing bulk flows are unchanged.
 - **Kids profiles carry the server flag end to end** — profile create and edit forms send `kids` through self-service and admin paths. Leaving a kids profile for a regular one asks for that profile's PIN and passes it to the switch; kids-to-kids and adult switches keep their existing behavior. The `profile.kids_switch_locked` and `profile.pin_required` refusals show translated messages.
+- **Announcement settings** — administrators can configure a dismissible announcement with a link, and the web app shows it until a newer revision replaces it.
+- **Notification delivery preferences** — profiles can pick notification categories and quiet hours, and administrators can configure channel delivery and limits.
+- **Continue Watching sorting and pins** — the dashboard can sort Continue Watching by last played, title or addition date, pin titles to the top and keep paused rows with a restore action.
+- **Title history on details** — a title's details page lists its recorded viewing days and lets a viewer add or remove a viewing with its date.
+- **Watch-history export** — the History page offers a CSV or JSON export of the active profile's history with optional date bounds.
+- **Downloads manager** — downloaded items are grouped by series and support multi-selection, with a preview of automatic cleanup and controls to pin individual downloads.
+- **Smart download plans** — details and Downloads display the server's FIFO smart-download plan for a series' unwatched episodes.
+- **Player seek and display controls** — the player offers configurable seek steps, paused frame stepping, a saved aspect mode and a source frame-rate readout with a judder hint.
+- **Subtitle behavior** — subtitles can turn on when audio is muted and return when it is unmuted, and cues honour right-to-left text and script font fallbacks.
+- **Details view preferences** — profiles can choose which details sections to show and the order of the metadata lines, including a spoiler-free option that hides summaries and episode synopses until revealed.
+- **Display preferences and onboarding** — profiles can set interface scale, an accent palette, image resolution with local blur and a quality limit; the first-run wizard now includes a create-profile step, and user settings have a search field.
+- **Season progress shortcut** — a season menu action marks episodes up to the last watched one, with a `w` keyboard shortcut.
+- **Player accessibility** — player controls expose labels and live announcements so they can be used with a keyboard and screen reader.
 
 ### UI
 
@@ -584,12 +597,11 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Search result types and pager** — a multi-select row filters server results by kind, and previous/next plus page-jump controls use the server page envelope. Cards render the `imagePath`, `title`, `subtitle` and `year` sent by the server, with the same poster and badge layouts as before.
 - **One-season shows skip the season picker** — a title with exactly one regular season now lists its episodes directly under "Episodes" instead of offering a one-item season tab. Specials (season 0) keep their own separate section, and shows with several seasons keep the existing season selector unchanged.
 - **Kids profile badge and toggle** — the profile picker and both navbar menus mark kids profiles with a "Kids" badge; create and edit forms use a shared switch for the flag. Existing avatars, badges and form layouts stay as they were.
-
-### Performance
-
-- **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
-- **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
-
+- **Announcement banner** — a dismissible announcement renders in the page header, with an editor in admin settings; dismissal follows the announcement revision.
+- **Details badges and layout** — details pages show probed HDR and audio-format badges with stream bitrates, and profiles can reorder or hide sections and metadata lines. Spoiler-free mode masks summaries and episode synopses until revealed.
+- **Continue Watching cards** — cards show pin state and a separate paused section with a restore action; sorting and pin controls sit with the dashboard row.
+- **Downloads layout** — the Downloads page groups items by series with selection controls, an auto-delete preview and pinned state on completed cards.
+- **Player controls** — the playbar shows source frame rate with a judder hint, the settings menu keeps the chosen aspect mode, and seek and subtitle controls are reachable and labelled for keyboard and screen-reader users.
 - **Watch status on posters** — a check badge next to the watchlist bookmark marks titles you have watched, and a thin bar along the bottom edge shows how far you are into a started one. A series is marked watched only once every episode is. One request loads the status of every card on a page.
 - **Update check failures are visible** — the version cards show "Update check failed" instead of "Up to date" when the server has no release data, along with the last check time and translated update errors in the history.
 - **Library menu in the navbar** — hovering "Movies" or "Series" on desktop opens a menu with every library of that type; the mobile menu lists them under the same entries.
@@ -614,6 +626,11 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Readability and accessibility pass** across web and profile pages — no text below the muted-text contrast (`/30`–`/60` opacity text removed), theme colours instead of fixed amber/purple/emerald that failed in light mode, no decorative zero-padded counters or pulsing dots, a single `h1` per page (the footer watermark was a second one) and no skipped heading levels. Episode and card actions are visible on touch screens.
 - "My list" naming is consistent in Polish and English (no more "Usuń z watchlist").
 
+### Performance
+
+- **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
+- **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
+
 ### Fixes
 
 - **Offline reload no longer blocks public pages** — the root guard only redirects to setup when bootstrap answers successfully with `setup.next === "setup"`. A network error, timeout or 5xx leaves the shell rendering, so the connection state and retry stay available instead of a blank error screen.
@@ -632,6 +649,9 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Nested interactive elements** — buttons wrapped in links (details files and episode play actions, profile menu items) are now single links styled as buttons.
 - **A deleted trickplay preview no longer keeps requesting its sprite.** The player hides the preview after the first failed load instead of retrying it on every hover.
 - **Next-episode navigation follows the server's smart-play decision** — the player reads the target and its label (season, episode, episode title, series and year) from the playback view instead of sorting up to 500 episodes in the browser, so it can no longer pick a different file than the server. Opening a series now issues one fewer request (the full-show episode list is gone); the episodes drawer still loads its own page on open.
+- **Offline, expired and no-access states are separate** — a signed-in user without a connection sees a connection error with retry instead of the login form, and expired sessions and denied access have their own messages.
+- **Touch targets in admin screens** — audit rows and their inspector, library cards and path rows, and the activity heatmap now meet the minimum touch target size on phones.
+- **Announcement dismissal and links** — a dismissed announcement stays dismissed until a new revision, and relative links are validated the same way as absolute ones.
 
 ### Additional measurements
 
