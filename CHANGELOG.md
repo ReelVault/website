@@ -579,7 +579,9 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Watched seasons and new-content badges** — season buttons show watched/total counts and a check when complete; cards mark new titles and series with newly added episodes using the server window.
 - **Duplicate copies collapse into one version** — identical files on two mounted roots show one playable version with a "2 copies" badge and both folders, instead of two identical cards.
 - **Tabbed player settings** — playback, audio/subtitles, display and behavior are separate tabs in one accessible dialog/sheet, so the panel no longer becomes a single long scroll.
+- **New brand palette** — the primary accent is now `oklch(0.8573 0.2053 149.81)` in the dark theme, with a darker same-hue tint for AA text in light mode. Neutral surfaces, sidebar, accents, borders and charts were rebuilt around neutral black/grey surfaces so the green reads as an accent instead of tinting the whole UI.
 - **Admin editors are pages, not dialogs** — creating libraries, users, profiles, API keys, markers, plugin uploads/repositories and the metadata merge/split/artwork flows use the shared full-page editor shell with a sticky summary/action bar. Read-only details (library health, ignored assets, live sessions, worker operations) are inline panels. Dialogs are reserved for short confirmations, enforced by a test.
+- **New brand palette** — the primary accent is now `oklch(0.8573 0.2053 149.81)` in the dark theme, with a darker same-hue tint for AA text in light mode. Neutral surfaces, sidebar, accents, borders and charts were rebuilt around neutral black/grey surfaces so the green reads as an accent instead of tinting the whole UI.
 - **Admin editors are pages, not dialogs** — creating libraries, users, profiles, API keys, markers, plugin uploads/repositories and the metadata merge/split/artwork flows now use the shared full-page editor shell with a sticky summary/action bar. Read-only details (library health, ignored assets, live sessions, worker operations) are inline panels. Dialogs are reserved for short confirmations, enforced by a test.
 - **Curation and merge/split admin tools** — a new Curation page lists scan findings with server paging and filters, bulk match with dry-run preview, block/unblock and manual import. Metadata details gain merge and split dialogs with preview counts, conflicts and remapped paths before writing.
 - **Local videos admin type** — the library create/edit forms offer the server's `local_videos` type with an explanatory note, filter and card treatment, while movie and series libraries are unchanged.
@@ -656,6 +658,17 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
 - **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
+- **Projected composite views** — Discover now asks for only the poster-card and hero fields, the details view asks for the fields the screen reads and skips the lazy similar/collection sections, and the admin media list asks for `library.name` instead of the whole library row. The same six Discover sections and the existing viewport-gated related queries are kept.
+
+### Performance benchmarks
+
+Measured against a local 1.4.0 development server with a 10-title seeded catalog; response bytes from `curl` (JSON as sent, before client parsing). Discover uses `limit=12` with all six sections; details view is one movie with one file and one series with two seasons of ten episodes.
+
+| Response                                 | Before    | After     | Change        |
+| ---------------------------------------- | --------- | --------- | ------------- |
+| `GET /v1/discover?limit=12`              | 60,004 B  | 22,252 B  | 62.9% smaller |
+| `GET /v1/metadata/<movie>/details-view`  | 9,474 B   | 4,700 B   | 50.4% smaller |
+| `GET /v1/metadata/<series>/details-view` | 141,079 B | 115,879 B | 17.9% smaller |
 
 ### Fixes
 
