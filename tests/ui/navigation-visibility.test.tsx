@@ -73,10 +73,14 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	currentProfileState.profile = null;
 });
 
-afterAll(() => {
+afterAll(async () => {
 	reelvault.bootstrap.get = originalGet;
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 	unregisterDom();
 });
 

@@ -169,7 +169,13 @@ afterEach(() => {
 	switchProfile.mockImplementation(() => Promise.resolve());
 });
 
-afterAll(() => unregisterDom());
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	mock.restore();
+	unregisterDom();
+});
 
 describe("profile picker", () => {
 	test("lists each profile by its name", () => {

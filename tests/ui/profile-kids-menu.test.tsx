@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { currentProfileState } from "./current-profile-state";
 import { ensureDom, unregisterDom } from "./register-dom";
@@ -6,8 +6,6 @@ import { ensureDom, unregisterDom } from "./register-dom";
 /** The shared profile menu carries the active profile's kids flag into both navbar variants. */
 
 ensureDom();
-beforeAll(() => ensureDom());
-afterAll(() => unregisterDom());
 
 overwriteGetLocale(() => "en");
 
@@ -36,11 +34,20 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 	useCurrentUser: () => ({ profile: currentProfileState.profile }),
 }));
 
-const { renderHook } = await import("@testing-library/react");
+const { cleanup, renderHook } = await import("@testing-library/react");
 const { useProfileMenu } = await import("@/components/navbar/use-profile-menu");
 
 afterEach(() => {
+	cleanup();
 	currentProfileState.profile = null;
+});
+
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	mock.restore();
+	unregisterDom();
 });
 
 describe("navbar profile menu kids flag", () => {

@@ -41,8 +41,13 @@ afterEach(() => {
 	requests.length = 0;
 });
 
-afterAll(() => {
+afterAll(async () => {
 	reelvault.me.getWatchStatuses = originalGetWatchStatuses;
+	// React can still have a scheduler callback queued after the last unmount;
+	// dropping `window` before it runs breaks its event lookup in the next file.
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 	unregisterDom();
 });
 

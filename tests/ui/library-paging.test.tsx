@@ -10,6 +10,7 @@ import type {
 } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
@@ -50,17 +51,20 @@ function envelopeFor<F extends string>(
 	};
 }
 
+const realClient = await import("@/client/client");
+
 function installClientMock() {
 	return mock.module("@/client/client", () => ({
-		reelvault: {
-			metadata: {
+		...realClient,
+		reelvault: withOverrides(realClient.reelvault, {
+			metadata: withOverrides(realClient.reelvault.metadata, {
 				getAll: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
 					Promise.resolve(envelopeFor(query ?? {}) as CursorPaginatedResponse<SelectFields<MetadataWithRelation, F>>),
-			},
-			genres: {
-				getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, data: [] }),
-			},
-		},
+			}),
+			genres: withOverrides(realClient.reelvault.genres, {
+				getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false, data: [] }),
+			}),
+		}),
 	}));
 }
 

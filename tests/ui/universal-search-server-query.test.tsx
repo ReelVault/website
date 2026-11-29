@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { UniversalSearchRequest } from "@/client/utils/search-request";
+import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
@@ -22,16 +23,19 @@ const serverPage = {
 	data: [{ type: "movie" as const, id: "m1", title: "Zulu", year: 2026 }],
 };
 
+const realClient = await import("@/client/client");
+
 await mock.module("@/client/client", () => ({
-	reelvault: {
-		search: {
+	...realClient,
+	reelvault: withOverrides(realClient.reelvault, {
+		search: withOverrides(realClient.reelvault.search, {
 			get: (query: UniversalSearchRequest) => {
 				requests.push(query);
 
 				return Promise.resolve(serverPage);
 			},
-		},
-	},
+		}),
+	}),
 }));
 
 const { useUniversalSearch } = await import("@/client/hooks/use-universal-search");

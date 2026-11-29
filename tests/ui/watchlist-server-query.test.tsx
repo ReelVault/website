@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { WatchlistPageSearch } from "@/types/search-params";
+import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
@@ -39,18 +40,22 @@ const serverPage = {
 	page: 3,
 	limit: 48,
 	totalPages: 12,
+	hasMore: false,
 };
 
+const realClient = await import("@/client/client");
+
 await mock.module("@/client/client", () => ({
-	reelvault: {
-		me: {
+	...realClient,
+	reelvault: withOverrides(realClient.reelvault, {
+		me: withOverrides(realClient.reelvault.me, {
 			getWatchlist: (query: WatchlistRequest) => {
 				requests.push(query);
 
 				return Promise.resolve(serverPage);
 			},
-		},
-	},
+		}),
+	}),
 }));
 
 const { useWatchlist } = await import("@/client/hooks/use-watchlist");

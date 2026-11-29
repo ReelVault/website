@@ -3,6 +3,7 @@ import type { FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import type { QueryClient as QueryClientInstance } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /**
@@ -34,10 +35,13 @@ const serverFacets: FacetResults = {
 const facetRequests: Array<MetadataFilters & FacetQuery> = [];
 const listRequests: unknown[] = [];
 
+const realClient = await import("@/client/client");
+
 function installClientMock() {
 	return mock.module("@/client/client", () => ({
-		reelvault: {
-			metadata: {
+		...realClient,
+		reelvault: withOverrides(realClient.reelvault, {
+			metadata: withOverrides(realClient.reelvault.metadata, {
 				getFacets: (query: MetadataFilters & FacetQuery) => {
 					facetRequests.push(query);
 
@@ -46,17 +50,17 @@ function installClientMock() {
 				getAll: (query: unknown) => {
 					listRequests.push(query);
 
-					return Promise.resolve({ data: [], page: 1, limit: 40, total: 0, totalPages: 0 });
+					return Promise.resolve({ data: [], page: 1, limit: 40, total: 0, totalPages: 0, hasMore: false });
 				},
-			},
-			genres: {
+			}),
+			genres: withOverrides(realClient.reelvault.genres, {
 				getAll: (query: unknown) => {
 					listRequests.push(query);
 
-					return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0 });
+					return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false });
 				},
-			},
-		},
+			}),
+		}),
 	}));
 }
 

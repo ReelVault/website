@@ -89,7 +89,13 @@ afterEach(() => {
 	navigate.mockClear();
 });
 
-afterAll(() => unregisterDom());
+afterAll(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
+	mock.restore();
+	unregisterDom();
+});
 
 describe("create-profile kids flag", () => {
 	test("sends kids: false when the toggle stays off", async () => {
