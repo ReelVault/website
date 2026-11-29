@@ -74,7 +74,7 @@ export const discoverFields = defineFields<MetadataCardProjection>()(
 /** The row shape returned by the projected discover view, shared by its consumers. */
 export type DiscoverMetadata = SelectFields<MetadataWithRelation, typeof discoverFields>;
 
-export const metadataInfoFields = defineFields<MetadataWithRelation>()(
+export const metadataInfoFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
 	"id",
 	"type",
 	"title",
@@ -88,6 +88,8 @@ export const metadataInfoFields = defineFields<MetadataWithRelation>()(
 	"images.data.id",
 	"images.data.updatedAt",
 	"rating",
+	"latestMediaCreatedAt",
+	"newContent",
 );
 
 export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
@@ -127,7 +129,7 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 /** Details composite projection: the current details fields plus the cast image cache key. */
 export const detailsViewFields = `${metadataDetailsFields},cast.data.updatedAt` as const;
 
-export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation>()(
+export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
 	"id",
 	"type",
 	"title",
@@ -142,6 +144,8 @@ export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation>()(
 	"images.data.updatedAt",
 	"rating",
 	"createdAt",
+	"latestMediaCreatedAt",
+	"newContent",
 );
 
 export const companyListFields = defineFields<Company>()("id", "name", "originalName", "imageId", "updatedAt");
