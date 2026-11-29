@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
-/** Duplicate versions stay separate rows but explain which folder each one came from. */
+/** Identical files from two roots collapse into one row with a copies badge. */
 
 const PLAY_LINK = /Play/;
 
@@ -82,16 +82,13 @@ describe("duplicate video versions", () => {
 
 		const view = render(<DetailsFiles metadataId="title-1" />);
 
-		expect(view.getAllByText("2 copies")).toHaveLength(2);
+		expect(view.getAllByText("2 copies")).toHaveLength(1);
 		expect(view.getAllByText("Folder: /media/primary/Anthology")).toHaveLength(1);
-		expect(view.getAllByText("Folder: /media/backup/Anthology")).toHaveLength(1);
 		expect(view.getAllByText("Folder: /media/primary/Extras")).toHaveLength(1);
-		expect(view.getAllByTitle("/media/primary/Anthology").length).toBeGreaterThan(0);
-		expect(view.getAllByTitle("/media/backup/Anthology").length).toBeGreaterThan(0);
+		expect(view.queryByText("Folder: /media/backup/Anthology")).toBeNull();
 		expect(view.queryByText("2 copies", { selector: "h3" })).toBeNull();
 		expect(view.getAllByRole("link", { name: PLAY_LINK }).map((link) => link.getAttribute("href"))).toEqual([
 			"/player/file-a",
-			"/player/file-b",
 			"/player/file-c",
 		]);
 	});

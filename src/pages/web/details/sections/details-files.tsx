@@ -52,20 +52,28 @@ export function DetailsFiles({ metadataId }: { metadataId: string }) {
 	if (files.length <= 1) return null;
 
 	// Same name + size in different folders is a legitimate second copy, not a
-	// duplicate row: label it instead of merging or changing playback order.
-	const copyCounts = new Map<string, number>();
+	// Identical files on two mounted roots describe one playable version. Keep
+	// one row per fingerprint, prefer the copy that carries progress, and show
+	// how many paths the version has instead of rendering duplicate cards.
+	const groups = new Map<string, Array<(typeof files)[number]>>();
 	for (const file of files) {
 		const key = `${file.fileName}|${file.size ?? "unknown"}`;
-		copyCounts.set(key, (copyCounts.get(key) ?? 0) + 1);
+		const group = groups.get(key);
+		if (group) group.push(file);
+		else groups.set(key, [file]);
 	}
+	const versions = [...groups.values()].map((group) => {
+		const withProgress = group.find((file) => playback?.fileProgress[file.id] !== undefined);
+
+		return { file: withProgress ?? group[0]!, copies: group.length, paths: group.map((file) => parentFolderPath(file.filePath)) };
+	});
 
 	return (
 		<DetailsSection title={m.web_available_video_versions()}>
 			<div className="flex flex-col gap-3">
-				{files.map((file, index) => {
+				{versions.map(({ file, copies, paths }, index) => {
 					const versionTitle = getVersionLabel(file.edition, file.qualityTag, index);
-					const copies = copyCounts.get(`${file.fileName}|${file.size ?? "unknown"}`) ?? 1;
-					const parentPath = parentFolderPath(file.filePath);
+					const parentPath = paths[0] ?? "";
 
 					// Server returns per-file playback status (fileProgress) — index by file id.
 					const progress = playback?.fileProgress[file.id];

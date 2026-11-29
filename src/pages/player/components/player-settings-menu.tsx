@@ -312,7 +312,20 @@ export function PlayerSettingsMenu({
 	// File-version queries only while the settings panel is open.
 	const { data: episodeFiles = [] } = useMediaFilesByEpisode(info.episodeId, { enabled: settingsOpen });
 	const { data: metadataFiles = [] } = useMediaFilesByMetadata(!info.episodeId ? info.metadataId : null, { enabled: settingsOpen });
-	const availableVersions = info.episodeId ? episodeFiles : metadataFiles;
+	const availableFiles = info.episodeId ? episodeFiles : metadataFiles;
+	// Identical files on two mounted roots are one playable version, not two.
+	const versionGroups = new Map<string, Array<(typeof availableFiles)[number]>>();
+	for (const file of availableFiles) {
+		const key = `${file.fileName}|${file.size ?? "unknown"}`;
+		const group = versionGroups.get(key);
+		if (group) group.push(file);
+		else versionGroups.set(key, [file]);
+	}
+	const availableVersions = [...versionGroups.values()].map((group) => ({
+		file: group.find((candidate) => candidate.id === info.mediaFileId) ?? group[0]!,
+		copies: group.length,
+		libraries: [...new Set(group.map((candidate) => candidate.library.name))],
+	}));
 
 	const activeQualityLabel = QUALITY_OPTIONS.find((option) => option.bitrate === maxBitrate)?.label ?? m.player_quality_auto();
 
@@ -382,15 +395,12 @@ export function PlayerSettingsMenu({
 												title={m.player_version_named({ count: availableVersions.length })}
 												description={m.player_settings_versions_description()}
 											>
-												{availableVersions.map((file, idx) => {
+												{availableVersions.map(({ file, copies, libraries }, idx) => {
 													const label = getVersionLabel(file.edition, file.qualityTag, idx);
-													const copies = availableVersions.filter(
-														(candidate) => candidate.fileName === file.fileName && candidate.size === file.size,
-													).length;
 													const meta = [
 														file.qualityTag,
 														file.source,
-														file.library.name,
+														libraries.join(" / "),
 														copies > 1 ? m.web_file_copies_badge({ count: copies }) : undefined,
 													]
 														.filter(Boolean)
