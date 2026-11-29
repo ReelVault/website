@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { UpNextEpisode } from "@/client/episode-navigation-api";
+import type { UpNextEpisode } from "@/client/episode-navigation-types";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 

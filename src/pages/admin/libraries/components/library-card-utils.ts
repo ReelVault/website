@@ -1,13 +1,13 @@
 import type { MetadataStorageMode } from "@reelvault/sdk";
-import type { LocalLibraryType, LocalLibraryWithRelations } from "@/client/local-libraries-api";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 
 /** Files in a library; the list endpoint sends `totalMediaFiles`, older payloads only `mediaFileCount`. */
-export function fileCountOf(lib: LocalLibraryWithRelations): number {
+export function fileCountOf(lib: LibraryWithRelations): number {
 	return lib.totalMediaFiles ?? lib.mediaFileCount ?? 0;
 }
 
-export function getPathStats(path: LocalLibraryWithRelations["paths"][number]) {
+export function getPathStats(path: LibraryWithRelations["paths"][number]) {
 	if (path.totalSize !== undefined && path.fileCount !== undefined) {
 		return { count: path.fileCount, size: path.totalSize };
 	}
@@ -34,7 +34,7 @@ export const PATH_SORT_OPTIONS = ["path-asc", "path-desc", "size-desc"] as const
 export type PathSortOption = (typeof PATH_SORT_OPTIONS)[number];
 
 /** Source directories of one library in the chosen order. The input array is not modified. */
-export function sortLibraryPaths(lib: LocalLibraryWithRelations, sort: PathSortOption): LocalLibraryWithRelations["paths"] {
+export function sortLibraryPaths(lib: LibraryWithRelations, sort: PathSortOption): LibraryWithRelations["paths"] {
 	return lib.paths.toSorted((left, right) => {
 		if (sort === "size-desc") return getPathStats(right).size - getPathStats(left).size;
 
@@ -44,7 +44,7 @@ export function sortLibraryPaths(lib: LocalLibraryWithRelations, sort: PathSortO
 }
 
 /** One label for every library type, including the SDK-less local videos option. */
-export function libraryTypeLabel(type: LocalLibraryType): string {
+export function libraryTypeLabel(type: LibraryWithRelations["type"]): string {
 	if (type === "movies") return m.admin_libraries_type_movies();
 	if (type === "tv_shows") return m.admin_libraries_type_series();
 

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -40,7 +40,7 @@ afterAll(() => {
 
 const { EditLibraryForm } = await import("@/pages/admin/libraries/components/edit-library-form");
 
-function library(): LocalLibraryWithRelations {
+function library(): LibraryWithRelations {
 	return {
 		id: "lib-1",
 		name: "Films",

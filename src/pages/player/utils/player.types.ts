@@ -1,5 +1,5 @@
 import type { MediaFile, MediaFileWithRelation, SmartPlaySuggestion } from "@reelvault/sdk";
-import type { PlaybackSessionWithQueue } from "@/client/episode-navigation-api";
+import type { PlaybackSessionWithQueue } from "@/client/episode-navigation-types";
 
 /**
  * Single source of truth for the media file shape the player needs.

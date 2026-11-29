@@ -1,5 +1,5 @@
 import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
-import type { Top10Window } from "../top10-api";
+import type { Top10Window } from "@reelvault/sdk/client";
 import type { UniversalSearchRequest } from "./search-request";
 
 export const metadataKeys = {
@@ -48,7 +48,7 @@ export const metadataKeys = {
 	adminAll: () => [...metadataKeys.all, "admin"] as const,
 	mergeCandidates: (type: string, search?: string) => [...metadataKeys.all, "merge-candidates", type, search] as const,
 	adminEditor: (id: string) => [...metadataKeys.all, "admin-edit", id] as const,
-	imageOptions: (id: string, type: string) => [...metadataKeys.all, id, "image-options", type] as const,
+	imageOptions: (id: string, type: string) => [...metadataKeys.all, "image-options", id, type] as const,
 };
 
 export const searchKeys = {
@@ -94,7 +94,7 @@ export const watchlistKeys = {
 export const playbackSessionKeys = {
 	all: ["playback-sessions"] as const,
 	playbackView: (id: string) => [...playbackSessionKeys.all, "view-composite", id] as const,
-	mine: () => ["me", "playback-sessions", "mine"] as const,
+	mine: () => [...playbackSessionKeys.all, "mine"] as const,
 	diagnostics: (sessionId: string) => [...playbackSessionKeys.all, sessionId, "diagnostics"] as const,
 	transcodeProgress: (sessionId: string) => [...playbackSessionKeys.all, sessionId, "transcode-progress"] as const,
 };
@@ -124,6 +124,7 @@ export const subtitleDelayKeys = {
 export const subtitleKeys = {
 	all: ["subtitles"] as const,
 	content: (subtitleId: string | undefined) => [...subtitleKeys.all, "content", subtitleId] as const,
+	adminAll: () => [...subtitleKeys.all, "admin"] as const,
 	admin: (params: { page: number; limit: number; mediaFileId?: string; language?: string; sortBy?: string; sortOrder?: "asc" | "desc" }) =>
 		[...subtitleKeys.all, "admin", params] as const,
 	adminDetail: (id: string) => [...subtitleKeys.all, "admin", id] as const,
@@ -378,7 +379,6 @@ export const personKeys = {
 
 export const downloadKeys = {
 	all: ["downloads"] as const,
-	list: () => [...downloadKeys.all, "list"] as const,
 	listAll: () => [...downloadKeys.all, "list"] as const,
 	listParams: (params: object) => [...downloadKeys.listAll(), params] as const,
 	status: (jobId?: string | null) => [...downloadKeys.all, "status", jobId] as const,

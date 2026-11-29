@@ -1,8 +1,8 @@
+import type { CurationFinding, CurationItemResult } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ClipboardCheck, FileQuestion, Lock, LockOpen, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { CurationFinding, CurationItemResult } from "@/client/admin-curation-api";
 import { buildBlockBody, selectedPaths } from "@/client/curation-payloads";
 import { useCurationBlock, useCurationFindings } from "@/client/hooks/use-admin-curation";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";

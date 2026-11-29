@@ -1,4 +1,4 @@
-import type { UpNextReason } from "@/client/episode-navigation-api";
+import type { UpNextReason } from "@/client/episode-navigation-types";
 import { m } from "@/paraglide/messages";
 
 const REASON_LABELS: Record<UpNextReason, () => string> = {

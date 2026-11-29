@@ -1,12 +1,12 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Check, Clapperboard, Tv, Video } from "lucide-react";
-import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
 
 interface LibraryTypeSelectorProps {
-	value: LocalLibraryType;
-	onChange: (value: LocalLibraryType) => void;
+	value: LibraryWithRelations["type"];
+	onChange: (value: LibraryWithRelations["type"]) => void;
 }
 
 const TYPES = [

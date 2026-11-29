@@ -1,7 +1,7 @@
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cn } from "cn";
 import type Hls from "hls.js";
 import { useEffect, useRef, useState } from "react";
-import type { MediaChapter } from "@/client/chapters-api";
 import { reelvault } from "@/client/client";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
@@ -78,7 +78,7 @@ export function AppPlayer({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	chapters: MediaChapter[];
+	chapters: MediaFileChapter[];
 	session: PlayerSession;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;

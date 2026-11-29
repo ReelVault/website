@@ -1,8 +1,8 @@
 import type { LibraryHealth, LibraryScanProgress } from "@reelvault/sdk";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLibraryScanProgress } from "@/client/hooks/use-libraries";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,7 @@ export function LibraryCard({
 	health,
 	onShowHealth,
 }: {
-	lib: LocalLibraryWithRelations;
+	lib: LibraryWithRelations;
 	isScanning: boolean;
 	scanningPathIds: Set<string>;
 	isDeleting: boolean;
@@ -68,7 +68,7 @@ export function LibraryCard({
 	onCancelScans: (id: string) => void;
 	onPathScan: (libraryId: string, pathId: string) => void;
 	onDelete: (id: string, name: string) => Promise<unknown>;
-	onEdit: (lib: LocalLibraryWithRelations) => void;
+	onEdit: (lib: LibraryWithRelations) => void;
 	onCheckErrors: (libraryPaths: string[]) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;

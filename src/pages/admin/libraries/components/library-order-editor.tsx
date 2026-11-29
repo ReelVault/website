@@ -1,8 +1,8 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, RotateCcw, Save } from "lucide-react";
 import { useState } from "react";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { libraryKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { m } from "@/paraglide/messages";
 
 const SETTING_KEY = "catalog.libraryOrder";
 
-function libraryTypeLabel(type: LocalLibraryWithRelations["type"]): string {
+function libraryTypeLabel(type: LibraryWithRelations["type"]): string {
 	if (type === "movies") return m.navbar_movies();
 	if (type === "tv_shows") return m.navbar_series();
 
@@ -20,7 +20,7 @@ function libraryTypeLabel(type: LocalLibraryWithRelations["type"]): string {
 }
 
 /** Server-wide default order; per-profile order in settings can still override it. */
-export function LibraryOrderEditor({ libraries }: { libraries: readonly LocalLibraryWithRelations[] }) {
+export function LibraryOrderEditor({ libraries }: { libraries: readonly LibraryWithRelations[] }) {
 	const queryClient = useQueryClient();
 	const { settings, isLoading, updateSettings, isUpdating } = useAdminSettings();
 	const stored: unknown = settings?.system.find((item) => item.key === SETTING_KEY)?.value;

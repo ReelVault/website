@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
+import type { AdminDatabaseRestorePreview } from "@reelvault/sdk/common";
 import { render } from "@testing-library/react";
-import { adminDatabaseRestoreApi, type RestorePreview } from "@/client/admin-database-restore-api";
+import { reelvault } from "@/client/client";
 import { RestorePreviewDetails } from "@/pages/admin/database/components/restore-preview-dialog";
 import { buildRestoreBody, type RemapRow, validateRemapRows } from "@/pages/admin/database/components/restore-preview-utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -32,7 +33,7 @@ afterAll(() => {
 	unregisterDom();
 });
 
-const preview: RestorePreview = {
+const preview: AdminDatabaseRestorePreview = {
 	fileName: "backup.sqlite",
 	manifestStatus: "valid",
 	backup: {
@@ -59,10 +60,11 @@ const row = (id: string, from: string, to: string): RemapRow => ({ id, from, to 
 
 describe("database restore preview", () => {
 	test("preview and restore send the server's fileName, force and pathRemap shape", async () => {
-		await adminDatabaseRestoreApi.preview("backup.sqlite", {
+		await reelvault.admin.previewDatabaseRestore({
+			fileName: "backup.sqlite",
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});
-		await adminDatabaseRestoreApi.restore("backup.sqlite", {
+		await reelvault.admin.restoreDatabase("backup.sqlite", {
 			force: true,
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});

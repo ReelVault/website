@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { PinnedDownloadJob } from "@/client/downloads-api";
 import { detach } from "@/lib/detach";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
@@ -40,7 +40,7 @@ const { useSetDownloadPinned } = await import("@/client/hooks/use-downloads");
 const { AutoDeletePreviewSection } = await import("@/pages/user/downloads/components/auto-delete-preview");
 const { CompletedDownloadCard } = await import("@/pages/user/downloads/components/completed-download-card");
 
-function PinnedCard({ job }: { job: PinnedDownloadJob }) {
+function PinnedCard({ job }: { job: DownloadsListItem }) {
 	const pinMutation = useSetDownloadPinned();
 
 	const togglePin = async (jobId: string, pinned: boolean) => {
@@ -54,7 +54,7 @@ function PinnedCard({ job }: { job: PinnedDownloadJob }) {
 	return <CompletedDownloadCard job={job} onDelete={() => undefined} onTogglePin={(jobId, pinned) => detach(togglePin(jobId, pinned))} />;
 }
 
-function completedJob(pinned: boolean): PinnedDownloadJob {
+function completedJob(pinned: boolean): DownloadsListItem {
 	return {
 		id: "job-1",
 		mediaFileId: "file-1",

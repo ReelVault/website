@@ -1,6 +1,6 @@
+import type { Top10Window } from "@reelvault/sdk/client";
 import { useId, useState } from "react";
-import { useTop10 } from "@/client/hooks/use-top10";
-import { isTop10Window, type Top10Window } from "@/client/top10-api";
+import { isTop10Window, useTop10 } from "@/client/hooks/use-top10";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { PosterRowSkeleton } from "@/components/cards/poster-row";

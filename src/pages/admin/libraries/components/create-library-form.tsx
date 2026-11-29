@@ -1,9 +1,9 @@
 import type { SidecarFlavor } from "@reelvault/sdk";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { Database, FolderPlus, FolderTree, Layers, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
-import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -35,7 +35,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	const form = useForm({
 		defaultValues: {
 			name: "",
-			type: "movies" as LocalLibraryType,
+			type: "movies" as LibraryWithRelations["type"],
 			sidecarFlavor: "reelvault" as SidecarFlavor,
 			metadataLanguage: null as string | null,
 			paths: [createPathField()] as PathField[],

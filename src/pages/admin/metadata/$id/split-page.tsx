@@ -1,7 +1,7 @@
+import type { MetadataSplitBody } from "@reelvault/sdk/client";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Scissors } from "lucide-react";
 import { useState } from "react";
-import type { SplitMode } from "@/client/admin-merge-split-api";
 import { useAdminMergeSplit } from "@/client/hooks/use-admin-merge-split";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { buildSplitBody } from "@/client/merge-split-payloads";
@@ -30,7 +30,7 @@ export default function MetadataSplitPage() {
 }
 
 function MetadataSplitEditor({ metadataId, title, onDone }: { metadataId: string; title: string; onDone: () => void }) {
-	const [mode, setMode] = useState<SplitMode>("library");
+	const [mode, setMode] = useState<MetadataSplitBody["mode"]>("library");
 	const [pathPrefix, setPathPrefix] = useState("");
 	const { splitPreviewMutation, splitMutation } = useAdminMergeSplit(metadataId);
 	const body = buildSplitBody(mode, pathPrefix);

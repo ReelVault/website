@@ -70,7 +70,7 @@ export function useAdminUpdateSubtitle() {
 		mutationFn: ({ id, body }: { id: string; body: Parameters<typeof reelvault.subtitles.update>[1] }) =>
 			reelvault.subtitles.update(id, body),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: subtitleKeys.all });
+			await queryClient.invalidateQueries({ queryKey: subtitleKeys.adminAll() });
 			toast.success(m.toast_subtitle_updated());
 		},
 		onError: (error) => toastError(m.toast_subtitle_update_failed(), error),
@@ -104,7 +104,7 @@ export function useBulkDeleteSubtitles() {
 			if (failed > 0) toast.error(m.admin_subtitles_delete_partial({ failed }));
 		},
 		onError: (error) => toastError(m.admin_subtitles_delete_failed(), error),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: subtitleKeys.all }),
+		onSettled: () => queryClient.invalidateQueries({ queryKey: subtitleKeys.adminAll() }),
 	});
 }
 
@@ -114,7 +114,7 @@ export function useAdminDeleteSubtitle() {
 	return useMutation({
 		mutationFn: (id: string) => reelvault.subtitles.delete(id),
 		onSuccess: async (_, id) => {
-			await queryClient.invalidateQueries({ queryKey: subtitleKeys.all });
+			await queryClient.invalidateQueries({ queryKey: subtitleKeys.adminAll() });
 			queryClient.removeQueries({ queryKey: subtitleKeys.adminDetail(id) });
 			toast.success(m.toast_subtitle_deleted());
 		},
@@ -131,7 +131,7 @@ export function useUploadSubtitle(mediaFileId: string) {
 			reelvault.subtitles.upload({ mediaFileId, language: body.language, label: body.label, file: body.file, fileName: body.file.name }),
 		onSuccess: async () => {
 			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: subtitleKeys.all }),
+				queryClient.invalidateQueries({ queryKey: subtitleKeys.adminAll() }),
 				queryClient.invalidateQueries({ queryKey: mediaKeys.adminFile(mediaFileId) }),
 			]);
 			toast.success(m.admin_media_subtitle_uploaded());

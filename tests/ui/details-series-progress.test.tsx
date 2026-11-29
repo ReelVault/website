@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { SeriesProgress } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
-import type { SeriesProgressResponse } from "@/client/episode-navigation-api";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -10,7 +10,7 @@ beforeAll(() => ensureDom());
 afterAll(() => unregisterDom());
 overwriteGetLocale(() => "en");
 
-let data: SeriesProgressResponse | undefined;
+let data: SeriesProgress | undefined;
 
 function TestLink({
 	children,

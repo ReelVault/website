@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import type { DownloadsListParams, PinnedDownloadJob } from "@/client/downloads-api";
-import type { DownloadBatchAction, DownloadBatchFailure } from "@/client/utils/download-batch";
+import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -11,7 +12,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-function job(id: string, metadataId: string | null, status: PinnedDownloadJob["status"] = "completed"): PinnedDownloadJob {
+function job(id: string, metadataId: string | null, status: DownloadsListItem["status"] = "completed"): DownloadsListItem {
 	let title = "Loose episode";
 	if (metadataId === "series-a") title = "Series A";
 	else if (metadataId === "series-b") title = "Series B";
@@ -40,12 +41,12 @@ function job(id: string, metadataId: string | null, status: PinnedDownloadJob["s
 	};
 }
 
-let jobs: PinnedDownloadJob[] = [];
+let jobs: DownloadsListItem[] = [];
 let failedList = false;
 let pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 let batchFailures: DownloadBatchFailure[] = [];
 const listParams: DownloadsListParams[] = [];
-const batchCalls: Array<{ jobIds: string[]; action: DownloadBatchAction }> = [];
+const batchCalls: Array<{ jobIds: string[]; action: DownloadBulkAction }> = [];
 
 await mock.module("@/client/hooks/use-downloads", () => ({
 	useUserDownloads: (params: DownloadsListParams) => {
@@ -64,9 +65,9 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 	useQueueSmartDownloads: () => ({ isPending: false, mutateAsync: mock(() => Promise.resolve()) }),
 	useDeleteDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
 	useRetryDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
-	useDownloadBatchAction: () => ({
+	useDownloadBulkAction: () => ({
 		isPending: false,
-		mutateAsync: (payload: { jobIds: string[]; action: DownloadBatchAction }) => {
+		mutateAsync: (payload: { jobIds: string[]; action: DownloadBulkAction }) => {
 			batchCalls.push(payload);
 
 			return Promise.resolve({ succeeded: payload.jobIds, failed: [], failures: batchFailures });

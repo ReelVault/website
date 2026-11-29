@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { DiscoverCard } from "@/client/discover-api";
-import { randomPickQuery, upcomingQuery } from "@/client/discover-api";
+import type { DiscoverCard } from "@reelvault/sdk/client";
 import { discoveryKeys } from "@/client/utils/query-keys";
 import { groupUpcomingByDay } from "@/pages/web/upcoming/utils/upcoming-calendar";
 import {
@@ -31,26 +30,6 @@ function card(id: string, airDate: string | null, type: DiscoverCard["type"] = "
 }
 
 describe("upcoming request payload", () => {
-	test("sends the full date range, filters and server page", () => {
-		expect(
-			upcomingQuery({
-				from: "2026-12-01",
-				to: "2026-12-31",
-				libraryId: "lib-1",
-				type: "episode",
-				page: 3,
-				limit: 20,
-			}),
-		).toEqual({ from: "2026-12-01", to: "2026-12-31", libraryId: "lib-1", type: "episode", page: 3, limit: 20 });
-	});
-
-	test("omits defaults so the server owns the range and page", () => {
-		expect(upcomingQuery({ from: "2026-12-01", to: "2026-12-31", type: "any", page: 1, libraryId: "" })).toEqual({
-			from: "2026-12-01",
-			to: "2026-12-31",
-		});
-	});
-
 	test("resolves a 30-day UTC window and falls back on an inverted one", () => {
 		expect(resolveUpcomingRange({}, now)).toEqual({ from: "2026-11-29", to: "2026-12-29" });
 		expect(resolveUpcomingRange({ from: "2026-12-01" }, now)).toEqual({ from: "2026-12-01", to: "2026-12-31" });
@@ -94,17 +73,5 @@ describe("server-ordered calendar", () => {
 
 	test("cards without a day still have one group", () => {
 		expect(groupUpcomingByDay([card("unknown", null)]).map((group) => group.day)).toEqual([""]);
-	});
-});
-
-describe("random request payload", () => {
-	test("asks for one unwatched candidate from the server", () => {
-		expect(randomPickQuery({ type: "any", unwatched: true })).toEqual({ unwatched: true });
-		expect(randomPickQuery({ type: "episode", unwatched: true, libraryId: "lib-1", genreId: "genre-1" })).toEqual({
-			type: "episode",
-			unwatched: true,
-			libraryId: "lib-1",
-			genreId: "genre-1",
-		});
 	});
 });

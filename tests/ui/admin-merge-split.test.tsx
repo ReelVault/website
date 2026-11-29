@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { MergeCounts, SplitCounts } from "@reelvault/sdk/common";
 import { cleanup, render } from "@testing-library/react";
-import { adminMergeSplitApi, type MergeCounts, type SplitCounts } from "@/client/admin-merge-split-api";
+import { reelvault } from "@/client/client";
 import { buildMergeBody, buildSplitBody } from "@/client/merge-split-payloads";
 import {
 	MergeConflictList,
@@ -106,7 +107,7 @@ describe("metadata merge", () => {
 			counts: mergeCounts,
 			conflicts: [],
 		};
-		await adminMergeSplitApi.mergePreview("target-1", buildMergeBody(["source-1", "source-1"]));
+		await reelvault.admin.previewMetadataMerge("target-1", buildMergeBody(["source-1", "source-1"]));
 
 		expect(requests[0]?.method).toBe("POST");
 		expect(requests[0]?.url).toContain("/admin/metadata/target-1/merge/preview");
@@ -114,7 +115,7 @@ describe("metadata merge", () => {
 
 		requests.length = 0;
 		responseBody = { applied: true, targetId: "target-1", sourceIds: ["source-1"], summary: "ok", counts: mergeCounts, conflicts: [] };
-		await adminMergeSplitApi.merge("target-1", buildMergeBody(["source-1"]));
+		await reelvault.admin.mergeMetadata("target-1", buildMergeBody(["source-1"]));
 		expect(requests[0]?.url).toContain("/admin/metadata/target-1/merge");
 		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ sourceIds: ["source-1"] });
@@ -157,13 +158,13 @@ describe("metadata split", () => {
 			groups: [],
 			conflicts: [],
 		};
-		await adminMergeSplitApi.splitPreview("target-1", buildSplitBody("folder", " /media/shows "));
+		await reelvault.admin.previewMetadataSplit("target-1", buildSplitBody("folder", " /media/shows "));
 
 		expect(requests[0]?.url).toContain("/admin/metadata/target-1/split/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "folder", pathPrefix: "/media/shows" });
 
 		requests.length = 0;
-		await adminMergeSplitApi.split("target-1", buildSplitBody("library", "/media/shows"));
+		await reelvault.admin.splitMetadata("target-1", buildSplitBody("library", "/media/shows"));
 		expect(requests[0]?.url).toContain("/admin/metadata/target-1/split");
 		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "library" });

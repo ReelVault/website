@@ -5,9 +5,8 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { safeUuid } from "@/utils/id-utils";
 import { toastError } from "../../utils/toast-utils";
-import { chaptersApi } from "../chapters-api";
 import { reelvault } from "../client";
-import { episodeNavigationApi, type PlaybackSessionWithQueue } from "../episode-navigation-api";
+import type { PlaybackSessionWithQueue } from "../episode-navigation-types";
 import { pollWhile } from "../utils/poll-while";
 import { playbackSessionKeys } from "../utils/query-keys";
 
@@ -65,7 +64,7 @@ export function usePlaybackSession(
 				idempotencyKeysRef.current.set(configKey, idempotencyKey);
 			}
 
-			return episodeNavigationApi.createSession(body, idempotencyKey);
+			return reelvault.playbackSessions.create(body, { idempotencyKey });
 		},
 	});
 	const { mutateAsync } = mutation;
@@ -186,7 +185,7 @@ export function usePlaybackCommand(sessionId?: string) {
 /** Composite session-init payload (progress, stream selection, completed state). */
 export const playbackViewQueryOptions = (mediaFileId: string) => ({
 	queryKey: playbackSessionKeys.playbackView(mediaFileId),
-	queryFn: () => chaptersApi.playbackView(mediaFileId),
+	queryFn: () => reelvault.playbackSessions.getView(mediaFileId),
 	staleTime: 15_000,
 });
 

@@ -1,7 +1,7 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdminLibraries, useCheckLibraryErrors, useLibraryHealth } from "@/client/hooks/use-libraries";
-import type { LocalLibraryWithRelations } from "@/client/local-libraries-api";
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -16,7 +16,7 @@ import { libraryHealthByLibraryId } from "./components/library-health-utils";
 import { LibraryKpiGrid } from "./components/library-kpi-grid";
 import { LibraryOrderEditor } from "./components/library-order-editor";
 
-const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LocalLibraryWithRelations, b: LocalLibraryWithRelations) => number> = {
+const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LibraryWithRelations, b: LibraryWithRelations) => number> = {
 	name: (a, b) => a.name.localeCompare(b.name),
 	newest: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
 	files: (a, b) => fileCountOf(b) - fileCountOf(a),
@@ -59,7 +59,7 @@ export default function AdminLibrariesPage() {
 
 	const handlePathScan = (libraryId: string, pathId: string) => detach(scanLibraryPath({ libraryId, pathId }));
 
-	const openEditModal = (lib: LocalLibraryWithRelations) => {
+	const openEditModal = (lib: LibraryWithRelations) => {
 		detach(navigate({ to: "/admin/libraries/$id", params: { id: lib.id } }));
 	};
 

@@ -1,6 +1,6 @@
+import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { Wifi } from "lucide-react";
-import type { DownloadsListParams, PinnedDownloadJob } from "@/client/downloads-api";
-import type { DownloadBatchAction } from "@/client/utils/download-batch";
+import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,10 +53,10 @@ interface DownloadsManagerControlsProps {
 	onParamsChange: (patch: Partial<DownloadsListParams>) => void;
 	search: string;
 	onSearchChange: (value: string) => void;
-	selectedJobs: readonly PinnedDownloadJob[];
+	selectedJobs: readonly DownloadsListItem[];
 	allOnPageSelected: boolean;
 	onToggleAllOnPage: () => void;
-	onBulkAction: (action: DownloadBatchAction) => void;
+	onBulkAction: (action: DownloadBulkAction) => void;
 	isBulkBusy: boolean;
 	wifiOnly: boolean;
 	onWifiOnlyChange: (value: boolean) => void;

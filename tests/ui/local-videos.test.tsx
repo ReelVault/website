@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { render } from "@testing-library/react";
-import { localLibrariesApi } from "@/client/local-libraries-api";
+import { reelvault } from "@/client/client";
 import { libraryTypeLabel } from "@/pages/admin/libraries/components/library-card-utils";
 import { LibraryTypeSelector } from "@/pages/admin/libraries/components/library-type-selector";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -37,7 +37,7 @@ afterAll(() => {
 
 describe("local videos libraries", () => {
 	test("create sends type=local_videos in the server's create payload", async () => {
-		const created = await localLibrariesApi.create({
+		const created = await reelvault.libraries.create({
 			name: "Home videos",
 			type: "local_videos",
 			paths: [{ path: "/media/home" }],
@@ -54,7 +54,7 @@ describe("local videos libraries", () => {
 	});
 
 	test("update sends the widened type while leaving other library fields intact", async () => {
-		await localLibrariesApi.update("lib-1", { name: "Personal videos", type: "local_videos" });
+		await reelvault.libraries.update("lib-1", { name: "Personal videos", type: "local_videos" });
 
 		expect(requests[0]?.method).toBe("PATCH");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ name: "Personal videos", type: "local_videos" });

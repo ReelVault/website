@@ -1,8 +1,9 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ProgressTransferBody } from "@reelvault/sdk/client";
 import { render } from "@testing-library/react";
-import { adminProgressTransferApi, type ProgressTransferBody } from "@/client/admin-progress-transfer-api";
+import { reelvault } from "@/client/client";
 import { ProgressTransferCountsGrid } from "@/pages/admin/users/$id/components/progress-transfer-counts-grid";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { translateByKey } from "@/utils/translate-error";
@@ -79,7 +80,7 @@ const body: ProgressTransferBody = {
 
 describe("admin progress transfer", () => {
 	test("preview sends the exact server body to the preview endpoint", async () => {
-		const result = await adminProgressTransferApi.preview("user-7", body);
+		const result = await reelvault.admin.previewProgressTransfer("user-7", body);
 
 		expect(result.counts).toEqual(counts);
 		expect(result.dryRun).toBe(true);
@@ -91,7 +92,7 @@ describe("admin progress transfer", () => {
 
 	test("confirm sends the same body to the write endpoint", async () => {
 		const move = { ...body, mode: "move" as const };
-		await adminProgressTransferApi.transfer("user-7", move);
+		await reelvault.admin.transferProgress("user-7", move);
 
 		expect(requests[0]?.url).toContain("/admin/users/user-7/profiles/progress-transfer");
 		expect(requests[0]?.url).not.toContain("/preview");

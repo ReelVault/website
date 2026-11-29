@@ -1,4 +1,4 @@
-import type { CurationFinding } from "@/client/admin-curation-api";
+import type { CurationFinding } from "@reelvault/sdk/client";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { translateByKey } from "@/utils/translate-error";

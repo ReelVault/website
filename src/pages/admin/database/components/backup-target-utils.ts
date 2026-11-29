@@ -1,4 +1,4 @@
-import type { BackupTarget, BackupTargetType } from "@/client/admin-backup-targets-api";
+import type { BackupTarget } from "@reelvault/sdk/client";
 
 export const BACKUP_TARGETS_SETTING_KEY = "system.database.backupTargets";
 export const REDACTED_SECRET = "***";
@@ -188,7 +188,7 @@ export function redactedSecretOf(target: BackupTarget): string | undefined {
 	return target.type === "s3" ? target.secretAccessKey : undefined;
 }
 
-export function targetTemplate(type: BackupTargetType): BackupTarget {
+export function targetTemplate(type: BackupTarget["type"]): BackupTarget {
 	const common = { id: crypto.randomUUID(), enabled: true, retentionCount: 7 };
 	if (type === "local") return { ...common, type, dir: "" };
 	if (type === "s3") {

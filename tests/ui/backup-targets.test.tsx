@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
 import { render } from "@testing-library/react";
-import { adminBackupTargetsApi } from "@/client/admin-backup-targets-api";
+import { reelvault } from "@/client/client";
 import { BACKUP_TARGETS_SETTING_KEY, parseTargetsJson, type TargetIssueCode } from "@/pages/admin/database/components/backup-target-utils";
 import { TargetFields } from "@/pages/admin/database/components/backup-targets-section";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -45,8 +45,8 @@ function issueCodes(raw: string): TargetIssueCode[] {
 
 describe("offsite backup targets", () => {
 	test("test and run target the exact endpoints", async () => {
-		const tested = await adminBackupTargetsApi.test("offsite-1");
-		const ran = await adminBackupTargetsApi.run("offsite-1");
+		const tested = await reelvault.admin.testBackupTarget("offsite-1");
+		const ran = await reelvault.admin.runBackupTarget("offsite-1");
 
 		expect(tested.ok).toBe(true);
 		expect(ran.fileName).toBe("backup.sqlite");

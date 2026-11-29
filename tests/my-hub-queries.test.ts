@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { downloadListQuery } from "@/client/downloads-api";
+import { downloadListQuery } from "@/client/hooks/use-downloads";
 import { metadataCardFields, watchlistFields } from "@/client/utils/fields";
 import { discoveryKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
 import { USER_NAV_ITEMS } from "@/pages/user/components/sidebar/user-sidebar-items";

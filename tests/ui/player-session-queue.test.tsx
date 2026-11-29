@@ -3,6 +3,7 @@ import type { ClientCapabilities } from "@reelvault/sdk";
 import type { CreatePlaybackSession } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { withOverrides } from "./client-mock";
 import { ensureDom, unregisterDom } from "./register-dom";
 
 /** Session creation is idempotent: a replay keeps the queue position the server first returned. */
@@ -11,8 +12,8 @@ beforeAll(() => ensureDom());
 afterAll(() => unregisterDom());
 
 const created: Array<{ body: CreatePlaybackSession; key: string }> = [];
-const createSession = mock((body: CreatePlaybackSession, key: string) => {
-	created.push({ body, key });
+const createSession = mock((body: CreatePlaybackSession, options?: { idempotencyKey?: string }) => {
+	created.push({ body, key: options?.idempotencyKey ?? "" });
 
 	return Promise.resolve({
 		operationId: "operation-1",
@@ -30,10 +31,13 @@ const createSession = mock((body: CreatePlaybackSession, key: string) => {
 	});
 });
 
-const realApi = await import("@/client/episode-navigation-api");
-await mock.module("@/client/episode-navigation-api", () => ({
-	...realApi,
-	episodeNavigationApi: { ...realApi.episodeNavigationApi, createSession },
+const realClient = await import("@/client/client");
+
+await mock.module("@/client/client", () => ({
+	...realClient,
+	reelvault: withOverrides(realClient.reelvault, {
+		playbackSessions: withOverrides(realClient.reelvault.playbackSessions, { create: createSession }),
+	}),
 }));
 
 const { act, renderHook, waitFor } = await import("@testing-library/react");

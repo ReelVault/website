@@ -46,7 +46,8 @@ describe("query key factories", () => {
 
 	it("downloadKeys factories produce expected keys", () => {
 		expect(downloadKeys.all).toEqual(["downloads"]);
-		expect(downloadKeys.list()).toEqual(["downloads", "list"]);
+		// `list()` was an exact alias of `listAll()`; only the latter remains.
+		expect(downloadKeys.listAll()).toEqual(["downloads", "list"]);
 		expect(downloadKeys.status("job-1")).toEqual(["downloads", "status", "job-1"]);
 		expect(downloadKeys.adminJobs()).toEqual(["downloads", "admin", "jobs"]);
 	});

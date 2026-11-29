@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import { ReelVaultError } from "@reelvault/sdk/client";
-import type { DiscoverPick } from "@/client/discover-api";
+import { type RandomPick, ReelVaultError } from "@reelvault/sdk/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -13,7 +12,7 @@ const { cleanup, fireEvent, render, waitFor, within } = await import("@testing-l
 const navigate = mock((_options: unknown) => Promise.resolve());
 await mock.module("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 
-const pick: DiscoverPick = {
+const pick: RandomPick = {
 	id: "ep-1",
 	type: "episode",
 	title: "Premiere",
@@ -30,7 +29,7 @@ const pick: DiscoverPick = {
 };
 
 let state: {
-	data: DiscoverPick | undefined;
+	data: RandomPick | undefined;
 	error: Error | null;
 	isPending: boolean;
 	reroll: () => void;

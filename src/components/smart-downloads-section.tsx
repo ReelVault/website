@@ -1,6 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import type { DownloadQuality } from "@/client/downloads-api";
+import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { useQueueSmartDownloads, useSmartDownloadPlan } from "@/client/hooks/use-downloads";
 import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";

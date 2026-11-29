@@ -1,4 +1,6 @@
-import type { DiscoverTypeFilter } from "@/client/discover-api";
+import type { UpcomingQuery } from "@reelvault/sdk/client";
+
+export type DiscoverTypeFilter = NonNullable<UpcomingQuery["type"]>;
 
 export const UPCOMING_TYPES: readonly DiscoverTypeFilter[] = ["any", "movie", "episode"];
 export const UPCOMING_DEFAULT_DAYS = 30;

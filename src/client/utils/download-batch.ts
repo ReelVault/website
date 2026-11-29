@@ -1,6 +1,14 @@
-import type { BulkResultItem, DownloadBulkAction } from "../downloads-api";
+import type { DownloadBulkAction, DownloadItemResult } from "@reelvault/sdk/client";
 
-export type DownloadBatchAction = DownloadBulkAction;
+export const DOWNLOADS_BULK_LIMIT = 50;
+
+/** Splits a selection into the maximum number of ids one bulk request accepts. */
+export function chunkDownloadIds(jobIds: readonly string[], size = DOWNLOADS_BULK_LIMIT): string[][] {
+	const chunks: string[][] = [];
+	for (let index = 0; index < jobIds.length; index += size) chunks.push(jobIds.slice(index, index + size));
+
+	return chunks;
+}
 
 export interface DownloadBatchFailure {
 	id: string;
@@ -14,7 +22,7 @@ export interface DownloadBatchResult {
 }
 
 /** Turns the server's per-id outcomes into the counts and reasons shown by the page. */
-export function summarizeBulkResults(results: readonly BulkResultItem[]): DownloadBatchResult {
+export function summarizeBulkResults(results: readonly DownloadItemResult[]): DownloadBatchResult {
 	const succeeded: string[] = [];
 	const failures: DownloadBatchFailure[] = [];
 
@@ -29,8 +37,8 @@ export function summarizeBulkResults(results: readonly BulkResultItem[]): Downlo
 /** Older servers have no bulk route: issue one call per id with bounded concurrency. */
 export async function runDownloadBatch(
 	jobIds: readonly string[],
-	action: DownloadBatchAction,
-	run: (jobId: string, action: DownloadBatchAction) => Promise<unknown>,
+	action: DownloadBulkAction,
+	run: (jobId: string, action: DownloadBulkAction) => Promise<unknown>,
 	concurrency = 4,
 ): Promise<DownloadBatchResult> {
 	const succeeded: string[] = [];

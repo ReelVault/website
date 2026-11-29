@@ -1,4 +1,4 @@
-import type { DiscoverCard } from "@/client/discover-api";
+import type { DiscoverCard } from "@reelvault/sdk/client";
 import { m } from "@/paraglide/messages";
 import { getDateTimeFormatter } from "@/utils/format-utils";
 

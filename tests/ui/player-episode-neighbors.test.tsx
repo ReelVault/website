@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { EpisodeNeighborsResponse, EpisodeSummary } from "@/client/episode-navigation-api";
+import type { EpisodeNeighbors, EpisodeReference } from "@reelvault/sdk/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
@@ -12,7 +12,7 @@ overwriteGetLocale(() => "en");
 const navigate = mock((_options: unknown) => Promise.resolve());
 const syncPlaybackProgress = mock(() => Promise.resolve());
 const setUserPlayIntent = mock((_playing: boolean) => undefined);
-let neighbors: EpisodeNeighborsResponse | undefined;
+let neighbors: EpisodeNeighbors | undefined;
 
 await mock.module("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
@@ -31,7 +31,7 @@ await mock.module("@/pages/player/player-context", () => ({
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { PlayerEpisodeNeighbors } = await import("@/pages/player/components/player-episode-neighbors");
 
-const EPISODE = (id: string, season: number, number: number, resume: number | null = null): EpisodeSummary => ({
+const EPISODE = (id: string, season: number, number: number, resume: number | null = null): EpisodeReference => ({
 	episodeId: id,
 	mediaFileId: `file-${id}`,
 	title: `${id} title`,

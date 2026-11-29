@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import type { LocalLibraryType } from "@/client/local-libraries-api";
 import { createPathField } from "@/pages/admin/libraries/components/library-constants";
 import { LibraryFormSummary } from "@/pages/admin/libraries/components/library-form-summary";
 import { LibraryPathsSection } from "@/pages/admin/libraries/components/library-paths-section";
@@ -28,7 +28,7 @@ afterAll(async () => {
 
 describe("library type selector", () => {
 	test("shows three compact choices with the current one pressed", () => {
-		const onChange = mock<(type: LocalLibraryType) => void>();
+		const onChange = mock<(type: LibraryWithRelations["type"]) => void>();
 		const view = render(<LibraryTypeSelector value="movies" onChange={onChange} />);
 		const buttons = [MOVIE_BUTTON, SERIES_BUTTON, LOCAL_BUTTON].map((name) => view.getByRole("button", { name }));
 

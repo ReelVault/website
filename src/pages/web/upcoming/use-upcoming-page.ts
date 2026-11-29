@@ -1,8 +1,13 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { DiscoverTypeFilter } from "@/client/discover-api";
 import { useUpcoming } from "@/client/hooks/use-upcoming";
 import { detach } from "@/lib/detach";
-import { resolveUpcomingRange, UPCOMING_PAGE_SIZE, type UpcomingPageSearch, upcomingSearchWithPage } from "@/types/upcoming-search";
+import {
+	type DiscoverTypeFilter,
+	resolveUpcomingRange,
+	UPCOMING_PAGE_SIZE,
+	type UpcomingPageSearch,
+	upcomingSearchWithPage,
+} from "@/types/upcoming-search";
 import { groupUpcomingByDay } from "./utils/upcoming-calendar";
 
 /** The URL owns the range, filters and page; every request goes to the server with that page. */
