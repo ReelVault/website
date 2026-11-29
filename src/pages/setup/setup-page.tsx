@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type React from "react";
 import { useRef, useState } from "react";
-import { useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
+import { profilesQueryOptions, useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -170,7 +170,9 @@ export default function SetupPage() {
 			if (form.password !== form.confirmPassword) errors.confirmPassword = m.setup_passwords_must_match();
 		}
 
-		if (stepId === "profile" && !profileCreated && !profileName.trim()) errors.name = m.setup_profile_name_required();
+		if (stepId === "profile" && !profileCreated && !profileName.trim() && !profiles[0] && !form.name.trim()) {
+			errors.name = m.setup_profile_name_required();
+		}
 
 		return errors;
 	};
@@ -219,11 +221,14 @@ export default function SetupPage() {
 			if (!(profileCreated || profileSubmittingRef.current)) {
 				profileSubmittingRef.current = true;
 				try {
-					const existing = profiles[0];
+					const loaded = await queryClient.query({ ...profilesQueryOptions(), staleTime: "static" });
+					const existing = loaded[0] ?? profiles[0];
+					const typedName = profileName.trim();
+					const name = typedName === "" ? (existing?.name ?? form.name.trim()) : typedName;
 					if (existing) {
-						await updateProfileMutation.mutateAsync({ id: existing.id, data: { name: profileName.trim(), kids: profileKids } });
+						await updateProfileMutation.mutateAsync({ id: existing.id, data: { name, kids: profileKids } });
 					} else {
-						await profileMutation.mutateAsync({ name: profileName.trim(), kids: profileKids });
+						await profileMutation.mutateAsync({ name, kids: profileKids });
 					}
 					setProfileCreated(true);
 				} finally {
@@ -335,7 +340,7 @@ export default function SetupPage() {
 
 					{stepId === "profile" && (
 						<SetupStepProfile
-							name={profileName.trim() === "" ? (profiles[0]?.name ?? "") : profileName}
+							name={profileName.trim() === "" ? (profiles[0]?.name ?? form.name) : profileName}
 							kids={profileKids}
 							error={fieldErrors.name}
 							onNameChange={(value) => {

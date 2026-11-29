@@ -67,6 +67,11 @@ const updateProfile = mock(({ id, data }: { id: string; data: { name: string; ki
 const profilesModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({
 	...profilesModule,
+	profilesQueryOptions: () => ({
+		queryKey: ["profiles", "setup-test"],
+		queryFn: () => Promise.resolve(profileExists ? autoProfiles : noProfiles),
+		staleTime: 0,
+	}),
 	useCreateProfile: () => ({ isPending: profilePending, isError: false, error: null, mutateAsync: createProfile }),
 	useUpdateProfile: () => ({ isPending: false, isError: false, error: null, mutateAsync: updateProfile }),
 	useProfiles: () => ({
