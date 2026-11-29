@@ -4,11 +4,11 @@ The admin panel follows the same three page archetypes everywhere. New pages mus
 
 ## Page archetypes
 
-| Archetype | Use it for | Shell |
-|---|---|---|
-| List | Libraries, users, plugins, media, metadata, logs, downloads, audit, providers | `AdminPageHeader` + `AdminSection` + shared filter/search bar |
-| Detail | One entity, read-mostly with focused actions | `AdminPageHeader` + `AdminSection` blocks; `AdminBackLink` to the list |
-| Editor | Create or edit a large object | `AdminEditorPage`, `AdminFormSection`, `AdminStickyActions`, optional summary column, `AdminDangerZone` |
+| Archetype | Use it for                                                                    | Shell                                                                                                   |
+| --------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| List      | Libraries, users, plugins, media, metadata, logs, downloads, audit, providers | `AdminPageHeader` + `AdminSection` + shared filter/search bar                                           |
+| Detail    | One entity, read-mostly with focused actions                                  | `AdminPageHeader` + `AdminSection` blocks; `AdminBackLink` to the list                                  |
+| Editor    | Create or edit a large object                                                 | `AdminEditorPage`, `AdminFormSection`, `AdminStickyActions`, optional summary column, `AdminDangerZone` |
 
 Small read-only information belongs in an inline `AdminInfoPanel` (collapsible), not a modal.
 
