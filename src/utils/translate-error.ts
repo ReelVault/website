@@ -122,6 +122,11 @@ const dynamicMessages = {
 	downloads_queue_full: () => m.downloads_queue_full(),
 	downloads_quota_exceeded: () => m.downloads_quota_exceeded(),
 	downloads_season_exceeds_quota: () => m.downloads_season_exceeds_quota(),
+	// Manual viewing errors from the title-history endpoint (the active profile is server-scoped).
+	history_entry_episode_mismatch: () => m.history_entry_episode_mismatch(),
+	history_entry_future_date: () => m.history_entry_future_date(),
+	history_entry_invalid_date: () => m.history_entry_invalid_date(),
+	history_entry_media_mismatch: () => m.history_entry_media_mismatch(),
 	episode_mismatch: (inputs) =>
 		hasParams(inputs, ["recognizedEpisode", "assignedEpisode"])
 			? m.episode_mismatch({

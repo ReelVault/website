@@ -26,6 +26,11 @@ const LazyDetailsSeasons = lazy(async () => {
 
 	return { default: mod.DetailsSeasons };
 });
+const LazyDetailsHistory = lazy(async () => {
+	const mod = await import("./sections/details-history");
+
+	return { default: mod.DetailsHistory };
+});
 const LazyDetailsCast = lazy(async () => {
 	const mod = await import("./sections/details-cast");
 
@@ -112,6 +117,14 @@ export default function DetailsByIdPage() {
 						)}
 					</LazyRender>
 				)}
+
+				<LazyRender minHeight={240} rootMargin="400px 0px">
+					{() => (
+						<Suspense fallback={null}>
+							<LazyDetailsHistory metadataId={metadata.id} isSeries={metadata.type === "tv_show"} />
+						</Suspense>
+					)}
+				</LazyRender>
 
 				<LazyRender minHeight={240} rootMargin="400px 0px">
 					{() => (

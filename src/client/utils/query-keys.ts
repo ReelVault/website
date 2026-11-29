@@ -315,6 +315,12 @@ export const watchedHistoryKeys = {
 		year ? ([...watchedHistoryKeys.all, "wrapped", year] as const) : ([...watchedHistoryKeys.all, "wrapped"] as const),
 };
 
+/** One title's paged viewing list; the server scopes it to the active profile. */
+export const titleHistoryKeys = {
+	all: ["title-history"] as const,
+	forTitle: (metadataId: string) => [...titleHistoryKeys.all, metadataId] as const,
+};
+
 export const discoveryKeys = {
 	all: ["discover"] as const,
 	view: () => ["discover", "view"] as const,
