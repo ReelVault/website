@@ -17,8 +17,26 @@ const setPlaybackRate = mock();
 const updatePreferences = mock();
 const navigate = mock();
 const versions = [
-	{ id: "file-1", edition: "Director's cut", qualityTag: "1080p", source: "BluRay", isDefault: true, fileName: "movie.mkv", size: 10, library: { id: "lib-1", name: "Movies", type: "movies" } },
-	{ id: "file-2", edition: "Theatrical", qualityTag: "720p", source: "Web", isDefault: false, fileName: "movie-720.mkv", size: 20, library: { id: "lib-1", name: "Movies", type: "movies" } },
+	{
+		id: "file-1",
+		edition: "Director's cut",
+		qualityTag: "1080p",
+		source: "BluRay",
+		isDefault: true,
+		fileName: "movie.mkv",
+		size: 10,
+		library: { id: "lib-1", name: "Movies", type: "movies" },
+	},
+	{
+		id: "file-2",
+		edition: "Theatrical",
+		qualityTag: "720p",
+		source: "Web",
+		isDefault: false,
+		fileName: "movie-720.mkv",
+		size: 20,
+		library: { id: "lib-1", name: "Movies", type: "movies" },
+	},
 ];
 
 const DIRECTORS_CUT = /Director's cut/;
