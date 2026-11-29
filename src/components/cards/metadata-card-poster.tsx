@@ -13,7 +13,8 @@ import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
-import { NewContentLabel } from "./new-content-label";
+import { PosterCallout } from "./poster-callout";
+import { Top10Rank } from "./top10-rank";
 
 export function MetadataCardPoster({
 	metadata,
@@ -22,6 +23,8 @@ export function MetadataCardPoster({
 	transitionName,
 	poster,
 	genres,
+	callout,
+	rank,
 	isOnWatchlist,
 	isInteracted,
 	isSuggestionLoading,
@@ -46,6 +49,10 @@ export function MetadataCardPoster({
 	transitionName?: string;
 	poster?: ReturnType<typeof getMetadataPoster>;
 	genres: NonNullable<RequireFields<MetadataWithRelation, typeof metadataCardFields>["genres"]>;
+	/** Server-supplied ranking ribbon; new-content labels are derived from the metadata fields. */
+	callout?: "top10" | undefined;
+	/** Server rank shown as a large numeral over the poster. */
+	rank?: number | undefined;
 	isOnWatchlist?: boolean;
 	isInteracted: boolean;
 	isSuggestionLoading: boolean;
@@ -110,7 +117,8 @@ export function MetadataCardPoster({
 					className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
 
-				<NewContentLabel metadata={metadata} />
+				<PosterCallout metadata={metadata} callout={callout} />
+				{rank !== undefined && <Top10Rank rank={rank} />}
 
 				{/* Subtle Watch Status & Quick Actions (Top Left) */}
 				<div className="absolute top-2.5 left-2.5 z-30 flex items-center gap-1.5">

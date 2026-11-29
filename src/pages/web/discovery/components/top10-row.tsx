@@ -1,0 +1,92 @@
+import { useId, useState } from "react";
+import { useTop10 } from "@/client/hooks/use-top10";
+import { isTop10Window, type Top10Window } from "@/client/top10-api";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { MetadataCard } from "@/components/cards/metadata-card";
+import { PosterRowSkeleton } from "@/components/cards/poster-row";
+import { SectionHeading } from "@/components/section-heading";
+import { SimpleAnimation } from "@/components/simple-animation";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { detach } from "@/lib/detach";
+import { m } from "@/paraglide/messages";
+
+/** Ranking, order and play counts all come from the server; the row only renders them. */
+export function Top10Row() {
+	const headingId = useId();
+	const [period, setWindow] = useState<Top10Window>("week");
+	const top10Query = useTop10(period);
+
+	const onWindowChange = (value: string[]) => {
+		const next = value[0];
+		if (isTop10Window(next)) setWindow(next);
+	};
+
+	const toggle = (
+		<ToggleGroup
+			multiple={false}
+			value={[period]}
+			onValueChange={onWindowChange}
+			aria-label={m.web_top10_window_toggle()}
+			variant="outline"
+			size="sm"
+		>
+			<ToggleGroupItem value="week" size="sm">
+				{m.web_top10_week()}
+			</ToggleGroupItem>
+			<ToggleGroupItem value="month" size="sm">
+				{m.web_top10_month()}
+			</ToggleGroupItem>
+		</ToggleGroup>
+	);
+
+	return (
+		<SimpleAnimation direction="up" duration={260}>
+			<section aria-labelledby={headingId} className="flex flex-col gap-7">
+				<SectionHeading
+					id={headingId}
+					title={m.web_top10_title()}
+					description={period === "week" ? m.web_top10_description_week() : m.web_top10_description_month()}
+					action={toggle}
+				/>
+
+				{top10Query.isPending && <PosterRowSkeleton label={m.web_top10_loading()} />}
+
+				{top10Query.isError && (
+					<AppErrorState
+						className="max-w-xl"
+						title={m.web_top10_error_title()}
+						description={m.web_top10_error_description()}
+						error={top10Query.error}
+						onRetry={() => {
+							detach(top10Query.refetch());
+						}}
+					/>
+				)}
+
+				{top10Query.isSuccess && top10Query.data.items.length === 0 && (
+					<AppEmptyState className="max-w-xl" title={m.web_top10_empty_title()} description={m.web_top10_empty_description()} />
+				)}
+
+				{top10Query.isSuccess && top10Query.data.items.length > 0 && (
+					<div className="poster-shelf">
+						{top10Query.data.items.map(({ rank, plays, metadata }) => {
+							const playLabel = m.web_top10_plays({ count: plays });
+
+							return (
+								<MetadataCard
+									key={metadata.id}
+									metadata={metadata}
+									fluid
+									rank={rank}
+									callout="top10"
+									caption={playLabel}
+									accessibleLabel={m.web_top10_card_aria({ rank: String(rank), plays: playLabel, title: metadata.title })}
+								/>
+							);
+						})}
+					</div>
+				)}
+			</section>
+		</SimpleAnimation>
+	);
+}

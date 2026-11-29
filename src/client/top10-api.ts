@@ -1,6 +1,7 @@
 import type { MetadataType, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { BaseResource, type ResourceConfig } from "@reelvault/sdk/client";
 import type { OptionalNewContentFields } from "@/utils/new-content-badge";
+import { isRecord } from "@/utils/type-guards";
 import { apiFetcher, getReelVaultApiUrl } from "./client";
 import type { metadataCardFields } from "./utils/fields";
 
@@ -43,10 +44,6 @@ export function top10Query(params: Top10Params): Record<string, string | number>
 	if (params.limit !== undefined) query.limit = params.limit;
 
 	return query;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isCounter(value: unknown, min: number): value is number {

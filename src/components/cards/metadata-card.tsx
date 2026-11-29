@@ -22,6 +22,9 @@ export function MetadataCard({
 	fluid = false,
 	transitionName,
 	caption,
+	callout,
+	rank,
+	accessibleLabel,
 }: {
 	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
 	size?: "default" | "lg";
@@ -35,6 +38,12 @@ export function MetadataCard({
 	transitionName?: string;
 	/** One muted line under the year, such as why the title was recommended. */
 	caption?: string | undefined;
+	/** Server-owned ribbon; the card does not invent labels the DTO does not expose. */
+	callout?: "top10" | undefined;
+	/** Server rank rendered over the poster (Top 10 shelves). */
+	rank?: number | undefined;
+	/** Overrides the card trigger name, e.g. to include a rank and play count. */
+	accessibleLabel?: string | undefined;
 }) {
 	const navigate = useNavigate();
 	const actions = useMetadataCardActions(metadata);
@@ -63,7 +72,7 @@ export function MetadataCard({
 					onClickCapture={longPress.onClickCapture}
 					tabIndex={0}
 					role="link"
-					aria-label={m.components_metadata_card_view_details_title({ title: metadata.title })}
+					aria-label={accessibleLabel ?? m.components_metadata_card_view_details_title({ title: metadata.title })}
 					data-spatial
 					onKeyDown={(event) => {
 						// Enter on a nested control (play, menu, genre chip) belongs to that control.
@@ -84,6 +93,8 @@ export function MetadataCard({
 						size={size}
 						fluid={fluid}
 						transitionName={transitionName}
+						callout={callout}
+						rank={rank}
 						poster={poster}
 						genres={genres}
 						isOnWatchlist={actions.isOnWatchlist}

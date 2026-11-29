@@ -11,6 +11,7 @@ import { openRandomPick } from "@/utils/random-pick-bridge";
 import { DiscoverRow } from "./components/discover-row";
 import { DiscoveryEmpty } from "./components/discovery-empty";
 import { DiscoveryLoading } from "./components/discovery-loading";
+import { Top10Row } from "./components/top10-row";
 import { DiscoveryHero } from "./sections/discovery-hero";
 import { recommendationReasonById, recommendationReasonMap } from "./utils/recommendation-reason";
 
@@ -50,6 +51,9 @@ export default function DiscoveryPage() {
 
 				{discoverView && (
 					<div className="flex flex-col gap-16 py-12 sm:gap-20">
+						<LazyRender minHeight={350} rootMargin="400px 0px">
+							{() => <Top10Row />}
+						</LazyRender>
 						{hasTypedRows ? (
 							<>
 								<DiscoverRow

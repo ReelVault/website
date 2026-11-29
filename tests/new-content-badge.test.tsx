@@ -7,7 +7,7 @@ overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
 const { cleanup, render } = await import("@testing-library/react");
-const { NewContentLabel } = await import("@/components/cards/new-content-label");
+const { PosterCallout } = await import("@/components/cards/poster-callout");
 
 const NOW = Date.parse("2026-11-29T00:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
@@ -32,19 +32,20 @@ describe("optional new-content field", () => {
 	});
 
 	test("series get a New season ribbon and movies get Recently added", () => {
-		const show = render(<NewContentLabel metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
+		const show = render(<PosterCallout metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
 		expect(show.getByText("New season")).not.toBeNull();
-		expect(show.getByLabelText("New content in Series")).not.toBeNull();
-		expect(show.getByText("New season").className).toContain("absolute");
+		expect(show.getByText("New content in Series")).not.toBeNull();
+		expect(show.container.querySelector('[role="img"]')).toBeNull();
+		expect(show.getByText("New season").parentElement?.className).toContain("absolute");
 		cleanup();
 
-		const movie = render(<NewContentLabel metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
+		const movie = render(<PosterCallout metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
 		expect(movie.getByText("Recently added")).not.toBeNull();
-		expect(movie.getByLabelText("New content in Film")).not.toBeNull();
+		expect(movie.getByText("New content in Film")).not.toBeNull();
 	});
 
 	test("cards without the field render no ribbon", () => {
-		const view = render(<NewContentLabel metadata={{ type: "movie", title: "Old film" }} />);
+		const view = render(<PosterCallout metadata={{ type: "movie", title: "Old film" }} />);
 
 		expect(view.container.textContent).toBe("");
 	});

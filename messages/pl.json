@@ -4948,6 +4948,31 @@
 	"web_titles_fetch_failed": "Nie udało się pobrać tytułów.",
 	"web_titles_in_genre": "Tytuły w gatunku",
 	"web_titles_matching_phrase": "Tytuły z frazą",
+	"web_top10_callout": "Top 10",
+	"web_top10_card_aria": "Top 10 na tym serwerze, miejsce {rank}, {plays}. Szczegóły: {title}",
+	"web_top10_description_month": "Najczęściej oglądane na tym serwerze w tym miesiącu.",
+	"web_top10_description_week": "Najczęściej oglądane na tym serwerze w tym tygodniu.",
+	"web_top10_empty_description": "W wybranym okresie nie odnotowano odtworzeń na tym serwerze.",
+	"web_top10_empty_title": "Ranking jest jeszcze pusty",
+	"web_top10_error_description": "Serwer nie zwrócił rankingu. Spróbuj ponownie.",
+	"web_top10_error_title": "Nie udało się wczytać rankingu Top 10",
+	"web_top10_loading": "Wczytywanie Top 10…",
+	"web_top10_month": "Miesiąc",
+	"web_top10_plays": [
+		{
+			"declarations": ["input count", "local cat = count: plural"],
+			"match": {
+				"cat=few": "{count} odtworzenia",
+				"cat=many": "{count} odtworzeń",
+				"cat=one": "{count} odtworzenie",
+				"cat=other": "{count} odtworzenia"
+			},
+			"selectors": ["cat"]
+		}
+	],
+	"web_top10_title": "Top 10 na tym serwerze",
+	"web_top10_week": "Tydzień",
+	"web_top10_window_toggle": "Okres rankingu",
 	"web_trending_now": "Popularne teraz",
 	"web_versions_fetch_failed": "Nie udało się pobrać wersji wideo.",
 	"web_video_file_info": "Informacje o pliku wideo",
