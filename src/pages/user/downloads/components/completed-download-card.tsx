@@ -28,7 +28,7 @@ export function CompletedDownloadCard({
 				</div>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<h2 className="text-foreground truncate text-sm font-bold">{job.fileName}</h2>
+						<h2 className="text-foreground truncate text-sm font-bold">{job.title}</h2>
 						<Badge size="sm" variant="outline" font="mono">
 							{job.quality}
 						</Badge>
@@ -42,6 +42,7 @@ export function CompletedDownloadCard({
 							</Badge>
 						)}
 					</div>
+					{job.episodeTitle && <p className="text-muted-foreground mt-1 text-xs">{job.episodeTitle}</p>}
 					<p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
 						<span>{job.sizeBytes ? formatFileSize(job.sizeBytes) : m.common_file_size_not_available()}</span>
 						<span>{m.common_bullet_symbol()}</span>

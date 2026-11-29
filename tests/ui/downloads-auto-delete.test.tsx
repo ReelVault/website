@@ -11,7 +11,7 @@ import { ensureDom, unregisterDom } from "./register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-let preview: { count: number } | undefined;
+let preview: { count: number; retentionDays: number } | undefined;
 let previewFailed = false;
 const pinCalls: Array<{ jobId: string; pinned: boolean }> = [];
 
@@ -34,7 +34,7 @@ function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
 
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
 
-const DELAY_NOTE = /configured delay are removed by the daily sweep/;
+const DELAY_NOTE = /watched more than 14 days ago are removed by the daily sweep/;
 
 const { useSetDownloadPinned } = await import("@/client/hooks/use-downloads");
 const { AutoDeletePreviewSection } = await import("@/pages/user/downloads/components/auto-delete-preview");
@@ -69,6 +69,12 @@ function completedJob(pinned: boolean): PinnedDownloadJob {
 		createdAt: "2026-11-01T10:00:00.000Z",
 		updatedAt: "2026-11-01T11:00:00.000Z",
 		pinned,
+		type: "series",
+		mediaType: "tv_show",
+		title: "Series A",
+		seasonNumber: 1,
+		episodeNumber: 4,
+		episodeTitle: "Pilot",
 	};
 }
 
@@ -84,7 +90,7 @@ async function renderPreview() {
 }
 
 beforeEach(() => {
-	preview = { count: 0 };
+	preview = { count: 0, retentionDays: 14 };
 	previewFailed = false;
 	pinCalls.length = 0;
 });
@@ -96,7 +102,7 @@ afterAll(() => {
 
 describe("auto-delete preview", () => {
 	test("renders the server's count and explains the configured delay", async () => {
-		preview = { count: 3 };
+		preview = { count: 3, retentionDays: 14 };
 		const view = await renderPreview();
 
 		expect(view.getByText("Downloads the cleanup would remove now: 3")).toBeTruthy();
@@ -108,6 +114,15 @@ describe("auto-delete preview", () => {
 
 		expect(view.getByText("Downloads the cleanup would remove now: 0")).toBeTruthy();
 		expect(pinCalls).toEqual([]);
+	});
+
+	test("explains that the cleanup is off when the server reports 0 days", async () => {
+		preview = { count: 0, retentionDays: 0 };
+		const view = await renderPreview();
+
+		expect(
+			view.getByText("Automatic cleanup is off (0 days), so nothing is removed automatically. Pinned downloads are kept."),
+		).toBeTruthy();
 	});
 
 	test("shows an unavailable state when the preview request fails", async () => {

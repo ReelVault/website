@@ -1,11 +1,11 @@
-import type { DownloadJob } from "@reelvault/sdk";
+import type { PinnedDownloadJob } from "@/client/downloads-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 
 /** Active download card (1.5 s polling comes from the page — here it is presentation only). */
-export function ActiveDownloadCard({ job, onDelete }: { job: DownloadJob; onDelete: (jobId: string) => void }) {
+export function ActiveDownloadCard({ job, onDelete }: { job: PinnedDownloadJob; onDelete: (jobId: string) => void }) {
 	return (
 		<div className="border-primary/30 bg-primary/5 flex flex-col gap-4 rounded-2xl border p-5 shadow-xs transition-colors">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -15,7 +15,7 @@ export function ActiveDownloadCard({ job, onDelete }: { job: DownloadJob; onDele
 					</div>
 					<div className="min-w-0">
 						<div className="flex flex-wrap items-center gap-2">
-							<h2 className="text-foreground truncate text-sm font-bold">{job.fileName}</h2>
+							<h2 className="text-foreground truncate text-sm font-bold">{job.title}</h2>
 							<Badge size="sm" variant="secondary" font="mono">
 								{job.quality}
 							</Badge>
@@ -23,6 +23,7 @@ export function ActiveDownloadCard({ job, onDelete }: { job: DownloadJob; onDele
 						<p className="text-muted-foreground text-xs">
 							{job.status === "processing" ? m.user_transcoding_in_progress_dots() : m.user_queued_in_queue()}
 						</p>
+						{job.episodeTitle && <p className="text-muted-foreground text-xs">{job.episodeTitle}</p>}
 					</div>
 				</div>
 

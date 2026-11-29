@@ -20,8 +20,9 @@ const STATUS_OPTIONS: Array<{ value: DownloadsListParams["status"]; label: () =>
 const SORT_OPTIONS = [
 	{ value: "createdAt-desc", label: () => m.user_downloads_sort_newest() },
 	{ value: "createdAt-asc", label: () => m.user_downloads_sort_oldest() },
-	{ value: "fileName-asc", label: () => m.user_downloads_sort_name_asc() },
+	{ value: "title-asc", label: () => m.user_downloads_sort_title_asc() },
 	{ value: "fileName-desc", label: () => m.user_downloads_sort_name_desc() },
+	{ value: "size-desc", label: () => m.user_downloads_sort_largest() },
 ] as const;
 
 const STATUS_VALUES = ["all", "pending", "processing", "completed", "failed", "cancelled"] as const;
@@ -39,7 +40,10 @@ function splitSort(value: string | null): Pick<DownloadsListParams, "sortBy" | "
 	const [sortBy, sortOrder] = (value ?? "").split("-");
 
 	return {
-		sortBy: sortBy === "createdAt" || sortBy === "fileName" || sortBy === "status" ? sortBy : "createdAt",
+		sortBy:
+			sortBy === "createdAt" || sortBy === "title" || sortBy === "size" || sortBy === "fileName" || sortBy === "status"
+				? sortBy
+				: "createdAt",
 		sortOrder: sortOrder === "asc" || sortOrder === "desc" ? sortOrder : "desc",
 	};
 }
@@ -47,6 +51,8 @@ function splitSort(value: string | null): Pick<DownloadsListParams, "sortBy" | "
 interface DownloadsManagerControlsProps {
 	params: DownloadsListParams;
 	onParamsChange: (patch: Partial<DownloadsListParams>) => void;
+	search: string;
+	onSearchChange: (value: string) => void;
 	selectedJobs: readonly PinnedDownloadJob[];
 	allOnPageSelected: boolean;
 	onToggleAllOnPage: () => void;
@@ -59,6 +65,8 @@ interface DownloadsManagerControlsProps {
 export function DownloadsManagerControls({
 	params,
 	onParamsChange,
+	search,
+	onSearchChange,
 	selectedJobs,
 	allOnPageSelected,
 	onToggleAllOnPage,
@@ -115,6 +123,17 @@ export function DownloadsManagerControls({
 			</div>
 
 			<div className="flex flex-wrap items-end gap-3">
+				<div className="flex min-w-48 flex-1 flex-col gap-1.5">
+					<span className="text-muted-foreground text-xs font-semibold">{m.user_downloads_search_label()}</span>
+					<input
+						type="text"
+						value={search}
+						placeholder={m.user_downloads_search_placeholder()}
+						aria-label={m.user_downloads_search_label()}
+						className="border-input focus-visible:ring-ring h-8.5 w-full min-w-0 rounded-lg border bg-transparent px-2.5 text-xs outline-none focus-visible:ring-2"
+						onChange={(event) => onSearchChange(event.target.value)}
+					/>
+				</div>
 				<div className="flex min-w-40 flex-1 flex-col gap-1.5">
 					<span className="text-muted-foreground text-xs font-semibold">{m.common_status()}</span>
 					<Select value={params.status ?? "all"} onValueChange={(value) => onParamsChange({ status: parseStatus(value), page: 1 })}>

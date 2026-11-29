@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { runDownloadBatch } from "@/client/utils/download-batch";
+import { runDownloadBatch, summarizeBulkResults } from "@/client/utils/download-batch";
 
 describe("bounded per-item download batches", () => {
 	it("sends every selected job with the requested action", async () => {
@@ -60,12 +60,32 @@ describe("bounded per-item download batches", () => {
 		expect(peak).toBe(4);
 	});
 
-	it("continues after a per-item failure and reports which jobs failed", async () => {
+	it("continues after a per-item failure and keeps its machine-readable code", async () => {
+		const refused = Object.assign(new Error("not running"), { code: "download.cancel_unavailable" });
 		const result = await runDownloadBatch(["job-1", "job-2", "job-3"], "cancel", (jobId) =>
-			jobId === "job-2" ? Promise.reject(new Error("not running")) : Promise.resolve(),
+			jobId === "job-2" ? Promise.reject(refused) : Promise.resolve(),
 		);
 
 		expect(result.succeeded.toSorted()).toEqual(["job-1", "job-3"]);
-		expect(result.failed).toEqual(["job-2"]);
+		expect(result.failures).toEqual([{ id: "job-2", code: "download.cancel_unavailable" }]);
+	});
+});
+
+describe("bulk response outcomes", () => {
+	it("summarizes the server's per-id results with their failure codes", () => {
+		expect(
+			summarizeBulkResults([
+				{ id: "job-1", ok: true },
+				{ id: "job-2", ok: false, code: "permission.denied" },
+				{ id: "job-3", ok: false },
+			]),
+		).toEqual({
+			succeeded: ["job-1"],
+			failed: ["job-2", "job-3"],
+			failures: [
+				{ id: "job-2", code: "permission.denied" },
+				{ id: "job-3", code: "downloads.bulk_failed" },
+			],
+		});
 	});
 });

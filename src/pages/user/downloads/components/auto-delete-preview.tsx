@@ -7,6 +7,8 @@ import { m } from "@/paraglide/messages";
 /** Read-only preview: the server's daily sweep is the only thing that removes downloads. */
 export function AutoDeletePreviewSection() {
 	const { data, isLoading, isError } = useAutoDeletePreview();
+	const retentionDays = data?.retentionDays ?? 0;
+	const note = retentionDays === 0 ? m.user_downloads_auto_delete_off() : m.user_downloads_auto_delete_delay({ days: retentionDays });
 	let countView: ReactNode;
 
 	if (isLoading) countView = <Skeleton className="h-4 w-48" />;
@@ -32,7 +34,7 @@ export function AutoDeletePreviewSection() {
 				</h2>
 			</div>
 			{countView}
-			<p className="text-muted-foreground text-xs">{m.user_downloads_auto_delete_note()}</p>
+			<p className="text-muted-foreground text-xs">{note}</p>
 		</section>
 	);
 }

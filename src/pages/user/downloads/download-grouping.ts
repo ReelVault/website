@@ -1,23 +1,27 @@
 import type { PinnedDownloadJob } from "@/client/downloads-api";
 
 export interface DownloadGroup {
+	/** The server's metadata id, or its display title for files without one. */
+	key: string;
 	metadataId: string | null;
+	title: string;
+	type: PinnedDownloadJob["type"];
 	jobs: PinnedDownloadJob[];
 }
 
-/** Groups the server's page by series without reordering it. */
+/** Groups the server's page without reordering it; labels come from the server's display fields. */
 export function groupDownloadsBySeries(jobs: readonly PinnedDownloadJob[]): DownloadGroup[] {
 	const groups: DownloadGroup[] = [];
-	const byMetadataId = new Map<string, DownloadGroup>();
+	const byKey = new Map<string, DownloadGroup>();
 
 	for (const job of jobs) {
-		let group: DownloadGroup | undefined;
-		if (job.metadataId !== null) group = byMetadataId.get(job.metadataId);
+		const key = job.metadataId ?? job.title;
+		let group = byKey.get(key);
 
 		if (!group) {
-			group = { metadataId: job.metadataId, jobs: [] };
+			group = { key, metadataId: job.metadataId, title: job.title, type: job.type, jobs: [] };
 			groups.push(group);
-			if (job.metadataId !== null) byMetadataId.set(job.metadataId, group);
+			byKey.set(key, group);
 		}
 
 		group.jobs.push(job);

@@ -2,16 +2,20 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, tes
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { DownloadsListParams, PinnedDownloadJob } from "@/client/downloads-api";
-import type { DownloadBatchAction } from "@/client/utils/download-batch";
+import type { DownloadBatchAction, DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "./register-dom";
 
-/** The list comes from the server with its page parameters; the page only renders and selects it. */
+/** The server pages and describes the list; the page only renders it and forwards selections. */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
 function job(id: string, metadataId: string | null, status: PinnedDownloadJob["status"] = "completed"): PinnedDownloadJob {
+	let title = "Loose episode";
+	if (metadataId === "series-a") title = "Series A";
+	else if (metadataId === "series-b") title = "Series B";
+
 	return {
 		id,
 		mediaFileId: `file-${id}`,
@@ -27,11 +31,19 @@ function job(id: string, metadataId: string | null, status: PinnedDownloadJob["s
 		updatedAt: "2026-11-01T11:00:00.000Z",
 		pinned: false,
 		actions: { delete: { allowed: true }, refresh: { allowed: status === "failed" }, cancel: { allowed: status === "processing" } },
+		type: "series",
+		mediaType: "tv_show",
+		title,
+		seasonNumber: 1,
+		episodeNumber: 4,
+		episodeTitle: "Pilot",
 	};
 }
 
 let jobs: PinnedDownloadJob[] = [];
 let failedList = false;
+let pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
+let batchFailures: DownloadBatchFailure[] = [];
 const listParams: DownloadsListParams[] = [];
 const batchCalls: Array<{ jobIds: string[]; action: DownloadBatchAction }> = [];
 
@@ -41,8 +53,9 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 
 		return { data: jobs, isLoading: false, isError: failedList, error: new Error("boom"), refetch: mock() };
 	},
+	useUserDownloadsPageInfo: () => ({ data: pageInfo }),
 	useUserDownloadQuota: () => ({ data: { usedBytes: 10, maxBytes: 100 } }),
-	useAutoDeletePreview: () => ({ data: { count: 0 }, isLoading: false, isError: false }),
+	useAutoDeletePreview: () => ({ data: { count: 0, retentionDays: 14 }, isLoading: false, isError: false }),
 	useSetDownloadPinned: () => ({
 		isPending: false,
 		mutateAsync: mock(() => Promise.resolve({ success: true as const, pinned: true })),
@@ -56,14 +69,10 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 		mutateAsync: (payload: { jobIds: string[]; action: DownloadBatchAction }) => {
 			batchCalls.push(payload);
 
-			return Promise.resolve({ succeeded: payload.jobIds, failed: [] });
+			return Promise.resolve({ succeeded: payload.jobIds, failed: [], failures: batchFailures });
 		},
 	}),
 	getDownloadFileUrl: (jobId: string) => `/downloads/${jobId}/file`,
-}));
-
-await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useMetadataCards: () => ({ data: [{ id: "series-a", title: "Series A" }] }),
 }));
 
 function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
@@ -100,6 +109,8 @@ async function renderPage() {
 beforeEach(() => {
 	jobs = [];
 	failedList = false;
+	pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
+	batchFailures = [];
 	listParams.length = 0;
 	batchCalls.length = 0;
 	localStorage.clear();
@@ -111,17 +122,17 @@ afterAll(() => {
 });
 
 describe("downloads manager", () => {
-	test("groups the server page by series with the title returned for those ids", async () => {
+	test("groups the server page using the returned display titles", async () => {
 		jobs = [job("job-1", "series-a"), job("job-2", null), job("job-3", "series-a")];
 		const view = await renderPage();
 
-		expect(view.getByRole("heading", { name: "Series A" })).toBeTruthy();
-		expect(view.getByText("Without a series")).toBeTruthy();
+		expect(view.getAllByRole("heading", { name: "Series A" })[0]?.textContent).toBe("Series A");
+		expect(view.getAllByRole("heading", { name: "Loose episode" })[0]?.textContent).toBe("Loose episode");
 		expect(view.getByText("2 downloads in this group")).toBeTruthy();
 		expect(view.getAllByRole("checkbox")).toHaveLength(4);
 	});
 
-	test("selecting every job on the page sends one bounded per-item batch action", async () => {
+	test("selecting every job on the page sends one bulk action payload", async () => {
 		jobs = [job("job-1", "series-a"), job("job-2", "series-a")];
 		const view = await renderPage();
 
@@ -134,16 +145,42 @@ describe("downloads manager", () => {
 		expect(batchCalls).toEqual([{ jobIds: ["job-1", "job-2"], action: "delete" }]);
 	});
 
-	test("changing page sends the new page with the sort parameters to the server", async () => {
+	test("renders the server's failure codes for a partial bulk action", async () => {
+		jobs = [job("job-1", "series-a", "processing")];
+		batchFailures = [{ id: "job-1", code: "download.cancel_unavailable" }];
+		const view = await renderPage();
+		const cancelButton = view.getAllByRole("button", { name: "Cancel" })[0];
+		if (!cancelButton) throw new Error("no bulk cancel button");
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+			fireEvent.click(cancelButton);
+		});
+
+		expect(batchCalls).toEqual([{ jobIds: ["job-1"], action: "cancel" }]);
+		expect(view.getByRole("alert").textContent).toContain("This download is no longer running.");
+	});
+
+	test("changing page sends the server's next page with the sort parameters", async () => {
 		jobs = Array.from({ length: 25 }, (_, index) => job(`job-${index + 1}`, "series-a"));
+		pageInfo = { page: 1, total: 90, totalPages: 4, hasMore: true };
 		const view = await renderPage();
 
+		expect(view.getByText("Page 1 of 4")).toBeTruthy();
 		await act(async () => {
 			await Promise.resolve();
 			fireEvent.click(view.getByRole("button", { name: "Next" }));
 		});
 
-		expect(listParams.at(-1)).toEqual({ page: 2, limit: 25, sortBy: "createdAt", sortOrder: "desc" });
+		expect(listParams.at(-1)).toEqual({ page: 2, limit: 25, sortBy: "createdAt", sortOrder: "desc", q: undefined });
+	});
+
+	test("renders an accessible search field for the server's q parameter", async () => {
+		jobs = [job("job-1", "series-a")];
+		const view = await renderPage();
+
+		expect(view.getByRole("textbox", { name: "Search downloads" })).toBeTruthy();
 	});
 
 	test("the Wi-Fi-only preference is stored on this device", async () => {

@@ -1,6 +1,6 @@
-import type { DownloadJob } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { RotateCcw, Trash2 } from "lucide-react";
+import type { PinnedDownloadJob } from "@/client/downloads-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
@@ -13,7 +13,7 @@ export function FailedDownloadCard({
 	onRetry,
 	isRetrying,
 }: {
-	job: DownloadJob;
+	job: PinnedDownloadJob;
 	onDelete: (jobId: string) => void;
 	onRetry: (jobId: string) => void;
 	isRetrying: boolean;
@@ -26,7 +26,7 @@ export function FailedDownloadCard({
 				</div>
 				<div className="min-w-0">
 					<div className="flex items-center gap-2">
-						<p className="truncate text-xs font-semibold">{job.fileName}</p>
+						<p className="truncate text-xs font-semibold">{job.title}</p>
 						<Badge size="sm" variant="destructive">
 							{job.status === "cancelled" ? m.common_cancelled() : m.common_error()}
 						</Badge>

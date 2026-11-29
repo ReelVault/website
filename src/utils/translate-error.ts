@@ -501,6 +501,7 @@ const dynamicMessages = {
 	media_file_path_required: () => m.media_file_path_required(),
 	media_file_disabled: () => m.media_file_disabled(),
 	downloads_create_failed: () => m.downloads_create_failed(),
+	downloads_bulk_failed: () => m.downloads_bulk_failed(),
 	person_not_found: () => m.person_not_found(),
 	season_not_found: () => m.season_not_found(),
 	episode_not_found: () => m.episode_not_found(),

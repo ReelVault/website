@@ -3,16 +3,19 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { translateCode } from "@/utils/translate-error";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import {
+	type BulkResultItem,
+	chunkDownloadIds,
 	type DownloadQuality,
 	type DownloadsListParams,
 	downloadsApi,
 	type PinnedDownloadJob,
 	type SmartDownloadRequest,
 } from "../downloads-api";
-import { type DownloadBatchAction, runDownloadBatch } from "../utils/download-batch";
+import { type DownloadBatchAction, runDownloadBatch, summarizeBulkResults } from "../utils/download-batch";
 import { pollWhile } from "../utils/poll-while";
 import { downloadKeys } from "../utils/query-keys";
 
@@ -32,6 +35,19 @@ export function useUserDownloads(params: DownloadsListParams = {}) {
 			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
 			activeMs: 1500,
 			stopAfterFailures: 3,
+		}),
+	});
+}
+
+/** Pagination facts from the server page; the list itself is read by `useUserDownloads`. */
+export function useUserDownloadsPageInfo(params: DownloadsListParams = {}) {
+	return useQuery({
+		...userDownloadsQueryOptions(params),
+		select: (response) => ({
+			page: response.page,
+			total: response.total,
+			totalPages: response.totalPages,
+			hasMore: response.hasMore,
 		}),
 	});
 }
@@ -194,24 +210,45 @@ export function useCancelDownload() {
 }
 
 /**
- * Bulk actions have no server endpoint, so each selected job is sent as its own call in a bounded batch.
- * One invalidation follows the whole batch instead of one per job.
+ * Sends the selection to the server's bulk endpoint in chunks of 50, keeping the per-id outcomes.
+ * Only a missing endpoint (older server) falls back to bounded per-item calls.
  */
 export function useDownloadBatchAction() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async ({ jobIds, action, concurrency }: { jobIds: readonly string[]; action: DownloadBatchAction; concurrency?: number }) =>
-			await runDownloadBatch(
-				jobIds,
-				action,
-				async (jobId, itemAction) => {
-					if (itemAction === "delete") await reelvault.downloads.remove(jobId);
-					else if (itemAction === "retry") await reelvault.downloads.retry(jobId);
-					else await reelvault.downloads.cancel(jobId);
-				},
-				concurrency,
-			),
+		mutationFn: async ({
+			jobIds,
+			action,
+			concurrency,
+		}: {
+			jobIds: readonly string[];
+			action: DownloadBatchAction;
+			concurrency?: number;
+		}) => {
+			try {
+				const results: BulkResultItem[] = [];
+				for (const chunk of chunkDownloadIds(jobIds)) {
+					const response = await downloadsApi.bulk(action, chunk);
+					results.push(...response.results);
+				}
+
+				return summarizeBulkResults(results);
+			} catch (error) {
+				if (!(error instanceof ReelVaultError) || (error.status !== 404 && error.status !== 405)) throw error;
+
+				return await runDownloadBatch(
+					jobIds,
+					action,
+					async (jobId, itemAction) => {
+						if (itemAction === "delete") await reelvault.downloads.remove(jobId);
+						else if (itemAction === "retry") await reelvault.downloads.retry(jobId);
+						else await reelvault.downloads.cancel(jobId);
+					},
+					concurrency,
+				);
+			}
+		},
 		onSuccess: async (result, { action }) => {
 			toast.success(
 				m.toast_downloads_bulk_done({
@@ -219,6 +256,10 @@ export function useDownloadBatchAction() {
 					failed: result.failed.length,
 				}),
 			);
+			if (result.failures.length > 0) {
+				const reasons = [...new Set(result.failures.map((failure) => translateCode(failure.code, m.downloads_bulk_failed())))];
+				toast.error(m.toast_downloads_bulk_partial({ failed: result.failed.length, reasons: reasons.slice(0, 3).join("; ") }));
+			}
 			if (action === "delete") {
 				for (const jobId of result.succeeded) queryClient.removeQueries({ queryKey: downloadKeys.status(jobId) });
 			}
