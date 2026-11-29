@@ -14,7 +14,7 @@ export function NewContentLabel({ metadata }: { metadata: { type: MetadataType; 
 			role="img"
 			aria-label={m.web_card_new_content_aria({ title: metadata.title })}
 			title={String(label)}
-			className="bg-primary text-primary-foreground pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto w-fit rounded-t-lg px-2 py-1.5 text-center text-[11px] font-bold tracking-wide uppercase"
+			className="bg-primary text-primary-foreground pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto w-fit rounded-t-lg px-2 py-1 text-center text-[11px] font-bold tracking-wide uppercase"
 		>
 			{label}
 		</span>
