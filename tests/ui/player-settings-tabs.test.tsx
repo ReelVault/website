@@ -105,7 +105,9 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 	}),
 }));
 
+const playerContextModule = await import("@/pages/player/player-context");
 await mock.module("@/pages/player/player-context", () => ({
+	...playerContextModule,
 	usePlayerActions: () => ({ setPlaybackRate }),
 	usePlayerInfo: () => ({ episodeId: "ep-1", metadataId: null, mediaFileId: "file-1", chapters: [] }),
 	usePlayerMarkers: () => ({

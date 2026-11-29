@@ -13,7 +13,9 @@ let canPlay = true;
 let isBuffering = false;
 let playerError = false;
 
+const playerContextModule = await import("@/pages/player/player-context");
 await mock.module("@/pages/player/player-context", () => ({
+	...playerContextModule,
 	usePlayerMarkers: () => ({ markers: [], activeMarker, skipActiveMarker, replayRecap: mock() }),
 	usePlayerNextEpisode: () => ({ nextEpisode: null, isNextEpisodeDismissed: false }),
 	usePlayerTime: () => ({ currentTime: 15, finishTime: "02:00" }),
