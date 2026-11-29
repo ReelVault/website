@@ -3,30 +3,71 @@ import { ContinueWatchingCard } from "@/components/cards/continue-watching-card"
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { isContinueWatchingSortBy, isContinueWatchingSortOrder } from "@/utils/continue-watching-sort";
 
 export default function DashboardContinueWatching() {
 	const {
 		items,
 		pausedItems,
+		sort,
+		changeSort,
 		resetProgress,
 		resettingMediaFileId,
 		dismiss,
 		dismissingMetadataId,
 		restore,
 		restoringMediaFileId,
+		togglePin,
+		pinningMetadataId,
 		markAsWatched,
 		markingMediaFileId,
 	} = useContinueWatching();
 
 	if (items.length === 0 && pausedItems.length === 0) return null;
 
+	const sortControl = (
+		<div className="flex items-center gap-2">
+			<Select
+				value={sort.sortBy}
+				onValueChange={(value) => {
+					if (isContinueWatchingSortBy(value)) changeSort({ ...sort, sortBy: value });
+				}}
+			>
+				<SelectTrigger aria-label={m.web_cw_sort_label()} size="sm" className="w-36">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value="lastWatched">{m.web_cw_sort_last_watched()}</SelectItem>
+					<SelectItem value="title">{m.web_cw_sort_title()}</SelectItem>
+					<SelectItem value="addedAt">{m.web_cw_sort_added()}</SelectItem>
+					<SelectItem value="pinned">{m.web_cw_sort_pinned()}</SelectItem>
+				</SelectContent>
+			</Select>
+			<Select
+				value={sort.sortOrder}
+				onValueChange={(value) => {
+					if (isContinueWatchingSortOrder(value)) changeSort({ ...sort, sortOrder: value });
+				}}
+			>
+				<SelectTrigger aria-label={m.web_sort_order_label()} size="sm" className="w-28">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectItem value="asc">{m.web_ascending()}</SelectItem>
+					<SelectItem value="desc">{m.web_descending()}</SelectItem>
+				</SelectContent>
+			</Select>
+		</div>
+	);
+
 	return (
 		<section className="flex flex-col gap-6">
 			{items.length > 0 && (
 				<>
-					<SectionHeading title={m.web_row_continue_watching()} />
+					<SectionHeading title={m.web_row_continue_watching()} action={sortControl} />
 
 					<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
 						{items.map((item) => (
@@ -44,6 +85,10 @@ export default function DashboardContinueWatching() {
 									isMarkingWatched={markingMediaFileId === item.mediaFileId}
 									onMarkWatched={(watchItem) => {
 										detach(markAsWatched(watchItem));
+									}}
+									isPinning={pinningMetadataId === item.metadata.id}
+									onTogglePin={(pinItem) => {
+										detach(togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned }));
 									}}
 								/>
 							</div>
@@ -67,6 +112,10 @@ export default function DashboardContinueWatching() {
 										isRestoring={restoringMediaFileId === item.mediaFileId}
 										onRestore={(pausedItem) => {
 											detach(restore(pausedItem));
+										}}
+										isPinning={pinningMetadataId === item.metadata.id}
+										onTogglePin={(pinItem) => {
+											detach(togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned }));
 										}}
 									/>
 								</div>

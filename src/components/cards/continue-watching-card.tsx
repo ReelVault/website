@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, EyeOff, Info, Play, RotateCcw, Undo2 } from "lucide-react";
+import { Check, EyeOff, Info, Pin, PinOff, Play, RotateCcw, Undo2 } from "lucide-react";
 import type { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ConfirmAction } from "@/components/confirm-action";
 import { ApiImage } from "@/components/ui/api-image";
@@ -30,6 +30,8 @@ export function ContinueWatchingCard({
 	onRestore,
 	isMarkingWatched,
 	onMarkWatched,
+	isPinning,
+	onTogglePin,
 }: {
 	item: ContinueWatchingItem;
 	isResetting?: boolean;
@@ -41,15 +43,20 @@ export function ContinueWatchingCard({
 	onRestore?: (item: ContinueWatchingItem) => void;
 	isMarkingWatched?: boolean;
 	onMarkWatched?: (item: ContinueWatchingItem) => void;
+	isPinning?: boolean;
+	onTogglePin?: (item: ContinueWatchingItem) => void;
 }) {
 	const isEpisode = Boolean(item.episode);
 	const handleReset = () => onReset?.(item.mediaFileId);
 	const handleMarkWatched = () => onMarkWatched?.(item);
 	const handleDismiss = () => onDismiss?.(item);
 	const handleRestore = () => onRestore?.(item);
-	const isBusy = isResetting === true || isMarkingWatched === true || isDismissing === true || isRestoring === true;
+	const handleTogglePin = () => onTogglePin?.(item);
+	const isBusy = isResetting === true || isMarkingWatched === true || isDismissing === true || isRestoring === true || isPinning === true;
 	const showRestore = onRestore !== undefined;
 	const showDismiss = onDismiss !== undefined && !showRestore;
+	const showPin = onTogglePin !== undefined;
+	const PinIcon = item.pinned ? PinOff : Pin;
 
 	let episodeBadgeLabel: string = m.common_movie_word();
 	if (isEpisode && item.episode) {
@@ -84,9 +91,22 @@ export function ContinueWatchingCard({
 						</div>
 
 						{/* Glass chip: readable over any backdrop (the scrim only darkens the bottom). */}
-						<Badge weight="bold" variant="glass" className="absolute top-3 right-3 z-20">
-							{episodeBadgeLabel}
-						</Badge>
+						<div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+							{item.pinned && (
+								<Badge
+									weight="bold"
+									variant="glass"
+									aria-label={m.components_cw_pinned_named({ title: item.metadata.title })}
+									title={m.components_cw_pinned()}
+								>
+									<Pin className="text-primary" aria-hidden="true" />
+									<span>{m.components_cw_pinned()}</span>
+								</Badge>
+							)}
+							<Badge weight="bold" variant="glass">
+								{episodeBadgeLabel}
+							</Badge>
+						</div>
 
 						<div className="absolute inset-x-4 bottom-4 z-20 space-y-2">
 							<p className="text-foreground line-clamp-1 text-lg font-bold tracking-tight md:text-xl">{item.metadata.title}</p>
@@ -151,6 +171,31 @@ export function ContinueWatchingCard({
 							</>
 						)}
 
+						{showPin && (
+							<Button
+								tone="muted"
+								shape="pill"
+								type="button"
+								variant="outline"
+								size="icon"
+								className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+								disabled={isBusy}
+								onClick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									handleTogglePin();
+								}}
+								aria-label={
+									item.pinned
+										? m.components_cw_unpin_named({ title: item.metadata.title })
+										: m.components_cw_pin_named({ title: item.metadata.title })
+								}
+								title={item.pinned ? m.components_cw_unpin() : m.components_cw_pin()}
+							>
+								{isPinning ? <Spinner size="default" /> : <PinIcon className="size-4" />}
+							</Button>
+						)}
+
 						{showRestore && (
 							<Button
 								tone="muted"
@@ -213,6 +258,12 @@ export function ContinueWatchingCard({
 				</ContextMenuGroup>
 				<ContextMenuSeparator />
 				<ContextMenuGroup>
+					{showPin && (
+						<ContextMenuItem disabled={isBusy} onClick={handleTogglePin} className="cursor-pointer">
+							{item.pinned ? <PinOff className="text-muted-foreground size-4" /> : <Pin className="text-muted-foreground size-4" />}
+							<span>{item.pinned ? m.components_cw_unpin() : m.components_cw_pin()}</span>
+						</ContextMenuItem>
+					)}
 					{onMarkWatched && !onRestore && (
 						<ContextMenuItem disabled={isBusy} onClick={handleMarkWatched} className="cursor-pointer">
 							<Check className="text-muted-foreground size-4" />

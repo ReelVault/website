@@ -1,4 +1,4 @@
-import type { MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
+import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
 import type { UniversalSearchRequest } from "./search-request";
 
 export const metadataKeys = {
@@ -103,7 +103,11 @@ export const mePlaybackKeys = {
 	progressAll: () => [...mePlaybackKeys.all, "progress"] as const,
 	// Nested under `progressAll` so every progress / mark-watched invalidation refreshes the card badges too.
 	watchStatus: (metadataId: string) => [...mePlaybackKeys.progressAll(), "watch-status", metadataId] as const,
-	continueWatching: () => [...mePlaybackKeys.all, "continue-watching"] as const,
+	/** No args keeps the prefix used by cross-domain invalidations; a sort pair is one endpoint shape. */
+	continueWatching: (sortBy?: ContinueWatchingSortBy, sortOrder?: ContinueWatchingSortOrder) =>
+		sortBy === undefined
+			? ([...mePlaybackKeys.all, "continue-watching"] as const)
+			: ([...mePlaybackKeys.all, "continue-watching", { sortBy, sortOrder: sortOrder ?? "desc" }] as const),
 };
 
 export const subtitleKeys = {

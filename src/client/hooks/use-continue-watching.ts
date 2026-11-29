@@ -2,6 +2,7 @@ import type { ContinueWatchingItem } from "@reelvault/sdk/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
+import { type ContinueWatchingSort, readContinueWatchingSort, saveContinueWatchingSort } from "@/utils/continue-watching-sort";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
@@ -9,21 +10,30 @@ import { mePlaybackKeys, watchedHistoryKeys } from "../utils/query-keys";
 
 export function useContinueWatching() {
 	const queryClient = useQueryClient();
-	// The dismissal itself is durable on the server. The paused list only keeps
-	// the server-sent snapshot of a dismissed row so the UI can offer a restore
-	// action — the server never returns dismissed titles in this response.
-	const [pausedItems, setPausedItems] = useState<ContinueWatchingItem[]>([]);
+	const [sort, setSort] = useState<ContinueWatchingSort>(readContinueWatchingSort);
+	const continueWatchingKey = mePlaybackKeys.continueWatching(sort.sortBy, sort.sortOrder);
+	// One request carries both the visible and the dismissed (paused) rows; the
+	// server stamps the latter with `dismissedAt` and keeps its server-side order.
 	const query = useQuery({
-		queryKey: mePlaybackKeys.continueWatching(),
-		queryFn: () => reelvault.me.getContinueWatching(12),
+		queryKey: continueWatchingKey,
+		queryFn: () => reelvault.me.getContinueWatching({ ...sort, includeDismissed: true, limit: 12 }),
 		staleTime: 15_000,
 	});
+
+	const changeSort = (next: ContinueWatchingSort) => {
+		saveContinueWatchingSort(next);
+		setSort(next);
+	};
+
+	const items = query.data?.data.filter((item) => !item.dismissedAt) ?? [];
+	const pausedItems = query.data?.data.filter((item) => Boolean(item.dismissedAt)) ?? [];
+
 	const resetMutation = useMutation({
 		mutationFn: (mediaFileId: string) => reelvault.me.resetPlaybackProgress(mediaFileId),
 		onSuccess: async (_, mediaFileId) => {
 			// Optimistic write from the mutation response — invalidating the same key
 			// right after setQueryData would drop the fresh result (server response = truth).
-			queryClient.setQueryData<typeof query.data>(mePlaybackKeys.continueWatching(), (current) =>
+			queryClient.setQueryData<typeof query.data>(continueWatchingKey, (current) =>
 				current ? { ...current, data: current.data.filter((item) => item.mediaFileId !== mediaFileId) } : current,
 			);
 			await Promise.all([
@@ -38,12 +48,9 @@ export function useContinueWatching() {
 
 	const dismissMutation = useMutation({
 		mutationFn: (item: ContinueWatchingItem) => reelvault.me.dismissContinueWatching(item.metadata.id),
-		// The server hides the title and keeps its resume positions, so only the row changes.
-		onSuccess: (_, item) => {
-			queryClient.setQueryData<typeof query.data>(mePlaybackKeys.continueWatching(), (current) =>
-				current ? { ...current, data: current.data.filter((entry) => entry.metadata.id !== item.metadata.id) } : current,
-			);
-			setPausedItems((current) => [item, ...current.filter((entry) => entry.mediaFileId !== item.mediaFileId)]);
+		onSuccess: async () => {
+			// The dismissed row stays in the same response with a `dismissedAt` stamp.
+			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
 			toast.success(m.toast_me_playback_dismissed());
 		},
 		onError: (error) => toastError(m.toast_me_playback_dismiss_failed(), error),
@@ -53,12 +60,22 @@ export function useContinueWatching() {
 	// a dismissed title back (the new timestamp outranks the dismissal stamp).
 	const restoreMutation = useMutation({
 		mutationFn: (item: ContinueWatchingItem) => reelvault.me.updatePlaybackProgress(item.mediaFileId, { position: item.position }),
-		onSuccess: async (_, item) => {
-			setPausedItems((current) => current.filter((entry) => entry.mediaFileId !== item.mediaFileId));
-			await queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() });
+		onSuccess: async () => {
+			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
 			toast.success(m.toast_me_playback_restored());
 		},
 		onError: (error) => toastError(m.toast_me_playback_restore_failed(), error),
+	});
+
+	const pinMutation = useMutation({
+		mutationFn: ({ metadataId, pinned }: { metadataId: string; pinned: boolean }) =>
+			pinned ? reelvault.me.unpinContinueWatching(metadataId) : reelvault.me.pinContinueWatching(metadataId),
+		onSuccess: async (_, { pinned }) => {
+			// The server returns pinned titles first; refetching keeps that order authoritative.
+			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
+			toast.success(pinned ? m.toast_me_cw_unpinned() : m.toast_me_cw_pinned());
+		},
+		onError: (error) => toastError(m.toast_me_cw_pin_failed(), error),
 	});
 
 	const markAsWatchedMutation = useMutation({
@@ -68,7 +85,7 @@ export function useContinueWatching() {
 			}),
 		onSuccess: async () => {
 			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+				queryClient.invalidateQueries({ queryKey: continueWatchingKey }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 				queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
@@ -80,7 +97,9 @@ export function useContinueWatching() {
 
 	return {
 		query,
-		items: query.data?.data ?? [],
+		sort,
+		changeSort,
+		items,
 		pausedItems,
 		resetProgress: resetMutation.mutateAsync,
 		isResetting: resetMutation.isPending,
@@ -89,6 +108,8 @@ export function useContinueWatching() {
 		dismissingMetadataId: dismissMutation.variables?.metadata.id,
 		restore: restoreMutation.mutateAsync,
 		restoringMediaFileId: restoreMutation.variables?.mediaFileId,
+		togglePin: pinMutation.mutateAsync,
+		pinningMetadataId: pinMutation.variables?.metadataId,
 		markAsWatched: markAsWatchedMutation.mutateAsync,
 		isMarkingWatched: markAsWatchedMutation.isPending,
 		markingMediaFileId: markAsWatchedMutation.variables?.mediaFileId,
