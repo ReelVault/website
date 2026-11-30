@@ -96,21 +96,22 @@ const CHUNK_GROUPS = [
 /**
  * vite-plugin-pwa injects a classic, parser-blocking script at the end of
  * <head>. It only registers on `load`, so deferring it keeps registration
- * identical while removing one request from the HTML parse path.
+ * identical while removing one request from the HTML parse path. Runs after the
+ * PWA plugin's own post-transform so the injected tag is already in the HTML.
  */
 function deferServiceWorkerRegistration(): Plugin {
 	return {
 		name: "reelvault-defer-sw-registration",
 		apply: "build",
-		closeBundle() {
-			const indexFile = new URL("./dist/index.html", import.meta.url);
-			const html = readFileSync(indexFile, "utf8");
-			const deferred = html.replace(
-				'<script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
-				'<script defer id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
-			);
-
-			if (deferred !== html) writeFileSync(indexFile, deferred);
+		enforce: "post",
+		transformIndexHtml: {
+			order: "post",
+			handler(html) {
+				return html.replace(
+					'<script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
+					'<script defer id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>',
+				);
+			},
 		},
 	};
 }

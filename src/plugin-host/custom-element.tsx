@@ -3,6 +3,7 @@ import { createElement, useEffect, useState } from "react";
 import { detach } from "@/lib/detach";
 import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
+import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { usePluginElementHost } from "./use-plugin-element-host";
 
 interface PluginCustomElementProps {
@@ -81,8 +82,14 @@ export function PluginCustomElement({ pluginId, tag, moduleUrl, context, onClose
 			} catch (err) {
 				if (!controller.signal.aborted) {
 					// Only a failed plugin import needs the ~20 KB error-message catalog.
-					const { translateError } = await import("@/utils/translate-error");
-					setError(translateError(err, m.plugin_load_failed()));
+					// A failed catalog load still reports the plugin error and never
+					// leaves the element stuck in the loading state. The abort guard is
+					// re-checked after the import so an unmount cannot apply stale state.
+					const fallback = err instanceof Error && err.message ? err.message : m.plugin_load_failed();
+					const message = await lazyTranslateErrorIfCurrent(err, fallback, () => !controller.signal.aborted);
+					if (message === null) return;
+
+					setError(message);
 					setState("error");
 				}
 			}

@@ -5,6 +5,7 @@ import { reelvault } from "@/client/client";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
 import { actionConfirmation, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
@@ -99,8 +100,12 @@ export function useSchemaRuntime(
 				} catch (error) {
 					if (!isLatestFor()) return;
 
-					const { translateError } = await import("@/utils/translate-error");
-					setDataErrors((previous) => ({ ...previous, [name]: translateError(error, m.plugins_schema_load_failed()) }));
+					// A refresh or unmount during the catalog import makes this
+					// result stale; the guard is checked again after the await.
+					const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_load_failed(), isLatestFor);
+					if (message === null) return;
+
+					setDataErrors((previous) => ({ ...previous, [name]: message }));
 				}
 			}),
 		).finally(() => {
@@ -161,8 +166,12 @@ export function useSchemaRuntime(
 					bumpSchemaRefresh(surfaceToken);
 					if (action.close) onClose?.();
 				} catch (error) {
-					const { translateError } = await import("@/utils/translate-error");
-					toast.error(translateError(error, m.plugins_schema_request_failed()));
+					// The surface can close while the catalog loads; do not toast
+					// into a detached view.
+					const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_request_failed(), () => isMountedRef.current);
+					if (message === null) return;
+
+					toast.error(message);
 				}
 			})(),
 		);
