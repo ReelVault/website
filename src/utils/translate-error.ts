@@ -172,6 +172,10 @@ const dynamicMessages = {
 	not_found: () => m.not_found(),
 	network_rate_limit_override_invalid: (inputs) => routeOverrideMessage(inputs),
 	plugin_load_failed: () => m.plugin_load_failed(),
+	plugin_consent_required: () => m.plugin_consent_required(),
+	plugin_consent_not_granted: () => m.admin_action_plugin_consent_not_granted(),
+	plugin_grant_capability_invalid: (inputs) =>
+		hasParams(inputs, ["capability"]) ? m.plugin_grant_capability_invalid({ capability: String(inputs.capability) }) : null,
 	plugin_manifest_invalid: () => m.plugin_manifest_invalid(),
 	plugin_repository_unavailable: () => m.plugin_repository_unavailable(),
 	plugin_server_too_old: () => m.plugin_server_too_old(),

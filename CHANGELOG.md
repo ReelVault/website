@@ -568,6 +568,9 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Features
 
+- **Schema-only plugin slots** — slot contributions carrying a declarative schema now render as host components in dashboard sections and other inline slots, without a custom-element bundle. Actions and custom elements keep their existing rendering.
+- **Plugin consent hooks** — `useAdminPluginGrant(id)` loads the server's consent view and exposes approve/revoke mutations that invalidate the grant, the admin plugin list and the public plugin status list. Refusals and failures are translated from the server's stable codes.
+- **Watch-together plugin slots and player bridge** — plugins can contribute `player-overlay` (above the video, clicks pass through everywhere except the plugin surface) and `player-controls` (in the footer next to `player-footer`). Their custom elements receive live session, paused, rate, volume and buffered values, can subscribe with `onPlayerState()`, and can drive playback through `play()`, `pause()`, `seek()`, `setRate()` and `setVolume()` — all forwarded to the existing player controller.
 - **Admin media list uses projected track counts** — the list asks the server for `audioStreamCount` and `subtitleCount` instead of the audio-stream and subtitle arrays. Cards show the same counts and titles with the same labels, while the server no longer hydrates track rows just for a total: **50 rows 93,641 → 5,641 B**, **500 rows 936,891 → 56,891 B** (−94%).
 - **Details and cards follow server actions** — the details hero, version/season footers and title menus render `play`, `download`, `edit`, `refresh`, `identify` and `manage` from the details-view policy; refused actions are disabled or hidden with a translated reason instead of being inferred from `user.role`. Card and file menus use the viewer's `metadata.edit`, `metadata.refresh` and `media.manage` permissions where no per-item action exists, so a role change no longer silently grants tools in the browser.
 - **Server-owned viewer bootstrapping** — the shell loads `/bootstrap` once through a shared viewer query and reads session, permissions, capabilities, navigation and setup state from it. Admin access now comes from the server's `admin.access` permission instead of the `user.role` string, so permission changes no longer need a client-side rule change.
@@ -622,6 +625,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### UI
 
+- **Plugin permissions and consent panel** — the installed plugin settings page now lists each declared capability with a short explanation and a link to the capability reference, the manifest's permission reasons, the consent status, hash match and approver details. Approve and revoke are confirmed and follow the server's action decisions; a failed v2 plugin explains that it needs approval, and the panel makes clear that plugins are trusted in-process code whose permissions are least-privilege consent, not a sandbox.
 - **Media-file assignment on its own page** — "Change assignment" on a media audit suspect card now opens `/admin/media/<id>/reassign`, a full-width page with the TMDB and library tabs instead of a dialog. The page loads the file by id, shows a back link to the file and returns there after a successful reassign. The dialog opened from the other file cards and from the file detail header/sidebar keeps the same flow, backed by one shared panel and the same reassign payload builders; the scrollable result boxes are kept only in the dialog. No final confirmation dialog existed in this flow, so none was retained.
 - **Facet counts in library filters** — genre, year, watch-status and rating options in the library toolbar show counts returned by the server's facet endpoint. The counts follow the active filters and the current library, are cached per filter set, and leave options without a bucket unnumbered.
 - **Watchlist sort menu** — "Recently added", "Recently updated", "Title A–Z", "Year" and "Release date" all sort on the server, so the chosen order survives a reload or a shared link without downloading the list. The sort control and posters keep their existing design.
@@ -696,6 +700,7 @@ LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this r
 
 ### Fixes
 
+- **Every SDK capability now has a localized explanation in the admin UI** — `historyRead`, `realtimeRooms`, `discoveryHooks` and `pluginService` no longer show their raw wire names; a contract-driven test guards the full capability list in both locales.
 - **Admin settings keep unsaved edits while the search field filters the page**, and the form re-seeds only when the server values actually change.
 - **Switching profiles refreshes the active playback session list** instead of leaving the previous profile's sessions in place.
 - **Subtitle edits no longer refetch the static provider registry**, so the admin subtitle page makes fewer requests.

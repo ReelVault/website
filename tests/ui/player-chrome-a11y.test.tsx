@@ -21,15 +21,27 @@ function ChildrenStub({ children }: { children?: ReactNode }) {
 	return <>{children}</>;
 }
 
-await mock.module("@/plugin-host/player-bridge-state", () => ({ setPlayerBridgeState: mock() }));
+await mock.module("@/plugin-host/player-bridge-state", () => ({
+	setPlayerBridgeState: mock(),
+	usePlayerBridgeState: () => ({}),
+}));
 await mock.module("@/plugin-host/slot-host.lazy", () => ({ PluginSlotHost: NullComponent }));
 await mock.module("@/pages/player/hooks/use-player-media-session", () => ({ usePlayerMediaSession: mock() }));
 await mock.module("@/pages/player/player-context", () => ({
-	usePlayerActions: () => ({ videoRef: { current: null }, userPlayIntentRef: { current: false }, seek: mock() }),
-	usePlayerInfo: () => ({ title: "Episode", duration: 120, mediaFileId: "file-1" }),
+	usePlayerActions: () => ({
+		videoRef: { current: null },
+		userPlayIntentRef: { current: false },
+		seek: mock(),
+		setUserPlayIntent: mock(),
+		setPlaybackRate: mock(),
+		setVolume: mock(),
+		setMuted: mock(),
+	}),
+	usePlayerInfo: () => ({ title: "Episode", duration: 120, mediaFileId: "file-1", sessionId: "session-1" }),
 	usePlayerNextEpisode: () => ({ currentEpisode: null, nextEpisode: null }),
+	usePlayerProgressRanges: () => ({ bufferedRanges: [] }),
 	usePlayerStatus: () => ({ isPaused: true }),
-	usePlayerVolume: () => ({ playbackRate: 1 }),
+	usePlayerVolume: () => ({ playbackRate: 1, volume: 1, isMuted: false }),
 	usePlayerTime: () => ({ currentTime: 0 }),
 }));
 

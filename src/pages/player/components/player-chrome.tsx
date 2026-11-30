@@ -2,11 +2,20 @@ import { cn } from "cn";
 import { lazy, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, Suspense, useEffect, useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { setPlayerBridgeState } from "@/plugin-host/player-bridge-state";
+import { setPlayerBridgeState, usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { usePlayerMediaSession } from "../hooks/use-player-media-session";
 import type { usePlayerTouchGestures } from "../hooks/use-player-touch-gestures";
-import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime, usePlayerVolume } from "../player-context";
+import {
+	usePlayerActions,
+	usePlayerInfo,
+	usePlayerNextEpisode,
+	usePlayerProgressRanges,
+	usePlayerStatus,
+	usePlayerTime,
+	usePlayerVolume,
+} from "../player-context";
+import { togglePlayPause } from "../utils/player-utils";
 import { PlayerAnnouncer } from "./player-announcer";
 import { PlayerFeedbackHud } from "./player-feedback-hud";
 import { PlayerFooter } from "./player-footer";
@@ -79,8 +88,9 @@ export function PlayerChrome({
 
 	return (
 		<>
-			{/* Headless subscribers — media session sync; renders null */}
+			{/* Headless subscribers — media session, plugin bridge; render null */}
 			<PlayerMediaSessionBridge />
+			<PlayerBridgeSync />
 			<PlayerSleepTimerController />
 
 			<PlayerLoadingOverlay />
@@ -200,37 +210,81 @@ function PlayerMediaSessionBridge() {
 	return null;
 }
 
-// Live-playhead bridge for footer plugin buttons — same isolation as above:
-// PluginSlotHost needs currentTime, but the surface must not.
-function PlayerFooterPlugins() {
+// Publishes the player's live state and actions to plugin surfaces. Just like
+// the media-session bridge above, it is a leaf: the chrome itself never follows
+// the playhead. Playback decisions stay with the controller — the callbacks
+// only forward to the actions the real controls use.
+function PlayerBridgeSync() {
 	const info = usePlayerInfo();
+	const actions = usePlayerActions();
+	const status = usePlayerStatus();
+	const { volume, isMuted, playbackRate } = usePlayerVolume();
+	const { bufferedRanges } = usePlayerProgressRanges();
 	const time = usePlayerTime();
-	const { seek } = usePlayerActions();
 
-	// Publish live playback state for plugin dialogs opened from the footer
-	// (external global — never routed through React state at tick rate).
 	useEffect(() => {
 		setPlayerBridgeState({
 			currentTime: time.currentTime,
 			duration: info.duration,
 			mediaFileId: info.mediaFileId,
-			seek: (position) => {
-				detach(seek(position));
+			sessionId: info.sessionId,
+			paused: status.isPaused,
+			rate: playbackRate,
+			volume,
+			buffered: bufferedRanges,
+			play() {
+				const video = actions.videoRef.current;
+				if (!video) return;
+
+				if (video.paused) actions.setUserPlayIntent(togglePlayPause(video));
+				else actions.setUserPlayIntent(true);
+			},
+			pause() {
+				const video = actions.videoRef.current;
+				if (!video) return;
+
+				if (!video.paused) actions.setUserPlayIntent(togglePlayPause(video));
+				else actions.setUserPlayIntent(false);
+			},
+			seek(position: number) {
+				detach(actions.seek(position));
+			},
+			setRate(rate: number) {
+				actions.setPlaybackRate(rate);
+			},
+			setVolume(value: number) {
+				if (value > 0 && isMuted) actions.setMuted(false);
+				actions.setVolume(value);
 			},
 		});
-	}, [time.currentTime, info.duration, info.mediaFileId, seek]);
+	}, [
+		time.currentTime,
+		info.duration,
+		info.mediaFileId,
+		info.sessionId,
+		status.isPaused,
+		playbackRate,
+		volume,
+		isMuted,
+		bufferedRanges,
+		actions,
+	]);
 
 	useEffect(() => () => setPlayerBridgeState({}), []);
 
+	return null;
+}
+
+// Live-playhead bridge for footer plugin buttons — same isolation as above:
+// PluginSlotHost needs currentTime, but the surface must not.
+function PlayerFooterPlugins() {
+	const player = usePlayerBridgeState();
+	const buttonClassName = "h-10 rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10";
+
 	return (
-		<PluginSlotHost
-			name="player-footer"
-			buttonClassName="h-10 rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10"
-			playerContext={{
-				currentTime: time.currentTime,
-				duration: info.duration,
-				mediaFileId: info.mediaFileId,
-			}}
-		/>
+		<>
+			<PluginSlotHost name="player-footer" buttonClassName={buttonClassName} playerContext={player} />
+			<PluginSlotHost name="player-controls" buttonClassName={buttonClassName} playerContext={player} />
+		</>
 	);
 }

@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import { getReelVaultApiUrl } from "@/client/client";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { getAppLocale } from "@/utils/locale";
+import { usePlayerBridgeState } from "./player-bridge-state";
 
 const BROWSER_TOKENS: ReadonlyArray<readonly [token: string, name: string]> = [
 	["Edg/", "Edge"],
@@ -60,6 +61,12 @@ export function usePluginUiContext(identity: PluginSurfaceIdentity): PluginUiCon
 	const { resolvedTheme } = useTheme();
 	const locale = getAppLocale();
 	const device = readDeviceContext();
+	const livePlayer = usePlayerBridgeState();
+	// A surface opened from a player slot keeps its mount-time values; the live
+	// bridge fills in the rest (session, paused, rate, volume, buffered). When
+	// no player is mounted, only the slot's own values are shared.
+	const hasLivePlayer = livePlayer.mediaFileId !== undefined || livePlayer.currentTime !== undefined;
+	const player = hasLivePlayer ? { ...identity.player, ...livePlayer } : identity.player;
 
 	return {
 		protocolVersion: PLUGIN_UI_PROTOCOL_VERSION,
@@ -73,7 +80,7 @@ export function usePluginUiContext(identity: PluginSurfaceIdentity): PluginUiCon
 		...(typeof window !== "undefined" ? { pageUrl: window.location.href } : {}),
 		...(user ? { user: { id: user.id, role: user.role, name: user.name } } : {}),
 		...(profile ? { profile: { id: profile.id, name: profile.name } } : {}),
-		...(identity.player ? { player: identity.player } : {}),
+		...(player ? { player } : {}),
 		device,
 	};
 }

@@ -3,6 +3,8 @@ import {
 	type PluginUiApi,
 	type PluginUiApiCallOptions,
 	type PluginUiContext,
+	type PluginUiHost,
+	type PluginUiPlayerContext,
 	type PluginUiToastLevel,
 } from "@reelvault/sdk/plugin";
 import { useNavigate } from "@tanstack/react-router";
@@ -11,7 +13,7 @@ import { reelvault } from "@/client/client";
 import { realtimeConnection } from "@/client/hooks/use-realtime";
 import { detach } from "@/lib/detach";
 import { toast } from "@/utils/toast-facade";
-import { getPlayerBridgeState } from "./player-bridge-state";
+import { getPlayerBridgeState, getPlayerState as getPlayerSnapshot, subscribePlayerState } from "./player-bridge-state";
 import { usePluginDialogController } from "./plugin-dialog-context";
 
 interface PluginElementHostOptions {
@@ -84,7 +86,7 @@ export function usePluginElementHost({ pluginId, context, onClose }: PluginEleme
 	return host;
 }
 
-function createHost(pluginId: string, refs: HostRefs) {
+function createHost(pluginId: string, refs: HostRefs): PluginUiHost {
 	const api: PluginUiApi = {
 		call: (path: string, callOptions?: PluginUiApiCallOptions) => reelvault.plugins.call(pluginId, path, callOptions),
 	};
@@ -112,12 +114,32 @@ function createHost(pluginId: string, refs: HostRefs) {
 			else toast.info(message);
 		},
 		getPlayerState() {
-			const state = getPlayerBridgeState();
-
-			return { currentTime: state.currentTime, duration: state.duration, mediaFileId: state.mediaFileId };
+			return getPlayerSnapshot();
+		},
+		play() {
+			getPlayerBridgeState().play?.();
+		},
+		pause() {
+			getPlayerBridgeState().pause?.();
 		},
 		seek(time: number) {
 			getPlayerBridgeState().seek?.(time);
+		},
+		setRate(rate: number) {
+			getPlayerBridgeState().setRate?.(rate);
+		},
+		setVolume(volume: number) {
+			getPlayerBridgeState().setVolume?.(volume);
+		},
+		onPlayerState(listener: (state: PluginUiPlayerContext) => void) {
+			const off = subscribePlayerState(listener);
+			listener(getPlayerSnapshot());
+			refs.disposers.current.add(off);
+
+			return () => {
+				off();
+				refs.disposers.current.delete(off);
+			};
 		},
 		onContext(listener: (next: PluginUiContext) => void) {
 			refs.listeners.current.add(listener);

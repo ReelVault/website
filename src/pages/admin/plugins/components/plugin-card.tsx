@@ -22,6 +22,7 @@ import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_compon
 import { m } from "@/paraglide/messages";
 import { formatDate } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
+import { capabilityDescription } from "./plugin-capability-description";
 
 /** The translated text for the failure's code; the generic load failure when the website has no message for it. */
 function pluginErrorText(plugin: PluginAdminStatus): string | undefined {
@@ -124,7 +125,7 @@ export function PluginCard({
 					<span className="text-muted-foreground text-xs">{m.admin_plugins_capabilities_label()}</span>
 					<div className="flex flex-wrap gap-1.5">
 						{plugin.capabilities.map((capability) => (
-							<Badge key={capability} variant="outline" font="mono">
+							<Badge key={capability} variant="outline" font="mono" title={capabilityDescription(capability)}>
 								{capability}
 							</Badge>
 						))}
@@ -153,6 +154,12 @@ export function PluginCard({
 					</div>
 					<p className="mt-1 font-mono text-xs wrap-break-word">{pluginErrorText(plugin)}</p>
 				</div>
+			)}
+
+			{plugin.errorCode === "plugin.consent_required" && (
+				<p className="text-warning border-warning/30 bg-warning/10 rounded-lg border p-3 text-xs">
+					{m.admin_plugins_grant_consent_required_card({ name: plugin.name })}
+				</p>
 			)}
 
 			{/* Actions: configuration and the state change stay in view, the rest sits in the menu */}

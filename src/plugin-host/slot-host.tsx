@@ -1,6 +1,7 @@
 import type { PluginSlotAction, PluginSlotName, PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { resolvePluginText, usePluginSlots, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
+import { cn } from "cn";
+import { type ResolvedPluginSlot, resolvePluginText, usePluginSlots, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar";
@@ -10,7 +11,7 @@ import { usePluginDialogController } from "./plugin-dialog-context";
 import { PluginSlotBoundary } from "./slot-error-boundary";
 import { PluginSurface } from "./surface";
 
-export type PluginSlotVariant = "buttons" | "menu-items" | "list-items" | "admin-sidebar-links" | "floating" | "sections";
+export type PluginSlotVariant = "buttons" | "menu-items" | "list-items" | "admin-sidebar-links" | "floating" | "sections" | "overlay";
 
 /**
  * The render variant each slot is designed for. The mount point no longer needs
@@ -18,6 +19,8 @@ export type PluginSlotVariant = "buttons" | "menu-items" | "list-items" | "admin
  */
 const SLOT_VARIANTS: Record<PluginSlotName, PluginSlotVariant> = {
 	"player-footer": "buttons",
+	"player-controls": "buttons",
+	"player-overlay": "overlay",
 	"details-action-bar": "buttons",
 	"root-floating-overlay": "floating",
 	"navbar-profile-menu": "menu-items",
@@ -104,14 +107,29 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 		<PluginSurface pluginId={pluginId} tag={tag} player={playerContext} params={params} className={className} />
 	);
 
+	/** An embedded surface is a custom element or a host-rendered schema; actions keep their button row. */
+	const embeddedSurface = (contribution: ResolvedPluginSlot, className?: string) => {
+		if (contribution.element) return surface(contribution.pluginId, contribution.element.tag, className);
+
+		if (!contribution.schema) return null;
+
+		return (
+			<PluginSurface
+				pluginId={contribution.pluginId}
+				schema={contribution.schema}
+				player={playerContext}
+				params={params}
+				className={className}
+			/>
+		);
+	};
+
 	if (resolvedVariant === "menu-items") {
 		return (
 			<>
 				{entries.map(({ key, contribution, label, Icon }) => (
 					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
-						{contribution.element ? (
-							surface(contribution.pluginId, contribution.element.tag)
-						) : (
+						{embeddedSurface(contribution) ?? (
 							<DropdownMenuItem
 								size={menuItemSize}
 								onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}
@@ -132,9 +150,7 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 			<>
 				{entries.map(({ key, contribution, label, Icon }) => (
 					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
-						{contribution.element ? (
-							surface(contribution.pluginId, contribution.element.tag)
-						) : (
+						{embeddedSurface(contribution) ?? (
 							<button
 								type="button"
 								className={buttonClassName}
@@ -156,9 +172,7 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 				{entries.map(({ key, contribution, label, Icon }) => (
 					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
 						<SidebarMenuSubItem>
-							{contribution.element ? (
-								surface(contribution.pluginId, contribution.element.tag)
-							) : (
+							{embeddedSurface(contribution) ?? (
 								<SidebarMenuSubButton onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}>
 									<Icon className="text-muted-foreground size-3.5 shrink-0" />
 									<span className="truncate">{label}</span>
@@ -171,33 +185,36 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 		);
 	}
 
-	// Full-width inline sections (e.g. dashboard rows) — element contributions
-	// stack vertically; button contributions make no sense here and are skipped.
+	// Full-width inline sections (e.g. dashboard rows) — embedded surfaces stack
+	// vertically; bare actions make no sense here and are skipped.
 	if (resolvedVariant === "sections") {
 		return (
 			<div className="flex flex-col gap-10">
-				{entries.map(({ key, contribution }) =>
-					contribution.element ? (
+				{entries.map(({ key, contribution }) => {
+					const content = embeddedSurface(contribution);
+					return content ? (
 						<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
-							{surface(contribution.pluginId, contribution.element.tag)}
+							{content}
 						</PluginSlotBoundary>
-					) : null,
-				)}
+					) : null;
+				})}
 			</div>
 		);
 	}
+
+	// An overlay container ignores pointer events so the video and chrome stay
+	// clickable; only the plugin surfaces themselves accept input.
+	const interactiveClassName = resolvedVariant === "overlay" ? cn(buttonClassName, "pointer-events-auto") : buttonClassName;
 
 	const items = (
 		<>
 			{entries.map(({ key, contribution, label, Icon }) => (
 				<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
-					{contribution.element ? (
-						surface(contribution.pluginId, contribution.element.tag, buttonClassName)
-					) : (
+					{embeddedSurface(contribution, interactiveClassName) ?? (
 						<Button
 							variant="outline"
 							size={contribution.iconOnly ? "icon" : "default"}
-							className={buttonClassName}
+							className={interactiveClassName}
 							aria-label={label}
 							onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}
 						>
@@ -209,6 +226,10 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 			))}
 		</>
 	);
+
+	if (resolvedVariant === "overlay") {
+		return <div className="pointer-events-none absolute inset-0 z-30">{items}</div>;
+	}
 
 	if (resolvedVariant === "floating") {
 		return <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-2 sm:right-6 xl:bottom-6">{items}</div>;

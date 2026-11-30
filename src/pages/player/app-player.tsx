@@ -9,6 +9,8 @@ import { PortalContainerProvider } from "@/components/portal-container";
 import { detach, noopCleanup } from "@/lib/detach";
 import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
+import { usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
+import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { toast } from "@/utils/toast-facade";
 import { PlayerChrome } from "./components/player-chrome";
 import { useAudioDelayApplication } from "./hooks/use-audio-delay.hook";
@@ -131,6 +133,13 @@ export function AppPlayer({
 // AppPlayerSurface — mounts the native <video>, initialises hls.js, wires
 // all DOM events to the controller, and renders the UI chrome on top.
 // ---------------------------------------------------------------------------
+
+/** Plugin overlay: a leaf subscriber so ticks never re-render the player shell. */
+function PlayerOverlayPlugins() {
+	const player = usePlayerBridgeState();
+
+	return <PluginSlotHost name="player-overlay" playerContext={player} />;
+}
 
 function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const info = usePlayerInfo();
@@ -720,6 +729,9 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 				>
 					<track ref={captionTrackRef} kind="captions" srcLang={subtitles.selectedSubtitle?.language} />
 				</video>
+
+				{/* Player-only slot: mounted in the shell, so it can never leak onto other routes. */}
+				<PlayerOverlayPlugins />
 
 				<PlayerChrome
 					diagnosticsOpen={diagnosticsToggle.isOpen}
