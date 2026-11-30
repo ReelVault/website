@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Building2, Clapperboard, Compass, Film, KeyRound, Layers, Tv, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
+import { apiImageLoader } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 
 /** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */
@@ -41,13 +42,20 @@ function PosterCaption({ item }: { item: SearchResult }) {
 	);
 }
 
+function posterSources(src: string, width: number): { src: string; srcSet: string } {
+	return {
+		src: apiImageLoader({ src, width, quality: 72 }),
+		srcSet: `${apiImageLoader({ src, width, quality: 72 })} 1x, ${apiImageLoader({ src, width: width * 2, quality: 72 })} 2x`,
+	};
+}
+
 function PosterArtwork({ item, icon }: { item: SearchResult; icon: ReactNode }) {
 	const src = searchResultImage(item);
 
 	return (
 		<PosterFrame>
 			{src ? (
-				<img src={src} alt="" loading="lazy" className="size-full object-cover" />
+				<img {...posterSources(src, 384)} alt="" loading="lazy" className="size-full object-cover" />
 			) : (
 				<span className="flex size-full items-center justify-center">
 					<span aria-hidden="true" className="text-muted-foreground size-8">
@@ -89,7 +97,7 @@ export function CollectionSearchCard({ item }: { item: SearchResult }) {
 		>
 			<div className="bg-card aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
 				{src ? (
-					<img src={src} alt="" loading="lazy" className="size-full object-cover" />
+					<img {...posterSources(src, 256)} alt="" loading="lazy" className="size-full object-cover" />
 				) : (
 					<span className="flex size-full items-center justify-center">
 						<Layers aria-hidden="true" className="text-muted-foreground size-6" />
