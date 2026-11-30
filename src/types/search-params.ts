@@ -53,13 +53,20 @@ export function parseSearchTypes(value: unknown): string | undefined {
 	return types.length > 0 ? types.join(",") : undefined;
 }
 
-/** Whole pages from 1 up to the query-contract ceiling; `1` is the default and stays out of the URL. */
+/**
+ * The server refuses a computed row offset above 10,000. This validator serves
+ * search (24 rows) and curation (50 rows), so 201 is the largest page whose
+ * offset stays inside that ceiling for every consumer (`200 * 50 = 10,000`).
+ */
+export const MAX_DEEP_LINK_PAGE = 201;
+
+/** Whole pages from 1 up to the offset ceiling; `1` is the default and stays out of the URL. */
 export function parseSearchPage(value: unknown): number | undefined {
 	if (typeof value !== "number" && typeof value !== "string") return undefined;
 
 	const page = Number(value);
 
-	return Number.isInteger(page) && page >= 1 && page <= 100000 && value !== "" && page !== 1 ? page : undefined;
+	return Number.isInteger(page) && page >= 1 && page <= MAX_DEEP_LINK_PAGE && value !== "" && page !== 1 ? page : undefined;
 }
 
 /** Keeps only a non-empty `q`, known `types` and a valid `page` — invalid values fall back to an empty search page. */

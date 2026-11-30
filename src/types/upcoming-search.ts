@@ -52,13 +52,16 @@ export function resolveUpcomingRange(search: UpcomingPageSearch, now: Date = new
 	return { from, to };
 }
 
-/** Whole pages from 1 up to the query-contract ceiling; `1` stays out of the URL. */
+/** The server's 10,000-row offset ceiling divided by this page's 20 rows, plus page one. */
+export const UPCOMING_MAX_PAGE = 501;
+
+/** Whole pages from 1 up to the offset ceiling; `1` stays out of the URL. */
 export function parseUpcomingPage(value: unknown): number | undefined {
 	if (typeof value !== "number" && typeof value !== "string") return undefined;
 
 	const page = Number(value);
 
-	return Number.isInteger(page) && page >= 1 && page <= 100_000 && value !== "" && page !== 1 ? page : undefined;
+	return Number.isInteger(page) && page >= 1 && page <= UPCOMING_MAX_PAGE && value !== "" && page !== 1 ? page : undefined;
 }
 
 /** URL values are the source of truth: invalid dates and unknown filters are dropped, not guessed. */

@@ -49,9 +49,14 @@ describe("search page URL state", () => {
 	it("omits the default page and drops invalid values instead of sending them", () => {
 		expect(searchPageSearchValidator({ q: "  ", types: "documentary", page: "0" })).toEqual({});
 		expect(searchPageSearchValidator({ q: "matrix", types: "movie", page: 1 })).toEqual({ q: "matrix", types: "movie" });
-		expect(searchPageSearchValidator({ q: "matrix", types: ["movie", "tv_show"], page: "100001" })).toEqual({
+		expect(searchPageSearchValidator({ q: "matrix", types: ["movie", "tv_show"], page: "202" })).toEqual({
 			q: "matrix",
 			types: "movie,tv_show",
 		});
+	});
+
+	it("keeps the last page whose offset fits the server ceiling", () => {
+		expect(searchPageSearchValidator({ q: "matrix", page: "201" })).toEqual({ q: "matrix", page: 201 });
+		expect(searchPageSearchValidator({ q: "matrix", page: "202" })).toEqual({ q: "matrix" });
 	});
 });

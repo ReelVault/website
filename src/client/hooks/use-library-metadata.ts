@@ -38,6 +38,22 @@ export const DEFAULT_LIBRARY_FILTERS: UseLibraryMetadataInfiniteFilters = {
 	unwatchedFirst: false,
 };
 
+/**
+ * A keyset cursor is only served for the ungrouped title order. Grouping,
+ * folders-first and unwatched-first prepend a sort term the cursor cannot encode,
+ * so those views keep offset paging.
+ */
+function usesCursorPaging(filters: UseLibraryMetadataInfiniteFilters): boolean {
+	return (
+		(filters.sortBy ?? "title") === "title" &&
+		(filters.groupBy ?? "none") === "none" &&
+		filters.foldersFirst !== true &&
+		filters.unwatchedFirst !== true
+	);
+}
+
+type LibraryPageParam = number | string | undefined;
+
 /** The exact server request built from one page's filters (no client-side filtering). */
 export function buildLibraryRequestParams(
 	libraryId: string,
@@ -45,10 +61,12 @@ export function buildLibraryRequestParams(
 	page: number,
 	limit: number,
 	filters: UseLibraryMetadataInfiniteFilters,
+	cursor?: string,
 ) {
 	return {
 		fields: metadataCardFields,
-		page,
+		// A cursor with page > 1 is a mode conflict on the server; page one is the cursor's first page.
+		page: cursor === undefined ? page : 1,
 		limit,
 		type: filters.type ?? type,
 		libraryIds: libraryId,
@@ -74,6 +92,7 @@ export function buildLibraryRequestParams(
 		groupBy: filters.groupBy,
 		foldersFirst: filters.foldersFirst,
 		unwatchedFirst: filters.unwatchedFirst,
+		...(cursor === undefined ? {} : { cursor }),
 	};
 }
 
@@ -84,13 +103,27 @@ export function libraryMetadataInfiniteQueryOptions(
 	options: UseLibraryMetadataInfiniteOptions = {},
 ) {
 	const { limit = 40, filters = DEFAULT_LIBRARY_FILTERS } = options;
+	const cursorPaging = usesCursorPaging(filters);
 
 	return {
 		queryKey: metadataKeys.library(libraryId, type, limit, filters),
-		queryFn: async ({ pageParam }: { pageParam: number }) =>
-			await reelvault.metadata.getAll(buildLibraryRequestParams(libraryId, type, pageParam, limit, filters)),
-		initialPageParam: 1,
-		getNextPageParam: (lastPage: LibraryMetadataResponse) => (lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined),
+		queryFn: async ({ pageParam }: { pageParam: LibraryPageParam }) => {
+			if (cursorPaging) {
+				return await reelvault.metadata.getAll(
+					buildLibraryRequestParams(libraryId, type, 1, limit, filters, typeof pageParam === "string" ? pageParam : undefined),
+				);
+			}
+
+			return await reelvault.metadata.getAll(
+				buildLibraryRequestParams(libraryId, type, typeof pageParam === "number" ? pageParam : 1, limit, filters),
+			);
+		},
+		initialPageParam: cursorPaging ? undefined : 1,
+		getNextPageParam: (lastPage: LibraryMetadataResponse): LibraryPageParam => {
+			if (cursorPaging) return lastPage.nextCursor;
+
+			return lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined;
+		},
 		staleTime: 1000 * 60 * 5,
 	};
 }
