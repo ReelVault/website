@@ -1,4 +1,4 @@
-import { IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common";
+import { IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
 
 const BLUR_STORAGE_KEY = "reelvault:web:blurBackdrops";
 const WIDTH_STORAGE_KEY = "reelvault:web:imageWidthLimit";

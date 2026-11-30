@@ -661,6 +661,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Watchlist paging** — the page now issues one hydrated request per view instead of downloading up to 20 pages (10,000 titles) for local filtering. Two small count-only requests replace the old derived sidebar totals, so a list of 500 titles or fewer goes from 1 request to 3, and a 10,000-title list from 20 requests to 3. Browsing a later page costs one additional request.
 - **Search paging** — one `/search` request per view replaces the old global search plus a follow-up poster-card request (2 → 1). A query or type change still costs one request, and browsing another page adds one; no full result list is downloaded for local slicing.
+- **Image constants no longer pull the SDK schema barrel** — `IMAGE_SUPPORTED_WIDTHS`/`QUALITIES` come from the deep `@reelvault/sdk/common/images` entry; the shared 246 KB chunk disappears and pages ship roughly **46 KB less Brotli JS**.
 - **Projected composite views** — Discover now asks for only the poster-card and hero fields, the details view asks for the fields the screen reads and skips the lazy similar/collection sections, and the admin media list asks for `library.name` instead of the whole library row. The same six Discover sections and the existing viewport-gated related queries are kept.
 - **Service-worker registration no longer blocks HTML parsing** — the injected `/registerSW.js` now carries `defer`; registration still waits for `load`, but the parser no longer stops on it.
 

@@ -1,4 +1,4 @@
-import { IMAGE_SUPPORTED_QUALITIES, IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common";
+import { IMAGE_SUPPORTED_QUALITIES, IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
 import { getImageWidthLimit } from "./web-display-preferences";
 
 /** Browsers report fractional DPR on zoom; cap it so a 3x phone never asks for 4x images. */
