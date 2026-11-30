@@ -44,8 +44,8 @@ function PosterCaption({ item }: { item: SearchResult }) {
 
 function posterSources(src: string, width: number): { src: string; srcSet: string } {
 	return {
-		src: apiImageLoader({ src, width, quality: 72 }),
-		srcSet: `${apiImageLoader({ src, width, quality: 72 })} 1x, ${apiImageLoader({ src, width: width * 2, quality: 72 })} 2x`,
+		src: apiImageLoader({ src, width, quality: 80 }),
+		srcSet: `${apiImageLoader({ src, width, quality: 80 })} 1x, ${apiImageLoader({ src, width: width * 2, quality: 80 })} 2x`,
 	};
 }
 
