@@ -33,10 +33,12 @@ function useItemTiming(item: WorkerJob, timeoutMs?: number) {
 
 	let countdownLabel: string | undefined;
 	if (remainingMs !== undefined) {
+		// Deadlines are millisecond timestamps; formatCountdown expects seconds.
+		const remainingSeconds = Math.max(0, Math.floor(remainingMs / 1000));
 		if (item.status === "pending") {
-			countdownLabel = m.admin_worker_start_in({ countdown: formatCountdown(remainingMs) });
+			countdownLabel = m.admin_worker_start_in({ countdown: formatCountdown(remainingSeconds) });
 		} else if (remainingMs > 0) {
-			countdownLabel = m.admin_workers_remaining_label({ remaining: formatCountdown(remainingMs) });
+			countdownLabel = m.admin_workers_remaining_label({ remaining: formatCountdown(remainingSeconds) });
 		} else {
 			countdownLabel = m.admin_workers_timeout_exceeded();
 		}

@@ -756,6 +756,7 @@ Invalidation fanout counts seeded one query per plugin key factory (`tests/plugi
 - **Offline, expired and no-access states are separate** — a signed-in user without a connection sees a connection error with retry instead of the login form, and expired sessions and denied access have their own messages.
 - **Touch targets in admin screens** — audit rows and their inspector, library cards and path rows, and the activity heatmap now meet the minimum touch target size on phones.
 - **Announcement dismissal and links** — a dismissed announcement stays dismissed until a new revision, and relative links are validated the same way as absolute ones.
+- **Worker countdowns show real time** — operation rows passed millisecond deadlines to a seconds formatter, so "starts in" and "remaining" showed values like `-10767:0:27` and `29983:33`. Pending jobs now count down in minutes and seconds, and overdue ones stay at `0:00`.
 
 ### Additional measurements
 
