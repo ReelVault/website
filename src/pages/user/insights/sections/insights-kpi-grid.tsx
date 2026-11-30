@@ -18,10 +18,13 @@ export function InsightsKpiGrid({ insight, selectedRange }: InsightsKpiGridProps
 		hours: Math.floor((insight.totalMinutes % 1440) / 60),
 	};
 
-	const monthlyIncrease = {
-		value: Math.abs(Math.round((insight.totalMinutes - insight.previousPeriodMinutes) / 60)),
-		trend: insight.totalMinutes >= insight.previousPeriodMinutes ? ("up" as const) : ("down" as const),
-	};
+	let monthlyIncrease: { value: number; trend: "up" | "down" } | undefined;
+	if (insight.previousPeriodMinutes !== null) {
+		monthlyIncrease = {
+			value: Math.abs(Math.round((insight.totalMinutes - insight.previousPeriodMinutes) / 60)),
+			trend: insight.totalMinutes >= insight.previousPeriodMinutes ? ("up" as const) : ("down" as const),
+		};
+	}
 
 	const dailyAverage = `${Math.floor(insight.dailyAverageMinutes / 60)}h ${insight.dailyAverageMinutes % 60}m`;
 

@@ -5,7 +5,8 @@ import { m } from "@/paraglide/messages";
 
 interface InsightsWatchTimeCardProps {
 	totalWatchTime: { days: number; hours: number };
-	monthlyIncrease: { value: number; trend: "up" | "down" };
+	/** Absent when the selected range has no earlier period to compare with. */
+	monthlyIncrease?: { value: number; trend: "up" | "down" };
 	dailyAverage: string;
 }
 
@@ -29,34 +30,38 @@ export function InsightsWatchTimeCard({ totalWatchTime, monthlyIncrease, dailyAv
 			</div>
 
 			<div className="border-border relative z-20 mt-6 flex flex-wrap gap-10 border-t pt-8">
-				<div>
-					<p className="text-muted-foreground mb-1 text-xs font-bold">{m.user_change_vs_previous_period()}</p>
-					<div
-						className={cn(
-							"flex items-center gap-2 text-2xl font-black",
-							monthlyIncrease.trend === "up" ? "text-success" : "text-destructive",
-						)}
-					>
-						{monthlyIncrease.trend === "up" ? (
-							<ArrowUp className="size-4" aria-hidden="true" />
-						) : (
-							<ArrowDown className="size-4" aria-hidden="true" />
-						)}
-						<span>{m.user_insights_change_hours({ value: monthlyIncrease.value })}</span>
+				{monthlyIncrease ? (
+					<div>
+						<p className="text-muted-foreground mb-1 text-xs font-bold">{m.user_change_vs_previous_period()}</p>
+						<div
+							className={cn(
+								"flex items-center gap-2 text-2xl font-black",
+								monthlyIncrease.trend === "up" ? "text-success" : "text-destructive",
+							)}
+						>
+							{monthlyIncrease.trend === "up" ? (
+								<ArrowUp className="size-4" aria-hidden="true" />
+							) : (
+								<ArrowDown className="size-4" aria-hidden="true" />
+							)}
+							<span>{m.user_insights_change_hours({ value: monthlyIncrease.value })}</span>
+						</div>
 					</div>
-				</div>
+				) : null}
 				<div>
 					<p className="text-muted-foreground mb-1 text-xs font-bold">{m.user_daily_average()}</p>
 					<p className="text-foreground text-2xl font-bold">{dailyAverage}</p>
 				</div>
 			</div>
 
-			<div className="absolute top-6 right-6">
-				<Badge variant={monthlyIncrease.trend === "up" ? "success" : "destructive"}>
-					{monthlyIncrease.trend === "up" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
-					{m.user_insights_change_hours({ value: monthlyIncrease.value })}
-				</Badge>
-			</div>
+			{monthlyIncrease ? (
+				<div className="absolute top-6 right-6">
+					<Badge variant={monthlyIncrease.trend === "up" ? "success" : "destructive"}>
+						{monthlyIncrease.trend === "up" ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
+						{m.user_insights_change_hours({ value: monthlyIncrease.value })}
+					</Badge>
+				</div>
+			) : null}
 
 			<div className="pointer-events-none absolute inset-0 z-10 opacity-30">
 				<svg className="h-full w-full" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
