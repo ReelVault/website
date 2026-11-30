@@ -1,15 +1,34 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { adminMetadataListFields } from "../utils/fields";
+import { pollWhile } from "../utils/poll-while";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
-import { metadataKeys } from "../utils/query-keys";
+import { adminKeys, metadataKeys } from "../utils/query-keys";
+import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
+import { invalidateWorkerQueries } from "./use-admin-jobs";
 import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
 
 export type AdminMetadataTypeFilter = "movie" | "tv_show";
+
+/**
+ * New servers answer the orphan purge with 202 + an operation; older servers
+ * still answer 200 + a count. The SDK type lags behind, so accept both here.
+ */
+export function parseOrphanPurgeResponse(response: unknown): { operationId: string } | { count: number } {
+	if (typeof response === "object" && response !== null && "operationId" in response && typeof response.operationId === "string") {
+		return { operationId: response.operationId };
+	}
+
+	if (typeof response === "object" && response !== null && "count" in response && typeof response.count === "number") {
+		return { count: response.count };
+	}
+
+	throw new Error("Unexpected orphan purge response");
+}
 
 /** Sort choices of the admin catalog: each maps to a server `sortBy` + direction. */
 export const ADMIN_METADATA_SORTS = {
@@ -102,6 +121,8 @@ export function useAdminMetadata(
 ) {
 	const queryClient = useQueryClient();
 	const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
+	const [orphanPurgeOperationId, setOrphanPurgeOperationId] = useState<string | undefined>();
+	const handledOrphanPurgeRef = useRef<string | null>(null);
 	const query = useQuery(
 		adminMetadataQueryOptions({
 			page: currentPage,
@@ -138,10 +159,15 @@ export function useAdminMetadata(
 	});
 
 	const deleteOrphansMutation = useMutation({
-		mutationFn: async () => {
-			return await reelvault.admin.deleteOrphanMetadata();
-		},
+		mutationFn: async () => parseOrphanPurgeResponse(await reelvault.admin.deleteOrphanMetadata()),
 		onSuccess: async (result) => {
+			if ("operationId" in result) {
+				setOrphanPurgeOperationId(result.operationId);
+				toast.info(m.common_queued_ellipsis());
+
+				return;
+			}
+
 			toast.success(m.hooks_orphans_deleted_count({ count: result.count }));
 			await queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() });
 		},
@@ -150,6 +176,39 @@ export function useAdminMetadata(
 			toastError(m.toast_metadata_orphan_delete_error(), error);
 		},
 	});
+
+	// The queued sweep keeps the action pending until its operation settles; the
+	// generic admin operations surface already shows its progress and cancel action.
+	const orphanPurgeQuery = useQuery({
+		queryKey: adminKeys.workerOperation(orphanPurgeOperationId ?? "none"),
+		enabled: orphanPurgeOperationId !== undefined,
+		queryFn: orphanPurgeOperationId ? () => reelvault.admin.getWorkerOperation(orphanPurgeOperationId) : skipToken,
+		staleTime: 15_000,
+		refetchInterval: pollWhile({
+			isActive: (data) => Boolean(data?.status && !TERMINAL_OPERATION_STATUSES.has(data.status)),
+			activeMs: 2_000,
+			stopAfterFailures: 3,
+		}),
+	});
+
+	useEffect(() => {
+		const operationId = orphanPurgeOperationId;
+		const operation = orphanPurgeQuery.data;
+		if (!(operationId && operation) || handledOrphanPurgeRef.current === operationId) return;
+		if (!TERMINAL_OPERATION_STATUSES.has(operation.status)) return;
+
+		handledOrphanPurgeRef.current = operationId;
+		startTransition(async () => {
+			if (operation.status === "completed") {
+				await queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() });
+				toast.success(m.common_done());
+			} else {
+				toast.error(operation.status === "cancelled" ? m.common_cancelled() : m.toast_metadata_orphan_delete_error());
+			}
+
+			await invalidateWorkerQueries(queryClient, operationId);
+		});
+	}, [orphanPurgeOperationId, orphanPurgeQuery.data, queryClient]);
 
 	const refreshAllMetadataMutation = useMutation({
 		mutationFn: async () => {
@@ -217,7 +276,10 @@ export function useAdminMetadata(
 		deletingIds,
 		deleteMetadata: deleteMutation.mutateAsync,
 		deleteOrphans: deleteOrphansMutation.mutateAsync,
-		isDeletingOrphans: deleteOrphansMutation.isPending,
+		isDeletingOrphans:
+			deleteOrphansMutation.isPending ||
+			(orphanPurgeOperationId !== undefined && !(orphanPurgeQuery.data && TERMINAL_OPERATION_STATUSES.has(orphanPurgeQuery.data.status))),
+		orphanPurgeOperation: orphanPurgeQuery.data,
 		refreshAllMetadata: refreshAllMetadataMutation.mutateAsync,
 		isRefreshingAll: refreshAllMetadataMutation.isPending,
 		refreshMissingTranslations: refreshMissingTranslationsMutation.mutateAsync,
