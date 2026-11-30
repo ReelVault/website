@@ -617,6 +617,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Remote-access diagnostics** — a settings panel shows the server's remote-access diagnostics with stable, translated check results.
 - **Library view defaults and order** — each profile keeps its library view and filter defaults and its own library order without changing server data.
 - **Configurable home rows and command palette** — profiles choose which rows appear on the home screen, and a keyboard command palette opens server-backed actions.
+- **Older-browser support** — the supported baseline is documented (Chrome/Edge 120+, Firefox 121+, Safari 17+, Android TV WebView 120+), with ES2023 compatibility helpers and an `Intl.Segmenter` fallback. The API base is now absolute, keeping the `/api` prefix for both API and image URLs.
+- **Server-driven lists and settings** — title browse uses a server-side cursor for deep pages, insights show a null previous period for all-time ranges, the orphan-purge operation shows progress, and notification and update-history retention are configurable in settings.
 
 ### UI
 
