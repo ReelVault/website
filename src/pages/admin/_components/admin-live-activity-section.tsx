@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { translateByKey } from "@/utils/translate-error";
+import { translateLiveActivityKey } from "@/utils/translate-live-activity";
 import { ActiveDeviceCard } from "./live-activity/active-device-card";
 import { EndedSessionsList } from "./live-activity/ended-sessions-list";
 import { LiveMaintenanceBanner } from "./live-activity/live-maintenance-banner";
@@ -68,7 +68,7 @@ export function AdminLiveActivitySection() {
 	const activeStreams = data?.activeStreams ?? [];
 	const activeDevices = data?.activeDevices ?? [];
 	const canSafelyUpdate = data?.canSafelyUpdate ?? true;
-	const warningText = data?.warning ? translateByKey(data.warning.code, data.warning.params) : null;
+	const warningText = data?.warning ? translateLiveActivityKey(data.warning.code, data.warning.params) : null;
 	const activeStreamIds = activeStreams.map((stream) => stream.sessionId);
 	// Only streams still on screen count: a stream that ended drops out of the selection.
 	const selectedOnScreen = activeStreamIds.filter((sessionId) => selectedIds.has(sessionId));

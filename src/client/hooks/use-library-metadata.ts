@@ -26,8 +26,17 @@ export interface UseLibraryMetadataInfiniteOptions {
 	filters?: UseLibraryMetadataInfiniteFilters;
 }
 
-/** The filters an unfiltered library view sends; the route loaders prefetch page 1 under this key. */
-export const DEFAULT_LIBRARY_FILTERS: UseLibraryMetadataInfiniteFilters = { sortBy: "title", sortOrder: "asc" };
+/**
+ * The filters an unfiltered library view sends; the route loaders prefetch page 1 under this key.
+ * The explicit defaults mirror `useLibraryLogic` so the prefetch and the mounted grid share one key.
+ */
+export const DEFAULT_LIBRARY_FILTERS: UseLibraryMetadataInfiniteFilters = {
+	sortBy: "title",
+	sortOrder: "asc",
+	groupBy: "none",
+	foldersFirst: false,
+	unwatchedFirst: false,
+};
 
 /** The exact server request built from one page's filters (no client-side filtering). */
 export function buildLibraryRequestParams(

@@ -666,6 +666,10 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Service-worker registration no longer blocks HTML parsing** — the injected `/registerSW.js` now carries `defer`; registration still waits for `load`, but the parser no longer stops on it.
 - **The error-message catalog loads only on a failure** — bulk-download results, plugin element loads and plugin schema requests now import the ~21 KB Brotli catalog when they actually need a translated error. It no longer rides along with the first page's JS on any view.
 - **Empty plugin slots no longer load the plugin surface** — the floating overlay mounts only when the manifest lists a contribution for that slot, so pages without overlay plugins skip the plugin slot host, surface renderer and their menu/tab chunks.
+- **Live-activity reasons no longer load the whole error catalog** — the maintenance warning and ended-session reasons use a small catalog of their own, which the full error catalog still spreads in, so wording and fallbacks stay identical. `/admin/analytics` goes from **385 → 365 KB** initial Brotli JS and **188 → 186** requests.
+- **Admin catalog grid uses a projected metadata list** — the list asks only for the title, type, year, rating, match-confidence, translation-fallback and poster fields its cards render, and the route prefetch now shares the mounted list's query key instead of fetching an unfiltered second page. On the 819 MB catalog the metadata view goes from **45,334 → 9,429 B** and **10 → 9** API requests.
+- **Library grid prefetch reuses the mounted query** — the route prefetch and the grid now send the same explicit filter defaults, so `/movies` and `/series` no longer fetch page 1 twice; on `/movies` API traffic drops from **28,396 → 20,213 B** and **15 → 14** requests.
+- **Admin dashboard reads libraries from its composite response** — the header and storage card use the libraries already carried by `dashboard-view` instead of firing a second full `/libraries` list; the view goes from **30,122 → 21,101 B** and **9 → 8** API requests.
 
 ### Performance benchmarks
 
@@ -684,7 +688,7 @@ Initial page load against the local release server and large catalog (Chrome, 14
 | `/movies`          | 547 → 489 KB | 250 → 236 | 464 → 460 ms |
 | `/dashboard`       | 494 → 439 KB | 237 → 220 | 536 → 524 ms |
 | `/search?q=star`   | 439 → 372 KB | 215 → 195 | 532 → 580 ms |
-| `/admin/analytics` | 441 → 385 KB | 218 → 188 | 632 → 596 ms |
+| `/admin/analytics` | 441 → 365 KB | 218 → 186 | 632 → 596 ms |
 
 LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this run, not a systematic change.
 
@@ -727,3 +731,4 @@ LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this r
 - `bun run build` after the consistency pass: eager JS 552,329 B → 552,707 B, total JS 4,717,111 B → 4,712,165 B, 592 → 589 chunks.
 - `bun run build` for universal search: eager JS 131.61 kB → 132.04 kB, total JS 4,721.37 kB → 4,728.15 kB, 592 → 591 chunks; `react-doctor` score 80 → 80.
 - `react-doctor` score for the single-season details view: 81 → 81.
+- `bun run build` after the projected admin list: entry chunk 179.79 → 179.95 kB (gzip 55.96 → 56.00 kB), total JS unchanged within noise.

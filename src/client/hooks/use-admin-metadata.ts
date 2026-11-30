@@ -4,6 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
+import { adminMetadataListFields } from "../utils/fields";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
 import { metadataKeys } from "../utils/query-keys";
 import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
@@ -63,6 +64,7 @@ export const adminMetadataQueryOptions = ({
 	placeholderData: keepPreviousData,
 	queryFn: () =>
 		reelvault.metadata.getAll({
+			fields: adminMetadataListFields,
 			page,
 			limit: pageSize,
 			title: search || undefined,
@@ -171,7 +173,7 @@ export function useAdminMetadata(
 		mutationFn: async () => {
 			const MAX_IDS = 1000;
 			const PAGE_SIZE = 20;
-			const first = await reelvault.metadata.getAll({ missingTranslation: true, limit: PAGE_SIZE, page: 1 });
+			const first = await reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: 1 });
 			const ids = first.data.map((item) => item.id);
 			const pagesToFetch = Math.min(first.totalPages, Math.ceil(MAX_IDS / PAGE_SIZE));
 			if (pagesToFetch > 1) {
@@ -179,7 +181,7 @@ export function useAdminMetadata(
 				// 50 round-trips on slow links.
 				const rest = await Promise.all(
 					Array.from({ length: pagesToFetch - 1 }, (_, index) =>
-						reelvault.metadata.getAll({ missingTranslation: true, limit: PAGE_SIZE, page: index + 2 }),
+						reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: index + 2 }),
 					),
 				);
 				for (const response of rest) ids.push(...response.data.map((item) => item.id));

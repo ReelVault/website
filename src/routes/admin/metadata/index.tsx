@@ -40,7 +40,9 @@ export const Route = createFileRoute("/admin/metadata/")({
 		detach(async () => {
 			const { adminMetadataQueryOptions } = await import("@/client/hooks/use-admin-metadata");
 
-			await queryClient.query(adminMetadataQueryOptions({ page: 1, pageSize: 20, search: "" }));
+			// The page defaults to the "recent" sort; prefetch that exact key so the
+			// mounted query reuses this response instead of firing a second list call.
+			await queryClient.query(adminMetadataQueryOptions({ page: 1, pageSize: 20, search: "", sort: "recent" }));
 		});
 	},
 	component: AdminMetadataPage,

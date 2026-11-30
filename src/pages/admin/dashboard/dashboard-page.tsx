@@ -1,6 +1,5 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useAdminDashboardView } from "@/client/hooks/use-admin-dashboard-view";
-import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -19,8 +18,9 @@ export default function AdminDashboardPage() {
 	// own on a warm composite.
 	const dashboardViewQuery = useAdminDashboardView();
 	const stats = dashboardViewQuery.data?.stats;
-
-	const { libraries } = useAdminLibraries();
+	// The composite already carries the libraries the header and storage card
+	// render; a separate /libraries list would fetch the same rows twice.
+	const libraries = dashboardViewQuery.data?.libraries ?? [];
 
 	// Server <= 1.1 has no dashboard-view route (404) — the composite requires
 	// a matching 1.2 server; the rest of the admin panel keeps working.

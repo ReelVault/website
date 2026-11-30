@@ -1,17 +1,7 @@
 import { m } from "@/paraglide/messages";
+import { type CatalogMessage, hasParams, liveActivityMessages, type MessageParams } from "./translate-live-activity";
 
-export type MessageParams = Record<string, string | number | boolean | null | undefined>;
-
-type CatalogMessage = (inputs?: MessageParams) => string | null;
-
-/**
- * True when every named parameter is present. A message that needs parameters returns null without them,
- * so the caller's fallback shows instead of a sentence with blanks (a code can arrive without its parameters,
- * for example a stored plugin error).
- */
-function hasParams(inputs: MessageParams | undefined, names: readonly string[]): inputs is MessageParams {
-	return inputs !== undefined && names.every((name) => inputs[name] !== undefined && inputs[name] !== null);
-}
+export type { MessageParams } from "./translate-live-activity";
 
 /**
  * A refused route budget lists the malformed entries and the entries of routes that cannot be tuned. The server
@@ -38,6 +28,7 @@ function routeOverrideMessage(inputs: MessageParams | undefined): string | null 
  * client chunk.
  */
 const dynamicMessages = {
+	...liveActivityMessages,
 	// Announcement validation codes returned by POST/PUT /admin/announcement.
 	announcement_invalid_link: () => m.announcement_invalid_link(),
 	announcement_invalid_level: () => m.announcement_invalid_level(),
@@ -75,17 +66,6 @@ const dynamicMessages = {
 	update_cancel_unavailable: () => m.admin_action_update_cancel_unavailable(),
 	download_cancel_unavailable: () => m.admin_action_download_cancel_unavailable(),
 	download_not_retryable: () => m.admin_action_download_not_retryable(),
-	admin_live_active_streams: (inputs) =>
-		hasParams(inputs, ["viewers"]) ? m.admin_live_active_streams({ viewers: String(inputs.viewers) }) : null,
-	admin_live_no_streams: () => m.admin_live_no_streams(),
-	// Reasons a playback session can end with (the server's stream reason codes, hyphens normalized).
-	inactivity_timeout: () => m.admin_live_end_reason_inactivity_timeout(),
-	reservation_deadline: () => m.admin_live_end_reason_reservation_deadline(),
-	shutdown: () => m.admin_live_end_reason_shutdown(),
-	client_release: () => m.admin_live_end_reason_client_release(),
-	client_release_all: () => m.admin_live_end_reason_client_release_all(),
-	superseded_by_same_title: () => m.admin_live_end_reason_superseded(),
-	admin_terminated: () => m.admin_live_end_reason_admin_terminated(),
 	admin_settings_invalid_value: (inputs) =>
 		hasParams(inputs, ["key", "min", "max"])
 			? m.admin_settings_invalid_value({ key: String(inputs.key), min: String(inputs.min), max: String(inputs.max) })

@@ -160,6 +160,22 @@ export const collectionListFields = defineFields<CollectionList>()(
 	"posterImages.updatedAt",
 );
 
+/** Admin catalog grid: the columns and badges rendered by MetadataAdminCard. */
+export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
+	"id",
+	"type",
+	"title",
+	"releaseDate",
+	"rating",
+	"matchScore",
+	"hasMissingTranslation",
+	"images.imageType",
+	"images.data.id",
+	"images.data.updatedAt",
+);
+
+export type AdminMetadataListItem = SelectFields<MetadataWithRelation, typeof adminMetadataListFields>;
+
 export const libraryListFields = defineFields<Library>()("id", "type", "name");
 
 export const libraryDetailFields = defineFields<Library>()("id", "type", "name");

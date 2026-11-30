@@ -1,5 +1,5 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Database } from "lucide-react";
+import type { AdminMetadataListItem } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ export function MetadataList({
 	selectedIds,
 	onToggleSelect,
 }: {
-	metadata: MetadataWithRelation[];
+	metadata: AdminMetadataListItem[];
 	isLoading: boolean;
 	deletingIds: Set<string>;
 	isOrphanView?: boolean;

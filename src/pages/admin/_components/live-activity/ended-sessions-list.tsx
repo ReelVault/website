@@ -6,7 +6,7 @@ import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimestamp } from "@/utils/format-utils";
-import { translateByKey } from "@/utils/translate-error";
+import { translateLiveActivityKey } from "@/utils/translate-live-activity";
 
 type EndedSession = NonNullable<ReturnType<typeof useAdminEndedLiveSessions>["data"]>["data"][number];
 
@@ -21,7 +21,7 @@ function EndedSessionCard({ session }: { session: EndedSession }) {
 				</div>
 				<div className="flex flex-col gap-0.5">
 					<dt className="text-muted-foreground">{m.admin_live_ended_col_reason()}</dt>
-					<dd>{translateByKey(session.reason)}</dd>
+					<dd>{translateLiveActivityKey(session.reason)}</dd>
 				</div>
 				<div className="flex flex-col gap-0.5">
 					<dt className="text-muted-foreground">{m.admin_live_ended_col_duration()}</dt>
@@ -78,7 +78,7 @@ export function EndedSessionsList() {
 										<tr key={session.sessionId} className="border-border border-t">
 											<td className="px-2 py-1.5">{session.title ?? m.admin_live_ended_untitled()}</td>
 											<td className="px-2 py-1.5">{session.profileName ?? "—"}</td>
-											<td className="px-2 py-1.5">{translateByKey(session.reason)}</td>
+											<td className="px-2 py-1.5">{translateLiveActivityKey(session.reason)}</td>
 											<td className="px-2 py-1.5 tabular-nums">{formatTimestamp(session.durationSeconds)}</td>
 											<td className="px-2 py-1.5">{formatDateTime(session.endedAt)}</td>
 											<td className="px-2 py-1.5">

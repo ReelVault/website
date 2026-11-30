@@ -1,7 +1,7 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Clapperboard, Copy, ImageDown, Pencil, RefreshCw, Star, Trash2, Tv } from "lucide-react";
 import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
+import type { AdminMetadataListItem } from "@/client/utils/fields";
 import { ConfirmAction } from "@/components/confirm-action";
 import { ApiImage } from "@/components/ui/api-image";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -23,7 +23,7 @@ import { formatRating } from "@/utils/format-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 
 interface MetadataAdminCardProps {
-	item: MetadataWithRelation;
+	item: AdminMetadataListItem;
 	isOrphanView?: boolean;
 	isDeleting: boolean;
 	onDelete: (id: string, title: string) => Promise<unknown>;
