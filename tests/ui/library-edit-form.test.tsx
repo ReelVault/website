@@ -108,6 +108,7 @@ describe("library editor actions", () => {
 					type: "movies",
 					sidecarFlavor: "reelvault",
 					metadataLanguage: null,
+					trickplayStorageMode: null,
 					paths: [{ path: "/media/films" }],
 				},
 			}),

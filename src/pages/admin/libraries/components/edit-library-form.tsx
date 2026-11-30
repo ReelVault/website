@@ -1,4 +1,4 @@
-import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor } from "@reelvault/sdk";
+import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Database, FolderTree, Layers, Save, ServerCog, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
+import { TrickplayStorageSelector } from "./trickplay-storage-selector";
 
 interface EditLibraryFormProps {
 	library: LibraryWithRelations;
@@ -36,8 +37,9 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const [type, setType] = useState<LibraryWithRelations["type"]>(library.type);
 	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
 	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
+	const [trickplayStorageMode, setTrickplayStorageMode] = useState<TrickplayStorageMode | null>(library.trickplayStorageMode ?? null);
 	const [paths, setPaths] = useState<PathField[]>(() =>
-		library.paths.map((p) => createPathField(p.path, p.metadataStorageMode ?? undefined)),
+		library.paths.map((p) => createPathField(p.path, p.metadataStorageMode ?? undefined, p.trickplayStorageMode ?? undefined)),
 	);
 	const [providerPriorities, setProviderPriorities] = useState<LibraryProviderPriority[]>(() => library.providerPriorities ?? []);
 	const [showValidation, setShowValidation] = useState(false);
@@ -61,12 +63,13 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const hasPaths = paths.some((path) => path.value.trim().length > 0);
 
 	const submitChanges = () => {
-		const validPaths = paths.flatMap(({ value, metadataStorageMode }) =>
+		const validPaths = paths.flatMap(({ value, metadataStorageMode, trickplayStorageMode: pathTrickplayMode }) =>
 			value.trim() !== ""
 				? [
 						{
 							path: value,
 							...(metadataStorageMode !== undefined && { metadataStorageMode }),
+							...(pathTrickplayMode !== undefined && { trickplayStorageMode: pathTrickplayMode }),
 						},
 					]
 				: [],
@@ -82,6 +85,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 						type,
 						sidecarFlavor,
 						metadataLanguage,
+						trickplayStorageMode,
 						paths: validPaths,
 						...(providerPriorities.length > 0 && { providerPriorities }),
 					},
@@ -158,6 +162,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 					>
 						<SidecarFlavorSelector value={sidecarFlavor} onChange={setSidecarFlavor} />
 						<MetadataLanguageSelector value={metadataLanguage} onChange={setMetadataLanguage} />
+						<TrickplayStorageSelector value={trickplayStorageMode} onChange={setTrickplayStorageMode} />
 					</AdminFormSection>
 
 					{providers.length > 0 && (

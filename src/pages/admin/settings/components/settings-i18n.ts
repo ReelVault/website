@@ -480,6 +480,14 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: m.admin_settings_trickplay_max_frames(),
 		description: m.admin_settings_trickplay_max_frames_description(),
 	},
+	"trickplay.storageMode": {
+		label: m.admin_settings_trickplay_storage_label(),
+		description: m.admin_settings_trickplay_storage_description(),
+		options: {
+			global: m.admin_settings_trickplay_storage_global(),
+			sidecar: m.admin_settings_trickplay_storage_sidecar(),
+		},
+	},
 
 	// ==================== CORE ARTIFACTS ====================
 	"system.artifacts.coreMaxStorageGb": {

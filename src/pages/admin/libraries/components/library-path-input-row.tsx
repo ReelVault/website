@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
-import { STORAGE_MODE_LABELS } from "./library-constants";
+import { STORAGE_MODE_LABELS, TRICKPLAY_STORAGE_LABELS } from "./library-constants";
 import { LibraryPathHealthBadge } from "./library-health-indicator";
 
 interface LibraryPathInputRowProps {
@@ -33,6 +33,7 @@ export function LibraryPathInputRow({
 	onOpenPicker,
 }: LibraryPathInputRowProps) {
 	const currentMode = path.metadataStorageMode ?? "default";
+	const currentTrickplayMode = path.trickplayStorageMode ?? "default";
 	const isEmpty = path.value.trim() === "" && showValidation;
 
 	return (
@@ -69,7 +70,7 @@ export function LibraryPathInputRow({
 				</Button>
 			</div>
 
-			<div className="flex items-center gap-2 sm:w-52">
+			<div className="flex items-center gap-2 sm:w-80">
 				<HardDrive className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
 				<Select
 					value={currentMode}
@@ -113,6 +114,34 @@ export function LibraryPathInputRow({
 									<span className="text-foreground text-xs font-medium">{m.admin_libraries_both_mode_label()}</span>
 									<span className="text-muted-foreground text-xs">{m.admin_libraries_dual_metadata_sync()}</span>
 								</div>
+							</SelectItem>
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+				<Select
+					value={currentTrickplayMode}
+					onValueChange={(value) => {
+						if (value === "global" || value === "sidecar") onUpdate(index, { trickplayStorageMode: value });
+						else onUpdate(index, { trickplayStorageMode: undefined });
+					}}
+				>
+					<SelectTrigger
+						density="compact"
+						aria-label={m.admin_libraries_trickplay_storage_aria({ index: index + 1 })}
+						className="min-w-0 flex-1"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent className="w-[calc(100vw-4rem)] sm:w-120">
+						<SelectGroup>
+							<SelectItem value="default" label={TRICKPLAY_STORAGE_LABELS.default}>
+								{m.admin_libraries_default_server_mode()}
+							</SelectItem>
+							<SelectItem value="global" label={TRICKPLAY_STORAGE_LABELS.global}>
+								{m.admin_libraries_trickplay_global()}
+							</SelectItem>
+							<SelectItem value="sidecar" label={TRICKPLAY_STORAGE_LABELS.sidecar}>
+								{m.admin_libraries_trickplay_sidecar()}
 							</SelectItem>
 						</SelectGroup>
 					</SelectContent>

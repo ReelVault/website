@@ -1,4 +1,4 @@
-import type { SidecarFlavor } from "@reelvault/sdk";
+import type { SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { Database, FolderPlus, FolderTree, Layers, TriangleAlert } from "lucide-react";
@@ -21,6 +21,7 @@ import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
+import { TrickplayStorageSelector } from "./trickplay-storage-selector";
 
 interface CreateLibraryFormProps {
 	onClose: () => void;
@@ -38,15 +39,17 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			type: "movies" as LibraryWithRelations["type"],
 			sidecarFlavor: "reelvault" as SidecarFlavor,
 			metadataLanguage: null as string | null,
+			trickplayStorageMode: null as TrickplayStorageMode | null,
 			paths: [createPathField()] as PathField[],
 		},
 		onSubmit: async ({ value }) => {
-			const validPaths = value.paths.flatMap(({ value: pathValue, metadataStorageMode }) =>
+			const validPaths = value.paths.flatMap(({ value: pathValue, metadataStorageMode, trickplayStorageMode }) =>
 				pathValue.trim() !== ""
 					? [
 							{
 								path: pathValue,
 								...(metadataStorageMode !== undefined && { metadataStorageMode }),
+								...(trickplayStorageMode !== undefined && { trickplayStorageMode }),
 							},
 						]
 					: [],
@@ -63,6 +66,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 					type: value.type,
 					sidecarFlavor: value.sidecarFlavor,
 					metadataLanguage: value.metadataLanguage,
+					trickplayStorageMode: value.trickplayStorageMode,
 					paths: validPaths,
 				});
 				onClose();
@@ -143,6 +147,9 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 						</form.Field>
 						<form.Field name="metadataLanguage">
 							{(field) => <MetadataLanguageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
+						<form.Field name="trickplayStorageMode">
+							{(field) => <TrickplayStorageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
 						</form.Field>
 					</AdminFormSection>
 				</div>
