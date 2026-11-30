@@ -39,7 +39,7 @@ export function useLogsPageController() {
 		isDeleting,
 		cleanupLogs,
 		isCleaningUp,
-	} = useAdminLogFiles();
+	} = useAdminLogFiles(autoRefresh && !isFullscreen);
 
 	const filteredFiles =
 		fileTypeFilter === "all"

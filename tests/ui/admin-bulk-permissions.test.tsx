@@ -165,16 +165,16 @@ function renderMediaBar(canRefreshAll: boolean) {
 }
 
 describe("metadata bulk actions", () => {
-	test("an admin with metadata permissions sees the bulk controls", () => {
+	test("an admin with metadata permissions sees the bulk controls", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const view = renderWithViewer(<AdminMetadataPageComponent />);
 
-		expect(view.getByRole("button", { name: "Fetch missing images" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Delete orphaned metadata" })).toBeTruthy();
+		expect(await view.findByRole("button", { name: "Fetch missing images" })).toBeTruthy();
+		expect(await view.findByRole("button", { name: "Delete orphaned metadata" })).toBeTruthy();
 		const selectAll = view.getByRole("checkbox", { name: "Select all on this page" });
 		fireEvent.click(selectAll);
-		expect(view.getByRole("button", { name: "Refresh artwork of selected" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Delete selected" })).toBeTruthy();
+		expect(await view.findByRole("button", { name: "Refresh artwork of selected" })).toBeTruthy();
+		expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
 	});
 
 	test("a regular viewer sees no metadata bulk controls", () => {

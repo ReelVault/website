@@ -9,6 +9,7 @@ import { pollWhile } from "../utils/poll-while";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
 import { adminKeys, metadataKeys } from "../utils/query-keys";
 import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
+import { refreshMetadataEntity, refreshMetadataImagesEntity } from "./metadata-entity-refresh";
 import { invalidateWorkerQueries } from "./use-admin-jobs";
 import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
 
@@ -291,22 +292,7 @@ export function useRefreshMetadata() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (metadataId: string) => reelvault.admin.refreshMetadata(metadataId),
-		onSuccess: async (_, metadataId) => {
-			toast.success(m.toast_metadata_refresh_scheduled());
-			// The refresh job runs server-side async — revalidating the entity's own
-			// queries plus the admin list is enough; blasting metadataKeys.all would
-			// refetch every library grid/rail/collection in the cache for data that
-			// isn't updated yet anyway.
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
-			]);
-		},
-		onError: (error) => {
-			toastError(m.toast_metadata_refresh_schedule_failed(), error);
-		},
+		mutationFn: (metadataId: string) => refreshMetadataEntity(queryClient, metadataId),
 	});
 }
 
@@ -333,17 +319,6 @@ export function useRefreshMetadataImages() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (metadataId: string) => reelvault.metadata.refreshImages(metadataId, { force: true }),
-		onSuccess: async (_, metadataId) => {
-			toast.success(m.hooks_artwork_force_fetched());
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
-			]);
-		},
-		onError: (error) => {
-			toastError(m.toast_artwork_fetch_failed(), error);
-		},
+		mutationFn: (metadataId: string) => refreshMetadataImagesEntity(queryClient, metadataId),
 	});
 }

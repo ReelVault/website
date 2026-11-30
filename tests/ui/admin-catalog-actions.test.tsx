@@ -393,8 +393,8 @@ describe("metadata pages", () => {
 		await waitFor(() => expect(view.getByText("1 titles checked")).toBeTruthy());
 		expect(view.getByText("Files moved").nextElementSibling?.textContent).toBe("12");
 
-		fireEvent.click(view.getByRole("button", { name: "Merge titles" }));
-		expect(view.getByText("Merge 1 titles into this one?")).toBeTruthy();
+		fireEvent.click(await view.findByRole("button", { name: "Merge titles" }));
+		expect(await view.findByText("Merge 1 titles into this one?")).toBeTruthy();
 		fireEvent.click(view.getAllByRole("button", { name: "Merge titles" }).at(-1) as Element);
 
 		await waitFor(() => expect(mergeCalls.some((call) => JSON.stringify(call) === '{"sourceIds":["meta-2"]}')).toBe(true));

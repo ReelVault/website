@@ -5,6 +5,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, pluginKeys } from "../utils/query-keys";
+import { invalidateInstalledPluginQueries } from "./plugin-cache-invalidation";
 
 export function useAdminPlugins() {
 	const queryClient = useQueryClient();
@@ -31,11 +32,7 @@ export function useAdminPlugins() {
 		},
 	});
 
-	const invalidatePluginQueries = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: adminKeys.plugins() }),
-			queryClient.invalidateQueries({ queryKey: pluginKeys.all }),
-		]);
+	const invalidatePluginQueries = () => invalidateInstalledPluginQueries(queryClient);
 
 	const enablePluginMutation = useMutation({
 		mutationFn: async (pluginId: string) => {

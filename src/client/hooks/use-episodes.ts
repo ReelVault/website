@@ -6,8 +6,6 @@ import { episodeKeys, metadataKeys } from "../utils/query-keys";
 import { useBulkRefresh } from "./use-bulk-refresh";
 import { useEntityRefreshMutation } from "./use-entity-refresh";
 
-export type EpisodeResponse = Awaited<ReturnType<typeof reelvault.episodes.getAll<typeof episodeFields>>>;
-
 export interface UseEpisodesOptions {
 	page?: number;
 	limit?: number;

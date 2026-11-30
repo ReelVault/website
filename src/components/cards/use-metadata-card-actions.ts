@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
-import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
+import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
@@ -46,9 +46,7 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 
 	const queryClient = useQueryClient();
 	const { markAsWatched, isMarkingWatched } = usePlaybackMutations(metadata.id);
-
-	const refreshMetadataMutation = useRefreshMetadata();
-	const refreshImagesMutation = useRefreshMetadataImages();
+	const { refreshMetadata: refreshMetadataAction, refreshImages: refreshImagesAction } = useLazyMetadataRefresh(metadata.id);
 
 	const handleMarkWatched = (): void => {
 		// Transition consumes the async lookup + mutation without a floating chain.
@@ -92,8 +90,8 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	// The file list is a full page now, so the card navigates instead of opening a dialog.
 	const handleOpenFileDetails = () => detach(navigate({ to: "/media-files/$id", params: { id: metadata.id } }));
 	const handleOpenIdentify = () => setIdentifyOpen(true);
-	const handleRefreshMetadata = () => refreshMetadataMutation.mutate(metadata.id);
-	const handleRefreshImages = () => refreshImagesMutation.mutate(metadata.id);
+	const handleRefreshMetadata = refreshMetadataAction;
+	const handleRefreshImages = refreshImagesAction;
 
 	return {
 		identifyOpen,

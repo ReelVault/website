@@ -1,34 +1,17 @@
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { m } from "@/paraglide/messages";
+import { lazy, Suspense } from "react";
 
-/** Asks whether to leave a page with unsaved edits. `onAnswer(true)` leaves, `false` stays. */
+// Same shadcn alert-dialog stack as ConfirmAction; mounted only while a page
+// with unsaved edits asks the user to confirm leaving it.
+const LazyUnsavedChangesDialogContent = lazy(async () => {
+	const mod = await import("@/components/unsaved-changes-dialog-content");
+
+	return { default: mod.UnsavedChangesDialogContent };
+});
+
 export function UnsavedChangesDialog({ open, onAnswer }: { open: boolean; onAnswer: (leave: boolean) => void }) {
 	return (
-		<AlertDialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				if (!nextOpen) onAnswer(false);
-			}}
-		>
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>{m.admin_settings_unsaved_changes()}</AlertDialogTitle>
-					<AlertDialogDescription>{m.admin_settings_leave_unsaved_description()}</AlertDialogDescription>
-				</AlertDialogHeader>
-				<AlertDialogFooter>
-					<AlertDialogCancel onClick={() => onAnswer(false)}>{m.admin_settings_stay_here()}</AlertDialogCancel>
-					<AlertDialogAction onClick={() => onAnswer(true)}>{m.admin_settings_leave_page()}</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
-		</AlertDialog>
+		<Suspense fallback={null}>
+			<LazyUnsavedChangesDialogContent open={open} onAnswer={onAnswer} />
+		</Suspense>
 	);
 }

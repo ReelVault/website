@@ -4,6 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
+import { pollWhile } from "../utils/poll-while";
 import { adminKeys } from "../utils/query-keys";
 
 export function useAdminLiveActivity() {
@@ -29,7 +30,12 @@ export function useAdminEndedLiveSessions() {
 	return useQuery<AdminEndedLiveSessionsResponse>({
 		queryKey: adminKeys.endedLiveSessions(),
 		queryFn: () => reelvault.admin.getEndedLiveSessions({ limit: 50 }),
-		refetchInterval: (query) => (query.state.fetchFailureCount >= 3 ? false : 15_000),
+		refetchInterval: pollWhile({
+			isActive: (data) => (data?.data.length ?? 0) > 0,
+			activeMs: 15_000,
+			stopAfterFailures: 3,
+		}),
+		refetchIntervalInBackground: false,
 		staleTime: 5000,
 	});
 }

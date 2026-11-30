@@ -1,6 +1,5 @@
 import { mock } from "bun:test";
 import type { ReelVaultClient } from "@reelvault/sdk/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { withOverrides } from "./client-mock";
 
@@ -54,11 +53,4 @@ export async function mockClientResource(overrides: ClientResourceOverrides): Pr
 	}
 
 	await mock.module("@/client/client", () => ({ ...realClient, reelvault: withOverrides(client, resourceOverrides) }));
-}
-
-/** Renders a component tree with an isolated QueryClient. */
-export async function renderWithQuery(ui: ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
-	const { render } = await import("@testing-library/react");
-
-	return render(createElement(QueryClientProvider, { client }, ui));
 }

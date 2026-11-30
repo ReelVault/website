@@ -206,21 +206,6 @@ export function useQueueSmartDownloads() {
 	});
 }
 
-/** Cancels one active download; the server removes its partial file. */
-export function useCancelDownload() {
-	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: (jobId: string) => reelvault.downloads.cancel(jobId),
-		onError: (error) => {
-			toastError(m.toast_download_delete_failed(), error, m.toast_plugins_unexpected_error());
-		},
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() });
-		},
-	});
-}
-
 /**
  * Sends the selection to the server's bulk endpoint in chunks of 50, keeping the per-id outcomes.
  * Only a missing endpoint (older server) falls back to bounded per-item calls.

@@ -1,12 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
+import { pollWhile } from "../utils/poll-while";
 import { adminKeys } from "../utils/query-keys";
 
 export function useAdminResources(hours = 24) {
 	return useQuery({
 		queryKey: adminKeys.resources(hours),
 		queryFn: () => reelvault.admin.getResources({ hours }),
-		refetchInterval: (query) => (query.state.fetchFailureCount >= 3 ? false : 15_000),
+		// An idle server with monitoring off (or no samples yet) cannot produce new
+		// data, so stop polling instead of hitting the endpoint forever.
+		refetchInterval: pollWhile({
+			isActive: (data) => data?.config.monitoringEnabled === true && data.current != null,
+			activeMs: 15_000,
+			stopAfterFailures: 3,
+		}),
 		refetchIntervalInBackground: false,
 		staleTime: 10_000,
 	});

@@ -65,8 +65,6 @@ export interface SubtitlePreferences {
 	subtitleBackground: SubtitleBackground;
 }
 
-export type CaptionFormat = "vtt" | "srt" | "ssa" | "ass";
-
 const BITMAP_SUBTITLE_FORMATS = new Set([
 	"hdmv_pgs_subtitle",
 	"pgssub",
@@ -86,25 +84,6 @@ export function isBitmapSubtitle(format?: string | null): boolean {
 	if (!format) return false;
 
 	return BITMAP_SUBTITLE_FORMATS.has(format.toLowerCase().trim().replace(LEADING_DOT_REGEX, ""));
-}
-
-const FORMAT_MAP: Record<string, CaptionFormat> = {
-	vtt: "vtt",
-	webvtt: "vtt",
-	srt: "srt",
-	subrip: "vtt",
-	ass: "ass",
-	ssa: "ssa",
-	mov_text: "vtt",
-	text: "vtt",
-};
-
-export function toCaptionFormat(format?: string): CaptionFormat | undefined {
-	if (!format || isBitmapSubtitle(format)) return undefined;
-
-	const normalized = format.toLowerCase().trim().replace(LEADING_DOT_REGEX, "");
-
-	return FORMAT_MAP[normalized] ?? "vtt";
 }
 
 /**

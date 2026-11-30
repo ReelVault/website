@@ -122,12 +122,12 @@ function adminUser(actions: AdminUser["actions"]): AdminUser {
 }
 
 describe("admin user actions", () => {
-	test("an allowed manage and delete decision leaves the controls enabled", () => {
+	test("an allowed manage and delete decision leaves the controls enabled", async () => {
 		const user = adminUser({ manage: { allowed: true }, delete: { allowed: true } });
 		const view = render(<UserActionsComponent user={user} isUpdating={false} onToggleBan={noop} onToggleRole={noop} onDelete={noop} />);
 
 		expect((view.getByRole("button", { name: "Grant admin privileges" }) as HTMLButtonElement).disabled).toBe(false);
-		expect((view.getByRole("button", { name: "Delete account Ada" }) as HTMLButtonElement).disabled).toBe(false);
+		expect(((await view.findByRole("button", { name: "Delete account Ada" })) as HTMLButtonElement).disabled).toBe(false);
 		expect(view.queryByText("You cannot change your own account.")).toBeNull();
 	});
 

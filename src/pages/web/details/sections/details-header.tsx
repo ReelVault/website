@@ -1,6 +1,6 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
-import { useRefreshMetadata, useRefreshMetadataImages } from "@/client/hooks/use-admin-metadata";
+import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
@@ -36,8 +36,7 @@ const handleCopyLink = async () => {
 export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsViewFields> }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
-	const refreshMetadataMutation = useRefreshMetadata();
-	const refreshImagesMutation = useRefreshMetadataImages();
+	const { refreshMetadata, refreshImages } = useLazyMetadataRefresh(metadata.id);
 
 	// Smart play and the server-owned action decisions come with the details payload.
 	const { data: view } = useDetailsView(metadata.id);
@@ -139,8 +138,8 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 									detach(handleCopyLink());
 								}}
 								onDownloadOpen={() => setDownloadOpen(true)}
-								onRefreshMetadata={() => refreshMetadataMutation.mutate(metadata.id)}
-								onRefreshImages={() => refreshImagesMutation.mutate(metadata.id)}
+								onRefreshMetadata={refreshMetadata}
+								onRefreshImages={refreshImages}
 								onIdentifyOpen={() => setIdentifyOpen(true)}
 								onCopyId={() => {
 									detach(handleCopyId());

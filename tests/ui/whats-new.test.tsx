@@ -55,19 +55,20 @@ describe("what's new version gate", () => {
 		expect(localStorage.getItem(SEEN_KEY)).toBe(keyFor("1.4.0"));
 	});
 
-	test("an older seen release shows the dialog and its highlights", () => {
+	test("an older seen release shows the dialog and its highlights", async () => {
 		localStorage.setItem(SEEN_KEY, `${APP_VERSION}:1.3.9`);
 		const view = renderDialog();
 
-		expect(within(view.baseElement).getByText("What's new in 1.4.0")).not.toBeNull();
+		expect(await within(view.baseElement).findByText("What's new in 1.4.0")).not.toBeNull();
 		expect(within(view.baseElement).getByText(FILTER_HIGHLIGHT)).not.toBeNull();
 		expect(within(view.baseElement).getByText(GROUP_HIGHLIGHT)).not.toBeNull();
 	});
 
-	test("dismissal is per version and survives a remount", () => {
+	test("dismissal is per version and survives a remount", async () => {
 		localStorage.setItem(SEEN_KEY, `${APP_VERSION}:1.3.9`);
 		const view = renderDialog();
-		fireEvent.click(within(view.baseElement).getByRole("button", { name: "Got it" }));
+		const dismiss = await within(view.baseElement).findByRole("button", { name: "Got it" });
+		fireEvent.click(dismiss);
 
 		expect(localStorage.getItem(SEEN_KEY)).toBe(keyFor("1.4.0"));
 		cleanup();
@@ -76,20 +77,21 @@ describe("what's new version gate", () => {
 		expect(remounted.baseElement.textContent).not.toContain("What's new in 1.4.0");
 	});
 
-	test("a server upgrade after dismissal shows the dialog again", () => {
+	test("a server upgrade after dismissal shows the dialog again", async () => {
 		localStorage.setItem(SEEN_KEY, keyFor("1.4.0"));
 		const view = renderDialog("1.5.0");
 
-		expect(within(view.baseElement).getByText("What's new in 1.4.0")).not.toBeNull();
+		expect(await within(view.baseElement).findByText("What's new in 1.4.0")).not.toBeNull();
 	});
 
-	test("links open the relevant settings and downloads", () => {
+	test("links open the relevant settings and downloads", async () => {
 		localStorage.setItem(SEEN_KEY, `${APP_VERSION}:1.3.9`);
 		const view = renderDialog();
+		const viewSettings = await within(view.baseElement).findByRole("link", { name: "View settings" });
 		const links = [...view.baseElement.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
 
 		expect(links).toEqual(["/settings#settings-view", "/settings#settings-notifications", "/settings#settings-player", "/downloads"]);
-		fireEvent.click(within(view.baseElement).getByRole("link", { name: "View settings" }));
+		fireEvent.click(viewSettings);
 		expect(localStorage.getItem(SEEN_KEY)).toBe(keyFor("1.4.0"));
 	});
 

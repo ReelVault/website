@@ -3,13 +3,21 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
+import { pollWhile } from "../utils/poll-while";
 import { adminKeys } from "../utils/query-keys";
 
 export function useAdminCacheStats() {
 	return useQuery({
 		queryKey: adminKeys.cacheStats(),
 		queryFn: () => reelvault.admin.getCacheStats(),
-		refetchInterval: (query) => (query.state.fetchFailureCount >= 3 ? false : 30_000),
+		// Cache sizes only change when something uses the caches; an entirely
+		// empty set of disk/memory caches is idle and needs no 30 s poll.
+		refetchInterval: pollWhile({
+			isActive: (data) =>
+				data !== undefined && (data.memory.some((cache) => cache.entries > 0) || Object.values(data.disk).some((dir) => dir.files > 0)),
+			activeMs: 30_000,
+			stopAfterFailures: 3,
+		}),
 		refetchIntervalInBackground: false,
 		staleTime: 20_000,
 	});

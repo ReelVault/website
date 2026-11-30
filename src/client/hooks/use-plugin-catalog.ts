@@ -6,7 +6,8 @@ import { toast } from "@/utils/toast-facade";
 import { translateCode, translateError } from "@/utils/translate-error";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { adminKeys, pluginKeys } from "../utils/query-keys";
+import { pluginKeys } from "../utils/query-keys";
+import { invalidateCatalogPluginQueries } from "./plugin-cache-invalidation";
 
 export interface InstallCatalogPluginInput {
 	repositoryId: string;
@@ -103,13 +104,7 @@ export function usePluginCatalog() {
 		staleTime: 60_000,
 	});
 
-	const invalidateCatalogViews = () =>
-		Promise.all([
-			// `pluginKeys.all` already covers catalog, repositories and the UI
-			// manifest — invalidating them individually double-fired each.
-			queryClient.invalidateQueries({ queryKey: pluginKeys.all }),
-			queryClient.invalidateQueries({ queryKey: adminKeys.plugins() }),
-		]);
+	const invalidateCatalogViews = () => invalidateCatalogPluginQueries(queryClient);
 
 	const invalidateRepositories = () =>
 		Promise.all([

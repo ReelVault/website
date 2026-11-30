@@ -183,11 +183,6 @@ export function parseTargetsJson(raw: string): ParsedTargets {
 	return { targets, issues };
 }
 
-/** A redacted read is shown verbatim, never resaved as if it were the real secret. */
-export function redactedSecretOf(target: BackupTarget): string | undefined {
-	return target.type === "s3" ? target.secretAccessKey : undefined;
-}
-
 export function targetTemplate(type: BackupTarget["type"]): BackupTarget {
 	const common = { id: crypto.randomUUID(), enabled: true, retentionCount: 7 };
 	if (type === "local") return { ...common, type, dir: "" };

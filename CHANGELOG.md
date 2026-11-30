@@ -676,6 +676,10 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Admin catalog grid uses a projected metadata list** — the list asks only for the title, type, year, rating, match-confidence, translation-fallback and poster fields its cards render, and the route prefetch now shares the mounted list's query key instead of fetching an unfiltered second page. On the 819 MB catalog the metadata view goes from **45,334 → 9,429 B** and **10 → 9** API requests.
 - **Library grid prefetch reuses the mounted query** — the route prefetch and the grid now send the same explicit filter defaults, so `/movies` and `/series` no longer fetch page 1 twice; on `/movies` API traffic drops from **28,396 → 20,213 B** and **15 → 14** requests.
 - **Admin dashboard reads libraries from its composite response** — the header and storage card use the libraries already carried by `dashboard-view` instead of firing a second full `/libraries` list; the view goes from **30,122 → 21,101 B** and **9 → 8** API requests.
+- **Confirmation dialogs no longer ride in the initial shell** — `ConfirmAction` and `UnsavedChangesDialog` load their shadcn/Base UI alert-dialog stack on demand, and the always-mounted "what's new" dialog now loads its dialog chunk only when a release actually changes. Eager JS drops from **757,120 → 610,329 B** raw (−146,791 B, −19.4%) and the eager script count from **20 → 15**. `ui-base` (96,155 B), `ui-alert-dialog` (38,031 B), `ui-dialog` (3,762 B), `createLucideIcon` (3,127 B) and a 960 B shared chunk leave the preload graph; `ui-button` (9,583 B) stays eager for the contract-mismatch and offline screens. Lazy-loading only the two confirmation components moved the needle by 297 B — the always-mounted "what's new" dialog was the actual blocker.
+- **Idle admin pollers stop instead of spinning** — the resources, cache-stats, ended-live-session and log-file queries now use the shared `pollWhile` gate. Their existing active intervals (15 s / 30 s / 15 s / 60 s) and three-failure cutoff are unchanged; when there is nothing to report (monitoring off or no samples, empty caches, no ended sessions, no log files) they stop. Across the four views that is **11 idle requests/min → 0** (4 → 0, 2 → 0, 4 → 0, 1 → 0 per poller). The logs view also stops its file-list poll when auto-refresh is off or fullscreen is open, while its existing 3 s log poll keeps that gate unchanged.
+- **Admin refresh hooks no longer ride along with every poster card** — card and details-page refresh/force-artwork actions now load the shared per-title refresh module on click. `use-admin-metadata` (10,227 B raw) and `use-admin-jobs` (8,936 B raw) leave the static import graph of library and details routes: their static chunk closure drops from **121 → 114 chunks** and **436,604 → 427,527 B gzip** on `/movies`/`/series` (−9,077 B) and from **119 → 111 chunks** and **380,760 → 371,389 B gzip** on `/details/$id` (−9,371 B), **18,448 B gzip combined**. The `library-view` output chunk itself is unchanged at 323,482 B raw / 81,280 B gzip — the win is in chunks that are no longer preloaded. Every refresh action, toast and invalidation is preserved.
+- **Plugin mutations invalidate only the caches they change** — catalog install/uninstall now marks the catalog, installed admin list, public plugin list and UI manifest stale (**8 → 4** key factories), while enable/disable/reload/pin/CSP mark only the installed list, public list and manifest (**8 → 3**). `reloadPlugins` stays domain-wide. On the plugins page the mounted list and catalog queries still refetch, so the measured request reduction for these interactions is **0**; the change avoids stale-marking repositories, provider search and pre-roll caches that those actions do not touch.
 
 ### Performance benchmarks
 
@@ -697,6 +701,28 @@ Initial page load against the local release server and large catalog (Chrome, 14
 | `/admin/analytics` | 441 → 365 KB | 218 → 186 | 632 → 596 ms |
 
 LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this run, not a systematic change.
+
+`bun run build` → `dist/index.html` eager `<script>` + modulepreload graph, raw sizes from `dist/assets`:
+
+| Startup graph  | Before    | After     | Change |
+| -------------- | --------- | --------- | ------ |
+| Eager JS (raw) | 757,120 B | 610,329 B | −19.4% |
+| Eager JS files | 20        | 15        | −5     |
+
+Static import closure of each route chunk, measured by walking `from "./…"` imports through `bun run build` → `dist/assets` and summing the emitted JS (gzip at level 9, computed identically before and after):
+
+| Route static closure       | Before             | After           | Change           |
+| -------------------------- | ------------------ | --------------- | ---------------- |
+| `/movies`, `/series` gzip  | 436,604 B / 121 JS | 427,527 B / 114 | −9,077 B (−2.1%) |
+| `/details/$id` gzip        | 380,760 B / 119 JS | 371,389 B / 111 | −9,371 B (−2.5%) |
+| `library-view` chunk (raw) | 323,482 B          | 323,482 B       | unchanged        |
+
+Invalidation fanout counts seeded one query per plugin key factory (`tests/plugin-invalidation.test.ts`):
+
+| Plugin interaction              | Before | After | Change |
+| ------------------------------- | ------ | ----- | ------ |
+| Catalog install / uninstall     | 8 keys | 4     | −4     |
+| Enable / disable / reload / pin | 8 keys | 3     | −5     |
 
 ### Fixes
 
@@ -739,3 +765,6 @@ LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this r
 - `bun run build` for universal search: eager JS 131.61 kB → 132.04 kB, total JS 4,721.37 kB → 4,728.15 kB, 592 → 591 chunks; `react-doctor` score 80 → 80.
 - `react-doctor` score for the single-season details view: 81 → 81.
 - `bun run build` after the projected admin list: entry chunk 179.79 → 179.95 kB (gzip 55.96 → 56.00 kB), total JS unchanged within noise.
+- Polling sites in the four idle-gated hooks: 4 unconditional `refetchInterval` closures → 4 `pollWhile` calls; active intervals (15 s / 30 s / 15 s / 60 s) and the three-failure stop are unchanged.
+- `react-doctor` score stayed at **78 → 78** after the lazy-dialog and polling changes.
+- `react-doctor` score stayed at **78 → 78** after moving card/details refresh actions behind a dynamic import and narrowing plugin invalidations.

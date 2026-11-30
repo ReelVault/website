@@ -3,16 +3,24 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
+import { pollWhile } from "../utils/poll-while";
 import { emptyPagination, emptyToUndefined } from "../utils/query-helpers";
 import { adminKeys } from "../utils/query-keys";
 
-export function useAdminLogFiles() {
+export function useAdminLogFiles(autoRefresh = true) {
 	const queryClient = useQueryClient();
 	const query = useQuery({
 		queryKey: adminKeys.logFiles(),
 		queryFn: () => reelvault.admin.getLogFiles(),
 		staleTime: 15_000,
-		refetchInterval: (queryState) => (queryState.state.fetchFailureCount >= 3 ? false : 60_000),
+		// No log files means nothing can change; the logs view also turns its
+		// auto-refresh off in fullscreen, so the file list follows that gate.
+		refetchInterval: pollWhile({
+			enabled: autoRefresh,
+			isActive: (data) => (data?.length ?? 0) > 0,
+			activeMs: 60_000,
+			stopAfterFailures: 3,
+		}),
 		refetchIntervalInBackground: false,
 	});
 
