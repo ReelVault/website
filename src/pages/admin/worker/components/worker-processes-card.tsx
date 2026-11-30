@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import { formatMsDuration } from "./worker-utils";
 
 const PURPOSES: AdminProcessPurpose[] = ["streaming", "background", "probe", "diagnostic"];
@@ -35,7 +36,7 @@ export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 	const { data, isLoading, isError } = useAdminProcesses(autoRefresh);
 
 	const counts = data?.counts;
-	const processes = (data?.processes ?? []).toSorted((a, b) => b.runtimeMs - a.runtimeMs);
+	const processes = toSorted(data?.processes ?? [], (a, b) => b.runtimeMs - a.runtimeMs);
 
 	return (
 		<AdminSection

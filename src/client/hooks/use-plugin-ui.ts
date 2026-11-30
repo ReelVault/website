@@ -17,6 +17,7 @@ import type { PluginSearchItemState } from "@/client/utils/plugin-search-state";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import { getAppLocale } from "@/utils/locale";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { toast } from "@/utils/toast-facade";
@@ -69,7 +70,7 @@ function collectPluginPages(plugins: Record<string, PluginUiManifest>): Resolved
 		for (const page of manifest.pages ?? []) pages.push({ ...page, pluginId, defaultLocale: manifest.defaultLocale });
 	}
 
-	return pages.toSorted((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
+	return toSorted(pages, (a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 export function usePluginPages() {
@@ -97,7 +98,7 @@ export function usePluginSlots(slotName: PluginSlotName) {
 		}
 	}
 
-	return { contributions: contributions.toSorted((a, b) => (a.priority ?? 100) - (b.priority ?? 100)), isLoading, isError };
+	return { contributions: toSorted(contributions, (a, b) => (a.priority ?? 100) - (b.priority ?? 100)), isLoading, isError };
 }
 
 export function usePluginTabs(host: PluginTabHostName) {
@@ -116,7 +117,7 @@ export function usePluginTabs(host: PluginTabHostName) {
 		}
 	}
 
-	return { tabs: tabs.toSorted((a, b) => (a.priority ?? 100) - (b.priority ?? 100)), isLoading, isError };
+	return { tabs: toSorted(tabs, (a, b) => (a.priority ?? 100) - (b.priority ?? 100)), isLoading, isError };
 }
 
 export function usePluginDialogs() {

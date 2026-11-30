@@ -39,6 +39,7 @@ import {
 	Wrench,
 	Zap,
 } from "lucide-react";
+import { hasOwn } from "@/utils/compat";
 
 /**
  * Icons a plugin may reference by name from its ui.json. Deliberately an
@@ -87,7 +88,7 @@ const PLUGIN_ICONS: Record<string, LucideIcon> = {
 
 /** An allowlisted icon for the name; a missing or unknown name gets Puzzle (only a non-empty unknown name is reported). */
 export function getPluginIcon(name?: string): LucideIcon {
-	if (name && Object.hasOwn(PLUGIN_ICONS, name)) return PLUGIN_ICONS[name] ?? Puzzle;
+	if (name && hasOwn(PLUGIN_ICONS, name)) return PLUGIN_ICONS[name] ?? Puzzle;
 	if (name) warnUnknownIcon(name);
 
 	return Puzzle;

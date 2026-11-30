@@ -3,6 +3,7 @@ import { queryClient } from "@/lib/query-client";
 import { authKeys, viewerKeys } from "./utils/query-keys";
 
 const IPV4_ADDRESS_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
+const TRAILING_SLASH_REGEX = /\/+$/;
 
 /**
  * Returns true when the given hostname is a raw IP address (IPv4 or IPv6).
@@ -19,8 +20,26 @@ function isIpAddress(hostname: string): boolean {
 }
 
 /**
+ * SDK URLs are built with `new URL(`${base}/v1/...`)`, which requires an
+ * absolute base. A path prefix on an absolute base is kept (`https://host/rv`
+ * → `https://host/rv/v1/...`); a relative value such as `/api` has no origin
+ * and is rejected with an explicit error instead of failing later in the SDK.
+ */
+export function normalizeApiBaseUrl(value: string): string {
+	try {
+		const parsed = new URL(value);
+
+		return parsed.toString().replace(TRAILING_SLASH_REGEX, "");
+	} catch {
+		throw new Error(
+			`VITE_REELVAULT_API_URL must be an absolute URL (e.g. http://localhost:3030 or https://host/reelvault), got "${value}"`,
+		);
+	}
+}
+
+/**
  * Resolves the backend API URL dynamically:
- * - If VITE_REELVAULT_API_URL starts with `/`, used as-is (relative path proxy).
+ * - VITE_REELVAULT_API_URL, when set, must be absolute (see normalizeApiBaseUrl).
  * - If accessed via a proper domain name (e.g. rv.lan, rv.domena.pl), constructs
  *   `${protocol}//api.${hostname}` — so the API is always on the `api.*` subdomain.
  * - If accessed via localhost or a raw IP address, falls back to `hostname:3030`.
@@ -55,36 +74,31 @@ export function getReelVaultApiUrl(): string {
 
 		const envUrl = getEnvApiUrl();
 		if (envUrl) {
-			if (envUrl.startsWith("/")) return envUrl;
+			const absoluteEnvUrl = normalizeApiBaseUrl(envUrl);
+			const parsed = new URL(absoluteEnvUrl);
+			const isEnvLocalhost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+			const isWindowLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+			const isWindowIp = isIpAddress(window.location.hostname);
 
-			try {
-				const parsed = new URL(envUrl, window.location.origin);
-				const isEnvLocalhost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-				const isWindowLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-				const isWindowIp = isIpAddress(window.location.hostname);
-
-				// Env points to a non-local host but browser is on localhost → keep env URL (dev override)
-				if (!isEnvLocalhost && isWindowLocalhost) {
-					return envUrl;
-				}
-
-				// Env points to localhost but browser is on a real host
-				if (isEnvLocalhost && !isWindowLocalhost) {
-					if (isWindowIp) {
-						// IP-based access: use the same port as the env URL
-						const port = parsed.port || "3030";
-
-						return `${window.location.protocol}//${window.location.hostname}:${port}`;
-					}
-
-					// Domain-based access: use the api.* subdomain (standard HTTPS port)
-					return `${window.location.protocol}//api.${window.location.hostname}`;
-				}
-
-				return envUrl;
-			} catch {
-				// Malformed env URL — fall through to the host-derived default below.
+			// Env points to a non-local host but browser is on localhost → keep env URL (dev override)
+			if (!isEnvLocalhost && isWindowLocalhost) {
+				return absoluteEnvUrl;
 			}
+
+			// Env points to localhost but browser is on a real host
+			if (isEnvLocalhost && !isWindowLocalhost) {
+				if (isWindowIp) {
+					// IP-based access: use the same port as the env URL
+					const port = parsed.port || "3030";
+
+					return `${window.location.protocol}//${window.location.hostname}:${port}`;
+				}
+
+				// Domain-based access: use the api.* subdomain (standard HTTPS port)
+				return `${window.location.protocol}//api.${window.location.hostname}`;
+			}
+
+			return absoluteEnvUrl;
 		}
 
 		// No env URL configured: derive the API URL from the current browser host.
@@ -99,13 +113,24 @@ export function getReelVaultApiUrl(): string {
 		return `${window.location.protocol}//api.${hostname}`;
 	}
 
-	return getEnvApiUrl() ?? "http://localhost:3030";
+	const envUrl = getEnvApiUrl();
+
+	return envUrl === undefined ? "http://localhost:3030" : normalizeApiBaseUrl(envUrl);
+}
+
+/**
+ * Joins a server-relative API path onto the configured base, keeping an
+ * absolute base's path prefix exactly like the SDK does for request URLs
+ * (`https://host/api` + `/v1/images/x` → `https://host/api/v1/images/x`).
+ */
+export function resolveApiPath(path: string): string {
+	return `${getReelVaultApiUrl().replace(TRAILING_SLASH_REGEX, "")}${path}`;
 }
 
 /**
  * Resolves a server-relative asset path (e.g. `/v1/images/<id>`) against the API
- * origin, so it can be used directly as an <img> src. Absolute URLs (Dicebear,
- * data:, blob:) pass through unchanged.
+ * base, so it can be used directly as an <img> src. Absolute URLs (Dicebear,
+ * data:, blob:) and protocol-relative URLs pass through unchanged.
  */
 export function resolveApiAssetUrl(url: string | null | undefined): string | undefined {
 	if (!url) return undefined;
@@ -117,8 +142,9 @@ export function resolveApiAssetUrl(url: string | null | undefined): string | und
 	if (!url.startsWith("/")) return url;
 
 	try {
-		return new URL(url, getReelVaultApiUrl()).toString();
+		return new URL(resolveApiPath(url)).toString();
 	} catch {
+		// An invalid base must not break rendering; keep the original path.
 		return url;
 	}
 }

@@ -1,3 +1,5 @@
+import { toSorted } from "./compat";
+
 const STORAGE_PREFIX = "reelvault:web:libraryOrder:";
 
 const listeners = new Set<() => void>();
@@ -90,7 +92,7 @@ export function subscribeLibraryOrder(listener: () => void): () => void {
 export function applyLibraryOrder<T extends { id: string }>(ids: readonly string[], libraries: readonly T[]): T[] {
 	const positions = new Map(ids.map((id, index) => [id, index]));
 
-	return libraries.toSorted((a, b) => {
+	return toSorted(libraries, (a, b) => {
 		const aPosition = positions.get(a.id) ?? Number.MAX_SAFE_INTEGER;
 		const bPosition = positions.get(b.id) ?? Number.MAX_SAFE_INTEGER;
 

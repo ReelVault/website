@@ -1,6 +1,7 @@
 import { type FlagComponent, PL, US } from "country-flag-icons/react/3x2";
 import type { Locale } from "@/paraglide/runtime";
 import { locales } from "@/paraglide/runtime";
+import { toSorted } from "./compat";
 
 /**
  * Central registry for the languages the app knows about.
@@ -232,20 +233,57 @@ const CONTENT_LANGUAGE_CODES: readonly string[] = [
 	"zu",
 ];
 
-const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+interface GraphemeSegmenterLike {
+	segment(input: string): Iterable<{ segment: string }>;
+}
+
+/** `Intl.Segmenter` is optional on older WebViews, so feature-detect it instead of constructing at import time. */
+type IntlWithSegmenter = typeof Intl & {
+	Segmenter?: new (locales?: string | string[], options?: { granularity: "grapheme" }) => GraphemeSegmenterLike;
+};
+
+function getGraphemeSegmenter(): GraphemeSegmenterLike | undefined {
+	const intl = Intl as IntlWithSegmenter;
+	if (typeof intl.Segmenter !== "function") return undefined;
+
+	try {
+		return new intl.Segmenter(undefined, { granularity: "grapheme" });
+	} catch {
+		return undefined;
+	}
+}
+
+const GRAPHEME_CONTINUATION_REGEX = /^(?:\p{M}|\uFE0F|\u200D)$/u;
+
+/**
+ * Minimal grapheme clustering for runtimes without `Intl.Segmenter`: combining
+ * marks, variation selectors and ZWJ sequences stay with the preceding base.
+ * It is not full UAX #29, but it keeps capitalized endonyms intact.
+ */
+export function splitGraphemes(label: string): string[] {
+	const clusters: string[] = [];
+	let current = "";
+	let afterZwj = false;
+
+	for (const char of label) {
+		const continuesCluster = GRAPHEME_CONTINUATION_REGEX.test(char) || afterZwj;
+		if (current !== "" && !continuesCluster) clusters.push(current);
+		current = continuesCluster && current !== "" ? current + char : char;
+		afterZwj = char === "\u200D";
+	}
+
+	if (current !== "") clusters.push(current);
+
+	return clusters;
+}
 
 /** Capitalizes the first grapheme without locale-sensitive casing (Türkçe's İ etc. stay intact). */
-const capitalizeEndonym = (label: string): string => {
-	const segments = [...graphemeSegmenter.segment(label)];
+export const capitalizeEndonym = (label: string): string => {
+	const segmenter = getGraphemeSegmenter();
+	const segments = segmenter === undefined ? splitGraphemes(label) : Array.from(segmenter.segment(label), (item) => item.segment);
 	const first = segments[0];
 
-	return first === undefined
-		? label
-		: first.segment.toUpperCase() +
-				segments
-					.slice(1)
-					.map((segment) => segment.segment)
-					.join("");
+	return first === undefined ? label : first.toUpperCase() + segments.slice(1).join("");
 };
 
 const endonymFor = (code: string): string => {
@@ -269,8 +307,9 @@ let cachedContentLanguages: ContentLanguage[] | undefined;
  * set, labelled with endonyms and sorted by them (diacritics-insensitive).
  */
 export const CONTENT_LANGUAGES = (): ContentLanguage[] => {
-	cachedContentLanguages ??= CONTENT_LANGUAGE_CODES.map((code) => ({ value: code, label: endonymFor(code) })).toSorted((a, b) =>
-		a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
+	cachedContentLanguages ??= toSorted(
+		CONTENT_LANGUAGE_CODES.map((code) => ({ value: code, label: endonymFor(code) })),
+		(a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
 	);
 
 	return cachedContentLanguages;

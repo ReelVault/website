@@ -12,6 +12,7 @@ import { detach } from "@/lib/detach";
 import { actionAllowed } from "@/pages/admin/_components/action-decision";
 import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import { PluginCard } from "./components/plugin-card";
 import { PluginCatalogCard, pluginCatalogCategoryLabel } from "./components/plugin-catalog-card";
 import { usePluginCatalogActions } from "./plugin-catalog-actions";
@@ -109,7 +110,8 @@ export default function AdminPluginsPage() {
 		entries = entries.filter((entry) => `${entry.name} ${entry.description ?? ""} ${entry.id}`.toLowerCase().includes(query));
 	}
 
-	const filteredCatalog = entries.toSorted(
+	const filteredCatalog = toSorted(
+		entries,
 		(left, right) => catalogStatusRank(left.status) - catalogStatusRank(right.status) || left.name.localeCompare(right.name),
 	);
 

@@ -1,3 +1,5 @@
+import { toSorted } from "@/utils/compat";
+
 /** ffprobe reports frame rates as rationals such as `24000/1001` or `24/1`. */
 const FRAME_RATE_RATIO_REGEX = /^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/;
 
@@ -42,7 +44,10 @@ const COMMON_REFRESH_RATES = [24, 25, 30, 48, 50, 60, 75, 90, 100, 120, 144, 165
 
 /** Median rAF interval → a known display refresh rate; unknown when samples are too noisy. */
 export function estimateRefreshRate(frameDeltasMs: readonly number[]): number | undefined {
-	const deltas = frameDeltasMs.filter((delta) => Number.isFinite(delta) && delta > 0).toSorted((a, b) => a - b);
+	const deltas = toSorted(
+		frameDeltasMs.filter((delta) => Number.isFinite(delta) && delta > 0),
+		(a, b) => a - b,
+	);
 	if (deltas.length < 5) return undefined;
 
 	const middle = Math.floor(deltas.length / 2);

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 
 const SETTING_KEY = "catalog.libraryOrder";
 
@@ -35,7 +36,7 @@ export function LibraryOrderEditor({ libraries }: { libraries: readonly LibraryW
 	if (libraries.length < 2) return null;
 
 	const positions = new Map(ids.map((id, index) => [id, index]));
-	const ordered = libraries.toSorted((left, right) => {
+	const ordered = toSorted(libraries, (left, right) => {
 		const leftPosition = positions.get(left.id) ?? Number.MAX_SAFE_INTEGER;
 		const rightPosition = positions.get(right.id) ?? Number.MAX_SAFE_INTEGER;
 

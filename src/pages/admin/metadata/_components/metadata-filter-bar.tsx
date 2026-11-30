@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { hasOwn } from "@/utils/compat";
 
 export type MediaFilter = "all" | "low_confidence" | "with_media" | "without_media" | "missing_translation";
 
@@ -27,7 +28,7 @@ const TYPE_LABELS: Record<AdminMetadataTypeFilter | "all", () => string> = {
 const ADMIN_METADATA_SORT_OPTIONS: readonly AdminMetadataSort[] = ["recent", "title", "year", "worstMatch"];
 
 export function isAdminMetadataSort(value: unknown): value is AdminMetadataSort {
-	return typeof value === "string" && Object.hasOwn(ADMIN_METADATA_SORTS, value);
+	return typeof value === "string" && hasOwn(ADMIN_METADATA_SORTS, value);
 }
 
 export function isAdminMetadataType(value: unknown): value is AdminMetadataTypeFilter {

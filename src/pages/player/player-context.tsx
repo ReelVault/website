@@ -14,6 +14,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { toSorted } from "@/utils/compat";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
 import type {
 	CurrentEpisodeInfo,
@@ -424,7 +425,7 @@ export function PlayerProvider({
 		volumeState,
 	});
 
-	const audioStreams = useMemo(() => mediaFile.audioStreams.toSorted((left, right) => left.index - right.index), [mediaFile.audioStreams]);
+	const audioStreams = useMemo(() => toSorted(mediaFile.audioStreams, (left, right) => left.index - right.index), [mediaFile.audioStreams]);
 
 	const { volume, isMuted, playbackRate } = volumeState;
 	const volumeValue: PlayerVolumeValue = useMemo(() => ({ volume, isMuted, playbackRate }), [volume, isMuted, playbackRate]);

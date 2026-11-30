@@ -47,6 +47,19 @@ This part is for people working on the web app. If you're just looking for the u
 - TanStack Form for forms; URL state through route `validateSearch`
 - Bun for packages, scripts and the production server
 
+### Supported browsers
+
+The build targets **ES2022**. Supported minimums:
+
+| Browser                        | Minimum                                               |
+| ------------------------------ | ----------------------------------------------------- |
+| Chrome / Edge (desktop)        | 120                                                   |
+| Firefox (desktop)              | 121                                                   |
+| Safari / iOS Safari            | 17                                                    |
+| Android TV / Google TV WebView | 120 (Android TV 11+ with current Play system updates) |
+
+Older TV WebViews are not supported. ES2023 built-ins (`toSorted`, `toReversed`, `findLast`, `Object.hasOwn`) are only used through the small fallbacks in `src/utils/compat.ts` — no polyfill dependency. `Intl.Segmenter` is optional: without it, language-name capitalization uses a grapheme-safe fallback.
+
 ### What you need
 
 - [Bun](https://bun.sh) 1.4.2 or newer
@@ -91,7 +104,7 @@ These are project scripts — run them with `bun run` from the repository root:
 
 Copy `.env.example` to `.env`:
 
-- `VITE_REELVAULT_API_URL`: the address of the server your frontend talks to. In development, Vite proxies `/v1` and `/api`, so you can usually leave it empty. On your LAN, the browser finds the server on the same machine automatically.
+- `VITE_REELVAULT_API_URL`: the address of the server your frontend talks to. It must be an **absolute** URL; an optional path prefix is preserved for API calls and image URLs (e.g. `https://tv.lan/reelvault` serves both at `https://tv.lan/reelvault/v1/...`). A relative value such as `/api` is rejected with a clear error — proxy paths are not accepted as an API base. In development, Vite still proxies `/v1` and `/api`, so you can usually leave the variable empty. On your LAN, the browser finds the server on the same machine automatically.
 - `REELVAULT_API_URL`: used only by `server.ts`, the production proxy.
 
 ### Adding a language

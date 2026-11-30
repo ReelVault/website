@@ -3,6 +3,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { hasOwn } from "@/utils/compat";
 
 export type LibraryTypeFilter = "all" | "movies" | "tv_shows" | "local_videos";
 
@@ -17,7 +18,7 @@ const SORT_LABELS: Record<LibrarySortOption, () => string> = {
 	size: () => m.admin_libraries_sort_size(),
 };
 
-const isSortOption = (value: unknown): value is LibrarySortOption => typeof value === "string" && Object.hasOwn(SORT_LABELS, value);
+const isSortOption = (value: unknown): value is LibrarySortOption => typeof value === "string" && hasOwn(SORT_LABELS, value);
 
 interface LibraryFilterBarProps {
 	typeFilter: LibraryTypeFilter;

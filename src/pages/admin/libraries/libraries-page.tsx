@@ -5,6 +5,7 @@ import { useAdminLibraries, useCheckLibraryErrors, useLibraryHealth } from "@/cl
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import { IgnoredAssetsPanel } from "./components/ignored-assets-panel";
 import { fileCountOf } from "./components/library-card-utils";
 import { LibraryErrorsCheckPanel } from "./components/library-errors-check-panel";
@@ -104,7 +105,7 @@ export default function AdminLibrariesPage() {
 
 		return lib.name.toLowerCase().includes(normalizedQuery) || lib.paths.some((p) => p.path.toLowerCase().includes(normalizedQuery));
 	});
-	const sortedLibraries = filteredLibraries.toSorted(LIBRARY_SORTERS[sort]);
+	const sortedLibraries = toSorted(filteredLibraries, LIBRARY_SORTERS[sort]);
 
 	if (error) {
 		return <AppErrorState title={m.admin_libraries_failed_to_fetch()} error={error} onRetry={() => detach(refetch())} />;

@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { useState } from "react";
+import { toSorted } from "@/utils/compat";
 import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSubtitles, usePlayerTime } from "../player-context";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize, subtitleOverlayStyle } from "../utils/player-subtitle-style";
@@ -238,7 +239,7 @@ export function parseSubtitles(content: string): SubtitleCue[] {
 	}
 
 	// Sorting once, while parsing, makes later active-cue lookup easier and faster.
-	return cues.toSorted((a, b) => a.startTime - b.startTime);
+	return toSorted(cues, (a, b) => a.startTime - b.startTime);
 }
 
 const COLOR_CLASSES = {

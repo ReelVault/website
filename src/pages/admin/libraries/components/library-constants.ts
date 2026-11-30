@@ -1,6 +1,7 @@
 import type { MetadataStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 
 export interface PathField {
 	id: string;
@@ -18,7 +19,7 @@ export const createPathField = (value = "", metadataStorageMode?: MetadataStorag
 
 /** Sort the editable path fields A–Z without losing their ids or storage modes. */
 export function sortPathFields(paths: readonly PathField[]): PathField[] {
-	return paths.toSorted((left, right) => left.value.localeCompare(right.value));
+	return toSorted(paths, (left, right) => left.value.localeCompare(right.value));
 }
 
 export const STORAGE_MODE_LABELS: Record<string, string> = {

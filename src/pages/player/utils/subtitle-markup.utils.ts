@@ -1,3 +1,5 @@
+import { findLast } from "@/utils/compat";
+
 /**
  * Subtitle text comes from subtitle files, so it is untrusted. `sanitizeSubtitleMarkup` turns it
  * into a markup string where every character is escaped except a fixed set of tags the function
@@ -83,7 +85,7 @@ export function parseSubtitleMarkup(markup: string): SubtitleSegment[] {
 				underline: isOpen("u"),
 				strike: isOpen("s"),
 				dim,
-				color: openSpans.findLast((span) => span.color)?.color,
+				color: findLast(openSpans, (span) => span.color)?.color,
 			});
 
 			continue;

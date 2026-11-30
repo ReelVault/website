@@ -2,6 +2,7 @@ import type { MediaMarkerType } from "@reelvault/sdk";
 import type { ComponentProps } from "react";
 import type { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import { hasOwn } from "@/utils/compat";
 
 type BadgeTone = NonNullable<ComponentProps<typeof Badge>["variant"]>;
 
@@ -30,5 +31,5 @@ export const TYPE_CONFIG: Record<MediaMarkerType, { label: string; badgeVariant:
 
 /** Narrows a URL value to a marker type; any other value means no type filter. */
 export function isMediaMarkerType(value: string): value is MediaMarkerType {
-	return Object.hasOwn(TYPE_CONFIG, value);
+	return hasOwn(TYPE_CONFIG, value);
 }

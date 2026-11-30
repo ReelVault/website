@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { resolveApiPath } from "@/client/client";
 import { getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 import { Image, type ImageLoaderProps } from "./image";
 
@@ -19,17 +19,15 @@ export function buildImageUrl(
 ): string | null {
 	if (!fileId) return null;
 
-	// `getReelVaultApiUrl()` may be relative (`/api`) or an IPv6 origin. Resolve
-	// it against the page origin so `new URL` never throws during render.
+	const imagePath = `/v1/images/${encodeURIComponent(fileId)}`;
 	const pageOrigin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
-	let base: string;
+	let url: URL;
 	try {
-		base = new URL(getReelVaultApiUrl(), pageOrigin).toString();
+		url = new URL(resolveApiPath(imagePath));
 	} catch {
-		base = pageOrigin;
+		// An invalid base must not break rendering; use the page origin.
+		url = new URL(imagePath, pageOrigin);
 	}
-
-	const url = new URL(`/v1/images/${encodeURIComponent(fileId)}`, base);
 
 	if (options?.cacheKey != null) {
 		url.searchParams.set("v", String(options.cacheKey));

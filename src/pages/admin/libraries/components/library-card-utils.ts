@@ -1,6 +1,7 @@
 import type { MetadataStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 
 /** Files in a library; the list endpoint sends `totalMediaFiles`, older payloads only `mediaFileCount`. */
 export function fileCountOf(lib: LibraryWithRelations): number {
@@ -35,7 +36,7 @@ export type PathSortOption = (typeof PATH_SORT_OPTIONS)[number];
 
 /** Source directories of one library in the chosen order. The input array is not modified. */
 export function sortLibraryPaths(lib: LibraryWithRelations, sort: PathSortOption): LibraryWithRelations["paths"] {
-	return lib.paths.toSorted((left, right) => {
+	return toSorted(lib.paths, (left, right) => {
 		if (sort === "size-desc") return getPathStats(right).size - getPathStats(left).size;
 
 		const order = left.path.localeCompare(right.path);

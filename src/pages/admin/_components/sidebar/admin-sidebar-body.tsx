@@ -8,6 +8,7 @@ import { useViewer } from "@/client/hooks/use-viewer";
 import { Logo } from "@/components/logo";
 import { SidebarContent, SidebarHeader, SidebarInput, SidebarSeparator } from "@/components/ui/sidebar";
 import { m } from "@/paraglide/messages";
+import { findLast } from "@/utils/compat";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 import { staticMenuGroups } from "./admin-sidebar-constants";
 import { AdminSidebarGroup } from "./admin-sidebar-group";
@@ -62,7 +63,8 @@ export function AdminSidebarBody() {
 	// Plugins sit after "operations"; while a search hides that group they follow the
 	// nearest visible group before it, or lead the list, so a plugin match always shows.
 	const operationsIndex = staticMenuGroups.findIndex((group) => group.id === "operations");
-	const pluginsAnchorId = filteredStaticGroups.findLast(
+	const pluginsAnchorId = findLast(
+		filteredStaticGroups,
 		(group) => staticMenuGroups.findIndex((candidate) => candidate.id === group.id) <= operationsIndex,
 	)?.id;
 	const pluginsSection = showPluginsSection ? (
