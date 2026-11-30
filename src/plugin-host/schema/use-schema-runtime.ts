@@ -5,7 +5,6 @@ import { reelvault } from "@/client/client";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { translateError } from "@/utils/translate-error";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
 import { actionConfirmation, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
@@ -100,6 +99,7 @@ export function useSchemaRuntime(
 				} catch (error) {
 					if (!isLatestFor()) return;
 
+					const { translateError } = await import("@/utils/translate-error");
 					setDataErrors((previous) => ({ ...previous, [name]: translateError(error, m.plugins_schema_load_failed()) }));
 				}
 			}),
@@ -161,6 +161,7 @@ export function useSchemaRuntime(
 					bumpSchemaRefresh(surfaceToken);
 					if (action.close) onClose?.();
 				} catch (error) {
+					const { translateError } = await import("@/utils/translate-error");
 					toast.error(translateError(error, m.plugins_schema_request_failed()));
 				}
 			})(),

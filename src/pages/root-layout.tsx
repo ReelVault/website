@@ -1,6 +1,6 @@
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
-import { usePluginManifestRealtimeSync } from "@/client/hooks/use-plugin-ui";
+import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AnnouncementBanner } from "@/components/announcement-banner";
@@ -65,6 +65,9 @@ function AccentColorFlag() {
 
 export function RootLayout({ children }: { children: ReactNode }) {
 	usePluginManifestRealtimeSync();
+	// The lazy slot host pulls the plugin surface, tabs and menu primitives with it. Without a
+	// contribution there is nothing to render, so do not load that graph at all.
+	const { contributions: overlayContributions } = usePluginSlots("root-floating-overlay");
 
 	// QueryClientProvider lives in main.tsx around the router, so this tree is
 	// already inside a single query client.
@@ -81,7 +84,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						<WhatsNewDialog />
 						{children}
 						<OfflineBanner />
-						<PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />
+						{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
 						<CommandPaletteLauncher />
 						<RandomPickLauncher />
 						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}

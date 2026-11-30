@@ -4,7 +4,6 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { translateCode } from "@/utils/translate-error";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { chunkDownloadIds, runDownloadBatch, summarizeBulkResults } from "../utils/download-batch";
@@ -269,6 +268,8 @@ export function useDownloadBulkAction() {
 				}),
 			);
 			if (result.failures.length > 0) {
+				// The code→message catalog is ~20 KB br: load it only when a bulk action actually fails.
+				const { translateCode } = await import("@/utils/translate-error");
 				const reasons = [...new Set(result.failures.map((failure) => translateCode(failure.code, m.downloads_bulk_failed())))];
 				toast.error(m.toast_downloads_bulk_partial({ failed: result.failed.length, reasons: reasons.slice(0, 3).join("; ") }));
 			}

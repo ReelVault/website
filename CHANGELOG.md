@@ -664,6 +664,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Image constants no longer pull the SDK schema barrel** — `IMAGE_SUPPORTED_WIDTHS`/`QUALITIES` come from the deep `@reelvault/sdk/common/images` entry; the shared 246 KB chunk disappears and pages ship roughly **46 KB less Brotli JS**.
 - **Projected composite views** — Discover now asks for only the poster-card and hero fields, the details view asks for the fields the screen reads and skips the lazy similar/collection sections, and the admin media list asks for `library.name` instead of the whole library row. The same six Discover sections and the existing viewport-gated related queries are kept.
 - **Service-worker registration no longer blocks HTML parsing** — the injected `/registerSW.js` now carries `defer`; registration still waits for `load`, but the parser no longer stops on it.
+- **The error-message catalog loads only on a failure** — bulk-download results, plugin element loads and plugin schema requests now import the ~21 KB Brotli catalog when they actually need a translated error. It no longer rides along with the first page's JS on any view.
+- **Empty plugin slots no longer load the plugin surface** — the floating overlay mounts only when the manifest lists a contribution for that slot, so pages without overlay plugins skip the plugin slot host, surface renderer and their menu/tab chunks.
 
 ### Performance benchmarks
 
@@ -674,6 +676,17 @@ Measured against a local 1.4.0 development server with a 10-title seeded catalog
 | `GET /v1/discover?limit=12`              | 60,004 B  | 22,252 B  | 62.9% smaller |
 | `GET /v1/metadata/<movie>/details-view`  | 9,474 B   | 4,700 B   | 50.4% smaller |
 | `GET /v1/metadata/<series>/details-view` | 141,079 B | 115,879 B | 17.9% smaller |
+
+Initial page load against the local release server and large catalog (Chrome, 1440×900, cache disabled, Brotli transfer sizes, `networkidle` + 400 ms):
+
+| View               | Initial JS   | Requests  | LCP          |
+| ------------------ | ------------ | --------- | ------------ |
+| `/movies`          | 547 → 489 KB | 250 → 236 | 464 → 460 ms |
+| `/dashboard`       | 494 → 439 KB | 237 → 220 | 536 → 524 ms |
+| `/search?q=star`   | 439 → 372 KB | 215 → 195 | 532 → 580 ms |
+| `/admin/analytics` | 441 → 385 KB | 218 → 188 | 632 → 596 ms |
+
+LCP stayed within run-to-run noise; the flat LCP on `/search` is noise on this run, not a systematic change.
 
 ### Fixes
 
