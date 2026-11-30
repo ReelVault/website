@@ -550,6 +550,14 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: m.admin_settings_rate_limit_route_multiplier(),
 		description: m.admin_settings_rate_limit_route_multiplier_description(),
 	},
+	"system.database.notificationRetentionDays": {
+		label: m.admin_settings_notification_retention(),
+		description: m.admin_settings_notification_retention_description(),
+	},
+	"system.database.updateHistoryRetentionDays": {
+		label: m.admin_settings_update_history_retention(),
+		description: m.admin_settings_update_history_retention_description(),
+	},
 	"system.database.watchedHistoryRetentionDays": {
 		label: m.admin_settings_watched_history_retention(),
 		description: m.admin_settings_watched_history_retention_description(),
