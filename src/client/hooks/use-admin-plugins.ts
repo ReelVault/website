@@ -24,7 +24,10 @@ export function useAdminPlugins() {
 		},
 		onSuccess: async (data) => {
 			queryClient.setQueryData(adminKeys.plugins(), data);
-			await queryClient.invalidateQueries({ queryKey: pluginKeys.all });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: pluginKeys.all }),
+				queryClient.invalidateQueries({ queryKey: adminKeys.pluginContributionsAll() }),
+			]);
 			toast.success(m.toast_all_plugins_reloaded());
 		},
 		onError: (error) => {
@@ -34,12 +37,21 @@ export function useAdminPlugins() {
 
 	const invalidatePluginQueries = () => invalidateInstalledPluginQueries(queryClient);
 
+	// Enabling, disabling or reloading re-registers the runtime contributions, so their view is stale too.
+	const invalidatePluginRuntime = async (pluginId?: string) =>
+		await Promise.all([
+			invalidatePluginQueries(),
+			queryClient.invalidateQueries({
+				queryKey: pluginId === undefined ? adminKeys.pluginContributionsAll() : adminKeys.pluginContributions(pluginId),
+			}),
+		]);
+
 	const enablePluginMutation = useMutation({
 		mutationFn: async (pluginId: string) => {
 			return await reelvault.admin.enablePlugin(pluginId);
 		},
-		onSuccess: async () => {
-			await invalidatePluginQueries();
+		onSuccess: async (_, pluginId) => {
+			await invalidatePluginRuntime(pluginId);
 			toast.success(m.toast_plugin_enabled());
 		},
 		onError: (error) => {
@@ -51,8 +63,8 @@ export function useAdminPlugins() {
 		mutationFn: async (pluginId: string) => {
 			return await reelvault.admin.disablePlugin(pluginId);
 		},
-		onSuccess: async () => {
-			await invalidatePluginQueries();
+		onSuccess: async (_, pluginId) => {
+			await invalidatePluginRuntime(pluginId);
 			toast.success(m.toast_plugin_disabled());
 		},
 		onError: (error) => {
@@ -64,8 +76,8 @@ export function useAdminPlugins() {
 		mutationFn: async (pluginId: string) => {
 			return await reelvault.admin.reloadPlugin(pluginId);
 		},
-		onSuccess: async () => {
-			await invalidatePluginQueries();
+		onSuccess: async (_, pluginId) => {
+			await invalidatePluginRuntime(pluginId);
 			toast.success(m.toast_plugin_reloaded());
 		},
 		onError: (error) => {
@@ -78,7 +90,7 @@ export function useAdminPlugins() {
 			return await reelvault.admin.setPluginsEnabled({ enabled, pluginIds });
 		},
 		onSuccess: async (result) => {
-			await invalidatePluginQueries();
+			await invalidatePluginRuntime();
 			const failed = result.results.filter((entry) => !entry.ok).length;
 			if (failed === 0) toast.success(m.admin_plugins_bulk_done({ count: result.results.length }));
 			else toast.error(m.admin_plugins_bulk_partial({ failed, total: result.results.length }));

@@ -18,6 +18,7 @@ import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+import { PluginContributionsPanel } from "../components/plugin-contributions-panel";
 import { PluginGrantPanel } from "../components/plugin-grant-panel";
 import { PluginOperationsPanel } from "../components/plugin-operations-panel";
 import { PluginEmptyConfig } from "./components/plugin-empty-config";
@@ -347,6 +348,8 @@ export default function AdminPluginSettingsPage() {
 			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
 
 			<PluginGrantPanel pluginId={pluginId} errorCode={status?.errorCode} />
+
+			<PluginContributionsPanel pluginId={pluginId} />
 
 			<PluginOperationsPanel pluginId={pluginId} />
 
