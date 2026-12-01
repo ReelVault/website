@@ -1,34 +1,19 @@
-import type { MediaFileAuditItem } from "@reelvault/sdk";
+import type { CurationSuspect } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
-import { AlertTriangle, FileVideo, Layers } from "lucide-react";
+import { AlertTriangle, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { translateByKey } from "@/utils/translate-error";
 
-export function SuspectMediaCard({ item }: { item: MediaFileAuditItem }) {
-	const isMovie = item.mediaType === "movie";
+/** Why the audit doubts a file's metadata match: what the name says against what is assigned, and the ways to fix it. */
+export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect: CurationSuspect; mediaFileId: string | null }) {
+	// Only episodes carry season numbers, on the assigned side or in the file name.
+	const isMovie = item.currentMetadata.seasonNumber === null && item.recognized.season === null;
 
 	return (
-		<div className="border-destructive/30 bg-card hover:border-destructive/60 flex flex-col justify-between gap-4 rounded-xl border p-5 shadow-2xs transition-[border-color,background-color,color,box-shadow] duration-150 hover:shadow-sm">
+		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-2">
-				<div className="flex items-start justify-between gap-3">
-					<div className="flex min-w-0 items-center gap-3">
-						<div className="bg-destructive/10 text-destructive flex size-10 shrink-0 items-center justify-center rounded-xl shadow-2xs">
-							<FileVideo className="size-5" />
-						</div>
-						<div className="min-w-0">
-							<p className="text-foreground truncate text-sm font-semibold tracking-tight">{item.fileName}</p>
-							<p className="text-muted-foreground truncate font-mono text-xs">{item.filePath}</p>
-						</div>
-					</div>
-					{item.libraryName && (
-						<Badge variant="outline" className="shrink-0">
-							{item.libraryName}
-						</Badge>
-					)}
-				</div>
-
 				<div className="mt-1 flex flex-wrap gap-1.5">
 					{item.reasons.map((r) => {
 						const key = `${r.code}-${r.params ? JSON.stringify(r.params) : ""}`;
@@ -78,9 +63,7 @@ export function SuspectMediaCard({ item }: { item: MediaFileAuditItem }) {
 							<span>{m.admin_media_year_label({ year: item.recognized.year })}</span>
 						)}
 						{!isMovie && item.recognized.season !== null && (
-							<span>
-								{m.admin_media_season_episode({ season: item.recognized.season ?? "?", episode: item.recognized.episode ?? "?" })}
-							</span>
+							<span>{m.admin_media_season_episode({ season: item.recognized.season, episode: item.recognized.episode ?? "?" })}</span>
 						)}
 					</div>
 				</div>
@@ -101,7 +84,7 @@ export function SuspectMediaCard({ item }: { item: MediaFileAuditItem }) {
 						{!isMovie && item.currentMetadata.seasonNumber !== null && (
 							<span>
 								{m.admin_media_season_episode({
-									season: item.currentMetadata.seasonNumber ?? "?",
+									season: item.currentMetadata.seasonNumber,
 									episode: item.currentMetadata.episodeNumber ?? "?",
 								})}
 							</span>
@@ -110,32 +93,33 @@ export function SuspectMediaCard({ item }: { item: MediaFileAuditItem }) {
 				</div>
 			</div>
 
-			<div className="border-border/50 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-				<div className="flex items-center gap-2">
-					<Link
-						to="/admin/media/$id"
-						params={{ id: item.mediaFileId }}
-						className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
-					>
-						{m.admin_media_edit_file()}
-					</Link>
-					<Link
-						to="/admin/metadata/$id"
-						params={{ id: item.currentMetadata.id }}
-						className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
-					>
-						{m.admin_media_view_metadata()}
-					</Link>
-				</div>
-
+			<div className="flex flex-wrap items-center gap-2">
 				<Link
-					to="/admin/media/$id/reassign"
-					params={{ id: item.mediaFileId }}
-					className={buttonVariants({ variant: "default", size: "sm" })}
+					to="/admin/metadata/$id"
+					params={{ id: item.currentMetadata.id }}
+					className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
 				>
-					<Layers className="size-4" />
-					<span>{m.admin_media_change_assignment()}</span>
+					{m.admin_media_view_metadata()}
 				</Link>
+				{mediaFileId !== null && (
+					<>
+						<Link
+							to="/admin/media/$id"
+							params={{ id: mediaFileId }}
+							className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
+						>
+							{m.admin_media_edit_file()}
+						</Link>
+						<Link
+							to="/admin/media/$id/reassign"
+							params={{ id: mediaFileId }}
+							className={buttonVariants({ variant: "default", size: "sm" })}
+						>
+							<Layers className="size-4" />
+							<span>{m.admin_media_change_assignment()}</span>
+						</Link>
+					</>
+				)}
 			</div>
 		</div>
 	);

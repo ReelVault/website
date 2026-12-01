@@ -3,7 +3,6 @@ import { FileVideo, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
 	type AdminMediaFileSortBy,
-	useAdminMediaFileAudit,
 	useAdminMediaFiles,
 	useAdminRefreshAllMediaFiles,
 	useBulkDeleteMediaFiles,
@@ -22,7 +21,6 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { MediaAuditView } from "./components/media-audit-view";
 import { MediaList } from "./components/media-list";
 import {
 	isSortOptionValue,
@@ -32,13 +30,11 @@ import {
 	type SortOrder,
 } from "./components/media-search-sort-bar";
 import { MediaStats } from "./components/media-stats";
-import { MediaViewModeToggle } from "./components/media-view-mode-toggle";
 import { TrickplayDeleteDescription } from "./components/trickplay-delete-description";
 
 export default function AdminMediaFilesPage() {
 	const search = useSearch({ from: "/admin/media/" });
 	const navigate = useNavigate({ from: "/admin/media/" });
-	const [viewMode, setViewMode] = useState<"all" | "audit">("all");
 	// The input is the URL value itself: typing rewrites ?q= (replace) and the
 	// query fires on the debounced copy, so Back and refresh restore both.
 	const searchQuery = search.q ?? "";
@@ -63,8 +59,6 @@ export default function AdminMediaFilesPage() {
 	const clearSelection = () => setSelection(new Map());
 
 	const { refreshAllMediaFiles, isRefreshingAll } = useAdminRefreshAllMediaFiles();
-	const audit = useAdminMediaFileAudit({ enabled: viewMode === "audit" });
-	const suspectCount = audit.auditData ? audit.suspectCount : null;
 
 	const statsQuery = useAdminStats();
 	// sortOption is the validated "sortBy:sortOrder" pair; resolve both halves
@@ -158,13 +152,7 @@ export default function AdminMediaFilesPage() {
 	};
 
 	let viewContent: ReactNode;
-	if (viewMode === "audit") {
-		viewContent = (
-			<AdminSection title={m.admin_media_assignment_integrity_audit()} description={m.admin_media_auto_analysis_description()}>
-				<MediaAuditView audit={audit} />
-			</AdminSection>
-		);
-	} else if (error) {
+	if (error) {
 		viewContent = <AppErrorState error={error} onRetry={() => detach(refetch)} />;
 	} else {
 		viewContent = (
@@ -272,7 +260,6 @@ export default function AdminMediaFilesPage() {
 				description={m.admin_media_browse_description()}
 				actions={
 					<MediaSearchSortBar
-						viewMode={viewMode}
 						searchQuery={searchQuery}
 						onSearchChange={setSearchQuery}
 						sortOption={sortOption}
@@ -285,8 +272,6 @@ export default function AdminMediaFilesPage() {
 			/>
 
 			<MediaStats stats={statsQuery.data?.media} total={total} />
-
-			<MediaViewModeToggle viewMode={viewMode} onViewModeChange={setViewMode} total={total} suspectCount={suspectCount} />
 
 			{viewContent}
 		</div>

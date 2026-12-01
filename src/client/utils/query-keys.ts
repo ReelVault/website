@@ -1,4 +1,4 @@
-import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, ScanFindingStatus, WatchlistSorting } from "@reelvault/sdk";
+import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, WatchlistSorting } from "@reelvault/sdk";
 import type { Top10Window } from "@reelvault/sdk/client";
 import type { UniversalSearchRequest } from "./search-request";
 
@@ -66,13 +66,9 @@ export const libraryKeys = {
 	list: (type: "movies" | "tv_shows") => [...libraryKeys.all, type] as const,
 	detail: (id: string) => [...libraryKeys.all, "detail", id] as const,
 	ignoreAssets: (id: string) => [...libraryKeys.all, "ignored-assets", id] as const,
-	scanFindings: (id: string) => [...libraryKeys.all, "scan-findings", id] as const,
-	scanFindingsByStatus: (id: string, status: ScanFindingStatus) => [...libraryKeys.scanFindings(id), status] as const,
-	scanFindingCandidates: (id: string, filePath: string) => [...libraryKeys.all, "scan-candidates", id, filePath] as const,
 	scanProgress: () => [...libraryKeys.all, "scan-progress"] as const,
 	admin: () => [...libraryKeys.all, "admin"] as const,
 	health: () => [...libraryKeys.all, "health"] as const,
-	errorsCheck: (operationId: string) => [...libraryKeys.all, "errors-check", operationId] as const,
 };
 
 export const watchlistKeys = {
@@ -205,7 +201,6 @@ export const mediaKeys = {
 	adminFile: (id: string) => ["admin", "media-file", id] as const,
 	adminByMetadata: (metadataId: string) => ["admin", "media-files", "by-metadata", metadataId] as const,
 	detailsModal: (params: { metadataId?: string; episodeId?: string }) => ["media-files", "details-modal", params] as const,
-	audit: (operationId?: string) => ["admin", "media-files", "audit", operationId ?? "none"] as const,
 };
 
 export const pluginKeys = {
@@ -313,6 +308,7 @@ export const adminKeys = {
 	announcement: () => [...adminKeys.all, "announcement"] as const,
 	curationFindingsAll: () => [...adminKeys.all, "curation-findings"] as const,
 	curationFindings: (filters: object) => [...adminKeys.curationFindingsAll(), filters] as const,
+	curationCandidates: (libraryId: string, filePath: string) => [...adminKeys.all, "curation-candidates", libraryId, filePath] as const,
 };
 
 export const providersKeys = {

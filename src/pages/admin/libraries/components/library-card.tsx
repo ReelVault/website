@@ -69,7 +69,7 @@ export function LibraryCard({
 	onPathScan: (libraryId: string, pathId: string) => void;
 	onDelete: (id: string, name: string) => Promise<unknown>;
 	onEdit: (lib: LibraryWithRelations) => void;
-	onCheckErrors: (libraryPaths: string[]) => void;
+	onCheckErrors: (libraryId: string) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;
 	health: LibraryHealth | undefined;

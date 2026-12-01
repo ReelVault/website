@@ -16,7 +16,7 @@ interface LibraryCardContextMenuProps {
 	onEdit: (lib: LibraryWithRelations) => void;
 	/** Opens the card's delete confirmation. */
 	onDelete: () => void;
-	onCheckErrors: (libraryPaths: string[]) => void;
+	onCheckErrors: (libraryId: string) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;
 	onCopyId: (text: string, label: string) => void;
@@ -52,7 +52,7 @@ export function LibraryCardContextMenu({
 					<Copy className="text-muted-foreground size-4" />
 					<span>{m.admin_libraries_copy_library_id()}</span>
 				</ContextMenuItem>
-				<ContextMenuItem onClick={() => onCheckErrors(lib.paths.map((p) => p.path))} className="cursor-pointer">
+				<ContextMenuItem onClick={() => onCheckErrors(lib.id)} className="cursor-pointer">
 					<ScanSearch className="text-primary size-4" />
 					<span>{m.admin_libraries_check_error()}</span>
 				</ContextMenuItem>

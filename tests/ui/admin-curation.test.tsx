@@ -1,7 +1,15 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
 import { reelvault } from "@/client/client";
-import { buildBlockBody, buildImportBody, buildMatchBody, selectedPaths, toCurationQuery } from "@/client/curation-payloads";
+import {
+	buildBlockBody,
+	buildIgnoreBody,
+	buildImportBody,
+	buildMatchBody,
+	findingKey,
+	selectedPaths,
+	toCurationQuery,
+} from "@/client/curation-payloads";
 import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
 import { CurationResultList } from "@/pages/admin/curation/components/curation-result-list";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -50,9 +58,13 @@ const finding = {
 	libraryId: "lib-1",
 	filePath: "/media/Show S01E01.mkv",
 	fileName: "Show S01E01.mkv",
+	source: "scan" as const,
 	reason: "no_metadata_match" as const,
 	status: "active" as const,
 	blocked: false,
+	mediaFileId: null,
+	suspect: null,
+	decodeErrors: null,
 };
 
 describe("curation list query", () => {
@@ -62,12 +74,13 @@ describe("curation list query", () => {
 				q: "Show",
 				libraryId: "lib-1",
 				status: "ignored",
+				source: "decode",
 				reason: "probe_failed",
 				blocked: "false",
 				page: "2",
 			}),
-		).toEqual({ q: "Show", libraryId: "lib-1", status: "ignored", reason: "probe_failed", blocked: false, page: 2 });
-		expect(curationSearchValidator({ q: "", status: "unknown", reason: 7, blocked: "maybe", page: "0" })).toEqual({});
+		).toEqual({ q: "Show", libraryId: "lib-1", status: "ignored", source: "decode", reason: "probe_failed", blocked: false, page: 2 });
+		expect(curationSearchValidator({ q: "", status: "unknown", source: "watcher", reason: 7, blocked: "maybe", page: "0" })).toEqual({});
 	});
 
 	test("only the chosen filters reach the server query", () => {
@@ -79,6 +92,7 @@ describe("curation list query", () => {
 			blocked: false,
 		});
 		expect(toCurationQuery({})).toEqual({ page: 1, limit: 50, status: "active" });
+		expect(toCurationQuery({ source: "audit" })).toEqual({ page: 1, limit: 50, status: "active", source: "audit" });
 	});
 
 	test("the findings request sends the filters as server paging params", async () => {
@@ -165,7 +179,7 @@ describe("curation bulk actions", () => {
 		const view = render(
 			<CurationFindingsList
 				items={[finding]}
-				selected={new Set([finding.filePath])}
+				selected={new Set(["scan:/media/Show S01E01.mkv"])}
 				onToggle={() => undefined}
 				onToggleAll={() => undefined}
 			/>,
@@ -173,6 +187,49 @@ describe("curation bulk actions", () => {
 
 		const box = view.getByRole("checkbox", { name: "Select Show S01E01.mkv" }) as HTMLInputElement;
 		expect(box.checked).toBe(true);
+		view.unmount();
+	});
+
+	test("the same path from two sources is two separate selections", () => {
+		expect(findingKey(finding)).toBe("scan:/media/Show S01E01.mkv");
+		expect(findingKey({ ...finding, source: "decode" })).toBe("decode:/media/Show S01E01.mkv");
+	});
+
+	test("ignore sends one source and the selected paths", async () => {
+		responseBody = { results: [{ id: finding.filePath, ok: true }] };
+		await reelvault.admin.ignoreCurationFindings(buildIgnoreBody("lib-1", "decode", [finding.filePath], true));
+
+		expect(requests[0]?.method).toBe("POST");
+		expect(requests[0]?.url).toContain("/admin/curation/findings/ignore");
+		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
+			libraryId: "lib-1",
+			source: "decode",
+			filePaths: ["/media/Show S01E01.mkv"],
+			ignored: true,
+		});
+	});
+
+	test("a decode finding shows its source and FFmpeg's messages", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[
+					{
+						...finding,
+						source: "decode",
+						reason: "decode_errors",
+						mediaFileId: "file-1",
+						decodeErrors: "[h264 @ 0x1] error while decoding MB 3 4",
+					},
+				]}
+				selected={new Set()}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("Decode check")).toBeTruthy();
+		expect(view.getByText("FFmpeg reported decode errors")).toBeTruthy();
+		expect(view.getByText("[h264 @ 0x1] error while decoding MB 3 4")).toBeTruthy();
 		view.unmount();
 	});
 

@@ -1,10 +1,10 @@
 import type { CurationFinding, CurationItemResult } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ClipboardCheck, FileQuestion, Lock, LockOpen, Upload } from "lucide-react";
+import { ClipboardCheck, EyeOff, FileQuestion, Lock, LockOpen, RotateCcw, ScanSearch, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { buildBlockBody, selectedPaths } from "@/client/curation-payloads";
-import { useCurationBlock, useCurationFindings } from "@/client/hooks/use-admin-curation";
+import { buildBlockBody, buildIgnoreBody, findingKey, selectedPaths } from "@/client/curation-payloads";
+import { useCurationBlock, useCurationFindings, useCurationIgnore, useCurationRuns } from "@/client/hooks/use-admin-curation";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -30,6 +30,7 @@ export default function CurationPage() {
 	const filters: CurationPageSearch = {
 		...(search.libraryId === undefined ? {} : { libraryId: search.libraryId }),
 		...(search.status === undefined ? {} : { status: search.status }),
+		...(search.source === undefined ? {} : { source: search.source }),
 		...(search.reason === undefined ? {} : { reason: search.reason }),
 		...(search.blocked === undefined ? {} : { blocked: search.blocked }),
 		...(debouncedQ === "" ? {} : { q: debouncedQ }),
@@ -38,6 +39,8 @@ export default function CurationPage() {
 	const { data, isLoading, isError, error, refetch } = useCurationFindings(filters);
 	const { libraries } = useAdminLibraries();
 	const { blockMutation } = useCurationBlock();
+	const { ignoreMutation } = useCurationIgnore();
+	const runs = useCurationRuns();
 
 	const [selected, setSelected] = useState<CurationFinding[]>([]);
 	const [activePanel, setActivePanel] = useState<"match" | "import" | null>(null);
@@ -50,7 +53,12 @@ export default function CurationPage() {
 	const selectionLibraries = [...new Set(selected.map((item) => item.libraryId))];
 	const selectionLibraryId = selectionLibraries[0] ?? "";
 	const mixedLibraries = selectionLibraries.length > 1;
-	const canActOnSelection = selected.length > 0 && !mixedLibraries;
+	const selectionSources = [...new Set(selected.map((item) => item.source))];
+	const selectionSource = selectionSources.length === 1 ? selectionSources[0] : undefined;
+	// Match, import and block act on files a scan could not ingest; ignore acts on one source at a time.
+	const canActOnSelection = selected.length > 0 && !mixedLibraries && selectionSource === "scan";
+	const canIgnoreSelection = selected.length > 0 && !mixedLibraries && selectionSource !== undefined;
+	const decodeCheckLibraryIds = search.libraryId === undefined ? libraries.map((library) => library.id) : [search.libraryId];
 
 	const updateFilters = (patch: Partial<CurationPageSearch>) => {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
@@ -60,24 +68,33 @@ export default function CurationPage() {
 	};
 	const toggleFinding = (finding: CurationFinding) => {
 		setSelected((current) =>
-			current.some((item) => item.filePath === finding.filePath)
-				? current.filter((item) => item.filePath !== finding.filePath)
+			current.some((item) => findingKey(item) === findingKey(finding))
+				? current.filter((item) => findingKey(item) !== findingKey(finding))
 				: [...current, finding],
 		);
 	};
 	const toggleAllOnPage = () => {
 		const pageItems = data?.data ?? [];
-		const allSelected = pageItems.length > 0 && pageItems.every((item) => selected.some((chosen) => chosen.filePath === item.filePath));
+		const allSelected =
+			pageItems.length > 0 && pageItems.every((item) => selected.some((chosen) => findingKey(chosen) === findingKey(item)));
 		setSelected((current) => {
 			if (allSelected) {
-				const paths = new Set(pageItems.map((item) => item.filePath));
-				return current.filter((item) => !paths.has(item.filePath));
+				const keys = new Set(pageItems.map((item) => findingKey(item)));
+				return current.filter((item) => !keys.has(findingKey(item)));
 			}
-			return [...current, ...pageItems.filter((item) => !current.some((chosen) => chosen.filePath === item.filePath))];
+			return [...current, ...pageItems.filter((item) => !current.some((chosen) => findingKey(chosen) === findingKey(item)))];
 		});
 	};
 	const applyBlock = async (blocked: boolean) => {
 		const response = await blockMutation.mutateAsync(buildBlockBody(selectionLibraryId, selectedPaths(selected), blocked, false));
+		setBlockResult(response.results);
+		setSelected([]);
+	};
+	const applyIgnore = async (ignored: boolean) => {
+		if (selectionSource === undefined) return;
+		const response = await ignoreMutation.mutateAsync(
+			buildIgnoreBody(selectionLibraryId, selectionSource, selectedPaths(selected), ignored),
+		);
 		setBlockResult(response.results);
 		setSelected([]);
 	};
@@ -96,7 +113,7 @@ export default function CurationPage() {
 			<>
 				<CurationFindingsList
 					items={items}
-					selected={new Set(selected.map((item) => item.filePath))}
+					selected={new Set(selected.map((item) => findingKey(item)))}
 					onToggle={toggleFinding}
 					onToggleAll={toggleAllOnPage}
 				/>
@@ -113,6 +130,29 @@ export default function CurationPage() {
 				title={m.admin_curation_title()}
 				count={data?.total}
 				description={m.admin_curation_description()}
+				actions={
+					<div className="flex flex-wrap items-center gap-2">
+						<Button type="button" variant="outline" size="sm" disabled={runs.isRunning} onClick={() => runs.auditMutation.mutate()}>
+							<ScanSearch className="size-3.5" aria-hidden="true" />
+							{m.admin_curation_run_audit()}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={runs.isRunning || decodeCheckLibraryIds.length === 0}
+							onClick={() => runs.decodeCheckMutation.mutate(decodeCheckLibraryIds)}
+						>
+							<ScanSearch className="size-3.5" aria-hidden="true" />
+							{m.admin_curation_run_decode_check()}
+						</Button>
+						{runs.isRunning && (
+							<span className="text-muted-foreground text-xs">
+								{m.admin_curation_run_progress({ percent: Math.round(runs.progressPercent ?? 0) })}
+							</span>
+						)}
+					</div>
+				}
 			/>
 
 			<CurationFilterBar
@@ -161,6 +201,26 @@ export default function CurationPage() {
 					type="button"
 					size="sm"
 					variant="outline"
+					disabled={!canIgnoreSelection || ignoreMutation.isPending}
+					onClick={() => detach(applyIgnore(true))}
+				>
+					<EyeOff className="size-3.5" aria-hidden="true" />
+					{m.admin_curation_ignore()}
+				</Button>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					disabled={!canIgnoreSelection || ignoreMutation.isPending}
+					onClick={() => detach(applyIgnore(false))}
+				>
+					<RotateCcw className="size-3.5" aria-hidden="true" />
+					{m.admin_curation_restore()}
+				</Button>
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
 					onClick={() => setActivePanel((current) => (current === "import" ? null : "import"))}
 				>
 					<Upload className="size-3.5" aria-hidden="true" />
@@ -172,6 +232,9 @@ export default function CurationPage() {
 					</Button>
 				)}
 				{mixedLibraries && <p className="text-warning text-xs">{m.admin_curation_mixed_libraries()}</p>}
+				{!mixedLibraries && selected.length > 0 && selectionSource !== "scan" && (
+					<p className="text-muted-foreground text-xs">{m.admin_curation_scan_only_actions()}</p>
+				)}
 			</div>
 
 			{activePanel === "match" && (

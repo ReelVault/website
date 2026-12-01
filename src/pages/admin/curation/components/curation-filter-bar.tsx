@@ -4,7 +4,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
-import { CURATION_REASONS, CURATION_STATUSES, type CurationPageSearch, pickCurationValue } from "@/types/search-params";
+import { CURATION_REASONS, CURATION_SOURCES, CURATION_STATUSES, type CurationPageSearch, pickCurationValue } from "@/types/search-params";
 import { translateByKey } from "@/utils/translate-error";
 
 const ANY = "any";
@@ -31,7 +31,7 @@ export function CurationFilterBar({ filters, libraries, onChange, onReset }: Cur
 					aria-label={m.admin_curation_search_placeholder()}
 				/>
 			</div>
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
 				<Field className="gap-2">
 					<FieldLabel>{m.admin_curation_library_label()}</FieldLabel>
 					<Select
@@ -68,6 +68,20 @@ export function CurationFilterBar({ filters, libraries, onChange, onReset }: Cur
 					</Select>
 				</Field>
 				<Field className="gap-2">
+					<FieldLabel>{m.admin_curation_source_label()}</FieldLabel>
+					<Select value={filters.source ?? ANY} onValueChange={(value) => onChange({ source: pickCurationValue(value, CURATION_SOURCES) })}>
+						<SelectTrigger aria-label={m.admin_curation_source_label()}>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value={ANY}>{m.admin_curation_source_all()}</SelectItem>
+							<SelectItem value="scan">{m.admin_curation_source_scan()}</SelectItem>
+							<SelectItem value="audit">{m.admin_curation_source_audit()}</SelectItem>
+							<SelectItem value="decode">{m.admin_curation_source_decode()}</SelectItem>
+						</SelectContent>
+					</Select>
+				</Field>
+				<Field className="gap-2">
 					<FieldLabel>{m.admin_curation_reason_label()}</FieldLabel>
 					<Select value={filters.reason ?? ANY} onValueChange={(value) => onChange({ reason: pickCurationValue(value, CURATION_REASONS) })}>
 						<SelectTrigger aria-label={m.admin_curation_reason_label()}>
@@ -75,7 +89,7 @@ export function CurationFilterBar({ filters, libraries, onChange, onReset }: Cur
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value={ANY}>{m.admin_curation_reason_all()}</SelectItem>
-							{(["recognition_failed", "type_mismatch", "no_metadata_match", "probe_failed"] as const).map((reason) => (
+							{CURATION_REASONS.map((reason) => (
 								<SelectItem key={reason} value={reason}>
 									{translateByKey(`scan_reason_${reason}`)}
 								</SelectItem>

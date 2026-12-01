@@ -1,14 +1,14 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useAdminLibraries, useCheckLibraryErrors, useLibraryHealth } from "@/client/hooks/use-libraries";
+import { useCurationRuns } from "@/client/hooks/use-admin-curation";
+import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
 import { AppErrorState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toSorted } from "@/utils/compat";
 import { IgnoredAssetsPanel } from "./components/ignored-assets-panel";
 import { fileCountOf } from "./components/library-card-utils";
-import { LibraryErrorsCheckPanel } from "./components/library-errors-check-panel";
 import { LibraryFilterBar, type LibrarySortOption, type LibraryTypeFilter } from "./components/library-filter-bar";
 import { LibraryGrid } from "./components/library-grid";
 import { LibraryHeader } from "./components/library-header";
@@ -47,10 +47,9 @@ export default function AdminLibrariesPage() {
 	const [sort, setSort] = useState<LibrarySortOption>("name");
 	const navigate = useNavigate();
 	const [ignoredAssetsLibraryId, setIgnoredAssetsLibraryId] = useState<string | null>(null);
-	const checkErrorsMutation = useCheckLibraryErrors();
+	const { decodeCheckMutation } = useCurationRuns();
 	const health = useLibraryHealth();
 	const [healthLibraryId, setHealthLibraryId] = useState<string | null>(null);
-	const [errorsCheckOperationId, setErrorsCheckOperationId] = useState<string | null>(null);
 	const healthByLibraryId = libraryHealthByLibraryId(health.data?.data ?? []);
 
 	const handleDelete = (id: string) => deleteLibrary(id);
@@ -65,25 +64,12 @@ export default function AdminLibrariesPage() {
 	};
 
 	const openScanFindings = (libraryId: string) => {
-		detach(navigate({ to: "/admin/libraries/$id/findings", params: { id: libraryId }, search: { status: "active" } }));
+		detach(navigate({ to: "/admin/curation", search: { libraryId } }));
 	};
 
-	/** Queues the check and reveals its result panel, which follows the check until it has completed. */
-	const queueErrorsCheck = async (libraryPaths: string[]) => {
-		try {
-			const queued = await checkErrorsMutation.mutateAsync(libraryPaths);
-			setErrorsCheckOperationId(queued.operationId);
-		} catch {
-			// Toast is handled by hook
-		}
-	};
-
-	const handleCheckErrors = (libraryPaths: string[]) => {
-		if (libraryPaths.length === 0) {
-			return;
-		}
-
-		detach(queueErrorsCheck(libraryPaths));
+	/** The decode check writes its findings into the curation queue, which lists them once it has finished. */
+	const handleCheckErrors = (libraryId: string) => {
+		decodeCheckMutation.mutate([libraryId]);
 	};
 
 	let movieLibs = 0;
@@ -167,9 +153,6 @@ export default function AdminLibrariesPage() {
 					onValidate={() => detach(health.refetch())}
 					onClose={() => setHealthLibraryId(null)}
 				/>
-			)}
-			{errorsCheckOperationId !== null && (
-				<LibraryErrorsCheckPanel operationId={errorsCheckOperationId} onClose={() => setErrorsCheckOperationId(null)} />
 			)}
 			{ignoredAssetsLibraryId !== null && (
 				<IgnoredAssetsPanel libraryId={ignoredAssetsLibraryId} onClose={() => setIgnoredAssetsLibraryId(null)} />

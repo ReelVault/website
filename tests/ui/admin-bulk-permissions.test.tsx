@@ -152,7 +152,6 @@ function renderWithViewer(content: ReactNode) {
 function renderMediaBar(canRefreshAll: boolean) {
 	return render(
 		<MediaSearchSortBarComponent
-			viewMode="all"
 			searchQuery=""
 			onSearchChange={noopVoid}
 			sortOption="updatedAt:desc"

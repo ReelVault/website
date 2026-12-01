@@ -39,7 +39,7 @@ interface LibraryCardHeaderProps {
 	onEdit: (lib: LibraryWithRelations) => void;
 	/** Opens the card's delete confirmation. */
 	onDelete: () => void;
-	onCheckErrors: (libraryPaths: string[]) => void;
+	onCheckErrors: (libraryId: string) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;
 }
@@ -169,7 +169,7 @@ export function LibraryCardHeader({
 								<Copy className="text-muted-foreground size-3.5" />
 								<span>{m.common_copy_id()}</span>
 							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => onCheckErrors(lib.paths.map((p) => p.path))}>
+							<DropdownMenuItem onClick={() => onCheckErrors(lib.id)}>
 								<ScanSearch className="text-primary size-3.5" />
 								<span>{m.admin_libraries_check_error()}</span>
 							</DropdownMenuItem>

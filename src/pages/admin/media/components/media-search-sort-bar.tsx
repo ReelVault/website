@@ -22,7 +22,6 @@ export function isSortOptionValue(value: string): value is SortOptionValue {
 }
 
 interface MediaSearchSortBarProps {
-	viewMode: "all" | "audit";
 	searchQuery: string;
 	onSearchChange: (value: string) => void;
 	sortOption: SortOptionValue;
@@ -34,7 +33,6 @@ interface MediaSearchSortBarProps {
 }
 
 export function MediaSearchSortBar({
-	viewMode,
 	searchQuery,
 	onSearchChange,
 	sortOption,
@@ -45,28 +43,24 @@ export function MediaSearchSortBar({
 }: MediaSearchSortBarProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			{viewMode === "all" && (
-				<>
-					<AdminSearch
-						value={searchQuery}
-						onChange={onSearchChange}
-						placeholder={m.admin_media_search_by_file_path_id()}
-						className="w-full sm:max-w-xs"
-					/>
-					<Select value={sortOption} onValueChange={onSortChange}>
-						<SelectTrigger density="compact" className="w-full min-w-0 sm:w-52 sm:flex-none" aria-label={m.admin_media_file_sorting()}>
-							<SelectValue placeholder={m.web_library_sorting_label()} />
-						</SelectTrigger>
-						<SelectContent>
-							{SORT_OPTIONS.map((option) => (
-								<SelectItem key={option.value} value={option.value}>
-									{option.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-				</>
-			)}
+			<AdminSearch
+				value={searchQuery}
+				onChange={onSearchChange}
+				placeholder={m.admin_media_search_by_file_path_id()}
+				className="w-full sm:max-w-xs"
+			/>
+			<Select value={sortOption} onValueChange={onSortChange}>
+				<SelectTrigger density="compact" className="w-full min-w-0 sm:w-52 sm:flex-none" aria-label={m.admin_media_file_sorting()}>
+					<SelectValue placeholder={m.web_library_sorting_label()} />
+				</SelectTrigger>
+				<SelectContent>
+					{SORT_OPTIONS.map((option) => (
+						<SelectItem key={option.value} value={option.value}>
+							{option.label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
 			{canRefreshAll && (
 				<AsyncButton
 					type="button"

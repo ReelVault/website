@@ -186,15 +186,25 @@ export function parseMetadataStartsWith(value: unknown): string | undefined {
 }
 
 export const CURATION_STATUSES = ["active", "ignored", "all"] as const;
-export const CURATION_REASONS = ["recognition_failed", "type_mismatch", "no_metadata_match", "probe_failed"] as const;
+export const CURATION_SOURCES = ["scan", "audit", "decode"] as const;
+export const CURATION_REASONS = [
+	"recognition_failed",
+	"type_mismatch",
+	"no_metadata_match",
+	"probe_failed",
+	"suspect_match",
+	"decode_errors",
+] as const;
 
 export type CurationStatusFilter = (typeof CURATION_STATUSES)[number];
+export type CurationSourceFilter = (typeof CURATION_SOURCES)[number];
 export type CurationReasonFilter = (typeof CURATION_REASONS)[number];
 
 export interface CurationPageSearch {
 	q?: string;
 	libraryId?: string;
 	status?: CurationStatusFilter;
+	source?: CurationSourceFilter;
 	reason?: CurationReasonFilter;
 	blocked?: boolean;
 	page?: number;
@@ -209,6 +219,7 @@ export function curationSearchValidator(search: Record<string, unknown>): Curati
 	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
 	const libraryId = typeof search.libraryId === "string" && search.libraryId !== "" ? search.libraryId : undefined;
 	const status = pickCurationValue(search.status, CURATION_STATUSES);
+	const source = pickCurationValue(search.source, CURATION_SOURCES);
 	const reason = pickCurationValue(search.reason, CURATION_REASONS);
 	let blocked: boolean | undefined;
 	if (search.blocked === "true" || search.blocked === true) blocked = true;
@@ -219,6 +230,7 @@ export function curationSearchValidator(search: Record<string, unknown>): Curati
 		...(q === undefined ? {} : { q }),
 		...(libraryId === undefined ? {} : { libraryId }),
 		...(status === undefined ? {} : { status }),
+		...(source === undefined ? {} : { source }),
 		...(reason === undefined ? {} : { reason }),
 		...(blocked === undefined ? {} : { blocked }),
 		...(page === undefined ? {} : { page }),

@@ -1,11 +1,11 @@
-import type { CreateLibrary, MetadataType, ScanFindingStatus, UpdateLibrary } from "@reelvault/sdk";
+import type { CreateLibrary, MetadataType, UpdateLibrary } from "@reelvault/sdk";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "../library-queries";
-import { libraryKeys } from "../utils/query-keys";
+import { adminKeys, libraryKeys } from "../utils/query-keys";
 
 export function useLibrariesQuery(type: "movies" | "tv_shows") {
 	return useQuery(librariesQueryOptions(type));
@@ -88,7 +88,8 @@ export function useAdminLibraries() {
 		onSuccess: async (_, id) => {
 			queryClient.removeQueries({ queryKey: libraryKeys.detail(id) });
 			queryClient.removeQueries({ queryKey: libraryKeys.ignoreAssets(id) });
-			queryClient.removeQueries({ queryKey: libraryKeys.scanFindings(id) });
+			// The library's curation findings went with it.
+			queryClient.removeQueries({ queryKey: adminKeys.curationFindingsAll() });
 			await Promise.all([invalidateLibraries(), refreshHealth()]);
 			toast.success(m.toast_library_deleted());
 		},
@@ -207,46 +208,11 @@ export function useAdminLibraries() {
 	};
 }
 
-export function useCheckLibraryErrors() {
-	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: (libraryPaths: string[]) => reelvault.libraries.checkErrors(libraryPaths),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: libraryKeys.admin() });
-			toast.success(m.toast_library_error_check_scheduled());
-		},
-		onError: (error) => {
-			toastError(m.toast_library_error_check_failed(), error);
-		},
-	});
-}
-
 /** Each library's paths as they are now; refetched on demand by the *Validate paths* action. */
 export function useLibraryHealth() {
 	return useQuery({
 		queryKey: libraryKeys.health(),
 		queryFn: () => reelvault.libraries.getHealth(),
-	});
-}
-
-/** Status of a queued error check. Polls while the check runs and keeps its result once it has completed. */
-export function useLibraryErrorsCheckStatus(operationId: string | null) {
-	return useQuery({
-		queryKey: libraryKeys.errorsCheck(operationId ?? ""),
-		queryFn: async () => {
-			if (!operationId) return null;
-
-			return await reelvault.libraries.getErrorsCheckStatus(operationId);
-		},
-		enabled: Boolean(operationId),
-		refetchInterval: (query) => {
-			if (query.state.fetchFailureCount >= 3) return false;
-
-			const status = query.state.data?.status;
-
-			return status === "completed" || status === "failed" || status === "cancelled" ? false : 2000;
-		},
 	});
 }
 
@@ -271,39 +237,5 @@ export function useLibraryScanProgress() {
 		queryKey: libraryKeys.scanProgress(),
 		queryFn: () => reelvault.libraries.getScanProgress(),
 		refetchInterval: (query) => (query.state.fetchFailureCount < 3 && query.state.data?.data.length ? SCAN_PROGRESS_POLL_MS : false),
-	});
-}
-
-export function useLibraryScanFindings(libraryId: string, status: ScanFindingStatus, enabled: boolean) {
-	return useQuery({
-		queryKey: libraryKeys.scanFindingsByStatus(libraryId, status),
-		queryFn: () => reelvault.libraries.getScanFindings(libraryId, status),
-		enabled,
-		staleTime: 60_000,
-	});
-}
-
-/** Ignores or restores one finding; every status list and both counts refresh with it. */
-export function useSetScanFindingIgnored(libraryId: string) {
-	const queryClient = useQueryClient();
-
-	return useMutation({
-		mutationFn: ({ filePath, ignored }: { filePath: string; ignored: boolean }) =>
-			reelvault.libraries.setScanFindingIgnored(libraryId, { filePath, ignored }),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: libraryKeys.scanFindings(libraryId) });
-		},
-		onError: (error) => {
-			toastError(m.toast_scan_finding_update_error(), error);
-		},
-	});
-}
-
-/** Provider matches for a finding's parsed title. Mount it only when the admin asks, so the search runs on request. */
-export function useScanFindingCandidates(libraryId: string, filePath: string) {
-	return useQuery({
-		queryKey: libraryKeys.scanFindingCandidates(libraryId, filePath),
-		queryFn: () => reelvault.libraries.getScanFindingCandidates(libraryId, filePath),
-		staleTime: 60_000,
 	});
 }

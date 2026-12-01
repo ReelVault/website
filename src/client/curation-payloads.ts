@@ -1,4 +1,4 @@
-import type { CurationBlockBody, CurationFinding, CurationImportBody, CurationMatchBody } from "@reelvault/sdk/client";
+import type { CurationBlockBody, CurationFinding, CurationIgnoreBody, CurationImportBody, CurationMatchBody } from "@reelvault/sdk/client";
 import type { CurationPageSearch } from "@/types/search-params";
 
 const DEFAULT_LIMIT = 50;
@@ -10,13 +10,19 @@ export function toCurationQuery(filters: CurationPageSearch) {
 		limit: DEFAULT_LIMIT,
 		...(filters.libraryId === undefined ? {} : { libraryId: filters.libraryId }),
 		status: filters.status ?? "active",
+		...(filters.source === undefined ? {} : { source: filters.source }),
 		...(filters.reason === undefined ? {} : { reason: filters.reason }),
 		...(filters.q === undefined ? {} : { q: filters.q }),
 		...(filters.blocked === undefined ? {} : { blocked: filters.blocked }),
 	};
 }
 
-/** Selection is keyed by file path; the server's bulk body takes paths only. */
+/** One path can be in the queue once per source, so selection is keyed by both. */
+export function findingKey(finding: Pick<CurationFinding, "source" | "filePath">): string {
+	return `${finding.source}:${finding.filePath}`;
+}
+
+/** The server's bulk body takes paths only. */
 export function selectedPaths(items: readonly CurationFinding[]): string[] {
 	return [...new Set(items.map((item) => item.filePath))];
 }
@@ -36,4 +42,13 @@ export function buildImportBody(libraryId: string, filePath: string, metadataId?
 		...(metadataId === undefined || metadataId === "" ? {} : { metadataId }),
 		...(title === undefined || title === "" ? {} : { title }),
 	};
+}
+
+export function buildIgnoreBody(
+	libraryId: string,
+	source: CurationIgnoreBody["source"],
+	paths: readonly string[],
+	ignored: boolean,
+): CurationIgnoreBody {
+	return { libraryId, source, filePaths: [...paths], ignored };
 }

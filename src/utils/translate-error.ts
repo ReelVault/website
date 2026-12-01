@@ -212,6 +212,8 @@ const dynamicMessages = {
 	scan_reason_probe_failed: () => m.scan_reason_probe_failed(),
 	scan_reason_recognition_failed: () => m.scan_reason_recognition_failed(),
 	scan_reason_type_mismatch: () => m.scan_reason_type_mismatch(),
+	scan_reason_suspect_match: () => m.scan_reason_suspect_match(),
+	scan_reason_decode_errors: () => m.scan_reason_decode_errors(),
 	season_mismatch: (inputs) =>
 		hasParams(inputs, ["recognizedSeason", "assignedSeason"])
 			? m.season_mismatch({

@@ -291,9 +291,13 @@ const finding = {
 	libraryId: "lib-1",
 	filePath: "/media/Show S01E01.mkv",
 	fileName: "Show S01E01.mkv",
+	source: "scan" as const,
 	reason: "no_metadata_match" as const,
 	status: "active" as const,
 	blocked: false,
+	mediaFileId: null,
+	suspect: null,
+	decodeErrors: null,
 };
 
 beforeEach(() => {
