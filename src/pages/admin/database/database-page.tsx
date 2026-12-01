@@ -116,8 +116,8 @@ export default function AdminDatabasePage() {
 				fileName={previewFile ?? ""}
 				previewMutation={restorePreviewMutation}
 				restorePending={restoreMutation.isPending}
-				onRestore={async (fileName, pathRemap) => {
-					await restoreMutation.mutateAsync({ fileName, pathRemap });
+				onRestore={async (fileName, pathRemap, confirmToken) => {
+					await restoreMutation.mutateAsync({ fileName, pathRemap, confirmToken });
 					toast.success(m.admin_database_restore_queued());
 				}}
 			/>

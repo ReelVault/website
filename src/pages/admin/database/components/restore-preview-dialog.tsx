@@ -1,9 +1,13 @@
-import type { AdminDatabaseRestorePreview, AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
+import type {
+	AdminDatabaseRestorePreview,
+	AdminDatabaseRestoreRequest,
+	LibraryPathMapping,
+	MaintenancePreviewResponse,
+} from "@reelvault/sdk/common";
 import type { UseMutationResult } from "@tanstack/react-query";
 import { AlertTriangle, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { AsyncButton } from "@/components/async-button";
-import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminSection } from "@/pages/admin/admin-ui";
+import { MaintenanceConfirmation } from "@/pages/admin/settings/components/confirm-preview-dialog";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatFullDateTime, formatNumber } from "@/utils/format-utils";
@@ -20,8 +25,8 @@ interface RestorePreviewDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	fileName: string;
-	previewMutation: UseMutationResult<AdminDatabaseRestorePreview, Error, AdminDatabaseRestoreRequest>;
-	onRestore: (fileName: string, pathRemap: LibraryPathMapping[]) => Promise<unknown>;
+	previewMutation: UseMutationResult<AdminDatabaseRestorePreview & MaintenancePreviewResponse, Error, AdminDatabaseRestoreRequest>;
+	onRestore: (fileName: string, pathRemap: LibraryPathMapping[], confirmToken: string) => Promise<unknown>;
 	restorePending: boolean;
 }
 
@@ -149,12 +154,18 @@ export function RestorePreviewDialog({
 		if (open && fileName !== "") mutate({ fileName });
 	}, [open, fileName, mutate]);
 
-	const updateRow = (id: string, field: "from" | "to", value: string) => {
-		setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+	// A token is bound to the reviewed plan: changing the remap invalidates it.
+	const changeRows = (next: (current: RemapRow[]) => RemapRow[]) => {
+		setRows(next);
+		previewMutation.reset();
 	};
 
-	const applyRestore = async () => {
-		await onRestore(fileName, pathRemap);
+	const updateRow = (id: string, field: "from" | "to", value: string) => {
+		changeRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
+	};
+
+	const applyRestore = async (confirmToken: string) => {
+		await onRestore(fileName, pathRemap, confirmToken);
 		onOpenChange(false);
 	};
 
@@ -184,7 +195,7 @@ export function RestorePreviewDialog({
 						title={m.admin_database_restore_remap_title()}
 						description={m.admin_database_restore_remap_description()}
 						actions={
-							<Button type="button" variant="outline" size="sm" onClick={() => setRows((current) => [...current, newRemapRow()])}>
+							<Button type="button" variant="outline" size="sm" onClick={() => changeRows((current) => [...current, newRemapRow()])}>
 								<Plus className="size-3.5" aria-hidden="true" />
 								{m.admin_database_restore_remap_add()}
 							</Button>
@@ -204,7 +215,7 @@ export function RestorePreviewDialog({
 													type="button"
 													variant="destructive-ghost"
 													size="icon-xs"
-													onClick={() => setRows((current) => current.filter((item) => item.id !== row.id))}
+													onClick={() => changeRows((current) => current.filter((item) => item.id !== row.id))}
 													aria-label={m.admin_database_restore_remap_remove({ index: index + 1 })}
 												>
 													<Trash2 className="size-3.5" aria-hidden="true" />
@@ -259,22 +270,24 @@ export function RestorePreviewDialog({
 
 						{hasIssues && <p className="text-destructive text-xs">{m.admin_database_restore_remap_invalid()}</p>}
 					</AdminFormSection>
+
+					{preview && (
+						<p className="text-muted-foreground text-xs">
+							{m.admin_database_restore_fingerprint_hint({ operationId: preview.operationId })}
+						</p>
+					)}
 				</div>
 
 				<DialogFooter className="gap-3 border-t sm:justify-between">
 					<Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={restorePending}>
 						{m.common_cancel()}
 					</Button>
-					<ConfirmAction
-						trigger={
-							<Button type="button" disabled={restorePending || preview === undefined || hasIssues}>
-								{m.admin_database_restore()}
-							</Button>
-						}
-						title={m.admin_database_restore_title({ name: fileName })}
-						description={m.admin_database_restore_description()}
-						confirmLabel={m.admin_database_restore()}
-						onConfirm={() => detach(applyRestore())}
+					<MaintenanceConfirmation
+						className="w-full sm:w-80"
+						confirmToken={preview?.confirmToken}
+						disabled={restorePending || hasIssues}
+						applyLabel={m.admin_database_restore()}
+						onApply={async (confirmToken) => applyRestore(confirmToken)}
 					/>
 				</DialogFooter>
 			</DialogContent>

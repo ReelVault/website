@@ -1,4 +1,4 @@
-import type { AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
+import type { AdminDatabaseRestoreRequest, LibraryPathMapping, MaintenanceConfirmBody } from "@reelvault/sdk/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
@@ -13,7 +13,11 @@ export interface RestoreStreamBlock {
 	fileName: string;
 	activeStreams: number;
 	pathRemap: LibraryPathMapping[];
+	confirmToken?: string;
 }
+
+/** A restore must carry the token from its own reviewed preview. */
+export type ConfirmedRestoreRequest = AdminDatabaseRestoreRequest & Partial<MaintenanceConfirmBody>;
 
 export function useAdminBackups() {
 	const queryClient = useQueryClient();
@@ -73,12 +77,15 @@ export function useAdminBackups() {
 	// A restore restarts the server, which ends the streams playing, so the server holds it back while any play.
 	// The warning offers to restore anyway (`force`); any other error is reported as before.
 	const restoreMutation = useMutation({
-		mutationFn: ({ fileName, force, pathRemap }: AdminDatabaseRestoreRequest) =>
-			reelvault.admin.restoreDatabase(fileName, { force, pathRemap }),
-		onError: (error, { fileName, force, pathRemap }) => {
+		mutationFn: ({ fileName, force, pathRemap, confirmToken }: ConfirmedRestoreRequest) =>
+			reelvault.admin.restoreDatabase(fileName, { force, pathRemap, confirmToken }),
+		onSuccess: async () => {
+			await queryClient.invalidateQueries({ queryKey: adminKeys.backups() });
+		},
+		onError: (error, { fileName, force, pathRemap, confirmToken }) => {
 			const activeStreams = activeStreamsBlocking(error);
 			if (activeStreams !== null && force !== true) {
-				setRestoreBlock({ fileName, activeStreams, pathRemap: pathRemap ?? [] });
+				setRestoreBlock({ fileName, activeStreams, pathRemap: pathRemap ?? [], ...(confirmToken ? { confirmToken } : {}) });
 
 				return;
 			}
@@ -87,11 +94,18 @@ export function useAdminBackups() {
 		},
 	});
 
-	/** Runs the held-back restore again with `force`, keeping the reviewed path remap. */
+	/** Runs the held-back restore again with `force`, keeping the reviewed plan and token. */
 	const confirmRestoreBlock = () => {
 		const block = restoreBlock;
 		setRestoreBlock(null);
-		if (block) restoreMutation.mutate({ fileName: block.fileName, force: true, pathRemap: block.pathRemap });
+		if (block) {
+			restoreMutation.mutate({
+				fileName: block.fileName,
+				force: true,
+				pathRemap: block.pathRemap,
+				...(block.confirmToken ? { confirmToken: block.confirmToken } : {}),
+			});
+		}
 	};
 
 	return {
