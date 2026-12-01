@@ -5,7 +5,6 @@ import { lazy, type ReactNode, Suspense, useState } from "react";
 import { UPDATE_JOB_STATE_LABELS, useAdminUpdate, useAdminUpdateHistory } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
-import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
+import { type PendingUpdatePreview, UpdatePreviewDialog } from "./components/update-preview-dialog";
 import { UpdateStreamBlockDialog } from "./components/update-stream-block-dialog";
 
 /**
@@ -84,8 +84,22 @@ function VersionCard({ icon, label, version, badge }: { icon: ReactNode; label: 
 }
 
 function ComponentSection({ status, target }: { status: AdminUpdateStatus; target: AdminUpdateTarget }) {
-	const { cancel, confirmStreamBlock, dismissStreamBlock, install, isCancelling, isInstalling, isRollingBack, rollback, streamBlock } =
-		useAdminUpdate();
+	const {
+		cancel,
+		confirmStreamBlock,
+		dismissStreamBlock,
+		install,
+		isCancelling,
+		isInstalling,
+		isPreviewingInstall,
+		isPreviewingRollback,
+		isRollingBack,
+		previewInstall,
+		previewRollback,
+		rollback,
+		streamBlock,
+	} = useAdminUpdate();
+	const [pendingUpdate, setPendingUpdate] = useState<PendingUpdatePreview | null>(null);
 	const isServer = target === "server";
 	const latest = isServer ? status.serverLatest : status.webLatest;
 	const updateAvailable = isServer ? status.serverUpdateAvailable : status.webUpdateAvailable;
@@ -102,6 +116,27 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 	if (updateAvailable) installLabel = m.admin_updates_install({ version: latest?.version ?? "" });
 	else if (latest) installLabel = m.admin_updates_up_to_date();
 
+	const openPreview = async (action: "install" | "rollback") => {
+		try {
+			const preview = action === "install" ? await previewInstall(target) : await previewRollback(target);
+			setPendingUpdate({ action, target, force: false, preview });
+		} catch {
+			// Toast is handled by the hook.
+		}
+	};
+
+	const applyPendingPreview = async (confirmToken: string) => {
+		const pending = pendingUpdate;
+		if (!pending) return;
+
+		if (pending.action === "install") {
+			await install(pending.target, { force: pending.force, confirmToken });
+		} else {
+			await rollback(pending.target, { force: pending.force, confirmToken });
+		}
+		setPendingUpdate(null);
+	};
+
 	return (
 		<AdminSection
 			title={isServer ? m.admin_updates_server_section() : m.admin_updates_web_section()}
@@ -113,6 +148,14 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 					isPending={isInstalling || isRollingBack}
 					onConfirm={confirmStreamBlock}
 					onCancel={dismissStreamBlock}
+				/>
+				<UpdatePreviewDialog
+					pending={pendingUpdate}
+					status={status}
+					onOpenChange={(open) => {
+						if (!open) setPendingUpdate(null);
+					}}
+					onApply={applyPendingPreview}
 				/>
 				{incompatible && (
 					<div className="border-warning/30 bg-warning/10 text-warning flex items-start gap-2 rounded-lg border p-3 text-sm">
@@ -126,11 +169,11 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 						<AsyncButton
 							type="button"
 							onClick={() => {
-								detach(install(target));
+								detach(openPreview("install"));
 							}}
-							isPending={isInstalling}
-							pendingLabel={m.admin_updates_installing()}
-							disabled={isInstalling || !actionAllowed(installAction)}
+							isPending={isPreviewingInstall}
+							pendingLabel={m.admin_updates_preparing_preview()}
+							disabled={isInstalling || isPreviewingInstall || !actionAllowed(installAction)}
 							title={actionReason(installAction)}
 						>
 							<ArrowUpCircle className="size-4" />
@@ -153,20 +196,18 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 						)}
 
 						{actionAllowed(rollbackAction) ? (
-							<ConfirmAction
-								trigger={
-									<Button type="button" variant="outline">
-										<History className="size-4" />
-										{m.admin_updates_rollback()}
-									</Button>
-								}
-								title={m.admin_updates_rollback_confirm_title()}
-								description={isServer ? m.admin_updates_rollback_confirm_description() : m.admin_updates_web_rollback_confirm_description()}
-								confirmLabel={m.admin_updates_rollback()}
-								onConfirm={() => {
-									detach(rollback(target));
+							<Button
+								type="button"
+								variant="outline"
+								disabled={isPreviewingRollback}
+								title={actionReason(rollbackAction)}
+								onClick={() => {
+									detach(openPreview("rollback"));
 								}}
-							/>
+							>
+								<History className="size-4" />
+								{m.admin_updates_rollback()}
+							</Button>
 						) : (
 							<Button type="button" variant="outline" disabled title={actionReason(rollbackAction)}>
 								<History className="size-4" />

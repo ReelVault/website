@@ -1,4 +1,4 @@
-import type { AdminUpdateStatus, AdminUpdateTarget } from "@reelvault/sdk";
+import type { AdminUpdateStatus, AdminUpdateTarget, MaintenanceConfirmBody } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
@@ -27,7 +27,11 @@ export interface UpdateStreamBlock {
 	action: "install" | "rollback";
 	target: AdminUpdateTarget;
 	activeStreams: number;
+	confirmToken?: string;
 }
+
+/** An install or rollback must carry the token from its own reviewed preview. */
+export type ConfirmedUpdateOptions = { force?: boolean } & Partial<MaintenanceConfirmBody>;
 
 /**
  * Installs and rollbacks, newest first. Polls only while a run is still marked
@@ -91,20 +95,36 @@ export function useAdminUpdate() {
 		},
 	});
 
+	const previewInstallMutation = useMutation({
+		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) =>
+			await reelvault.admin.previewUpdateInstall(target, { force }),
+		onError: (error) => {
+			toastError(m.toast_update_install_failed(), error, m.toast_update_unexpected_error());
+		},
+	});
+
+	const previewRollbackMutation = useMutation({
+		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) =>
+			await reelvault.admin.previewUpdateRollback(target, { force }),
+		onError: (error) => {
+			toastError(m.toast_update_rollback_failed(), error, m.toast_update_unexpected_error());
+		},
+	});
+
 	// A server restart ends the streams playing, so the server holds an install back while any play.
 	// The warning offers to run it anyway (`force`); any other error is reported as before.
 	const installMutation = useMutation({
-		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) => {
-			return await reelvault.admin.installUpdate(target, { force });
+		mutationFn: async ({ target, force, confirmToken }: { target: AdminUpdateTarget } & ConfirmedUpdateOptions) => {
+			return await reelvault.admin.installUpdate(target, { force, confirmToken });
 		},
 		onSuccess: async () => {
 			await invalidate();
 			toast.success(m.toast_update_install_started());
 		},
-		onError: (error, { target, force }) => {
+		onError: (error, { target, force, confirmToken }) => {
 			const activeStreams = activeStreamsBlocking(error);
 			if (activeStreams !== null && force !== true) {
-				setStreamBlock({ action: "install", target, activeStreams });
+				setStreamBlock({ action: "install", target, activeStreams, ...(confirmToken ? { confirmToken } : {}) });
 
 				return;
 			}
@@ -127,17 +147,17 @@ export function useAdminUpdate() {
 	});
 
 	const rollbackMutation = useMutation({
-		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) => {
-			return await reelvault.admin.rollbackUpdate(target, { force });
+		mutationFn: async ({ target, force, confirmToken }: { target: AdminUpdateTarget } & ConfirmedUpdateOptions) => {
+			return await reelvault.admin.rollbackUpdate(target, { force, confirmToken });
 		},
 		onSuccess: async () => {
 			await invalidate();
 			toast.success(m.toast_update_rollback_started());
 		},
-		onError: (error, { target, force }) => {
+		onError: (error, { target, force, confirmToken }) => {
 			const activeStreams = activeStreamsBlocking(error);
 			if (activeStreams !== null && force !== true) {
-				setStreamBlock({ action: "rollback", target, activeStreams });
+				setStreamBlock({ action: "rollback", target, activeStreams, ...(confirmToken ? { confirmToken } : {}) });
 
 				return;
 			}
@@ -153,9 +173,9 @@ export function useAdminUpdate() {
 		if (!block) return;
 
 		if (block.action === "install") {
-			installMutation.mutate({ target: block.target, force: true });
+			installMutation.mutate({ target: block.target, force: true, ...(block.confirmToken ? { confirmToken: block.confirmToken } : {}) });
 		} else {
-			rollbackMutation.mutate({ target: block.target, force: true });
+			rollbackMutation.mutate({ target: block.target, force: true, ...(block.confirmToken ? { confirmToken: block.confirmToken } : {}) });
 		}
 	};
 
@@ -164,9 +184,13 @@ export function useAdminUpdate() {
 		statusQuery,
 		checkNow: checkNowMutation.mutateAsync,
 		isChecking: checkNowMutation.isPending,
-		install: (target: AdminUpdateTarget) => installMutation.mutateAsync({ target }),
+		previewInstall: (target: AdminUpdateTarget, force = false) => previewInstallMutation.mutateAsync({ target, force }),
+		isPreviewingInstall: previewInstallMutation.isPending,
+		previewRollback: (target: AdminUpdateTarget, force = false) => previewRollbackMutation.mutateAsync({ target, force }),
+		isPreviewingRollback: previewRollbackMutation.isPending,
+		install: (target: AdminUpdateTarget, options: ConfirmedUpdateOptions = {}) => installMutation.mutateAsync({ target, ...options }),
 		isInstalling: installMutation.isPending,
-		rollback: (target: AdminUpdateTarget) => rollbackMutation.mutateAsync({ target }),
+		rollback: (target: AdminUpdateTarget, options: ConfirmedUpdateOptions = {}) => rollbackMutation.mutateAsync({ target, ...options }),
 		isRollingBack: rollbackMutation.isPending,
 		cancel: cancelMutation.mutateAsync,
 		isCancelling: cancelMutation.isPending,

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpCircle, CheckCircle2, Info, Monitor, Server } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { UPDATE_JOB_STATE_LABELS, useAdminUpdate } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
+import { type PendingUpdatePreview, UpdatePreviewDialog } from "@/pages/admin/updates/components/update-preview-dialog";
 import { UpdateStreamBlockDialog } from "@/pages/admin/updates/components/update-stream-block-dialog";
 import { m } from "@/paraglide/messages";
 
@@ -17,8 +18,19 @@ import { m } from "@/paraglide/messages";
  * web UI has a new release, its install is one click away too.
  */
 export function DashboardUpdateStatus() {
-	const { confirmStreamBlock, dismissStreamBlock, install, isInstalling, isRollingBack, status, statusQuery, streamBlock } =
-		useAdminUpdate();
+	const {
+		confirmStreamBlock,
+		dismissStreamBlock,
+		install,
+		isInstalling,
+		isPreviewingInstall,
+		isRollingBack,
+		previewInstall,
+		status,
+		statusQuery,
+		streamBlock,
+	} = useAdminUpdate();
+	const [pendingUpdate, setPendingUpdate] = useState<PendingUpdatePreview | null>(null);
 
 	const serverUpdate = status?.serverUpdateAvailable && status.installType === "archive" ? status.serverLatest : undefined;
 	const webUpdate =
@@ -56,8 +68,14 @@ export function DashboardUpdateStatus() {
 					<AsyncButton
 						type="button"
 						size="sm"
-						onClick={() => detach(install("server"))}
-						isPending={isInstalling}
+						onClick={() =>
+							detach(
+								previewInstall("server").then((preview) =>
+									setPendingUpdate({ action: "install", target: "server", force: false, preview }),
+								),
+							)
+						}
+						isPending={isInstalling || isPreviewingInstall}
 						pendingLabel={m.admin_updates_installing()}
 					>
 						{m.admin_updates_install({ version: serverUpdate?.version ?? "" })}
@@ -66,8 +84,10 @@ export function DashboardUpdateStatus() {
 					<AsyncButton
 						type="button"
 						size="sm"
-						onClick={() => detach(install("web"))}
-						isPending={isInstalling}
+						onClick={() =>
+							detach(previewInstall("web").then((preview) => setPendingUpdate({ action: "install", target: "web", force: false, preview })))
+						}
+						isPending={isInstalling || isPreviewingInstall}
 						pendingLabel={m.admin_updates_installing()}
 					>
 						{m.admin_updates_install({ version: webUpdate?.version ?? "" })}
@@ -92,42 +112,60 @@ export function DashboardUpdateStatus() {
 		);
 	}
 
+	async function applyPreview(confirmToken: string): Promise<void> {
+		if (!pendingUpdate) return;
+		await install(pendingUpdate.target, { confirmToken });
+		setPendingUpdate(null);
+	}
+
 	return (
-		<AdminSection
-			title={m.admin_updates_dashboard_title()}
-			description={m.admin_updates_dashboard_description()}
-			actions={
-				<Link
-					to="/admin/updates"
-					className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center text-xs hover:underline sm:min-h-0"
-				>
-					{m.admin_updates_details()}
-				</Link>
-			}
-		>
-			<div className="p-4">
-				<UpdateStreamBlockDialog
-					block={streamBlock}
-					isPending={isInstalling || isRollingBack}
-					onConfirm={confirmStreamBlock}
-					onCancel={dismissStreamBlock}
+		<>
+			{status && (
+				<UpdatePreviewDialog
+					pending={pendingUpdate}
+					status={status}
+					onOpenChange={(open) => {
+						if (!open) setPendingUpdate(null);
+					}}
+					onApply={applyPreview}
 				/>
-				<div className="flex flex-col gap-2">
-					{content}
-					<div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
-						<span className="flex items-center gap-1.5">
-							<Server className="size-3.5" />
-							{status?.serverVersion ?? "—"}
-						</span>
-						<span className="flex items-center gap-1.5">
-							<Monitor className="size-3.5" />
-							{status?.webVersion ?? "—"}
-						</span>
-						{serverUpdate && <Badge variant="warning">{m.admin_updates_new_version_short({ version: serverUpdate.version })}</Badge>}
-						{webUpdate && <Badge variant="warning">{m.admin_updates_new_version_short({ version: webUpdate.version })}</Badge>}
+			)}
+			<AdminSection
+				title={m.admin_updates_dashboard_title()}
+				description={m.admin_updates_dashboard_description()}
+				actions={
+					<Link
+						to="/admin/updates"
+						className="text-muted-foreground hover:text-foreground inline-flex min-h-10 items-center text-xs hover:underline sm:min-h-0"
+					>
+						{m.admin_updates_details()}
+					</Link>
+				}
+			>
+				<div className="p-4">
+					<UpdateStreamBlockDialog
+						block={streamBlock}
+						isPending={isInstalling || isRollingBack}
+						onConfirm={confirmStreamBlock}
+						onCancel={dismissStreamBlock}
+					/>
+					<div className="flex flex-col gap-2">
+						{content}
+						<div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">
+							<span className="flex items-center gap-1.5">
+								<Server className="size-3.5" />
+								{status?.serverVersion ?? "—"}
+							</span>
+							<span className="flex items-center gap-1.5">
+								<Monitor className="size-3.5" />
+								{status?.webVersion ?? "—"}
+							</span>
+							{serverUpdate && <Badge variant="warning">{m.admin_updates_new_version_short({ version: serverUpdate.version })}</Badge>}
+							{webUpdate && <Badge variant="warning">{m.admin_updates_new_version_short({ version: webUpdate.version })}</Badge>}
+						</div>
 					</div>
 				</div>
-			</div>
-		</AdminSection>
+			</AdminSection>
+		</>
 	);
 }
