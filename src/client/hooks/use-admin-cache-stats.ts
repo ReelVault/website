@@ -28,10 +28,10 @@ export function usePurgeImageCache() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: () => reelvault.admin.purgeImageCache(),
-		onSuccess: async ({ removedFiles }) => {
+		mutationFn: () => reelvault.admin.purgeImageCache({ dryRun: false }),
+		onSuccess: async ({ files }) => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.cacheStats() });
-			toast.success(m.admin_resources_image_cache_cleared({ count: removedFiles }));
+			toast.success(m.admin_resources_image_cache_cleared({ count: files }));
 		},
 		onError: (error) => {
 			toastError(m.admin_resources_image_cache_clear_failed(), error);

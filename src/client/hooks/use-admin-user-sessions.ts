@@ -39,8 +39,8 @@ export function useRevokeUsersSessions() {
 
 	return useMutation({
 		mutationFn: (userIds: string[]) => reelvault.admin.revokeUsersSessions({ userIds }),
-		onSuccess: async ({ revokedSessions }, userIds) => {
-			toast.success(m.admin_users_sessions_revoked({ count: revokedSessions }));
+		onSuccess: async ({ affected }, userIds) => {
+			toast.success(m.admin_users_sessions_revoked({ count: affected }));
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: adminKeys.usersAll() }),
 				...userIds.map((userId) => queryClient.invalidateQueries({ queryKey: adminKeys.userSessions(userId) })),
