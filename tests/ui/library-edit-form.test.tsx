@@ -45,6 +45,7 @@ function library(): LibraryWithRelations {
 		id: "lib-1",
 		name: "Films",
 		type: "movies",
+		imageId: null,
 		sidecarFlavor: "reelvault",
 		metadataLanguage: null,
 		metadataStorageMode: "database",
@@ -83,7 +84,7 @@ describe("library editor actions", () => {
 		const onClose = mock();
 		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
 
-		fireEvent.click(view.getByRole("button", { name: "Delete library" }));
+		fireEvent.click(await view.findByRole("button", { name: "Delete library" }));
 		const buttons = view.getAllByRole("button", { name: "Delete library" });
 		fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
 

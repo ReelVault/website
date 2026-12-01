@@ -176,9 +176,9 @@ export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
 
 export type AdminMetadataListItem = SelectFields<MetadataWithRelation, typeof adminMetadataListFields>;
 
-export const libraryListFields = defineFields<Library>()("id", "type", "name");
+export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId");
 
-export const libraryDetailFields = defineFields<Library>()("id", "type", "name");
+export const libraryDetailFields = defineFields<Library>()("id", "type", "name", "imageId");
 type SeasonView = Season & { title: string | null; posterId: string | null };
 
 export const seasonFields = defineFields<SeasonView>()("id", "metadataId", "seasonNumber", "title", "overview", "posterId");

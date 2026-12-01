@@ -1,6 +1,6 @@
 import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
-import { Database, FolderTree, Layers, Save, ServerCog, Trash2 } from "lucide-react";
+import { Database, FolderTree, Image as ImageIcon, Layers, Save, ServerCog, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";
+import { LibraryImageField } from "./library-image-field";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
@@ -161,6 +162,10 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 							/>
 							{showValidation && !hasName && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
 						</div>
+					</AdminFormSection>
+
+					<AdminFormSection title={m.admin_libraries_form_image_title()} description={m.admin_libraries_form_image_desc()} icon={ImageIcon}>
+						<LibraryImageField libraryId={library.id} name={name} imageId={library.imageId} />
 					</AdminFormSection>
 
 					<AdminFormSection

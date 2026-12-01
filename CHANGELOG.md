@@ -568,6 +568,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Features
 
+- **Library images** — the library editor uploads, replaces and removes an image for each library, and the desktop navigation and mobile library list show it with the library name's initials as the fallback. The server preserves the source aspect ratio, so the tile shape and cropping stay a UI decision and can change to 16:9 or anything else without a server change.
 - **Schema-only plugin slots** — slot contributions carrying a declarative schema now render as host components in dashboard sections and other inline slots, without a custom-element bundle. Actions and custom elements keep their existing rendering.
 - **Plugin contributions panel** — the plugin detail page shows what the manifest declares and what the plugin registered (routes, events, jobs, operations, providers, services, hooks and access policies), with storage and HTTP quota use and the HTTP window reset. The view is read-only and never shows configuration values or secrets.
 - **Plugin consent hooks** — `useAdminPluginGrant(id)` loads the server's consent view and exposes approve/revoke mutations that invalidate the grant, the admin plugin list and the public plugin status list. Refusals and failures are translated from the server's stable codes.

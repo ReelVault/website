@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
+import { LibraryImage } from "@/components/library-image";
 import {
 	NavigationMenu,
 	NavigationMenuContent,
@@ -16,19 +17,6 @@ import { applyLibraryOrder } from "@/utils/library-order-preferences";
 import type { NavbarEntry } from "./use-navbar-entries";
 
 type LibraryType = "movies" | "tv_shows";
-
-const WHITESPACE = /\s+/;
-
-/** Up to two letters for a library's tile: the initials of its first two words ("Filmy 4K" → "F4"). */
-function libraryInitials(name: string): string {
-	const words = name.trim().split(WHITESPACE).filter(Boolean);
-	const initials = words
-		.slice(0, 2)
-		.map((word) => word[0] ?? "")
-		.join("");
-
-	return initials.toUpperCase() || "?";
-}
 
 const QUICK_ACCESS = [
 	{
@@ -91,12 +79,7 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 									<NavigationMenuLink
 										render={<Link to={detailTo} params={{ id: library.id }} aria-current={isOpen ? "page" : undefined} />}
 									>
-										<span
-											aria-hidden="true"
-											className="border-border bg-muted/40 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg border text-sm font-bold"
-										>
-											{libraryInitials(library.name)}
-										</span>
+										<LibraryImage name={library.name} imageId={library.imageId} className="size-10 rounded-lg text-sm" width={96} />
 										<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
 										{isOpen && <span className="text-primary text-xs font-semibold">{m.web_nav_library_open()}</span>}
 									</NavigationMenuLink>
@@ -189,9 +172,10 @@ export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; 
 						to={detailTo}
 						params={{ id: library.id }}
 						onClick={onNavigate}
-						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center rounded-lg px-2 text-sm"
+						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm"
 						activeProps={{ className: "text-primary font-medium" }}
 					>
+						<LibraryImage name={library.name} imageId={library.imageId} className="size-6 rounded-md text-[0.6rem]" width={48} />
 						{library.name}
 					</Link>
 				</li>

@@ -20,11 +20,11 @@ export function useLibraryData(id: string, type: MetadataType) {
 
 	const libraryQuery = useQuery({
 		...libraryDetailQueryOptions(id),
-		initialData: (): { id: string; name: string; type: "movies" | "tv_shows" } | undefined => {
+		initialData: (): { id: string; name: string; type: "movies" | "tv_shows"; imageId: string | null } | undefined => {
 			const cachedLibs = queryClient.getQueryData(librariesQueryOptions(libraryType).queryKey);
 			const found = cachedLibs?.data.find((lib) => lib.id === id);
 
-			return found ? { id: found.id, type: libraryType, name: found.name } : undefined;
+			return found ? { id: found.id, type: libraryType, name: found.name, imageId: found.imageId } : undefined;
 		},
 		initialDataUpdatedAt: () => queryClient.getQueryState(librariesQueryOptions(libraryType).queryKey)?.dataUpdatedAt,
 	});
@@ -180,6 +180,37 @@ export function useAdminLibraries() {
 			toastError(m.toast_library_update_error(), error);
 		},
 	});
+	/** The image changes the library rows shown in the navigation and admin list, not its scans or health. */
+	const invalidateLibraryImages = async (libraryId: string) => {
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: libraryKeys.admin() }),
+			queryClient.invalidateQueries({ queryKey: libraryKeys.list("movies") }),
+			queryClient.invalidateQueries({ queryKey: libraryKeys.list("tv_shows") }),
+			queryClient.invalidateQueries({ queryKey: libraryKeys.detail(libraryId) }),
+		]);
+	};
+	const uploadImageMutation = useMutation({
+		mutationFn: ({ libraryId, file }: { libraryId: string; file: File }) => reelvault.libraries.uploadImage(libraryId, file),
+		onSuccess: async (_, { libraryId }) => {
+			await invalidateLibraryImages(libraryId);
+			toast.success(m.toast_library_image_updated());
+		},
+		onError: (error) => {
+			console.error("Failed to upload library image", error);
+			toastError(m.toast_library_image_update_error(), error);
+		},
+	});
+	const removeImageMutation = useMutation({
+		mutationFn: (libraryId: string) => reelvault.libraries.removeImage(libraryId),
+		onSuccess: async (_, libraryId) => {
+			await invalidateLibraryImages(libraryId);
+			toast.success(m.toast_library_image_removed());
+		},
+		onError: (error) => {
+			console.error("Failed to remove library image", error);
+			toastError(m.toast_library_image_remove_error(), error);
+		},
+	});
 
 	return {
 		libraries: librariesQuery.data?.data ?? [],
@@ -200,6 +231,10 @@ export function useAdminLibraries() {
 		isCreating: createMutation.isPending,
 		updateLibrary: updateMutation.mutateAsync,
 		isUpdating: updateMutation.isPending,
+		uploadLibraryImage: uploadImageMutation.mutateAsync,
+		isUploadingLibraryImage: uploadImageMutation.isPending,
+		removeLibraryImage: removeImageMutation.mutateAsync,
+		isRemovingLibraryImage: removeImageMutation.isPending,
 		// Every in-flight request, not only the latest call: two libraries scanned
 		// back to back both keep their spinner until their own request settles.
 		deletingIds: usePendingIds(LIBRARY_DELETE_KEY, libraryIdOf),
