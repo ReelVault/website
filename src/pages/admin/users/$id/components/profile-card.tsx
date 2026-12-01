@@ -1,7 +1,7 @@
-import type { AdminUpdateUserProfile } from "@reelvault/sdk";
+import type { AdminUpdateUserProfile, UpdateProfile } from "@reelvault/sdk";
 import { Key, Lock, Pencil, Trash2, Unlock } from "lucide-react";
 import { useState } from "react";
-import type { AdminUserProfile } from "@/client/hooks/use-admin-user-profiles";
+import type { AdminProfileWithPolicy } from "@/client/hooks/use-admin-users";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { CopyIcon } from "@/components/copy-icon";
@@ -13,6 +13,8 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
+import { buildUpdatePolicy, isInvalidPolicy, policyFromProfile } from "@/pages/auth/profiles/components/profile-policy.utils";
+import { ProfilePolicyFields } from "@/pages/auth/profiles/components/profile-policy-fields";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime } from "@/utils/format-utils";
@@ -20,7 +22,7 @@ import { ProfilePreferencesEditor } from "./profile-preferences-editor";
 
 interface ProfileCardProps {
 	userId: string;
-	profile: AdminUserProfile;
+	profile: AdminProfileWithPolicy;
 	onSave: (input: { profileId: string; body: AdminUpdateUserProfile }) => Promise<unknown>;
 	onDelete: (profileId: string) => Promise<unknown>;
 	disabled: boolean;
@@ -29,20 +31,24 @@ interface ProfileCardProps {
 
 export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSaving }: ProfileCardProps) {
 	// react-doctor-disable-next-line react-doctor/no-derived-useState -- intentional initial state for form editing
-	const [form, setForm] = useState({ name: profile.name, pin: "", kids: profile.kids ?? false });
+	const [form, setForm] = useState({ name: profile.name, pin: "", kids: profile.kids ?? false, policy: policyFromProfile(profile) });
 	const [preferencesOpen, setPreferencesOpen] = useState(false);
 	const { hasCopied, copy } = useCopyToClipboard();
 
-	const { name, pin, kids } = form;
+	const { name, pin, kids, policy } = form;
 	const trimmedName = name.trim();
 	const kidsChanged = kids !== (profile.kids ?? false);
+	const policyUpdate = buildUpdatePolicy(policyFromProfile(profile), policy);
+	const policyChanged = Object.keys(policyUpdate).length > 0;
+	const invalidPolicy = isInvalidPolicy(policy);
 	const save = () => {
-		if (!trimmedName) return;
+		if (!trimmedName || invalidPolicy) return;
 
-		const body = {
+		const body: UpdateProfile = {
 			...(trimmedName !== profile.name ? { name: trimmedName } : {}),
 			...(pin ? { pin } : {}),
 			...(kidsChanged ? { kids } : {}),
+			...policyUpdate,
 		};
 		detach(async () => {
 			if (Object.keys(body).length > 0) await onSave({ profileId: profile.id, body });
@@ -144,9 +150,15 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 					onChange={(checked) => setForm((current) => ({ ...current, kids: checked }))}
 				/>
 			</div>
+			<ProfilePolicyFields
+				idPrefix={`profile-policy-${profile.id}`}
+				value={policy}
+				onChange={(nextPolicy) => setForm((current) => ({ ...current, policy: nextPolicy }))}
+				disabled={disabled || isSaving}
+			/>
 			<AsyncButton
 				isPending={isSaving}
-				disabled={disabled || !trimmedName || (trimmedName === profile.name && !pin && !kidsChanged)}
+				disabled={disabled || invalidPolicy || !trimmedName || (trimmedName === profile.name && !pin && !kidsChanged && !policyChanged)}
 				pendingLabel={m.common_saving_dots()}
 				onClick={save}
 			>

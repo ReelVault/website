@@ -106,7 +106,7 @@ describe("create-profile kids flag", () => {
 	test("sends kids: true after the toggle is switched on", async () => {
 		const view = render(<CreateProfilePage />);
 		fireEvent.click(view.getByRole("button", { name: "Set name" }));
-		fireEvent.click(view.getByRole("switch"));
+		fireEvent.click(view.getByRole("switch", { name: "Kids profile" }));
 		fireEvent.click(view.getByRole("button", { name: "Save profile" }));
 		await settle();
 

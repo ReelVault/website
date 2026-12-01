@@ -14,10 +14,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+import { NavbarProfilePolicyHint } from "./navbar-profile-policy-hint";
 import { useProfileMenu } from "./use-profile-menu";
 
 export function NavbarProfile() {
-	const { profileName, avatarUrl, isKids, links, logout, isLoggingOut } = useProfileMenu();
+	const { profileName, avatarUrl, isKids, policyProfile, links, logout, isLoggingOut } = useProfileMenu();
 
 	return (
 		<DropdownMenu>
@@ -50,6 +51,7 @@ export function NavbarProfile() {
 									)}
 								</p>
 								<p className="text-muted-foreground text-sm">{m.common_active_profile()}</p>
+								<NavbarProfilePolicyHint profile={policyProfile} />
 							</div>
 						</div>
 					</DropdownMenuLabel>

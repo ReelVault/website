@@ -1,4 +1,4 @@
-import type { AdminCreateUserProfile } from "@reelvault/sdk";
+import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { UserPlus } from "lucide-react";
 import { AsyncButton } from "@/components/async-button";
@@ -9,15 +9,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
+import {
+	buildCreatePolicy,
+	INHERITED_POLICY,
+	isInvalidPolicy,
+	type ProfilePolicyValues,
+} from "@/pages/auth/profiles/components/profile-policy.utils";
+import { ProfilePolicyFields } from "@/pages/auth/profiles/components/profile-policy-fields";
 import { m } from "@/paraglide/messages";
 
 interface CreateProfileFormValues {
 	name: string;
 	pin: string;
 	kids: boolean;
+	policy: ProfilePolicyValues;
 }
 
-const EMPTY_VALUES: CreateProfileFormValues = { name: "", pin: "", kids: false };
+const EMPTY_VALUES: CreateProfileFormValues = { name: "", pin: "", kids: false, policy: INHERITED_POLICY };
 
 /** Profile name, optional PIN and kids flag are sent in the same create request. */
 export function CreateProfileForm({
@@ -32,13 +40,15 @@ export function CreateProfileForm({
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
 		onSubmit: async ({ value }) => {
-			if (!value.name.trim()) return;
+			if (!value.name.trim() || isInvalidPolicy(value.policy)) return;
 
-			await onCreate({
+			const body: CreateProfile = {
 				name: value.name.trim(),
 				...(value.pin ? { pin: value.pin } : {}),
 				kids: value.kids,
-			});
+				...buildCreatePolicy(value.policy),
+			};
+			await onCreate(body);
 			onCancel();
 		},
 	});
@@ -91,13 +101,23 @@ export function CreateProfileForm({
 				<form.Field name="kids">
 					{(field) => <ProfileKidsToggle id="create-profile-kids" checked={field.state.value} onChange={field.handleChange} />}
 				</form.Field>
+				<form.Field name="policy">
+					{(field) => (
+						<ProfilePolicyFields
+							idPrefix="admin-create-profile"
+							value={field.state.value}
+							onChange={field.handleChange}
+							disabled={isCreating}
+						/>
+					)}
+				</form.Field>
 			</AdminFormSection>
 
 			<AdminStickyActions>
 				<Button type="button" variant="outline" onClick={onCancel}>
 					{m.common_cancel()}
 				</Button>
-				<form.Subscribe selector={(state) => !state.values.name.trim()}>
+				<form.Subscribe selector={(state) => !state.values.name.trim() || isInvalidPolicy(state.values.policy)}>
 					{(invalid) => (
 						<AsyncButton
 							type="submit"

@@ -22,7 +22,7 @@ export function useProfileMenu() {
 	const navigate = useNavigate();
 	const router = useRouter();
 	const { profile } = useCurrentUser();
-	const { hasPermission } = useViewer();
+	const { viewer, hasPermission } = useViewer();
 	const logoutMutation = useLogout();
 
 	const links: ProfileMenuLink[] = [
@@ -54,6 +54,8 @@ export function useProfileMenu() {
 		profileName: profile?.name ?? m.components_navbar_select_profile(),
 		avatarUrl: resolveApiAssetUrl(profile?.avatarUrl),
 		isKids: profile?.kids === true,
+		/** Bootstrap is the source of the policy hint; /me still owns the displayed profile identity. */
+		policyProfile: viewer?.session?.profile ?? null,
 		links,
 		logout,
 		isLoggingOut: logoutMutation.isPending,

@@ -16,6 +16,13 @@ import { AVATAR_SEEDS, AVATAR_STYLES, buildDicebearAvatarUrl } from "../profiles
 import { ProfileAvatarPreview } from "../profiles/components/profile-avatar-preview";
 import { ProfileAvatarSelector } from "../profiles/components/profile-avatar-selector";
 import { ProfileFormInputs } from "../profiles/components/profile-form-inputs";
+import {
+	buildCreatePolicy,
+	INHERITED_POLICY,
+	isInvalidPolicy,
+	type ProfilePolicyValues,
+} from "../profiles/components/profile-policy.utils";
+import { ProfilePolicyFields } from "../profiles/components/profile-policy-fields";
 
 export default function CreateProfilePage() {
 	usePageTitle(m.auth_new_profile());
@@ -26,6 +33,7 @@ export default function CreateProfilePage() {
 	const [name, setName] = useState("");
 	const [pin, setPin] = useState("");
 	const [kids, setKids] = useState(false);
+	const [policy, setPolicy] = useState<ProfilePolicyValues>(INHERITED_POLICY);
 	const [error, setError] = useState<string | null>(null);
 
 	const createProfileMutation = useCreateProfile();
@@ -46,6 +54,7 @@ export default function CreateProfilePage() {
 				avatarUrl: selectedAvatar,
 				pin: pin || undefined,
 				kids,
+				...buildCreatePolicy(policy),
 				copyPreferencesFromProfileId: copyFromProfileId ?? undefined,
 			});
 			await navigate({ to: "/auth/profiles", search: profilesSearch });
@@ -67,6 +76,12 @@ export default function CreateProfilePage() {
 		// The server accepts 4–8 digits; checking here names the problem before the round trip.
 		if (pin && !isValidProfilePin(pin)) {
 			setError(m.auth_enter_pin_range());
+
+			return;
+		}
+
+		if (isInvalidPolicy(policy)) {
+			setError(m.profile_policy_invalid_combination());
 
 			return;
 		}
@@ -111,6 +126,10 @@ export default function CreateProfilePage() {
 						<ProfileKidsToggle id="create-profile-kids" checked={kids} onChange={setKids} />
 					</div>
 
+					<div className="flex min-w-0 flex-1 flex-col gap-5">
+						<ProfilePolicyFields idPrefix="create-profile" value={policy} onChange={setPolicy} disabled={createProfileMutation.isPending} />
+					</div>
+
 					<ProfileAvatarSelector
 						activeStyle={activeStyle}
 						activeSeed={activeSeed}
@@ -147,7 +166,7 @@ export default function CreateProfilePage() {
 						type="submit"
 						isPending={createProfileMutation.isPending}
 						pendingLabel={m.admin_users_creating_profile()}
-						disabled={!name.trim()}
+						disabled={!name.trim() || isInvalidPolicy(policy)}
 						className="h-12 w-full rounded-xl text-base font-semibold sm:ml-auto sm:w-auto sm:px-8"
 					>
 						{m.admin_users_save_profile()}

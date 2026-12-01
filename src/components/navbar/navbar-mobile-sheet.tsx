@@ -12,6 +12,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTi
 import { NavbarSheetLibraries } from "./navbar-library-menu";
 import { NAVBAR_ACTIVE_CLASS } from "./navbar-links";
 import { setNavbarMobileMenuOpen, useNavbarMobileMenu } from "./navbar-mobile-menu-store";
+import { NavbarProfilePolicyHint } from "./navbar-profile-policy-hint";
 import { useNavbarEntries } from "./use-navbar-entries";
 import { useProfileMenu } from "./use-profile-menu";
 
@@ -32,7 +33,7 @@ function closeSheet() {
 export function NavbarMobileSheet() {
 	const open = useNavbarMobileMenu();
 	const { core, plugins } = useNavbarEntries();
-	const { profileName, avatarUrl, isKids, links, logout, isLoggingOut } = useProfileMenu();
+	const { profileName, avatarUrl, isKids, policyProfile, links, logout, isLoggingOut } = useProfileMenu();
 	useOverlayHistory(open, closeSheet);
 
 	return (
@@ -76,6 +77,7 @@ export function NavbarMobileSheet() {
 							>
 								{m.components_navbar_change_profile()}
 							</SheetClose>
+							<NavbarProfilePolicyHint profile={policyProfile} />
 						</div>
 					</div>
 				</SheetHeader>
