@@ -296,6 +296,7 @@ export const adminKeys = {
 	trickplayDeletePreview: (mediaFileIds: string[]) => [...adminKeys.all, "trickplay", "delete-preview", mediaFileIds] as const,
 	trickplayRegenerationReport: (operationId: string) => [...adminKeys.all, "trickplay", "regeneration-report", operationId] as const,
 	artifactStats: () => [...adminKeys.all, "artifacts", "stats"] as const,
+	derivativesSummary: () => [...adminKeys.all, "derivatives", "summary"] as const,
 	ffmpegCapabilities: () => [...adminKeys.all, "ffmpeg-capabilities"] as const,
 	analytics: (days?: number) => (days ? ([...adminKeys.all, "analytics", days] as const) : ([...adminKeys.all, "analytics"] as const)),
 	liveActivity: () => [...adminKeys.all, "live-activity"] as const,
