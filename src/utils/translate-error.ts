@@ -180,6 +180,7 @@ const dynamicMessages = {
 	plugin_repository_unavailable: () => m.plugin_repository_unavailable(),
 	plugin_server_too_old: () => m.plugin_server_too_old(),
 	profile_name_conflict: () => m.profile_name_conflict(),
+	auth_admin_profile_restricted: () => m.auth_admin_profile_restricted(),
 	profile_switch_locked: () => m.profile_switch_locked(),
 	profile_management_restricted: () => m.profile_management_restricted(),
 	profile_creation_blocked: () => m.profile_creation_blocked(),

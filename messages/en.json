@@ -5928,7 +5928,7 @@
 	"profile_policy_rule_block_creation": "Block profile creation",
 	"profile_policy_rule_block_creation_desc": "New profiles cannot be created while this profile is active.",
 	"profile_policy_rule_lock_switching": "Lock profile switching",
-	"profile_policy_rule_lock_switching_desc": "Leaving this profile needs the PIN of the profile you switch to, unless it uses the same policy. This profile also cannot change PINs, policies or other profiles.",
+	"profile_policy_rule_lock_switching_desc": "Leaving this profile needs the PIN of the profile you switch to, unless it uses the same policy. This profile also cannot change PINs, policies or other profiles, and cannot use the admin panel.",
 	"profile_policy_template_kids": "Kids",
 	"profile_policy_template_teens": "Teens",
 	"profile_policy_template_browse_only": "Browse only",
@@ -5995,5 +5995,6 @@
 			"selectors": ["cat"]
 		}
 	],
-	"admin_plugins_capability_profile_policy": "Adds its own rules to profile policies and reads a profile's effective rules."
+	"admin_plugins_capability_profile_policy": "Adds its own rules to profile policies and reads a profile's effective rules.",
+	"auth_admin_profile_restricted": "This profile's policy does not allow the admin panel. Switch to an unrestricted profile first."
 }

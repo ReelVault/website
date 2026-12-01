@@ -5969,7 +5969,7 @@
 	"profile_policy_rule_block_creation": "Blokuj tworzenie profili",
 	"profile_policy_rule_block_creation_desc": "Gdy ten profil jest aktywny, nie można tworzyć nowych profili.",
 	"profile_policy_rule_lock_switching": "Zablokuj przełączanie profili",
-	"profile_policy_rule_lock_switching_desc": "Wyjście z tego profilu wymaga PIN-u profilu docelowego, chyba że ma on tę samą politykę. Ten profil nie zmieni też PIN-ów, polityk ani innych profili.",
+	"profile_policy_rule_lock_switching_desc": "Wyjście z tego profilu wymaga PIN-u profilu docelowego, chyba że ma on tę samą politykę. Ten profil nie zmieni też PIN-ów, polityk ani innych profili i nie otworzy panelu administracyjnego.",
 	"profile_policy_template_kids": "Dzieci",
 	"profile_policy_template_teens": "Nastolatki",
 	"profile_policy_template_browse_only": "Tylko przeglądanie",
@@ -6042,5 +6042,6 @@
 			"selectors": ["cat"]
 		}
 	],
-	"admin_plugins_capability_profile_policy": "Dodaje własne reguły do polityk profili i odczytuje reguły obowiązujące dany profil."
+	"admin_plugins_capability_profile_policy": "Dodaje własne reguły do polityk profili i odczytuje reguły obowiązujące dany profil.",
+	"auth_admin_profile_restricted": "Polityka tego profilu nie pozwala na panel administracyjny. Najpierw przełącz się na profil bez ograniczeń."
 }
