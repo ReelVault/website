@@ -1,4 +1,10 @@
-import type { ImportSystemSettings, UpdateSystemSettings } from "@reelvault/sdk";
+import type {
+	ImportSystemSettings,
+	MaintenanceConfirmBody,
+	ResetSystemSettings,
+	SystemSettingsGrouped,
+	UpdateSystemSettings,
+} from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -16,44 +22,52 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 		enabled,
 	});
 
+	const applySettings = (message: () => string) => async (data: SystemSettingsGrouped) => {
+		toast.success(message());
+		queryClient.setQueryData(adminSettingsKeys.list(), data);
+		// Changing ffmpeg.* (e.g. hwaccel) re-initializes capabilities on the server.
+		await queryClient.invalidateQueries({ queryKey: adminKeys.ffmpegCapabilities() });
+	};
+
 	const updateSettingsMutation = useMutation({
 		mutationFn: async (updates: UpdateSystemSettings) => {
 			return await reelvault.admin.updateSystemSettings(updates);
 		},
-		onSuccess: async (data) => {
-			toast.success(m.hooks_server_settings_saved());
-			queryClient.setQueryData(adminSettingsKeys.list(), data);
-			// Changing ffmpeg.* (e.g. hwaccel) re-initializes capabilities on the server.
-			await queryClient.invalidateQueries({ queryKey: adminKeys.ffmpegCapabilities() });
-		},
+		onSuccess: applySettings(m.hooks_server_settings_saved),
 		onError: (error) => {
 			console.error("Failed to update settings", error);
 			toastError(m.toast_settings_save_error(), error);
 		},
 	});
 
-	const importSettingsMutation = useMutation({
-		mutationFn: async (body: ImportSystemSettings) => await reelvault.admin.importSystemSettings(body),
-		onSuccess: async (data) => {
-			toast.success(m.toast_settings_imported());
-			queryClient.setQueryData(adminSettingsKeys.list(), data);
-			await queryClient.invalidateQueries({ queryKey: adminKeys.ffmpegCapabilities() });
+	const previewImportMutation = useMutation({
+		mutationFn: async (body: ImportSystemSettings) => await reelvault.admin.previewSettingsImport(body),
+		onError: (error) => {
+			console.error("Failed to preview settings import", error);
+			toastError(m.toast_settings_import_error(), error);
 		},
+	});
+
+	const importSettingsMutation = useMutation({
+		mutationFn: async (body: ImportSystemSettings & MaintenanceConfirmBody) => await reelvault.admin.importSystemSettings(body),
+		onSuccess: applySettings(m.toast_settings_imported),
 		onError: (error) => {
 			console.error("Failed to import settings", error);
 			toastError(m.toast_settings_import_error(), error);
 		},
 	});
 
+	const previewResetMutation = useMutation({
+		mutationFn: async (body: ResetSystemSettings | undefined) => await reelvault.admin.previewSettingsReset(body),
+		onError: (error) => {
+			console.error("Failed to preview settings reset", error);
+			toastError(m.toast_settings_restore_error(), error);
+		},
+	});
+
 	const resetSettingsMutation = useMutation({
-		mutationFn: async (keys?: string[]) => {
-			return await reelvault.admin.resetSystemSettings(keys ? { keys } : {});
-		},
-		onSuccess: async (data) => {
-			toast.success(m.toast_settings_restored());
-			queryClient.setQueryData(adminSettingsKeys.list(), data);
-			await queryClient.invalidateQueries({ queryKey: adminKeys.ffmpegCapabilities() });
-		},
+		mutationFn: async (body: ResetSystemSettings & Partial<MaintenanceConfirmBody> = {}) => await reelvault.admin.resetSystemSettings(body),
+		onSuccess: applySettings(m.toast_settings_restored),
 		onError: (error) => {
 			console.error("Failed to reset settings", error);
 			toastError(m.toast_settings_restore_error(), error);
@@ -70,8 +84,12 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 		isUpdating: updateSettingsMutation.isPending,
 		resetSettings: resetSettingsMutation.mutateAsync,
 		isResetting: resetSettingsMutation.isPending,
+		previewReset: previewResetMutation.mutateAsync,
+		isPreviewingReset: previewResetMutation.isPending,
 		exportSettings: () => reelvault.admin.exportSystemSettings(),
 		importSettings: importSettingsMutation.mutateAsync,
 		isImporting: importSettingsMutation.isPending,
+		previewImport: previewImportMutation.mutateAsync,
+		isPreviewingImport: previewImportMutation.isPending,
 	};
 }

@@ -1,4 +1,4 @@
-import type { ImportSystemSettings, SystemSettingItemView } from "@reelvault/sdk";
+import type { ImportSystemSettings, MaintenancePreviewResponse, ResetSystemSettings, SystemSettingItemView } from "@reelvault/sdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import {
@@ -22,6 +22,7 @@ import {
 	UserCheck,
 } from "lucide-react";
 import { type ChangeEvent, lazy, Suspense, useRef, useState, ViewTransition } from "react";
+import { settingsPlanRows, settingsPlanSummary } from "@/client/hooks/use-admin-maintenance";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -34,6 +35,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { runTransition } from "@/utils/view-transitions";
 import { AnnouncementEditor } from "./components/announcement-editor";
+import { ConfirmPreviewDialog } from "./components/confirm-preview-dialog";
 import { NotificationSettingsForm } from "./components/notification-settings-form";
 import { RemoteAccessCard } from "./components/remote-access-card";
 import { SettingsGroupView } from "./components/settings-group-view";
@@ -88,6 +90,10 @@ function isSettingsExport(value: unknown): value is ImportSystemSettings {
 	);
 }
 
+type PendingSettingsPreview =
+	| { action: "settings-import"; body: ImportSystemSettings; preview: MaintenancePreviewResponse }
+	| { action: "settings-reset"; body: ResetSystemSettings | undefined; preview: MaintenancePreviewResponse };
+
 export default function AdminSettingsPage() {
 	const {
 		settings,
@@ -99,23 +105,54 @@ export default function AdminSettingsPage() {
 		isUpdating,
 		resetSettings,
 		isResetting,
+		previewReset,
+		isPreviewingReset,
 		exportSettings,
 		importSettings,
 		isImporting,
+		previewImport,
+		isPreviewingImport,
 	} = useAdminSettings();
 	const importInputRef = useRef<HTMLInputElement>(null);
 	const { tab } = useSearch({ from: "/admin/settings" });
 	const navigate = useNavigate({ from: "/admin/settings" });
 	// The query is transient UI state: it filters whichever section is open and survives tab switches.
 	const [searchQuery, setSearchQuery] = useState("");
+	const [pendingPreview, setPendingPreview] = useState<PendingSettingsPreview | null>(null);
 	const activeTab = SETTINGS_TABS.find((candidate) => candidate === tab) ?? DEFAULT_SETTINGS_TAB;
 	const setActiveTab = (next: string) => {
 		detach(navigate({ search: (prev) => ({ ...prev, tab: next === DEFAULT_SETTINGS_TAB ? undefined : next }), replace: true }));
 	};
 
 	const handleSave = (updates: Record<string, unknown>) => updateSettings(updates);
-	const handleResetKeys = (keys: string[]) => resetSettings(keys);
-	const handleResetAll = () => resetSettings();
+
+	const previewResetSettings = async (keys?: string[]) => {
+		const body: ResetSystemSettings | undefined = keys && keys.length > 0 ? { keys } : undefined;
+		try {
+			const preview = await previewReset(body);
+			setPendingPreview({ action: "settings-reset", body, preview });
+		} catch {
+			// Toast is handled by the hook.
+		}
+	};
+	const handleResetKeys = (keys: string[]) => previewResetSettings(keys);
+	const handleResetAll = () => previewResetSettings();
+
+	const applyPendingPreview = async (confirmToken: string) => {
+		const pending = pendingPreview;
+		if (!pending) return;
+
+		if (pending.action === "settings-import") {
+			await importSettings({ ...pending.body, confirmToken });
+		} else {
+			await resetSettings({ ...pending.body, confirmToken });
+		}
+		setPendingPreview(null);
+	};
+
+	const plan: unknown = pendingPreview?.preview.plan;
+	const planRows = settingsPlanRows(plan);
+	const planSummary = settingsPlanSummary(plan);
 	const notificationItems = settings?.system.filter((item) => item.key.startsWith("notifications.")) ?? [];
 	const systemItems = settings?.system.filter((item) => !item.key.startsWith("notifications.")) ?? [];
 	const settingsTabs: SettingsTabDescriptor[] = [
@@ -256,7 +293,8 @@ export default function AdminSettingsPage() {
 		}
 
 		try {
-			await importSettings(parsed);
+			const preview = await previewImport(parsed);
+			setPendingPreview({ action: "settings-import", body: parsed, preview });
 		} catch {
 			// Toast is handled by hook
 		}
@@ -281,7 +319,12 @@ export default function AdminSettingsPage() {
 							placeholder={m.admin_settings_search_placeholder()}
 							className="w-full sm:max-w-xs"
 						/>
-						<Button variant="outline" size="sm" disabled={isImporting} onClick={() => importInputRef.current?.click()}>
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={isImporting || isPreviewingImport}
+							onClick={() => importInputRef.current?.click()}
+						>
 							<Upload className="size-4" />
 							{m.admin_settings_import()}
 						</Button>
@@ -298,7 +341,7 @@ export default function AdminSettingsPage() {
 						/>
 						<ConfirmAction
 							trigger={
-								<Button variant="destructive-outline" size="sm" disabled={isResetting || isUpdating}>
+								<Button variant="destructive-outline" size="sm" disabled={isResetting || isUpdating || isPreviewingReset}>
 									<RotateCcw className="size-4" />
 									{m.admin_settings_restore_all()}
 								</Button>
@@ -315,6 +358,40 @@ export default function AdminSettingsPage() {
 						</Button>
 					</div>
 				}
+			/>
+
+			<ConfirmPreviewDialog
+				open={pendingPreview !== null}
+				onOpenChange={(open) => {
+					if (!open) setPendingPreview(null);
+				}}
+				title={
+					pendingPreview?.action === "settings-import" ? m.admin_settings_import_preview_title() : m.admin_settings_reset_preview_title()
+				}
+				description={
+					pendingPreview?.action === "settings-import"
+						? m.admin_settings_import_preview_description()
+						: m.admin_settings_reset_preview_description()
+				}
+				rows={planRows}
+				summary={planSummary}
+				notice={
+					<>
+						{planSummary.invalid > 0 && (
+							<p className="text-warning text-xs" role="status">
+								{m.maintenance_preview_invalid_notice()}
+							</p>
+						)}
+						{planRows.some((row) => row.status === "secret-redacted") && (
+							<p className="text-warning text-xs" role="status">
+								{m.maintenance_preview_redacted_notice()}
+							</p>
+						)}
+					</>
+				}
+				confirmToken={pendingPreview?.preview.confirmToken}
+				expiresAt={pendingPreview?.preview.expiresAt}
+				onApply={applyPendingPreview}
 			/>
 
 			{isLoading || !settings ? (
