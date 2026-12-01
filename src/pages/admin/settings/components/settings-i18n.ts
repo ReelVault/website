@@ -46,6 +46,14 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	},
 
 	// ==================== STREAMING & FFMPEG ====================
+	"streaming.subtitleStorageMode": {
+		label: m.admin_settings_subtitle_storage_mode(),
+		description: m.admin_settings_subtitle_storage_mode_description(),
+		options: {
+			global: m.admin_settings_subtitle_storage_global(),
+			sidecar: m.admin_settings_subtitle_storage_sidecar(),
+		},
+	},
 	"ffmpeg.hwaccel": {
 		label: m.admin_settings_hwaccel_ffmpeg(),
 		description: m.admin_settings_hwaccel_engine(),
@@ -487,6 +495,30 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 			global: m.admin_settings_trickplay_storage_global(),
 			sidecar: m.admin_settings_trickplay_storage_sidecar(),
 		},
+	},
+	"trickplay.pauseMemoryPercent": {
+		label: m.admin_settings_trickplay_pause_memory(),
+		description: m.admin_settings_trickplay_pause_memory_description(),
+	},
+	"trickplay.jobCooldownMs": {
+		label: m.admin_settings_trickplay_cooldown(),
+		description: m.admin_settings_trickplay_cooldown_description(),
+	},
+	"trickplay.frameTimeoutMs": {
+		label: m.admin_settings_trickplay_frame_timeout(),
+		description: m.admin_settings_trickplay_frame_timeout_description(),
+	},
+	"trickplay.tileTimeoutMs": {
+		label: m.admin_settings_trickplay_tile_timeout(),
+		description: m.admin_settings_trickplay_tile_timeout_description(),
+	},
+	"trickplay.gridConcurrencyMultiplier": {
+		label: m.admin_settings_trickplay_grid_multiplier(),
+		description: m.admin_settings_trickplay_grid_multiplier_description(),
+	},
+	"trickplay.frameConcurrencyMultiplier": {
+		label: m.admin_settings_trickplay_frame_multiplier(),
+		description: m.admin_settings_trickplay_frame_multiplier_description(),
 	},
 
 	// ==================== CORE ARTIFACTS ====================
