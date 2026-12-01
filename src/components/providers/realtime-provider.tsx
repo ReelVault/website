@@ -1,6 +1,15 @@
+import type { MaintenanceAction } from "@reelvault/sdk/common";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
-import { type ReactNode, startTransition, useEffect, useRef } from "react";
+import { X } from "lucide-react";
+import { type ReactNode, startTransition, useEffect, useRef, useState } from "react";
+import {
+	isActiveMaintenance,
+	maintenanceInvalidationKeys,
+	pollMaintenanceStatus,
+	publishMaintenanceProgress,
+	useMaintenanceProgress,
+} from "@/client/hooks/use-admin-maintenance";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import {
 	getRealtimeStatus,
@@ -22,7 +31,9 @@ import {
 	notificationKeys,
 	seasonKeys,
 } from "@/client/utils/query-keys";
-import { detach } from "@/lib/detach";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { toast } from "@/utils/toast-facade";
@@ -53,6 +64,61 @@ const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
 	adminKeys.cacheStats(),
 	adminSettingsKeys.all,
 ];
+
+function maintenanceActionLabel(action: MaintenanceAction): string {
+	switch (action) {
+		case "settings-import":
+			return m.maintenance_action_settings_import();
+		case "settings-reset":
+			return m.maintenance_action_settings_reset();
+		case "database-restore":
+			return m.maintenance_action_database_restore();
+		case "update-install":
+			return m.maintenance_action_update_install();
+		case "update-rollback":
+			return m.maintenance_action_update_rollback();
+		default:
+			return action;
+	}
+}
+
+/** One bounded card for the live destructive operation; terminal states clear themselves. */
+function MaintenanceProgressCard() {
+	const status = useMaintenanceProgress();
+	const [dismissed, setDismissed] = useState<string | null>(null);
+	if (!status || dismissed === status.operationId) return null;
+
+	return (
+		<div
+			role="status"
+			aria-live="polite"
+			className="border-border bg-popover/95 text-popover-foreground fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 rounded-lg border p-3 shadow-lg backdrop-blur"
+		>
+			<div className="flex items-center justify-between gap-2">
+				<span className="text-sm font-medium">{m.maintenance_progress_title({ action: maintenanceActionLabel(status.action) })}</span>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-xs"
+					aria-label={m.maintenance_progress_dismiss()}
+					onClick={() => setDismissed(status.operationId)}
+				>
+					<X className="size-3.5" aria-hidden="true" />
+				</Button>
+			</div>
+			<p className="text-muted-foreground line-clamp-2 text-xs">
+				{status.stage}
+				{status.message ? ` — ${status.message}` : ""}
+			</p>
+			{status.percent !== undefined && <Progress value={status.percent} />}
+			{(status.completed || status.failed) && (
+				<p className={status.failed ? "text-destructive text-xs" : "text-success text-xs"}>
+					{status.failed ? m.maintenance_progress_failed() : m.maintenance_progress_completed()}
+				</p>
+			)}
+		</div>
+	);
+}
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
@@ -132,6 +198,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		[queryClient],
 	);
 
+	const maintenanceProgress = useMaintenanceProgress();
+	const activeOperationId = isActiveMaintenance(maintenanceProgress) ? maintenanceProgress.operationId : null;
+
+	// Realtime delivers progress; the poll covers a frame lost during a reconnect.
+	useEffect(() => {
+		if (activeOperationId === null) return noopCleanup;
+		const controller = new AbortController();
+		detach(pollMaintenanceStatus(activeOperationId, controller.signal));
+
+		return () => controller.abort();
+	}, [activeOperationId]);
+
 	useEffect(() => {
 		if (isLoading) return;
 
@@ -177,6 +255,20 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		invalidateCoalesced([adminSettingsKeys.all]);
 	});
 
+	useRealtimeEvent("maintenance:progress", (data) => {
+		publishMaintenanceProgress({
+			operationId: data.operationId,
+			action: data.action,
+			stage: data.stage,
+			...(data.percent === undefined ? {} : { percent: data.percent }),
+			...(data.message ? { message: data.message } : {}),
+			at: data.at,
+			completed: false,
+			failed: false,
+		});
+		invalidateCoalesced(maintenanceInvalidationKeys(data.action));
+	});
+
 	useRealtimeEvent("notification:created", (data) => {
 		if (data.title) {
 			toast.info(data.title, { description: data.message });
@@ -185,5 +277,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		invalidateCoalesced([notificationKeys.all]);
 	});
 
-	return <>{children}</>;
+	return (
+		<>
+			{children}
+			<MaintenanceProgressCard />
+		</>
+	);
 }

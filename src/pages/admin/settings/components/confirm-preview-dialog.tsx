@@ -1,0 +1,221 @@
+import { AlertTriangle, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type { MaintenancePlanRow, MaintenancePlanSummary } from "@/client/hooks/use-admin-maintenance";
+import { isConfirmationReady } from "@/client/hooks/use-admin-maintenance";
+import { AsyncButton } from "@/components/async-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { detach } from "@/lib/detach";
+import { m } from "@/paraglide/messages";
+import { formatFullDateTime } from "@/utils/format-utils";
+
+const STATUS_TONE = {
+	unchanged: "muted",
+	changed: "primary",
+	reset: "warning",
+	invalid: "destructive",
+	"secret-redacted": "warning",
+} as const;
+
+function statusLabel(status: MaintenancePlanRow["status"]): string {
+	switch (status) {
+		case "unchanged":
+			return m.maintenance_status_unchanged();
+		case "changed":
+			return m.maintenance_status_changed();
+		case "reset":
+			return m.maintenance_status_reset();
+		case "invalid":
+			return m.maintenance_status_invalid();
+		case "secret-redacted":
+			return m.maintenance_status_secret_redacted();
+		default:
+			return status;
+	}
+}
+
+export interface MaintenanceConfirmationProps {
+	confirmToken: string | undefined;
+	onApply: (confirmToken: string) => Promise<unknown>;
+	disabled?: boolean;
+	applyLabel?: string;
+	className?: string;
+}
+
+/**
+ * The apply gate shared by every destructive preview. Without a server-issued
+ * token, or without the exact typed phrase, the apply button stays disabled.
+ */
+export function MaintenanceConfirmation({ confirmToken, onApply, disabled = false, applyLabel, className }: MaintenanceConfirmationProps) {
+	const phrase = m.maintenance_confirm_phrase();
+	const [typed, setTyped] = useState("");
+	const [pending, setPending] = useState(false);
+	const ready = isConfirmationReady(confirmToken, typed, phrase);
+
+	const handleApply = () => {
+		if (!ready || confirmToken === undefined || pending) return;
+		setPending(true);
+		detach(async () => {
+			try {
+				await onApply(confirmToken);
+			} finally {
+				setPending(false);
+				setTyped("");
+			}
+		});
+	};
+
+	return (
+		<div className={className}>
+			<Label htmlFor="maintenance-confirm-phrase">{m.maintenance_confirm_label({ phrase })}</Label>
+			<Input
+				id="maintenance-confirm-phrase"
+				value={typed}
+				onChange={(event) => setTyped(event.target.value)}
+				placeholder={m.maintenance_confirm_placeholder({ phrase })}
+				autoComplete="off"
+				disabled={pending || confirmToken === undefined}
+				className="mt-1.5"
+			/>
+			{confirmToken === undefined && (
+				<p className="text-destructive mt-1.5 flex items-center gap-1.5 text-xs" role="alert">
+					<AlertTriangle className="size-3.5" aria-hidden="true" />
+					{m.maintenance_confirm_token_missing()}
+				</p>
+			)}
+			<AsyncButton
+				type="button"
+				className="mt-3"
+				isPending={pending}
+				pendingLabel={m.maintenance_preview_apply_pending()}
+				disabled={!ready || disabled}
+				onClick={handleApply}
+			>
+				<ShieldCheck className="size-4" aria-hidden="true" />
+				{applyLabel ?? m.maintenance_confirm_apply()}
+			</AsyncButton>
+		</div>
+	);
+}
+
+function PlanTable({ rows }: { rows: MaintenancePlanRow[] }) {
+	if (rows.length === 0) {
+		return <p className="text-muted-foreground text-sm">{m.maintenance_preview_no_rows()}</p>;
+	}
+
+	return (
+		<div className="border-border/60 overflow-x-auto rounded-lg border">
+			<table className="w-full text-left text-xs">
+				<thead className="text-muted-foreground border-b">
+					<tr>
+						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_setting()}</th>
+						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_before()}</th>
+						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_after()}</th>
+						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_status()}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((row) => (
+						<tr key={row.key} className="border-border/40 border-t align-top">
+							<td className="px-3 py-2 font-mono">
+								<span className="block break-all">{row.key}</span>
+								{row.group && <span className="text-muted-foreground block">{row.group}</span>}
+								{row.restartRequired && <span className="text-warning block">{m.maintenance_preview_restart_required()}</span>}
+								{row.notice && <span className="text-muted-foreground block break-all">{row.notice}</span>}
+							</td>
+							<td className="text-muted-foreground max-w-48 px-3 py-2 font-mono break-all">{row.before}</td>
+							<td className="max-w-48 px-3 py-2 font-mono break-all">{row.after}</td>
+							<td className="px-3 py-2">
+								<Badge variant={STATUS_TONE[row.status]}>{statusLabel(row.status)}</Badge>
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+export interface ConfirmPreviewDialogProps {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	title: string;
+	description?: ReactNode;
+	rows?: MaintenancePlanRow[];
+	summary?: MaintenancePlanSummary;
+	facts?: Array<{ label: string; value: string }>;
+	notice?: ReactNode;
+	confirmToken: string | undefined;
+	expiresAt?: string;
+	applyLabel?: string;
+	onApply: (confirmToken: string) => Promise<unknown>;
+}
+
+/** Reusable read-only preview with an explicit, typed apply gate. */
+export function ConfirmPreviewDialog({
+	open,
+	onOpenChange,
+	title,
+	description,
+	rows,
+	summary,
+	facts,
+	notice,
+	confirmToken,
+	expiresAt,
+	applyLabel,
+	onApply,
+}: ConfirmPreviewDialogProps) {
+	const hasOverview = summary !== undefined || (notice !== null && notice !== undefined) || (facts?.length ?? 0) > 0;
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="sm:max-w-4xl">
+				<DialogHeader className="gap-1.5">
+					<DialogTitle>{title}</DialogTitle>
+					{description && <DialogDescription>{description}</DialogDescription>}
+				</DialogHeader>
+
+				{hasOverview && (
+					<div className="flex flex-col gap-2">
+						{summary && (
+							<div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-xs">
+								<span>{m.maintenance_preview_changed_count({ count: summary.changed })}</span>
+								<span>{m.maintenance_preview_invalid_count({ count: summary.invalid })}</span>
+								{summary.restartRequired && <span className="text-warning">{m.maintenance_preview_restart_notice()}</span>}
+							</div>
+						)}
+						{notice}
+						{facts && facts.length > 0 && (
+							<dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+								{facts.map((fact) => (
+									<div key={fact.label} className="flex min-w-0 justify-between gap-2">
+										<dt className="text-muted-foreground shrink-0">{fact.label}</dt>
+										<dd className="min-w-0 font-medium break-all">{fact.value}</dd>
+									</div>
+								))}
+							</dl>
+						)}
+					</div>
+				)}
+
+				{rows && <PlanTable rows={rows} />}
+
+				{expiresAt && (
+					<p className="text-muted-foreground text-xs">{m.maintenance_preview_expires({ date: formatFullDateTime(expiresAt) })}</p>
+				)}
+
+				<DialogFooter className="gap-3 border-t sm:justify-between">
+					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+						{m.common_cancel()}
+					</Button>
+					<MaintenanceConfirmation className="w-full sm:w-72" confirmToken={confirmToken} applyLabel={applyLabel} onApply={onApply} />
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
