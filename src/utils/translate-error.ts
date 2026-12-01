@@ -391,6 +391,19 @@ const dynamicMessages = {
 		hasParams(inputs, ["providers"]) ? m.metadata_providers_unknown({ providers: String(inputs.providers) }) : null,
 	plugin_blobs_quota_exceeded: (inputs) =>
 		hasParams(inputs, ["maxBytes"]) ? m.plugin_blobs_quota_exceeded({ maxBytes: String(inputs.maxBytes) }) : null,
+	plugin_capability_not_granted: () => m.plugin_capability_not_granted(),
+	plugin_hook_rejected: () => m.plugin_hook_rejected(),
+	plugin_operation_rejected: () => m.plugin_operation_rejected(),
+	plugin_contributions_mismatch: () => m.plugin_contributions_mismatch(),
+	plugin_http_host_not_allowed: () => m.plugin_http_host_not_allowed(),
+	plugin_http_host_not_declared: (inputs) =>
+		hasParams(inputs, ["host"]) ? m.plugin_http_host_not_declared({ host: String(inputs.host) }) : null,
+	plugin_http_private_address: () => m.plugin_http_private_address(),
+	plugin_http_rate_limited: () => m.plugin_http_rate_limited(),
+	plugin_profile_policy_context_required: () => m.plugin_profile_policy_context_required(),
+	plugin_profile_policy_profile_forbidden: () => m.plugin_profile_policy_profile_forbidden(),
+	plugin_storage_quota_exceeded: (inputs) =>
+		hasParams(inputs, ["maxBytes"]) ? m.plugin_storage_quota_exceeded({ maxBytes: String(inputs.maxBytes) }) : null,
 	plugin_job_invalid: (inputs) => (hasParams(inputs, ["plugin"]) ? m.plugin_job_invalid({ plugin: String(inputs.plugin) }) : null),
 	plugin_job_name_required: () => m.plugin_job_name_required(),
 	plugin_job_handler_missing: (inputs) =>
@@ -599,6 +612,7 @@ const dynamicMessages = {
 	stream_id_invalid: () => m.stream_id_invalid(),
 	stream_session_expired: () => m.stream_session_expired(),
 	stream_session_not_owned: () => m.stream_session_not_owned(),
+	stream_plugin_denied: (inputs) => (hasParams(inputs, ["reason"]) ? m.stream_plugin_denied({ reason: String(inputs.reason) }) : null),
 } satisfies Record<string, CatalogMessage>;
 
 let messageCatalog: Map<string, CatalogMessage> | null = null;

@@ -103,6 +103,19 @@ describe("translateByKey", () => {
 		);
 	});
 
+	test("new plugin capability refusals show their own messages", () => {
+		expect(translateByKey("plugin.contributions_mismatch")).toBe("The plugin registered a contribution that does not match its manifest.");
+		expect(translateByKey("plugin.http.host_not_declared", { host: "api.example" })).toBe(
+			"The plugin tried to reach api.example, which its manifest does not declare.",
+		);
+		expect(translateByKey("plugin.http.rate_limited")).toBe("The plugin has exceeded its HTTP request quota.");
+		expect(translateByKey("plugin.storage_quota_exceeded", { maxBytes: 1024 })).toContain("1024");
+		expect(translateByKey("plugin.hook_rejected")).toBe("A plugin refused this action.");
+		expect(translateByKey("plugin.operation_rejected")).toBe("A plugin stopped this action.");
+		expect(translateByKey("stream.plugin_denied", { reason: "after_curfew" })).toBe("Playback was denied by a plugin (after_curfew).");
+		expect(translateByKey("plugin.profile_policy_profile_forbidden")).toBe("This plugin request cannot read another profile's policy.");
+	});
+
 	test("falls back to the code when a parameterised message arrives without its values", () => {
 		expect(translateByKey("rate_limit_exceeded")).toBe("rate_limit_exceeded");
 	});
