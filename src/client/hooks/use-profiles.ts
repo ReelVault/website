@@ -59,6 +59,7 @@ export const profilesQueryOptions = () => ({
 });
 
 const EMPTY_PROFILES: never[] = [];
+const EMPTY_POLICIES: never[] = [];
 
 export function useProfiles(enabled = true) {
 	const query = useQuery({ ...profilesQueryOptions(), enabled });
@@ -69,6 +70,18 @@ export function useProfiles(enabled = true) {
 		error: query.error,
 		refetch: query.refetch,
 	};
+}
+
+/** Policies a profile can be given; the server decides who may assign one. */
+export function useProfilePolicies(enabled = true) {
+	const query = useQuery({
+		queryKey: profileKeys.policies(),
+		queryFn: () => reelvault.profiles.listPolicies(),
+		staleTime: 60_000,
+		enabled,
+	});
+
+	return { policies: query.data ?? EMPTY_POLICIES, isLoading: query.isLoading };
 }
 
 export function useSwitchProfile() {

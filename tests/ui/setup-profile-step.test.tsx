@@ -34,9 +34,9 @@ await mock.module("@/client/hooks/use-setup", () => ({
 	}),
 }));
 
-const createProfileCalls: Array<{ name: string; kids?: boolean }> = [];
+const createProfileCalls: Array<{ name: string }> = [];
 let profilePending = false;
-const createProfile = mock(async (payload: { name: string; kids?: boolean }) => {
+const createProfile = mock(async (payload: { name: string }) => {
 	createProfileCalls.push(payload);
 	profilePending = true;
 	await new Promise((resolve) => {
@@ -46,12 +46,12 @@ const createProfile = mock(async (payload: { name: string; kids?: boolean }) => 
 
 	return { id: "profile-new", ...payload };
 });
-const updateProfileCalls: Array<{ id: string; data: { name: string; kids?: boolean } }> = [];
+const updateProfileCalls: Array<{ id: string; data: { name: string } }> = [];
 let profileExists = true;
 const autoProfile = {
 	id: "profile-auto",
 	name: "Admin",
-	kids: false,
+	policyId: null,
 	avatarUrl: null,
 	pin: null,
 	createdAt: new Date(),
@@ -59,7 +59,7 @@ const autoProfile = {
 };
 const autoProfiles = [autoProfile];
 const noProfiles: typeof autoProfiles = [];
-const updateProfile = mock(({ id, data }: { id: string; data: { name: string; kids?: boolean } }) => {
+const updateProfile = mock(({ id, data }: { id: string; data: { name: string } }) => {
 	updateProfileCalls.push({ id, data });
 
 	return { id, ...data, avatarUrl: null, pin: null, createdAt: new Date(), updatedAt: new Date() };
@@ -142,12 +142,11 @@ describe("setup profile step", () => {
 		await reachProfileStep(view);
 
 		fireEvent.change(view.getByLabelText(m.setup_profile_name_label()), { target: { value: "Alex" } });
-		fireEvent.click(view.getByRole("switch"));
 		fireEvent.click(view.getByRole("button", { name: m.setup_profile_save() }));
 
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
 		expect(createProfileCalls).toEqual([]);
-		expect(updateProfileCalls).toEqual([{ id: "profile-auto", data: { name: "Alex", kids: true } }]);
+		expect(updateProfileCalls).toEqual([{ id: "profile-auto", data: { name: "Alex" } }]);
 	});
 
 	test("skipping the step proceeds without creating a profile", async () => {
@@ -170,7 +169,7 @@ describe("setup profile step", () => {
 
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
 		expect(updateProfileCalls).toEqual([]);
-		expect(createProfileCalls).toEqual([{ name: "Alex", kids: false }]);
+		expect(createProfileCalls).toEqual([{ name: "Alex" }]);
 	});
 
 	test("a double submit or a revisit never creates a duplicate profile", async () => {

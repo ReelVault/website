@@ -1,11 +1,11 @@
 import type { Profile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { Link, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { Baby, Lock, Plus, User } from "lucide-react";
+import { Lock, Plus, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useProfiles, useSwitchProfile } from "@/client/hooks/use-profiles";
+import { useProfilePolicies, useProfiles, useSwitchProfile } from "@/client/hooks/use-profiles";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { SimpleAnimation } from "@/components/simple-animation";
@@ -29,11 +29,13 @@ export default function ProfilesSelectionPage() {
 	const redirectTarget = redirect ?? "/dashboard";
 	const { profiles, isLoading: isProfilesLoading, error: profilesError, refetch } = useProfiles();
 	const { profile: activeProfile } = useCurrentUser();
+	const { policies } = useProfilePolicies();
+	const policyNames = new Map(policies.map((policy) => [policy.id, policy.name]));
 	const switchProfileMutation = useSwitchProfile();
 	const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
 	const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 	const [switchingProfileId, setSwitchingProfileId] = useState<string>();
-	const [kidsSwitchError, setKidsSwitchError] = useState<string | null>(null);
+	const [switchError, setSwitchError] = useState<string | null>(null);
 
 	const openPinModal = (profile: Profile) => {
 		switchProfileMutation.reset();
@@ -43,13 +45,15 @@ export default function ProfilesSelectionPage() {
 	};
 
 	const handleProfileSelect = async (profile: Profile) => {
-		setKidsSwitchError(null);
+		setSwitchError(null);
 
-		// DEC-03: leaving a kids profile needs the target profile's PIN. No PIN on
-		// the target means there is no proof an adult could supply here.
-		if (activeProfile?.kids && !profile.kids) {
+		// Leaving a profile whose policy locks switching needs the target profile's
+		// PIN, unless the target runs under the same policy. No PIN on the target
+		// means there is no proof an adult could supply here.
+		const lockedOut = activeProfile?.policy.rules["profiles.lockSwitching"] === true && profile.policyId !== activeProfile.policyId;
+		if (lockedOut) {
 			if (!profile.pin) {
-				setKidsSwitchError(translateByKey("profile.pin_required"));
+				setSwitchError(translateByKey("profile.pin_required"));
 
 				return;
 			}
@@ -65,15 +69,15 @@ export default function ProfilesSelectionPage() {
 			await router.invalidate();
 		} catch (error) {
 			// PIN-protected profiles answer 403 profile.pin_invalid until the modal supplies
-			// the PIN — the server never exposes whether a profile has one. A kids profile
-			// also needs the target PIN (kids_switch_locked) when the flag became stale.
+			// the PIN — the server never exposes whether a profile has one. A locked
+			// policy also needs the target PIN (switch_locked) when this page's copy is stale.
 			if (error instanceof ReelVaultError) {
-				if (error.code === "profile.pin_invalid" || error.code === "profile.kids_switch_locked") {
+				if (error.code === "profile.pin_invalid" || error.code === "profile.switch_locked") {
 					openPinModal(profile);
 
 					return;
 				}
-				if (error.code === "profile.pin_required") setKidsSwitchError(translateByKey(error.code, error.params));
+				if (error.code === "profile.pin_required") setSwitchError(translateByKey(error.code, error.params));
 			}
 		}
 
@@ -128,7 +132,7 @@ export default function ProfilesSelectionPage() {
 				</header>
 
 				{switchProfileMutation.isError && <AppErrorState title={m.auth_failed_to_open_profile()} error={switchProfileMutation.error} />}
-				{kidsSwitchError && <AppErrorState title={kidsSwitchError} className="max-w-md" />}
+				{switchError && <AppErrorState title={switchError} className="max-w-md" />}
 
 				<div className="flex w-full flex-wrap justify-center gap-10 md:gap-16">
 					{profiles.map((profile, index) => (
@@ -157,9 +161,10 @@ export default function ProfilesSelectionPage() {
 											<Lock className="size-3" aria-hidden="true" /> {m.auth_profile_pin_badge()}
 										</Badge>
 									)}
-									{profile.kids && (
-										<Badge variant="outline" className="absolute -right-2 -bottom-2">
-											<Baby className="size-3" aria-hidden="true" /> {m.auth_kids_badge()}
+									{profile.policyId && policyNames.has(profile.policyId) && (
+										<Badge variant="outline" className="absolute -right-2 -bottom-2 max-w-full">
+											<ShieldCheck className="size-3" aria-hidden="true" />
+											<span className="truncate">{policyNames.get(profile.policyId)}</span>
 										</Badge>
 									)}
 								</div>

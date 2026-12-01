@@ -198,7 +198,7 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 
 export const personDetailsFields = defineFields<Person>()("id", "name", "imageId", "biography", "birthday", "knownCredits", "updatedAt");
 
-export const profileListFields = defineFields<Profile>()("id", "userId", "name", "avatarUrl", "pin", "kids", "createdAt", "updatedAt");
+export const profileListFields = defineFields<Profile>()("id", "userId", "name", "avatarUrl", "pin", "policyId", "createdAt", "updatedAt");
 
 export const watchlistFields = defineFields<Watchlist>()("id", "metadataId", "createdAt");
 

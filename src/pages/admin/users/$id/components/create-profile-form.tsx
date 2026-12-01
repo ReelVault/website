@@ -2,32 +2,24 @@ import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { UserPlus } from "lucide-react";
 import { AsyncButton } from "@/components/async-button";
-import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
+import { ProfilePolicySelect } from "@/components/profile-policy-select";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
-import {
-	buildCreatePolicy,
-	INHERITED_POLICY,
-	isInvalidPolicy,
-	type ProfilePolicyValues,
-} from "@/pages/auth/profiles/components/profile-policy.utils";
-import { ProfilePolicyFields } from "@/pages/auth/profiles/components/profile-policy-fields";
 import { m } from "@/paraglide/messages";
 
 interface CreateProfileFormValues {
 	name: string;
 	pin: string;
-	kids: boolean;
-	policy: ProfilePolicyValues;
+	policyId: string | null;
 }
 
-const EMPTY_VALUES: CreateProfileFormValues = { name: "", pin: "", kids: false, policy: INHERITED_POLICY };
+const EMPTY_VALUES: CreateProfileFormValues = { name: "", pin: "", policyId: null };
 
-/** Profile name, optional PIN and kids flag are sent in the same create request. */
+/** Profile name, optional PIN and policy are sent in the same create request. */
 export function CreateProfileForm({
 	onCreate,
 	onCancel,
@@ -40,13 +32,12 @@ export function CreateProfileForm({
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
 		onSubmit: async ({ value }) => {
-			if (!value.name.trim() || isInvalidPolicy(value.policy)) return;
+			if (!value.name.trim()) return;
 
 			const body: CreateProfile = {
 				name: value.name.trim(),
 				...(value.pin ? { pin: value.pin } : {}),
-				kids: value.kids,
-				...buildCreatePolicy(value.policy),
+				...(value.policyId ? { policyId: value.policyId } : {}),
 			};
 			await onCreate(body);
 			onCancel();
@@ -98,13 +89,10 @@ export function CreateProfileForm({
 						</div>
 					)}
 				</form.Field>
-				<form.Field name="kids">
-					{(field) => <ProfileKidsToggle id="create-profile-kids" checked={field.state.value} onChange={field.handleChange} />}
-				</form.Field>
-				<form.Field name="policy">
+				<form.Field name="policyId">
 					{(field) => (
-						<ProfilePolicyFields
-							idPrefix="admin-create-profile"
+						<ProfilePolicySelect
+							id="admin-create-profile-policy"
 							value={field.state.value}
 							onChange={field.handleChange}
 							disabled={isCreating}
@@ -117,7 +105,7 @@ export function CreateProfileForm({
 				<Button type="button" variant="outline" onClick={onCancel}>
 					{m.common_cancel()}
 				</Button>
-				<form.Subscribe selector={(state) => !state.values.name.trim() || isInvalidPolicy(state.values.policy)}>
+				<form.Subscribe selector={(state) => !state.values.name.trim()}>
 					{(invalid) => (
 						<AsyncButton
 							type="submit"

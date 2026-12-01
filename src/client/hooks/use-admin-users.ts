@@ -1,13 +1,10 @@
-import type { AdminCreateUser, AdminUserProfile, Profile } from "@reelvault/sdk";
+import type { AdminCreateUser } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { adminKeys } from "../utils/query-keys";
 import { useAdminDeleteUser } from "./use-admin-user";
 
 const ADMIN_USERS_PAGE_SIZE = 25;
-
-/** Admin profile rows also carry the generic policy; older servers omit these columns. */
-export type AdminProfileWithPolicy = AdminUserProfile & Partial<Pick<Profile, "ratingCeiling" | "blockPlayback" | "blockProfileCreation">>;
 
 /** What the user list is narrowed by; the search and the role and status choices all sit in the same query. */
 export interface AdminUsersFilters {

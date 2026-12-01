@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Baby, LogOut, Menu, User } from "lucide-react";
+import { LogOut, Menu, User } from "lucide-react";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../ui/sheet";
@@ -33,7 +32,7 @@ function closeSheet() {
 export function NavbarMobileSheet() {
 	const open = useNavbarMobileMenu();
 	const { core, plugins } = useNavbarEntries();
-	const { profileName, avatarUrl, isKids, policyProfile, links, logout, isLoggingOut } = useProfileMenu();
+	const { profileName, avatarUrl, policy, links, logout, isLoggingOut } = useProfileMenu();
 	useOverlayHistory(open, closeSheet);
 
 	return (
@@ -63,21 +62,14 @@ export function NavbarMobileSheet() {
 							</AvatarFallback>
 						</Avatar>
 						<div className="flex min-w-0 flex-col">
-							<p className="flex items-center gap-2 truncate font-bold">
-								{profileName}
-								{isKids && (
-									<Badge variant="outline" size="sm">
-										<Baby className="size-3" aria-hidden="true" /> {m.auth_kids_badge()}
-									</Badge>
-								)}
-							</p>
+							<p className="flex items-center gap-2 truncate font-bold">{profileName}</p>
 							<SheetClose
 								nativeButton={false}
 								render={<Link to="/auth/profiles" className="text-primary text-sm font-medium hover:underline" />}
 							>
 								{m.components_navbar_change_profile()}
 							</SheetClose>
-							<NavbarProfilePolicyHint profile={policyProfile} />
+							<NavbarProfilePolicyHint policy={policy} />
 						</div>
 					</div>
 				</SheetHeader>

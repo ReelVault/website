@@ -78,9 +78,15 @@ describe("translateByKey", () => {
 		expect(translated.toLowerCase()).toContain("pin");
 	});
 
-	test("translates the kids-profile switch refusal codes", () => {
-		expect(translateByKey("profile.kids_switch_locked")).not.toBe("profile.kids_switch_locked");
+	test("translates the profile switch refusal codes", () => {
+		expect(translateByKey("profile.switch_locked")).not.toBe("profile.switch_locked");
 		expect(translateByKey("profile.pin_required")).not.toBe("profile.pin_required");
+	});
+
+	test("a profile policy rule refusal names the rule key", () => {
+		expect(translateByKey("profile_policy.rule_unknown", { key: "plugin.bedtime.limit" })).toBe(
+			"The policy uses a rule the server does not know: plugin.bedtime.limit.",
+		);
 	});
 
 	test("translates bare category fallback codes", () => {

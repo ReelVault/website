@@ -22,6 +22,7 @@ import {
 	ServerCog,
 	Settings,
 	ShieldCheck,
+	ShieldUser,
 	Tag,
 	Terminal,
 	UserCog,
@@ -81,6 +82,7 @@ export const staticMenuGroups: MenuGroup[] = [
 		group: m.admin_sidebar_administration(),
 		items: [
 			{ name: m.admin_nav_users(), href: "/admin/users", icon: UserCog, routeId: "admin.users" },
+			{ name: m.admin_profile_policies_heading(), href: "/admin/profile-policies", icon: ShieldUser },
 			{ name: m.admin_api_keys_heading(), href: "/admin/api-keys", icon: KeyRound },
 			{ name: m.admin_nav_security_audit(), href: "/admin/audit", icon: ShieldCheck, routeId: "admin.audit" },
 		],

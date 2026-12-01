@@ -1,24 +1,11 @@
 import { User } from "lucide-react";
-import { ProfileKidsToggle } from "@/components/profile-kids-toggle";
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
 
-/** First-run profile step: reuses the profile form controls and the server-owned kids flag. */
-export function SetupStepProfile({
-	name,
-	kids,
-	error,
-	onNameChange,
-	onKidsChange,
-}: {
-	name: string;
-	kids: boolean;
-	error?: string;
-	onNameChange: (name: string) => void;
-	onKidsChange: (kids: boolean) => void;
-}) {
+/** First-run profile step: names the administrator's own profile. */
+export function SetupStepProfile({ name, error, onNameChange }: { name: string; error?: string; onNameChange: (name: string) => void }) {
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-col gap-1">
@@ -43,7 +30,6 @@ export function SetupStepProfile({
 					</InputGroup>
 					{error && <FieldError>{error}</FieldError>}
 				</Field>
-				<ProfileKidsToggle id="setup-profile-kids" checked={kids} onChange={onKidsChange} />
 			</FieldGroup>
 		</div>
 	);

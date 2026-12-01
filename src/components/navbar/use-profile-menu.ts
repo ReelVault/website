@@ -53,9 +53,8 @@ export function useProfileMenu() {
 	return {
 		profileName: profile?.name ?? m.components_navbar_select_profile(),
 		avatarUrl: resolveApiAssetUrl(profile?.avatarUrl),
-		isKids: profile?.kids === true,
 		/** Bootstrap is the source of the policy hint; /me still owns the displayed profile identity. */
-		policyProfile: viewer?.session?.profile ?? null,
+		policy: viewer?.session?.profile?.policy ?? null,
 		links,
 		logout,
 		isLoggingOut: logoutMutation.isPending,

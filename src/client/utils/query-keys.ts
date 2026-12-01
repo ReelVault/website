@@ -188,6 +188,7 @@ export const profileKeys = {
 		[...profileKeys.adminUserProfiles(userId), profileId, "preferences"] as const,
 	preferences: (profileId: string) => [...profileKeys.all, profileId, "preferences"] as const,
 	pinStatus: (profileId: string) => [...profileKeys.all, profileId, "pin-status"] as const,
+	policies: () => [...profileKeys.all, "policies"] as const,
 };
 
 export const mediaKeys = {
@@ -216,6 +217,10 @@ export const pluginKeys = {
 export const adminKeys = {
 	all: ["admin"] as const,
 	apiKeys: () => [...adminKeys.all, "api-keys"] as const,
+	profilePolicies: () => [...adminKeys.all, "profile-policies"] as const,
+	profilePolicyRules: () => [...adminKeys.all, "profile-policies", "rules"] as const,
+	profilePolicyTemplates: () => [...adminKeys.all, "profile-policies", "templates"] as const,
+	contentRatings: () => [...adminKeys.all, "profile-policies", "ratings"] as const,
 	usersAll: () => [...adminKeys.all, "users"] as const,
 	users: (search: string, params?: { page?: number; limit?: number; role?: string | undefined; status?: string | undefined }) => {
 		const base = [...adminKeys.all, "users", search] as const;

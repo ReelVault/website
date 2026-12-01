@@ -92,7 +92,6 @@ export default function SetupPage() {
 	const [form, setForm] = useState<SetupForm>(INITIAL_FORM);
 	const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof SetupForm, string>>>({});
 	const [profileName, setProfileName] = useState("");
-	const [profileKids, setProfileKids] = useState(false);
 	const [profileCreated, setProfileCreated] = useState(false);
 	const profileSubmittingRef = useRef(false);
 	const { isLoading: statusLoading, isError: statusError, isRequired, tokenRequired, refetch } = useIsSetupRequired();
@@ -112,7 +111,6 @@ export default function SetupPage() {
 		const first = profiles[0];
 		if (first && profileName === "") {
 			setProfileName(first.name);
-			setProfileKids(first.kids);
 		}
 	}
 
@@ -226,9 +224,9 @@ export default function SetupPage() {
 					const typedName = profileName.trim();
 					const name = typedName === "" ? (existing?.name ?? form.name.trim()) : typedName;
 					if (existing) {
-						await updateProfileMutation.mutateAsync({ id: existing.id, data: { name, kids: profileKids } });
+						await updateProfileMutation.mutateAsync({ id: existing.id, data: { name } });
 					} else {
-						await profileMutation.mutateAsync({ name, kids: profileKids });
+						await profileMutation.mutateAsync({ name });
 					}
 					setProfileCreated(true);
 				} finally {
@@ -341,13 +339,11 @@ export default function SetupPage() {
 					{stepId === "profile" && (
 						<SetupStepProfile
 							name={profileName.trim() === "" ? (profiles[0]?.name ?? form.name) : profileName}
-							kids={profileKids}
 							error={fieldErrors.name}
 							onNameChange={(value) => {
 								setProfileName(value);
 								setFieldErrors((current) => ({ ...current, name: undefined }));
 							}}
-							onKidsChange={setProfileKids}
 						/>
 					)}
 

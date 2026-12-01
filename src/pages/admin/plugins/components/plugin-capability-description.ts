@@ -30,6 +30,7 @@ const descriptions: Record<string, () => string> = {
 	searchHooks: () => m.admin_plugins_capability_search_hooks(),
 	discoveryHooks: () => m.admin_plugins_capability_discovery_hooks(),
 	pluginService: () => m.admin_plugins_capability_plugin_service(),
+	profilePolicy: () => m.admin_plugins_capability_profile_policy(),
 };
 
 /** A known capability gets its explanation; an unknown wire value stays readable. */

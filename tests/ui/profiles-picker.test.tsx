@@ -3,7 +3,7 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
 import { detach } from "@/lib/detach";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { currentProfileState } from "./current-profile-state";
+import { currentProfileState, SWITCH_LOCKED_PROFILE, UNRESTRICTED_PROFILE } from "./current-profile-state";
 import { ensureDom, registerDomSuite } from "./register-dom";
 
 const ADD_PROFILE_LINK = /Add profile/;
@@ -26,7 +26,7 @@ interface ProfileFixture {
 	name: string;
 	avatarUrl: string | null;
 	pin: string | null;
-	kids?: boolean;
+	policyId?: string | null;
 }
 
 let profiles: ProfileFixture[] = [];
@@ -58,6 +58,7 @@ const profileHooksModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({
 	...profileHooksModule,
 	useProfiles: () => ({ profiles, isLoading: false, error: null, refetch: () => Promise.resolve() }),
+	useProfilePolicies: () => ({ policies: [{ id: "policy-kids", name: "Junior" }], isLoading: false }),
 	useSwitchProfile: () => ({
 		mutateAsync: switchProfile,
 		isPending: false,
@@ -120,7 +121,7 @@ await mock.module("@/pages/auth/profiles/components/pin-verification.modal", () 
 }));
 
 // Another test file replaces AppErrorState with an icon-only stub; keep the title
-// visible here so the translated kids-switch refusals can be asserted.
+// visible here so the translated switch refusals can be asserted.
 function AppErrorStateStub({ title }: { title?: string }) {
 	return <div>{title}</div>;
 }
@@ -137,14 +138,14 @@ const { default: ProfilesSelectionPage } = await import("@/pages/auth/profiles/p
 const ANNA: ProfileFixture = { id: "profile-anna", name: "Anna", avatarUrl: null, pin: null };
 const MAX: ProfileFixture = { id: "profile-max", name: "Max", avatarUrl: null, pin: null };
 const ANNA_WITH_PIN: ProfileFixture = { ...ANNA, pin: "1234" };
-const KIDS: ProfileFixture = { id: "profile-kids", name: "Kids", avatarUrl: null, pin: "2468", kids: true };
-const KIDS_WITHOUT_PIN: ProfileFixture = { id: "profile-kids-2", name: "Little Max", avatarUrl: null, pin: null, kids: true };
+const KIDS: ProfileFixture = { id: "profile-kids", name: "Kids", avatarUrl: null, pin: "2468", policyId: "policy-kids" };
+const KIDS_WITHOUT_PIN: ProfileFixture = { id: "profile-kids-2", name: "Little Max", avatarUrl: null, pin: null, policyId: "policy-kids" };
 const ANNA_BUTTON = /Anna/;
 const MAX_BUTTON = /Max/;
 const KIDS_BUTTON = /Kids/;
 const LITTLE_MAX_BUTTON = /Little Max/;
 const PIN_MARKER = "PIN prompt for Anna";
-const PIN_REQUIRED_MESSAGE = "Set a PIN on the profile you are switching to before leaving the kids profile.";
+const PIN_REQUIRED_MESSAGE = "Set a PIN on the profile you are switching to before leaving this profile.";
 
 function renderPicker() {
 	return render(<ProfilesSelectionPage />);
@@ -219,18 +220,18 @@ describe("profile picker", () => {
 		expect(push.mock.calls[0]?.[0]).toBe("/series/9");
 	});
 
-	test("shows a Kids badge only on kids profiles", () => {
+	test("shows the policy name only on profiles that have a policy", () => {
 		profiles = [ANNA, KIDS];
 
 		const view = renderPicker();
 
-		expect(view.getByRole("button", { name: KIDS_BUTTON }).textContent).toContain("Kids");
-		expect(view.getByRole("button", { name: ANNA_BUTTON }).textContent).not.toContain("Kids");
+		expect(view.getByRole("button", { name: KIDS_BUTTON }).textContent).toContain("Junior");
+		expect(view.getByRole("button", { name: ANNA_BUTTON }).textContent).not.toContain("Junior");
 	});
 
-	test("an adult switch still changes profile without a PIN prompt", async () => {
+	test("a profile without a policy switches without a PIN prompt", async () => {
 		profiles = [ANNA, MAX];
-		currentProfileState.profile = { kids: false };
+		currentProfileState.profile = UNRESTRICTED_PROFILE;
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
@@ -240,9 +241,9 @@ describe("profile picker", () => {
 		expect(view.queryByText(PIN_MARKER)).toBeNull();
 	});
 
-	test("leaving a kids profile asks for the target PIN and switches with it", async () => {
+	test("leaving a switch-locked profile asks for the target PIN and switches with it", async () => {
 		profiles = [KIDS, ANNA_WITH_PIN];
-		currentProfileState.profile = { kids: true };
+		currentProfileState.profile = SWITCH_LOCKED_PROFILE;
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
@@ -256,9 +257,9 @@ describe("profile picker", () => {
 		expect(switchProfile.mock.calls[0]?.[0]).toEqual({ profileId: "profile-anna", pin: "1234" });
 	});
 
-	test("kids to kids uses the normal switch without the extra lock", async () => {
+	test("a target on the same policy uses the normal switch without the extra lock", async () => {
 		profiles = [KIDS, KIDS_WITHOUT_PIN];
-		currentProfileState.profile = { kids: true };
+		currentProfileState.profile = SWITCH_LOCKED_PROFILE;
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: LITTLE_MAX_BUTTON }));
@@ -268,9 +269,9 @@ describe("profile picker", () => {
 		expect(view.queryByText(PIN_MARKER)).toBeNull();
 	});
 
-	test("a kids profile cannot switch to a target without a PIN", () => {
+	test("a switch-locked profile cannot switch to a target without a PIN", () => {
 		profiles = [KIDS, ANNA];
-		currentProfileState.profile = { kids: true };
+		currentProfileState.profile = SWITCH_LOCKED_PROFILE;
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
@@ -279,11 +280,9 @@ describe("profile picker", () => {
 		expect(switchProfile).not.toHaveBeenCalled();
 	});
 
-	test("a kids_switch_locked refusal asks for the target PIN", async () => {
+	test("a switch_locked refusal asks for the target PIN", async () => {
 		profiles = [ANNA_WITH_PIN];
-		switchProfile.mockRejectedValueOnce(
-			new ReelVaultError(403, "Forbidden", { code: "profile.kids_switch_locked" }, "/v1/profiles/switch"),
-		);
+		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.switch_locked" }, "/v1/profiles/switch"));
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
