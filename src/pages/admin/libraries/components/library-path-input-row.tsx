@@ -34,6 +34,8 @@ export function LibraryPathInputRow({
 }: LibraryPathInputRowProps) {
 	const currentMode = path.metadataStorageMode ?? "default";
 	const currentTrickplayMode = path.trickplayStorageMode ?? "default";
+	const currentAuto = path.trickplayAutoOnRefresh === undefined ? "default" : path.trickplayAutoOnRefresh ? "on" : "off";
+	const currentSubtitleMode = path.subtitleStorageMode ?? "default";
 	const isEmpty = path.value.trim() === "" && showValidation;
 
 	return (
@@ -70,7 +72,7 @@ export function LibraryPathInputRow({
 				</Button>
 			</div>
 
-			<div className="flex items-center gap-2 sm:w-80">
+			<div className="flex items-center gap-2 sm:w-144">
 				<HardDrive className="text-muted-foreground size-3.5 shrink-0" aria-hidden="true" />
 				<Select
 					value={currentMode}
@@ -142,6 +144,63 @@ export function LibraryPathInputRow({
 							</SelectItem>
 							<SelectItem value="sidecar" label={TRICKPLAY_STORAGE_LABELS.sidecar}>
 								{m.admin_libraries_trickplay_sidecar()}
+							</SelectItem>
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+				<Select
+					value={currentAuto}
+					onValueChange={(value) => {
+						if (value === "on") onUpdate(index, { trickplayAutoOnRefresh: true });
+						else if (value === "off") onUpdate(index, { trickplayAutoOnRefresh: false });
+						else onUpdate(index, { trickplayAutoOnRefresh: undefined });
+					}}
+				>
+					<SelectTrigger
+						density="compact"
+						aria-label={m.admin_libraries_trickplay_auto_aria({ index: index + 1 })}
+						className="min-w-0 flex-1"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent className="w-[calc(100vw-4rem)] sm:w-120">
+						<SelectGroup>
+							<SelectItem value="default" label={m.admin_libraries_trickplay_auto_default()}>
+								{m.admin_libraries_trickplay_auto_default()}
+							</SelectItem>
+							<SelectItem value="on" label={m.admin_libraries_trickplay_auto_enabled()}>
+								{m.admin_libraries_trickplay_auto_enabled()}
+							</SelectItem>
+							<SelectItem value="off" label={m.admin_libraries_trickplay_auto_disabled()}>
+								{m.admin_libraries_trickplay_auto_disabled()}
+							</SelectItem>
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+				<Select
+					value={currentSubtitleMode}
+					onValueChange={(value) => {
+						if (value === "global" || value === "sidecar") onUpdate(index, { subtitleStorageMode: value });
+						else onUpdate(index, { subtitleStorageMode: undefined });
+					}}
+				>
+					<SelectTrigger
+						density="compact"
+						aria-label={m.admin_libraries_subtitle_storage_aria({ index: index + 1 })}
+						className="min-w-0 flex-1"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent className="w-[calc(100vw-4rem)] sm:w-120">
+						<SelectGroup>
+							<SelectItem value="default" label={m.admin_libraries_default_server_mode()}>
+								{m.admin_libraries_default_server_mode()}
+							</SelectItem>
+							<SelectItem value="global" label={m.admin_libraries_subtitle_global()}>
+								{m.admin_libraries_subtitle_global()}
+							</SelectItem>
+							<SelectItem value="sidecar" label={m.admin_libraries_subtitle_sidecar()}>
+								{m.admin_libraries_subtitle_sidecar()}
 							</SelectItem>
 						</SelectGroup>
 					</SelectContent>

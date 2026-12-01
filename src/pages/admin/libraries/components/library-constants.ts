@@ -8,6 +8,8 @@ export interface PathField {
 	value: string;
 	metadataStorageMode?: MetadataStorageMode;
 	trickplayStorageMode?: TrickplayStorageMode;
+	trickplayAutoOnRefresh?: boolean;
+	subtitleStorageMode?: TrickplayStorageMode;
 }
 
 let nextPathId = 0;
@@ -16,11 +18,15 @@ export const createPathField = (
 	value = "",
 	metadataStorageMode?: MetadataStorageMode,
 	trickplayStorageMode?: TrickplayStorageMode,
+	trickplayAutoOnRefresh?: boolean,
+	subtitleStorageMode?: TrickplayStorageMode,
 ): PathField => ({
 	id: `path-${nextPathId++}`,
 	value,
 	metadataStorageMode,
 	trickplayStorageMode,
+	trickplayAutoOnRefresh,
+	subtitleStorageMode,
 });
 
 /** Sort the editable path fields A–Z without losing their ids or storage modes. */

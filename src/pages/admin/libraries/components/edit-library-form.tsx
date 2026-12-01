@@ -21,6 +21,8 @@ import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
+import { SubtitleStorageSelector } from "./subtitle-storage-selector";
+import { TrickplayAutoSelector } from "./trickplay-auto-selector";
 import { TrickplayStorageSelector } from "./trickplay-storage-selector";
 
 interface EditLibraryFormProps {
@@ -38,8 +40,18 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
 	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
 	const [trickplayStorageMode, setTrickplayStorageMode] = useState<TrickplayStorageMode | null>(library.trickplayStorageMode ?? null);
+	const [trickplayAutoOnRefresh, setTrickplayAutoOnRefresh] = useState<boolean | null>(library.trickplayAutoOnRefresh ?? null);
+	const [subtitleStorageMode, setSubtitleStorageMode] = useState<TrickplayStorageMode | null>(library.subtitleStorageMode ?? null);
 	const [paths, setPaths] = useState<PathField[]>(() =>
-		library.paths.map((p) => createPathField(p.path, p.metadataStorageMode ?? undefined, p.trickplayStorageMode ?? undefined)),
+		library.paths.map((p) =>
+			createPathField(
+				p.path,
+				p.metadataStorageMode ?? undefined,
+				p.trickplayStorageMode ?? undefined,
+				p.trickplayAutoOnRefresh ?? undefined,
+				p.subtitleStorageMode ?? undefined,
+			),
+		),
 	);
 	const [providerPriorities, setProviderPriorities] = useState<LibraryProviderPriority[]>(() => library.providerPriorities ?? []);
 	const [showValidation, setShowValidation] = useState(false);
@@ -63,16 +75,25 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const hasPaths = paths.some((path) => path.value.trim().length > 0);
 
 	const submitChanges = () => {
-		const validPaths = paths.flatMap(({ value, metadataStorageMode, trickplayStorageMode: pathTrickplayMode }) =>
-			value.trim() !== ""
-				? [
-						{
-							path: value,
-							...(metadataStorageMode !== undefined && { metadataStorageMode }),
-							...(pathTrickplayMode !== undefined && { trickplayStorageMode: pathTrickplayMode }),
-						},
-					]
-				: [],
+		const validPaths = paths.flatMap(
+			({
+				value,
+				metadataStorageMode,
+				trickplayStorageMode: pathTrickplayMode,
+				trickplayAutoOnRefresh: pathAuto,
+				subtitleStorageMode: pathSubtitleMode,
+			}) =>
+				value.trim() !== ""
+					? [
+							{
+								path: value,
+								...(metadataStorageMode !== undefined && { metadataStorageMode }),
+								...(pathTrickplayMode !== undefined && { trickplayStorageMode: pathTrickplayMode }),
+								...(pathAuto !== undefined && { trickplayAutoOnRefresh: pathAuto }),
+								...(pathSubtitleMode !== undefined && { subtitleStorageMode: pathSubtitleMode }),
+							},
+						]
+					: [],
 		);
 		if (!name.trim() || validPaths.length === 0) return;
 
@@ -86,6 +107,8 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 						sidecarFlavor,
 						metadataLanguage,
 						trickplayStorageMode,
+						trickplayAutoOnRefresh,
+						subtitleStorageMode,
 						paths: validPaths,
 						...(providerPriorities.length > 0 && { providerPriorities }),
 					},
@@ -163,6 +186,8 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 						<SidecarFlavorSelector value={sidecarFlavor} onChange={setSidecarFlavor} />
 						<MetadataLanguageSelector value={metadataLanguage} onChange={setMetadataLanguage} />
 						<TrickplayStorageSelector value={trickplayStorageMode} onChange={setTrickplayStorageMode} />
+						<TrickplayAutoSelector value={trickplayAutoOnRefresh} onChange={setTrickplayAutoOnRefresh} />
+						<SubtitleStorageSelector value={subtitleStorageMode} onChange={setSubtitleStorageMode} />
 					</AdminFormSection>
 
 					{providers.length > 0 && (

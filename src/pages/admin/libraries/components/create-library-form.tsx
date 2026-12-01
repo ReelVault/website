@@ -21,6 +21,8 @@ import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
 import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
+import { SubtitleStorageSelector } from "./subtitle-storage-selector";
+import { TrickplayAutoSelector } from "./trickplay-auto-selector";
 import { TrickplayStorageSelector } from "./trickplay-storage-selector";
 
 interface CreateLibraryFormProps {
@@ -40,19 +42,24 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			sidecarFlavor: "reelvault" as SidecarFlavor,
 			metadataLanguage: null as string | null,
 			trickplayStorageMode: null as TrickplayStorageMode | null,
+			trickplayAutoOnRefresh: null as boolean | null,
+			subtitleStorageMode: null as TrickplayStorageMode | null,
 			paths: [createPathField()] as PathField[],
 		},
 		onSubmit: async ({ value }) => {
-			const validPaths = value.paths.flatMap(({ value: pathValue, metadataStorageMode, trickplayStorageMode }) =>
-				pathValue.trim() !== ""
-					? [
-							{
-								path: pathValue,
-								...(metadataStorageMode !== undefined && { metadataStorageMode }),
-								...(trickplayStorageMode !== undefined && { trickplayStorageMode }),
-							},
-						]
-					: [],
+			const validPaths = value.paths.flatMap(
+				({ value: pathValue, metadataStorageMode, trickplayStorageMode, trickplayAutoOnRefresh, subtitleStorageMode }) =>
+					pathValue.trim() !== ""
+						? [
+								{
+									path: pathValue,
+									...(metadataStorageMode !== undefined && { metadataStorageMode }),
+									...(trickplayStorageMode !== undefined && { trickplayStorageMode }),
+									...(trickplayAutoOnRefresh !== undefined && { trickplayAutoOnRefresh }),
+									...(subtitleStorageMode !== undefined && { subtitleStorageMode }),
+								},
+							]
+						: [],
 			);
 			if (!value.name.trim() || validPaths.length === 0) {
 				setShowValidation(true);
@@ -67,6 +74,8 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 					sidecarFlavor: value.sidecarFlavor,
 					metadataLanguage: value.metadataLanguage,
 					trickplayStorageMode: value.trickplayStorageMode,
+					trickplayAutoOnRefresh: value.trickplayAutoOnRefresh,
+					subtitleStorageMode: value.subtitleStorageMode,
 					paths: validPaths,
 				});
 				onClose();
@@ -150,6 +159,12 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 						</form.Field>
 						<form.Field name="trickplayStorageMode">
 							{(field) => <TrickplayStorageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
+						<form.Field name="trickplayAutoOnRefresh">
+							{(field) => <TrickplayAutoSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
+						</form.Field>
+						<form.Field name="subtitleStorageMode">
+							{(field) => <SubtitleStorageSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
 						</form.Field>
 					</AdminFormSection>
 				</div>
