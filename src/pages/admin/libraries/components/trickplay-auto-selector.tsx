@@ -9,7 +9,9 @@ interface TrickplayAutoSelectorProps {
 
 /** Chooses whether ingest queues previews for this library; null keeps the server-wide default. */
 export function TrickplayAutoSelector({ value, onChange }: TrickplayAutoSelectorProps) {
-	const current = value === null ? "default" : value ? "on" : "off";
+	let current = "default";
+	if (value === true) current = "on";
+	else if (value === false) current = "off";
 
 	return (
 		<div className="flex flex-col gap-1.5">

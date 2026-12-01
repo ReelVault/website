@@ -34,7 +34,9 @@ export function LibraryPathInputRow({
 }: LibraryPathInputRowProps) {
 	const currentMode = path.metadataStorageMode ?? "default";
 	const currentTrickplayMode = path.trickplayStorageMode ?? "default";
-	const currentAuto = path.trickplayAutoOnRefresh === undefined ? "default" : path.trickplayAutoOnRefresh ? "on" : "off";
+	let currentAuto = "default";
+	if (path.trickplayAutoOnRefresh === true) currentAuto = "on";
+	else if (path.trickplayAutoOnRefresh === false) currentAuto = "off";
 	const currentSubtitleMode = path.subtitleStorageMode ?? "default";
 	const isEmpty = path.value.trim() === "" && showValidation;
 
