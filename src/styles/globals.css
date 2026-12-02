@@ -234,6 +234,13 @@ html[data-accent="rose"] {
 		scrollbar-color: var(--muted-foreground) transparent;
 		scrollbar-width: thin;
 	}
+
+	/* Text fields already signal focus through their border (`focus-visible:border-ring`,
+	   input-group `has-[...:focus-visible]:border-ring`); an outline on top draws a second frame. */
+	input:focus-visible:not([type="checkbox"], [type="radio"], [type="range"]),
+	textarea:focus-visible {
+		outline: none;
+	}
 }
 
 @layer components {

@@ -663,7 +663,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Update check status** — version cards show "Update check failed" when the server has no release data, with the last check time.
 - **Empty, loading and error states** — dashboard widgets, search, person, discovery, Insights, History and admin analytics use the same empty, loading and error states.
 - **Admin sections** — the people and metadata lists no longer show explanatory paragraphs. Titles and counts stay.
-- **Focus rings** — every control uses one 3 px focus ring. Keyboard focus rings on buttons are full strength.
+- **Focus rings** — every control uses one 3 px focus ring, except text fields, which show focus through their border instead of a second frame around the field. Keyboard focus rings on buttons are full strength.
 - **Less motion** — route cross-fades and poster animations are off, and lists no longer fade in one item at a time.
 - **Brand palette** — the primary accent is a new green in the dark theme, with a darker tint for readable text in light mode. Neutral surfaces keep the green as an accent instead of tinting the whole interface.
 - **Readability and accessibility** — no text is below the muted-text contrast level, colours follow the theme, every page has one `h1`, headings are not skipped, and "My list" is named consistently in Polish and English.
