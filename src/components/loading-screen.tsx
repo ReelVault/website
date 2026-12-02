@@ -2,7 +2,7 @@ import { Logo } from "@/components/logo";
 
 export function LoadingScreen() {
 	return (
-		<div className="bg-background fixed top-0 z-(--z-boot) flex h-svh w-full flex-col items-center justify-center overflow-hidden">
+		<div className="bg-background fixed inset-x-0 top-0 z-(--z-boot) flex h-svh w-full flex-col items-center justify-center overflow-hidden">
 			{/* <div className="absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-10 blur-[120px]" />
 			<div className="absolute top-1/2 left-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent opacity-10 blur-[80px] delay-700" /> */}
 
