@@ -15,25 +15,9 @@ export function DatabaseStatsGrid({ backups }: DatabaseStatsGridProps) {
 
 	return (
 		<div className="grid gap-3 sm:grid-cols-3">
-			<AdminStatCard
-				label={m.admin_database_copies_count()}
-				value={backups.length}
-				icon={Database}
-				description={m.admin_database_sqlite_snapshots()}
-			/>
-			<AdminStatCard
-				label={m.admin_database_space_used()}
-				value={formatFileSize(totalSize)}
-				icon={HardDrive}
-				description={m.admin_database_total_archive_size()}
-			/>
-			<AdminStatCard
-				label={m.admin_database_engine_label()}
-				value="SQLite WAL"
-				icon={ShieldCheck}
-				tone="success"
-				description={m.admin_database_concurrent_writes()}
-			/>
+			<AdminStatCard label={m.admin_database_copies_count()} value={backups.length} icon={Database} />
+			<AdminStatCard label={m.admin_database_space_used()} value={formatFileSize(totalSize)} icon={HardDrive} />
+			<AdminStatCard label={m.admin_database_engine_label()} value="SQLite WAL" icon={ShieldCheck} tone="success" />
 		</div>
 	);
 }

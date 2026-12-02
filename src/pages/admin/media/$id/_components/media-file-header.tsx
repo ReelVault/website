@@ -39,7 +39,7 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 					<div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
 						<div className="flex flex-col gap-1.5">
 							<div className="flex flex-wrap items-center gap-2">
-								<h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">{file.fileName}</h1>
+								<h1 className="text-foreground min-w-0 text-2xl font-bold tracking-tight break-all sm:text-3xl">{file.fileName}</h1>
 								<Badge variant={isMovie ? "default" : "secondary"}>
 									{isMovie ? <Clapperboard className="size-3" /> : <Tv className="size-3" />}
 									{isMovie ? m.plugins_movie_word() : m.admin_media_episode_of_series()}

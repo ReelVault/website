@@ -566,6 +566,39 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 # v1.4.0
 
+### UI
+
+- **Compact admin page headers** — every admin page shows one title, its count and its actions. The eyebrow labels, icons and explanatory paragraphs under titles are gone; the few facts that mattered (the account's email, status and 2FA state on the user page) now sit in a single line under the title.
+- **Version status in the admin top bar** — the installed version and the update state live next to the server status and link to the update flow, instead of a card on the dashboard. The dashboard drops the card and its empty space.
+- **Breadcrumb only on detail pages** — top-level admin pages no longer repeat their title in the breadcrumb; the breadcrumb shows the path to a specific item (e.g. a user or a collection).
+- **Full-width admin content** — the admin shell uses the whole window width instead of a centered column, so the sidebar can collapse without leaving empty side bands.
+- **Admin markers toolbar** — the search and filters sit on their own row under the title, with aligned, equal-width controls; "Add marker" is the single primary action in the header.
+- **Admin metadata filters** — search, type and sort form one aligned grid; year, match, status and letter filters share a second grid with equal-width fields.
+- **Compact movie and series header** — the library page drops the "collection" kicker, the title is smaller (`text-3xl` / `sm:text-4xl`), and the reorder button sits beside the title instead of under the library tabs.
+- **Dashboard grid** — server resources and library structure sit side by side on desktop (the library card no longer forces a full-width row) and the four KPI tiles form a 2×2 grid on phones instead of four stacked cards.
+- **Admin section headers** — the people and metadata lists drop their explanatory paragraphs; the title and count remain.
+- **Library toolbar layout** — on desktop, search sits with sort and view controls on the top row, and the Genre, Year, Rating and More filters sit on their own row below it, so the two kinds of control no longer compete for one line.
+- **Server logs header** — the live state is shown once, on the Pause/Enable live button, instead of a status badge next to it.
+- **Plain-language admin labels** — the audit export is "Export JSON", the curation checks are "Check matches" and "Check files", the database check is "Check database", the worker auto-refresh toggle reads "Refresh automatically", and the derivatives page is "Preview files" with "Unused folders" in place of the maintenance and orphan wording.
+- **Duplicate header actions removed** — the updates page keeps one "Check for updates" action instead of a header refresh plus a body check.
+- **Explanatory section text removed** — the companies, genres, collections, keywords and media files lists drop their descriptive paragraphs; titles and counts remain.
+- **Top-bar app link** — the "App" link is now "Open app", so it says where it goes.
+- **Admin people grid** — portrait cards are edge-to-edge, with the name in a separate, evenly padded strip below the photo.
+- **Library filters on phones and tablets** — below `lg` every facet (sorting, genre, year, rating, more filters) is a visible chip in one scrolling row, and each chip opens the same filter sheet with its active count. Before, only a single "More filters" button was visible at 375px.
+- **Floating plugin buttons are icons on phones** — below `sm` the floating plugin buttons show only their icon, with the label kept for screen readers. At 375px the "Report a bug" button covered the metadata line of a poster card; it now covers a 44px icon.
+- **Fewer captions on subtitle and metadata detail pages** — nine section descriptions that repeated their titles were removed, together with their orphaned translation keys, in both locales.
+- **Admin pages open on their content** — the large page title is no longer drawn above the page (35 admin pages); it stays for screen readers, and the sidebar marks the current section. The header keeps only the page actions. The count badge and status badge beside the title were removed too, because without the title they read as stray numbers; the section headings already show counts.
+- **Admin captions cut** — section descriptions that repeated their title or explained a field were removed: 79 before, 23 now. Warnings, instructions and descriptions of what an action changes were kept. The translation keys they used were deleted from both locales.
+
+- **Admin stat cards show the number and label only** — 17 captions under KPI numbers restated their own labels ("Episode opening markers" under "Intros", "Total files in database" under "All video files", and similar in media, metadata, markers, worker and database). Removed. Status hints stay, such as failed jobs and "need verification". Measured: 17 stat-card captions removed.
+- **Admin section captions cut** — 12 explanatory captions under section headers, info panels and the plugin repositories page were removed, for example the profile form, the API key create form, the announcement section and the trickplay regeneration section. Warnings, password rules and data-driven summaries stay. The 27 i18n keys that became unused were deleted, so each locale went from 5,851 to 5,824 keys.
+- **Markers toolbar uses one control height** — on desktop the Add marker, Export and Import buttons were 28 px while the search and filter selects were 32 px; all six controls are now 32 px. On phones they are 40 px.
+- **Admin top bar names every page** — the breadcrumb showed the section name only on detail pages, so list pages such as Users and Video segments had no visible name. The top bar now shows it on every admin page, and the page body starts with its actions. Measured in the DOM: list pages go from 0 to 1 visible section name.
+- **Metadata filter controls share one height and fit phones better** — at 1920 px the status chips were 28 px while the selects and year inputs were 32 px; all ten are now 32 px. At 375 px the year range and the match and status selects sit in pairs, so the filter block takes 3 rows instead of 5.
+- **Admin People and metadata grids use eight columns on wide screens** — at 2560 px the grids stopped at six columns (People) and five (metadata), so each poster or portrait was very large. Both now step up to eight at 2xl (1536 px and wider). Measured at 2560 px in Chrome: 8 columns, cards 259–262 px wide.
+- **Trickplay libraries are cards in a grid** — each library spread its name to the left edge and its Fill missing and Regenerate all buttons to the right edge, so at 2560 px about 1,400 px separated them. Each library is now a card in a three-column grid on wide screens, with the name above its buttons and long names wrapping. Measured at 2560 px: 723 px cards, buttons 12 px below the name, and a 20 px name line for a long test name.
+- **Trickplay library actions look like buttons** — Fill missing and Regenerate all were small outlined pills with no icon, so they read as tags. Fill missing is now the primary button with a plus icon, and Regenerate all is an outlined button with a refresh icon. Both are 32 px tall on desktop, up from 28 px.
+- **Library filters sit on one desktop row** — the search box stretched across the toolbar, and the Genre, Year, Rating and More filters sat below it as small chips that looked like status badges. Search is now a fixed 20rem wide, the four filter buttons follow it at the same 40 px height as Sorting, and the sort and view controls sit at the right end. Measured at 2560 px: search 294 px wide, all controls 40 px tall, and no chips row above the results on desktop. Phones keep the scrolling chip row.
 ### Features
 
 - **Library images** — the library editor uploads, replaces and removes an image for each library, and the desktop navigation and mobile library list show it with the library name's initials as the fallback. The server preserves the source aspect ratio, so the tile shape and cropping stay a UI decision and can change to 16:9 or anything else without a server change.
@@ -815,3 +848,14 @@ Invalidation fanout counts seeded one query per plugin key factory (`tests/plugi
 - `react-doctor` score stayed at **78 → 78** after the lazy-dialog and polling changes.
 - `react-doctor` score stayed at **78 → 78** after moving card/details refresh actions behind a dynamic import and narrowing plugin invalidations.
 - `react-doctor` score after the profile policy editor and picker: 77 → 76.
+
+### Fixes
+
+- **Dense cards lost their padding** — `Card` used `data-[padding=dense]:p-(--spacing(3))`, which Tailwind does not generate (the built CSS had no rule for it), so every `padding="dense"` card rendered with no inner spacing. It now uses `p-3`.
+- **Trickplay library rows touched the card edges** — a direct result of the dense-card bug above; the rows now have padding.
+- **Removed admin titles repeated the breadcrumb** — see the breadcrumb change above.
+- **User account reason shows once** — "You cannot change your own account." appeared twice under the account actions; it now appears once, next to the actions it explains.
+- **User account heading has no trailing period** — the heading read "admin." for the account name; it now reads "admin".
+- **Long media filenames wrap on phones** — an unbroken filename in the media file heading ran past the card at 375px (right edge at 576px); it now breaks inside the card (right edge at 343px).
+- **Plugin settings action row fits on phones** — "Save configuration" and "Cancel" pushed the page to 386px on a 375px screen; the row now wraps and the page is 375px wide.
+- **Collection editor shows one Save button** — "Save changes" appeared in the page header and in the sticky bar at the bottom, so the same action was shown twice at every width. The sticky bar is now the only one.

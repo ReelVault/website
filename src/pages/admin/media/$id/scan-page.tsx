@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Play, RefreshCw, ShieldCheck } from "lucide-react";
+import { Play, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAdminMediaFile, useAdminScanMediaFile } from "@/client/hooks/use-admin-media";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -52,12 +52,9 @@ export default function MediaFileScanPage() {
 			backTo="/admin/media/$id"
 			backParams={{ id: mediaFileId }}
 			backLabel={m.common_back()}
-			icon={ShieldCheck}
-			eyebrow={m.admin_media_catalog()}
 			title={m.admin_media_integrity_scan()}
-			description={`${mediaQuery.data.fileName} — ${m.admin_media_scan_integrity_hint()}`}
 		>
-			<AdminInfoPanel title={m.admin_media_scan_file()} description={m.admin_media_scan_integrity_hint()} defaultOpen={!scanResult}>
+			<AdminInfoPanel title={m.admin_media_scan_file()} defaultOpen={!scanResult}>
 				<MediaFileScanConfig
 					durationPreset={durationPreset}
 					onDurationPresetChange={setDurationPreset}

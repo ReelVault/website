@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Layers } from "lucide-react";
 import { useAdminMediaFile } from "@/client/hooks/use-admin-media";
 import { AppErrorState } from "@/components/app-states";
 import { ReassignMediaFilePanel } from "@/components/media-files/reassign-media-file-panel";
@@ -33,17 +32,7 @@ export default function MediaReassignPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminBackLink to="/admin/media/$id" label={m.common_back()} params={{ id: mediaFileId }} />
-			<AdminPageHeader
-				icon={Layers}
-				eyebrow={m.admin_media_edit_file()}
-				title={m.components_reassign_dialog_title()}
-				description={
-					<>
-						{m.components_reassign_dialog_desc_1()} <span className="text-foreground font-mono">{file.fileName}</span>{" "}
-						{m.components_reassign_dialog_desc_2()}
-					</>
-				}
-			/>
+			<AdminPageHeader title={m.components_reassign_dialog_title()} />
 
 			<ReassignMediaFilePanel
 				key={mediaFileId}

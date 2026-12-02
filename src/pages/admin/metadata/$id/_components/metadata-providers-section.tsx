@@ -27,7 +27,6 @@ export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadat
 	return (
 		<AdminSection
 			title={m.admin_metadata_providers_section()}
-			description={m.admin_metadata_sources_description()}
 			actions={
 				<Button type="button" variant="outline" size="sm" onClick={onOpenIdentify}>
 					<Link2 className="text-primary size-3.5" />

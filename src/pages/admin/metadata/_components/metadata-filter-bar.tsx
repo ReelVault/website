@@ -57,16 +57,11 @@ export function MetadataFilterBar({
 	onSortChange,
 }: MetadataFilterBarProps) {
 	return (
-		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<div className="flex w-full flex-col gap-2 sm:max-w-xl sm:flex-row sm:items-center">
-				<AdminSearch
-					value={searchQuery}
-					onChange={onSearchChange}
-					placeholder={m.admin_metadata_filter_placeholder()}
-					className="w-full sm:max-w-xs"
-				/>
+		<div className="flex flex-col gap-3">
+			<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+				<AdminSearch value={searchQuery} onChange={onSearchChange} placeholder={m.admin_metadata_filter_placeholder()} className="w-full" />
 				<Select value={typeFilter ?? "all"} onValueChange={(value) => onTypeChange(isAdminMetadataType(value) ? value : undefined)}>
-					<SelectTrigger className="w-full sm:w-32" aria-label={m.admin_metadata_type_filter_label()}>
+					<SelectTrigger className="w-full" aria-label={m.admin_metadata_type_filter_label()}>
 						<SelectValue>{TYPE_LABELS[typeFilter ?? "all"]()}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
@@ -78,7 +73,7 @@ export function MetadataFilterBar({
 					</SelectContent>
 				</Select>
 				<Select value={sort} onValueChange={(value) => isAdminMetadataSort(value) && onSortChange(value)}>
-					<SelectTrigger className="w-full sm:w-44" aria-label={m.admin_metadata_sort_label()}>
+					<SelectTrigger className="w-full" aria-label={m.admin_metadata_sort_label()}>
 						<SelectValue>{SORT_LABELS[sort]()}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
@@ -93,8 +88,7 @@ export function MetadataFilterBar({
 				</Select>
 			</div>
 
-			<div className="flex items-center gap-2">
-				<span className="text-muted-foreground text-xs">{m.admin_metadata_filter_label()}</span>
+			<div className="flex flex-wrap items-center gap-2">
 				<ToggleGroup
 					multiple={false}
 					value={[mediaFilter]}
@@ -105,25 +99,22 @@ export function MetadataFilterBar({
 						}
 					}}
 					variant="outline"
-					size="sm"
 					className="flex-wrap"
 				>
-					<ToggleGroupItem value="all" size="sm">
-						{m.common_all()}
-					</ToggleGroupItem>
-					<ToggleGroupItem value="low_confidence" size="sm">
+					<ToggleGroupItem value="all">{m.common_all()}</ToggleGroupItem>
+					<ToggleGroupItem value="low_confidence">
 						<AlertTriangle className="text-warning size-3" />
 						{m.admin_metadata_low_recognition()}
 					</ToggleGroupItem>
-					<ToggleGroupItem value="missing_translation" size="sm">
+					<ToggleGroupItem value="missing_translation">
 						<AlertTriangle className="text-warning size-3" />
 						{m.admin_metadata_fallback_chip()}
 					</ToggleGroupItem>
-					<ToggleGroupItem value="with_media" size="sm">
+					<ToggleGroupItem value="with_media">
 						<CheckCircle2 className="text-success size-3" />
 						{m.admin_metadata_with_files_chip()}
 					</ToggleGroupItem>
-					<ToggleGroupItem value="without_media" size="sm">
+					<ToggleGroupItem value="without_media">
 						<AlertTriangle className="text-destructive size-3" />
 						{m.admin_metadata_orphan_chip()}
 					</ToggleGroupItem>

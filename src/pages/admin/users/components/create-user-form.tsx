@@ -113,7 +113,7 @@ export function CreateUserForm({
 		>
 			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
 				<div className="flex min-w-0 flex-col gap-5">
-					<AdminFormSection title={m.admin_users_form_identity_title()} description={m.admin_users_form_identity_desc()} icon={UserRound}>
+					<AdminFormSection title={m.admin_users_form_identity_title()} icon={UserRound}>
 						<form.Field name="name">
 							{(field) => (
 								<div className="flex flex-col gap-1.5">
@@ -175,7 +175,7 @@ export function CreateUserForm({
 						</form.Field>
 					</AdminFormSection>
 
-					<AdminFormSection title={m.admin_users_form_security_title()} description={m.admin_users_form_security_desc()} icon={KeyRound}>
+					<AdminFormSection title={m.admin_users_form_security_title()} icon={KeyRound}>
 						<form.Field name="password">
 							{(field) => (
 								<div className="flex flex-col gap-1.5">

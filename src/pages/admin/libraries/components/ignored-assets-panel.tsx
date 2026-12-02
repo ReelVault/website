@@ -46,7 +46,6 @@ export function IgnoredAssetsPanel({ libraryId, onClose }: { libraryId: string; 
 	return (
 		<AdminSection
 			title={m.admin_libraries_skipped_assets()}
-			description={m.admin_libraries_sidecar_skipped()}
 			badge={<AlertTriangle className="text-muted-foreground size-4" aria-hidden="true" />}
 			actions={
 				<Button tone="muted" variant="ghost" size="sm" onClick={onClose}>

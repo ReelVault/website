@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ExternalLink, Home, Zap } from "lucide-react";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
+import { useAdminUpdate } from "@/client/hooks/use-admin-update";
 import { useSetupStatus } from "@/client/hooks/use-setup-status";
 import { RequireAdmin } from "@/components/auth/require-admin";
 import { type Status, StatusBadge } from "@/components/status-badge";
@@ -95,6 +96,24 @@ const resourceLabels: Record<string, string> = {
 	plugins: m.admin_plugin_management(),
 };
 
+/** Installed version in the top bar; it turns into a link to the update flow when a newer release exists. */
+function AdminVersionStatus() {
+	const { status } = useAdminUpdate();
+	if (!status) return null;
+
+	const newer = status.serverUpdateAvailable || status.webUpdateAvailable;
+	const newerVersion = status.serverLatest?.version ?? status.webLatest?.version ?? "";
+
+	return (
+		<Link to="/admin/updates" className="hidden md:inline-flex">
+			<StatusBadge
+				status={newer ? "warning" : "success"}
+				label={newer ? m.admin_updates_update_available({ version: newerVersion }) : m.admin_updates_up_to_date()}
+			/>
+		</Link>
+	);
+}
+
 function AdminHeader() {
 	const { pathname } = useLocation();
 	const setupStatus = useSetupStatus();
@@ -115,6 +134,10 @@ function AdminHeader() {
 		breadcrumbId = `${subId.slice(0, 8)}…`;
 	}
 	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
+	// The top bar names the current page on every admin screen, so the page body needs no title row.
+	let currentLabel = breadcrumbId;
+	if (subId === undefined) currentLabel = resourceLabels[resourceKey] ?? resourceKey;
+	else if (subId === "pages") currentLabel = segments[3] ?? m.admin_plugins_singular();
 
 	let apiStatus: Status = "success";
 	let apiLabel = m.admin_common_server_online();
@@ -133,35 +156,29 @@ function AdminHeader() {
 
 	return (
 		<header className="border-border/80 bg-background/95 sticky top-[var(--announcement-height)] z-(--z-sticky) border-b backdrop-blur-sm">
-			<div className="cinema-shell flex min-h-14 items-center justify-between gap-3">
+			<div className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 2xl:px-8">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
 
-					<Breadcrumb className="hidden sm:block">
+					<Breadcrumb>
 						<BreadcrumbList>
-							<BreadcrumbItem>
-								<BreadcrumbLink render={<Link to="/admin/dashboard" />}>{m.admin_common_panel()}</BreadcrumbLink>
-							</BreadcrumbItem>
-							<BreadcrumbSeparator />
-							{subId ? (
+							{subId !== undefined && (
 								<>
-									<BreadcrumbItem>
+									<BreadcrumbItem className="hidden sm:flex">
+										<BreadcrumbLink render={<Link to="/admin/dashboard" />}>{m.admin_common_panel()}</BreadcrumbLink>
+									</BreadcrumbItem>
+									<BreadcrumbSeparator className="hidden sm:flex" />
+									<BreadcrumbItem className="hidden sm:flex">
 										<BreadcrumbLink render={<Link to={ADMIN_RESOURCE_ROUTES[resourceKey]} />}>
 											{resourceLabels[resourceKey] ?? resourceKey}
 										</BreadcrumbLink>
 									</BreadcrumbItem>
-									<BreadcrumbSeparator />
-									<BreadcrumbItem>
-										<BreadcrumbPage className="max-w-48 truncate">
-											{subId === "pages" ? (segments[3] ?? m.admin_plugins_singular()) : breadcrumbId}
-										</BreadcrumbPage>
-									</BreadcrumbItem>
+									<BreadcrumbSeparator className="hidden sm:flex" />
 								</>
-							) : (
-								<BreadcrumbItem>
-									<BreadcrumbPage>{resourceLabels[resourceKey] ?? resourceKey}</BreadcrumbPage>
-								</BreadcrumbItem>
 							)}
+							<BreadcrumbItem>
+								<BreadcrumbPage className="max-w-48 truncate">{currentLabel}</BreadcrumbPage>
+							</BreadcrumbItem>
 						</BreadcrumbList>
 					</Breadcrumb>
 				</div>
@@ -179,6 +196,8 @@ function AdminHeader() {
 					)}
 
 					<StatusBadge status={apiStatus} label={apiLabel} className="hidden sm:inline-flex" />
+
+					<AdminVersionStatus />
 
 					<Button
 						tone="muted"
@@ -205,7 +224,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 				<AdminSidebar />
 				<main className="bg-background min-h-svh w-full min-w-0">
 					<AdminHeader />
-					<div className="cinema-shell py-6 sm:py-8">{children}</div>
+					<div className="w-full px-4 py-6 sm:px-6 sm:py-8 2xl:px-8">{children}</div>
 				</main>
 			</SidebarProvider>
 		</RequireAdmin>

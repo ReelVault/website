@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Captions, FileText, Globe, Languages } from "lucide-react";
+import { Captions, FileText, Globe } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
 	type AdminSubtitleSort,
@@ -193,11 +193,7 @@ export default function AdminSubtitlesPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Languages}
-				eyebrow={m.admin_subtitles_content_management()}
 				title={m.admin_nav_subtitles()}
-				count={total}
-				description={m.admin_subtitles_manage_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<AdminSearch
@@ -218,11 +214,7 @@ export default function AdminSubtitlesPage() {
 
 			{providers && providers.length > 0 && <SubtitleProvidersSection providers={providers} />}
 
-			<AdminSection
-				title={m.admin_subtitles_indexed_section()}
-				description={m.admin_subtitles_all_sources()}
-				contentClassName="flex flex-col gap-3"
-			>
+			<AdminSection title={m.admin_subtitles_indexed_section()} contentClassName="flex flex-col gap-3">
 				<div className="flex flex-wrap items-center gap-1.5">
 					{TYPE_FILTERS.map((filter) => (
 						<button

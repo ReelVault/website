@@ -1,5 +1,5 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
-import { RefreshCw, Server } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { reelvault } from "@/client/client";
 import { AsyncButton } from "@/components/async-button";
@@ -34,10 +34,7 @@ export function DashboardHeader({ libraries }: { libraries: LibraryWithRelations
 
 	return (
 		<AdminPageHeader
-			icon={Server}
-			eyebrow={m.admin_dashboard_system_online()}
 			title={m.admin_dashboard_command_center()}
-			description={m.admin_dashboard_live_monitoring_description()}
 			actions={
 				<div className="flex flex-wrap items-center gap-2">
 					<AsyncButton

@@ -66,7 +66,6 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 	return (
 		<AdminSection
 			title={m.admin_worker_full_history()}
-			description={m.admin_workers_queue_desc()}
 			badge={
 				<Badge variant="secondary" font="mono" size="count">
 					{total}

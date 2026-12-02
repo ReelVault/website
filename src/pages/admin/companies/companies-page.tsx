@@ -16,7 +16,7 @@ export default function AdminCompaniesPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { companies, total, totalPages, isLoading, error, refetch } = useAdminCompanies(debouncedSearch, page, 48);
+	const { companies, totalPages, isLoading, error, refetch } = useAdminCompanies(debouncedSearch, page, 48);
 
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
@@ -78,11 +78,7 @@ export default function AdminCompaniesPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Building2}
-				eyebrow={m.admin_companies_eyebrow()}
 				title={m.admin_companies_section_title()}
-				count={total}
-				description={m.admin_companies_description()}
 				actions={
 					<AdminSearch
 						value={searchQuery}
@@ -93,9 +89,7 @@ export default function AdminCompaniesPage() {
 				}
 			/>
 
-			<AdminSection title={m.admin_companies_section()} description={m.admin_companies_synced_studios_distributors()}>
-				{companiesContent}
-			</AdminSection>
+			<AdminSection title={m.admin_companies_section()}>{companiesContent}</AdminSection>
 		</div>
 	);
 }

@@ -12,7 +12,6 @@ export function CollectionProvidersCard({ providers }: CollectionProvidersCardPr
 	return (
 		<AdminFormSection
 			title={m.admin_collections_external_providers()}
-			description={m.admin_collections_external_identifiers()}
 			badge={
 				providers && providers.length > 0 ? (
 					<Badge variant="secondary" size="sm">

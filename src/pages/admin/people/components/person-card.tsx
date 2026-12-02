@@ -3,7 +3,7 @@ import { User } from "lucide-react";
 import type { useAdminPeople } from "@/client/hooks/use-admin-people";
 import { PersonContextMenuContent } from "@/components/cards/person-card";
 import { ApiImage } from "@/components/ui/api-image";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 
@@ -33,8 +33,8 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 						/>
 					</label>
 					<Link to="/person/$id" params={{ id: person.id }} className="group block rounded-xl">
-						<Card className="h-full overflow-hidden">
-							<div className="border-border/60 bg-muted/40 relative aspect-2/3 w-full overflow-hidden border-b">
+						<Card padding="none" className="h-full">
+							<div className="bg-muted/40 relative aspect-2/3 w-full overflow-hidden">
 								{person.imageId ? (
 									<ApiImage
 										fileId={person.imageId}
@@ -43,7 +43,7 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 										aspectRatio={2 / 3}
 										sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
 										zoom
-										className="w-full object-cover"
+										className="size-full object-cover"
 									/>
 								) : (
 									<div className="text-muted-foreground/50 flex h-full w-full items-center justify-center">
@@ -51,11 +51,11 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 									</div>
 								)}
 							</div>
-							<CardContent className="text-center">
+							<div className="border-border/60 border-t px-3 py-2.5 text-center">
 								<h3 className="text-foreground group-hover:text-primary truncate text-sm font-semibold tracking-tight" title={person.name}>
 									{person.name}
 								</h3>
-							</CardContent>
+							</div>
 						</Card>
 					</Link>
 				</div>

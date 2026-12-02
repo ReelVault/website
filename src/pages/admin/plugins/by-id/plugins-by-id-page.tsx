@@ -1,7 +1,7 @@
 import type { PluginConfigExport } from "@reelvault/sdk";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Sliders, Upload } from "lucide-react";
+import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
 import { type ChangeEvent, lazy, Suspense, useRef, useState } from "react";
 import { useAdminPluginConfig } from "@/client/hooks/use-admin-plugin-config";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
@@ -203,10 +203,7 @@ export default function AdminPluginSettingsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Sliders}
-				eyebrow={m.admin_plugins_version_eyebrow({ version: configDetails.version })}
 				title={m.admin_plugins_settings_for({ name: configDetails.name })}
-				description={configDetails.description ?? m.admin_plugins_config_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button variant="outline" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
@@ -267,7 +264,7 @@ export default function AdminPluginSettingsPage() {
 					}}
 					className="flex flex-col gap-6"
 				>
-					<AdminSection title={m.admin_plugins_config_parameters()} description={m.admin_plugins_realtime_sync_notice()}>
+					<AdminSection title={m.admin_plugins_config_parameters()}>
 						<div className="grid grid-cols-1 gap-4">
 							{fields.map((field) => (
 								<div key={field.name} className="flex flex-col gap-2">
@@ -298,7 +295,7 @@ export default function AdminPluginSettingsPage() {
 					</AdminSection>
 
 					<div className="border-border/80 flex flex-col gap-2 border-t pt-4">
-						<div className="flex items-center justify-between gap-3">
+						<div className="flex flex-wrap items-center justify-between gap-3">
 							<ConfirmAction
 								trigger={
 									<Button

@@ -103,7 +103,6 @@ export function MediaFileMetadataCard({ file, onOpenReassign }: { file: MediaFil
 	return (
 		<AdminSection
 			title={m.admin_media_assigned_metadata()}
-			description={m.admin_media_catalog_title_description()}
 			actions={
 				<Button type="button" variant="outline" size="sm" onClick={onOpenReassign}>
 					<Layers className="text-primary size-3.5" />

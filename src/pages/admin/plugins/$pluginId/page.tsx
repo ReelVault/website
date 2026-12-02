@@ -1,5 +1,5 @@
 import { Link, useParams } from "@tanstack/react-router";
-import { Puzzle, Sliders } from "lucide-react";
+import { Sliders } from "lucide-react";
 import { useState } from "react";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { resolvePluginText, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
@@ -42,10 +42,7 @@ export default function PluginAdminPage() {
 
 	const header = (
 		<AdminPageHeader
-			icon={Puzzle}
-			eyebrow={m.admin_plugins_version_eyebrow({ version: plugin.version })}
 			title={plugin.name}
-			description={plugin.description ?? m.admin_plugins_admin_subpage_desc()}
 			actions={
 				<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/plugins/$id" params={{ id: plugin.id }} />}>
 					<Sliders className="size-3.5" />

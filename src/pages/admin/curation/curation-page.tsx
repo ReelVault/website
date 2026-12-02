@@ -1,6 +1,6 @@
 import type { CurationFinding, CurationItemResult } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { ClipboardCheck, EyeOff, FileQuestion, Lock, LockOpen, RotateCcw, ScanSearch, Upload } from "lucide-react";
+import { EyeOff, FileQuestion, Lock, LockOpen, RotateCcw, ScanSearch, Upload } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { buildBlockBody, buildIgnoreBody, findingKey, selectedPaths } from "@/client/curation-payloads";
@@ -126,11 +126,7 @@ export default function CurationPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={ClipboardCheck}
-				eyebrow={m.admin_media_catalog()}
 				title={m.admin_curation_title()}
-				count={data?.total}
-				description={m.admin_curation_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button type="button" variant="outline" size="sm" disabled={runs.isRunning} onClick={() => runs.auditMutation.mutate()}>

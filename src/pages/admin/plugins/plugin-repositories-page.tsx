@@ -1,4 +1,4 @@
-import { KeyRound, LockOpen, Pencil, Plus, RefreshCw, Store, Trash2 } from "lucide-react";
+import { KeyRound, LockOpen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState } from "@/components/app-states";
@@ -36,15 +36,8 @@ export default function PluginRepositoriesPage() {
 	const isBusy = isCreatingRepository || isUpdatingRepository || isDeletingRepository || isRefreshingRepository;
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/plugins"
-			backLabel={m.common_back()}
-			icon={Store}
-			eyebrow={m.plugins_requests_server_extensions()}
-			title={m.admin_plugins_repositories_title()}
-			description={m.admin_plugins_repositories_description()}
-		>
-			<AdminSection title={m.admin_plugins_repositories_title()} description={m.admin_plugins_repositories_description()}>
+		<AdminEditorPage backTo="/admin/plugins" backLabel={m.common_back()} title={m.admin_plugins_repositories_title()}>
+			<AdminSection title={m.admin_plugins_repositories_title()}>
 				{repositories.length === 0 ? (
 					<AppEmptyState title={m.admin_plugins_repositories_empty()} />
 				) : (
@@ -89,11 +82,7 @@ export default function PluginRepositoriesPage() {
 				</AdminFormSection>
 			)}
 
-			<AdminFormSection
-				title={m.admin_plugins_repositories_add_title()}
-				description={m.admin_plugins_repositories_description()}
-				icon={Plus}
-			>
+			<AdminFormSection title={m.admin_plugins_repositories_add_title()} icon={Plus}>
 				<PluginRepositoryForm
 					isBusy={isBusy}
 					onSubmit={async (values) => {

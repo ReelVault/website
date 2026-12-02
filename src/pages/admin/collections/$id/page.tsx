@@ -154,13 +154,7 @@ export default function AdminCollectionEditorPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<CollectionEditorHeader
-				collectionId={collectionId}
-				collection={collection}
-				isSubmitting={isSubmitting}
-				saveDisabled={saveDisabled}
-				onSave={handleSaveClick}
-			/>
+			<CollectionEditorHeader />
 
 			<CollectionNameCard name={name} onNameChange={handleNameChange} />
 

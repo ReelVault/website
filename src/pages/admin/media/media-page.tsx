@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { FileVideo, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import {
 	type AdminMediaFileSortBy,
@@ -156,7 +156,7 @@ export default function AdminMediaFilesPage() {
 		viewContent = <AppErrorState error={error} onRetry={() => detach(refetch)} />;
 	} else {
 		viewContent = (
-			<AdminSection title={m.admin_media_heading_files_list({ total })} description={m.admin_media_physical_files_description()}>
+			<AdminSection title={m.admin_media_heading_files_list({ total })}>
 				<div className="flex flex-col gap-4">
 					{search.libraryId && (
 						<Button variant="outline" size="sm" className="w-fit" onClick={handleClearLibrary}>
@@ -249,11 +249,7 @@ export default function AdminMediaFilesPage() {
 				onCancel={bulkDeleteFiles.dismissStreamBlock}
 			/>
 			<AdminPageHeader
-				icon={FileVideo}
-				eyebrow={m.admin_libraries_resource_management()}
 				title={m.admin_nav_media_files()}
-				count={total}
-				description={m.admin_media_browse_description()}
 				actions={
 					<MediaSearchSortBar
 						searchQuery={searchQuery}

@@ -42,7 +42,6 @@ export function WorkerActivityTab({
 
 			<AdminSection
 				title={m.admin_worker_worker_operations()}
-				description={m.admin_workers_queue_desc()}
 				badge={
 					<Badge variant="secondary" font="mono" size="count">
 						{activeTotal}

@@ -12,7 +12,7 @@ export default function AdminGenresPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { genres, total, totalPages, isLoading, error, refetch } = useAdminGenres(debouncedSearch, page);
+	const { genres, totalPages, isLoading, error, refetch } = useAdminGenres(debouncedSearch, page);
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
 		setPage(1);
@@ -24,11 +24,7 @@ export default function AdminGenresPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Tag}
-				eyebrow={m.admin_genres_content_classification()}
 				title={m.components_search_genres_heading()}
-				count={total}
-				description={m.admin_genres_linked_description()}
 				actions={
 					<AdminSearch
 						value={searchQuery}
@@ -39,7 +35,7 @@ export default function AdminGenresPage() {
 				}
 			/>
 
-			<AdminSection title={m.admin_indexed_genres()} description={m.admin_genres_synced_categories()}>
+			<AdminSection title={m.admin_indexed_genres()}>
 				{error ? (
 					<AppErrorState error={error} onRetry={handleRetry} />
 				) : (

@@ -28,7 +28,7 @@ export function MediaFileRelationsSection({ file, onOpenReassign }: MediaFileRel
 	const { hasCopied, copy } = useCopyToClipboard();
 
 	return (
-		<AdminSection title={m.admin_media_system_links()} description={m.admin_media_library_relations()}>
+		<AdminSection title={m.admin_media_system_links()}>
 			<div className="flex flex-col gap-3 text-sm">
 				<InfoRow label={m.admin_media_library()}>
 					<div className="flex items-center gap-2">

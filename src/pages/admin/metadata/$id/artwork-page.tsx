@@ -1,7 +1,7 @@
 import type { MetadataImageOption } from "@reelvault/sdk";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Check, ImageIcon, ImageOff, Upload } from "lucide-react";
+import { Check, ImageOff, Upload } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef } from "react";
 import { useAdminMetadataEditor, useMetadataArtwork } from "@/client/hooks/use-admin-metadata-editor";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
@@ -46,12 +46,9 @@ function MetadataArtworkEditor({ metadataId, onDone }: { metadataId: string; onD
 			backTo="/admin/metadata/$id"
 			backParams={{ id: metadataId }}
 			backLabel={m.common_back()}
-			icon={ImageIcon}
-			eyebrow={m.admin_media_catalog()}
 			title={m.admin_metadata_artwork_page_title()}
-			description={m.admin_metadata_artwork_dialog_desc()}
 		>
-			<AdminSection title={m.admin_metadata_select_poster()} description={m.admin_metadata_poster_description()}>
+			<AdminSection title={m.admin_metadata_select_poster()}>
 				<ArtworkGallery
 					type="poster"
 					optionsQuery={poster.optionsQuery}
@@ -59,7 +56,7 @@ function MetadataArtworkEditor({ metadataId, onDone }: { metadataId: string; onD
 					uploadMutation={poster.uploadMutation}
 				/>
 			</AdminSection>
-			<AdminSection title={m.admin_metadata_select_panoramic_backdrop()} description={m.admin_metadata_banner_artwork_description()}>
+			<AdminSection title={m.admin_metadata_select_panoramic_backdrop()}>
 				<ArtworkGallery
 					type="backdrop"
 					optionsQuery={backdrop.optionsQuery}

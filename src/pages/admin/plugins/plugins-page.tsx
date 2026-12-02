@@ -1,7 +1,7 @@
 import type { PluginCatalogEntry } from "@reelvault/sdk";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Puzzle, RefreshCw, Store, Upload } from "lucide-react";
+import { RefreshCw, Store, Upload } from "lucide-react";
 import { useState } from "react";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
@@ -142,11 +142,7 @@ export default function AdminPluginsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Puzzle}
-				eyebrow={m.plugins_requests_server_extensions()}
 				title={m.admin_plugins_heading()}
-				count={view === "installed" ? installedPlugins.length : filteredCatalog.length}
-				description={m.admin_plugins_manage_description()}
 				actions={
 					catalogActions.canManage ? (
 						<>
@@ -218,7 +214,7 @@ export default function AdminPluginsPage() {
 			</ToggleGroup>
 
 			{view === "installed" ? (
-				<AdminSection title={m.admin_plugins_installed_section()} description={m.admin_plugins_isolation_notice()}>
+				<AdminSection title={m.admin_plugins_installed_section()}>
 					{pluginsQuery.isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
 					{pluginsQuery.isError && (
 						<AppErrorState
@@ -283,7 +279,7 @@ export default function AdminPluginsPage() {
 					)}
 				</AdminSection>
 			) : (
-				<AdminSection title={m.admin_plugins_catalog_section()} description={m.admin_plugins_catalog_section_description()}>
+				<AdminSection title={m.admin_plugins_catalog_section()}>
 					{catalogQuery.isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
 					{!catalogQuery.isLoading && unavailableRepositories.length > 0 && (
 						<div role="alert" className="border-warning/30 bg-warning/10 text-warning rounded-lg border p-3 text-xs">

@@ -1,5 +1,4 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useRevokeUsersSessions } from "@/client/hooks/use-admin-user-sessions";
 import { useAdminUsers } from "@/client/hooks/use-admin-users";
@@ -41,7 +40,7 @@ export default function AdminUsersPage() {
 	};
 	const debouncedSearch = useDebounce({ value: search, delay: 500 });
 	const page = urlPage;
-	const { users, total, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
+	const { users, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
 		page,
 	);
@@ -148,11 +147,7 @@ export default function AdminUsersPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Users}
-				eyebrow={m.admin_users_accounts()}
 				title={m.admin_nav_users()}
-				count={total}
-				description={m.admin_users_roles_description()}
 				actions={
 					<UserFilterBar
 						search={search}

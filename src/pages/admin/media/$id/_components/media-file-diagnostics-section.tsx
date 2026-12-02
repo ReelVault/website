@@ -36,7 +36,7 @@ export function MediaFileDiagnosticsSection({ duration, size, bitRate, file }: M
 	const numericBitrate = Number(bitRate) || (file?.bitRate ?? 0);
 
 	return (
-		<AdminSection title={m.admin_media_technical_values()} description={m.admin_media_container_metrics()}>
+		<AdminSection title={m.admin_media_technical_values()}>
 			<div className="mb-4 grid gap-3 sm:grid-cols-3">
 				<DiagnosticTile
 					icon={<Clock className="text-primary size-3.5" />}

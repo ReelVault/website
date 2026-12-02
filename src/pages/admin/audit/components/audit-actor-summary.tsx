@@ -61,7 +61,6 @@ export function AuditActorSummary({ filters }: { filters: AdminAuditSummaryFilte
 	return (
 		<AdminSection
 			title={m.admin_audit_by_admin_section()}
-			description={m.admin_audit_by_admin_description()}
 			badge={
 				<Badge variant="secondary" font="mono">
 					{data?.total ?? 0}

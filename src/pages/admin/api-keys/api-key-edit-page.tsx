@@ -1,6 +1,5 @@
 import type { UpdateApiKeyRequest } from "@reelvault/sdk";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
 import { useAdminApiKeys } from "@/client/hooks/use-admin-api-keys";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -48,10 +47,7 @@ export default function ApiKeyEditPage() {
 		<AdminEditorPage
 			backTo="/admin/api-keys"
 			backLabel={m.common_back()}
-			icon={KeyRound}
-			eyebrow={m.admin_api_keys_eyebrow()}
 			title={m.admin_api_keys_edit_title()}
-			description={m.admin_api_keys_edit_description()}
 			aside={
 				<AdminInfoPanel title={apiKey.name} description={`${apiKey.keyPrefix}…`} defaultOpen>
 					<dl className="text-muted-foreground flex flex-col gap-2 text-xs">

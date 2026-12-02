@@ -114,11 +114,7 @@ export function DashboardServerResources({ stats }: { stats?: AdminStats }) {
 	}
 
 	return (
-		<AdminSection
-			title={m.admin_dashboard_server_resources_memory()}
-			description={m.admin_dashboard_ram_usage_description()}
-			className="lg:col-span-1"
-		>
+		<AdminSection title={m.admin_dashboard_server_resources_memory()} className="lg:col-span-1">
 			{resourcesContent}
 		</AdminSection>
 	);

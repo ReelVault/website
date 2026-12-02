@@ -30,7 +30,7 @@ export function SystemCpuInfo({ cpu }: { cpu?: AdminSystemCpu | null }) {
 	}
 
 	return (
-		<AdminSection title={m.player_hwaccel_cpu()} description={m.admin_resources_hardware_params()}>
+		<AdminSection title={m.player_hwaccel_cpu()}>
 			<div className="flex flex-col gap-5">
 				<div className="flex flex-wrap items-center gap-3">
 					<div className="text-muted-foreground flex items-center gap-2">

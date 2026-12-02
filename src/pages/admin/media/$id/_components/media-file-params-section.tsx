@@ -13,7 +13,7 @@ interface MediaFileParamsSectionProps {
 
 export function MediaFileParamsSection({ form, onChange }: MediaFileParamsSectionProps) {
 	return (
-		<AdminSection title={m.admin_media_edition_params_section()} description={m.admin_media_release_version_description()}>
+		<AdminSection title={m.admin_media_edition_params_section()}>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<div className="mb-2 flex flex-col gap-3 sm:col-span-2">
 					<PreferenceRow layout="split">

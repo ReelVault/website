@@ -1,7 +1,7 @@
 import type { MediaMarker } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Bookmark } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "@/client/hooks/use-admin-markers";
@@ -10,6 +10,7 @@ import { useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { adminKeys } from "@/client/utils/query-keys";
 import { AppErrorState } from "@/components/app-states";
 import { SimplePagination } from "@/components/simple-pagination";
+import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
@@ -86,9 +87,7 @@ export default function AdminMediaMarkersPage() {
 	};
 
 	const statsQuery = useAdminStats();
-	// The header count is the number of markers that match the filters, not only the page on screen.
 	const markers = markersQuery.data?.data ?? [];
-	const total = markersQuery.data?.total ?? 0;
 	const totalPages = markersQuery.data?.totalPages ?? 1;
 
 	const { handleDeleteMarker } = useMarkerOperations();
@@ -108,24 +107,24 @@ export default function AdminMediaMarkersPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Bookmark}
-				eyebrow={m.admin_markers_content_player()}
 				title={m.admin_markers_heading()}
-				count={total}
-				description={m.admin_markers_manage_description()}
 				actions={
-					<MarkerFilterBar
-						search={search}
-						onSearchChange={setSearch}
-						typeFilter={typeFilter}
-						onTypeFilterChange={setTypeFilter}
-						sourceFilter={sourceFilter}
-						onSourceFilterChange={setSourceFilter}
-						onOpenCreateDialog={openCreate}
-						onExport={handleExport}
-						onImportFile={handleImportFile}
-					/>
+					<Button onClick={openCreate}>
+						<Plus />
+						{m.admin_markers_add()}
+					</Button>
 				}
+			/>
+
+			<MarkerFilterBar
+				search={search}
+				onSearchChange={setSearch}
+				typeFilter={typeFilter}
+				onTypeFilterChange={setTypeFilter}
+				sourceFilter={sourceFilter}
+				onSourceFilterChange={setSourceFilter}
+				onExport={handleExport}
+				onImportFile={handleImportFile}
 			/>
 
 			<MarkerStats stats={stats} />

@@ -1,4 +1,4 @@
-import { Download, Plus, Upload } from "lucide-react";
+import { Download, Upload } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,7 +12,6 @@ interface MarkerFilterBarProps {
 	onTypeFilterChange: (value: string) => void;
 	sourceFilter: string;
 	onSourceFilterChange: (value: string) => void;
-	onOpenCreateDialog: () => void;
 	onExport: () => void;
 	onImportFile: (file: File) => void;
 }
@@ -24,17 +23,16 @@ export function MarkerFilterBar({
 	onTypeFilterChange,
 	sourceFilter,
 	onSourceFilterChange,
-	onOpenCreateDialog,
 	onExport,
 	onImportFile,
 }: MarkerFilterBarProps) {
 	const importInputRef = useRef<HTMLInputElement>(null);
 
 	return (
-		<div className="flex flex-wrap items-center gap-3">
-			<AdminSearch value={search} onChange={onSearchChange} placeholder={m.admin_markers_search_placeholder()} />
+		<div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_11rem_11rem_auto]">
+			<AdminSearch value={search} onChange={onSearchChange} placeholder={m.admin_markers_search_placeholder()} className="w-full" />
 			<Select value={typeFilter} onValueChange={(val) => onTypeFilterChange(val ?? "all")}>
-				<SelectTrigger density="compact" className="w-full min-w-0 sm:w-40 sm:flex-none">
+				<SelectTrigger className="w-full" aria-label={m.admin_markers_filter_type()}>
 					<SelectValue placeholder={m.admin_markers_filter_type()} />
 				</SelectTrigger>
 				<SelectContent>
@@ -47,7 +45,7 @@ export function MarkerFilterBar({
 				</SelectContent>
 			</Select>
 			<Select value={sourceFilter} onValueChange={(val) => onSourceFilterChange(val ?? "all")}>
-				<SelectTrigger density="compact" className="w-full min-w-0 sm:w-36 sm:flex-none">
+				<SelectTrigger className="w-full" aria-label={m.admin_markers_source()}>
 					<SelectValue placeholder={m.admin_markers_source()} />
 				</SelectTrigger>
 				<SelectContent>
@@ -57,14 +55,16 @@ export function MarkerFilterBar({
 					<SelectItem value="automatic">{m.admin_markers_automatic()}</SelectItem>
 				</SelectContent>
 			</Select>
-			<Button size="sm" variant="outline" onClick={onExport}>
-				<Download className="size-3.5" />
-				{m.admin_markers_export()}
-			</Button>
-			<Button size="sm" variant="outline" onClick={() => importInputRef.current?.click()}>
-				<Upload className="size-3.5" />
-				{m.admin_markers_import()}
-			</Button>
+			<div className="flex items-center gap-2">
+				<Button variant="outline" className="flex-1 xl:flex-none" onClick={onExport}>
+					<Download />
+					{m.admin_markers_export()}
+				</Button>
+				<Button variant="outline" className="flex-1 xl:flex-none" onClick={() => importInputRef.current?.click()}>
+					<Upload />
+					{m.admin_markers_import()}
+				</Button>
+			</div>
 			<input
 				ref={importInputRef}
 				type="file"
@@ -76,10 +76,6 @@ export function MarkerFilterBar({
 					if (file) onImportFile(file);
 				}}
 			/>
-			<Button size="sm" onClick={onOpenCreateDialog}>
-				<Plus className="size-3.5" />
-				{m.admin_markers_add()}
-			</Button>
 		</div>
 	);
 }

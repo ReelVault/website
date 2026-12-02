@@ -15,7 +15,6 @@ import {
 	Megaphone,
 	RefreshCw,
 	RotateCcw,
-	Settings,
 	Sliders,
 	Tv,
 	Upload,
@@ -307,10 +306,7 @@ export default function AdminSettingsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Settings}
-				eyebrow={m.admin_settings_system_management()}
 				title={m.admin_settings_heading()}
-				description={m.admin_settings_transcoding_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<AdminSearch
@@ -429,7 +425,7 @@ export default function AdminSettingsPage() {
 					{/* Panels — animated only on tab change (addTransitionType "tab"). */}
 					<ViewTransition update={{ default: "none", tab: "auto" }}>
 						<TabsContent value="announcement">
-							<AdminSection title={m.admin_announcement_heading()} description={m.admin_announcement_section_description()}>
+							<AdminSection title={m.admin_announcement_heading()}>
 								<AnnouncementEditor />
 							</AdminSection>
 						</TabsContent>

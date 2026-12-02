@@ -27,7 +27,7 @@ export function CurationImportPanel({ libraryId, filePath, onClose }: CurationIm
 	const canImport = library.trim() !== "" && path.trim() !== "";
 
 	return (
-		<AdminInfoPanel title={m.admin_curation_import_title()} description={m.admin_curation_import_description()} defaultOpen>
+		<AdminInfoPanel title={m.admin_curation_import_title()} defaultOpen>
 			<div className="flex flex-col gap-4">
 				<div className="flex flex-col gap-3">
 					<Field className="gap-2">

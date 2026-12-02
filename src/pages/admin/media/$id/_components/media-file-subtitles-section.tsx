@@ -28,7 +28,6 @@ export function MediaFileSubtitlesSection({
 	return (
 		<AdminSection
 			title={m.admin_media_subtitles_section({ count: subtitleList.length })}
-			description={m.admin_media_subtitle_tracks_description()}
 			actions={
 				<Button variant="outline" size="sm" onClick={() => setUploadOpen((open) => !open)}>
 					<Upload className="size-3.5" />

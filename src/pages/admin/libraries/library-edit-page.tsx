@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Layers } from "lucide-react";
 import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -32,14 +31,7 @@ export default function LibraryEditPage() {
 	}
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/libraries"
-			backLabel={m.admin_libraries_back_to_list()}
-			icon={Layers}
-			eyebrow={m.admin_libraries_resource_management()}
-			title={m.admin_libraries_edit_library()}
-			description={m.admin_libraries_edit_desc()}
-		>
+		<AdminEditorPage backTo="/admin/libraries" backLabel={m.admin_libraries_back_to_list()} title={m.admin_libraries_edit_library()}>
 			<EditLibraryForm
 				key={library.id}
 				library={library}

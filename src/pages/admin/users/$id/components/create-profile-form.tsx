@@ -52,7 +52,7 @@ export function CreateProfileForm({
 				detach(form.handleSubmit());
 			}}
 		>
-			<AdminFormSection title={m.admin_users_profile_form_title()} description={m.admin_users_profile_form_desc()}>
+			<AdminFormSection title={m.admin_users_profile_form_title()}>
 				<form.Field name="name">
 					{(field) => (
 						<div className="flex flex-col gap-1.5">

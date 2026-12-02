@@ -21,27 +21,9 @@ export function MetadataStats({
 
 	return (
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-			<AdminStatCard
-				label={m.admin_metadata_all_items()}
-				value={totalCount}
-				description={m.admin_metadata_total_in_library()}
-				icon={Film}
-				tone="default"
-			/>
-			<AdminStatCard
-				label={m.admin_libraries_type_movies()}
-				value={movies}
-				description={m.admin_metadata_movies()}
-				icon={Clapperboard}
-				tone="success"
-			/>
-			<AdminStatCard
-				label={m.common_series_word()}
-				value={shows}
-				description={m.admin_metadata_series_episodes()}
-				icon={Tv}
-				tone="default"
-			/>
+			<AdminStatCard label={m.admin_metadata_all_items()} value={totalCount} icon={Film} tone="default" />
+			<AdminStatCard label={m.admin_libraries_type_movies()} value={movies} icon={Clapperboard} tone="success" />
+			<AdminStatCard label={m.common_series_word()} value={shows} icon={Tv} tone="default" />
 			<AdminStatCard
 				label={m.admin_metadata_low_match()}
 				value={lowConfidence}

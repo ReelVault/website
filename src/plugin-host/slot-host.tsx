@@ -205,6 +205,8 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	// An overlay container ignores pointer events so the video and chrome stay
 	// clickable; only the plugin surfaces themselves accept input.
 	const interactiveClassName = resolvedVariant === "overlay" ? cn(buttonClassName, "pointer-events-auto") : buttonClassName;
+	// Floating buttons sit over page content: on phones they shrink to an icon, and the label stays for screen readers.
+	const isFloating = resolvedVariant === "floating";
 
 	const items = (
 		<>
@@ -214,12 +216,12 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 						<Button
 							variant="outline"
 							size={contribution.iconOnly ? "icon" : "default"}
-							className={interactiveClassName}
+							className={cn(interactiveClassName, isFloating && "max-sm:size-11 max-sm:px-0")}
 							aria-label={label}
 							onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}
 						>
 							<Icon className="size-5" aria-hidden="true" />
-							{contribution.iconOnly ? null : label}
+							{contribution.iconOnly ? null : <span className={isFloating ? "max-sm:sr-only" : undefined}>{label}</span>}
 						</Button>
 					)}
 				</PluginSlotBoundary>

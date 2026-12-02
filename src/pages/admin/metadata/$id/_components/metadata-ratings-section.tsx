@@ -16,7 +16,7 @@ export function MetadataRatingsSection({ metadata }: { metadata: MetadataWithRel
 	const formattedAvg = formatRating(avgScore);
 
 	return (
-		<AdminSection title={m.admin_metadata_ratings_section()} description={m.admin_metadata_rating_stats_description()}>
+		<AdminSection title={m.admin_metadata_ratings_section()}>
 			<div className="flex flex-col gap-4">
 				<Card variant="subtle" padding="compact">
 					<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

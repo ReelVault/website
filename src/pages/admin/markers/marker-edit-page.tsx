@@ -1,5 +1,4 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Bookmark } from "lucide-react";
 import { useAdminFileMarkers } from "@/client/hooks/use-admin-markers";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -52,14 +51,7 @@ export default function MarkerEditPage() {
 	}
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/markers"
-			backLabel={m.common_back()}
-			icon={Bookmark}
-			eyebrow={m.admin_markers_content_player()}
-			title={m.admin_markers_editing()}
-			description={m.admin_markers_edit_segment_params()}
-		>
+		<AdminEditorPage backTo="/admin/markers" backLabel={m.common_back()} title={m.admin_markers_editing()}>
 			<MarkerForm
 				key={marker.id}
 				editingMarker={marker}

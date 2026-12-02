@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clapperboard, Film, HardDrive, RefreshCw, Wand2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Film, HardDrive, RefreshCw, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useArtifactStats, useGenerateAllTrickplay, useTrickplayStats } from "@/client/hooks/use-admin-trickplay";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -87,10 +87,7 @@ export default function AdminTrickplayPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Clapperboard}
-				eyebrow={m.admin_nav_trickplay()}
 				title={m.admin_trickplay_heading()}
-				description={m.admin_trickplay_description()}
 				actions={
 					<div className="flex items-center gap-2">
 						<Button variant="outline" size="sm" disabled={isFetching} onClick={() => detach(refetch())}>
@@ -117,13 +114,7 @@ export default function AdminTrickplayPage() {
 
 			<TrickplayRegenerationSection />
 
-			<AdminSection title={m.admin_trickplay_heading()} description={m.admin_trickplay_section_description()}>
-				<p className="text-muted-foreground text-sm">{m.admin_trickplay_hint()}</p>
-			</AdminSection>
-
-			<AdminSection title={m.admin_trickplay_artifacts_section()} description={m.admin_trickplay_artifacts_description()}>
-				{artifactContent}
-			</AdminSection>
+			<AdminSection title={m.admin_trickplay_artifacts_section()}>{artifactContent}</AdminSection>
 		</div>
 	);
 }

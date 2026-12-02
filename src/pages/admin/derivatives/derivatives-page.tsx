@@ -71,10 +71,7 @@ export default function AdminDerivativesPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={FolderTree}
-				eyebrow={m.admin_nav_derivatives()}
 				title={m.admin_derivatives_heading()}
-				description={m.admin_derivatives_description()}
 				actions={
 					<Button variant="outline" size="sm" disabled={isFetching} onClick={() => detach(refetch())}>
 						<RefreshCw className={isFetching ? "size-4 animate-spin" : "size-4"} />

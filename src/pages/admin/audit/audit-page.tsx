@@ -141,10 +141,7 @@ function AdminAuditContent() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={History}
-				eyebrow={m.admin_audit_eyebrow()}
 				title={m.admin_audit_admin_audit()}
-				description={m.admin_audit_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button variant="outline" size="sm" onClick={() => handleExport("csv")}>

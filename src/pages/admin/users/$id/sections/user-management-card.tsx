@@ -83,7 +83,7 @@ export function UserManagementCard({
 					onConfirm={onRemoveUser}
 				/>
 				<ActionReason decision={manage} />
-				<ActionReason decision={remove} />
+				{actionReason(remove) !== actionReason(manage) && <ActionReason decision={remove} />}
 			</CardContent>
 		</Card>
 	);

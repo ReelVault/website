@@ -1,5 +1,5 @@
 import type { TrickplayRegenerationQueued } from "@reelvault/sdk";
-import { AlertTriangle, CheckCircle2, Clock, Film, HardDrive } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Film, HardDrive, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useRegenerateTrickplay, useTrickplayRegenerationReport } from "@/client/hooks/use-admin-trickplay";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
@@ -51,21 +51,16 @@ export function TrickplayRegenerationSection() {
 	};
 
 	return (
-		<AdminSection title={m.admin_trickplay_regenerate_section()} description={m.admin_trickplay_regenerate_section_description()}>
-			<div className="flex flex-col gap-3">
+		<AdminSection title={m.admin_trickplay_regenerate_section()}>
+			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 				{libraries.map((library) => (
-					<Card
-						key={library.id}
-						variant="subtle"
-						padding="dense"
-						orientation="horizontal"
-						className="flex-wrap items-center justify-between gap-3"
-					>
-						<span className="text-sm font-medium">{library.name}</span>
+					<Card key={library.id} variant="subtle" padding="dense" className="flex-col items-start gap-3">
+						<span className="text-sm font-medium break-words">{library.name}</span>
 						<div className="flex flex-wrap items-center gap-2">
 							<ConfirmAction
 								trigger={
-									<Button variant="outline" size="sm" disabled={regenerate.isPending}>
+									<Button disabled={regenerate.isPending}>
+										<Plus className="size-4" aria-hidden="true" />
 										{m.admin_trickplay_fill_missing()}
 									</Button>
 								}
@@ -76,7 +71,8 @@ export function TrickplayRegenerationSection() {
 							/>
 							<ConfirmAction
 								trigger={
-									<Button variant="outline" size="sm" disabled={regenerate.isPending}>
+									<Button variant="outline" disabled={regenerate.isPending}>
+										<RefreshCw className="size-4" aria-hidden="true" />
 										{m.admin_trickplay_regenerate_all()}
 									</Button>
 								}

@@ -9,7 +9,6 @@ import { DashboardHeader } from "./components/dashboard-header";
 import { DashboardKpiStats } from "./components/dashboard-kpi-stats";
 import { DashboardServerResources } from "./components/dashboard-server-resources";
 import { DashboardStorageBreakdown } from "./components/dashboard-storage-breakdown";
-import { DashboardUpdateStatus } from "./components/dashboard-update-status";
 import { DashboardWorkerQueue } from "./components/dashboard-worker-queue";
 
 export default function AdminDashboardPage() {
@@ -51,7 +50,6 @@ export default function AdminDashboardPage() {
 		return <AppLoadingState className="min-h-[32rem]" />;
 	}
 
-	const totalMediaFiles = stats?.media?.totalFiles ?? 0;
 	const totalMediaSize = stats?.media?.totalSize ?? 0;
 
 	const activeJobs = stats?.workers?.active ?? 0;
@@ -70,12 +68,10 @@ export default function AdminDashboardPage() {
 				failedJobs={failedJobs}
 			/>
 
-			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 				<DashboardServerResources stats={stats} />
 
-				<DashboardStorageBreakdown libraries={libraries} totalMediaFiles={totalMediaFiles} totalMediaSize={totalMediaSize} />
-
-				<DashboardUpdateStatus />
+				<DashboardStorageBreakdown libraries={libraries} totalMediaSize={totalMediaSize} />
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

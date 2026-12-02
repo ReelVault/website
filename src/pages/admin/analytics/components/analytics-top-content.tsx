@@ -17,7 +17,6 @@ export function AnalyticsTopContent({ topContent }: AnalyticsTopContentProps) {
 		<AdminSection
 			className="col-span-1 lg:col-span-5"
 			title={m.admin_analytics_top_productions()}
-			description={m.admin_analytics_top_viewership_description()}
 			badge={<Flame className="text-primary size-5" aria-hidden="true" />}
 			contentClassName="flex flex-col gap-3"
 		>

@@ -81,7 +81,6 @@ export function MetadataMediaFilesSection({ metadataId }: { metadataId: string }
 	return (
 		<AdminSection
 			title={m.admin_metadata_linked_files_section({ total })}
-			description={m.admin_metadata_linked_files_desc()}
 			actions={
 				<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/media" />}>
 					<ExternalLink className="size-3.5" />

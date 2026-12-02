@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ListChecks, RefreshCw, Square } from "lucide-react";
+import { RefreshCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -25,10 +25,7 @@ export function WorkerPageHeader({
 }) {
 	return (
 		<AdminPageHeader
-			icon={ListChecks}
-			eyebrow={m.admin_worker_job_center()}
 			title={m.admin_workers_heading()}
-			description={m.admin_worker_scheduled_management()}
 			actions={
 				<div className="flex flex-wrap items-center gap-2">
 					<Button type="button" variant={autoRefresh ? "secondary" : "outline"} size="sm" onClick={onToggleAutoRefresh}>

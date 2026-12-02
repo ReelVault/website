@@ -119,7 +119,6 @@ export function ResourceCacheStats() {
 	return (
 		<AdminSection
 			title={m.admin_server_cache()}
-			description={m.admin_resources_cache_stats_description()}
 			actions={
 				<Button variant="outline" size="sm" onClick={() => detach(refetch)} disabled={isFetching}>
 					<RefreshCw className={cn("size-3.5", { "animate-spin": isFetching })} />

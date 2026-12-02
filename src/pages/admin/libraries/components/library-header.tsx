@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { FolderPlus, Layers, RefreshCw } from "lucide-react";
+import { FolderPlus, RefreshCw } from "lucide-react";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -19,11 +19,7 @@ export function LibraryHeader({
 }) {
 	return (
 		<AdminPageHeader
-			icon={Layers}
-			eyebrow={m.admin_libraries_resource_management()}
 			title={m.admin_nav_libraries()}
-			count={total}
-			description={m.admin_libraries_manage_description()}
 			actions={
 				<div className="flex flex-wrap items-center gap-2">
 					<AsyncButton

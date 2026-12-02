@@ -28,7 +28,7 @@ export function MetadataList({
 }) {
 	if (isLoading) {
 		return (
-			<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" aria-busy="true">
+			<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-8" aria-busy="true">
 				{["m-skel-1", "m-skel-2", "m-skel-3", "m-skel-4", "m-skel-5", "m-skel-6"].map((key) => (
 					<div key={key} className="flex flex-col gap-2">
 						<Skeleton className="aspect-2/3 w-full" />
@@ -58,7 +58,7 @@ export function MetadataList({
 	}
 
 	return (
-		<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+		<div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-8">
 			{metadata.map((item) => (
 				<LazyRender key={item.id} minHeight={260} rootMargin="400px 0px">
 					{() => (

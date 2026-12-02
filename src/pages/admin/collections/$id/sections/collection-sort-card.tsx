@@ -13,7 +13,7 @@ interface CollectionSortCardProps {
 
 export function CollectionSortCard({ sortMode, onSortOptionClick }: CollectionSortCardProps) {
 	return (
-		<AdminFormSection title={m.admin_collections_title_sorting()} description={m.admin_collections_order_description()}>
+		<AdminFormSection title={m.admin_collections_title_sorting()}>
 			<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
 				{COLLECTION_SORT_OPTIONS.map((option) => {
 					const selected = sortMode === option.value;

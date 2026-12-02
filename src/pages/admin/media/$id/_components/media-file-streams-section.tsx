@@ -14,7 +14,7 @@ interface MediaFileStreamsSectionProps {
 export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFileStreamsSectionProps) {
 	return (
 		<>
-			<AdminSection title={m.admin_media_video_streams_section()} description={m.admin_media_image_tracks_detected()}>
+			<AdminSection title={m.admin_media_video_streams_section()}>
 				{videoStreams && videoStreams.length > 0 ? (
 					<div className="flex flex-col gap-2.5">
 						{videoStreams.map((stream) => (
@@ -81,7 +81,7 @@ export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFil
 				)}
 			</AdminSection>
 
-			<AdminSection title={m.admin_media_audio_streams_section()} description={m.admin_media_audio_tracks_detected()}>
+			<AdminSection title={m.admin_media_audio_streams_section()}>
 				{audioStreams && audioStreams.length > 0 ? (
 					<div className="flex flex-col gap-2.5">
 						{audioStreams.map((stream) => (

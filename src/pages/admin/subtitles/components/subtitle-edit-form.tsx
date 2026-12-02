@@ -45,7 +45,7 @@ export function SubtitleEditForm({ subtitle, onSaved, onCancel }: SubtitleEditFo
 				handleSave();
 			}}
 		>
-			<AdminFormSection title={m.admin_subtitles_edit_metadata()} description={m.admin_subtitles_page_description()} icon={FileText}>
+			<AdminFormSection title={m.admin_subtitles_edit_metadata()} icon={FileText}>
 				<div className="flex flex-col gap-2">
 					<Label htmlFor="subtitle-label">{m.admin_subtitles_label()}</Label>
 					<Input

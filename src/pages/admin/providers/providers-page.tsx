@@ -1,7 +1,6 @@
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
 import type { MetadataProviderConfiguration } from "@reelvault/sdk";
-import { ServerCog } from "lucide-react";
 import { useState } from "react";
 import { useAdminMetadataProviders, useReorderMetadataProviders, useUpdateMetadataProvider } from "@/client/hooks/use-admin-providers";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -43,13 +42,7 @@ export default function AdminProvidersPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				icon={ServerCog}
-				eyebrow={m.admin_nav_metadata()}
-				title={m.admin_providers_page_title()}
-				count={items.length}
-				description={m.admin_providers_order_description()}
-			/>
+			<AdminPageHeader title={m.admin_providers_page_title()} />
 
 			<AdminSection title={m.admin_providers_order_availability()} description={m.admin_providers_drag_hint()}>
 				{providersQuery.isLoading && <AppLoadingState label={m.admin_providers_loading()} className="min-h-40" />}

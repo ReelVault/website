@@ -98,11 +98,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 		>
 			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
 				<div className="flex min-w-0 flex-col gap-5">
-					<AdminFormSection
-						title={m.admin_libraries_form_identity_title()}
-						description={m.admin_libraries_form_identity_desc()}
-						icon={Layers}
-					>
+					<AdminFormSection title={m.admin_libraries_form_identity_title()} icon={Layers}>
 						<form.Field name="type">
 							{(field) => <LibraryTypeSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
 						</form.Field>
@@ -146,11 +142,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 						</form.Field>
 					</AdminFormSection>
 
-					<AdminFormSection
-						title={m.admin_libraries_form_metadata_title()}
-						description={m.admin_libraries_form_metadata_desc()}
-						icon={Database}
-					>
+					<AdminFormSection title={m.admin_libraries_form_metadata_title()} icon={Database}>
 						<form.Field name="sidecarFlavor">
 							{(field) => <SidecarFlavorSelector value={field.state.value} onChange={(next) => field.handleChange(next)} />}
 						</form.Field>

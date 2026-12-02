@@ -33,21 +33,13 @@ export function WorkerStatsSummaryKpis({ totals, isLoading, isError }: { totals:
 				label={m.admin_workers_processing_now()}
 				value={totals.active}
 				icon={Activity}
-				description={m.admin_workers_active_jobs_desc()}
 				tone={totals.active > 0 ? "default" : "muted"}
 			/>
-			<AdminStatCard
-				label={m.admin_worker_finished()}
-				value={totals.completed}
-				icon={CheckCircle2}
-				description={m.admin_worker_finished_successfully()}
-				tone="success"
-			/>
+			<AdminStatCard label={m.admin_worker_finished()} value={totals.completed} icon={CheckCircle2} tone="success" />
 			<AdminStatCard
 				label={m.admin_worker_execution_errors()}
 				value={totals.failed}
 				icon={AlertCircle}
-				description={m.admin_worker_errored_jobs()}
 				tone={totals.failed > 0 ? "destructive" : "muted"}
 			/>
 		</div>

@@ -12,7 +12,7 @@ import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
 
 export function MetadataTechnicalSection({ metadata }: { metadata: MetadataWithRelation }) {
 	return (
-		<AdminSection title={m.admin_metadata_system_info_section()} description={m.admin_metadata_identifiers_sync_description()}>
+		<AdminSection title={m.admin_metadata_system_info_section()}>
 			<div className="flex flex-col gap-3">
 				<IdRow label={m.admin_metadata_internal_id()} value={metadata.id} />
 				<IdRow label={m.admin_metadata_stable_key_label()} value={metadata.stableKey} />

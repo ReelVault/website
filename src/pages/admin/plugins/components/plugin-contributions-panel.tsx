@@ -107,7 +107,7 @@ export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 	const { contributionsQuery, view } = useAdminPluginContributions(pluginId);
 
 	return (
-		<AdminSection title={m.admin_plugins_contributions_title()} description={m.admin_plugins_contributions_description()}>
+		<AdminSection title={m.admin_plugins_contributions_title()}>
 			<div className="flex flex-col gap-4">
 				{contributionsQuery.isLoading && <AppLoadingState label={m.admin_plugins_contributions_loading()} className="min-h-24" />}
 

@@ -98,10 +98,7 @@ export default function AdminDownloadsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Download}
-				eyebrow={m.admin_sidebar_operations()}
 				title={m.admin_downloads_heading()}
-				description={m.admin_downloads_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/settings" />}>
@@ -145,7 +142,7 @@ export default function AdminDownloadsPage() {
 				/>
 			</div>
 
-			<AdminSection title={m.admin_downloads_job_queue()} description={m.admin_downloads_current_and_finished_files()}>
+			<AdminSection title={m.admin_downloads_job_queue()}>
 				<ToggleGroup
 					multiple={false}
 					value={[statusFilter]}

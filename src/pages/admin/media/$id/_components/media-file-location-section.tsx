@@ -10,7 +10,7 @@ interface MediaFileLocationSectionProps {
 
 export function MediaFileLocationSection({ fileName, filePath }: MediaFileLocationSectionProps) {
 	return (
-		<AdminSection title={m.admin_media_location_section()} description={m.admin_media_name_and_path_description()}>
+		<AdminSection title={m.admin_media_location_section()}>
 			<div className="flex flex-col gap-4">
 				<div className="flex flex-col gap-1.5">
 					<div className="flex items-center justify-between">

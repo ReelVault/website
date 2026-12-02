@@ -1,7 +1,6 @@
 import { cn } from "cn";
-import { Download, RefreshCw, Terminal, Trash2 } from "lucide-react";
+import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
-import { StatusBadge } from "@/components/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -22,13 +21,9 @@ export default function AdminLogsPage() {
 			{c.isFullscreen && <div className="fixed inset-0 z-(--z-overlay) bg-black/80" />}
 
 			<AdminPageHeader
-				icon={Terminal}
-				eyebrow={m.admin_logs_diagnostics_eyebrow()}
 				title={m.admin_logs_heading()}
-				description={m.admin_logs_description()}
 				actions={
 					<div className="flex min-w-0 flex-wrap items-center gap-2">
-						<StatusBadge status={c.autoRefresh ? "success" : "idle"} label={c.autoRefresh ? m.admin_logs_live() : m.admin_logs_paused()} />
 						<Button variant={c.autoRefresh ? "default" : "outline"} size="sm" onClick={() => c.setAutoRefresh((prev) => !prev)}>
 							{c.autoRefresh ? m.admin_logs_pause() : m.admin_logs_enable_live()}
 						</Button>

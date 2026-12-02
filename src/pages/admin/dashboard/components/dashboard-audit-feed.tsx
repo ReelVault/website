@@ -55,7 +55,6 @@ export function DashboardAuditFeed() {
 	return (
 		<AdminSection
 			title={m.admin_dashboard_event_log_audit_feed()}
-			description={m.admin_dashboard_audit_feed_description()}
 			actions={
 				<Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/admin/audit" />}>
 					{m.admin_dashboard_full_audit()}

@@ -71,10 +71,7 @@ export default function ProgressTransferPage() {
 			backTo="/admin/users/$id"
 			backLabel={m.admin_users_back_to_account()}
 			backParams={{ id }}
-			icon={ArrowRightLeft}
-			eyebrow={m.admin_users_accounts()}
 			title={m.admin_users_transfer_progress_title()}
-			description={m.admin_users_transfer_progress_description()}
 			aside={
 				<AdminInfoPanel
 					title={m.admin_users_transfer_collision_rule()}
@@ -93,11 +90,7 @@ export default function ProgressTransferPage() {
 				</AdminInfoPanel>
 			) : (
 				<>
-					<AdminFormSection
-						title={m.admin_users_transfer_options_title()}
-						description={m.admin_users_transfer_options_desc()}
-						icon={ArrowRightLeft}
-					>
+					<AdminFormSection title={m.admin_users_transfer_options_title()} icon={ArrowRightLeft}>
 						<div className="grid gap-3 sm:grid-cols-2">
 							<Field className="gap-2">
 								<FieldLabel htmlFor="transfer-source">{m.admin_users_transfer_source_profile()}</FieldLabel>
@@ -213,7 +206,7 @@ export default function ProgressTransferPage() {
 						</fieldset>
 					</AdminFormSection>
 
-					<AdminSection title={m.admin_users_transfer_preview_title()} description={m.admin_users_transfer_preview_desc()}>
+					<AdminSection title={m.admin_users_transfer_preview_title()}>
 						<AsyncButton
 							type="button"
 							variant="outline"

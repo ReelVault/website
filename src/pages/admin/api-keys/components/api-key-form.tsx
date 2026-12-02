@@ -33,7 +33,7 @@ function scopeLabel(scope: ApiKeyScope): string {
 
 function DetailsFields({ children }: { children: ReactNode }) {
 	return (
-		<AdminFormSection title={m.admin_api_keys_form_details_title()} description={m.admin_api_keys_form_details_desc()} icon={KeyRound}>
+		<AdminFormSection title={m.admin_api_keys_form_details_title()} icon={KeyRound}>
 			{children}
 		</AdminFormSection>
 	);

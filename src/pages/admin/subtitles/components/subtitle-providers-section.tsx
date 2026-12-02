@@ -15,7 +15,7 @@ export function SubtitleProvidersSection({ providers }: SubtitleProvidersSection
 	if (providers.length === 0) return null;
 
 	return (
-		<AdminSection title={m.admin_subtitles_providers()} description={m.admin_subtitles_provider_plugins()}>
+		<AdminSection title={m.admin_subtitles_providers()}>
 			<div className="flex flex-wrap gap-2.5">
 				{providers.map((provider) => (
 					<div key={provider.id} className="border-border/80 bg-muted/20 flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5">

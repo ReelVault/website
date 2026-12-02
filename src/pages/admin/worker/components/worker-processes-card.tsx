@@ -41,7 +41,6 @@ export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 	return (
 		<AdminSection
 			title={m.admin_processes_title()}
-			description={m.admin_processes_description()}
 			badge={
 				counts && (
 					<Badge variant="secondary" font="mono" size="count">

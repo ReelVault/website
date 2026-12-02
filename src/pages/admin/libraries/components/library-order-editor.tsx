@@ -66,7 +66,6 @@ export function LibraryOrderEditor({ libraries }: { libraries: readonly LibraryW
 	return (
 		<AdminSection
 			title={m.admin_libraries_global_order_title()}
-			description={m.admin_libraries_global_order_desc()}
 			actions={
 				<>
 					<Button type="button" variant="ghost" size="sm" onClick={() => detach(reset())} disabled={isUpdating || storedIds.length === 0}>

@@ -19,15 +19,8 @@ export default function PluginUploadPage() {
 	usePageTitle(m.admin_plugins_upload_page_title());
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/plugins"
-			backLabel={m.common_back()}
-			icon={Upload}
-			eyebrow={m.plugins_requests_server_extensions()}
-			title={m.admin_plugins_upload_page_title()}
-			description={m.admin_plugins_upload_page_description()}
-		>
-			<AdminFormSection title={m.admin_plugins_upload_form_title()} description={m.admin_plugins_upload_dialog_description()} icon={Upload}>
+		<AdminEditorPage backTo="/admin/plugins" backLabel={m.common_back()} title={m.admin_plugins_upload_page_title()}>
+			<AdminFormSection title={m.admin_plugins_upload_form_title()} icon={Upload}>
 				<PluginUploadForm
 					onInstall={(files) => detach(installArchive(files))}
 					isBusy={isInstallingArchive}

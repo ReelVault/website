@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Activity, Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { useAdminResources } from "@/client/hooks/use-admin-resources";
@@ -104,10 +104,7 @@ export default function AdminResourcesPage() {
 
 				{/* 24h history chart + aggregates, the page's primary overview */}
 				{data.history.length > 0 && (
-					<AdminSection
-						title={m.admin_resources_history_window({ window: windowLabel(hours) })}
-						description={m.admin_resources_load_chart_description()}
-					>
+					<AdminSection title={m.admin_resources_history_window({ window: windowLabel(hours) })}>
 						<div className="flex flex-col gap-4">
 							<ResourceHistoryChart history={data.history} />
 							<ResourceAggregatesGrid aggregates={data.aggregates} />
@@ -136,10 +133,7 @@ export default function AdminResourcesPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Activity}
-				eyebrow={m.admin_resources_eyebrow()}
 				title={m.admin_resources_system_section()}
-				description={m.admin_resources_monitoring_description()}
 				actions={
 					<Button variant="outline" size="sm" onClick={() => detach(resourcesQuery.refetch)} disabled={resourcesQuery.isFetching}>
 						<RefreshCw className={cn("size-3.5", { "animate-spin": resourcesQuery.isFetching })} />

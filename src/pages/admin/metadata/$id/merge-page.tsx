@@ -36,28 +36,10 @@ export default function MetadataMergePage() {
 	if (metadataQuery.isLoading) return <AppLoadingState label={m.admin_metadata_link_metadata()} className="min-h-screen" />;
 	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
 
-	return (
-		<MetadataMergeEditor
-			key={metadataId}
-			metadataId={metadataId}
-			title={metadataQuery.data.title}
-			type={metadataQuery.data.type}
-			onDone={backToTitle}
-		/>
-	);
+	return <MetadataMergeEditor key={metadataId} metadataId={metadataId} type={metadataQuery.data.type} onDone={backToTitle} />;
 }
 
-function MetadataMergeEditor({
-	metadataId,
-	title,
-	type,
-	onDone,
-}: {
-	metadataId: string;
-	title: string;
-	type: "movie" | "tv_show";
-	onDone: () => void;
-}) {
+function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string; type: "movie" | "tv_show"; onDone: () => void }) {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 350 });
@@ -97,10 +79,7 @@ function MetadataMergeEditor({
 			backTo="/admin/metadata/$id"
 			backParams={{ id: metadataId }}
 			backLabel={m.common_back()}
-			icon={Combine}
-			eyebrow={m.admin_media_catalog()}
 			title={m.admin_metadata_merge_page_title()}
-			description={m.admin_metadata_merge_page_description({ title })}
 		>
 			<AdminFormSection title={m.admin_metadata_search_second_title()} description={m.admin_metadata_merge_source_hint()} icon={Search}>
 				<AdminSearch value={searchQuery} onChange={setSearchQuery} placeholder={m.admin_metadata_search_second_title()} />

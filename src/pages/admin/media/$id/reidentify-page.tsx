@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Search } from "lucide-react";
 import { useAdminMediaFile } from "@/client/hooks/use-admin-media";
 import { useMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -27,7 +26,6 @@ export default function MediaFileReidentifyPage() {
 			mediaFileId={mediaFileId}
 			metadataId={file.metadataId}
 			mediaType={file.library.type === "movies" ? "movie" : "tv_show"}
-			fileName={file.fileName}
 			onDone={() => detach(() => navigate({ to: "/admin/media/$id", params: { id: mediaFileId } }))}
 		/>
 	);
@@ -37,13 +35,11 @@ function ReidentifyEditor({
 	mediaFileId,
 	metadataId,
 	mediaType,
-	fileName,
 	onDone,
 }: {
 	mediaFileId: string;
 	metadataId: string;
 	mediaType: "movie" | "tv_show";
-	fileName: string;
 	onDone: () => void;
 }) {
 	const metadataQuery = useMetadata(metadataId);
@@ -53,10 +49,7 @@ function ReidentifyEditor({
 			backTo="/admin/media/$id"
 			backParams={{ id: mediaFileId }}
 			backLabel={m.common_back()}
-			icon={Search}
-			eyebrow={m.admin_media_catalog()}
 			title={m.components_media_file_reidentify()}
-			description={`${fileName} — ${m.admin_media_reidentify_page_description()}`}
 		>
 			{metadataQuery.isLoading && <AppLoadingState label={m.components_media_file_reidentify()} />}
 			{metadataQuery.isError || !metadataQuery.data ? (

@@ -12,7 +12,7 @@ interface CollectionNameCardProps {
 
 export function CollectionNameCard({ name, onNameChange }: CollectionNameCardProps) {
 	return (
-		<AdminFormSection title={m.admin_collections_name_card()} description={m.admin_collections_displayed_on_lists()}>
+		<AdminFormSection title={m.admin_collections_name_card()}>
 			<Field className="max-w-md flex-col gap-2">
 				<Label htmlFor="edit-collection-name">{m.common_name()}</Label>
 				<Input

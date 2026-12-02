@@ -17,7 +17,6 @@ export function MetadataOverviewSection({
 	return (
 		<AdminSection
 			title={m.admin_metadata_plot_description()}
-			description={m.admin_metadata_plot_full_description()}
 			actions={
 				<MetadataLockToggle field="overview" label={m.admin_metadata_plot_description()} isLocked={isLocked} onToggle={onToggleLock} />
 			}

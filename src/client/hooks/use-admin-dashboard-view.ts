@@ -7,7 +7,7 @@ type DashboardView = Awaited<ReturnType<typeof reelvault.admin.getDashboardView>
 
 /**
  * Seeds each consuming hook's cache with its EXACT key so DashboardWorkerQueue /
- * DashboardAuditFeed / DashboardErrorLogs / DashboardUpdateStatus keep reading
+ * DashboardAuditFeed / DashboardErrorLogs keep reading
  * their own queries unchanged. Keys must stay in sync with those hooks — a
  * mismatch silently falls back to the individual fetches.
  */

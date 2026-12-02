@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { Download, ExternalLink, Languages, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAdminDeleteSubtitle, useAdminSubtitle } from "@/client/hooks/use-admin-subtitles";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -55,15 +55,8 @@ export default function SubtitleDetailPage() {
 	}
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/subtitles"
-			backLabel={m.common_back()}
-			icon={Languages}
-			eyebrow={m.admin_subtitles_content_management()}
-			title={subtitle.label ?? subtitle.language}
-			description={m.admin_subtitles_page_description()}
-		>
-			<AdminSection title={m.admin_subtitles_details()} description={m.admin_subtitles_all_sources()}>
+		<AdminEditorPage backTo="/admin/subtitles" backLabel={m.common_back()} title={subtitle.label ?? subtitle.language}>
+			<AdminSection title={m.admin_subtitles_details()}>
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-1">
 						<p className="text-foreground text-sm font-semibold">{subtitle.label ?? subtitle.language}</p>

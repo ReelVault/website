@@ -77,7 +77,6 @@ export function DashboardWorkerQueue() {
 	return (
 		<AdminSection
 			title={m.admin_dashboard_job_queue()}
-			description={m.admin_dashboard_metadata_processing_description()}
 			actions={
 				<Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/admin/worker" />}>
 					{m.admin_dashboard_jobs_panel()}

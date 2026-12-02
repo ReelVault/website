@@ -22,7 +22,7 @@ export function MetadataBasicInfoSection({
 	const isLocked = (field: string) => lockedSet.has(field);
 
 	return (
-		<AdminSection title={m.admin_metadata_basic_info_section()} description={m.admin_metadata_main_params_description()}>
+		<AdminSection title={m.admin_metadata_basic_info_section()}>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<MetadataTitlesFields basic={basic} isLocked={isLocked} onChange={onChange} onToggleLock={onToggleLock} />
 

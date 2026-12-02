@@ -29,7 +29,6 @@ export function MetadataArtworkSection({
 		<div className="flex flex-col gap-6">
 			<AdminSection
 				title={m.admin_metadata_poster_2_3()}
-				description={m.admin_metadata_poster_description()}
 				actions={
 					<MetadataLockToggle
 						field="posters"
@@ -58,7 +57,6 @@ export function MetadataArtworkSection({
 
 			<AdminSection
 				title={m.admin_metadata_panoramic_backdrop()}
-				description={m.admin_metadata_banner_artwork_description()}
 				actions={
 					<MetadataLockToggle
 						field="backdrops"

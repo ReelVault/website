@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { Film, Tv } from "lucide-react";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { IdentifyPanel } from "@/components/identify/identify-panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,17 +27,11 @@ export default function MetadataIdentifyPage() {
 
 	const metadata = metadataQuery.data;
 	const year = metadata.releaseDate ? Number(metadata.releaseDate.slice(0, 4)) : undefined;
-	const TypeIcon = metadata.type === "movie" ? Film : Tv;
 
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminBackLink to="/admin/metadata/$id" label={m.common_back()} params={{ id: metadataId }} />
-			<AdminPageHeader
-				icon={TypeIcon}
-				eyebrow={m.admin_metadata_edit()}
-				title={m.identify_dialog_change_match()}
-				description={year ? `${metadata.title} · ${year}` : metadata.title}
-			/>
+			<AdminPageHeader title={m.identify_dialog_change_match()} />
 
 			<IdentifyPanel
 				key={metadataId}

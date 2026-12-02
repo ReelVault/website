@@ -9,7 +9,7 @@ export function DatabaseMigrationsSection() {
 	if (!data) return null;
 
 	return (
-		<AdminSection title={m.admin_database_migrations_title()} description={m.admin_database_migrations_description()}>
+		<AdminSection title={m.admin_database_migrations_title()}>
 			<p className="text-muted-foreground text-sm">{m.admin_database_migrations_summary({ applied: data.applied, total: data.total })}</p>
 			{data.pending > 0 && <p className="text-warning text-sm">{m.admin_database_migrations_pending({ pending: data.pending })}</p>}
 		</AdminSection>

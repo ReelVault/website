@@ -192,7 +192,6 @@ export function BackupTargetsSection() {
 	return (
 		<AdminSection
 			title={m.admin_backup_targets_title()}
-			description={m.admin_backup_targets_description()}
 			actions={
 				<Button variant="outline" size="sm" onClick={openEditor}>
 					<Pencil className="size-3.5" aria-hidden="true" />
@@ -203,7 +202,6 @@ export function BackupTargetsSection() {
 			{editorOpen && (
 				<AdminFormSection
 					title={m.admin_backup_targets_editor_title()}
-					description={m.admin_backup_targets_editor_description()}
 					actions={
 						<>
 							<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setEditorOpen(false)}>

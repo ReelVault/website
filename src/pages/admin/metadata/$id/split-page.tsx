@@ -26,10 +26,10 @@ export default function MetadataSplitPage() {
 	if (metadataQuery.isLoading) return <AppLoadingState label={m.admin_metadata_split_title()} className="min-h-screen" />;
 	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
 
-	return <MetadataSplitEditor key={metadataId} metadataId={metadataId} title={metadataQuery.data.title} onDone={backToTitle} />;
+	return <MetadataSplitEditor key={metadataId} metadataId={metadataId} onDone={backToTitle} />;
 }
 
-function MetadataSplitEditor({ metadataId, title, onDone }: { metadataId: string; title: string; onDone: () => void }) {
+function MetadataSplitEditor({ metadataId, onDone }: { metadataId: string; onDone: () => void }) {
 	const [mode, setMode] = useState<MetadataSplitBody["mode"]>("library");
 	const [pathPrefix, setPathPrefix] = useState("");
 	const { splitPreviewMutation, splitMutation } = useAdminMergeSplit(metadataId);
@@ -46,10 +46,7 @@ function MetadataSplitEditor({ metadataId, title, onDone }: { metadataId: string
 			backTo="/admin/metadata/$id"
 			backParams={{ id: metadataId }}
 			backLabel={m.common_back()}
-			icon={Scissors}
-			eyebrow={m.admin_media_catalog()}
 			title={m.admin_metadata_split_title()}
-			description={`${m.admin_metadata_split_description()} ${m.admin_metadata_merge_quoted_title({ title })}`}
 		>
 			<AdminFormSection title={m.admin_metadata_split_mode()}>
 				<fieldset className="flex flex-col gap-2">

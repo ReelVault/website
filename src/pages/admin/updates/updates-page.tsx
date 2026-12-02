@@ -390,7 +390,7 @@ function UpdateHistorySection() {
 	}
 
 	return (
-		<AdminSection title={m.admin_updates_history_title()} description={m.admin_updates_history_description()} contentClassName="p-0">
+		<AdminSection title={m.admin_updates_history_title()} contentClassName="p-0">
 			{body}
 			<div className="border-border border-t p-3">
 				<SimplePagination
@@ -406,7 +406,7 @@ function UpdateHistorySection() {
 }
 
 export default function AdminUpdatesPage() {
-	const { status, statusQuery, checkNow, isChecking } = useAdminUpdate();
+	const { status, checkNow, isChecking } = useAdminUpdate();
 
 	const renderContent = () => {
 		if (!status) {
@@ -489,27 +489,7 @@ export default function AdminUpdatesPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				icon={RefreshCw}
-				eyebrow={m.admin_updates_eyebrow()}
-				title={m.admin_updates_page_title()}
-				description={m.admin_updates_page_description()}
-				actions={
-					<AsyncButton
-						type="button"
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							detach(statusQuery.refetch());
-						}}
-						isPending={statusQuery.isRefetching}
-						pendingLabel={m.common_processing()}
-					>
-						<RefreshCw className="size-4" />
-						{m.common_refresh()}
-					</AsyncButton>
-				}
-			/>
+			<AdminPageHeader title={m.admin_updates_page_title()} />
 			{renderContent()}
 		</div>
 	);

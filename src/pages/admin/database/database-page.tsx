@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Database, HeartPulse, Plus, RefreshCw, Upload, Wrench } from "lucide-react";
+import { HeartPulse, Plus, RefreshCw, Upload, Wrench } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { useAdminBackups } from "@/client/hooks/use-admin-backups";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
@@ -122,11 +122,7 @@ export default function AdminDatabasePage() {
 				}}
 			/>
 			<AdminPageHeader
-				icon={Database}
-				eyebrow={m.admin_database_engine_security()}
 				title={m.admin_database_heading()}
-				count={backups.length}
-				description={m.admin_database_snapshots_description()}
 				actions={
 					<div className="flex flex-wrap items-center gap-2">
 						<Button

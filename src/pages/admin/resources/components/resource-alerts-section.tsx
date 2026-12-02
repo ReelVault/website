@@ -13,7 +13,7 @@ export function ResourceAlertsSection({ alerts }: { alerts: ResourceAlert[] }) {
 	if (alerts.length === 0) return null;
 
 	return (
-		<AdminSection title={m.admin_resources_alerts_section()} description={m.admin_resources_threshold_events()}>
+		<AdminSection title={m.admin_resources_alerts_section()}>
 			<div className="flex flex-col gap-2">
 				{alerts.map((alert) => (
 					<div

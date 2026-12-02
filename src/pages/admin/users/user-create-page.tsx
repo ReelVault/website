@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Users } from "lucide-react";
 import { useAdminUsers } from "@/client/hooks/use-admin-users";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -32,14 +31,7 @@ export default function UserCreatePage() {
 	};
 
 	return (
-		<AdminEditorPage
-			backTo="/admin/users"
-			backLabel={m.admin_users_back_to_users()}
-			icon={Users}
-			eyebrow={m.admin_users_accounts()}
-			title={m.admin_users_create_account()}
-			description={m.admin_users_account_signup_desc()}
-		>
+		<AdminEditorPage backTo="/admin/users" backLabel={m.admin_users_back_to_users()} title={m.admin_users_create_account()}>
 			<CreateUserForm onCreate={handleCreate} onCancel={goToList} isCreating={isCreating} />
 		</AdminEditorPage>
 	);

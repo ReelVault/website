@@ -1,5 +1,4 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Film } from "lucide-react";
 import { useState } from "react";
 import {
 	type ADMIN_METADATA_SORTS,
@@ -49,30 +48,6 @@ function getSectionTitle(mediaFilter: MediaFilter, total: number): string {
 	}
 
 	return title;
-}
-
-function getSectionDescription(mediaFilter: MediaFilter): string {
-	let description: string;
-	switch (mediaFilter) {
-		case "low_confidence":
-			description = m.admin_metadata_low_confidence_notice();
-			break;
-		case "missing_translation":
-			description = m.admin_metadata_fallback_notice();
-			break;
-		case "without_media":
-			description = m.admin_metadata_orphans_notice();
-			break;
-		case "with_media":
-		case "all":
-			description = m.admin_metadata_downloaded_content_description();
-			break;
-		default:
-			description = m.admin_metadata_downloaded_content_description();
-			break;
-	}
-
-	return description;
 }
 
 export default function AdminMetadataPage() {
@@ -220,11 +195,7 @@ export default function AdminMetadataPage() {
 				onCancel={bulkDeleteMetadata.dismissStreamBlock}
 			/>
 			<AdminPageHeader
-				icon={Film}
-				eyebrow={m.admin_libraries_resource_management()}
 				title={m.admin_nav_metadata()}
-				count={data.total}
-				description={m.admin_metadata_browse_description()}
 				actions={
 					<MetadataHeaderActions
 						canEdit={canEditMetadata}
@@ -260,7 +231,7 @@ export default function AdminMetadataPage() {
 			{error ? (
 				<AppErrorState error={error} onRetry={() => detach(refetch)} />
 			) : (
-				<AdminSection title={getSectionTitle(mediaFilter, data.total)} description={getSectionDescription(mediaFilter)}>
+				<AdminSection title={getSectionTitle(mediaFilter, data.total)}>
 					<div className="flex flex-col gap-4">
 						{data.data.length > 0 && (canEditMetadata || canDeleteMetadata) && (
 							<div className="flex flex-wrap items-center justify-between gap-3">

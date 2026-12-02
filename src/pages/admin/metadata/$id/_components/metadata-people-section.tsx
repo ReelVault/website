@@ -23,7 +23,7 @@ export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRela
 	const visibleCrew = showAllCrew ? crew : crew.slice(0, INITIAL_LIMIT);
 
 	return (
-		<AdminSection title={m.admin_metadata_cast_crew()} description={m.admin_metadata_cast_crew_description()}>
+		<AdminSection title={m.admin_metadata_cast_crew()}>
 			<AdminTabs
 				ariaLabel={m.admin_metadata_cast_crew()}
 				value={peopleTab}

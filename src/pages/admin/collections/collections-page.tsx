@@ -27,7 +27,7 @@ export default function AdminCollectionsPage() {
 	const [sort, setSort] = useState<AdminCollectionSort>("name");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { collections, total, totalPages, isLoading, error, refetch } = useAdminCollections(debouncedSearch, page, sort);
+	const { collections, totalPages, isLoading, error, refetch } = useAdminCollections(debouncedSearch, page, sort);
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
 		setPage(1);
@@ -46,11 +46,7 @@ export default function AdminCollectionsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Layers}
-				eyebrow={m.admin_collections_system_eyebrow()}
 				title={m.navbar_collections()}
-				count={total}
-				description={m.admin_collections_sagas_franchises_description()}
 				actions={
 					<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
 						<AdminSearch
@@ -75,7 +71,7 @@ export default function AdminCollectionsPage() {
 				}
 			/>
 
-			<AdminSection title={m.admin_collections_in_library_section()} description={m.admin_collections_imported_movie_series()}>
+			<AdminSection title={m.admin_collections_in_library_section()}>
 				{error ? (
 					<AppErrorState error={error} onRetry={handleRetry} />
 				) : (

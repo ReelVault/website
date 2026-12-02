@@ -47,7 +47,6 @@ export function WorkerStatsGrid({ workerStats, isLoading, isError }: WorkerStats
 	return (
 		<AdminSection
 			title={m.admin_worker_queues_pools()}
-			description={m.admin_worker_concurrency_config()}
 			badge={
 				<Badge variant="secondary" font="mono" size="count">
 					{workerStats.length}

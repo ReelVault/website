@@ -1,4 +1,3 @@
-import { ShieldUser } from "lucide-react";
 import { useAdminProfilePolicies } from "@/client/hooks/use-admin-profile-policies";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,15 +22,9 @@ export default function AdminProfilePoliciesPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				icon={ShieldUser}
-				eyebrow={m.admin_sidebar_administration()}
-				title={m.admin_profile_policies_heading()}
-				description={m.admin_profile_policies_description()}
-				count={policies.length}
-			/>
+			<AdminPageHeader title={m.admin_profile_policies_heading()} />
 
-			<AdminSection title={m.admin_profile_policies_new()} description={m.admin_profile_policies_new_description()}>
+			<AdminSection title={m.admin_profile_policies_new()}>
 				<PolicyCreatePanel
 					templates={templatesQuery.data ?? []}
 					onCreate={(body) => createMutation.mutateAsync(body)}

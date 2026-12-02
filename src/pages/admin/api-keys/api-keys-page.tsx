@@ -1,6 +1,5 @@
 import type { ApiKey } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useAdminApiKeys } from "@/client/hooks/use-admin-api-keys";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -30,11 +29,7 @@ export default function AdminApiKeysPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={KeyRound}
-				eyebrow={m.admin_api_keys_eyebrow()}
 				title={m.admin_api_keys_heading()}
-				description={m.admin_api_keys_description()}
-				count={apiKeys.length}
 				actions={
 					<Button size="sm" nativeButton={false} render={<Link to="/admin/api-keys/new" />}>
 						{m.admin_api_keys_create()}

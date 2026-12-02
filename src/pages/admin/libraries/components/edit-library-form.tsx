@@ -137,11 +137,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 		>
 			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
 				<div className="flex min-w-0 flex-col gap-5">
-					<AdminFormSection
-						title={m.admin_libraries_form_identity_title()}
-						description={m.admin_libraries_form_identity_desc()}
-						icon={Layers}
-					>
+					<AdminFormSection title={m.admin_libraries_form_identity_title()} icon={Layers}>
 						<LibraryTypeSelector value={type} onChange={setType} />
 
 						<div className="flex flex-col gap-1.5">
@@ -164,7 +160,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 						</div>
 					</AdminFormSection>
 
-					<AdminFormSection title={m.admin_libraries_form_image_title()} description={m.admin_libraries_form_image_desc()} icon={ImageIcon}>
+					<AdminFormSection title={m.admin_libraries_form_image_title()} icon={ImageIcon}>
 						<LibraryImageField libraryId={library.id} name={name} imageId={library.imageId} />
 					</AdminFormSection>
 
@@ -183,11 +179,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 						/>
 					</AdminFormSection>
 
-					<AdminFormSection
-						title={m.admin_libraries_form_metadata_title()}
-						description={m.admin_libraries_form_metadata_desc()}
-						icon={Database}
-					>
+					<AdminFormSection title={m.admin_libraries_form_metadata_title()} icon={Database}>
 						<SidecarFlavorSelector value={sidecarFlavor} onChange={setSidecarFlavor} />
 						<MetadataLanguageSelector value={metadataLanguage} onChange={setMetadataLanguage} />
 						<TrickplayStorageSelector value={trickplayStorageMode} onChange={setTrickplayStorageMode} />
@@ -198,7 +190,6 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 					{providers.length > 0 && (
 						<AdminFormSection
 							title={m.admin_libraries_form_providers_title()}
-							description={m.admin_libraries_provider_overrides_desc()}
 							icon={ServerCog}
 							actions={
 								providerPriorities.length > 0 ? (

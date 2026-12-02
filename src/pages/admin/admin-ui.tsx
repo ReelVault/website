@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
 import { SearchInput } from "@/components/search-input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -53,42 +52,13 @@ export function AdminBackLink({ to, label, params }: { to: AdminBackRoute; label
 	);
 }
 
-export function AdminPageHeader({
-	icon: Icon,
-	eyebrow,
-	title,
-	description,
-	count,
-	badge,
-	actions,
-}: {
-	icon: ComponentType<{ className?: string }>;
-	eyebrow: string;
-	title: string;
-	description: ReactNode;
-	count?: number | string;
-	badge?: ReactNode;
-	actions?: ReactNode;
-}) {
+/** Admin page title row: one h1, an optional count, and the page's actions on the right. */
+export function AdminPageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
 	return (
-		<header className="border-border flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-end lg:justify-between">
-			<div className="flex min-w-0 flex-col gap-1.5">
-				<div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-					<Icon className="text-primary size-4" />
-					<span>{eyebrow}</span>
-				</div>
-				<div className="flex flex-wrap items-center gap-3">
-					<h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
-					{count !== undefined && (
-						<Badge variant="secondary" font="mono">
-							{count}
-						</Badge>
-					)}
-					{badge}
-				</div>
-				<div className="text-muted-foreground max-w-3xl text-sm leading-relaxed">{description}</div>
-			</div>
-			{actions !== undefined && <div className="flex flex-row flex-wrap items-center gap-2 pt-2 lg:pt-0">{actions}</div>}
+		<header className="flex flex-wrap items-center justify-end gap-3">
+			{/* The sidebar already marks the current section, so the page opens on its content; the title stays for screen readers. */}
+			<h1 className="sr-only">{title}</h1>
+			{actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
 		</header>
 	);
 }
@@ -414,10 +384,7 @@ export function AdminEditorPage({
 	backTo,
 	backLabel,
 	backParams,
-	icon,
-	eyebrow,
 	title,
-	description,
 	actions,
 	aside,
 	children,
@@ -425,10 +392,7 @@ export function AdminEditorPage({
 	backTo: AdminBackRoute;
 	backLabel: string;
 	backParams?: Record<string, string>;
-	icon: ComponentType<{ className?: string }>;
-	eyebrow: string;
 	title: string;
-	description: string;
 	actions?: ReactNode;
 	aside?: ReactNode;
 	children: ReactNode;
@@ -436,7 +400,7 @@ export function AdminEditorPage({
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminBackLink to={backTo} label={backLabel} params={backParams} />
-			<AdminPageHeader icon={icon} eyebrow={eyebrow} title={title} description={description} actions={actions} />
+			<AdminPageHeader title={title} actions={actions} />
 			<div className={cn("grid min-w-0 gap-6", aside !== undefined && "lg:grid-cols-[minmax(0,1fr)_18rem]")}>
 				<div className="flex min-w-0 flex-col gap-6">{children}</div>
 				{aside !== undefined && <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">{aside}</aside>}

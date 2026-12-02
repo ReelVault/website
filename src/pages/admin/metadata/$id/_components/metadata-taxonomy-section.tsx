@@ -31,7 +31,7 @@ export function MetadataTaxonomySection({
 	const firstVisibleIndex = groups.indexOf(true);
 
 	return (
-		<AdminSection title={m.admin_metadata_links_classification()} description={m.admin_metadata_taxonomy_section_desc()}>
+		<AdminSection title={m.admin_metadata_links_classification()}>
 			<div className="flex flex-col gap-4">
 				{genres.length > 0 && (
 					<TaxonomyGroup

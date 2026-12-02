@@ -19,7 +19,7 @@ export default function AdminPeoplePage() {
 	// Selection spans the pages shown while it lasts, like the admin media list.
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { people, total, totalPages, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
+	const { people, totalPages, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
 	const bulkRefreshPeople = useBulkRefreshPeople();
@@ -98,7 +98,7 @@ export default function AdminPeoplePage() {
 						</AdminSelectionBar>
 					)}
 				</div>
-				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
 					{people.map((person) => (
 						<LazyRender key={person.id} minHeight={260}>
 							{() => (
@@ -122,11 +122,7 @@ export default function AdminPeoplePage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={Users}
-				eyebrow={m.admin_people_eyebrow()}
 				title={m.admin_nav_people()}
-				count={total}
-				description={m.admin_people_linked_description()}
 				actions={
 					<AdminSearch
 						value={searchQuery}
@@ -137,9 +133,7 @@ export default function AdminPeoplePage() {
 				}
 			/>
 
-			<AdminSection title={m.admin_people_indexed_people()} description={m.admin_people_imported_database()}>
-				{peopleContent}
-			</AdminSection>
+			<AdminSection>{peopleContent}</AdminSection>
 		</div>
 	);
 }

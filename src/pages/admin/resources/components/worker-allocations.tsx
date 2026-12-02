@@ -24,7 +24,7 @@ export function WorkerAllocations({ allocations }: { allocations?: AdminWorkerAl
 	if (!allocations || allocations.length === 0) return null;
 
 	return (
-		<AdminSection title={m.admin_resources_worker_allocations()} description={m.admin_resources_current_concurrency()}>
+		<AdminSection title={m.admin_resources_worker_allocations()}>
 			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 				{allocations.map((alloc) => (
 					<div

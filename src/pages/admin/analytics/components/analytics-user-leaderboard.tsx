@@ -79,7 +79,6 @@ export function AnalyticsUserLeaderboard({ leaderboard }: AnalyticsUserLeaderboa
 		<AdminSection
 			className="col-span-1 lg:col-span-7"
 			title={m.admin_analytics_viewer_activity_ranking()}
-			description={m.admin_analytics_top_screen_time_profiles()}
 			badge={<Award className="text-warning size-5" aria-hidden="true" />}
 		>
 			{leaderboard.length === 0 ? (

@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { BarChart3, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useAdminAnalytics } from "@/client/hooks/use-insights";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
@@ -58,10 +58,7 @@ export default function AdminAnalyticsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
-				icon={BarChart3}
-				eyebrow={m.admin_analytics_watch_statistics()}
 				title={m.admin_analytics_heading()}
-				description={m.admin_analytics_overview_description()}
 				actions={
 					<div className="flex min-w-0 flex-wrap items-center gap-2">
 						<Tabs value={selectedDays === undefined ? "all" : String(selectedDays)} onValueChange={handleTimeFilterChange}>

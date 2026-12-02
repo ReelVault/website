@@ -1,6 +1,5 @@
 import type { CreateApiKeyRequest } from "@reelvault/sdk";
 import { useNavigate } from "@tanstack/react-router";
-import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useAdminApiKeys } from "@/client/hooks/use-admin-api-keys";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -28,12 +27,9 @@ export default function ApiKeyCreatePage() {
 		<AdminEditorPage
 			backTo="/admin/api-keys"
 			backLabel={m.common_back()}
-			icon={KeyRound}
-			eyebrow={m.admin_api_keys_eyebrow()}
 			title={secret === null ? m.admin_api_keys_create_title() : m.admin_api_keys_created_title()}
-			description={secret === null ? m.admin_api_keys_create_description() : m.admin_api_keys_created_warning()}
 			aside={
-				<AdminInfoPanel title={m.admin_api_keys_scope_label()} description={m.admin_api_keys_create_description()} defaultOpen>
+				<AdminInfoPanel title={m.admin_api_keys_scope_label()} defaultOpen>
 					<p className="text-muted-foreground text-xs leading-relaxed">{m.admin_api_keys_created_warning()}</p>
 				</AdminInfoPanel>
 			}

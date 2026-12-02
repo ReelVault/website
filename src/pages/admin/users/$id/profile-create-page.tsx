@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { UserRound } from "lucide-react";
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -21,12 +20,9 @@ export default function ProfileCreatePage() {
 			backTo="/admin/users/$id"
 			backLabel={m.admin_users_back_to_account()}
 			backParams={{ id }}
-			icon={UserRound}
-			eyebrow={m.admin_users_accounts()}
 			title={m.admin_users_create_profile()}
-			description={m.admin_users_add_profile_desc()}
 			aside={
-				<AdminInfoPanel title={m.admin_users_profile_form_title()} description={m.admin_users_profile_form_desc()} defaultOpen>
+				<AdminInfoPanel title={m.admin_users_profile_form_title()} defaultOpen>
 					<p className="text-muted-foreground text-xs leading-relaxed">{m.admin_users_pin_optional_hint()}</p>
 				</AdminInfoPanel>
 			}

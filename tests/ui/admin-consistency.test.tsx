@@ -23,10 +23,6 @@ afterAll(() => {
 	unregisterDom();
 });
 
-function Icon() {
-	return <span data-testid="icon" />;
-}
-
 describe("shared admin back links", () => {
 	test("the back link is an accessible link to the given list route", () => {
 		const view = render(<AdminBackLink to="/admin/libraries" label="Back to libraries" />);
@@ -38,14 +34,7 @@ describe("shared admin back links", () => {
 
 	test("the editor shell places the shared back link above the header and body", () => {
 		const view = render(
-			<AdminEditorPage
-				backTo="/admin/collections"
-				backLabel="Back to collections"
-				icon={Icon}
-				eyebrow="Catalog"
-				title="Edit"
-				description="Edit one collection"
-			>
+			<AdminEditorPage backTo="/admin/collections" backLabel="Back to collections" title="Edit">
 				<span>Form fields</span>
 			</AdminEditorPage>,
 		);

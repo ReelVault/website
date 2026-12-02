@@ -10,26 +10,16 @@ import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { fileCountOf, libraryTypeLabel } from "../../libraries/components/library-card-utils";
 
-export function DashboardStorageBreakdown({
-	libraries,
-	totalMediaFiles,
-	totalMediaSize,
-}: {
-	libraries: LibraryWithRelations[];
-	totalMediaFiles: number;
-	totalMediaSize: number;
-}) {
+export function DashboardStorageBreakdown({ libraries, totalMediaSize }: { libraries: LibraryWithRelations[]; totalMediaSize: number }) {
 	return (
 		<AdminSection
 			title={m.admin_dashboard_library_structure_usage()}
-			description={m.admin_dashboard_libraries_summary_desc({ libraries: libraries.length, files: totalMediaFiles })}
 			actions={
 				<Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/admin/libraries" />}>
 					{m.admin_dashboard_manage()}
 					<ArrowUpRight className="size-3.5" />
 				</Button>
 			}
-			className="lg:col-span-2"
 		>
 			{libraries.length === 0 ? (
 				<AppEmptyState
