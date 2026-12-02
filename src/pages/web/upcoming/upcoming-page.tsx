@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays } from "lucide-react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
@@ -24,16 +23,7 @@ export default function UpcomingPage() {
 
 	return (
 		<div className="cinema-page">
-			<PageHeader
-				kicker={
-					<>
-						<CalendarDays className="size-4" aria-hidden="true" />
-						{m.web_upcoming_calendar_link()}
-					</>
-				}
-				title={m.web_upcoming_title()}
-				description={m.web_upcoming_description()}
-			/>
+			<PageHeader title={m.web_upcoming_title()} />
 
 			<main className="cinema-canvas relative">
 				<Card padding="compact" className="mb-6">

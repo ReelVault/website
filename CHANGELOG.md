@@ -568,13 +568,23 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### UI
 
+- **One media tile everywhere** — posters, backdrops, continue-watching, search results, collection cards and person portraits share a single `.cinema-poster` recipe: the same rounded corners, no border, and a thin green ring on hover. The hover ring was transparent before (only the scale showed), so the green ring is new. Collection and person cards used to show a border and shadow instead, so they now match the rest of the grid. Measured with `react-doctor`: score 77 before and after.
+- **Pagination buttons are real buttons** — Previous and Next were links to `#` that only looked disabled. They are now buttons with the native disabled state, so screen readers announce them as buttons and a disabled one cannot be activated. Two tests that looked up them as links now look up buttons.
+- **Hero titles use one display size** — the dashboard hero and the profile picker title drop from `md:text-7xl` / `lg:text-7xl` (72 px) to `lg:text-6xl` (60 px at 1440 px), matching the section titles.
+- **Touch targets for small icon buttons** — `icon-xs` buttons (24 px) grow to 40 px on coarse pointers, so the small icon controls on phones are as easy to tap as the other buttons.
+- **Poster actions on touch screens** — the play and menu overlay on a poster stays visible on touch devices, where there is no hover. Before, the actions appeared only on hover, which phones do not have.
+- **Page headers without captions** — the eyebrow label and the description paragraph are gone from the public page headers (companies, details, discovery, my list, person, search, taxonomy, upcoming, watchlist, collections, media files). The watchlist and collection heroes lose their eyebrow labels too; the collection hero also drops its item count and sort description. Translation keys that became unused were deleted from both locales: 5,824 → 5,808 keys per locale.
+- **Header rule has room below it** — the rule under a page header sits 32 px above the tabs, filters or toolbar below it instead of touching them (0 px before).
+- **Opaque profile menu** — the navbar profile menu uses a solid popover background (`bg-popover`) instead of 90% opacity (`bg-popover/90`), so page content no longer shows through it.
+- **Sharper collection artwork** — each collage tile requests an image width matching its share of a 480 px card, instead of always 128 px, the smallest size, which was upscaled. At DPR 2 on the dev server, a two-title tile's request went from 128 px to the 256–640 px range the server snaps to.
+
 - **Compact admin page headers** — every admin page shows one title, its count and its actions. The eyebrow labels, icons and explanatory paragraphs under titles are gone; the few facts that mattered (the account's email, status and 2FA state on the user page) now sit in a single line under the title.
 - **Version status in the admin top bar** — the installed version and the update state live next to the server status and link to the update flow, instead of a card on the dashboard. The dashboard drops the card and its empty space.
 - **Breadcrumb only on detail pages** — top-level admin pages no longer repeat their title in the breadcrumb; the breadcrumb shows the path to a specific item (e.g. a user or a collection).
 - **Full-width admin content** — the admin shell uses the whole window width instead of a centered column, so the sidebar can collapse without leaving empty side bands.
 - **Admin markers toolbar** — the search and filters sit on their own row under the title, with aligned, equal-width controls; "Add marker" is the single primary action in the header.
 - **Admin metadata filters** — search, type and sort form one aligned grid; year, match, status and letter filters share a second grid with equal-width fields.
-- **Compact movie and series header** — the library page drops the "collection" kicker, the title is smaller (`text-3xl` / `sm:text-4xl`), and the reorder button sits beside the title instead of under the library tabs.
+- **Movie and series titles match the other pages** — the library page drops the "collection" kicker, and its title uses the same size as the other page titles (36 px → 60 px at 1440 px; it was `text-3xl` / `sm:text-4xl`), and the reorder button sits beside the title instead of under the library tabs.
 - **Dashboard grid** — server resources and library structure sit side by side on desktop (the library card no longer forces a full-width row) and the four KPI tiles form a 2×2 grid on phones instead of four stacked cards.
 - **Admin section headers** — the people and metadata lists drop their explanatory paragraphs; the title and count remain.
 - **Library toolbar layout** — on desktop, search sits with sort and view controls on the top row, and the Genre, Year, Rating and More filters sit on their own row below it, so the two kinds of control no longer compete for one line.

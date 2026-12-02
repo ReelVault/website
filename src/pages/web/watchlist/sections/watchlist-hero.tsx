@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Flame, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";
@@ -22,10 +22,7 @@ export function WatchlistHero({ featuredItem }: { featuredItem: WatchlistItem })
 				<div className="from-background via-background/60 absolute inset-0 bg-linear-to-t to-transparent" />
 
 				<div className="relative flex h-full flex-col justify-end p-6 sm:p-8 lg:p-10">
-					<p className="cinema-kicker">
-						<Flame className="size-4" aria-hidden="true" /> {m.web_watchlist_hero_kicker()}
-					</p>
-					<h1 className="cinema-title mt-4 max-w-4xl">{featuredItem.title}</h1>
+					<h1 className="cinema-title max-w-4xl">{featuredItem.title}</h1>
 					<div className="mt-6 flex gap-4">
 						<Button nativeButton={false} render={<Link to="/details/$id" params={{ id: featuredItem.id }} />} size="lg">
 							<Play className="size-4 fill-current" data-icon="inline-start" aria-hidden="true" />

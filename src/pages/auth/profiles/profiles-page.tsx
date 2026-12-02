@@ -124,7 +124,7 @@ export default function ProfilesSelectionPage() {
 			<SimpleAnimation className="relative z-10 flex w-full max-w-6xl flex-col items-center gap-16 px-2 sm:px-6">
 				<header className="flex flex-col gap-3 text-center">
 					<span className="text-primary text-xs font-bold">{m.auth_welcome_back()}</span>
-					<h1 className="text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
+					<h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
 						{m.auth_profiles_heading_prefix()}{" "}
 						<span className="from-primary to-secondary bg-linear-to-r bg-clip-text text-transparent">{m.auth_watching_question()}</span>
 					</h1>

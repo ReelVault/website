@@ -17,7 +17,6 @@ export function PersonHero({ personId, name }: { personId: string; name: string 
 			<PageHeader
 				contained={false}
 				bordered={false}
-				kicker={m.web_creator_profile()}
 				title={name}
 				actions={
 					canManage ? (

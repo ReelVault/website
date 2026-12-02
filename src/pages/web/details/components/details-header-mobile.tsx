@@ -35,14 +35,7 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 				</div>
 				{avgScore != null && avgScore > 0 && <RatingBadge score={avgScore} className="absolute bottom-1.5 left-1.5" />}
 			</div>
-			<PageHeader
-				contained={false}
-				bordered={false}
-				className="min-w-0 flex-1"
-				kicker={m.web_title_details()}
-				title={title}
-				titleClassName="text-3xl sm:text-4xl"
-			>
+			<PageHeader contained={false} bordered={false} className="min-w-0 flex-1" title={title} titleClassName="text-3xl sm:text-4xl">
 				{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
 					<p className="text-muted-foreground/80 -mt-3 text-sm font-medium italic">{originalTitle}</p>
 				)}

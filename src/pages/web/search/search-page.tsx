@@ -106,15 +106,7 @@ export default function SearchPage() {
 
 	return (
 		<div className="cinema-page">
-			<PageHeader
-				kicker={
-					<>
-						<Search aria-hidden="true" className="size-4" />
-						{m.web_search_kicker()}
-					</>
-				}
-				title={m.components_navbar_search_heading()}
-			/>
+			<PageHeader title={m.components_navbar_search_heading()} />
 
 			<PageToolbar>
 				<search aria-label={m.components_navbar_search_heading()} className="flex flex-wrap items-center gap-x-4 gap-y-2">

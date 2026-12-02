@@ -22,11 +22,7 @@ export function searchResultSubtitle(item: SearchResult): string | undefined {
 }
 
 function PosterFrame({ children }: { children: ReactNode }) {
-	return (
-		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2">
-			{children}
-		</div>
-	);
+	return <div className="cinema-poster aspect-2/3">{children}</div>;
 }
 
 function PosterCaption({ item }: { item: SearchResult }) {

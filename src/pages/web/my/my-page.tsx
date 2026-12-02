@@ -1,4 +1,3 @@
-import { UserRound } from "lucide-react";
 import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -21,16 +20,7 @@ export default function MyPage() {
 
 	return (
 		<div className="cinema-page">
-			<PageHeader
-				kicker={
-					<>
-						<UserRound className="size-4" aria-hidden="true" />
-						{m.user_your_space()}
-					</>
-				}
-				title={m.navbar_my_reelvault()}
-				description={m.my_hub_description()}
-			/>
+			<PageHeader title={m.navbar_my_reelvault()} />
 
 			<main className="cinema-canvas flex flex-col gap-12 pb-20">
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <ContinueWatchingSection />}</LazyRender>

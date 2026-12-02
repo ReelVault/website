@@ -35,11 +35,7 @@ export default function WatchlistPage() {
 
 	return (
 		<div className="cinema-page">
-			{featuredItem ? (
-				<WatchlistHero featuredItem={featuredItem} />
-			) : (
-				<PageHeader kicker={m.web_watchlist_hero_kicker()} title={m.components_navbar_watchlist_link()} />
-			)}
+			{featuredItem ? <WatchlistHero featuredItem={featuredItem} /> : <PageHeader title={m.components_navbar_watchlist_link()} />}
 
 			<div className="cinema-canvas">
 				<div className="flex flex-col gap-10 lg:flex-row">

@@ -3,7 +3,6 @@ import { Calendar, Flame } from "lucide-react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { m } from "@/paraglide/messages";
 import type { DetailsMetaChipId } from "@/utils/details-view-preferences";
 import { genresIcons } from "@/utils/genres-icons";
 import { DetailsMultipleFilesBadge } from "./details-multiple-files-badge";
@@ -46,7 +45,7 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 	};
 
 	return (
-		<PageHeader contained={false} bordered={false} kicker={m.web_title_details()} title={title} className="mb-6 hidden lg:block">
+		<PageHeader contained={false} bordered={false} title={title} className="mb-6 hidden lg:block">
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
 				<p className="text-muted-foreground -mt-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}

@@ -11,7 +11,7 @@ import { m } from "@/paraglide/messages";
 import { applyLibraryOrder, moveLibrary, resetLibraryOrder, setLibraryOrder } from "@/utils/library-order-preferences";
 
 /**
- * Compact library header: the library name as the page's h1, a reorder action beside it,
+ * Library header: the library name as the page's h1 (same display size as every page title), a reorder action beside it,
  * and — when the user has more than one library of this kind — a scrollable row of library
  * tabs. The tabs and the navbar menus share the profile's own order; the server data is untouched.
  */
@@ -35,7 +35,6 @@ export function LibraryHeader({
 	return (
 		<PageHeader
 			title={currentLibrary.name}
-			titleClassName="text-3xl sm:text-4xl"
 			actions={
 				allLibraries.length > 1 && !reordering ? (
 					<Button type="button" variant="outline" size="sm" onClick={() => setReordering(true)}>

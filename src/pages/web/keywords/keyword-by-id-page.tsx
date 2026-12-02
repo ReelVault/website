@@ -17,7 +17,6 @@ export default function KeywordByIdPage() {
 	return (
 		<TaxonomyPage
 			icon={Tag}
-			taxonomyLabel={m.web_keyword()}
 			sectionTitle={m.web_titles_matching_phrase()}
 			errorMessage={m.web_keyword_fetch_failed()}
 			taxonomyQuery={taxonomyQuery}

@@ -99,7 +99,7 @@ export function PersonCard({ person }: { person: RequireFields<Cast, typeof pers
 			<ContextMenuTrigger>
 				<Link to="/person/$id" params={{ id: personId }} className="block">
 					<div className="group relative flex w-36 flex-col sm:w-44">
-						<div className="border-border/70 bg-card group-hover:border-primary/50 relative overflow-hidden rounded-xl border shadow-sm transition-[border-color,box-shadow,transform] duration-200 group-hover:scale-[1.02] group-hover:shadow-md">
+						<div className="cinema-poster">
 							<AspectRatio ratio={2 / 3}>
 								<ApiImage
 									fileId={person.data.imageId}

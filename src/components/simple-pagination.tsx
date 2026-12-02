@@ -1,4 +1,4 @@
-import { type MouseEvent, useState } from "react";
+import { useState } from "react";
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { m } from "@/paraglide/messages";
 
@@ -73,13 +73,11 @@ export function SimplePagination({
 	const previousDisabled = currentPage === 1 || Boolean(isLoading);
 	const nextDisabled = currentPage === totalPages || Boolean(isLoading);
 
-	const handlePreviousClick = (event: MouseEvent<HTMLAnchorElement>) => {
-		event.preventDefault();
+	const handlePreviousClick = () => {
 		if (!previousDisabled) onPageChange(currentPage - 1);
 	};
 
-	const handleNextClick = (event: MouseEvent<HTMLAnchorElement>) => {
-		event.preventDefault();
+	const handleNextClick = () => {
 		if (!nextDisabled) onPageChange(currentPage + 1);
 	};
 
@@ -95,13 +93,7 @@ export function SimplePagination({
 		>
 			<PaginationContent className={variant === "admin" ? undefined : "border-border bg-card/80 rounded-lg border p-1"}>
 				<PaginationItem>
-					<PaginationPrevious
-						href="#"
-						text={m.common_previous()}
-						aria-disabled={previousDisabled}
-						className={previousDisabled ? "pointer-events-none opacity-50" : undefined}
-						onClick={handlePreviousClick}
-					/>
+					<PaginationPrevious text={m.common_previous()} disabled={previousDisabled} onClick={handlePreviousClick} />
 				</PaginationItem>
 				<PaginationItem>
 					<PageJump
@@ -113,13 +105,7 @@ export function SimplePagination({
 					/>
 				</PaginationItem>
 				<PaginationItem>
-					<PaginationNext
-						href="#"
-						text={m.components_simple_pagination_next()}
-						aria-disabled={nextDisabled}
-						className={nextDisabled ? "pointer-events-none opacity-50" : undefined}
-						onClick={handleNextClick}
-					/>
+					<PaginationNext text={m.components_simple_pagination_next()} disabled={nextDisabled} onClick={handleNextClick} />
 				</PaginationItem>
 			</PaginationContent>
 		</Pagination>

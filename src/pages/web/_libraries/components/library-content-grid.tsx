@@ -50,10 +50,12 @@ type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardField
 
 function GroupHeading({ label, count }: { label: string; count: number }) {
 	return (
-		<h2 className="mb-4 flex items-baseline gap-2 text-lg font-semibold">
-			{label}
-			<span className="text-muted-foreground text-xs font-normal tabular-nums">{m.common_items_count({ count })}</span>
-		</h2>
+		<div className="cinema-section-heading mb-4">
+			<h2 className="flex items-baseline gap-2">
+				{label}
+				<span className="text-muted-foreground text-xs font-normal tabular-nums">{m.common_items_count({ count })}</span>
+			</h2>
+		</div>
 	);
 }
 

@@ -13,7 +13,7 @@ import { m } from "@/paraglide/messages";
 
 export default function MediaFilesPage() {
 	const { id } = useParams({ from: "/_web/media-files/$id" });
-	const { episode, label } = useSearch({ from: "/_web/media-files/$id" });
+	const { episode } = useSearch({ from: "/_web/media-files/$id" });
 	const { hasPermission } = useViewer();
 	const detailsQuery = useDetailsView(id);
 	const title = detailsQuery.data?.metadata.title;
@@ -42,14 +42,6 @@ export default function MediaFilesPage() {
 				<PageHeader
 					contained={false}
 					title={m.components_media_files_data_heading()}
-					description={
-						<>
-							{label && <span className="text-foreground block font-semibold">{label}</span>}
-							<span className="block">
-								{title ? m.components_media_files_params_for({ title }) : m.components_media_files_params_quality_heading()}
-							</span>
-						</>
-					}
 					actions={
 						<>
 							{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}

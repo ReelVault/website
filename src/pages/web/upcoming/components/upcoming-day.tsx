@@ -9,9 +9,9 @@ export function UpcomingDay({ group }: { group: UpcomingDayGroup }) {
 
 	return (
 		<section aria-labelledby={headingId} className="border-border/70 border-b py-6 last:border-b-0">
-			<h2 id={headingId} className="text-foreground mb-4 text-lg font-semibold">
-				{formatUpcomingDay(group.day)}
-			</h2>
+			<div className="cinema-section-heading mb-4">
+				<h2 id={headingId}>{formatUpcomingDay(group.day)}</h2>
+			</div>
 			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 				{group.items.map((item) => (
 					<UpcomingCard key={`${item.type}-${item.id}`} card={item} />

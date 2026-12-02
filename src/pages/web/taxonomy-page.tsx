@@ -29,7 +29,6 @@ interface MetadataQuery {
 
 interface TaxonomyPageProps {
 	icon: LucideIcon;
-	taxonomyLabel: string;
 	sectionTitle: string;
 	errorMessage: string;
 	taxonomyQuery: TaxonomyQuery;
@@ -47,7 +46,6 @@ interface TaxonomyPageProps {
 	/** Logo version — image cache key (busting when the file is replaced). */
 	logoUpdatedAt?: Date | string | null;
 	/** Extra line under the title (e.g. the company's original name). */
-	headerSubtitle?: string;
 	/** Retry button in error blocks — rendered only when provided. */
 	onTaxonomyRetry?: () => void;
 	onMetadataRetry?: () => void;
@@ -57,7 +55,6 @@ interface TaxonomyPageProps {
 
 export function TaxonomyPage({
 	icon: Icon,
-	taxonomyLabel,
 	sectionTitle,
 	errorMessage,
 	taxonomyQuery,
@@ -71,7 +68,6 @@ export function TaxonomyPage({
 	backLabel,
 	logoImageId,
 	logoUpdatedAt,
-	headerSubtitle,
 	onTaxonomyRetry,
 	onMetadataRetry,
 	metadataErrorMessage,
@@ -120,9 +116,7 @@ export function TaxonomyPage({
 									)}
 								</div>
 							}
-							kicker={taxonomyLabel}
 							title={item.name}
-							description={headerSubtitle}
 						/>
 						<section className="mt-10 sm:mt-14">
 							<SectionHeading title={sectionTitle} description={m.web_taxonomy_items_in_catalog({ count: total })} />

@@ -25,15 +25,7 @@ export default function CollectionsPage() {
 
 	return (
 		<div className="cinema-page">
-			<PageHeader
-				kicker={
-					<>
-						<Layers className="size-4" aria-hidden="true" /> {m.web_collections_library()}
-					</>
-				}
-				title={m.web_collections_heading()}
-				description={m.web_collections_cinema_copy()}
-			/>
+			<PageHeader title={m.web_collections_heading()} />
 
 			<main className="cinema-canvas relative">
 				<section aria-labelledby="collections-heading">

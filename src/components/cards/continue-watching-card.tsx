@@ -68,7 +68,7 @@ export function ContinueWatchingCard({
 		<ContextMenu>
 			<ContextMenuTrigger className="group relative block w-full">
 				{/* CONTAINER - consistent with MetadataCard: rounded-xl + ring instead of border/shadow */}
-				<div className="bg-card ring-primary/0 ring-offset-background relative overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2">
+				<div className="cinema-poster">
 					<Link to="/player/$id" params={{ id: item.mediaFileId }} className="relative block aspect-video cursor-pointer overflow-hidden">
 						<ApiImage
 							fileId={item.backdropId}

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, CirclePlay, Layers } from "lucide-react";
+import { ArrowLeft, CirclePlay } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
@@ -8,22 +8,12 @@ import { CollectionPosterCollage, type CollectionPosterImage } from "../componen
 interface CollectionHeroProps {
 	collectionName: string;
 	posterImages?: Array<CollectionPosterImage | null | undefined> | null;
-	itemsCount: number;
-	sortDescription: string;
 	collectionId: string;
 	playableMediaFileId?: string;
 	firstItemId?: string;
 }
 
-export function CollectionHero({
-	collectionName,
-	posterImages,
-	itemsCount,
-	sortDescription,
-	collectionId,
-	playableMediaFileId,
-	firstItemId,
-}: CollectionHeroProps) {
+export function CollectionHero({ collectionName, posterImages, collectionId, playableMediaFileId, firstItemId }: CollectionHeroProps) {
 	let primaryAction: ReactNode = null;
 	if (playableMediaFileId) {
 		primaryAction = (
@@ -55,15 +45,7 @@ export function CollectionHero({
 			</div>
 			<div className="cinema-canvas relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[56vh] lg:py-16">
 				<div className="max-w-3xl">
-					<p className="cinema-kicker">
-						<Layers className="size-4" aria-hidden="true" />{" "}
-						{m.web_collections_kicker_count({
-							kicker: m.web_collections_kicker(),
-							count: m.common_titles_count({ count: itemsCount }),
-						})}
-					</p>
-					<h1 className="cinema-title mt-5 max-w-4xl">{collectionName}</h1>
-					<p className="cinema-copy mt-5">{sortDescription}</p>
+					<h1 className="cinema-title max-w-4xl">{collectionName}</h1>
 					<div className="mt-8 flex flex-wrap gap-3">
 						{primaryAction}
 						<Button variant="outline" nativeButton={false} render={<Link to="/collections" />}>

@@ -7,6 +7,9 @@ export interface CollectionPosterImage {
 	updatedAt: Date | string | null;
 }
 
+/** Typical CSS width of a collection card in the grid; each tile asks for its share of it. */
+const COLLAGE_CARD_CSS_WIDTH = 480;
+
 interface CollectionPosterCollageProps {
 	posterImages?: Array<CollectionPosterImage | null | undefined> | null;
 	className?: string;
@@ -17,6 +20,8 @@ export function CollectionPosterCollage({ posterImages, className }: CollectionP
 
 	const slice = posterImages.slice(0, 6);
 	const count = slice.length;
+	// Tile width follows the grid: one tile per poster across the card. The DPR scaling happens in ApiImage.
+	const tileWidth = Math.ceil(COLLAGE_CARD_CSS_WIDTH / count);
 
 	return (
 		<div
@@ -48,7 +53,7 @@ export function CollectionPosterCollage({ posterImages, className }: CollectionP
 							fileId={poster.imageId}
 							cacheKey={poster.updatedAt}
 							alt=""
-							width={128}
+							width={tileWidth}
 							aspectRatio={2 / 3}
 							className="object-cover"
 						/>

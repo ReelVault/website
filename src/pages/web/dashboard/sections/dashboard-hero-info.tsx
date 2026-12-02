@@ -41,7 +41,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 
 				<div className="max-w-3xl">
 					<Link to="/details/$id" params={{ id: metadata.id }} className="group block">
-						<h1 className="text-foreground group-hover:text-primary text-4xl font-black tracking-tight text-balance transition-colors duration-200 sm:text-6xl md:text-7xl">
+						<h1 className="text-foreground group-hover:text-primary text-4xl font-black tracking-tight text-balance transition-colors duration-200 sm:text-5xl lg:text-6xl">
 							{metadata.title}
 						</h1>
 					</Link>

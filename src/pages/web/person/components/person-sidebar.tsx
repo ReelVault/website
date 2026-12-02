@@ -65,7 +65,9 @@ export function PersonSidebar({
 			<Card variant="subtle" padding="none">
 				<div className="relative space-y-4 p-6">
 					<Quote aria-hidden="true" className="text-primary/10 absolute top-4 right-4 size-8" />
-					<h2 className="font-heading text-lg font-bold">{m.web_about_artist()}</h2>
+					<div className="cinema-section-heading">
+						<h2>{m.web_about_artist()}</h2>
+					</div>
 					<p className="text-muted-foreground text-sm leading-relaxed">
 						{personData.biography != null && personData.biography !== "" ? personData.biography : m.web_biography_unavailable()}
 					</p>

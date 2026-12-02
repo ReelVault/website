@@ -280,7 +280,9 @@ html[data-accent="rose"] {
 		@apply flex flex-col gap-1 border-primary border-l-2 pl-4;
 	}
 
-	.cinema-section-heading h2 {
+	/* The heading is either a wrapper with an h2 inside or the h2 itself. */
+	.cinema-section-heading h2,
+	h2.cinema-section-heading {
 		@apply font-heading font-bold text-2xl tracking-[-0.02em] sm:text-3xl;
 	}
 
@@ -290,6 +292,15 @@ html[data-accent="rose"] {
 
 	.poster-shelf {
 		@apply grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8;
+	}
+
+	/*
+	 * Media tile: the one hover recipe for posters, backdrops and portraits.
+	 * Hover and focus add a ring instead of changing the border, so every tile
+	 * keeps the same radius and surface. Needs a `group` ancestor.
+	 */
+	.cinema-poster {
+		@apply relative overflow-hidden rounded-xl bg-card ring-primary/0 ring-offset-2 ring-offset-background transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-hover:ring-primary/60;
 	}
 }
 

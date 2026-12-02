@@ -164,7 +164,7 @@ describe("downloads manager", () => {
 		expect(view.getByLabelText("Page 1 of 4")).toBeTruthy();
 		await act(async () => {
 			await Promise.resolve();
-			fireEvent.click(view.getByRole("link", { name: "Go to next page" }));
+			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
 		});
 
 		expect(listParams.at(-1)).toEqual({ page: 2, limit: 25, sortBy: "createdAt", sortOrder: "desc", q: undefined });

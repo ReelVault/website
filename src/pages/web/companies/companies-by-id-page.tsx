@@ -18,7 +18,6 @@ export default function CompanyByIdPage() {
 	return (
 		<TaxonomyPage
 			icon={Building2}
-			taxonomyLabel={m.web_company()}
 			sectionTitle={m.web_studio_titles()}
 			errorMessage={m.web_company_fetch_failed()}
 			taxonomyQuery={companyQuery}
@@ -32,7 +31,6 @@ export default function CompanyByIdPage() {
 			backLabel={m.web_all_studios()}
 			logoImageId={company?.imageId}
 			logoUpdatedAt={company?.updatedAt}
-			headerSubtitle={company?.originalName ?? undefined}
 			onTaxonomyRetry={() => detach(companyQuery.refetch())}
 			onMetadataRetry={() => detach(metadataQuery.refetch())}
 			metadataErrorMessage={m.web_studio_titles_fetch_failed()}

@@ -26,16 +26,19 @@ function PaginationItem({ ...props }: ComponentProps<"li">) {
 type PaginationLinkProps = {
 	isActive?: boolean;
 } & Pick<ComponentProps<typeof Button>, "size"> &
-	ComponentProps<"a">;
+	ComponentProps<"button">;
 
+// A real button: these controls page the list in place, so they have no href and `disabled` works natively.
 function PaginationLink({ className, isActive, size = "icon", ...props }: PaginationLinkProps) {
 	return (
 		<Button
 			variant={isActive ? "outline" : "ghost"}
 			size={size}
 			className={cn(className)}
-			nativeButton={false}
-			render={<a aria-current={isActive ? "page" : undefined} data-slot="pagination-link" data-active={isActive} {...props} />}
+			aria-current={isActive ? "page" : undefined}
+			data-slot="pagination-link"
+			data-active={isActive}
+			{...props}
 		/>
 	);
 }

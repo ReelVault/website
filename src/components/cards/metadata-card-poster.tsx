@@ -100,7 +100,7 @@ export function MetadataCardPoster({
 	}
 
 	return (
-		<div className="bg-card ring-primary/0 ring-offset-background pointer-events-none relative z-20 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
+		<div className="cinema-poster pointer-events-none z-20 group-focus-visible:ring-2">
 			<AspectRatio ratio={2 / 3}>
 				<ApiImage
 					fileId={poster?.id}
@@ -150,7 +150,7 @@ export function MetadataCardPoster({
 				{/* Genre Tags (Clean static badges, non-jittery) */}
 				<MetadataCardGenreBadges genres={genres} />
 
-				<div className="bg-background/40 pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
+				<div className="bg-background/40 pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
 					{overlayAction}
 
 					{/* Action Menu (Bottom Right corner of the poster) */}

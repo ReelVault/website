@@ -92,8 +92,6 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 			<CollectionHero
 				collectionName={collectionName}
 				posterImages={posterImages}
-				itemsCount={items.length}
-				sortDescription={sortConfig.description}
 				collectionId={id}
 				playableMediaFileId={playableMediaFileId}
 				firstItemId={firstItem?.id}

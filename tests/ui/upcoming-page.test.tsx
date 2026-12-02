@@ -153,9 +153,9 @@ describe("upcoming page", () => {
 		state = { ...baseState(), totalPages: 3 };
 		const view = renderPage();
 		const body = view.baseElement;
-		await waitFor(() => expect(within(body).getByRole("link", { name: "Go to next page" })).not.toBeNull());
+		await waitFor(() => expect(within(body).getByRole("button", { name: "Go to next page" })).not.toBeNull());
 
-		fireEvent.click(within(body).getByRole("link", { name: "Go to next page" }));
+		fireEvent.click(within(body).getByRole("button", { name: "Go to next page" }));
 		expect(setPage).toHaveBeenCalledWith(2);
 	});
 

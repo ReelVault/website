@@ -18,16 +18,7 @@ export default function CompaniesPage() {
 
 	return (
 		<div className="cinema-page">
-			<PageHeader
-				kicker={
-					<>
-						<Building2 className="size-4" aria-hidden="true" />
-						{m.web_catalog_productions()}
-					</>
-				}
-				title={m.web_studios_and_companies()}
-				description={m.web_open_studio_hint()}
-			/>
+			<PageHeader title={m.web_studios_and_companies()} />
 
 			<main className="cinema-canvas relative">
 				<section aria-labelledby="companies-heading">
