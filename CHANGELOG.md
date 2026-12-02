@@ -612,6 +612,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Person pages fill the screen** — the person page uses the edge-to-edge canvas like the collection and library pages instead of the 1280 px reading column. At a 2000 px viewport the content is 1,872 px wide (was 1,216 px), and the filmography posters shrink from about 364 px to 174 px because the grid now steps up to six and eight columns on wide screens.
 
+- **Details pages fill the screen** — the details header, plot, history, cast and similar-titles rows use the edge-to-edge canvas instead of the 1280 px reading column, so they line up with the library and collection pages. At a 2000 px viewport the content is 1,872 px wide (was 1,216 px); the skeleton uses the same width, so the page does not jump when it loads.
+
 ### Fixes
 
 - **Details title no longer collides with the original title** — the italic original title was pulled up with `-mt-3`, so its line sat inside the descenders of the title (`y`, `g`). The margin is removed and the header's 20 px gap applies: the gap between the title box and the original title goes from −12 px to 20 px (CSS, desktop and mobile).

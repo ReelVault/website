@@ -96,7 +96,7 @@ export default function DetailsByIdPage() {
 		<div className="cinema-page">
 			<DetailsHeader metadata={metadata} />
 
-			<div className="cinema-shell flex flex-col gap-16 pt-16 lg:gap-24">
+			<div className="cinema-canvas flex flex-col gap-16 pt-16 lg:gap-24">
 				<LazyRender minHeight={260} rootMargin="400px 0px">
 					{() => (
 						<Suspense fallback={null}>

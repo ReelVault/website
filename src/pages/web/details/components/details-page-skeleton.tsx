@@ -11,7 +11,7 @@ export function DetailsPageSkeleton() {
 					<div className="from-background via-background/50 absolute inset-0 bg-linear-to-r to-transparent" />
 				</div>
 
-				<div className="cinema-shell pb-12">
+				<div className="cinema-canvas pb-12">
 					<div className="flex flex-col gap-8 md:flex-row md:items-end md:gap-10 lg:gap-16">
 						<div className="mx-auto w-48 shrink-0 sm:w-56 md:mx-0 lg:w-64">
 							<Skeleton className="aspect-2/3 w-full" />
@@ -45,7 +45,7 @@ export function DetailsPageSkeleton() {
 				</div>
 			</div>
 
-			<div className="cinema-shell flex flex-col gap-16 pt-16 lg:gap-24">
+			<div className="cinema-canvas flex flex-col gap-16 pt-16 lg:gap-24">
 				{["similar", "actor"].map((key) => (
 					<div key={key} className="flex flex-col gap-6">
 						<Skeleton className="h-8 w-56" />

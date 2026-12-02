@@ -79,7 +79,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 				<div className="from-background to-background/30 absolute inset-0 bg-linear-to-r via-transparent" />
 			</div>
 
-			<div className="cinema-shell pb-12">
+			<div className="cinema-canvas pb-12">
 				<div className="flex flex-col gap-8 lg:flex-row lg:gap-16">
 					{/* Compact mobile header: mini poster + title and genres */}
 					<DetailsHeaderMobile
