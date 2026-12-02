@@ -6,7 +6,7 @@ import {
 	NOTIFICATION_SETTING_KEYS,
 	notificationSettingKeys,
 	validateNotificationSettings,
-} from "@/pages/admin/settings/components/notification-settings-form";
+} from "@/pages/admin/settings/components/notification-settings-form.utils";
 
 function item(key: string, value: unknown, overrides: Partial<SystemSettingItemView> = {}): SystemSettingItemView {
 	return { key, group: "system", type: typeof value, value, default: value, isCustom: false, ...overrides };

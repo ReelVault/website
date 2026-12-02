@@ -95,12 +95,24 @@ export default function SubtitleDetailPage() {
 									size="sm"
 									variant="outline"
 									nativeButton={false}
-									render={<a href={subtitle.contentUrl} target="_blank" rel="noopener noreferrer" />}
+									render={
+										<a
+											href={subtitle.contentUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											aria-label={m.admin_subtitles_serve_content()}
+										/>
+									}
 								>
 									<ExternalLink className="size-3.5" />
 									{m.admin_subtitles_serve_content()}
 								</Button>
-								<Button size="sm" variant="outline" nativeButton={false} render={<a href={subtitle.contentUrl} download />}>
+								<Button
+									size="sm"
+									variant="outline"
+									nativeButton={false}
+									render={<a href={subtitle.contentUrl} download aria-label={m.admin_subtitles_download_content()} />}
+								>
 									<Download className="size-3.5" />
 									{m.admin_subtitles_download_content()}
 								</Button>

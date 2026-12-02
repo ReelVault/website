@@ -1,7 +1,7 @@
 import type { WorkerOperation } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Activity, AlertCircle, CheckCircle2, Layers, ListTree, Play, Sparkles, Square, Volume2, Wrench } from "lucide-react";
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,132 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { WorkerCard } from "./worker-card";
 import { formatDate, formatMsDuration, getWorkerMeta, labels } from "./worker-utils";
+
+function OperationStatusBadge({ operation }: { operation: WorkerOperation }) {
+	const isRunning = operation.status === "running";
+	const isCompleted = operation.status === "completed";
+	const isFailed = operation.status === "failed";
+
+	if (isRunning) {
+		return (
+			<Badge variant="default" size="sm">
+				<span className="size-1.5 animate-ping rounded-full bg-white" /> {m.admin_worker_running_badge()}
+			</Badge>
+		);
+	}
+
+	if (operation.status === "pending") {
+		return (
+			<Badge variant="warning" size="sm">
+				{m.admin_workers_queued()}
+			</Badge>
+		);
+	}
+
+	if (isCompleted) {
+		return (
+			<Badge variant="success" size="sm">
+				<CheckCircle2 className="size-3" /> {m.admin_worker_finished_word()}
+			</Badge>
+		);
+	}
+
+	if (isFailed) {
+		return (
+			<Badge variant="destructive" size="sm">
+				<AlertCircle className="size-3" /> {m.common_error()}
+			</Badge>
+		);
+	}
+
+	return (
+		<Badge variant="secondary" size="sm">
+			{labels[operation.status]}
+		</Badge>
+	);
+}
+
+function OperationCounters({ operation }: { operation: WorkerOperation }) {
+	return (
+		<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 font-mono text-xs">
+			<span>{m.admin_worker_total_jobs({ totalItems: operation.totalItems })}</span>
+			<span>{m.admin_worker_completed_count({ completedItems: operation.completedItems })}</span>
+			{operation.pendingItems > 0 && <span>{m.admin_worker_pending_count({ count: operation.pendingItems })}</span>}
+			{operation.runningItems > 0 && <span>{m.admin_worker_running_count({ count: operation.runningItems })}</span>}
+			{operation.cancelledItems > 0 && <span>{m.admin_worker_cancelled_count({ count: operation.cancelledItems })}</span>}
+			{operation.failedItems > 0 && (
+				<span className="text-destructive font-semibold">{m.admin_worker_errors_count({ failedItems: operation.failedItems })}</span>
+			)}
+			{operation.etaMs !== null && operation.etaMs > 0 && (
+				<span className="text-primary font-medium">{m.admin_worker_eta_value({ eta: formatMsDuration(operation.etaMs) })}</span>
+			)}
+			<span>{m.admin_worker_created_at({ date: formatDate(operation.createdAt) })}</span>
+			{operation.startedAt && <span>{m.admin_worker_started_at({ date: formatDate(operation.startedAt) })}</span>}
+			{operation.completedAt && <span>{m.admin_worker_finished_at({ completedAt: formatDate(operation.completedAt) })}</span>}
+		</div>
+	);
+}
+
+interface OperationControlsProps {
+	operation: WorkerOperation;
+	isActive: boolean;
+	isResumable: boolean;
+	cancelling: boolean;
+	resuming?: boolean | undefined;
+	resumeOperation?: (operationId: string) => Promise<unknown>;
+	onInspect: (operation: WorkerOperation) => void;
+	onCancel: (operationId: string) => Promise<unknown>;
+}
+
+function OperationControls({
+	operation,
+	isActive,
+	isResumable,
+	cancelling,
+	resuming,
+	resumeOperation,
+	onInspect,
+	onCancel,
+}: OperationControlsProps) {
+	return (
+		<div className="flex shrink-0 items-center justify-end gap-2 pt-2 sm:pt-0">
+			<Button tone="muted" type="button" variant="outline" size="sm" onClick={() => onInspect(operation)}>
+				<ListTree className="size-3.5" />
+				<span>{m.admin_worker_show_items()}</span>
+			</Button>
+
+			{isResumable && (
+				<Button
+					type="button"
+					variant="primary-outline"
+					size="sm"
+					disabled={resuming}
+					onClick={() => {
+						if (resumeOperation) detach(() => resumeOperation(operation.id));
+					}}
+				>
+					<Play className="size-3.5 fill-current" />
+					<span>{resuming ? m.admin_workers_resuming_ellipsis() : m.admin_workers_resume_word()}</span>
+				</Button>
+			)}
+
+			{isActive && (
+				<ConfirmAction
+					trigger={
+						<Button type="button" variant="destructive" size="sm" disabled={cancelling}>
+							<Square className="size-3.5 fill-current" />
+							<span>{cancelling ? m.admin_workers_cancelling_ellipsis() : m.admin_workers_stop_word()}</span>
+						</Button>
+					}
+					title={m.admin_worker_stop_confirm()}
+					description={m.admin_worker_abort_all_notice()}
+					confirmLabel={m.admin_worker_stop_operation()}
+					onConfirm={() => onCancel(operation.id)}
+				/>
+			)}
+		</div>
+	);
+}
 
 interface WorkerOperationCardProps {
 	operation: WorkerOperation;
@@ -48,39 +174,6 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 	const progress = operation.progressPercent ?? (isCompleted ? 100 : 0);
 	const meta = getWorkerMeta(operation.type);
 
-	let statusBadge: ReactNode;
-	if (isRunning) {
-		statusBadge = (
-			<Badge variant="default" size="sm">
-				<span className="size-1.5 animate-ping rounded-full bg-white" /> {m.admin_worker_running_badge()}
-			</Badge>
-		);
-	} else if (operation.status === "pending") {
-		statusBadge = (
-			<Badge variant="warning" size="sm">
-				{m.admin_workers_queued()}
-			</Badge>
-		);
-	} else if (isCompleted) {
-		statusBadge = (
-			<Badge variant="success" size="sm">
-				<CheckCircle2 className="size-3" /> {m.admin_worker_finished_word()}
-			</Badge>
-		);
-	} else if (isFailed) {
-		statusBadge = (
-			<Badge variant="destructive" size="sm">
-				<AlertCircle className="size-3" /> {m.common_error()}
-			</Badge>
-		);
-	} else {
-		statusBadge = (
-			<Badge variant="secondary" size="sm">
-				{labels[operation.status]}
-			</Badge>
-		);
-	}
-
 	return (
 		<WorkerCard active={isRunning}>
 			<div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
@@ -114,7 +207,7 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 								</button>
 							</Badge>
 
-							{statusBadge}
+							<OperationStatusBadge operation={operation} />
 
 							{operation.cancelRequested && (
 								<Badge variant="warning-outline" size="sm">
@@ -136,24 +229,7 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 							</div>
 						)}
 
-						<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 font-mono text-xs">
-							<span>{m.admin_worker_total_jobs({ totalItems: operation.totalItems })}</span>
-							<span>{m.admin_worker_completed_count({ completedItems: operation.completedItems })}</span>
-							{operation.pendingItems > 0 && <span>{m.admin_worker_pending_count({ count: operation.pendingItems })}</span>}
-							{operation.runningItems > 0 && <span>{m.admin_worker_running_count({ count: operation.runningItems })}</span>}
-							{operation.cancelledItems > 0 && <span>{m.admin_worker_cancelled_count({ count: operation.cancelledItems })}</span>}
-							{operation.failedItems > 0 && (
-								<span className="text-destructive font-semibold">
-									{m.admin_worker_errors_count({ failedItems: operation.failedItems })}
-								</span>
-							)}
-							{operation.etaMs !== null && operation.etaMs > 0 && (
-								<span className="text-primary font-medium">{m.admin_worker_eta_value({ eta: formatMsDuration(operation.etaMs) })}</span>
-							)}
-							<span>{m.admin_worker_created_at({ date: formatDate(operation.createdAt) })}</span>
-							{operation.startedAt && <span>{m.admin_worker_started_at({ date: formatDate(operation.startedAt) })}</span>}
-							{operation.completedAt && <span>{m.admin_worker_finished_at({ completedAt: formatDate(operation.completedAt) })}</span>}
-						</div>
+						<OperationCounters operation={operation} />
 
 						{operation.error && (
 							<div className="border-destructive/30 bg-destructive/10 text-destructive mt-2 flex items-start gap-2 rounded-lg border p-2.5 text-xs">
@@ -164,42 +240,16 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 					</div>
 				</div>
 
-				<div className="flex shrink-0 items-center justify-end gap-2 pt-2 sm:pt-0">
-					<Button tone="muted" type="button" variant="outline" size="sm" onClick={() => onInspect(operation)}>
-						<ListTree className="size-3.5" />
-						<span>{m.admin_worker_show_items()}</span>
-					</Button>
-
-					{isResumable && (
-						<Button
-							type="button"
-							variant="primary-outline"
-							size="sm"
-							disabled={resuming}
-							onClick={() => {
-								if (resumeOperation) detach(() => resumeOperation(operation.id));
-							}}
-						>
-							<Play className="size-3.5 fill-current" />
-							<span>{resuming ? m.admin_workers_resuming_ellipsis() : m.admin_workers_resume_word()}</span>
-						</Button>
-					)}
-
-					{isActive && (
-						<ConfirmAction
-							trigger={
-								<Button type="button" variant="destructive" size="sm" disabled={cancelling}>
-									<Square className="size-3.5 fill-current" />
-									<span>{cancelling ? m.admin_workers_cancelling_ellipsis() : m.admin_workers_stop_word()}</span>
-								</Button>
-							}
-							title={m.admin_worker_stop_confirm()}
-							description={m.admin_worker_abort_all_notice()}
-							confirmLabel={m.admin_worker_stop_operation()}
-							onConfirm={() => onCancel(operation.id)}
-						/>
-					)}
-				</div>
+				<OperationControls
+					operation={operation}
+					isActive={isActive}
+					isResumable={isResumable}
+					cancelling={cancelling}
+					resuming={resuming}
+					resumeOperation={resumeOperation}
+					onInspect={onInspect}
+					onCancel={onCancel}
+				/>
 			</div>
 		</WorkerCard>
 	);

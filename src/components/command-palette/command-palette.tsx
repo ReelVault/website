@@ -41,28 +41,38 @@ const GROUP_LABELS: Record<PaletteCommandGroup, () => string> = {
 const TITLE_ROUTE = /^\/(?:details|player)\/([^/]+)/;
 const closePalette = () => setCommandPaletteOpen(false);
 
+interface PaletteLink {
+	href: string;
+	label: string;
+}
+
+interface PaletteLibrary {
+	id: string;
+	name: string;
+}
+
 /** Commands are assembled only from server-provided navigation, libraries and actions. */
-export default function CommandPalette({ open }: { open: boolean }) {
-	const navigate = useNavigate();
-	const pathname = useLocation({ select: (location) => location.pathname });
-	const [query, setQuery] = useState("");
-	const [selected, setSelected] = useState(0);
-	const { navigation } = useViewer();
-	const hiddenPages = useHiddenPages();
-	const navbarLinks = useVisibleNavbarLinks();
-	const movieLibraries = useLibrariesQuery("movies").data?.data ?? [];
-	const seriesLibraries = useLibrariesQuery("tv_shows").data?.data ?? [];
-	const { ids: libraryIds } = useLibraryOrder();
-	const defaultType = useLibraryViewPreferences().defaultFilters.type;
-	const playerCommands = useSyncExternalStore(subscribePlayerPaletteCommands, getPlayerPaletteCommands, () => null);
-
-	const titleMatch = pathname.match(TITLE_ROUTE);
-	const titleId = titleMatch?.[1];
-	const isPlayer = pathname.startsWith("/player/");
-	const suggestion = usePlaybackSuggestion(titleId ?? "", { enabled: Boolean(titleId && !isPlayer) }).data?.suggestion;
-	const mediaFileId = isPlayer ? titleId : suggestion?.mediaFileId;
-	const { setWatchState } = usePlaybackMutations(titleId);
-
+function buildPaletteCommands({
+	navigate,
+	links,
+	userLinks,
+	libraries,
+	defaultType,
+	playerCommands,
+	mediaFileId,
+	setWatchState,
+	query,
+}: {
+	navigate: ReturnType<typeof useNavigate>;
+	links: PaletteLink[];
+	userLinks: PaletteLink[];
+	libraries: Array<{ library: PaletteLibrary; to: "/movies/$id" | "/series/$id" }>;
+	defaultType: string | undefined;
+	playerCommands: ReturnType<typeof getPlayerPaletteCommands>;
+	mediaFileId: string | undefined;
+	setWatchState: ReturnType<typeof usePlaybackMutations>["setWatchState"];
+	query: string;
+}): PaletteCommand[] {
 	const goTo = (to: string) => () => {
 		closePalette();
 		detach(navigate({ to }));
@@ -78,21 +88,14 @@ export default function CommandPalette({ open }: { open: boolean }) {
 
 	const commands: PaletteCommand[] = [];
 
-	for (const link of navbarLinks) {
+	for (const link of links) {
 		commands.push({ id: `nav-${link.href}`, label: link.label, group: "navigation", run: goTo(link.href) });
 	}
 
-	const userLinks = filterHiddenPages(USER_NAV_ITEMS, hiddenPages).filter((item) =>
-		isNavigationEntryVisible(navigation, "user", item.routeId),
-	);
 	for (const link of userLinks) {
 		commands.push({ id: `user-${link.href}`, label: link.label, group: "navigation", run: goTo(link.href) });
 	}
 
-	const libraries = [
-		...applyLibraryOrder(libraryIds, movieLibraries).map((library) => ({ library, to: "/movies/$id" as const, id: "movies" })),
-		...applyLibraryOrder(libraryIds, seriesLibraries).map((library) => ({ library, to: "/series/$id" as const, id: "series" })),
-	];
 	for (const { library, to } of libraries) {
 		commands.push({
 			id: `library-${library.id}`,
@@ -186,6 +189,96 @@ export default function CommandPalette({ open }: { open: boolean }) {
 		}
 	}
 
+	return commands;
+}
+
+function PaletteResults({
+	results,
+	activeIndex,
+	onSelect,
+	onActivate,
+}: {
+	results: PaletteCommand[];
+	activeIndex: number;
+	onSelect: (index: number) => void;
+	onActivate: (command: PaletteCommand) => void;
+}) {
+	return (
+		<div id="command-palette-results" role="listbox" aria-label={m.settings_command_title()} className="max-h-[55svh] overflow-y-auto p-2">
+			{results.length === 0 ? (
+				<p className="text-muted-foreground px-3 py-10 text-center text-sm">{m.settings_command_empty()}</p>
+			) : (
+				groupPaletteCommands(results).map(({ group, commands: groupCommands }) => (
+					<div key={group} className="mb-2">
+						<p className="text-muted-foreground px-3 py-1 text-xs font-semibold">{GROUP_LABELS[group]()}</p>
+						{groupCommands.map((command) => {
+							const index = results.indexOf(command);
+							const active = index === activeIndex;
+
+							return (
+								<Button
+									key={command.id}
+									id={`command-${command.id}`}
+									type="button"
+									role="option"
+									aria-selected={active}
+									variant={active ? "secondary" : "ghost"}
+									className="w-full justify-start"
+									onMouseEnter={() => onSelect(index)}
+									onClick={() => onActivate(command)}
+								>
+									<span className="min-w-0 flex-1 truncate text-left">{command.label}</span>
+									{active && <CornerDownLeft data-icon="inline-end" aria-hidden="true" />}
+								</Button>
+							);
+						})}
+					</div>
+				))
+			)}
+		</div>
+	);
+}
+
+/** Commands are assembled only from server-provided navigation, libraries and actions. */
+export default function CommandPalette({ open }: { open: boolean }) {
+	const navigate = useNavigate();
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const [query, setQuery] = useState("");
+	const [selected, setSelected] = useState(0);
+	const { navigation } = useViewer();
+	const hiddenPages = useHiddenPages();
+	const navbarLinks = useVisibleNavbarLinks();
+	const movieLibraries = useLibrariesQuery("movies").data?.data ?? [];
+	const seriesLibraries = useLibrariesQuery("tv_shows").data?.data ?? [];
+	const { ids: libraryIds } = useLibraryOrder();
+	const defaultType = useLibraryViewPreferences().defaultFilters.type;
+	const playerCommands = useSyncExternalStore(subscribePlayerPaletteCommands, getPlayerPaletteCommands, () => null);
+
+	const titleMatch = pathname.match(TITLE_ROUTE);
+	const titleId = titleMatch?.[1];
+	const isPlayer = pathname.startsWith("/player/");
+	const suggestion = usePlaybackSuggestion(titleId ?? "", { enabled: Boolean(titleId && !isPlayer) }).data?.suggestion;
+	const mediaFileId = isPlayer ? titleId : suggestion?.mediaFileId;
+	const { setWatchState } = usePlaybackMutations(titleId);
+	const userLinks = filterHiddenPages(USER_NAV_ITEMS, hiddenPages).filter((item) =>
+		isNavigationEntryVisible(navigation, "user", item.routeId),
+	);
+	const libraries = [
+		...applyLibraryOrder(libraryIds, movieLibraries).map((library) => ({ library, to: "/movies/$id" as const })),
+		...applyLibraryOrder(libraryIds, seriesLibraries).map((library) => ({ library, to: "/series/$id" as const })),
+	];
+
+	const commands = buildPaletteCommands({
+		navigate,
+		links: navbarLinks,
+		userLinks,
+		libraries,
+		defaultType,
+		playerCommands,
+		mediaFileId,
+		setWatchState,
+		query,
+	});
 	const results = filterPaletteCommands(commands, query);
 	const activeIndex = Math.min(selected, Math.max(0, results.length - 1));
 
@@ -231,43 +324,7 @@ export default function CommandPalette({ open }: { open: boolean }) {
 					/>
 					<Kbd>{m.settings_command_escape()}</Kbd>
 				</div>
-				<div
-					id="command-palette-results"
-					role="listbox"
-					aria-label={m.settings_command_title()}
-					className="max-h-[55svh] overflow-y-auto p-2"
-				>
-					{results.length === 0 ? (
-						<p className="text-muted-foreground px-3 py-10 text-center text-sm">{m.settings_command_empty()}</p>
-					) : (
-						groupPaletteCommands(results).map(({ group, commands: groupCommands }) => (
-							<div key={group} className="mb-2">
-								<p className="text-muted-foreground px-3 py-1 text-xs font-semibold">{GROUP_LABELS[group]()}</p>
-								{groupCommands.map((command) => {
-									const index = results.indexOf(command);
-									const active = index === activeIndex;
-
-									return (
-										<Button
-											key={command.id}
-											id={`command-${command.id}`}
-											type="button"
-											role="option"
-											aria-selected={active}
-											variant={active ? "secondary" : "ghost"}
-											className="w-full justify-start"
-											onMouseEnter={() => setSelected(index)}
-											onClick={command.run}
-										>
-											<span className="min-w-0 flex-1 truncate text-left">{command.label}</span>
-											{active && <CornerDownLeft data-icon="inline-end" aria-hidden="true" />}
-										</Button>
-									);
-								})}
-							</div>
-						))
-					)}
-				</div>
+				<PaletteResults results={results} activeIndex={activeIndex} onSelect={setSelected} onActivate={(command) => command.run()} />
 			</DialogContent>
 		</Dialog>
 	);

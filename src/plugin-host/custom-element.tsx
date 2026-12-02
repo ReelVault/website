@@ -49,6 +49,38 @@ async function loadPluginElement(moduleUrl: string, tag: string): Promise<void> 
 	if (!customElements.get(tag)) throw new Error(`Plugin module did not define the "${tag}" custom element`);
 }
 
+interface PluginLoadCallbacks {
+	isCurrent: () => boolean;
+	onReady: () => void;
+	onError: (message: string) => void;
+}
+
+// Module scope keeps post-await state writes out of the effect body; the caller
+// supplies cancellation-aware callbacks so stale loads cannot apply state.
+async function ensurePluginElement(moduleUrl: string, tag: string, callbacks: PluginLoadCallbacks): Promise<void> {
+	try {
+		if (customElements.get(tag) && !importedPluginModules.has(moduleUrl)) {
+			// A different module version already owns this tag. Re-registering
+			// throws, and reusing it would show stale UI after a plugin update.
+			callbacks.onError(m.components_plugin_reload_required());
+
+			return;
+		}
+
+		await loadPluginElement(moduleUrl, tag);
+		if (callbacks.isCurrent()) callbacks.onReady();
+	} catch (err) {
+		if (!callbacks.isCurrent()) return;
+
+		// Only a failed plugin import needs the ~20 KB error-message catalog.
+		// A failed catalog load still reports the plugin error and never
+		// leaves the element stuck in the loading state.
+		const fallback = err instanceof Error && err.message ? err.message : m.plugin_load_failed();
+		const message = await lazyTranslateErrorIfCurrent(err, fallback, callbacks.isCurrent);
+		if (message !== null && callbacks.isCurrent()) callbacks.onError(message);
+	}
+}
+
 /**
  * Imports a plugin's ESM module and mounts its custom element inline in the
  * host document. The live host API is assigned as the `reelvaultHost` property;
@@ -64,41 +96,19 @@ export function PluginCustomElement({ pluginId, tag, moduleUrl, context, onClose
 
 	useEffect(() => {
 		const controller = new AbortController();
-		const ensureElement = async (): Promise<void> => {
-			try {
-				if (customElements.get(tag) && !importedPluginModules.has(moduleUrl)) {
-					// A different module version already owns this tag. Re-registering
-					// throws, and reusing it would show stale UI after a plugin update.
-					setError(m.components_plugin_reload_required());
-					setState("error");
-
-					return;
-				}
-
-				await loadPluginElement(moduleUrl, tag);
-				if (controller.signal.aborted) return;
-
-				setState("ready");
-			} catch (err) {
-				if (!controller.signal.aborted) {
-					// Only a failed plugin import needs the ~20 KB error-message catalog.
-					// A failed catalog load still reports the plugin error and never
-					// leaves the element stuck in the loading state. The abort guard is
-					// re-checked after the import so an unmount cannot apply stale state.
-					const fallback = err instanceof Error && err.message ? err.message : m.plugin_load_failed();
-					const message = await lazyTranslateErrorIfCurrent(err, fallback, () => !controller.signal.aborted);
-					if (message === null) return;
-
+		const isCurrent = () => !controller.signal.aborted;
+		detach(
+			ensurePluginElement(moduleUrl, tag, {
+				isCurrent,
+				onReady: () => setState("ready"),
+				onError: (message) => {
 					setError(message);
 					setState("error");
-				}
-			}
-		};
-		detach(ensureElement());
+				},
+			}),
+		);
 
-		return () => {
-			controller.abort();
-		};
+		return () => controller.abort();
 	}, [moduleUrl, tag]);
 
 	// Hand the live host API to the element whenever either side is (re)created.

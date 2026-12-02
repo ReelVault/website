@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
+import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Bell, BellOff, Check, CheckCheck } from "lucide-react";
 import { startTransition, useState } from "react";
 import { useNewIn7DaysCount } from "@/client/hooks/use-library-metadata";
@@ -17,6 +18,126 @@ import { addedFromLast7Days } from "@/utils/new-in-7-days";
 import { getNotificationColor, getNotificationIcon, getNotificationText } from "@/utils/notification-utils";
 import { NewIn7DaysEntry } from "./new-in-7-days-entry";
 
+type Notification = ReturnType<typeof useNotifications>["notifications"][number];
+interface QuickTarget {
+	id: string;
+	type: "movies" | "tv_shows";
+	metadataType: "movie" | "tv_show";
+}
+
+function resolveTarget(firstMovieLibrary: { id: string } | undefined, firstShowLibrary: { id: string } | undefined): QuickTarget | null {
+	if (firstMovieLibrary) return { id: firstMovieLibrary.id, type: "movies", metadataType: "movie" };
+	if (firstShowLibrary) return { id: firstShowLibrary.id, type: "tv_shows", metadataType: "tv_show" };
+
+	return null;
+}
+
+function NotificationsHeader({
+	unreadCount,
+	isMarkingAllRead,
+	onMarkAllRead,
+}: {
+	unreadCount: number;
+	isMarkingAllRead: boolean;
+	onMarkAllRead: () => void;
+}) {
+	return (
+		<div className="border-border/40 flex items-center justify-between border-b px-4 py-3">
+			<div className="flex items-center gap-2">
+				<span className="text-foreground text-sm font-semibold">{m.user_notifications_heading()}</span>
+				{unreadCount > 0 && (
+					<Badge weight="semibold" variant="secondary" size="compact">
+						{unreadCount}
+					</Badge>
+				)}
+			</div>
+			{unreadCount > 0 && (
+				<Button
+					tone="muted"
+					type="button"
+					variant="ghost"
+					size="xs"
+					disabled={isMarkingAllRead}
+					onClick={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						onMarkAllRead();
+					}}
+					title={m.components_navbar_clear_notifications()}
+				>
+					<CheckCheck className="size-3.5" aria-hidden="true" />
+					<span>{m.components_navbar_clear_word()}</span>
+				</Button>
+			)}
+		</div>
+	);
+}
+
+function NotificationIcon({ Icon }: { Icon: LucideIcon }) {
+	return <Icon className="size-4" aria-hidden="true" />;
+}
+
+function NotificationItem({
+	notification,
+	isMarkingRead,
+	onMarkRead,
+	onActivate,
+}: {
+	notification: Notification;
+	isMarkingRead: boolean;
+	onMarkRead: (id: string) => void;
+	onActivate: (notification: Notification, isRead: boolean) => void;
+}) {
+	const isRead = Boolean(notification.readAt);
+	const { title, body } = getNotificationText(notification);
+	const Icon = getNotificationIcon(notification.type);
+	const colorClass = getNotificationColor(notification.type);
+	const timeAgo = formatTimeAgo(notification.createdAt);
+
+	return (
+		<DropdownMenuItem
+			key={notification.id}
+			closeOnClick={Boolean(notification.link)}
+			onClick={() => onActivate(notification, isRead)}
+			className="group flex items-start"
+		>
+			<div className="flex w-full items-start gap-3">
+				<div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-sm", colorClass)}>
+					<NotificationIcon Icon={Icon} />
+				</div>
+
+				<div className="min-w-0 flex-1">
+					<div className="flex items-center justify-between gap-1">
+						<span className={cn("truncate text-xs font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>{title}</span>
+						<span className="text-muted-foreground shrink-0 text-xs">{timeAgo}</span>
+					</div>
+					{body && <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-relaxed">{body}</p>}
+				</div>
+
+				{!isRead && (
+					<Button
+						tone="muted"
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						className="mt-0.5 shrink-0"
+						title={m.components_navbar_mark_read()}
+						aria-label={m.components_navbar_mark_read()}
+						disabled={isMarkingRead}
+						onClick={(e) => {
+							e.stopPropagation();
+							e.preventDefault();
+							onMarkRead(notification.id);
+						}}
+					>
+						<Check className="size-3.5" aria-hidden="true" />
+					</Button>
+				)}
+			</div>
+		</DropdownMenuItem>
+	);
+}
+
 export function NavbarNotifications() {
 	const [open, setOpen] = useState(false);
 	const [addedFrom, setAddedFrom] = useState(addedFromLast7Days);
@@ -31,14 +152,7 @@ export function NavbarNotifications() {
 	// so the bell adds no library requests until the user looks at it.
 	const movieLibraries = useQuery({ ...librariesQueryOptions("movies"), enabled: open });
 	const showLibraries = useQuery({ ...librariesQueryOptions("tv_shows"), enabled: open });
-	let target: { id: string; type: "movies" | "tv_shows"; metadataType: "movie" | "tv_show" } | null = null;
-	const firstMovieLibrary = movieLibraries.data?.data[0];
-	const firstShowLibrary = showLibraries.data?.data[0];
-	if (firstMovieLibrary) {
-		target = { id: firstMovieLibrary.id, type: "movies", metadataType: "movie" };
-	} else if (firstShowLibrary) {
-		target = { id: firstShowLibrary.id, type: "tv_shows", metadataType: "tv_show" };
-	}
+	const target = resolveTarget(movieLibraries.data?.data[0], showLibraries.data?.data[0]);
 	const newIn7DaysCount = useNewIn7DaysCount({
 		libraryId: target?.id ?? "",
 		type: target?.metadataType ?? "movie",
@@ -47,6 +161,31 @@ export function NavbarNotifications() {
 	});
 
 	const quickNotifications = notifications.slice(0, 5);
+
+	const handleMarkAllRead = () => {
+		startTransition(async () => {
+			await markAllRead();
+		});
+	};
+
+	const handleMarkRead = (id: string) => {
+		startTransition(async () => {
+			await markRead(id);
+		});
+	};
+
+	const handleActivate = (notification: Notification, isRead: boolean) => {
+		startTransition(async () => {
+			if (!isRead) {
+				await markRead(notification.id);
+			}
+
+			if (notification.link) {
+				setOpen(false);
+				await navigate({ to: notification.link });
+			}
+		});
+	};
 
 	return (
 		<DropdownMenu
@@ -71,36 +210,7 @@ export function NavbarNotifications() {
 			/>
 
 			<DropdownMenuContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-2rem))] p-0">
-				<div className="border-border/40 flex items-center justify-between border-b px-4 py-3">
-					<div className="flex items-center gap-2">
-						<span className="text-foreground text-sm font-semibold">{m.user_notifications_heading()}</span>
-						{unreadCount > 0 && (
-							<Badge weight="semibold" variant="secondary" size="compact">
-								{unreadCount}
-							</Badge>
-						)}
-					</div>
-					{unreadCount > 0 && (
-						<Button
-							tone="muted"
-							type="button"
-							variant="ghost"
-							size="xs"
-							disabled={isMarkingAllRead}
-							onClick={(e) => {
-								e.preventDefault();
-								e.stopPropagation();
-								startTransition(async () => {
-									await markAllRead();
-								});
-							}}
-							title={m.components_navbar_clear_notifications()}
-						>
-							<CheckCheck className="size-3.5" aria-hidden="true" />
-							<span>{m.components_navbar_clear_word()}</span>
-						</Button>
-					)}
-				</div>
+				<NotificationsHeader unreadCount={unreadCount} isMarkingAllRead={isMarkingAllRead} onMarkAllRead={handleMarkAllRead} />
 
 				{target && (
 					<div className="border-border/40 border-b p-2">
@@ -127,69 +237,15 @@ export function NavbarNotifications() {
 					)}
 
 					{!isLoading &&
-						quickNotifications.map((notification) => {
-							const isRead = Boolean(notification.readAt);
-							const { title, body } = getNotificationText(notification);
-							const Icon = getNotificationIcon(notification.type);
-							const colorClass = getNotificationColor(notification.type);
-							const timeAgo = formatTimeAgo(notification.createdAt);
-
-							return (
-								<DropdownMenuItem
-									key={notification.id}
-									closeOnClick={Boolean(notification.link)}
-									onClick={() => {
-										startTransition(async () => {
-											if (!isRead) {
-												await markRead(notification.id);
-											}
-
-											if (notification.link) {
-												setOpen(false);
-												await navigate({ to: notification.link });
-											}
-										});
-									}}
-									className="group flex items-start gap-3"
-								>
-									<div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-sm", colorClass)}>
-										<Icon className="size-4" aria-hidden="true" />
-									</div>
-
-									<div className="min-w-0 flex-1">
-										<div className="flex items-center justify-between gap-1">
-											<span className={cn("truncate text-xs font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>
-												{title}
-											</span>
-											<span className="text-muted-foreground shrink-0 text-xs">{timeAgo}</span>
-										</div>
-										{body && <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-relaxed">{body}</p>}
-									</div>
-
-									{!isRead && (
-										<Button
-											tone="muted"
-											type="button"
-											variant="ghost"
-											size="icon-xs"
-											className="mt-0.5 shrink-0"
-											title={m.components_navbar_mark_read()}
-											aria-label={m.components_navbar_mark_read()}
-											disabled={isMarkingRead}
-											onClick={(e) => {
-												e.stopPropagation();
-												e.preventDefault();
-												startTransition(async () => {
-													await markRead(notification.id);
-												});
-											}}
-										>
-											<Check className="size-3.5" aria-hidden="true" />
-										</Button>
-									)}
-								</DropdownMenuItem>
-							);
-						})}
+						quickNotifications.map((notification) => (
+							<NotificationItem
+								key={notification.id}
+								notification={notification}
+								isMarkingRead={isMarkingRead}
+								onMarkRead={handleMarkRead}
+								onActivate={handleActivate}
+							/>
+						))}
 				</div>
 
 				<div className="border-border/40 border-t p-2">

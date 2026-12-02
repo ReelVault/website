@@ -21,6 +21,12 @@ interface SchemaFieldProps {
 	onChange: (value: unknown) => void;
 }
 
+interface FieldHeadingProps {
+	label: string;
+	description?: string | undefined;
+	requiredMark: ReactNode;
+}
+
 function asText(value: unknown): string {
 	if (value === null || value === undefined) return "";
 
@@ -31,54 +37,73 @@ function asText(value: unknown): string {
 	return "";
 }
 
-/** Renders one form field with the host's input components. */
-export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) {
-	if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) return null;
+function FieldHeading({ label, description, requiredMark }: FieldHeadingProps) {
+	return (
+		<>
+			<Label>
+				{label}
+				{requiredMark}
+			</Label>
+			{description ? <p className="text-muted-foreground text-xs">{description}</p> : null}
+		</>
+	);
+}
 
-	const label = resolveLabel(node.label, scope);
-	const description = node.description ? resolveLabel(node.description, scope) : undefined;
-	const placeholder = node.placeholder ? resolveLabel(node.placeholder, scope) : undefined;
-	const requiredMark = node.required ? <span className="text-destructive">{m.common_required_mark()}</span> : null;
-
-	if (node.input === "switch" || node.input === "checkbox") {
-		return (
-			<div className="border-border/70 bg-card flex items-center justify-between gap-3 rounded-lg border p-3">
-				<div className="space-y-0.5">
-					<Label>
-						{label}
-						{requiredMark}
-					</Label>
-					{description ? <p className="text-muted-foreground text-xs">{description}</p> : null}
-				</div>
-				<Switch checked={value === true} onCheckedChange={(checked) => onChange(checked)} />
+function BooleanField({
+	label,
+	description,
+	requiredMark,
+	value,
+	onChange,
+}: FieldHeadingProps & { value: unknown; onChange: (value: unknown) => void }) {
+	return (
+		<div className="border-border/70 bg-card flex items-center justify-between gap-3 rounded-lg border p-3">
+			<div className="space-y-0.5">
+				<FieldHeading label={label} description={description} requiredMark={requiredMark} />
 			</div>
-		);
-	}
+			<Switch checked={value === true} onCheckedChange={(checked) => onChange(checked)} />
+		</div>
+	);
+}
 
-	if (node.input === "select") {
-		return (
-			<div>
-				<Label>
-					{label}
-					{requiredMark}
-				</Label>
-				{description ? <p className="text-muted-foreground text-xs">{description}</p> : null}
-				<Select value={asText(value)} onValueChange={(next) => onChange(next)}>
-					<SelectTrigger className="mt-1.5 w-full">
-						<SelectValue placeholder={placeholder ?? "—"} />
-					</SelectTrigger>
-					<SelectContent>
-						{(node.options ?? []).map((option) => (
-							<SelectItem key={String(option.value)} value={String(option.value)}>
-								{resolveLabel(option.label, scope)}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
-		);
-	}
+function SelectField({
+	node,
+	label,
+	description,
+	requiredMark,
+	placeholder,
+	value,
+	scope,
+	onChange,
+}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "scope" | "onChange"> & { placeholder?: string | undefined }) {
+	return (
+		<div>
+			<FieldHeading label={label} description={description} requiredMark={requiredMark} />
+			<Select value={asText(value)} onValueChange={(next) => onChange(next)}>
+				<SelectTrigger className="mt-1.5 w-full">
+					<SelectValue placeholder={placeholder ?? "—"} />
+				</SelectTrigger>
+				<SelectContent>
+					{(node.options ?? []).map((option) => (
+						<SelectItem key={String(option.value)} value={String(option.value)}>
+							{resolveLabel(option.label, scope)}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		</div>
+	);
+}
 
+function StandardField({
+	node,
+	label,
+	description,
+	requiredMark,
+	placeholder,
+	value,
+	onChange,
+}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "onChange"> & { placeholder?: string | undefined }) {
 	const type = INPUT_TYPE[node.input] ?? "text";
 
 	let inputControl: ReactNode;
@@ -118,13 +143,50 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 
 	return (
 		<div>
-			<Label>
-				{label}
-				{requiredMark}
-			</Label>
-			{description ? <p className="text-muted-foreground text-xs">{description}</p> : null}
+			<FieldHeading label={label} description={description} requiredMark={requiredMark} />
 			{inputControl}
 		</div>
+	);
+}
+
+/** Renders one form field with the host's input components. */
+export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) {
+	if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) return null;
+
+	const label = resolveLabel(node.label, scope);
+	const description = node.description ? resolveLabel(node.description, scope) : undefined;
+	const placeholder = node.placeholder ? resolveLabel(node.placeholder, scope) : undefined;
+	const requiredMark = node.required ? <span className="text-destructive">{m.common_required_mark()}</span> : null;
+
+	if (node.input === "switch" || node.input === "checkbox") {
+		return <BooleanField label={label} description={description} requiredMark={requiredMark} value={value} onChange={onChange} />;
+	}
+
+	if (node.input === "select") {
+		return (
+			<SelectField
+				node={node}
+				scope={scope}
+				value={value}
+				onChange={onChange}
+				label={label}
+				description={description}
+				requiredMark={requiredMark}
+				placeholder={placeholder}
+			/>
+		);
+	}
+
+	return (
+		<StandardField
+			node={node}
+			value={value}
+			onChange={onChange}
+			label={label}
+			description={description}
+			requiredMark={requiredMark}
+			placeholder={placeholder}
+		/>
 	);
 }
 

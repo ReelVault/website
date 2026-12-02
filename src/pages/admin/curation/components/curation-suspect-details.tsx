@@ -2,7 +2,7 @@ import type { CurationSuspect } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { translateByKey } from "@/utils/translate-error";

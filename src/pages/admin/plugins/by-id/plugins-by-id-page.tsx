@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -60,6 +61,27 @@ function canRestoreField(field: { type: string; default?: unknown }, value: unkn
 	return field.type !== "secret" && field.default !== undefined && JSON.stringify(value) !== JSON.stringify(field.default);
 }
 
+function initialFormValues(configDetails: NonNullable<ReturnType<typeof useAdminPluginConfig>["configDetails"]>): Record<string, unknown> {
+	const initial: Record<string, unknown> = { ...configDetails.config };
+	for (const field of configDetails.fields) {
+		if (initial[field.name] === undefined && field.default !== undefined) {
+			initial[field.name] = field.default;
+		}
+	}
+
+	return initial;
+}
+
+async function readConfigFile(file: File): Promise<PluginConfigExport | null> {
+	try {
+		const parsed: unknown = JSON.parse(await file.text());
+
+		return isPluginConfigExport(parsed) ? parsed : null;
+	} catch {
+		return null;
+	}
+}
+
 export default function AdminPluginSettingsPage() {
 	const params = useParams({ from: "/admin/plugins/$id" });
 	const pluginId = params.id;
@@ -94,13 +116,7 @@ export default function AdminPluginSettingsPage() {
 	if (configDetails !== syncedConfigDetails) {
 		setSyncedConfigDetails(configDetails);
 		if (configDetails?.config) {
-			const initial: Record<string, unknown> = { ...configDetails.config };
-			for (const field of configDetails.fields) {
-				if (initial[field.name] === undefined && field.default !== undefined) {
-					initial[field.name] = field.default;
-				}
-			}
-
+			const initial = initialFormValues(configDetails);
 			setFormValues(initial);
 			setSavedValues(initial);
 		}
@@ -151,15 +167,8 @@ export default function AdminPluginSettingsPage() {
 		event.target.value = "";
 		if (!file) return;
 
-		let parsed: unknown;
-		try {
-			parsed = JSON.parse(await file.text());
-		} catch {
-			toast.error(m.admin_plugins_config_import_invalid());
-
-			return;
-		}
-		if (!isPluginConfigExport(parsed)) {
+		const parsed = await readConfigFile(file);
+		if (!parsed) {
 			toast.error(m.admin_plugins_config_import_invalid());
 
 			return;

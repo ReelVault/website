@@ -4,6 +4,7 @@ import { useAdminMediaFile, useAdminRefreshMediaFile, useAdminUpdateMediaFile } 
 import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
+import { EditorHeaderSkeleton } from "@/pages/admin/_components/editor-header-skeleton";
 import { m } from "@/paraglide/messages";
 import { type FormState, MediaFileForm } from "./_components/media-file-form";
 import { MediaFileHeader } from "./_components/media-file-header";
@@ -57,16 +58,7 @@ export default function MediaFileEditor() {
 	if (mediaQuery.isLoading) {
 		return (
 			<div className="flex flex-col gap-6">
-				<div className="flex items-center justify-between">
-					<div className="flex flex-col gap-2">
-						<Skeleton className="h-4 w-32" />
-						<Skeleton className="h-9 w-64" />
-					</div>
-					<div className="flex gap-2">
-						<Skeleton className="h-9 w-28" />
-						<Skeleton className="h-9 w-28" />
-					</div>
-				</div>
+				<EditorHeaderSkeleton />
 				<Skeleton className="h-40 w-full" />
 				<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 					<Skeleton className="h-96 w-full lg:col-span-2" />

@@ -2,24 +2,12 @@ import type { SearchResult } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Building2, Clapperboard, Compass, Film, KeyRound, Layers, Tv, User } from "lucide-react";
 import type { ReactNode } from "react";
-import { resolveApiAssetUrl } from "@/client/client";
-import { apiImageLoader } from "@/components/ui/api-image";
+import { apiImageLoader } from "@/components/ui/api-image-url";
 import { Badge } from "@/components/ui/badge";
+import { searchResultImage, searchResultSubtitle } from "./search-result-cards.utils";
 
 /** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */
 const POSTER_LINK_CLASS = "group flex w-full min-w-0 flex-col gap-3";
-
-/** The server sends a card-ready path (`/v1/images/<id>`); resolve it against the API origin. */
-export function searchResultImage(item: SearchResult): string | undefined {
-	return resolveApiAssetUrl(item.imagePath);
-}
-
-/** Cards show both pieces of card data when present, without a client-side date parser. */
-export function searchResultSubtitle(item: SearchResult): string | undefined {
-	if (item.subtitle !== undefined && item.year !== undefined) return `${item.subtitle} · ${item.year}`;
-
-	return item.subtitle ?? (item.year === undefined ? undefined : String(item.year));
-}
 
 function PosterFrame({ children }: { children: ReactNode }) {
 	return <div className="cinema-poster aspect-2/3">{children}</div>;

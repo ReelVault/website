@@ -12,10 +12,39 @@ export interface ImageLoaderProps {
 
 export type ImageLoader = (props: ImageLoaderProps) => string;
 
+type ImageDimension = ComponentProps<"img">["width"];
+
 function getRawSrc(src: ComponentProps<typeof Image>["src"]): string | undefined {
 	if (typeof src === "string") return src;
 
 	return src && typeof src === "object" && "src" in src ? src.src : undefined;
+}
+
+function resolveDimensions(
+	width: ImageDimension,
+	height: ImageDimension,
+	size: number | `${number}` | undefined,
+	aspectRatio: number | undefined,
+): { width: number | undefined; height: number | undefined } {
+	let resolvedWidth: number | undefined;
+	if (width != null) {
+		resolvedWidth = Number(width);
+	} else if (size != null) {
+		resolvedWidth = Number(size);
+	} else if (height != null && aspectRatio != null) {
+		resolvedWidth = Number(height) * aspectRatio;
+	}
+
+	let resolvedHeight: number | undefined;
+	if (height != null) {
+		resolvedHeight = Number(height);
+	} else if (aspectRatio != null && resolvedWidth != null) {
+		resolvedHeight = resolvedWidth / aspectRatio;
+	} else if (size != null) {
+		resolvedHeight = Number(size);
+	}
+
+	return { width: resolvedWidth, height: resolvedHeight };
 }
 
 function resolveSources(
@@ -47,6 +76,37 @@ function resolveSources(
 	}
 
 	return { src: loader({ src: imageSrc, width: 500 }), srcSet: propSrcSet };
+}
+
+function resolveStyle(
+	placeholderSrc: string | null | undefined,
+	priority: boolean,
+	isLoaded: boolean,
+	hasError: boolean,
+	style: ComponentProps<"img">["style"],
+) {
+	return {
+		backgroundColor: "var(--muted)",
+		...(placeholderSrc && priority && !isLoaded && !hasError
+			? {
+					backgroundImage: `url("${placeholderSrc}")`,
+					backgroundSize: "cover",
+					backgroundPosition: "center",
+				}
+			: {}),
+		...style,
+	};
+}
+
+function resolveClassName(fill: boolean | undefined, priority: boolean, isLoaded: boolean, zoom: boolean, className: string | undefined) {
+	return cn(
+		fill ? "absolute inset-0 size-full object-cover" : "pointer-events-none size-full object-cover select-none",
+		// Priority images keep the LQIP blur-up visible (it paints this
+		// element's background); lazy grids fade in over the parent surface.
+		!priority && (isLoaded ? "opacity-100 transition-opacity duration-300" : "opacity-0"),
+		zoom && "transition-transform duration-300 ease-out group-hover:scale-105",
+		className,
+	);
 }
 
 export function Image({
@@ -86,24 +146,7 @@ export function Image({
 	unoptimized?: boolean;
 	priority?: boolean;
 }): ReactElement {
-	let resolvedWidth: number | undefined;
-	if (width != null) {
-		resolvedWidth = Number(width);
-	} else if (size != null) {
-		resolvedWidth = Number(size);
-	} else if (height != null && aspectRatio != null) {
-		resolvedWidth = Number(height) * aspectRatio;
-	}
-
-	let resolvedHeight: number | undefined;
-	if (height != null) {
-		resolvedHeight = Number(height);
-	} else if (aspectRatio != null && resolvedWidth != null) {
-		resolvedHeight = resolvedWidth / aspectRatio;
-	} else if (size != null) {
-		resolvedHeight = Number(size);
-	}
-
+	const { width: resolvedWidth, height: resolvedHeight } = resolveDimensions(width, height, size, aspectRatio);
 	const rawSrc = getRawSrc(src);
 
 	const initialSrc = rawSrc ?? fallbackSrc;
@@ -147,17 +190,7 @@ export function Image({
 		onLoad?.(event);
 	};
 
-	const combinedStyle = {
-		backgroundColor: "var(--muted)",
-		...(placeholderSrc && priority && !isLoaded && !hasError
-			? {
-					backgroundImage: `url("${placeholderSrc}")`,
-					backgroundSize: "cover",
-					backgroundPosition: "center",
-				}
-			: {}),
-		...style,
-	};
+	const combinedStyle = resolveStyle(placeholderSrc, Boolean(priority), isLoaded, hasError, style);
 
 	return (
 		<img
@@ -174,14 +207,7 @@ export function Image({
 			onError={handleError}
 			onLoad={handleLoad}
 			style={combinedStyle}
-			className={cn(
-				fill ? "absolute inset-0 size-full object-cover" : "pointer-events-none size-full object-cover select-none",
-				// Priority images keep the LQIP blur-up visible (it paints this
-				// element's background); lazy grids fade in over the parent surface.
-				!priority && (isLoaded ? "opacity-100 transition-opacity duration-300" : "opacity-0"),
-				zoom && "transition-transform duration-300 ease-out group-hover:scale-105",
-				className,
-			)}
+			className={resolveClassName(fill, Boolean(priority), isLoaded, zoom, className)}
 			{...props}
 		/>
 	);

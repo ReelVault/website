@@ -53,6 +53,8 @@ const RESOURCE_KEYS = [
 type ResourceKey = (typeof RESOURCE_KEYS)[number];
 /** The dashboard lives at the bare /admin index — it is a valid breadcrumb target too. */
 type AdminResource = ResourceKey | "dashboard";
+type Plugins = ReturnType<typeof useAdminPlugins>["plugins"];
+type SetupStatus = ReturnType<typeof useSetupStatus>;
 
 function toAdminResource(segment: string): AdminResource {
 	return RESOURCE_KEYS.find((key) => key === segment) ?? "dashboard";
@@ -96,6 +98,97 @@ const resourceLabels: Record<string, string> = {
 	plugins: m.admin_plugin_management(),
 };
 
+function resolveBreadcrumbId(subId: string | undefined, resourceKey: AdminResource, plugins: Plugins): string {
+	let breadcrumbId = subId ?? "";
+	// Plugin ids are noisy in the breadcrumb — show the display name from the
+	// shared plugins cache when the segment is a plugin id.
+	if (resourceKey === "plugins" && subId && subId !== "pages") {
+		breadcrumbId = plugins.find((plugin) => plugin.id === decodeURIComponent(subId))?.name ?? subId;
+	} else if (subId === "new") {
+		breadcrumbId = m.admin_common_new();
+	} else if (subId && subId.length > 18) {
+		breadcrumbId = `${subId.slice(0, 8)}…`;
+	}
+
+	return breadcrumbId;
+}
+
+function resolveCurrentLabel(breadcrumbId: string, subId: string | undefined, resourceKey: AdminResource, segments: string[]): string {
+	if (subId === undefined) return resourceLabels[resourceKey] ?? resourceKey;
+	if (subId === "pages") return segments[3] ?? m.admin_plugins_singular();
+
+	return breadcrumbId;
+}
+
+function resolveApiStatus(setupStatus: SetupStatus): { status: Status; label: string } {
+	if (setupStatus.isLoading) return { status: "pending", label: m.admin_common_checking_api() };
+	if (setupStatus.isError) return { status: "error", label: m.admin_nav_api_unavailable() };
+	if (setupStatus.data?.required) return { status: "warning", label: m.admin_workers_requires_config() };
+
+	return { status: "success", label: m.admin_common_server_online() };
+}
+
+function AdminBreadcrumb({
+	resourceKey,
+	subId,
+	currentLabel,
+}: {
+	resourceKey: AdminResource;
+	subId: string | undefined;
+	currentLabel: string;
+}) {
+	return (
+		<Breadcrumb>
+			<BreadcrumbList>
+				{subId !== undefined && (
+					<>
+						<BreadcrumbItem className="hidden sm:flex">
+							<BreadcrumbLink render={<Link to="/admin/dashboard" />}>{m.admin_common_panel()}</BreadcrumbLink>
+						</BreadcrumbItem>
+						<BreadcrumbSeparator className="hidden sm:flex" />
+						<BreadcrumbItem className="hidden sm:flex">
+							<BreadcrumbLink render={<Link to={ADMIN_RESOURCE_ROUTES[resourceKey]} />}>
+								{resourceLabels[resourceKey] ?? resourceKey}
+							</BreadcrumbLink>
+						</BreadcrumbItem>
+						<BreadcrumbSeparator className="hidden sm:flex" />
+					</>
+				)}
+				<BreadcrumbItem>
+					<BreadcrumbPage className="max-w-48 truncate">{currentLabel}</BreadcrumbPage>
+				</BreadcrumbItem>
+			</BreadcrumbList>
+		</Breadcrumb>
+	);
+}
+
+function AdminHeaderActions({ activeWorkers, status, label }: { activeWorkers: number; status: Status; label: string }) {
+	return (
+		<div className="flex items-center gap-2.5">
+			{activeWorkers > 0 && (
+				<Link
+					to="/admin/worker"
+					className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors md:flex"
+				>
+					<Zap className="size-3 animate-pulse" />
+					<span className="font-semibold tabular-nums">{activeWorkers}</span>
+					<span className="text-xs">{m.admin_common_in_background()}</span>
+				</Link>
+			)}
+
+			<StatusBadge status={status} label={label} className="hidden sm:inline-flex" />
+
+			<AdminVersionStatus />
+
+			<Button tone="muted" variant="ghost" size="sm" nativeButton={false} render={<Link to="/" />} title={m.admin_nav_go_to_cinema_app()}>
+				<Home className="size-3.5" />
+				<span className="hidden lg:inline">{m.admin_common_app()}</span>
+				<ExternalLink className="size-3 opacity-60" />
+			</Button>
+		</div>
+	);
+}
+
 /** Installed version in the top bar; it turns into a link to the update flow when a newer release exists. */
 function AdminVersionStatus() {
 	const { status } = useAdminUpdate();
@@ -123,35 +216,11 @@ function AdminHeader() {
 	const segments = pathname.split("/").filter(Boolean);
 	const resourceKey = toAdminResource(segments[1] ?? "dashboard");
 	const subId = segments[2];
-	// Plugin ids are noisy in the breadcrumb — show the display name from the
-	// shared plugins cache when the segment is a plugin id.
-	let breadcrumbId = subId ?? "";
-	if (resourceKey === "plugins" && subId && subId !== "pages") {
-		breadcrumbId = plugins.find((plugin) => plugin.id === decodeURIComponent(subId))?.name ?? subId;
-	} else if (subId === "new") {
-		breadcrumbId = m.admin_common_new();
-	} else if (subId && subId.length > 18) {
-		breadcrumbId = `${subId.slice(0, 8)}…`;
-	}
+	const breadcrumbId = resolveBreadcrumbId(subId, resourceKey, plugins);
 	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
 	// The top bar names the current page on every admin screen, so the page body needs no title row.
-	let currentLabel = breadcrumbId;
-	if (subId === undefined) currentLabel = resourceLabels[resourceKey] ?? resourceKey;
-	else if (subId === "pages") currentLabel = segments[3] ?? m.admin_plugins_singular();
-
-	let apiStatus: Status = "success";
-	let apiLabel = m.admin_common_server_online();
-	if (setupStatus.isLoading) {
-		apiStatus = "pending";
-		apiLabel = m.admin_common_checking_api();
-	} else if (setupStatus.isError) {
-		apiStatus = "error";
-		apiLabel = m.admin_nav_api_unavailable();
-	} else if (setupStatus.data?.required) {
-		apiStatus = "warning";
-		apiLabel = m.admin_workers_requires_config();
-	}
-
+	const currentLabel = resolveCurrentLabel(breadcrumbId, subId, resourceKey, segments);
+	const { status: apiStatus, label: apiLabel } = resolveApiStatus(setupStatus);
 	const activeWorkers = statsQuery.data?.workers?.active ?? 0;
 
 	return (
@@ -159,59 +228,10 @@ function AdminHeader() {
 			<div className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 2xl:px-8">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
-
-					<Breadcrumb>
-						<BreadcrumbList>
-							{subId !== undefined && (
-								<>
-									<BreadcrumbItem className="hidden sm:flex">
-										<BreadcrumbLink render={<Link to="/admin/dashboard" />}>{m.admin_common_panel()}</BreadcrumbLink>
-									</BreadcrumbItem>
-									<BreadcrumbSeparator className="hidden sm:flex" />
-									<BreadcrumbItem className="hidden sm:flex">
-										<BreadcrumbLink render={<Link to={ADMIN_RESOURCE_ROUTES[resourceKey]} />}>
-											{resourceLabels[resourceKey] ?? resourceKey}
-										</BreadcrumbLink>
-									</BreadcrumbItem>
-									<BreadcrumbSeparator className="hidden sm:flex" />
-								</>
-							)}
-							<BreadcrumbItem>
-								<BreadcrumbPage className="max-w-48 truncate">{currentLabel}</BreadcrumbPage>
-							</BreadcrumbItem>
-						</BreadcrumbList>
-					</Breadcrumb>
+					<AdminBreadcrumb resourceKey={resourceKey} subId={subId} currentLabel={currentLabel} />
 				</div>
 
-				<div className="flex items-center gap-2.5">
-					{activeWorkers > 0 && (
-						<Link
-							to="/admin/worker"
-							className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors md:flex"
-						>
-							<Zap className="size-3 animate-pulse" />
-							<span className="font-semibold tabular-nums">{activeWorkers}</span>
-							<span className="text-xs">{m.admin_common_in_background()}</span>
-						</Link>
-					)}
-
-					<StatusBadge status={apiStatus} label={apiLabel} className="hidden sm:inline-flex" />
-
-					<AdminVersionStatus />
-
-					<Button
-						tone="muted"
-						variant="ghost"
-						size="sm"
-						nativeButton={false}
-						render={<Link to="/" />}
-						title={m.admin_nav_go_to_cinema_app()}
-					>
-						<Home className="size-3.5" />
-						<span className="hidden lg:inline">{m.admin_common_app()}</span>
-						<ExternalLink className="size-3 opacity-60" />
-					</Button>
-				</div>
+				<AdminHeaderActions activeWorkers={activeWorkers} status={apiStatus} label={apiLabel} />
 			</div>
 		</header>
 	);

@@ -145,6 +145,10 @@ await mock.module("@/pages/admin/plugins/components/plugin-card", () => ({
 
 await mock.module("@/pages/admin/plugins/components/plugin-catalog-card", () => ({
 	PluginCatalogCard,
+}));
+
+// The category label helper moved to its own module so the card file exports components only.
+await mock.module("@/pages/admin/plugins/components/plugin-catalog-card.utils", () => ({
 	pluginCatalogCategoryLabel: (category: string) => category,
 }));
 

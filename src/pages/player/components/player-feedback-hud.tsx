@@ -4,27 +4,7 @@ import { useEffect, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { formatTime } from "../utils/player-utils";
-
-export interface FeedbackEvent {
-	id: number;
-	type: "play" | "pause" | "volume" | "seek" | "speed" | "subtitles" | "fullscreen";
-	value?: number | string | boolean;
-	label?: string;
-	delta?: number;
-}
-
-let feedbackListeners: Array<(event: FeedbackEvent) => void> = [];
-let feedbackIdCounter = 0;
-
-export function showPlayerFeedback(event: Omit<FeedbackEvent, "id">) {
-	const fullEvent: FeedbackEvent = {
-		...event,
-		id: ++feedbackIdCounter,
-	};
-	for (const listener of feedbackListeners) {
-		listener(fullEvent);
-	}
-}
+import { type FeedbackEvent, subscribePlayerFeedback } from "./player-feedback-hud.store";
 
 /** Volume feedback: the level as a percentage with a bar; a level above 100% is the audio boost. */
 function VolumeFeedback({ event }: { event: FeedbackEvent }) {
@@ -76,10 +56,10 @@ export function PlayerFeedbackHud() {
 			}, 850);
 		};
 
-		feedbackListeners.push(handler);
+		const unsubscribe = subscribePlayerFeedback(handler);
 
 		return () => {
-			feedbackListeners = feedbackListeners.filter((l) => l !== handler);
+			unsubscribe();
 			if (hideTimer) clearTimeout(hideTimer);
 		};
 	}, []);

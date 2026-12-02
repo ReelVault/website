@@ -1,8 +1,40 @@
+import type { MediaMarker } from "@reelvault/sdk";
 import { cn } from "cn";
 import { FastForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { usePlayerInfo, usePlayerMarkers, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
+
+/** A skip while the stream is stalled or failed would jump into the same stall. */
+function isSkippableMarker(
+	marker: MediaMarker | null,
+	canPlay: boolean,
+	isBuffering: boolean,
+	playerError: boolean,
+): marker is MediaMarker {
+	return Boolean(
+		marker && marker.type !== "highlight" && marker.startSeconds !== marker.endSeconds && canPlay && !isBuffering && !playerError,
+	);
+}
+
+function isNextEpisodeOverlayDue(
+	hasNextEpisode: boolean,
+	isDismissed: boolean,
+	remainingTime: number,
+	currentTime: number,
+	duration: number,
+) {
+	return hasNextEpisode && !isDismissed && (remainingTime <= 30 || currentTime >= duration) && currentTime > 10;
+}
+
+function skipLabel(marker: MediaMarker): string {
+	if (marker.type === "intro") return m.player_skip_intro();
+	if (marker.type === "credits") return m.player_skip_credits();
+	if (marker.type === "recap") return m.player_skip_summary();
+	if (marker.label) return m.player_pomin_label({ label: marker.label });
+
+	return m.player_skip();
+}
 
 export function PlayerMarkerButton() {
 	const { activeMarker, skipActiveMarker } = usePlayerMarkers();
@@ -11,20 +43,17 @@ export function PlayerMarkerButton() {
 	const { canPlay, isBuffering, playerError } = usePlayerStatus();
 	const info = usePlayerInfo();
 
-	if (!activeMarker || activeMarker.type === "highlight" || activeMarker.startSeconds === activeMarker.endSeconds) return null;
-	// A skip while the stream is stalled or failed would jump into the same stall, so the button waits for playback.
-	if (!canPlay || isBuffering || playerError) return null;
+	if (!isSkippableMarker(activeMarker, canPlay, isBuffering, playerError)) return null;
 
 	const remainingTime = info.duration ? info.duration - currentTime : Number.POSITIVE_INFINITY;
-	const isNextEpisodeOverlayShowing =
-		Boolean(nextEpisode) && !isNextEpisodeDismissed && (remainingTime <= 30 || currentTime >= info.duration) && currentTime > 10;
-
-	let label: string;
-	if (activeMarker.type === "intro") label = m.player_skip_intro();
-	else if (activeMarker.type === "credits") label = m.player_skip_credits();
-	else if (activeMarker.type === "recap") label = m.player_skip_summary();
-	else if (activeMarker.label) label = m.player_pomin_label({ label: activeMarker.label });
-	else label = m.player_skip();
+	const isNextEpisodeOverlayShowing = isNextEpisodeOverlayDue(
+		Boolean(nextEpisode),
+		isNextEpisodeDismissed,
+		remainingTime,
+		currentTime,
+		info.duration,
+	);
+	const label = skipLabel(activeMarker);
 
 	return (
 		<div

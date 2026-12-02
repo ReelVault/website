@@ -15,14 +15,76 @@ function reasonLabel(pick: RandomPick): string {
 	return pick.reason === "unwatched" ? m.web_random_reason_unwatched() : m.web_random_reason_random();
 }
 
+function PickPreview({ pick }: { pick: RandomPick }) {
+	const poster = resolveApiAssetUrl(pick.imagePath);
+	const title = pick.title;
+	const episodeLabel = cardEpisodeLabel(pick);
+
+	return (
+		<div className="flex items-start gap-4">
+			{poster ? (
+				<img src={poster} alt="" className="bg-muted h-40 w-28 shrink-0 rounded-lg object-cover" />
+			) : (
+				<div className="bg-muted h-40 w-28 shrink-0 rounded-lg" aria-hidden="true" />
+			)}
+			<div className="flex min-w-0 flex-col gap-2">
+				<h3 className="text-foreground text-lg font-semibold">{title}</h3>
+				<p className="text-muted-foreground text-sm">{pick.subtitle ?? ""}</p>
+				<p className="text-muted-foreground flex flex-wrap gap-2 text-sm">
+					<span>{pick.type === "movie" ? m.web_upcoming_movie_label() : m.web_upcoming_type_episode()}</span>
+					{episodeLabel && <span>{episodeLabel}</span>}
+					{pick.year !== null && <span>{pick.year}</span>}
+				</p>
+				<p className="text-primary text-sm font-medium">{reasonLabel(pick)}</p>
+				<p className="text-muted-foreground text-xs">{m.web_random_source_library()}</p>
+			</div>
+		</div>
+	);
+}
+
+function PickFooterActions({
+	isPending,
+	canOpen,
+	canPlay,
+	onClose,
+	onReroll,
+	onOpen,
+	onPlay,
+}: {
+	isPending: boolean;
+	canOpen: boolean;
+	canPlay: boolean;
+	onClose: () => void;
+	onReroll: () => void;
+	onOpen: () => void;
+	onPlay: () => void;
+}) {
+	return (
+		<DialogFooter className="flex-col gap-2 border-t sm:flex-row sm:items-center sm:justify-between">
+			<Button type="button" variant="ghost" onClick={onClose} className="w-full sm:w-auto">
+				{m.web_random_cancel()}
+			</Button>
+			<div className="flex w-full flex-wrap justify-stretch gap-2 sm:w-auto sm:justify-end">
+				<Button type="button" variant="outline" onClick={onReroll} disabled={isPending} className="flex-1 sm:flex-none">
+					<Shuffle aria-hidden="true" />
+					{m.web_random_reroll()}
+				</Button>
+				<Button type="button" variant="outline" onClick={onOpen} disabled={!canOpen} className="flex-1 sm:flex-none">
+					{m.web_random_open()}
+				</Button>
+				<Button type="button" onClick={onPlay} disabled={!canPlay} className="w-full sm:w-auto">
+					{m.web_random_play()}
+				</Button>
+			</div>
+		</DialogFooter>
+	);
+}
+
 /** Shows the server's pick and waits for confirmation before any navigation. */
 export function RandomPickDialog({ request, onClose }: { request: RandomPickRequest; onClose: () => void }) {
 	const { data: pick, error, isPending, reroll } = useRandomPick(request);
 	const navigate = useNavigate();
 	const target = useDiscoverCardTarget(pick);
-	const poster = resolveApiAssetUrl(pick?.imagePath);
-	const title = pick?.title ?? m.web_random_fallback_title();
-	const episodeLabel = pick === undefined ? undefined : cardEpisodeLabel(pick);
 	const noCandidates = isNoCandidatesError(error);
 	const failed = error !== null && !noCandidates;
 
@@ -55,26 +117,7 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 					<DialogDescription>{m.web_random_dialog_description()}</DialogDescription>
 				</DialogHeader>
 
-				{pick && (
-					<div className="flex items-start gap-4">
-						{poster ? (
-							<img src={poster} alt="" className="bg-muted h-40 w-28 shrink-0 rounded-lg object-cover" />
-						) : (
-							<div className="bg-muted h-40 w-28 shrink-0 rounded-lg" aria-hidden="true" />
-						)}
-						<div className="flex min-w-0 flex-col gap-2">
-							<h3 className="text-foreground text-lg font-semibold">{title}</h3>
-							<p className="text-muted-foreground text-sm">{pick.subtitle ?? ""}</p>
-							<p className="text-muted-foreground flex flex-wrap gap-2 text-sm">
-								<span>{pick.type === "movie" ? m.web_upcoming_movie_label() : m.web_upcoming_type_episode()}</span>
-								{episodeLabel && <span>{episodeLabel}</span>}
-								{pick.year !== null && <span>{pick.year}</span>}
-							</p>
-							<p className="text-primary text-sm font-medium">{reasonLabel(pick)}</p>
-							<p className="text-muted-foreground text-xs">{m.web_random_source_library()}</p>
-						</div>
-					</div>
-				)}
+				{pick && <PickPreview pick={pick} />}
 
 				{isPending && <p className="text-muted-foreground py-8 text-center text-sm">{m.web_random_resolving()}</p>}
 
@@ -90,28 +133,15 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 					</p>
 				)}
 
-				<DialogFooter className="flex-col gap-2 border-t sm:flex-row sm:items-center sm:justify-between">
-					<Button type="button" variant="ghost" onClick={onClose} className="w-full sm:w-auto">
-						{m.web_random_cancel()}
-					</Button>
-					<div className="flex w-full flex-wrap justify-stretch gap-2 sm:w-auto sm:justify-end">
-						<Button type="button" variant="outline" onClick={() => reroll()} disabled={isPending} className="flex-1 sm:flex-none">
-							<Shuffle aria-hidden="true" />
-							{m.web_random_reroll()}
-						</Button>
-						<Button type="button" variant="outline" onClick={open} disabled={pick === undefined} className="flex-1 sm:flex-none">
-							{m.web_random_open()}
-						</Button>
-						<Button
-							type="button"
-							onClick={play}
-							disabled={target.playableId === undefined || target.isLoading}
-							className="w-full sm:w-auto"
-						>
-							{m.web_random_play()}
-						</Button>
-					</div>
-				</DialogFooter>
+				<PickFooterActions
+					isPending={isPending}
+					canOpen={pick !== undefined}
+					canPlay={target.playableId !== undefined && !target.isLoading}
+					onClose={onClose}
+					onReroll={() => reroll()}
+					onOpen={open}
+					onPlay={play}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

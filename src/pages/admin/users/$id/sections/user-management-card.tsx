@@ -5,7 +5,8 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { ROLE_TOGGLE_LABELS } from "../../user-role";
 

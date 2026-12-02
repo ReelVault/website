@@ -1,12 +1,10 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { ADMIN_METADATA_SORTS, type AdminMetadataSort, type AdminMetadataTypeFilter } from "@/client/hooks/use-admin-metadata";
+import type { AdminMetadataSort, AdminMetadataTypeFilter } from "@/client/hooks/use-admin-metadata";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { hasOwn } from "@/utils/compat";
-
-export type MediaFilter = "all" | "low_confidence" | "with_media" | "without_media" | "missing_translation";
+import { isAdminMetadataSort, isAdminMetadataType, type MediaFilter } from "./metadata-filter-bar.utils";
 
 function isValidMediaFilter(val: unknown): val is MediaFilter {
 	return val === "all" || val === "low_confidence" || val === "with_media" || val === "without_media" || val === "missing_translation";
@@ -26,14 +24,6 @@ const TYPE_LABELS: Record<AdminMetadataTypeFilter | "all", () => string> = {
 };
 
 const ADMIN_METADATA_SORT_OPTIONS: readonly AdminMetadataSort[] = ["recent", "title", "year", "worstMatch"];
-
-export function isAdminMetadataSort(value: unknown): value is AdminMetadataSort {
-	return typeof value === "string" && hasOwn(ADMIN_METADATA_SORTS, value);
-}
-
-export function isAdminMetadataType(value: unknown): value is AdminMetadataTypeFilter {
-	return value === "movie" || value === "tv_show";
-}
 
 interface MetadataFilterBarProps {
 	searchQuery: string;

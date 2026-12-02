@@ -49,6 +49,112 @@ function getTaskIcon(id: string, category: WorkerCategory) {
 	return Activity;
 }
 
+function TaskHeaderInfo({
+	task,
+	taskTitle,
+	taskDescription,
+	icon,
+	isRunning,
+	isQueued,
+	onConfigureTriggers,
+}: {
+	task: WorkerSummary;
+	taskTitle: string;
+	taskDescription: string | undefined;
+	icon: ReactNode;
+	isRunning: boolean;
+	isQueued: boolean;
+	onConfigureTriggers: (taskId: string) => void;
+}) {
+	return (
+		<div className="flex min-w-0 flex-1 items-start gap-3.5">
+			<div
+				className={cn(
+					"flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-xs transition-colors",
+					isRunning
+						? "border-primary/40 bg-primary/10 text-primary animate-pulse"
+						: "border-border/60 bg-muted/40 text-muted-foreground group-hover:border-border group-hover:text-foreground",
+				)}
+			>
+				{icon}
+			</div>
+
+			<div className="flex min-w-0 flex-1 flex-col gap-1.5">
+				<div className="flex flex-wrap items-center gap-2">
+					<h4 className="text-foreground text-sm font-semibold tracking-tight">{taskTitle}</h4>
+					<Badge tone="muted" variant="outline" font="mono" size="count">
+						{task.id}
+					</Badge>
+					{isRunning && (
+						<Badge variant="default" size="sm">
+							<span className="size-1.5 animate-ping rounded-full bg-white" /> {m.admin_worker_running_badge()}
+						</Badge>
+					)}
+					{!task.scheduleEnabled && (
+						<Badge variant="secondary" size="sm">
+							{m.admin_workers_schedule_paused()}
+						</Badge>
+					)}
+					{isQueued && (
+						<Badge variant="secondary" size="sm">
+							{m.admin_workers_queued()}
+						</Badge>
+					)}
+				</div>
+
+				<p className="text-muted-foreground line-clamp-1 text-xs leading-relaxed">{taskDescription}</p>
+
+				{!isRunning && (
+					<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-xs">
+						{task.lastExecution ? (
+							<div className="flex flex-col gap-0.5">
+								<div className="flex items-center gap-1.5">
+									{lastExecutionIcon(task.lastExecution.status)}
+									<span>
+										{m.admin_workers_last_run({ time: formatTimeAgo(task.lastExecution.startedAt) })}
+										{task.lastExecution.durationMs !== undefined && (
+											<span className="text-muted-foreground/70">
+												{m.admin_workers_last_run_duration({ duration: formatMsDuration(task.lastExecution.durationMs) })}
+											</span>
+										)}
+									</span>
+								</div>
+								{task.lastExecution.error && (
+									<span className="text-destructive max-w-md truncate font-mono text-xs" title={task.lastExecution.error}>
+										{task.lastExecution.error}
+									</span>
+								)}
+							</div>
+						) : (
+							<span className="text-muted-foreground/80 text-xs italic">{m.admin_workers_never_run()}</span>
+						)}
+
+						<ScheduledTaskTriggersLine taskId={task.id} triggers={task.triggers} onConfigureTriggers={onConfigureTriggers} />
+						{task.nextRunAt && (
+							<span className="text-primary text-xs">{m.admin_workers_next_run({ time: formatDateTime(task.nextRunAt) })}</span>
+						)}
+					</div>
+				)}
+			</div>
+		</div>
+	);
+}
+
+function TaskProgress({ progress }: { progress: number }) {
+	return (
+		<div className="border-border/40 mt-3 flex flex-col gap-1.5 border-t pt-2.5">
+			<div className="flex items-center justify-between font-mono text-xs">
+				<span className="text-primary flex items-center gap-1.5 font-medium">
+					<span className="bg-primary size-1.5 animate-ping rounded-full" />
+					{m.admin_workers_running_ellipsis()}
+				</span>
+				<span className="text-foreground font-semibold">{m.common_percent_value({ value: Math.round(progress) })}</span>
+			</div>
+			<Progress value={progress} className="w-full" />
+		</div>
+	);
+}
+
 interface ScheduledTaskCardProps {
 	task: WorkerSummary;
 	matchingOp?: WorkerOperation;
@@ -82,76 +188,15 @@ export function ScheduledTaskCard({
 	return (
 		<WorkerCard active={isRunning}>
 			<div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
-				<div className="flex min-w-0 flex-1 items-start gap-3.5">
-					<div
-						className={cn(
-							"flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-xs transition-colors",
-							isRunning
-								? "border-primary/40 bg-primary/10 text-primary animate-pulse"
-								: "border-border/60 bg-muted/40 text-muted-foreground group-hover:border-border group-hover:text-foreground",
-						)}
-					>
-						{icon}
-					</div>
-
-					<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-						<div className="flex flex-wrap items-center gap-2">
-							<h4 className="text-foreground text-sm font-semibold tracking-tight">{taskTitle}</h4>
-							<Badge tone="muted" variant="outline" font="mono" size="count">
-								{task.id}
-							</Badge>
-							{isRunning && (
-								<Badge variant="default" size="sm">
-									<span className="size-1.5 animate-ping rounded-full bg-white" /> {m.admin_worker_running_badge()}
-								</Badge>
-							)}
-							{!task.scheduleEnabled && (
-								<Badge variant="secondary" size="sm">
-									{m.admin_workers_schedule_paused()}
-								</Badge>
-							)}
-							{isQueued && (
-								<Badge variant="secondary" size="sm">
-									{m.admin_workers_queued()}
-								</Badge>
-							)}
-						</div>
-
-						<p className="text-muted-foreground line-clamp-1 text-xs leading-relaxed">{taskDescription}</p>
-
-						{!isRunning && (
-							<div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-xs">
-								{task.lastExecution ? (
-									<div className="flex flex-col gap-0.5">
-										<div className="flex items-center gap-1.5">
-											{lastExecutionIcon(task.lastExecution.status)}
-											<span>
-												{m.admin_workers_last_run({ time: formatTimeAgo(task.lastExecution.startedAt) })}
-												{task.lastExecution.durationMs !== undefined && (
-													<span className="text-muted-foreground/70">
-														{m.admin_workers_last_run_duration({ duration: formatMsDuration(task.lastExecution.durationMs) })}
-													</span>
-												)}
-											</span>
-										</div>
-										{task.lastExecution.error && (
-											<span className="text-destructive max-w-md truncate font-mono text-xs" title={task.lastExecution.error}>
-												{task.lastExecution.error}
-											</span>
-										)}
-									</div>
-								) : (
-									<span className="text-muted-foreground/80 text-xs italic">{m.admin_workers_never_run()}</span>
-								)}
-
-								<ScheduledTaskTriggersLine taskId={task.id} triggers={task.triggers} onConfigureTriggers={onConfigureTriggers} />
-								{task.nextRunAt && (
-									<span className="text-primary text-xs">{m.admin_workers_next_run({ time: formatDateTime(task.nextRunAt) })}</span>
-								)}
-							</div>
-						)}
-					</div>
-				</div>
+				<TaskHeaderInfo
+					task={task}
+					taskTitle={taskTitle}
+					taskDescription={taskDescription}
+					icon={icon}
+					isRunning={isRunning}
+					isQueued={isQueued}
+					onConfigureTriggers={onConfigureTriggers}
+				/>
 
 				<ScheduledTaskActions
 					taskId={task.id}
@@ -167,18 +212,7 @@ export function ScheduledTaskCard({
 				/>
 			</div>
 
-			{isRunning && (
-				<div className="border-border/40 mt-3 flex flex-col gap-1.5 border-t pt-2.5">
-					<div className="flex items-center justify-between font-mono text-xs">
-						<span className="text-primary flex items-center gap-1.5 font-medium">
-							<span className="bg-primary size-1.5 animate-ping rounded-full" />
-							{m.admin_workers_running_ellipsis()}
-						</span>
-						<span className="text-foreground font-semibold">{m.common_percent_value({ value: Math.round(progress) })}</span>
-					</div>
-					<Progress value={progress} className="w-full" />
-				</div>
-			)}
+			{isRunning && <TaskProgress progress={progress} />}
 		</WorkerCard>
 	);
 }

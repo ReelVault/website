@@ -50,6 +50,127 @@ function useItemTiming(item: WorkerJob, timeoutMs?: number) {
 	return { stage, remainingMs, countdownLabel, duration };
 }
 
+function OperationActionsCell({
+	item,
+	isExpanded,
+	hasDetails,
+	onToggleExpand,
+	onRetry,
+	isRetrying,
+}: {
+	item: WorkerJob;
+	isExpanded: boolean;
+	hasDetails: boolean;
+	onToggleExpand: () => void;
+	onRetry?: (jobId: string) => void;
+	isRetrying?: boolean;
+}) {
+	return (
+		<TableCell className="text-right">
+			{item.status === "failed" && onRetry && (
+				<Button type="button" variant="primary-ghost" size="sm" disabled={isRetrying} onClick={() => onRetry(item.id)}>
+					<RotateCw className="size-3" />
+					<span>{m.admin_workers_retry_word()}</span>
+				</Button>
+			)}
+			{hasDetails && (
+				<Button tone="muted" type="button" variant="ghost" size="sm" onClick={onToggleExpand}>
+					<Code2 className="size-3" />
+					<span>{isExpanded ? m.admin_worker_hide_details() : m.admin_worker_show_details()}</span>
+				</Button>
+			)}
+		</TableCell>
+	);
+}
+
+function OperationDetailsRow({ item }: { item: WorkerJob }) {
+	return (
+		<TableRow className="border-b">
+			<TableCell colSpan={6} className="pl-10">
+				<div className="flex flex-col gap-2">
+					{item.error && (
+						<div className="border-destructive/30 bg-destructive/10 text-destructive rounded-lg border p-2.5 text-xs">
+							<p className="mb-1 flex items-center gap-1.5 font-semibold">
+								<AlertCircle className="size-3.5" />
+								{m.admin_workers_error_exec()}
+							</p>
+							<pre className="font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{item.error}</pre>
+						</div>
+					)}
+
+					{(hasValue(item.referenceType) || hasValue(item.referenceId) || hasValue(item.dedupeKey)) && (
+						<div className="border-border/60 bg-card/60 rounded-lg border p-2.5 text-xs">
+							<span className="text-muted-foreground mb-1 block text-xs font-semibold">{m.admin_workers_job_refs()}</span>
+							<div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+								{item.referenceType && (
+									<span>
+										{m.admin_workers_ref_type()} <strong className="text-foreground">{item.referenceType}</strong>
+									</span>
+								)}
+								{item.referenceId && (
+									<span>
+										{m.admin_workers_ref_id()} <strong className="text-foreground">{item.referenceId}</strong>
+									</span>
+								)}
+								{item.dedupeKey && (
+									<span>
+										{m.admin_workers_dedupe_key()} <strong className="text-foreground">{item.dedupeKey}</strong>
+									</span>
+								)}
+							</div>
+						</div>
+					)}
+
+					<div className="border-border/60 bg-card/60 rounded-lg border p-2.5 text-xs">
+						<span className="text-muted-foreground mb-1 block text-xs font-semibold">{m.admin_workers_job_meta()}</span>
+						<div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
+							<span>
+								{m.admin_workers_job_priority_label()}
+								<strong className="text-foreground">{item.priority}</strong>
+							</span>
+							{item.runnerId && (
+								<span>
+									{m.admin_workers_job_runner_label()}
+									<strong className="text-foreground">{item.runnerId}</strong>
+								</span>
+							)}
+							{item.progressPercent != null && (
+								<span>
+									{m.admin_workers_job_progress_label()}
+									<strong className="text-foreground">{m.common_percent_value({ value: Math.round(item.progressPercent) })}</strong>
+								</span>
+							)}
+							{item.dependsOnTaskIds.length > 0 && (
+								<span>
+									{m.admin_workers_job_depends_on_label()}
+									<strong className="text-foreground">{item.dependsOnTaskIds.join(", ")}</strong>
+								</span>
+							)}
+							<span>
+								{m.admin_workers_job_created_label()}
+								<strong className="text-foreground">{formatDate(item.createdAt)}</strong>
+							</span>
+							<span>
+								{m.admin_workers_job_updated_label()}
+								<strong className="text-foreground">{formatDate(item.updatedAt)}</strong>
+							</span>
+						</div>
+					</div>
+
+					{item.result !== undefined && item.result !== null && (
+						<div className="border-success/20 bg-success/3 rounded-lg border p-2.5">
+							<span className="text-success mb-1 block text-xs font-semibold">{m.admin_workers_result_out()}</span>
+							<pre className="text-foreground max-h-48 overflow-auto font-mono text-xs leading-relaxed">
+								{typeof item.result === "string" ? item.result : JSON.stringify(item.result, null, 2)}
+							</pre>
+						</div>
+					)}
+				</div>
+			</TableCell>
+		</TableRow>
+	);
+}
+
 interface OperationItemRowProps {
 	item: WorkerJob;
 	timeoutMs?: number;
@@ -104,107 +225,17 @@ export function OperationItemRow({ item, timeoutMs, isExpanded, onToggleExpand, 
 					{duration === undefined ? m.common_no_value() : formatMsDuration(duration)}
 				</TableCell>
 
-				<TableCell className="text-right">
-					{item.status === "failed" && onRetry && (
-						<Button type="button" variant="primary-ghost" size="sm" disabled={isRetrying} onClick={() => onRetry(item.id)}>
-							<RotateCw className="size-3" />
-							<span>{m.admin_workers_retry_word()}</span>
-						</Button>
-					)}
-					{hasDetails && (
-						<Button tone="muted" type="button" variant="ghost" size="sm" onClick={onToggleExpand}>
-							<Code2 className="size-3" />
-							<span>{isExpanded ? m.admin_worker_hide_details() : m.admin_worker_show_details()}</span>
-						</Button>
-					)}
-				</TableCell>
+				<OperationActionsCell
+					item={item}
+					isExpanded={isExpanded}
+					hasDetails={hasDetails}
+					onToggleExpand={onToggleExpand}
+					onRetry={onRetry}
+					isRetrying={isRetrying}
+				/>
 			</TableRow>
 
-			{isExpanded && hasDetails && (
-				<TableRow className="border-b">
-					<TableCell colSpan={6} className="pl-10">
-						<div className="flex flex-col gap-2">
-							{item.error && (
-								<div className="border-destructive/30 bg-destructive/10 text-destructive rounded-lg border p-2.5 text-xs">
-									<p className="mb-1 flex items-center gap-1.5 font-semibold">
-										<AlertCircle className="size-3.5" />
-										{m.admin_workers_error_exec()}
-									</p>
-									<pre className="font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{item.error}</pre>
-								</div>
-							)}
-
-							{(hasValue(item.referenceType) || hasValue(item.referenceId) || hasValue(item.dedupeKey)) && (
-								<div className="border-border/60 bg-card/60 rounded-lg border p-2.5 text-xs">
-									<span className="text-muted-foreground mb-1 block text-xs font-semibold">{m.admin_workers_job_refs()}</span>
-									<div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
-										{item.referenceType && (
-											<span>
-												{m.admin_workers_ref_type()} <strong className="text-foreground">{item.referenceType}</strong>
-											</span>
-										)}
-										{item.referenceId && (
-											<span>
-												{m.admin_workers_ref_id()} <strong className="text-foreground">{item.referenceId}</strong>
-											</span>
-										)}
-										{item.dedupeKey && (
-											<span>
-												{m.admin_workers_dedupe_key()} <strong className="text-foreground">{item.dedupeKey}</strong>
-											</span>
-										)}
-									</div>
-								</div>
-							)}
-
-							<div className="border-border/60 bg-card/60 rounded-lg border p-2.5 text-xs">
-								<span className="text-muted-foreground mb-1 block text-xs font-semibold">{m.admin_workers_job_meta()}</span>
-								<div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs">
-									<span>
-										{m.admin_workers_job_priority_label()}
-										<strong className="text-foreground">{item.priority}</strong>
-									</span>
-									{item.runnerId && (
-										<span>
-											{m.admin_workers_job_runner_label()}
-											<strong className="text-foreground">{item.runnerId}</strong>
-										</span>
-									)}
-									{item.progressPercent != null && (
-										<span>
-											{m.admin_workers_job_progress_label()}
-											<strong className="text-foreground">{m.common_percent_value({ value: Math.round(item.progressPercent) })}</strong>
-										</span>
-									)}
-									{item.dependsOnTaskIds.length > 0 && (
-										<span>
-											{m.admin_workers_job_depends_on_label()}
-											<strong className="text-foreground">{item.dependsOnTaskIds.join(", ")}</strong>
-										</span>
-									)}
-									<span>
-										{m.admin_workers_job_created_label()}
-										<strong className="text-foreground">{formatDate(item.createdAt)}</strong>
-									</span>
-									<span>
-										{m.admin_workers_job_updated_label()}
-										<strong className="text-foreground">{formatDate(item.updatedAt)}</strong>
-									</span>
-								</div>
-							</div>
-
-							{item.result !== undefined && item.result !== null && (
-								<div className="border-success/20 bg-success/3 rounded-lg border p-2.5">
-									<span className="text-success mb-1 block text-xs font-semibold">{m.admin_workers_result_out()}</span>
-									<pre className="text-foreground max-h-48 overflow-auto font-mono text-xs leading-relaxed">
-										{typeof item.result === "string" ? item.result : JSON.stringify(item.result, null, 2)}
-									</pre>
-								</div>
-							)}
-						</div>
-					</TableCell>
-				</TableRow>
-			)}
+			{isExpanded && hasDetails && <OperationDetailsRow item={item} />}
 		</>
 	);
 }

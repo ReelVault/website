@@ -14,14 +14,14 @@ import { m } from "@/paraglide/messages";
 import { buildRulesPatch, effectiveRuleValue, isRuleInactive, setDraftRule } from "../profile-policy-rules.utils";
 import { PolicyRuleControl } from "./policy-rule-control";
 
+const sourceRank = (source: string) => (source === "core" ? 0 : 1);
+
 /** Core rules first, then each plugin's rules together. */
 function groupBySource(rules: readonly ProfilePolicyRuleDefinition[]): Array<[string, ProfilePolicyRuleDefinition[]]> {
 	const groups = new Map<string, ProfilePolicyRuleDefinition[]>();
 	for (const rule of rules) groups.set(rule.source, [...(groups.get(rule.source) ?? []), rule]);
 
-	const rank = (source: string) => (source === "core" ? 0 : 1);
-
-	return [...groups.entries()].toSorted(([left], [right]) => rank(left) - rank(right) || left.localeCompare(right));
+	return [...groups.entries()].toSorted(([left], [right]) => sourceRank(left) - sourceRank(right) || left.localeCompare(right));
 }
 
 export function PolicyCard({

@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import { resolvePosterCallout } from "@/components/cards/poster-callout";
+import { resolvePosterCallout } from "@/components/cards/poster-callout.utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "./ui/register-dom";
 

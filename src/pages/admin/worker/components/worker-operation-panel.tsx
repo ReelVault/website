@@ -1,4 +1,4 @@
-import type { WorkerOperation } from "@reelvault/sdk";
+import type { WorkerJob, WorkerOperation } from "@reelvault/sdk";
 import { cn } from "cn";
 import { RotateCcw, X } from "lucide-react";
 import { useState } from "react";
@@ -16,6 +16,107 @@ import { m } from "@/paraglide/messages";
 import { OperationFilterBar } from "./operations/operation-filter-bar";
 import { OperationItemRow } from "./operations/operation-item-row";
 import { formatDate, getWorkerMeta, WORKER_ITEMS_PAGE_SIZE } from "./worker-utils";
+
+interface OperationItemsTableProps {
+	items: WorkerJob[];
+	workerTimeouts: Map<string, number>;
+	expandedItemIds: Set<string>;
+	onToggleExpand: (id: string) => void;
+	onRetry: (jobId: string) => void;
+	retryingJobId?: string;
+	totalPages: number;
+	currentPage: number;
+	onPageChange: (page: number) => void;
+	isLoading: boolean;
+}
+
+function OperationItemsTable({
+	items,
+	workerTimeouts,
+	expandedItemIds,
+	onToggleExpand,
+	onRetry,
+	retryingJobId,
+	totalPages,
+	currentPage,
+	onPageChange,
+	isLoading,
+}: OperationItemsTableProps) {
+	return (
+		<div className="flex flex-col gap-3 overflow-x-auto">
+			<div className="border-border/60 bg-card/40 overflow-hidden rounded-xl border">
+				<Table>
+					<TableHeader>
+						<TableRow className="border-b">
+							<TableHead className="w-8" />
+							<TableHead>{m.admin_workers_worker_type()}</TableHead>
+							<TableHead>{m.common_status()}</TableHead>
+							<TableHead>{m.admin_worker_stage_attempt()}</TableHead>
+							<TableHead>{m.components_duration_label()}</TableHead>
+							<TableHead className="w-24 text-right" />
+						</TableRow>
+					</TableHeader>
+					<TableBody className="divide-border/40 divide-y">
+						{items.map((item) => (
+							<OperationItemRow
+								key={item.id}
+								item={item}
+								timeoutMs={workerTimeouts.get(item.workerId)}
+								isExpanded={expandedItemIds.has(item.id)}
+								onToggleExpand={() => onToggleExpand(item.id)}
+								onRetry={onRetry}
+								isRetrying={retryingJobId === item.id}
+							/>
+						))}
+					</TableBody>
+				</Table>
+			</div>
+
+			{totalPages > 1 && (
+				<SimplePagination
+					variant="admin"
+					currentPage={currentPage}
+					totalPages={totalPages}
+					isLoading={isLoading}
+					onPageChange={onPageChange}
+				/>
+			)}
+		</div>
+	);
+}
+
+interface OperationPanelStatesProps {
+	isLoading: boolean;
+	isError: boolean;
+	error: Error | null;
+	onRetry: () => void;
+	itemCount: number;
+	total: number;
+}
+
+function OperationPanelStates({ isLoading, isError, error, onRetry, itemCount, total }: OperationPanelStatesProps) {
+	return (
+		<>
+			{isLoading && (
+				<div className="flex flex-col gap-2.5">
+					<Skeleton className="h-12 w-full" />
+					<Skeleton className="h-12 w-full" />
+					<Skeleton className="h-12 w-full" />
+					<Skeleton className="h-12 w-full" />
+				</div>
+			)}
+
+			{!isLoading && isError && <AppErrorState error={error} onRetry={onRetry} />}
+
+			{!(isLoading || isError) && itemCount === 0 && (
+				<AppEmptyState
+					title={m.admin_worker_no_matching_jobs()}
+					description={total === 0 ? m.admin_worker_no_registered_items() : m.admin_worker_no_jobs_match()}
+				/>
+			)}
+		</>
+	);
+}
 
 interface WorkerOperationPanelProps {
 	operation: WorkerOperation | null;
@@ -108,64 +209,28 @@ export function WorkerOperationPanel({ operation, workerTimeouts, isOpen = true,
 				summary={summary}
 			/>
 
-			{isLoading && (
-				<div className="flex flex-col gap-2.5">
-					<Skeleton className="h-12 w-full" />
-					<Skeleton className="h-12 w-full" />
-					<Skeleton className="h-12 w-full" />
-					<Skeleton className="h-12 w-full" />
-				</div>
-			)}
-
-			{!isLoading && isError && <AppErrorState error={query.error} onRetry={() => detach(refetch())} />}
-
-			{!(isLoading || isError) && items.length === 0 && (
-				<AppEmptyState
-					title={m.admin_worker_no_matching_jobs()}
-					description={total === 0 ? m.admin_worker_no_registered_items() : m.admin_worker_no_jobs_match()}
-				/>
-			)}
+			<OperationPanelStates
+				isLoading={isLoading}
+				isError={isError}
+				error={query.error}
+				onRetry={() => detach(refetch())}
+				itemCount={items.length}
+				total={total}
+			/>
 
 			{!(isLoading || isError) && items.length > 0 && (
-				<div className="flex flex-col gap-3 overflow-x-auto">
-					<div className="border-border/60 bg-card/40 overflow-hidden rounded-xl border">
-						<Table>
-							<TableHeader>
-								<TableRow className="border-b">
-									<TableHead className="w-8" />
-									<TableHead>{m.admin_workers_worker_type()}</TableHead>
-									<TableHead>{m.common_status()}</TableHead>
-									<TableHead>{m.admin_worker_stage_attempt()}</TableHead>
-									<TableHead>{m.components_duration_label()}</TableHead>
-									<TableHead className="w-24 text-right" />
-								</TableRow>
-							</TableHeader>
-							<TableBody className="divide-border/40 divide-y">
-								{items.map((item) => (
-									<OperationItemRow
-										key={item.id}
-										item={item}
-										timeoutMs={workerTimeouts.get(item.workerId)}
-										isExpanded={expandedItemIds.has(item.id)}
-										onToggleExpand={() => toggleExpand(item.id)}
-										onRetry={(jobId) => detach(retryJob(jobId))}
-										isRetrying={retryingJobId === item.id}
-									/>
-								))}
-							</TableBody>
-						</Table>
-					</div>
-
-					{totalPages > 1 && (
-						<SimplePagination
-							variant="admin"
-							currentPage={currentPage}
-							totalPages={totalPages}
-							isLoading={isLoading}
-							onPageChange={setCurrentPage}
-						/>
-					)}
-				</div>
+				<OperationItemsTable
+					items={items}
+					workerTimeouts={workerTimeouts}
+					expandedItemIds={expandedItemIds}
+					onToggleExpand={toggleExpand}
+					onRetry={(jobId) => detach(retryJob(jobId))}
+					retryingJobId={retryingJobId}
+					totalPages={totalPages}
+					currentPage={currentPage}
+					onPageChange={setCurrentPage}
+					isLoading={isLoading}
+				/>
 			)}
 		</AdminSection>
 	);

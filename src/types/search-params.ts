@@ -44,9 +44,13 @@ export function parseSearchTypes(value: unknown): string | undefined {
 	}
 
 	const types: string[] = [];
+	const seen = new Set<string>();
 	for (const candidate of raw) {
 		const type = candidate.trim();
-		if (SEARCH_FILTER_TYPE_SET.has(type) && !types.includes(type)) types.push(type);
+		if (SEARCH_FILTER_TYPE_SET.has(type) && !seen.has(type)) {
+			seen.add(type);
+			types.push(type);
+		}
 	}
 
 	return types.length > 0 ? types.join(",") : undefined;

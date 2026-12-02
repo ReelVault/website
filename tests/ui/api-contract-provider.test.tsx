@@ -12,7 +12,8 @@ ensureDom();
 
 const { cleanup, render, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { API_CONTRACT_VERSION, ApiContractProvider } = await import("@/components/providers/api-contract-provider");
+const { API_CONTRACT_VERSION } = await import("@/components/providers/api-contract.utils");
+const { ApiContractProvider } = await import("@/components/providers/api-contract-provider");
 const { m } = await import("@/paraglide/messages");
 
 overwriteGetLocale(() => "en");

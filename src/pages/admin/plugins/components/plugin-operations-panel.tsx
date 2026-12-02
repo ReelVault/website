@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { detach } from "@/lib/detach";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
 

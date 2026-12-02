@@ -1,4 +1,4 @@
-import { parseSubtitles, type SubtitleCue } from "../components/player-subtitle-overlay";
+import { parseSubtitles, type SubtitleCue } from "../components/player-subtitle-parser";
 import { parseSubtitleMarkup } from "./subtitle-markup.utils";
 
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");

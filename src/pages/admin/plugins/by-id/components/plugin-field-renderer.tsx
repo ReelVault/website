@@ -1,6 +1,6 @@
 import type { PluginConfigDetails } from "@reelvault/sdk";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { resolvePluginText } from "@/client/hooks/use-plugin-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,44 @@ function defaultToText(value: unknown): string {
 	if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
 
 	return "";
+}
+
+type FieldType = PluginConfigDetails["fields"][number];
+
+/** Label, required badge, optional description and default value shared by the card fields. */
+function FieldHeading({
+	field,
+	beforeLabel,
+	afterLabel,
+	showDefault = true,
+}: {
+	field: FieldType;
+	beforeLabel?: ReactNode;
+	afterLabel?: ReactNode;
+	showDefault?: boolean;
+}) {
+	return (
+		<div className="flex items-center justify-between">
+			<div className="flex flex-col gap-0.5">
+				<div className="flex items-center gap-2">
+					{beforeLabel}
+					<Label weight="semibold">{resolvePluginText(field.label)}</Label>
+					{field.required && (
+						<Badge tone="destructive" variant="outline">
+							{m.common_required()}
+						</Badge>
+					)}
+					{afterLabel}
+				</div>
+				{field.description && <p className="text-muted-foreground text-xs">{resolvePluginText(field.description)}</p>}
+			</div>
+			{showDefault && field.default !== undefined && (
+				<span className="text-muted-foreground text-xs">
+					{m.admin_plugins_default_value()} <span className="text-foreground font-mono">{defaultToText(field.default)}</span>
+				</span>
+			)}
+		</div>
+	);
 }
 
 /** Boolean fields render as a switch row. */
@@ -76,24 +114,7 @@ function NumberFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<div className="flex flex-col gap-0.5">
-						<div className="flex items-center gap-2">
-							<Label weight="semibold">{resolvePluginText(field.label)}</Label>
-							{field.required && (
-								<Badge tone="destructive" variant="outline">
-									{m.common_required()}
-								</Badge>
-							)}
-						</div>
-						{field.description && <p className="text-muted-foreground text-xs">{resolvePluginText(field.description)}</p>}
-					</div>
-					{field.default !== undefined && (
-						<span className="text-muted-foreground text-xs">
-							{m.admin_plugins_default_value()} <span className="text-foreground font-mono">{defaultToText(field.default)}</span>
-						</span>
-					)}
-				</div>
+				<FieldHeading field={field} />
 				<Input
 					type="number"
 					value={draft}
@@ -127,24 +148,7 @@ function SelectFieldRenderer({ field, options, value, onChange }: SelectFieldRen
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<div className="flex flex-col gap-0.5">
-						<div className="flex items-center gap-2">
-							<Label weight="semibold">{resolvePluginText(field.label)}</Label>
-							{field.required && (
-								<Badge tone="destructive" variant="outline">
-									{m.common_required()}
-								</Badge>
-							)}
-						</div>
-						{field.description && <p className="text-muted-foreground text-xs">{resolvePluginText(field.description)}</p>}
-					</div>
-					{field.default !== undefined && (
-						<span className="text-muted-foreground text-xs">
-							{m.admin_plugins_default_value()} <span className="text-foreground font-mono">{defaultToText(field.default)}</span>
-						</span>
-					)}
-				</div>
+				<FieldHeading field={field} />
 				<Select value={strValue} onValueChange={(val) => onChange(val)}>
 					<SelectTrigger className="max-w-xs">
 						<SelectValue placeholder={m.admin_settings_select_option()} />
@@ -177,27 +181,19 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<div className="flex items-center justify-between">
-					<div className="flex flex-col gap-0.5">
-						<div className="flex items-center gap-2">
-							{isSecret && <KeyRound className="text-warning size-3.5" />}
-							<Label weight="semibold">{resolvePluginText(field.label)}</Label>
-							{field.required && (
-								<Badge tone="destructive" variant="outline">
-									{m.common_required()}
-								</Badge>
-							)}
-							{isSecret && <Badge variant="warning">{m.admin_plugins_secret_badge()}</Badge>}
-							{isSecret && field.hasValue && <Badge variant="success-outline">{m.admin_plugins_secret_set()}</Badge>}
-						</div>
-						{field.description && <p className="text-muted-foreground text-xs">{resolvePluginText(field.description)}</p>}
-					</div>
-					{!isSecret && field.default !== undefined && (
-						<span className="text-muted-foreground text-xs">
-							{m.admin_plugins_default_value()} <span className="text-foreground font-mono">{defaultToText(field.default)}</span>
-						</span>
-					)}
-				</div>
+				<FieldHeading
+					field={field}
+					beforeLabel={isSecret ? <KeyRound className="text-warning size-3.5" /> : undefined}
+					afterLabel={
+						isSecret ? (
+							<>
+								<Badge variant="warning">{m.admin_plugins_secret_badge()}</Badge>
+								{field.hasValue && <Badge variant="success-outline">{m.admin_plugins_secret_set()}</Badge>}
+							</>
+						) : undefined
+					}
+					showDefault={!isSecret}
+				/>
 
 				<div className="relative">
 					<Input

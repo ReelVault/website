@@ -1,0 +1,21 @@
+{
+	"$schema": "https://react.doctor/schema/config.json",
+	"ignore": {
+		"overrides": [
+			{
+				"files": [
+					"src/client/hooks/use-admin-subtitles.ts",
+					"src/client/hooks/use-bulk-refresh.ts",
+					"src/client/hooks/use-downloads.ts",
+					"src/client/hooks/use-plugin-catalog.ts",
+					"src/pages/setup/components/setup-step-plugins.tsx"
+				],
+				"rules": ["react-doctor/async-await-in-loop"]
+			},
+			{
+				"files": ["tests/**"],
+				"rules": ["unicorn/no-useless-undefined", "react/jsx-no-literals"]
+			}
+		]
+	}
+}

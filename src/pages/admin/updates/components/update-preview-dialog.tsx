@@ -1,6 +1,6 @@
 import type { AdminUpdateStatus, AdminUpdateTarget, MaintenancePreviewResponse } from "@reelvault/sdk";
 import { Info } from "lucide-react";
-import { updatePlanFacts } from "@/client/hooks/use-admin-maintenance";
+import { type UpdatePlanFacts, updatePlanFacts } from "@/client/hooks/use-admin-maintenance";
 import { ConfirmPreviewDialog } from "@/pages/admin/settings/components/confirm-preview-dialog";
 import { m } from "@/paraglide/messages";
 import { formatNumber } from "@/utils/format-utils";
@@ -19,6 +19,35 @@ function previewDescription(pending: PendingUpdatePreview | null, isServer: bool
 	return m.admin_updates_web_rollback_confirm_description();
 }
 
+interface PreviewFact {
+	label: string;
+	value: string;
+}
+
+function previewFactsFor(pending: PendingUpdatePreview, facts: UpdatePlanFacts, currentVersion: string | null | undefined): PreviewFact[] {
+	return [
+		{
+			label: m.admin_updates_preview_component(),
+			value: pending.target === "server" ? m.admin_updates_server_component() : m.admin_updates_web_component(),
+		},
+		{ label: m.admin_updates_preview_version(), value: facts.version ?? m.admin_updates_version_unknown() },
+		{ label: m.admin_updates_preview_from_version(), value: facts.fromVersion ?? currentVersion ?? m.admin_updates_version_unknown() },
+		{ label: m.admin_updates_preview_force(), value: pending.force ? m.common_yes() : m.common_no() },
+		...(facts.checksum ? [{ label: m.admin_updates_preview_checksum(), value: facts.checksum }] : []),
+		...(facts.activeStreams === null
+			? []
+			: [{ label: m.admin_updates_preview_active_streams(), value: formatNumber(facts.activeStreams) }]),
+	];
+}
+
+function activeStreamWarningFor(pending: PendingUpdatePreview | null, facts: UpdatePlanFacts): string | null {
+	if (pending && facts.activeStreams !== null && facts.activeStreams > 0) {
+		return m.admin_updates_stream_block_description({ activeStreams: facts.activeStreams });
+	}
+
+	return null;
+}
+
 export function UpdatePreviewDialog({
 	pending,
 	status,
@@ -33,25 +62,8 @@ export function UpdatePreviewDialog({
 	const facts = updatePlanFacts(pending?.preview.plan);
 	const isServer = pending?.target === "server";
 	const currentVersion = isServer ? status.serverVersion : status.webVersion;
-	const previewFacts: Array<{ label: string; value: string }> = pending
-		? [
-				{
-					label: m.admin_updates_preview_component(),
-					value: pending.target === "server" ? m.admin_updates_server_component() : m.admin_updates_web_component(),
-				},
-				{ label: m.admin_updates_preview_version(), value: facts.version ?? m.admin_updates_version_unknown() },
-				{ label: m.admin_updates_preview_from_version(), value: facts.fromVersion ?? currentVersion ?? m.admin_updates_version_unknown() },
-				{ label: m.admin_updates_preview_force(), value: pending.force ? m.common_yes() : m.common_no() },
-				...(facts.checksum ? [{ label: m.admin_updates_preview_checksum(), value: facts.checksum }] : []),
-				...(facts.activeStreams === null
-					? []
-					: [{ label: m.admin_updates_preview_active_streams(), value: formatNumber(facts.activeStreams) }]),
-			]
-		: [];
-	const activeStreamWarning =
-		pending && facts.activeStreams !== null && facts.activeStreams > 0
-			? m.admin_updates_stream_block_description({ activeStreams: facts.activeStreams })
-			: null;
+	const previewFacts: PreviewFact[] = pending ? previewFactsFor(pending, facts, currentVersion) : [];
+	const activeStreamWarning = activeStreamWarningFor(pending, facts);
 
 	return (
 		<ConfirmPreviewDialog

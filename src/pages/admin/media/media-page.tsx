@@ -22,15 +22,101 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MediaList } from "./components/media-list";
-import {
-	isSortOptionValue,
-	MediaSearchSortBar,
-	SORT_OPTIONS,
-	type SortOptionValue,
-	type SortOrder,
-} from "./components/media-search-sort-bar";
+import { MediaSearchSortBar } from "./components/media-search-sort-bar";
+import { isSortOptionValue, SORT_OPTIONS, type SortOptionValue, type SortOrder } from "./components/media-search-sort-bar.utils";
 import { MediaStats } from "./components/media-stats";
 import { TrickplayDeleteDescription } from "./components/trickplay-delete-description";
+
+type MediaFile = ReturnType<typeof useAdminMediaFiles>["mediaFiles"][number];
+type Selection = ReadonlyMap<string, string | null>;
+
+function resolveSort(sortOption: SortOptionValue): { sortBy: AdminMediaFileSortBy; sortOrder: SortOrder } {
+	const matchedOption = SORT_OPTIONS.find((option) => option.value === sortOption);
+	const matched = matchedOption?.value ?? "updatedAt:desc";
+	let sortBy: AdminMediaFileSortBy = "updatedAt";
+	if (matched.startsWith("createdAt")) sortBy = "createdAt";
+	else if (matched.startsWith("fileName")) sortBy = "fileName";
+	else if (matched.startsWith("size")) sortBy = "size";
+
+	return { sortBy, sortOrder: matched.endsWith(":asc") ? "asc" : "desc" };
+}
+
+function toggleOne(current: Selection, id: string, episodeId: string | null): Selection {
+	const next = new Map(current);
+	if (next.has(id)) next.delete(id);
+	else next.set(id, episodeId);
+
+	return next;
+}
+
+function togglePage(current: Selection, mediaFiles: MediaFile[], allSelected: boolean): Selection {
+	const next = new Map(current);
+	for (const file of mediaFiles) {
+		if (allSelected) next.delete(file.id);
+		else next.set(file.id, file.episodeId ?? null);
+	}
+
+	return next;
+}
+
+function MediaSelectionBarView({
+	selection,
+	selectedEpisodeIds,
+	pending,
+	onClear,
+	onRefreshFiles,
+	onRefreshEpisodes,
+	onRemovePreviews,
+	onDelete,
+}: {
+	selection: Selection;
+	selectedEpisodeIds: string[];
+	pending: { refreshFiles: boolean; refreshEpisodes: boolean; removePreviews: boolean; deleteFiles: boolean };
+	onClear: () => void;
+	onRefreshFiles: () => void;
+	onRefreshEpisodes: () => void;
+	onRemovePreviews: () => void;
+	onDelete: () => void;
+}) {
+	const selectedIds = [...selection.keys()];
+
+	return (
+		<AdminSelectionBar
+			countLabel={m.admin_media_selected_count({ count: selection.size })}
+			clearLabel={m.admin_media_clear_selection()}
+			onClear={onClear}
+		>
+			<Button size="sm" variant="outline" disabled={pending.refreshFiles} onClick={onRefreshFiles}>
+				{m.admin_media_refresh_selected()}
+			</Button>
+			<Button size="sm" variant="outline" disabled={selectedEpisodeIds.length === 0 || pending.refreshEpisodes} onClick={onRefreshEpisodes}>
+				{m.admin_media_refresh_selected_episodes({ count: selectedEpisodeIds.length })}
+			</Button>
+			<ConfirmAction
+				trigger={
+					<Button size="sm" variant="outline" disabled={pending.removePreviews}>
+						{m.admin_media_remove_previews_selected()}
+					</Button>
+				}
+				title={m.admin_media_remove_previews_confirm_title({ count: selection.size })}
+				description={<TrickplayDeleteDescription mediaFileIds={selectedIds} />}
+				confirmLabel={m.admin_media_remove_previews_selected()}
+				onConfirm={onRemovePreviews}
+			/>
+			<ConfirmAction
+				trigger={
+					<Button size="sm" variant="destructive-outline" disabled={pending.deleteFiles}>
+						{m.admin_media_delete_selected()}
+					</Button>
+				}
+				title={m.admin_media_delete_selected_title({ count: selection.size })}
+				description={m.admin_media_delete_selected_description()}
+				confirmLabel={m.admin_media_delete_selected()}
+				onConfirm={onDelete}
+			/>
+		</AdminSelectionBar>
+	);
+}
 
 export default function AdminMediaFilesPage() {
 	const search = useSearch({ from: "/admin/media/" });
@@ -49,7 +135,7 @@ export default function AdminMediaFilesPage() {
 
 	// Bulk selection spans the pages shown while it lasts; the toolbar says how many files it holds. Each selected
 	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
-	const [selection, setSelection] = useState<ReadonlyMap<string, string | null>>(() => new Map());
+	const [selection, setSelection] = useState<Selection>(() => new Map());
 	const selectedIds: ReadonlySet<string> = new Set(selection.keys());
 	const deleteTrickplayMany = useDeleteTrickplayMany();
 	const bulkRefreshFiles = useBulkRefreshMediaFiles();
@@ -63,14 +149,7 @@ export default function AdminMediaFilesPage() {
 	const statsQuery = useAdminStats();
 	// sortOption is the validated "sortBy:sortOrder" pair; resolve both halves
 	// through the option list instead of asserting the split result.
-	const matchedOption = SORT_OPTIONS.find((option) => option.value === sortOption);
-	const matched = matchedOption?.value ?? "updatedAt:desc";
-	let sortBy: AdminMediaFileSortBy = "updatedAt";
-	if (matched.startsWith("createdAt")) sortBy = "createdAt";
-	else if (matched.startsWith("fileName")) sortBy = "fileName";
-	else if (matched.startsWith("size")) sortBy = "size";
-
-	const sortOrder: SortOrder = matched.endsWith(":asc") ? "asc" : "desc";
+	const { sortBy, sortOrder } = resolveSort(sortOption);
 
 	const { mediaFiles, total, totalPages, isLoading, isFetching, error, refetch, deletingIds, deleteMediaFile } = useAdminMediaFiles({
 		page: currentPage,
@@ -83,27 +162,13 @@ export default function AdminMediaFilesPage() {
 
 	const toggleSelect = (id: string) => {
 		const episodeId = mediaFiles.find((file) => file.id === id)?.episodeId ?? null;
-		setSelection((current) => {
-			const next = new Map(current);
-			if (next.has(id)) next.delete(id);
-			else next.set(id, episodeId);
-
-			return next;
-		});
+		setSelection((current) => toggleOne(current, id, episodeId));
 	};
 
 	/** Selects every file on the page, or clears them when they are all selected already. */
 	const toggleAllOnPage = () => {
 		const allSelected = mediaFiles.every((file) => selection.has(file.id));
-		setSelection((current) => {
-			const next = new Map(current);
-			for (const file of mediaFiles) {
-				if (allSelected) next.delete(file.id);
-				else next.set(file.id, file.episodeId ?? null);
-			}
-
-			return next;
-		});
+		setSelection((current) => togglePage(current, mediaFiles, allSelected));
 	};
 
 	const selectedEpisodeIds = [...new Set([...selection.values()].filter((episodeId): episodeId is string => episodeId !== null))];
@@ -172,48 +237,24 @@ export default function AdminMediaFilesPage() {
 						/>
 					)}
 					{selection.size > 0 && canManageMedia && (
-						<AdminSelectionBar
-							countLabel={m.admin_media_selected_count({ count: selection.size })}
-							clearLabel={m.admin_media_clear_selection()}
+						<MediaSelectionBarView
+							selection={selection}
+							selectedEpisodeIds={selectedEpisodeIds}
+							pending={{
+								refreshFiles: bulkRefreshFiles.isPending,
+								refreshEpisodes: bulkRefreshEpisodes.isPending,
+								removePreviews: deleteTrickplayMany.isPending,
+								deleteFiles: bulkDeleteFiles.isPending,
+							}}
 							onClear={clearSelection}
-						>
-							<Button size="sm" variant="outline" disabled={bulkRefreshFiles.isPending} onClick={() => detach(refreshSelectedFiles())}>
-								{m.admin_media_refresh_selected()}
-							</Button>
-							<Button
-								size="sm"
-								variant="outline"
-								disabled={selectedEpisodeIds.length === 0 || bulkRefreshEpisodes.isPending}
-								onClick={() => detach(refreshSelectedEpisodes())}
-							>
-								{m.admin_media_refresh_selected_episodes({ count: selectedEpisodeIds.length })}
-							</Button>
-							<ConfirmAction
-								trigger={
-									<Button size="sm" variant="outline" disabled={deleteTrickplayMany.isPending}>
-										{m.admin_media_remove_previews_selected()}
-									</Button>
-								}
-								title={m.admin_media_remove_previews_confirm_title({ count: selection.size })}
-								description={<TrickplayDeleteDescription mediaFileIds={[...selection.keys()]} />}
-								confirmLabel={m.admin_media_remove_previews_selected()}
-								onConfirm={() => removeSelectedPreviews()}
-							/>
-							<ConfirmAction
-								trigger={
-									<Button size="sm" variant="destructive-outline" disabled={bulkDeleteFiles.isPending}>
-										{m.admin_media_delete_selected()}
-									</Button>
-								}
-								title={m.admin_media_delete_selected_title({ count: selection.size })}
-								description={m.admin_media_delete_selected_description()}
-								confirmLabel={m.admin_media_delete_selected()}
-								onConfirm={() => {
-									bulkDeleteFiles.deleteItems([...selection.keys()]);
-									clearSelection();
-								}}
-							/>
-						</AdminSelectionBar>
+							onRefreshFiles={() => detach(refreshSelectedFiles())}
+							onRefreshEpisodes={() => detach(refreshSelectedEpisodes())}
+							onRemovePreviews={() => detach(removeSelectedPreviews())}
+							onDelete={() => {
+								bulkDeleteFiles.deleteItems([...selection.keys()]);
+								clearSelection();
+							}}
+						/>
 					)}
 					<MediaList
 						mediaFiles={mediaFiles}

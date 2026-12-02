@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseSubtitles } from "@/pages/player/components/player-subtitle-overlay";
+import { parseSubtitles } from "@/pages/player/components/player-subtitle-parser";
 
 const alignmentOf = (settings: string) => {
 	const [cue] = parseSubtitles(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000 ${settings}\nText`);

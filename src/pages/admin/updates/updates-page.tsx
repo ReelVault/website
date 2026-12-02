@@ -1,4 +1,4 @@
-import type { AdminUpdateEnvironment, AdminUpdateHistoryEntry, AdminUpdateStatus, AdminUpdateTarget } from "@reelvault/sdk";
+import type { ActionDecision, AdminUpdateEnvironment, AdminUpdateHistoryEntry, AdminUpdateStatus, AdminUpdateTarget } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpCircle, ChevronDown, ExternalLink, History, Info, Monitor, RefreshCw, Server, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState } from "react";
@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
 import { detach } from "@/lib/detach";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
@@ -84,6 +85,81 @@ function VersionCard({ icon, label, version, badge }: { icon: ReactNode; label: 
 	);
 }
 
+function installLabelText(updateAvailable: boolean, hasLatest: boolean, version: string | undefined): string {
+	if (updateAvailable) return m.admin_updates_install({ version: version ?? "" });
+
+	if (hasLatest) return m.admin_updates_up_to_date();
+
+	return m.admin_updates_release_unavailable();
+}
+
+function isWebIncompatible(
+	isServer: boolean,
+	latest: { minServerVersion?: string | null } | null,
+	requiresServerUpdate: boolean,
+): latest is { minServerVersion?: string | null } {
+	return !isServer && latest?.minServerVersion !== null && latest?.minServerVersion !== undefined && requiresServerUpdate;
+}
+
+function ReleaseNotesSection({ latest }: { latest: NonNullable<AdminUpdateStatus["serverLatest"]> }) {
+	return (
+		<Collapsible>
+			<div className="flex items-center justify-between gap-3">
+				<CollapsibleTrigger className="flex min-w-0 items-center">
+					<span className="text-foreground truncate text-sm font-medium group-hover:underline">
+						{m.admin_updates_release_notes({ version: latest.version })}
+					</span>
+					<ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 data-panel-open:rotate-180" />
+				</CollapsibleTrigger>
+				{latest.url ? (
+					<a
+						href={latest.url}
+						target="_blank"
+						rel="noreferrer"
+						className="text-primary flex shrink-0 items-center gap-1 text-xs hover:underline"
+					>
+						<ExternalLink className="size-3.5" />
+						{m.admin_updates_github_link()}
+					</a>
+				) : null}
+			</div>
+			<CollapsibleContent>
+				<div className="border-border/60 mt-2 border-t pt-1">
+					{latest.notes ? (
+						<Suspense fallback={null}>
+							<MarkdownText>{latest.notes}</MarkdownText>
+						</Suspense>
+					) : (
+						<p className="text-muted-foreground text-xs">{m.admin_updates_no_release_notes()}</p>
+					)}
+				</div>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}
+
+function RollbackButton({
+	action,
+	isPreviewingRollback,
+	onPreview,
+}: {
+	action: ActionDecision | undefined;
+	isPreviewingRollback: boolean;
+	onPreview: () => void;
+}) {
+	return actionAllowed(action) ? (
+		<Button type="button" variant="outline" disabled={isPreviewingRollback} title={actionReason(action)} onClick={onPreview}>
+			<History className="size-4" />
+			{m.admin_updates_rollback()}
+		</Button>
+	) : (
+		<Button type="button" variant="outline" disabled title={actionReason(action)}>
+			<History className="size-4" />
+			{m.admin_updates_rollback()}
+		</Button>
+	);
+}
+
 function ComponentSection({ status, target }: { status: AdminUpdateStatus; target: AdminUpdateTarget }) {
 	const {
 		cancel,
@@ -111,11 +187,8 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 
 	// The web release may declare the oldest compatible server version — warn
 	// instead of blocking: the admin decides with full information.
-	const incompatible =
-		!isServer && latest?.minServerVersion !== null && latest?.minServerVersion !== undefined && status.webRequiresServerUpdate;
-	let installLabel = m.admin_updates_release_unavailable();
-	if (updateAvailable) installLabel = m.admin_updates_install({ version: latest?.version ?? "" });
-	else if (latest) installLabel = m.admin_updates_up_to_date();
+	const incompatible = isWebIncompatible(isServer, latest, status.webRequiresServerUpdate);
+	const installLabel = installLabelText(updateAvailable, latest !== null, latest?.version);
 
 	const openPreview = async (action: "install" | "rollback") => {
 		try {
@@ -196,25 +269,13 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 							</Button>
 						)}
 
-						{actionAllowed(rollbackAction) ? (
-							<Button
-								type="button"
-								variant="outline"
-								disabled={isPreviewingRollback}
-								title={actionReason(rollbackAction)}
-								onClick={() => {
-									detach(openPreview("rollback"));
-								}}
-							>
-								<History className="size-4" />
-								{m.admin_updates_rollback()}
-							</Button>
-						) : (
-							<Button type="button" variant="outline" disabled title={actionReason(rollbackAction)}>
-								<History className="size-4" />
-								{m.admin_updates_rollback()}
-							</Button>
-						)}
+						<RollbackButton
+							action={rollbackAction}
+							isPreviewingRollback={isPreviewingRollback}
+							onPreview={() => {
+								detach(openPreview("rollback"));
+							}}
+						/>
 					</div>
 					<div className="flex flex-wrap gap-x-3 gap-y-0.5">
 						<ActionReason decision={installAction} />
@@ -233,40 +294,7 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 					</div>
 				)}
 
-				{latest && (
-					<Collapsible>
-						<div className="flex items-center justify-between gap-3">
-							<CollapsibleTrigger className="flex min-w-0 items-center">
-								<span className="text-foreground truncate text-sm font-medium group-hover:underline">
-									{m.admin_updates_release_notes({ version: latest.version })}
-								</span>
-								<ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 data-panel-open:rotate-180" />
-							</CollapsibleTrigger>
-							{latest.url ? (
-								<a
-									href={latest.url}
-									target="_blank"
-									rel="noreferrer"
-									className="text-primary flex shrink-0 items-center gap-1 text-xs hover:underline"
-								>
-									<ExternalLink className="size-3.5" />
-									{m.admin_updates_github_link()}
-								</a>
-							) : null}
-						</div>
-						<CollapsibleContent>
-							<div className="border-border/60 mt-2 border-t pt-1">
-								{latest.notes ? (
-									<Suspense fallback={null}>
-										<MarkdownText>{latest.notes}</MarkdownText>
-									</Suspense>
-								) : (
-									<p className="text-muted-foreground text-xs">{m.admin_updates_no_release_notes()}</p>
-								)}
-							</div>
-						</CollapsibleContent>
-					</Collapsible>
-				)}
+				{latest && <ReleaseNotesSection latest={latest} />}
 			</div>
 		</AdminSection>
 	);

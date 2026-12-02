@@ -14,7 +14,8 @@ import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
 import { seasonWatchedProgress } from "../components/details-episode-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
-import { SeasonWatchedStatus, seasonWatchedAriaLabel } from "../components/details-season-watched-status";
+import { SeasonWatchedStatus } from "../components/details-season-watched-status";
+import { seasonWatchedAriaLabel } from "../components/details-season-watched-status.utils";
 import { SeasonWatchedUpToHere } from "../components/details-season-watched-up-to-here";
 import { DetailsSection } from "../components/details-section";
 

@@ -1,7 +1,7 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { usePortalContainer } from "@/components/portal-container";
+import { usePortalContainer } from "@/components/portal-container-context";
 import { Button } from "@/components/ui/button";
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {

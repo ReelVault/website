@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
 import { APP_VERSION, WHATS_NEW_LINKS, type WhatsNewLink } from "@/utils/whats-new";

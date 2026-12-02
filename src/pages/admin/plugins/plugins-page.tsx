@@ -1,4 +1,4 @@
-import type { PluginCatalogEntry } from "@reelvault/sdk";
+import type { ActionDecision, PluginAdminStatus, PluginCatalogEntry } from "@reelvault/sdk";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RefreshCw, Store, Upload } from "lucide-react";
@@ -9,12 +9,13 @@ import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
-import { actionAllowed } from "@/pages/admin/_components/action-decision";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toSorted } from "@/utils/compat";
 import { PluginCard } from "./components/plugin-card";
-import { PluginCatalogCard, pluginCatalogCategoryLabel } from "./components/plugin-catalog-card";
+import { PluginCatalogCard } from "./components/plugin-catalog-card";
+import { pluginCatalogCategoryLabel } from "./components/plugin-catalog-card.utils";
 import { usePluginCatalogActions } from "./plugin-catalog-actions";
 
 type CatalogView = "available" | "installed";
@@ -34,6 +35,244 @@ function catalogStatusRank(status: PluginCatalogEntry["status"]): 0 | 1 | 2 {
 	if (status === "available") return 1;
 
 	return 2;
+}
+
+function categoriesWithCounts(view: CatalogView, category: CategoryFilter, plugins: PluginAdminStatus[], catalog: PluginCatalogEntry[]) {
+	return CATEGORY_FILTERS.map((value) => ({
+		value,
+		label: pluginCatalogCategoryLabel(value),
+		count:
+			view === "installed"
+				? plugins.filter((plugin) => catalog.find((entry) => entry.id === plugin.id)?.category === value).length
+				: catalog.filter((entry) => entry.category === value).length,
+	})).filter((entry) => entry.count > 0 || entry.value === category);
+}
+
+function filteredCatalogEntries(
+	catalog: PluginCatalogEntry[],
+	view: CatalogView,
+	category: CategoryFilter,
+	query: string,
+): PluginCatalogEntry[] {
+	let entries = catalog;
+	if (view === "available") entries = entries.filter((entry) => entry.status !== "installed");
+
+	if (category !== "all") entries = entries.filter((entry) => entry.category === category);
+
+	if (query.length > 0) {
+		entries = entries.filter((entry) => `${entry.name} ${entry.description ?? ""} ${entry.id}`.toLowerCase().includes(query));
+	}
+
+	return toSorted(
+		entries,
+		(left, right) => catalogStatusRank(left.status) - catalogStatusRank(right.status) || left.name.localeCompare(right.name),
+	);
+}
+
+function filterInstalledPlugins(
+	plugins: PluginAdminStatus[],
+	catalog: PluginCatalogEntry[],
+	category: CategoryFilter,
+	query: string,
+): PluginAdminStatus[] {
+	return plugins.filter((plugin) => {
+		if (category !== "all" && catalog.find((entry) => entry.id === plugin.id)?.category !== category) return false;
+
+		return query.length === 0 || `${plugin.name} ${plugin.description ?? ""} ${plugin.id}`.toLowerCase().includes(query);
+	});
+}
+
+function manageablePluginIds(plugins: PluginAdminStatus[], selectedIds: Set<string>): string[] {
+	return plugins.filter((plugin) => selectedIds.has(plugin.id) && actionAllowed(plugin.actions?.manage)).map((plugin) => plugin.id);
+}
+
+interface InstalledPluginStatesProps {
+	isLoading: boolean;
+	isError: boolean;
+	error: Error | null;
+	onRetry: () => void;
+	pluginCount: number;
+	installedCount: number;
+}
+
+function InstalledPluginStates({ isLoading, isError, error, onRetry, pluginCount, installedCount }: InstalledPluginStatesProps) {
+	return (
+		<>
+			{isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
+			{isError && <AppErrorState title={m.admin_plugins_failed_to_fetch_list()} error={error} onRetry={onRetry} />}
+
+			{!(isLoading || isError) && pluginCount === 0 && (
+				<AppEmptyState title={m.admin_plugins_none_installed()} description={m.admin_plugins_install_hint()} />
+			)}
+
+			{!(isLoading || isError) && pluginCount > 0 && installedCount === 0 && (
+				<AppEmptyState title={m.admin_plugins_none_installed()} description={m.admin_plugins_catalog_empty_filter()} />
+			)}
+		</>
+	);
+}
+
+function InstalledBulkActionBar({
+	count,
+	isBulkUpdating,
+	onEnable,
+	onDisable,
+	onClear,
+}: {
+	count: number;
+	isBulkUpdating: boolean;
+	onEnable: () => void;
+	onDisable: () => void;
+	onClear: () => void;
+}) {
+	return (
+		<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-lg border p-3 text-xs">
+			<span className="font-medium">{m.admin_plugins_bulk_selected({ count })}</span>
+			<Button size="sm" disabled={isBulkUpdating} onClick={onEnable}>
+				{m.admin_plugins_bulk_enable()}
+			</Button>
+			<Button variant="outline" size="sm" disabled={isBulkUpdating} onClick={onDisable}>
+				{m.admin_plugins_bulk_disable()}
+			</Button>
+			<Button variant="ghost" size="sm" onClick={onClear}>
+				{m.admin_plugins_bulk_clear()}
+			</Button>
+		</div>
+	);
+}
+
+interface InstalledPluginCardsProps {
+	plugins: PluginAdminStatus[];
+	catalog: PluginCatalogEntry[];
+	isBusy: boolean;
+	selectedIds: Set<string>;
+	onOpenDetails: (entry: PluginCatalogEntry) => void;
+	onUninstall: (id: string) => void;
+	onEnable: (id: string) => void;
+	onDisable: (id: string) => void;
+	onReload: (id: string) => void;
+	onSetCsp: (id: string, enabled: boolean) => void;
+	onSetPinned: (id: string, pinned: boolean) => void;
+	onToggleSelect: (id: string) => void;
+}
+
+function InstalledPluginCards({
+	plugins,
+	catalog,
+	isBusy,
+	selectedIds,
+	onOpenDetails,
+	onUninstall,
+	onEnable,
+	onDisable,
+	onReload,
+	onSetCsp,
+	onSetPinned,
+	onToggleSelect,
+}: InstalledPluginCardsProps) {
+	return (
+		<div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+			{plugins.map((plugin) => {
+				const catalogEntry = catalog.find((entry) => entry.id === plugin.id);
+
+				return (
+					<PluginCard
+						key={plugin.id}
+						plugin={plugin}
+						isBusy={isBusy}
+						onOpenDetails={catalogEntry ? () => onOpenDetails(catalogEntry) : undefined}
+						onUninstall={catalogEntry ? undefined : () => onUninstall(plugin.id)}
+						onEnable={onEnable}
+						onDisable={onDisable}
+						onReload={onReload}
+						onSetCsp={onSetCsp}
+						onSetPinned={onSetPinned}
+						selected={selectedIds.has(plugin.id)}
+						onToggleSelect={() => onToggleSelect(plugin.id)}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
+interface CatalogPluginStatesProps {
+	isLoading: boolean;
+	isError: boolean;
+	error: Error | null;
+	onRetry: () => void;
+	unavailableRepositories: Array<{ repositoryName: string }>;
+	repositoryCount: number;
+	entryCount: number;
+}
+
+function CatalogPluginStates({
+	isLoading,
+	isError,
+	error,
+	onRetry,
+	unavailableRepositories,
+	repositoryCount,
+	entryCount,
+}: CatalogPluginStatesProps) {
+	return (
+		<>
+			{isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
+			{!isLoading && unavailableRepositories.length > 0 && (
+				<div role="alert" className="border-warning/30 bg-warning/10 text-warning rounded-lg border p-3 text-xs">
+					{m.admin_plugins_repositories_unavailable({
+						names: unavailableRepositories.map((repository) => repository.repositoryName).join(", "),
+					})}
+				</div>
+			)}
+			{isError && <AppErrorState title={m.admin_plugins_catalog_failed_to_fetch()} error={error} onRetry={onRetry} />}
+
+			{!(isLoading || isError) && entryCount === 0 && (
+				<AppEmptyState
+					title={m.admin_plugins_catalog_empty()}
+					description={repositoryCount === 0 ? m.admin_plugins_catalog_empty_add_repository() : m.admin_plugins_catalog_empty_filter()}
+				/>
+			)}
+		</>
+	);
+}
+
+function CatalogPluginCards({
+	entries,
+	isBusy,
+	installFor,
+	onOpenDetails,
+}: {
+	entries: PluginCatalogEntry[];
+	isBusy: boolean;
+	installFor: (id: string) => ActionDecision;
+	onOpenDetails: (entry: PluginCatalogEntry) => void;
+}) {
+	return (
+		<div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+			{entries.map((entry) => (
+				<PluginCatalogCard
+					key={`${entry.repositoryId}:${entry.id}`}
+					entry={entry}
+					isBusy={isBusy}
+					install={installFor(entry.id)}
+					onOpenDetails={onOpenDetails}
+				/>
+			))}
+		</div>
+	);
+}
+
+function isPluginBusy(
+	isInstalling: boolean,
+	isInstallingArchive: boolean,
+	isUninstalling: boolean,
+	isReloadingAll: boolean,
+	isEnabling: boolean,
+	isDisabling: boolean,
+	isReloading: boolean,
+): boolean {
+	return isInstalling || isInstallingArchive || isUninstalling || isReloadingAll || isEnabling || isDisabling || isReloading;
 }
 
 export default function AdminPluginsPage() {
@@ -87,45 +326,20 @@ export default function AdminPluginsPage() {
 
 	const [searchQuery, setSearchQuery] = useState("");
 
-	const isBusy = isInstalling || isInstallingArchive || isUninstalling || isReloadingAll || isEnabling || isDisabling || isReloading;
+	const isBusy = isPluginBusy(isInstalling, isInstallingArchive, isUninstalling, isReloadingAll, isEnabling, isDisabling, isReloading);
 
 	const availableCount = catalog.filter((entry) => entry.status !== "installed").length;
 	// The choices count what the current view lists: installed plugins in that view, catalog entries otherwise.
-	const categoriesWithCounts = CATEGORY_FILTERS.map((value) => ({
-		value,
-		label: pluginCatalogCategoryLabel(value),
-		count:
-			view === "installed"
-				? plugins.filter((plugin) => catalog.find((entry) => entry.id === plugin.id)?.category === value).length
-				: catalog.filter((entry) => entry.category === value).length,
-	})).filter((entry) => entry.count > 0 || entry.value === category);
-
-	let entries = catalog;
-	if (view === "available") entries = entries.filter((entry) => entry.status !== "installed");
-
-	if (category !== "all") entries = entries.filter((entry) => entry.category === category);
+	const categoryChoices = categoriesWithCounts(view, category, plugins, catalog);
 
 	const query = searchQuery.trim().toLowerCase();
-	if (query.length > 0) {
-		entries = entries.filter((entry) => `${entry.name} ${entry.description ?? ""} ${entry.id}`.toLowerCase().includes(query));
-	}
-
-	const filteredCatalog = toSorted(
-		entries,
-		(left, right) => catalogStatusRank(left.status) - catalogStatusRank(right.status) || left.name.localeCompare(right.name),
-	);
+	const filteredCatalog = filteredCatalogEntries(catalog, view, category, query);
 
 	// Search and category narrow the installed list too (category comes from the catalog entry).
-	const installedPlugins = plugins.filter((plugin) => {
-		if (category !== "all" && catalog.find((entry) => entry.id === plugin.id)?.category !== category) return false;
-
-		return query.length === 0 || `${plugin.name} ${plugin.description ?? ""} ${plugin.id}`.toLowerCase().includes(query);
-	});
+	const installedPlugins = filterInstalledPlugins(plugins, catalog, category, query);
 	// A bulk action only touches visible plugins the server lets this viewer manage:
 	// a filter change hides earlier picks without forgetting them.
-	const manageableSelectedIds = installedPlugins
-		.filter((plugin) => selectedIds.has(plugin.id) && actionAllowed(plugin.actions?.manage))
-		.map((plugin) => plugin.id);
+	const manageableSelectedIds = manageablePluginIds(installedPlugins, selectedIds);
 
 	const setView = (next: CatalogView) => {
 		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, view: next === "available" ? undefined : next }) }));
@@ -205,7 +419,7 @@ export default function AdminPluginsPage() {
 				className="flex-wrap justify-start"
 			>
 				<ToggleGroupItem value="all">{m.common_all()}</ToggleGroupItem>
-				{categoriesWithCounts.map((entry) => (
+				{categoryChoices.map((entry) => (
 					<ToggleGroupItem key={entry.value} value={entry.value}>
 						<span>{entry.label}</span>
 						<span className="bg-muted py-0.2 text-muted-foreground rounded-full px-1.5 font-mono text-xs">{entry.count}</span>
@@ -215,108 +429,62 @@ export default function AdminPluginsPage() {
 
 			{view === "installed" ? (
 				<AdminSection title={m.admin_plugins_installed_section()}>
-					{pluginsQuery.isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
-					{pluginsQuery.isError && (
-						<AppErrorState
-							title={m.admin_plugins_failed_to_fetch_list()}
-							error={pluginsQuery.error}
-							onRetry={() => detach(pluginsQuery.refetch())}
-						/>
-					)}
-
-					{!(pluginsQuery.isLoading || pluginsQuery.isError) && plugins.length === 0 && (
-						<AppEmptyState title={m.admin_plugins_none_installed()} description={m.admin_plugins_install_hint()} />
-					)}
-
-					{!(pluginsQuery.isLoading || pluginsQuery.isError) && plugins.length > 0 && installedPlugins.length === 0 && (
-						<AppEmptyState title={m.admin_plugins_none_installed()} description={m.admin_plugins_catalog_empty_filter()} />
-					)}
+					<InstalledPluginStates
+						isLoading={pluginsQuery.isLoading}
+						isError={pluginsQuery.isError}
+						error={pluginsQuery.error}
+						onRetry={() => detach(pluginsQuery.refetch())}
+						pluginCount={plugins.length}
+						installedCount={installedPlugins.length}
+					/>
 
 					{!(pluginsQuery.isLoading || pluginsQuery.isError) && installedPlugins.length > 0 && (
 						<>
 							{manageableSelectedIds.length > 0 && (
-								<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-lg border p-3 text-xs">
-									<span className="font-medium">{m.admin_plugins_bulk_selected({ count: manageableSelectedIds.length })}</span>
-									<Button size="sm" disabled={isBulkUpdating} onClick={() => applyToSelected(true, manageableSelectedIds)}>
-										{m.admin_plugins_bulk_enable()}
-									</Button>
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={isBulkUpdating}
-										onClick={() => applyToSelected(false, manageableSelectedIds)}
-									>
-										{m.admin_plugins_bulk_disable()}
-									</Button>
-									<Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
-										{m.admin_plugins_bulk_clear()}
-									</Button>
-								</div>
+								<InstalledBulkActionBar
+									count={manageableSelectedIds.length}
+									isBulkUpdating={isBulkUpdating}
+									onEnable={() => applyToSelected(true, manageableSelectedIds)}
+									onDisable={() => applyToSelected(false, manageableSelectedIds)}
+									onClear={() => setSelectedIds(new Set())}
+								/>
 							)}
-							<div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-								{installedPlugins.map((plugin) => {
-									const catalogEntry = catalog.find((entry) => entry.id === plugin.id);
-
-									return (
-										<PluginCard
-											key={plugin.id}
-											plugin={plugin}
-											isBusy={isBusy}
-											onOpenDetails={catalogEntry ? () => openCatalogDetails(catalogEntry) : undefined}
-											onUninstall={catalogEntry ? undefined : () => detach(uninstallPlugin(plugin.id))}
-											onEnable={(id) => detach(enablePlugin(id))}
-											onDisable={(id) => detach(disablePlugin(id))}
-											onReload={(id) => detach(reloadPlugin(id))}
-											onSetCsp={(id, enabled) => detach(setPluginCsp({ pluginId: id, enabled }))}
-											onSetPinned={(id, pinned) => detach(setPluginPinned({ pluginId: id, pinned }))}
-											selected={selectedIds.has(plugin.id)}
-											onToggleSelect={() => toggleSelected(plugin.id)}
-										/>
-									);
-								})}
-							</div>
+							<InstalledPluginCards
+								plugins={installedPlugins}
+								catalog={catalog}
+								isBusy={isBusy}
+								selectedIds={selectedIds}
+								onOpenDetails={openCatalogDetails}
+								onUninstall={(id) => detach(uninstallPlugin(id))}
+								onEnable={(id) => detach(enablePlugin(id))}
+								onDisable={(id) => detach(disablePlugin(id))}
+								onReload={(id) => detach(reloadPlugin(id))}
+								onSetCsp={(id, enabled) => detach(setPluginCsp({ pluginId: id, enabled }))}
+								onSetPinned={(id, pinned) => detach(setPluginPinned({ pluginId: id, pinned }))}
+								onToggleSelect={toggleSelected}
+							/>
 						</>
 					)}
 				</AdminSection>
 			) : (
 				<AdminSection title={m.admin_plugins_catalog_section()}>
-					{catalogQuery.isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
-					{!catalogQuery.isLoading && unavailableRepositories.length > 0 && (
-						<div role="alert" className="border-warning/30 bg-warning/10 text-warning rounded-lg border p-3 text-xs">
-							{m.admin_plugins_repositories_unavailable({
-								names: unavailableRepositories.map((repository) => repository.repositoryName).join(", "),
-							})}
-						</div>
-					)}
-					{catalogQuery.isError && (
-						<AppErrorState
-							title={m.admin_plugins_catalog_failed_to_fetch()}
-							error={catalogQuery.error}
-							onRetry={() => detach(catalogQuery.refetch())}
-						/>
-					)}
-
-					{!(catalogQuery.isLoading || catalogQuery.isError) && filteredCatalog.length === 0 && (
-						<AppEmptyState
-							title={m.admin_plugins_catalog_empty()}
-							description={
-								repositories.length === 0 ? m.admin_plugins_catalog_empty_add_repository() : m.admin_plugins_catalog_empty_filter()
-							}
-						/>
-					)}
+					<CatalogPluginStates
+						isLoading={catalogQuery.isLoading}
+						isError={catalogQuery.isError}
+						error={catalogQuery.error}
+						onRetry={() => detach(catalogQuery.refetch())}
+						unavailableRepositories={unavailableRepositories}
+						repositoryCount={repositories.length}
+						entryCount={filteredCatalog.length}
+					/>
 
 					{!(catalogQuery.isLoading || catalogQuery.isError) && filteredCatalog.length > 0 && (
-						<div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-							{filteredCatalog.map((entry) => (
-								<PluginCatalogCard
-									key={`${entry.repositoryId}:${entry.id}`}
-									entry={entry}
-									isBusy={isBusy}
-									install={catalogActions.install(entry.id)}
-									onOpenDetails={openCatalogDetails}
-								/>
-							))}
-						</div>
+						<CatalogPluginCards
+							entries={filteredCatalog}
+							isBusy={isBusy}
+							installFor={catalogActions.install}
+							onOpenDetails={openCatalogDetails}
+						/>
 					)}
 				</AdminSection>
 			)}

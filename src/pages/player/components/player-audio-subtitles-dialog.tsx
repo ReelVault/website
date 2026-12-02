@@ -1,3 +1,4 @@
+import type { ClientCapabilities } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Check, Eye, EyeOff, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Subtitles, Timer } from "lucide-react";
 import { useState } from "react";
@@ -16,9 +17,12 @@ import { usePlayerSettings, usePlayerSubtitles } from "../player-context";
 import {
 	isBitmapSubtitle,
 	needsAssBurnInConfirmation,
+	type PlayerMediaFile,
 	type SubtitleBackground,
 	type SubtitleColor,
+	type SubtitleOption,
 	type SubtitlePosition,
+	type SubtitlePreferences,
 	type SubtitleSize,
 } from "../utils/player.types";
 import {
@@ -37,6 +41,9 @@ import { AudioTrackBadges } from "./player-audio-track-badges";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerSubtitleSearchPanel } from "./player-subtitle-search-panel";
 import { SubtitleTrackBadges } from "./player-subtitle-track-badges";
+
+type AudioStream = PlayerMediaFile["audioStreams"][number];
+type DialogTab = "media" | "styling" | "sync" | "search";
 
 let languageDisplayNames: Intl.DisplayNames | undefined;
 try {
@@ -89,6 +96,23 @@ function formatAudioLabel(stream: { language?: string | null; title?: string | n
 	const lang = stream.language ? formatSubtitleLanguage(stream.language) : m.player_default_track();
 
 	return stream.title ? `${lang} (${stream.title})` : lang;
+}
+
+function isAudioCompatible(capabilities: ClientCapabilities | undefined, stream: { codecName?: string | null }): boolean {
+	return Boolean(capabilities?.audioCodecs.some((codec) => codec.toLowerCase() === stream.codecName?.toLowerCase()));
+}
+
+function parseDialogTab(value: string): DialogTab | undefined {
+	if (value === "media" || value === "styling" || value === "sync" || value === "search") return value;
+
+	return undefined;
+}
+
+function resolveOffsetStatus(subtitleOffset: number): string {
+	if (subtitleOffset === 0) return m.player_subtitles_in_sync();
+	if (subtitleOffset > 0) return m.player_subtitles_delayed();
+
+	return m.player_subtitles_early();
 }
 
 const SUBTITLE_PREVIEW_SIZES: Record<SubtitleSize, string> = {
@@ -277,6 +301,522 @@ function CompatibilityToggleButton({
 	);
 }
 
+function OptionButtonGroup<T extends string>({
+	options,
+	value,
+	onSelect,
+}: {
+	options: ReadonlyArray<{ value: T; label: string; colorClass?: string }>;
+	value: T;
+	onSelect: (value: T) => void;
+}) {
+	return (
+		<div className="flex flex-col gap-1.5">
+			{options.map((option) => (
+				<Button
+					key={option.value}
+					type="button"
+					aria-pressed={value === option.value}
+					variant={value === option.value ? "default" : "outline"}
+					size="sm"
+					className="justify-start"
+					onClick={() => onSelect(option.value)}
+				>
+					{option.colorClass && <span className={cn("mr-2 size-2.5 rounded-full border border-black/20", option.colorClass)} />}
+					{option.label}
+				</Button>
+			))}
+		</div>
+	);
+}
+
+function DialogTabsList({ subtitleOffset }: { subtitleOffset: number }) {
+	return (
+		<TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto sm:w-fit sm:justify-center">
+			<TabsTrigger value="media">{m.player_tracks_subtitles()}</TabsTrigger>
+			<TabsTrigger value="sync">
+				{m.player_sync_heading()}
+				{subtitleOffset !== 0 && (
+					<span className="bg-primary/20 py-0.2 text-primary ml-1.5 rounded px-1 font-mono text-[10px]">
+						{subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}s` : `${subtitleOffset.toFixed(1)}s`}
+					</span>
+				)}
+			</TabsTrigger>
+			<TabsTrigger value="styling">{m.player_style_position_tab()}</TabsTrigger>
+			<TabsTrigger value="search">{m.player_search_online()}</TabsTrigger>
+		</TabsList>
+	);
+}
+
+function AudioTrackRow({
+	stream,
+	selected,
+	compatible,
+	onSelect,
+}: {
+	stream: AudioStream;
+	selected: boolean;
+	compatible: boolean;
+	onSelect: () => void;
+}) {
+	const hasCodecInfo = stream.codecName || (stream.channelLayout ?? stream.channels);
+
+	return (
+		<button
+			type="button"
+			onClick={onSelect}
+			className={cn(
+				"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
+				selected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+			)}
+		>
+			<div className="flex size-4 shrink-0 items-center justify-center">{selected ? <Check className="text-primary size-4" /> : null}</div>
+			<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+				<div className="flex min-w-0 items-center gap-1.5">
+					<span className="min-w-0 break-words">{formatAudioLabel(stream)}</span>
+					{compatible ? (
+						<Badge variant="success" size="xs" className="shrink-0">
+							{m.player_best_compat()}
+						</Badge>
+					) : (
+						<Badge variant="warning" size="xs" className="shrink-0">
+							{m.player_needs_transcoding()}
+						</Badge>
+					)}
+					<AudioTrackBadges stream={stream} />
+				</div>
+				{hasCodecInfo && (
+					<span className="text-muted-foreground/70 shrink-0 font-mono text-xs">
+						{stream.codecName.toUpperCase()} {stream.channelLayout ?? (stream.channels ? `${stream.channels}ch` : "")}
+					</span>
+				)}
+			</div>
+		</button>
+	);
+}
+
+function AudioColumn({
+	visibleStreams,
+	selectedStream,
+	capabilities,
+	hiddenCount,
+	showIncompatible,
+	onToggleIncompatible,
+	onSelect,
+}: {
+	visibleStreams: AudioStream[];
+	selectedStream: AudioStream | undefined;
+	capabilities: ClientCapabilities | undefined;
+	hiddenCount: number;
+	showIncompatible: boolean;
+	onToggleIncompatible: () => void;
+	onSelect: (stream: AudioStream) => void;
+}) {
+	return (
+		<div className="flex flex-col">
+			<div className="flex items-center justify-between gap-2">
+				<div className="bg-muted/80 text-foreground flex-1 rounded-md px-4 py-2 text-center text-sm font-semibold tracking-wide shadow-xs">
+					{m.player_audio_col()}
+				</div>
+				{hiddenCount > 0 && (
+					<CompatibilityToggleButton
+						hiddenCount={hiddenCount}
+						isShown={showIncompatible}
+						onToggle={onToggleIncompatible}
+						label={m.player_audio_tracks_word()}
+					/>
+				)}
+			</div>
+			<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
+				{visibleStreams.length === 0 ? (
+					<div className="text-muted-foreground py-8 text-center text-sm">{m.player_no_alternative_audio()}</div>
+				) : (
+					visibleStreams.map((stream) => (
+						<AudioTrackRow
+							key={stream.index}
+							stream={stream}
+							selected={selectedStream?.index === stream.index}
+							compatible={isAudioCompatible(capabilities, stream)}
+							onSelect={() => onSelect(stream)}
+						/>
+					))
+				)}
+			</div>
+		</div>
+	);
+}
+
+function SubtitleTrackRow({ subtitle, selected, onSelect }: { subtitle: SubtitleOption; selected: boolean; onSelect: () => void }) {
+	const isBitmap = isBitmapSubtitle(subtitle.format);
+
+	return (
+		<button
+			type="button"
+			disabled={isBitmap}
+			onClick={onSelect}
+			className={cn(
+				"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
+				selected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+				isBitmap && "hover:text-muted-foreground cursor-not-allowed opacity-50 hover:bg-transparent",
+			)}
+			title={isBitmap ? m.player_pgs_vobsub_unsupported() : undefined}
+		>
+			<div className="flex size-4 shrink-0 items-center justify-center">{selected ? <Check className="text-primary size-4" /> : null}</div>
+			<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+				<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
+				<SubtitleTrackBadges subtitle={subtitle} />
+			</div>
+		</button>
+	);
+}
+
+function SubtitlesColumn({
+	visibleSubtitles,
+	selectedSubtitleId,
+	hiddenCount,
+	showIncompatible,
+	preferredOnly,
+	hasPreferredLanguages,
+	onToggleIncompatible,
+	onTogglePreferredOnly,
+	onSelect,
+	onStyling,
+	onSearch,
+}: {
+	visibleSubtitles: SubtitleOption[];
+	selectedSubtitleId: string | undefined;
+	hiddenCount: number;
+	showIncompatible: boolean;
+	preferredOnly: boolean;
+	hasPreferredLanguages: boolean;
+	onToggleIncompatible: () => void;
+	onTogglePreferredOnly: () => void;
+	onSelect: (id?: string) => void;
+	onStyling: () => void;
+	onSearch: () => void;
+}) {
+	return (
+		<div className="flex flex-col">
+			<div className="flex items-center justify-between gap-2">
+				<div className="bg-muted/80 text-foreground flex-1 rounded-md px-4 py-2 text-center text-sm font-semibold tracking-wide shadow-xs">
+					{m.admin_nav_subtitles()}
+				</div>
+				{hiddenCount > 0 && (
+					<CompatibilityToggleButton
+						hiddenCount={hiddenCount}
+						isShown={showIncompatible}
+						onToggle={onToggleIncompatible}
+						label={m.player_subtitles_word()}
+					/>
+				)}
+			</div>
+			{hasPreferredLanguages && (
+				<button
+					type="button"
+					aria-pressed={preferredOnly}
+					onClick={onTogglePreferredOnly}
+					className={cn(
+						"mt-2 inline-flex min-h-10 items-center self-start rounded-full px-3 py-1 text-xs transition-colors sm:min-h-0",
+						preferredOnly ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
+					)}
+				>
+					{m.player_subtitles_preferred_only()}
+				</button>
+			)}
+			<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
+				<button
+					type="button"
+					onClick={() => onSelect()}
+					className={cn(
+						"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
+						!selectedSubtitleId ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+					)}
+				>
+					<div className="flex size-4 shrink-0 items-center justify-center">
+						{!selectedSubtitleId ? <Check className="text-primary size-4" /> : null}
+					</div>
+					<span>{m.common_disabled()}</span>
+				</button>
+
+				{visibleSubtitles.map((subtitle) => (
+					<SubtitleTrackRow
+						key={subtitle.id}
+						subtitle={subtitle}
+						selected={selectedSubtitleId === subtitle.id}
+						onSelect={() => onSelect(subtitle.id)}
+					/>
+				))}
+			</div>
+
+			<div className="border-border/30 mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+				<Button tone="muted" type="button" variant="ghost" size="sm" onClick={onStyling}>
+					<SlidersHorizontal className="mr-1.5 size-3.5" />
+					{m.player_sub_style_position()}
+				</Button>
+				<Button tone="muted" type="button" variant="ghost" size="sm" onClick={onSearch}>
+					<Search className="mr-1.5 size-3.5" />
+					{m.player_subtitles_search_online()}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+function SubtitlePreview({
+	subtitleSize,
+	subtitleColor,
+	subtitleBackground,
+	subtitleFont,
+	subtitleOutline,
+	subtitleScale,
+}: {
+	subtitleSize: SubtitleSize;
+	subtitleColor: SubtitleColor;
+	subtitleBackground: SubtitleBackground;
+	subtitleFont: SubtitleFont;
+	subtitleOutline: SubtitleOutline;
+	subtitleScale: number;
+}) {
+	return (
+		<div
+			className="border-border/50 relative mt-5 flex h-28 w-full items-center justify-center rounded-xl border bg-black/90 p-4 shadow-inner"
+			style={subtitleOverlayStyle(subtitleScale)}
+		>
+			<span className="text-muted-foreground/60 absolute top-2.5 left-3 font-mono text-[10px] tracking-wider uppercase">
+				{m.player_live_preview()}
+			</span>
+			<span
+				className={cn(
+					"px-3 py-1 font-semibold transition-[border-color,background-color,color,box-shadow]",
+					SUBTITLE_FONT_CLASSES[subtitleFont],
+					SUBTITLE_OUTLINE_CLASSES[subtitleOutline],
+					subtitleColor === "white" && "text-white",
+					subtitleColor === "yellow" && "text-amber-300",
+					subtitleColor === "cyan" && "text-cyan-300",
+					subtitleColor === "green" && "text-emerald-300",
+					subtitleBackground === "semi" && "rounded bg-black/70",
+					subtitleBackground === "solid" && "rounded bg-black",
+					subtitleBackground === "none" && "bg-transparent shadow-[0_2px_4px_rgba(0,0,0,0.9)]",
+				)}
+				style={{ fontSize: `calc(${SUBTITLE_PREVIEW_SIZES[subtitleSize]} * var(--rv-subtitle-size-scale, 1))` }}
+			>
+				{m.player_sample_subtitle_player()}
+			</span>
+		</div>
+	);
+}
+
+function StylingTab({
+	subtitleSize,
+	subtitlePosition,
+	subtitleColor,
+	subtitleBackground,
+	subtitleFont,
+	subtitleOutline,
+	subtitleScale,
+	updateSubtitlePreferences,
+}: {
+	subtitleSize: SubtitleSize;
+	subtitlePosition: SubtitlePosition;
+	subtitleColor: SubtitleColor;
+	subtitleBackground: SubtitleBackground;
+	subtitleFont: SubtitleFont;
+	subtitleOutline: SubtitleOutline;
+	subtitleScale: number;
+	updateSubtitlePreferences: (prefs: Partial<SubtitlePreferences>) => Promise<void>;
+}) {
+	return (
+		<TabsContent value="styling" className="mt-0 space-y-5 py-1">
+			<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_size()}</h4>
+					<OptionButtonGroup
+						options={SUBTITLE_SIZES}
+						value={subtitleSize}
+						onSelect={(value) => detach(() => updateSubtitlePreferences({ subtitleSize: value }))}
+					/>
+				</div>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_position_heading()}</h4>
+					<OptionButtonGroup
+						options={SUBTITLE_POSITIONS}
+						value={subtitlePosition}
+						onSelect={(value) => detach(() => updateSubtitlePreferences({ subtitlePosition: value }))}
+					/>
+				</div>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_text_color()}</h4>
+					<OptionButtonGroup
+						options={SUBTITLE_COLORS}
+						value={subtitleColor}
+						onSelect={(value) => detach(() => updateSubtitlePreferences({ subtitleColor: value }))}
+					/>
+				</div>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.user_background_style()}</h4>
+					<OptionButtonGroup
+						options={SUBTITLE_BACKGROUNDS}
+						value={subtitleBackground}
+						onSelect={(value) => detach(() => updateSubtitlePreferences({ subtitleBackground: value }))}
+					/>
+				</div>
+			</div>
+
+			<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_font_family()}</h4>
+					<OptionButtonGroup options={SUBTITLE_FONT_OPTIONS} value={subtitleFont} onSelect={storeSubtitleFont} />
+				</div>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_outline_heading()}</h4>
+					<OptionButtonGroup options={SUBTITLE_OUTLINE_OPTIONS} value={subtitleOutline} onSelect={storeSubtitleOutline} />
+				</div>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_scale_heading()}</h4>
+					<p className="text-primary font-mono text-sm font-semibold">{m.player_subtitle_scale_value({ percent: subtitleScale })}</p>
+					<input
+						type="range"
+						min={SUBTITLE_SCALE_MIN}
+						max={SUBTITLE_SCALE_MAX}
+						step={SUBTITLE_SCALE_STEP}
+						value={subtitleScale}
+						aria-label={m.player_subtitle_scale_slider()}
+						className="focus-visible:ring-primary h-8 w-full cursor-pointer accent-current focus-visible:ring-2 focus-visible:outline-none"
+						onChange={(event) => storeSubtitleScale(Number(event.target.value))}
+					/>
+				</div>
+			</div>
+
+			<SubtitlePreview
+				subtitleSize={subtitleSize}
+				subtitleColor={subtitleColor}
+				subtitleBackground={subtitleBackground}
+				subtitleFont={subtitleFont}
+				subtitleOutline={subtitleOutline}
+				subtitleScale={subtitleScale}
+			/>
+		</TabsContent>
+	);
+}
+
+function SyncTab({
+	subtitleOffset,
+	offsetStatus,
+	adjustSubtitleOffset,
+	setSubtitleOffset,
+}: {
+	subtitleOffset: number;
+	offsetStatus: string;
+	adjustSubtitleOffset: (delta: number) => void;
+	setSubtitleOffset: (value: number) => void;
+}) {
+	return (
+		<TabsContent value="sync" className="mt-0 space-y-6 py-2">
+			<div className="flex flex-col gap-6">
+				<Card variant="muted" padding="roomy" className="items-center justify-center text-center">
+					<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_offset_field()}</span>
+					<div className="mt-2 flex items-baseline gap-1">
+						<span className="text-primary font-mono text-4xl font-black tracking-tight">
+							{subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}` : subtitleOffset.toFixed(1)}
+						</span>
+						<span className="text-muted-foreground text-lg font-semibold">{m.player_seconds_word()}</span>
+					</div>
+					<p className="text-muted-foreground mt-2 max-w-md text-xs">{offsetStatus}</p>
+				</Card>
+
+				<div className="space-y-2">
+					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_quick_fix()}</h4>
+					<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => adjustSubtitleOffset(-1.0)}
+							aria-label={m.player_delay_minus_1()}
+						>
+							<Minus className="text-destructive size-3" /> {m.player_delay_1_second()}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => adjustSubtitleOffset(-0.1)}
+							aria-label={m.player_delay_minus_point1()}
+						>
+							<Minus className="text-destructive size-3" /> {m.player_delay_point_1_second()}
+						</Button>
+						<Button
+							type="button"
+							variant={subtitleOffset === 0 ? "secondary" : "outline"}
+							size="sm"
+							className="col-span-2 sm:col-span-1"
+							onClick={() => setSubtitleOffset(0)}
+							disabled={subtitleOffset === 0}
+						>
+							<RotateCcw className="size-3" /> {m.player_reset_zero()}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => adjustSubtitleOffset(0.1)}
+							aria-label={m.player_delay_plus_point1()}
+						>
+							<Plus className="text-success size-3" /> {m.player_delay_point_1_second()}
+						</Button>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => adjustSubtitleOffset(1.0)}
+							aria-label={m.player_delay_plus_1()}
+						>
+							<Plus className="text-success size-3" /> {m.player_delay_1_second()}
+						</Button>
+					</div>
+				</div>
+
+				<div className="space-y-3 pt-2">
+					<div className="text-muted-foreground flex justify-between text-xs">
+						<span>{m.player_seek_earlier_10s()}</span>
+						<span>{m.player_offset_zero()}</span>
+						<span>{m.player_seek_later_10s()}</span>
+					</div>
+					<Slider
+						min={-10}
+						max={10}
+						step={0.1}
+						aria-label={m.player_subtitle_offset_field()}
+						value={[subtitleOffset]}
+						onValueChange={(val) => {
+							const next: unknown = Array.isArray(val) ? val[0] : val;
+							if (typeof next === "number") {
+								setSubtitleOffset(Math.round(next * 10) / 10);
+							}
+						}}
+					/>
+				</div>
+
+				<Card size="xs" variant="subtle" padding="compact">
+					<div className="text-foreground flex items-center gap-2 font-medium">
+						<Timer className="text-primary size-4" />
+						<span>{m.player_shortcuts_on_the_fly()}</span>
+					</div>
+					<p className="mt-1 leading-relaxed">
+						{m.player_shortcuts_subtitle_timing_press()} <Kbd>{"G"}</Kbd> {m.player_shortcuts_subtitle_timing_advance()} <Kbd>{"H"}</Kbd>{" "}
+						{m.player_shortcuts_subtitle_timing_delay()}
+					</p>
+				</Card>
+			</div>
+		</TabsContent>
+	);
+}
+
 export function PlayerAudioSubtitlesDialog() {
 	const { audioStreams, selectedAudioStream, onAudioStreamChange } = usePlayerSettings();
 	const capabilities = useClientCapabilities();
@@ -300,29 +840,21 @@ export function PlayerAudioSubtitlesDialog() {
 
 	const [isOpen, setIsOpen] = useState(false);
 	const [pendingAssSubtitleId, setPendingAssSubtitleId] = useState<string | undefined>();
-	const [activeTab, setActiveTab] = useState<"media" | "styling" | "sync" | "search">("media");
+	const [activeTab, setActiveTab] = useState<DialogTab>("media");
 	const [showIncompatibleAudio, setShowIncompatibleAudio] = useState(false);
 	const [showIncompatibleSubtitles, setShowIncompatibleSubtitles] = useState(false);
 	const [preferredOnlySubtitles, setPreferredOnlySubtitles] = useState(false);
 
-	const isAudioCompatible = (stream: { codecName?: string | null }) =>
-		Boolean(capabilities?.audioCodecs.some((c) => c.toLowerCase() === stream.codecName?.toLowerCase()));
-
-	const audioSplit = splitByCompatibility(audioStreams, isAudioCompatible);
+	const audioSplit = splitByCompatibility(audioStreams, (stream) => isAudioCompatible(capabilities, stream));
 	const visibleAudioStreams = showIncompatibleAudio ? audioStreams : audioSplit.visible;
-	const hasHiddenAudio = audioSplit.hiddenCount > 0;
 
 	const subtitleSplit = splitByCompatibility(subtitles, isSubtitleCompatible);
 	const compatibleSubtitles = showIncompatibleSubtitles ? subtitles : subtitleSplit.visible;
 	const visibleSubtitles = preferredOnlySubtitles
 		? compatibleSubtitles.filter((subtitle) => isPreferredLanguage(subtitle.language, preferredSubtitleLanguages))
 		: compatibleSubtitles;
-	const hasHiddenSubtitles = subtitleSplit.hiddenCount > 0;
 
-	let offsetStatus: string;
-	if (subtitleOffset === 0) offsetStatus = m.player_subtitles_in_sync();
-	else if (subtitleOffset > 0) offsetStatus = m.player_subtitles_delayed();
-	else offsetStatus = m.player_subtitles_early();
+	const offsetStatus = resolveOffsetStatus(subtitleOffset);
 
 	const selectSubtitle = (id?: string) => {
 		const subtitle = subtitles.find((candidate) => candidate.id === id);
@@ -354,443 +886,58 @@ export function PlayerAudioSubtitlesDialog() {
 				<Tabs
 					value={activeTab}
 					onValueChange={(val) => {
-						const tab = String(val);
-						if (tab === "media" || tab === "styling" || tab === "sync" || tab === "search") {
-							setActiveTab(tab);
-						}
+						const tab = parseDialogTab(String(val));
+						if (tab) setActiveTab(tab);
 					}}
 					className="w-full min-w-0"
 				>
-					<TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto sm:w-fit sm:justify-center">
-						<TabsTrigger value="media">{m.player_tracks_subtitles()}</TabsTrigger>
-						<TabsTrigger value="sync">
-							{m.player_sync_heading()}
-							{subtitleOffset !== 0 && (
-								<span className="bg-primary/20 py-0.2 text-primary ml-1.5 rounded px-1 font-mono text-[10px]">
-									{subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}s` : `${subtitleOffset.toFixed(1)}s`}
-								</span>
-							)}
-						</TabsTrigger>
-						<TabsTrigger value="styling">{m.player_style_position_tab()}</TabsTrigger>
-						<TabsTrigger value="search">{m.player_search_online()}</TabsTrigger>
-					</TabsList>
+					<DialogTabsList subtitleOffset={subtitleOffset} />
 
 					{/* Main two-column view: audio on the left, subtitles on the right */}
 					<TabsContent value="media" className="mt-0">
 						<div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
-							<div className="flex flex-col">
-								<div className="flex items-center justify-between gap-2">
-									<div className="bg-muted/80 text-foreground flex-1 rounded-md px-4 py-2 text-center text-sm font-semibold tracking-wide shadow-xs">
-										{m.player_audio_col()}
-									</div>
-									{hasHiddenAudio && (
-										<CompatibilityToggleButton
-											hiddenCount={audioSplit.hiddenCount}
-											isShown={showIncompatibleAudio}
-											onToggle={() => setShowIncompatibleAudio((value) => !value)}
-											label={m.player_audio_tracks_word()}
-										/>
-									)}
-								</div>
-								<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
-									{visibleAudioStreams.length === 0 ? (
-										<div className="text-muted-foreground py-8 text-center text-sm">{m.player_no_alternative_audio()}</div>
-									) : (
-										visibleAudioStreams.map((stream) => {
-											const isSelected = selectedAudioStream?.index === stream.index;
-											const isDirectCompatible = isAudioCompatible(stream);
-
-											return (
-												<button
-													key={stream.index}
-													type="button"
-													onClick={() => onAudioStreamChange(stream.index)}
-													className={cn(
-														"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
-														isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-													)}
-												>
-													<div className="flex size-4 shrink-0 items-center justify-center">
-														{isSelected ? <Check className="text-primary size-4" /> : null}
-													</div>
-													<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-														<div className="flex min-w-0 items-center gap-1.5">
-															<span className="min-w-0 break-words">{formatAudioLabel(stream)}</span>
-															{isDirectCompatible ? (
-																<Badge variant="success" size="xs" className="shrink-0">
-																	{m.player_best_compat()}
-																</Badge>
-															) : (
-																<Badge variant="warning" size="xs" className="shrink-0">
-																	{m.player_needs_transcoding()}
-																</Badge>
-															)}
-															<AudioTrackBadges stream={stream} />
-														</div>
-														{(stream.codecName || (stream.channelLayout ?? stream.channels)) && (
-															<span className="text-muted-foreground/70 shrink-0 font-mono text-xs">
-																{stream.codecName.toUpperCase()} {stream.channelLayout ?? (stream.channels ? `${stream.channels}ch` : "")}
-															</span>
-														)}
-													</div>
-												</button>
-											);
-										})
-									)}
-								</div>
-							</div>
-
-							<div className="flex flex-col">
-								<div className="flex items-center justify-between gap-2">
-									<div className="bg-muted/80 text-foreground flex-1 rounded-md px-4 py-2 text-center text-sm font-semibold tracking-wide shadow-xs">
-										{m.admin_nav_subtitles()}
-									</div>
-									{hasHiddenSubtitles && (
-										<CompatibilityToggleButton
-											hiddenCount={subtitleSplit.hiddenCount}
-											isShown={showIncompatibleSubtitles}
-											onToggle={() => setShowIncompatibleSubtitles((value) => !value)}
-											label={m.player_subtitles_word()}
-										/>
-									)}
-								</div>
-								{preferredSubtitleLanguages.length > 0 && (
-									<button
-										type="button"
-										aria-pressed={preferredOnlySubtitles}
-										onClick={() => setPreferredOnlySubtitles((value) => !value)}
-										className={cn(
-											"mt-2 inline-flex min-h-10 items-center self-start rounded-full px-3 py-1 text-xs transition-colors sm:min-h-0",
-											preferredOnlySubtitles ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground",
-										)}
-									>
-										{m.player_subtitles_preferred_only()}
-									</button>
-								)}
-								<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
-									<button
-										type="button"
-										onClick={() => selectSubtitle()}
-										className={cn(
-											"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
-											!selectedSubtitleId ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-										)}
-									>
-										<div className="flex size-4 shrink-0 items-center justify-center">
-											{!selectedSubtitleId ? <Check className="text-primary size-4" /> : null}
-										</div>
-										<span>{m.common_disabled()}</span>
-									</button>
-
-									{visibleSubtitles.map((subtitle) => {
-										const isBitmap = isBitmapSubtitle(subtitle.format);
-										const isSelected = selectedSubtitleId === subtitle.id;
-
-										return (
-											<button
-												key={subtitle.id}
-												type="button"
-												disabled={isBitmap}
-												onClick={() => selectSubtitle(subtitle.id)}
-												className={cn(
-													"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
-													isSelected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-													isBitmap && "hover:text-muted-foreground cursor-not-allowed opacity-50 hover:bg-transparent",
-												)}
-												title={isBitmap ? m.player_pgs_vobsub_unsupported() : undefined}
-											>
-												<div className="flex size-4 shrink-0 items-center justify-center">
-													{isSelected ? <Check className="text-primary size-4" /> : null}
-												</div>
-												<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-													<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
-													<SubtitleTrackBadges subtitle={subtitle} />
-												</div>
-											</button>
-										);
-									})}
-								</div>
-
-								<div className="border-border/30 mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-									<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setActiveTab("styling")}>
-										<SlidersHorizontal className="mr-1.5 size-3.5" />
-										{m.player_sub_style_position()}
-									</Button>
-									<Button tone="muted" type="button" variant="ghost" size="sm" onClick={() => setActiveTab("search")}>
-										<Search className="mr-1.5 size-3.5" />
-										{m.player_subtitles_search_online()}
-									</Button>
-								</div>
-							</div>
+							<AudioColumn
+								visibleStreams={visibleAudioStreams}
+								selectedStream={selectedAudioStream}
+								capabilities={capabilities}
+								hiddenCount={audioSplit.hiddenCount}
+								showIncompatible={showIncompatibleAudio}
+								onToggleIncompatible={() => setShowIncompatibleAudio((value) => !value)}
+								onSelect={(stream) => onAudioStreamChange(stream.index)}
+							/>
+							<SubtitlesColumn
+								visibleSubtitles={visibleSubtitles}
+								selectedSubtitleId={selectedSubtitleId}
+								hiddenCount={subtitleSplit.hiddenCount}
+								showIncompatible={showIncompatibleSubtitles}
+								preferredOnly={preferredOnlySubtitles}
+								hasPreferredLanguages={preferredSubtitleLanguages.length > 0}
+								onToggleIncompatible={() => setShowIncompatibleSubtitles((value) => !value)}
+								onTogglePreferredOnly={() => setPreferredOnlySubtitles((value) => !value)}
+								onSelect={selectSubtitle}
+								onStyling={() => setActiveTab("styling")}
+								onSearch={() => setActiveTab("search")}
+							/>
 						</div>
 					</TabsContent>
 
-					<TabsContent value="styling" className="mt-0 space-y-5 py-1">
-						<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_size()}</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_SIZES.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitleSize === option.value}
-											variant={subtitleSize === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => detach(() => updateSubtitlePreferences({ subtitleSize: option.value }))}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
+					<StylingTab
+						subtitleSize={subtitleSize}
+						subtitlePosition={subtitlePosition}
+						subtitleColor={subtitleColor}
+						subtitleBackground={subtitleBackground}
+						subtitleFont={subtitleFont}
+						subtitleOutline={subtitleOutline}
+						subtitleScale={subtitleScale}
+						updateSubtitlePreferences={updateSubtitlePreferences}
+					/>
 
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_position_heading()}</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_POSITIONS.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitlePosition === option.value}
-											variant={subtitlePosition === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => detach(() => updateSubtitlePreferences({ subtitlePosition: option.value }))}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
-
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_text_color()}</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_COLORS.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitleColor === option.value}
-											variant={subtitleColor === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => detach(() => updateSubtitlePreferences({ subtitleColor: option.value }))}
-										>
-											<span className={cn("mr-2 size-2.5 rounded-full border border-black/20", option.colorClass)} />
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
-
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.user_background_style()}</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_BACKGROUNDS.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitleBackground === option.value}
-											variant={subtitleBackground === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => detach(() => updateSubtitlePreferences({ subtitleBackground: option.value }))}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
-						</div>
-
-						<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_font_family()}</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_FONT_OPTIONS.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitleFont === option.value}
-											variant={subtitleFont === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => storeSubtitleFont(option.value)}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
-
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-									{m.player_subtitle_outline_heading()}
-								</h4>
-								<div className="flex flex-col gap-1.5">
-									{SUBTITLE_OUTLINE_OPTIONS.map((option) => (
-										<Button
-											key={option.value}
-											type="button"
-											aria-pressed={subtitleOutline === option.value}
-											variant={subtitleOutline === option.value ? "default" : "outline"}
-											size="sm"
-											className="justify-start"
-											onClick={() => storeSubtitleOutline(option.value)}
-										>
-											{option.label}
-										</Button>
-									))}
-								</div>
-							</div>
-
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-									{m.player_subtitle_scale_heading()}
-								</h4>
-								<p className="text-primary font-mono text-sm font-semibold">{m.player_subtitle_scale_value({ percent: subtitleScale })}</p>
-								<input
-									type="range"
-									min={SUBTITLE_SCALE_MIN}
-									max={SUBTITLE_SCALE_MAX}
-									step={SUBTITLE_SCALE_STEP}
-									value={subtitleScale}
-									aria-label={m.player_subtitle_scale_slider()}
-									className="focus-visible:ring-primary h-8 w-full cursor-pointer accent-current focus-visible:ring-2 focus-visible:outline-none"
-									onChange={(event) => storeSubtitleScale(Number(event.target.value))}
-								/>
-							</div>
-						</div>
-
-						<div
-							className="border-border/50 relative mt-5 flex h-28 w-full items-center justify-center rounded-xl border bg-black/90 p-4 shadow-inner"
-							style={subtitleOverlayStyle(subtitleScale)}
-						>
-							<span className="text-muted-foreground/60 absolute top-2.5 left-3 font-mono text-[10px] tracking-wider uppercase">
-								{m.player_live_preview()}
-							</span>
-							<span
-								className={cn(
-									"px-3 py-1 font-semibold transition-[border-color,background-color,color,box-shadow]",
-									SUBTITLE_FONT_CLASSES[subtitleFont],
-									SUBTITLE_OUTLINE_CLASSES[subtitleOutline],
-									subtitleColor === "white" && "text-white",
-									subtitleColor === "yellow" && "text-amber-300",
-									subtitleColor === "cyan" && "text-cyan-300",
-									subtitleColor === "green" && "text-emerald-300",
-									subtitleBackground === "semi" && "rounded bg-black/70",
-									subtitleBackground === "solid" && "rounded bg-black",
-									subtitleBackground === "none" && "bg-transparent shadow-[0_2px_4px_rgba(0,0,0,0.9)]",
-								)}
-								style={{ fontSize: `calc(${SUBTITLE_PREVIEW_SIZES[subtitleSize]} * var(--rv-subtitle-size-scale, 1))` }}
-							>
-								{m.player_sample_subtitle_player()}
-							</span>
-						</div>
-					</TabsContent>
-
-					<TabsContent value="sync" className="mt-0 space-y-6 py-2">
-						<div className="flex flex-col gap-6">
-							<Card variant="muted" padding="roomy" className="items-center justify-center text-center">
-								<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-									{m.player_subtitle_offset_field()}
-								</span>
-								<div className="mt-2 flex items-baseline gap-1">
-									<span className="text-primary font-mono text-4xl font-black tracking-tight">
-										{subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}` : subtitleOffset.toFixed(1)}
-									</span>
-									<span className="text-muted-foreground text-lg font-semibold">{m.player_seconds_word()}</span>
-								</div>
-								<p className="text-muted-foreground mt-2 max-w-md text-xs">{offsetStatus}</p>
-							</Card>
-
-							<div className="space-y-2">
-								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_quick_fix()}</h4>
-								<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => adjustSubtitleOffset(-1.0)}
-										aria-label={m.player_delay_minus_1()}
-									>
-										<Minus className="text-destructive size-3" /> {m.player_delay_1_second()}
-									</Button>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => adjustSubtitleOffset(-0.1)}
-										aria-label={m.player_delay_minus_point1()}
-									>
-										<Minus className="text-destructive size-3" /> {m.player_delay_point_1_second()}
-									</Button>
-									<Button
-										type="button"
-										variant={subtitleOffset === 0 ? "secondary" : "outline"}
-										size="sm"
-										className="col-span-2 sm:col-span-1"
-										onClick={() => setSubtitleOffset(0)}
-										disabled={subtitleOffset === 0}
-									>
-										<RotateCcw className="size-3" /> {m.player_reset_zero()}
-									</Button>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => adjustSubtitleOffset(0.1)}
-										aria-label={m.player_delay_plus_point1()}
-									>
-										<Plus className="text-success size-3" /> {m.player_delay_point_1_second()}
-									</Button>
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => adjustSubtitleOffset(1.0)}
-										aria-label={m.player_delay_plus_1()}
-									>
-										<Plus className="text-success size-3" /> {m.player_delay_1_second()}
-									</Button>
-								</div>
-							</div>
-
-							<div className="space-y-3 pt-2">
-								<div className="text-muted-foreground flex justify-between text-xs">
-									<span>{m.player_seek_earlier_10s()}</span>
-									<span>{m.player_offset_zero()}</span>
-									<span>{m.player_seek_later_10s()}</span>
-								</div>
-								<Slider
-									min={-10}
-									max={10}
-									step={0.1}
-									aria-label={m.player_subtitle_offset_field()}
-									value={[subtitleOffset]}
-									onValueChange={(val) => {
-										const next: unknown = Array.isArray(val) ? val[0] : val;
-										if (typeof next === "number") {
-											setSubtitleOffset(Math.round(next * 10) / 10);
-										}
-									}}
-								/>
-							</div>
-
-							<Card size="xs" variant="subtle" padding="compact">
-								<div className="text-foreground flex items-center gap-2 font-medium">
-									<Timer className="text-primary size-4" />
-									<span>{m.player_shortcuts_on_the_fly()}</span>
-								</div>
-								<p className="mt-1 leading-relaxed">
-									{m.player_shortcuts_subtitle_timing_press()} <Kbd>{"G"}</Kbd> {m.player_shortcuts_subtitle_timing_advance()}{" "}
-									<Kbd>{"H"}</Kbd> {m.player_shortcuts_subtitle_timing_delay()}
-								</p>
-							</Card>
-						</div>
-					</TabsContent>
+					<SyncTab
+						subtitleOffset={subtitleOffset}
+						offsetStatus={offsetStatus}
+						adjustSubtitleOffset={adjustSubtitleOffset}
+						setSubtitleOffset={setSubtitleOffset}
+					/>
 
 					<TabsContent value="search" className="mt-0 py-2">
 						<PlayerSubtitleSearchPanel />

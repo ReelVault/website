@@ -118,12 +118,20 @@ export function useCurationRuns() {
 	};
 	const auditMutation = useMutation({
 		mutationFn: () => reelvault.admin.runCurationAudit(),
-		onSuccess: onQueued,
+		onSuccess: async (operation) => {
+			onQueued(operation);
+			// The queued run is a new worker operation; its list must include it.
+			await queryClient.invalidateQueries({ queryKey: adminKeys.workerOperations() });
+		},
 		onError: (error) => toastError(m.toast_admin_curation_run_failed(), error),
 	});
 	const decodeCheckMutation = useMutation({
 		mutationFn: (libraryIds: string[]) => reelvault.admin.runCurationDecodeCheck({ libraryIds }),
-		onSuccess: onQueued,
+		onSuccess: async (operation) => {
+			onQueued(operation);
+			// The queued run is a new worker operation; its list must include it.
+			await queryClient.invalidateQueries({ queryKey: adminKeys.workerOperations() });
+		},
 		onError: (error) => toastError(m.toast_admin_curation_run_failed(), error),
 	});
 

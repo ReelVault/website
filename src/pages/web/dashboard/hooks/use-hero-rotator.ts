@@ -75,7 +75,7 @@ export function useHeroRotator({
 		const timer = window.setTimeout(() => {
 			setCurrent(nextIndex);
 			// The next slide gets a fresh countdown and a fresh marker fill.
-			setRevision(revision + 1);
+			setRevision((value) => Math.max(value, revision) + 1);
 		}, delay);
 
 		return () => window.clearTimeout(timer);

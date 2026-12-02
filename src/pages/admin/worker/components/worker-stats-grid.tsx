@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { SkeletonGrid } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { CATEGORY_NAMES } from "./scheduled-tasks-category-group";
+import { CATEGORY_NAMES } from "./scheduled-tasks-category-names";
 import { WorkerQueueCard } from "./worker-queue-card";
 import { getWorkerMeta } from "./worker-utils";
 

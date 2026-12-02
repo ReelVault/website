@@ -3,7 +3,17 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { PanelLeftIcon } from "lucide-react";
-import { type ComponentProps, type CSSProperties, createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+	type ComponentProps,
+	type CSSProperties,
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useEffectEvent,
+	useMemo,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -94,23 +104,28 @@ function SidebarProvider({
 		[isMobile, setOpen, setOpenMobile],
 	);
 
-	// Adds a keyboard shortcut to toggle the sidebar.
+	// Adds a keyboard shortcut to toggle the sidebar. The shortcut reads the
+	// current layout from an effect event so the listener is attached once.
+	const toggleFromShortcut = useEffectEvent(() => {
+		if (isMobile) {
+			setOpenMobile((current) => !current);
+		} else {
+			setOpen((current) => !current);
+		}
+	});
+
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
 				event.preventDefault();
-				if (isMobile) {
-					setOpenMobile((current) => !current);
-				} else {
-					setOpen((current) => !current);
-				}
+				toggleFromShortcut();
 			}
 		};
 
 		window.addEventListener("keydown", handleKeyDown);
 
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [isMobile, setOpen, setOpenMobile]);
+	}, []);
 
 	// We add a state so that we can do data-state="expanded" or "collapsed".
 	// This makes it easier to style the sidebar with Tailwind classes.
@@ -228,7 +243,7 @@ function Sidebar({
 					"fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:-left-(--sidebar-width) data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:-right-(--sidebar-width) md:flex",
 					// Adjust the padding for floating and inset variants.
 					variant === "floating" || variant === "inset"
-						? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+						? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)] p-2"
 						: "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
 					className,
 				)}

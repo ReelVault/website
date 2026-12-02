@@ -1,7 +1,7 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { type ComponentProps, createContext, useContext, useMemo } from "react";
-import { usePortalContainer } from "@/components/portal-container";
+import { usePortalContainer } from "@/components/portal-container-context";
 
 interface DrawerContextProps {
 	hasSnapPoints: boolean;

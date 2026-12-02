@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { HeartPulse, Plus, RefreshCw, Upload, Wrench } from "lucide-react";
-import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { useAdminBackups } from "@/client/hooks/use-admin-backups";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -18,6 +18,146 @@ import { DatabaseStatsGrid } from "./components/database-stats-grid";
 import { RestorePreviewDialog } from "./components/restore-preview-dialog";
 
 const SKELETON_KEYS = ["1", "2", "3"] as const;
+
+type BackupsState = ReturnType<typeof useAdminBackups>;
+type BackupsQuery = BackupsState["backupsQuery"];
+type IntegrityData = BackupsState["integrityMutation"]["data"];
+type AdminSettings = ReturnType<typeof useAdminSettings>["settings"];
+
+function hasBackupUploadEnabled(settings: AdminSettings): boolean {
+	return (settings ? Object.values(settings).flat() : []).some(
+		(item) => item.key === "system.database.backupUploadEnabled" && item.value === true,
+	);
+}
+
+function BackupsContent({
+	backupsQuery,
+	backups,
+	isDeleting,
+	isRestoring,
+	onRetry,
+	onDelete,
+	onPreview,
+}: {
+	backupsQuery: BackupsQuery;
+	backups: BackupsState["backups"];
+	isDeleting: boolean;
+	isRestoring: boolean;
+	onRetry: () => void;
+	onDelete: (fileName: string) => void;
+	onPreview: (fileName: string) => void;
+}) {
+	let backupsContent: ReactNode;
+	if (backupsQuery.isLoading) {
+		backupsContent = (
+			<div className="flex flex-col gap-3">
+				{SKELETON_KEYS.map((key) => (
+					<Skeleton key={key} className="h-16" />
+				))}
+			</div>
+		);
+	} else if (backupsQuery.isError) {
+		backupsContent = <AppErrorState title={m.admin_database_failed_to_fetch_list()} error={backupsQuery.error} onRetry={onRetry} />;
+	} else if (backups.length === 0) {
+		backupsContent = <AppEmptyState title={m.admin_database_no_backups()} description={m.admin_database_first_snapshot_hint()} />;
+	} else {
+		backupsContent = (
+			<div className="flex flex-col gap-3">
+				{backups.map((backup) => (
+					<DatabaseBackupCard
+						key={backup.fileName}
+						backup={backup}
+						isPending={isDeleting}
+						onDelete={onDelete}
+						onPreview={onPreview}
+						restorePending={isRestoring}
+					/>
+				))}
+			</div>
+		);
+	}
+
+	return backupsContent;
+}
+
+function IntegrityResult({ data }: { data: IntegrityData }) {
+	if (!data) return null;
+
+	return (
+		<AdminSection title={m.admin_database_integrity_title()}>
+			<p className={data.ok ? "text-success text-sm" : "text-destructive text-sm"}>
+				{data.ok ? m.admin_database_integrity_ok() : m.admin_database_integrity_problems()}
+			</p>
+			{data.ok ? null : (
+				<ul className="text-muted-foreground mt-2 list-disc pl-5 font-mono text-xs">
+					{data.messages.map((message) => (
+						<li key={message}>{message}</li>
+					))}
+				</ul>
+			)}
+		</AdminSection>
+	);
+}
+
+function DatabaseHeaderActions({
+	uploadEnabled,
+	integrityPending,
+	optimizePending,
+	backupsFetching,
+	uploadPending,
+	createPending,
+	uploadInputRef,
+	onRefetch,
+	onIntegrity,
+	onOptimize,
+	onUploadChange,
+	onUploadClick,
+	onCreateBackup,
+}: {
+	uploadEnabled: boolean;
+	integrityPending: boolean;
+	optimizePending: boolean;
+	backupsFetching: boolean;
+	uploadPending: boolean;
+	createPending: boolean;
+	uploadInputRef: RefObject<HTMLInputElement | null>;
+	onRefetch: () => void;
+	onIntegrity: () => void;
+	onOptimize: () => void;
+	onUploadChange: (event: ChangeEvent<HTMLInputElement>) => void;
+	onUploadClick: () => void;
+	onCreateBackup: () => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			<Button variant="outline" size="sm" disabled={integrityPending} onClick={onIntegrity}>
+				<HeartPulse className="size-3.5" />
+				{m.admin_database_check_integrity()}
+			</Button>
+			<Button variant="outline" size="sm" disabled={optimizePending} onClick={onOptimize}>
+				<Wrench className="size-3.5" />
+				{m.admin_database_optimize()}
+			</Button>
+			<Button variant="outline" size="sm" onClick={onRefetch} disabled={backupsFetching}>
+				<RefreshCw className={cn("size-3.5", { "animate-spin": backupsFetching })} />
+				{m.common_refresh()}
+			</Button>
+			{uploadEnabled && (
+				<>
+					<input ref={uploadInputRef} type="file" accept=".sqlite,application/vnd.sqlite3" className="hidden" onChange={onUploadChange} />
+					<Button variant="outline" size="sm" disabled={uploadPending} onClick={onUploadClick}>
+						<Upload className="size-3.5" />
+						{m.admin_database_upload_backup()}
+					</Button>
+				</>
+			)}
+			<Button size="sm" onClick={onCreateBackup} disabled={createPending}>
+				{createPending ? <RefreshCw className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
+				{m.admin_database_create_backup()}
+			</Button>
+		</div>
+	);
+}
 
 export default function AdminDatabasePage() {
 	const {
@@ -37,9 +177,7 @@ export default function AdminDatabasePage() {
 	const { settings } = useAdminSettings();
 	const uploadInputRef = useRef<HTMLInputElement>(null);
 	const [previewFile, setPreviewFile] = useState<string | null>(null);
-	const uploadEnabled = (settings ? Object.values(settings).flat() : []).some(
-		(item) => item.key === "system.database.backupUploadEnabled" && item.value === true,
-	);
+	const uploadEnabled = hasBackupUploadEnabled(settings);
 
 	const handleRefetch = () => {
 		detach(backupsQuery.refetch());
@@ -64,38 +202,6 @@ export default function AdminDatabasePage() {
 		await deleteBackupMutation.mutateAsync(fileName);
 		toast.success(m.admin_database_backup_deleted());
 	};
-
-	let backupsContent: ReactNode;
-	if (backupsQuery.isLoading) {
-		backupsContent = (
-			<div className="flex flex-col gap-3">
-				{SKELETON_KEYS.map((key) => (
-					<Skeleton key={key} className="h-16" />
-				))}
-			</div>
-		);
-	} else if (backupsQuery.isError) {
-		backupsContent = <AppErrorState title={m.admin_database_failed_to_fetch_list()} error={backupsQuery.error} onRetry={handleRefetch} />;
-	} else if (backups.length === 0) {
-		backupsContent = <AppEmptyState title={m.admin_database_no_backups()} description={m.admin_database_first_snapshot_hint()} />;
-	} else {
-		backupsContent = (
-			<div className="flex flex-col gap-3">
-				{backups.map((backup) => (
-					<DatabaseBackupCard
-						key={backup.fileName}
-						backup={backup}
-						isPending={deleteBackupMutation.isPending}
-						onDelete={(fileName) => {
-							detach(handleDeleteBackup(fileName));
-						}}
-						onPreview={setPreviewFile}
-						restorePending={restoreMutation.isPending}
-					/>
-				))}
-			</div>
-		);
-	}
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -124,60 +230,21 @@ export default function AdminDatabasePage() {
 			<AdminPageHeader
 				title={m.admin_database_heading()}
 				actions={
-					<div className="flex flex-wrap items-center gap-2">
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={integrityMutation.isPending}
-							onClick={() => detach(integrityMutation.mutateAsync())}
-						>
-							<HeartPulse className="size-3.5" />
-							{m.admin_database_check_integrity()}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={optimizeMutation.isPending}
-							onClick={() => detach(optimizeMutation.mutateAsync())}
-						>
-							<Wrench className="size-3.5" />
-							{m.admin_database_optimize()}
-						</Button>
-						<Button variant="outline" size="sm" onClick={handleRefetch} disabled={backupsQuery.isFetching}>
-							<RefreshCw className={cn("size-3.5", { "animate-spin": backupsQuery.isFetching })} />
-							{m.common_refresh()}
-						</Button>
-						{uploadEnabled && (
-							<>
-								<input
-									ref={uploadInputRef}
-									type="file"
-									accept=".sqlite,application/vnd.sqlite3"
-									className="hidden"
-									onChange={handleUploadSelected}
-								/>
-								<Button
-									variant="outline"
-									size="sm"
-									disabled={uploadBackupMutation.isPending}
-									onClick={() => uploadInputRef.current?.click()}
-								>
-									<Upload className="size-3.5" />
-									{m.admin_database_upload_backup()}
-								</Button>
-							</>
-						)}
-						<Button
-							size="sm"
-							onClick={() => {
-								detach(handleCreateBackup());
-							}}
-							disabled={createBackupMutation.isPending}
-						>
-							{createBackupMutation.isPending ? <RefreshCw className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
-							{m.admin_database_create_backup()}
-						</Button>
-					</div>
+					<DatabaseHeaderActions
+						uploadEnabled={uploadEnabled}
+						integrityPending={integrityMutation.isPending}
+						optimizePending={optimizeMutation.isPending}
+						backupsFetching={backupsQuery.isFetching}
+						uploadPending={uploadBackupMutation.isPending}
+						createPending={createBackupMutation.isPending}
+						uploadInputRef={uploadInputRef}
+						onRefetch={handleRefetch}
+						onIntegrity={() => detach(integrityMutation.mutateAsync())}
+						onOptimize={() => detach(optimizeMutation.mutateAsync())}
+						onUploadChange={handleUploadSelected}
+						onUploadClick={() => uploadInputRef.current?.click()}
+						onCreateBackup={() => detach(handleCreateBackup())}
+					/>
 				}
 			/>
 
@@ -185,27 +252,22 @@ export default function AdminDatabasePage() {
 
 			<DatabaseStatsGrid backups={backups} />
 
-			{integrityMutation.data ? (
-				<AdminSection title={m.admin_database_integrity_title()}>
-					<p className={integrityMutation.data.ok ? "text-success text-sm" : "text-destructive text-sm"}>
-						{integrityMutation.data.ok ? m.admin_database_integrity_ok() : m.admin_database_integrity_problems()}
-					</p>
-					{integrityMutation.data.ok ? null : (
-						<ul className="text-muted-foreground mt-2 list-disc pl-5 font-mono text-xs">
-							{integrityMutation.data.messages.map((message) => (
-								<li key={message}>{message}</li>
-							))}
-						</ul>
-					)}
-				</AdminSection>
-			) : null}
+			<IntegrityResult data={integrityMutation.data} />
 
 			<DatabaseMigrationsSection />
 
 			<BackupTargetsSection />
 
 			<AdminSection title={m.admin_database_available_snapshots()} description={m.admin_database_retention_notice()}>
-				{backupsContent}
+				<BackupsContent
+					backupsQuery={backupsQuery}
+					backups={backups}
+					isDeleting={deleteBackupMutation.isPending}
+					isRestoring={restoreMutation.isPending}
+					onRetry={handleRefetch}
+					onDelete={(fileName) => detach(handleDeleteBackup(fileName))}
+					onPreview={setPreviewFile}
+				/>
 			</AdminSection>
 		</div>
 	);

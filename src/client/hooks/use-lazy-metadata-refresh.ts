@@ -1,6 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { detach } from "@/lib/detach";
 
+// Module scope keeps the dynamic import out of the compiled hook graph while
+// still deferring the admin refresh module until an action is invoked.
+const loadRefreshHelpers = () => import("./metadata-entity-refresh");
+
 /**
  * User-facing refresh actions for one title. The implementation (and its admin
  * hook graph) is only fetched when someone actually invokes an action, so
@@ -11,13 +15,13 @@ export function useLazyMetadataRefresh(metadataId: string) {
 
 	const refreshMetadata = () =>
 		detach(async () => {
-			const { refreshMetadataEntity } = await import("./metadata-entity-refresh");
+			const { refreshMetadataEntity } = await loadRefreshHelpers();
 			await refreshMetadataEntity(queryClient, metadataId);
 		});
 
 	const refreshImages = () =>
 		detach(async () => {
-			const { refreshMetadataImagesEntity } = await import("./metadata-entity-refresh");
+			const { refreshMetadataImagesEntity } = await loadRefreshHelpers();
 			await refreshMetadataImagesEntity(queryClient, metadataId);
 		});
 

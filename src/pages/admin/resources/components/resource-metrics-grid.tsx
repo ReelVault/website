@@ -6,21 +6,9 @@ import { AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { shortTimeFormatter } from "@/utils/format-utils";
+import { getPressureLabel } from "./resource-metrics-grid.utils";
 
 type ResourceCurrent = NonNullable<NonNullable<ReturnType<typeof useAdminResources>["data"]>["current"]>;
-
-export function getPressureLabel(pressure: string) {
-	switch (pressure) {
-		case "critical":
-			return m.admin_resources_critical_word();
-		case "high":
-			return m.admin_resources_pressure_high();
-		case "medium":
-			return m.admin_resources_elevated();
-		default:
-			return m.admin_resources_pressure_normal();
-	}
-}
 
 function getPressureTone(pressure: string): "success" | "warning" | "destructive" {
 	switch (pressure) {

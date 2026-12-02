@@ -16,7 +16,8 @@ const {
 	storeSubtitleScale,
 } = await import("@/pages/player/utils/player-preferences.storage");
 const { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize } = await import("@/pages/player/utils/player-subtitle-style");
-const { parseSubtitles, SubtitleCueItem } = await import("@/pages/player/components/player-subtitle-overlay");
+const { SubtitleCueItem } = await import("@/pages/player/components/player-subtitle-overlay");
+const { parseSubtitles } = await import("@/pages/player/components/player-subtitle-parser");
 
 function cueFor(text: string) {
 	const cue = parseSubtitles(`WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${text}`)[0];

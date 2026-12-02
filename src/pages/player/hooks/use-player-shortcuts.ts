@@ -4,7 +4,7 @@ import { detach } from "@/lib/detach";
 import { moveFocus, type SpatialDirection } from "@/lib/spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { isTvDevice } from "@/utils/tv-device";
-import { showPlayerFeedback } from "../components/player-feedback-hud";
+import { showPlayerFeedback } from "../components/player-feedback-hud.store";
 import type { PlayerActionsValue } from "../player-context";
 import { isBitmapSubtitle } from "../utils/player.types";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";

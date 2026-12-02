@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { resolveApiAssetUrl } from "@/client/client";
-import { buildImageUrl } from "@/components/ui/api-image";
+import { buildImageUrl } from "@/components/ui/api-image-url";
 
 const ENV_KEY = "VITE_REELVAULT_API_URL";
 const originalEnv: string | undefined = Reflect.get(import.meta.env, ENV_KEY);

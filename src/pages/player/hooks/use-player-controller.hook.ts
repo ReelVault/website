@@ -26,8 +26,14 @@ import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
-import { announcePlayerChange } from "../components/player-announcer";
-import { isBitmapSubtitle, type PlaybackSettings, type PlayerMediaFile, type SubtitlePreferences } from "../utils/player.types";
+import { announcePlayerChange } from "../components/player-announcer.store";
+import {
+	isBitmapSubtitle,
+	type PlaybackSettings,
+	type PlayerMediaFile,
+	type SubtitleOption,
+	type SubtitlePreferences,
+} from "../utils/player.types";
 import {
 	applyVolumeToElement,
 	disposeAudioBoost,
@@ -87,6 +93,195 @@ function adoptSavedSubtitleOffset(
 
 	setPreviousMs(savedMs);
 	setOffset(savedMs / 1000);
+}
+
+// Pure decision helpers. They keep the branchy *reading* of state out of the
+// controller and seek bodies — no store writes, timers or async sequencing move.
+function isStaleSeekRequest(aborted: boolean, requestId: number, currentRequestId: number): boolean {
+	return aborted || requestId !== currentRequestId;
+}
+
+function isNoOpSeek(targetPosition: number, currentTime: number, canPlay: boolean): boolean {
+	return targetPosition === currentTime && canPlay;
+}
+
+function canSeekWithinBuffer(
+	video: HTMLVideoElement,
+	targetPosition: number,
+	streamStartTime: number,
+	transcodedRanges: BufferedRange[],
+): boolean {
+	return isSafeSeek(targetPosition, streamStartTime, video, transcodedRanges);
+}
+
+function needsTimeAdjustment(currentVideoTime: number, targetOffset: number): boolean {
+	return Math.abs(currentVideoTime - targetOffset) > 0.5;
+}
+
+function isInitialResumePending(initialPosition: number, hasAppliedInitialResume: boolean): boolean {
+	return initialPosition > 0 && !hasAppliedInitialResume;
+}
+
+function canAutoPlayAfterReload(userPlayIntent: boolean, isMounted: boolean, isTerminated: boolean): boolean {
+	return userPlayIntent && isMounted && !isTerminated;
+}
+
+function isNearEndOfFile(duration: number | null | undefined, position: number): boolean {
+	return Boolean(duration && duration > 0 && position >= duration - 5);
+}
+
+function resolveInitialPosition(
+	progress: { completed?: boolean } | null | undefined,
+	isNearEnd: boolean,
+	selectedPosition: number,
+	resumeRewind: number,
+): number {
+	return progress?.completed || isNearEnd ? 0 : Math.max(0, selectedPosition - resumeRewind);
+}
+
+function resolvePreferredSubtitleLanguages(language: string, fallback: string | null | undefined): string[] {
+	return [language, ...(fallback ?? "").split(",")]
+		.map((item) => item.trim().toLowerCase())
+		.filter((item, index, all) => item !== "" && all.indexOf(item) === index);
+}
+
+function resolveInitialSubtitleId(subtitlesEnabled: boolean, subtitleId: string | null | undefined): string | undefined {
+	return subtitlesEnabled && subtitleId ? subtitleId : undefined;
+}
+
+function resolveDocumentVisibility(): boolean {
+	return typeof document === "undefined" || document.visibilityState === "visible";
+}
+
+function resolveTranscodedRanges(data: TranscodeProgressResponse | undefined): BufferedRange[] {
+	return data?.ranges.map((range) => ({ startTime: range.startTime, endTime: range.endTime })) ?? EMPTY_BUFFERED_RANGES;
+}
+
+function currentMovieIndexIn(isCollectionMode: boolean, items: Array<{ id: string }>, metadataId: string): number {
+	return isCollectionMode && items.length > 0 ? items.findIndex((item) => item.id === metadataId) : -1;
+}
+
+function nextMovieItemIn<T>(isCollectionMode: boolean, items: T[], currentIndex: number): T | null {
+	return isCollectionMode && currentIndex !== -1 && currentIndex < items.length - 1 ? (items[currentIndex + 1] ?? null) : null;
+}
+
+function resolveSubtitleLanguage(preferences: { subtitleLanguage?: string | null } | undefined): string {
+	return preferences?.subtitleLanguage ?? "en";
+}
+
+function viewMarkers(viewData: { markers?: MediaMarker[] | null } | undefined): MediaMarker[] {
+	return viewData?.markers ?? EMPTY_MEDIA_MARKERS;
+}
+
+function resolveResumeSource(
+	progress: { position?: number | null; completed?: boolean } | null | undefined,
+	resumePositionSeconds: number | undefined,
+	duration: number | null | undefined,
+	rewindSeconds: number | undefined,
+) {
+	const rawPosition = progress?.position ?? 0;
+
+	return {
+		rawPosition,
+		isNearEnd: isNearEndOfFile(duration, rawPosition),
+		selectedPosition: resumePositionSeconds ?? rawPosition,
+		resumeRewind: rewindSeconds ?? 0,
+	};
+}
+
+function resolveSortMode(data: { sortMode?: string | null } | undefined): string {
+	return data?.sortMode ?? "release_date";
+}
+
+function resolveCollectionItems<T>(data: { data?: T[] | null } | undefined): T[] {
+	return data?.data ?? [];
+}
+
+function resolveActiveMarker(markers: MediaMarker[], markerId: string | null): MediaMarker | null {
+	return markers.find((marker) => marker.id === markerId) ?? null;
+}
+
+function resolveSubtitleStyle(
+	preferences:
+		| {
+				subtitleSize?: SubtitlePreferences["subtitleSize"];
+				subtitlePosition?: SubtitlePreferences["subtitlePosition"];
+				subtitleColor?: SubtitlePreferences["subtitleColor"];
+				subtitleBackground?: SubtitlePreferences["subtitleBackground"];
+		  }
+		| undefined,
+) {
+	return {
+		subtitleSize: preferences?.subtitleSize ?? "normal",
+		subtitlePosition: preferences?.subtitlePosition ?? "bottom",
+		subtitleColor: preferences?.subtitleColor ?? "white",
+		subtitleBackground: preferences?.subtitleBackground ?? "semi",
+	};
+}
+
+function resolveNextEpisodeTarget(mediaFileId: string | undefined) {
+	const [cleanId = "", query = ""] = (mediaFileId ?? "").replace(PLAYER_PATH_PREFIX_REGEX, "").split("?");
+	const searchParams = new URLSearchParams(query);
+	const collectionId = searchParams.get("collectionId");
+	const search = searchParams.get("collection") === "true" ? { collection: true, ...(collectionId ? { collectionId } : {}) } : {};
+
+	return { cleanId, search };
+}
+
+function isHeldForInitialResume(initialPosition: number, hasAppliedInitialResume: boolean): boolean {
+	return initialPosition > 0 && !hasAppliedInitialResume;
+}
+
+function bufferedRangesFrom(video: HTMLVideoElement, streamStart: number): BufferedRange[] {
+	const buf = video.buffered;
+	const ranges: BufferedRange[] = [];
+	for (let i = 0; i < buf.length; i++) {
+		ranges.push({ startTime: streamStart + buf.start(i), endTime: streamStart + buf.end(i) });
+	}
+
+	return ranges;
+}
+
+function shouldReplaceBuffered(prev: BufferedRange[], next: BufferedRange[]): boolean {
+	if (prev.length !== next.length) return true;
+
+	for (let i = 0; i < prev.length; i++) {
+		const prevRange = prev[i];
+		const nextRange = next[i];
+		if (!(prevRange && nextRange)) return true;
+		if (prevRange.startTime !== nextRange.startTime || prevRange.endTime !== nextRange.endTime) return true;
+	}
+
+	return false;
+}
+
+function subtitleAnnouncementLabel(subId: string | undefined, subtitles: SubtitleOption[]): string {
+	if (subId === undefined) return m.player_subtitles_disabled();
+
+	const subtitle = subtitles.find((candidate) => candidate.id === subId);
+
+	return m.player_a11y_subtitle_changed({ label: subtitle?.label ?? subtitle?.language ?? subId });
+}
+
+function shouldSkipProgressSync(position: number, force: boolean, lastSynced: number | null, lastForcedAt: number): boolean {
+	if (typeof position !== "number" || !Number.isFinite(position) || position <= 0) return true;
+	if (!force && lastSynced !== null && Math.abs(position - lastSynced) < 1) return true;
+
+	return force && Date.now() - lastForcedAt < 1500;
+}
+
+function shouldSkipRestore(
+	pendingPosition: number | null,
+	currentPosition: number,
+	restoredConfigKey: string | null,
+	configKey: string,
+	video: HTMLVideoElement | null,
+): video is null {
+	return currentPosition <= 0 || (!pendingPosition && restoredConfigKey === configKey) || !video;
+}
+
+function shouldGoBack(): boolean {
+	return typeof window !== "undefined" && window.history.length > 1;
 }
 
 export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null>): PlayerVolumeState {
@@ -262,7 +457,7 @@ export function usePlayerController({
 	useEffect(() => {
 		isMutedRef.current = volumeState.isMuted;
 	}, [volumeState.isMuted]);
-	const initialSubtitleId = session.subtitlesEnabled && session.subtitleId ? session.subtitleId : undefined;
+	const initialSubtitleId = resolveInitialSubtitleId(session.subtitlesEnabled, session.subtitleId);
 	const [selectedSubtitleId, setSelectedSubtitleIdState] = useState<string | undefined>(initialSubtitleId);
 	const selectedSubtitleIdRef = useRef(selectedSubtitleId);
 	useEffect(() => {
@@ -270,20 +465,15 @@ export function usePlayerController({
 	}, [selectedSubtitleId]);
 	// Default search language comes from the profile preferences (server data),
 	// not a hardcoded locale.
-	const [subtitleLanguage, setSubtitleLanguage] = useState(profilePreferences?.subtitleLanguage ?? "en");
+	const [subtitleLanguage, setSubtitleLanguage] = useState(() => resolveSubtitleLanguage(profilePreferences));
 	// Preferred subtitle languages in priority order: the search language first, then the profile's fallbacks.
 	const fallbackSubtitleLanguages = profilePreferences?.subtitleFallbackLanguages;
 	const preferredSubtitleLanguages = useMemo(
-		() =>
-			[subtitleLanguage, ...(fallbackSubtitleLanguages ?? "").split(",")]
-				.map((language) => language.trim().toLowerCase())
-				.filter((language, index, all) => language !== "" && all.indexOf(language) === index),
+		() => resolvePreferredSubtitleLanguages(subtitleLanguage, fallbackSubtitleLanguages),
 		[subtitleLanguage, fallbackSubtitleLanguages],
 	);
 	const [subtitleOffset, setSubtitleOffset] = useState<number>(0);
-	const [isDocumentVisible, setIsDocumentVisible] = useState(
-		() => typeof document === "undefined" || document.visibilityState === "visible",
-	);
+	const [isDocumentVisible, setIsDocumentVisible] = useState(resolveDocumentVisibility);
 
 	useEffect(() => {
 		const handleVisibility = () => setIsDocumentVisible(document.visibilityState === "visible");
@@ -308,31 +498,11 @@ export function usePlayerController({
 		const video = videoRef.current;
 		if (!video) return;
 
-		const buf = video.buffered;
-		const streamStart = streamStartTimeRef.current;
-		const ranges: BufferedRange[] = [];
-		for (let i = 0; i < buf.length; i++) {
-			ranges.push({
-				startTime: streamStart + buf.start(i),
-				endTime: streamStart + buf.end(i),
-			});
-		}
+		const ranges = bufferedRangesFrom(video, streamStartTimeRef.current);
 
 		// "timeupdate"/"progress" fire constantly while the buffer is unchanged —
 		// bail out with the previous array so React can skip the re-render.
-		setBufferedRanges((prev) => {
-			if (prev.length !== ranges.length) return ranges;
-
-			for (let i = 0; i < prev.length; i++) {
-				const prevRange = prev[i];
-				const nextRange = ranges[i];
-				if (!(prevRange && nextRange)) return ranges;
-
-				if (prevRange.startTime !== nextRange.startTime || prevRange.endTime !== nextRange.endTime) return ranges;
-			}
-
-			return prev;
-		});
+		setBufferedRanges((prev) => (shouldReplaceBuffered(prev, ranges) ? ranges : prev));
 	};
 
 	// -------------------------------------------------------------------------
@@ -351,8 +521,7 @@ export function usePlayerController({
 	// overlay can span hours); hls.js only appends ~30-60 s to video.buffered.
 	const transcodeProgressQuery = useTranscodeProgress(sessionId, isDocumentVisible);
 	useTranscodeFinishedNotice(transcodeProgressQuery.data);
-	const transcodedRanges: BufferedRange[] =
-		transcodeProgressQuery.data?.ranges.map((range) => ({ startTime: range.startTime, endTime: range.endTime })) ?? EMPTY_BUFFERED_RANGES;
+	const transcodedRanges: BufferedRange[] = resolveTranscodedRanges(transcodeProgressQuery.data);
 
 	// seek reads the ranges through a ref so its closure (and the actions slice
 	// that exposes it) keeps a stable identity between transcode polls.
@@ -382,14 +551,7 @@ export function usePlayerController({
 	// every switch is announced, without tying the live region to the playhead.
 	const applySubtitleSelection = (subId: string | undefined) => {
 		setSelectedSubtitleIdState(subId);
-		if (subId === undefined) {
-			announcePlayerChange(m.player_subtitles_disabled());
-
-			return;
-		}
-
-		const subtitle = subtitles.find((candidate) => candidate.id === subId);
-		announcePlayerChange(m.player_a11y_subtitle_changed({ label: subtitle?.label ?? subtitle?.language ?? subId }));
+		announcePlayerChange(subtitleAnnouncementLabel(subId, subtitles));
 	};
 
 	// An explicit choice made while muted must survive the later unmute.
@@ -461,7 +623,7 @@ export function usePlayerController({
 	// -------------------------------------------------------------------------
 
 	// Markers ride the playback view (session-init composite) — no separate fetch.
-	const markers = viewQuery.data?.markers ?? EMPTY_MEDIA_MARKERS;
+	const markers = viewMarkers(viewQuery.data);
 
 	const applyTime = useCallback(
 		(absoluteTime: number) => {
@@ -482,15 +644,17 @@ export function usePlayerController({
 
 	// Server returns this file's playback status inside the playback view
 	// (session-init composite) — no separate progress fetch at open.
-	const playbackProgress = viewQuery.data?.progress ?? undefined;
-	const rawPosition = playbackProgress?.position ?? 0;
-	const isNearEnd = mediaFile.duration && mediaFile.duration > 0 ? rawPosition >= mediaFile.duration - 5 : false;
+	const playbackProgress = viewQuery.data?.progress;
 	// An explicit episode choice carries the server's resume point; otherwise the
-	// playback view's saved position is the resume source.
-	const selectedPosition = resumePositionSeconds ?? rawPosition;
-	// Rewind a little on resume so the viewer regains context; never past the start.
-	const resumeRewind = profilePreferences?.resumeRewindSeconds ?? 0;
-	const initialPosition = playbackProgress?.completed || isNearEnd ? 0 : Math.max(0, selectedPosition - resumeRewind);
+	// playback view's saved position is the resume source. Rewind a little on
+	// resume so the viewer regains context; never past the start.
+	const { isNearEnd, selectedPosition, resumeRewind } = resolveResumeSource(
+		playbackProgress,
+		resumePositionSeconds,
+		mediaFile.duration,
+		profilePreferences?.resumeRewindSeconds,
+	);
+	const initialPosition = resolveInitialPosition(playbackProgress, isNearEnd, selectedPosition, resumeRewind);
 
 	const initialPositionRef = useRef(initialPosition);
 	useEffect(() => {
@@ -499,7 +663,7 @@ export function usePlayerController({
 
 	// Hold playback at the first canplay while a saved position still needs to be
 	// restored, so the video doesn't visibly start from 0 and jump forward later.
-	const isPlaybackHeld = () => initialPositionRef.current > 0 && !hasAppliedInitialResumeRef.current;
+	const isPlaybackHeld = () => isHeldForInitialResume(initialPositionRef.current, hasAppliedInitialResumeRef.current);
 
 	const settingsRef = useRef(settings);
 	useEffect(() => {
@@ -578,11 +742,12 @@ export function usePlayerController({
 	const restorePlaybackPosition = useCallback(() => {
 		const pendingPosition = pendingSeekPositionRef.current;
 		const position = pendingPosition ?? currentTimeRef.current;
-		if (position <= 0 || (!pendingPosition && restoredPlaybackConfigRef.current === playbackConfigKey) || !videoRef.current) return;
+		const video = videoRef.current;
+		if (shouldSkipRestore(pendingPosition, position, restoredPlaybackConfigRef.current, playbackConfigKey, video)) return;
 
 		const localOffset = Math.max(0, position - streamStartTimeRef.current);
-		if (Math.abs(videoRef.current.currentTime - localOffset) > 0.5) {
-			videoRef.current.currentTime = localOffset;
+		if (Math.abs(video.currentTime - localOffset) > 0.5) {
+			video.currentTime = localOffset;
 		}
 
 		applyTime(position);
@@ -605,15 +770,9 @@ export function usePlayerController({
 	const syncPlaybackProgress = useCallback(
 		async (force = false) => {
 			const position = currentTimeRef.current;
-			if (typeof position !== "number" || !Number.isFinite(position) || position <= 0) return;
-
-			if (!force && lastSyncedPositionRef.current !== null && Math.abs(position - lastSyncedPositionRef.current) < 1) {
-				return;
-			}
-
 			// Tab close fires pagehide + beforeunload AND the unmount cleanup — one save
 			// per burst is enough (same position, same payload).
-			if (force && Date.now() - lastForcedSaveAtRef.current < 1500) return;
+			if (shouldSkipProgressSync(position, force, lastSyncedPositionRef.current, lastForcedSaveAtRef.current)) return;
 
 			if (force) lastForcedSaveAtRef.current = Date.now();
 
@@ -659,7 +818,7 @@ export function usePlayerController({
 			console.error("Failed to sync playback progress before leaving player:", error);
 		}
 
-		if (typeof window !== "undefined" && window.history.length > 1) {
+		if (shouldGoBack()) {
 			window.history.back();
 		} else {
 			// Player opened in a fresh tab — no history to go back to.
@@ -782,7 +941,7 @@ export function usePlayerController({
 		async (position: number) => {
 			const duration = mediaFile.duration ?? position;
 			const targetPosition = Math.max(0, Math.min(position, duration));
-			if (targetPosition === currentTimeRef.current && canPlay) return;
+			if (isNoOpSeek(targetPosition, currentTimeRef.current, canPlay)) return;
 
 			pendingSeekAbortRef.current?.abort();
 			const controller = new AbortController();
@@ -794,9 +953,13 @@ export function usePlayerController({
 
 			// Target sits in browser buffer or server transcoded ranges → seek locally;
 			// a server round-trip risks a full stream reload for a skip existing data can serve.
-			if (video && targetLocalOffset >= 0 && isSafeSeek(targetPosition, streamStartTimeRef.current, video, transcodedRangesRef.current)) {
+			if (
+				video &&
+				targetLocalOffset >= 0 &&
+				canSeekWithinBuffer(video, targetPosition, streamStartTimeRef.current, transcodedRangesRef.current)
+			) {
 				const localOffset = Math.max(0, targetLocalOffset);
-				if (Math.abs(video.currentTime - localOffset) > 0.5) {
+				if (needsTimeAdjustment(video.currentTime, localOffset)) {
 					video.currentTime = localOffset;
 				}
 
@@ -804,7 +967,7 @@ export function usePlayerController({
 				pendingSeekPositionRef.current = null;
 				setCanPlay(true);
 				setIsBuffering(false);
-				if (initialPositionRef.current > 0 && !hasAppliedInitialResumeRef.current) {
+				if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
 					// This seek was the initial resume — no later canplay will start
 					// playback, so do it here (mirrors the reusedBuffer path). A user
 					// pause pressed before the resume landed must stick.
@@ -840,7 +1003,7 @@ export function usePlayerController({
 
 			try {
 				const response = await seekPlaybackSession(sessionId, targetPosition);
-				if (controller.signal.aborted || requestId !== seekRequestIdRef.current) return;
+				if (isStaleSeekRequest(controller.signal.aborted, requestId, seekRequestIdRef.current)) return;
 
 				streamStartTimeRef.current = response.startTime;
 				applyTime(response.position);
@@ -850,18 +1013,18 @@ export function usePlayerController({
 
 					if (video) {
 						pendingSeekPositionRef.current = null;
-						if (Math.abs(video.currentTime - localOffset) > 0.5) {
+						if (needsTimeAdjustment(video.currentTime, localOffset)) {
 							video.currentTime = localOffset;
 						}
 
 						setCanPlay(true);
-						if (initialPositionRef.current > 0 && !hasAppliedInitialResumeRef.current) {
+						if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
 							// This seek is the initial resume and took the no-reload path —
 							// no later canplay will start playback, so do it here. A user
 							// pause pressed before the resume landed must stick.
 							hasAppliedInitialResumeRef.current = true;
 							setIsBuffering(false);
-							if (userPlayIntentRef.current && isMountedRef.current && !isTerminatedRef.current) {
+							if (canAutoPlayAfterReload(userPlayIntentRef.current, isMountedRef.current, isTerminatedRef.current)) {
 								detach(async () => {
 									try {
 										await video.play();
@@ -890,7 +1053,7 @@ export function usePlayerController({
 					detach(() => transcodeProgressQuery.refetch());
 				}
 			} catch (error) {
-				if (controller.signal.aborted || requestId !== seekRequestIdRef.current) return;
+				if (isStaleSeekRequest(controller.signal.aborted, requestId, seekRequestIdRef.current)) return;
 
 				pendingSeekPositionRef.current = null;
 				setIsBuffering(false);
@@ -1069,19 +1232,15 @@ export function usePlayerController({
 	const collectionId = location.search.collectionId;
 
 	const collectionDetailsQuery = useCollectionDetails(collectionId ?? "");
-	const sortMode = collectionDetailsQuery.data?.sortMode ?? "release_date";
+	const sortMode = resolveSortMode(collectionDetailsQuery.data);
 	const collectionQuery = useMetadataCollection(collectionId ?? undefined, {
 		sortBy: sortMode === "manual" ? "collectionOrder" : "releaseDate",
 		sortOrder: "asc",
 	});
-	const collectionItems = collectionQuery.data?.data ?? [];
+	const collectionItems = resolveCollectionItems(collectionQuery.data);
 
-	const currentMovieIndex =
-		isCollectionMode && collectionItems.length > 0 ? collectionItems.findIndex((item) => item.id === mediaFile.metadataId) : -1;
-	const nextMovieItem =
-		isCollectionMode && currentMovieIndex !== -1 && currentMovieIndex < collectionItems.length - 1
-			? collectionItems[currentMovieIndex + 1]
-			: null;
+	const currentMovieIndex = currentMovieIndexIn(isCollectionMode, collectionItems, mediaFile.metadataId);
+	const nextMovieItem = nextMovieItemIn(isCollectionMode, collectionItems, currentMovieIndex);
 
 	const nextMovieSuggestionQuery = usePlaybackSuggestion(nextMovieItem?.id ?? "");
 	const nextMovieMediaFileId = nextMovieSuggestionQuery.data?.suggestion?.mediaFileId;
@@ -1129,13 +1288,7 @@ export function usePlayerController({
 		userPlayIntentRef.current = true;
 		detach(() => syncPlaybackProgress(true));
 		// The next target can carry collection context (`?collection=true&collectionId=…`); keep it.
-		const [cleanId = "", query = ""] = targetEpisode.mediaFileId.replace(PLAYER_PATH_PREFIX_REGEX, "").split("?");
-		const targetSearch = new URLSearchParams(query);
-		const targetCollectionId = targetSearch.get("collectionId");
-		const search =
-			targetSearch.get("collection") === "true"
-				? { collection: true, ...(targetCollectionId ? { collectionId: targetCollectionId } : {}) }
-				: {};
+		const { cleanId, search } = resolveNextEpisodeTarget(targetEpisode.mediaFileId);
 		detach(() =>
 			navigate({
 				to: "/player/$id",
@@ -1177,7 +1330,7 @@ export function usePlayerController({
 		timeStore.setDuration(mediaFile.duration ?? 0);
 	}, [timeStore, mediaFile.duration]);
 
-	const activeMarker = markers.find((marker) => marker.id === activeMarkerId) ?? null;
+	const activeMarker = resolveActiveMarker(markers, activeMarkerId);
 
 	const skipActiveMarker = () => {
 		if (activeMarker) {
@@ -1353,10 +1506,7 @@ export function usePlayerController({
 		handleSessionTerminated,
 	};
 
-	const subtitleSize = profilePreferences?.subtitleSize ?? "normal";
-	const subtitlePosition = profilePreferences?.subtitlePosition ?? "bottom";
-	const subtitleColor = profilePreferences?.subtitleColor ?? "white";
-	const subtitleBackground = profilePreferences?.subtitleBackground ?? "semi";
+	const { subtitleSize, subtitlePosition, subtitleColor, subtitleBackground } = resolveSubtitleStyle(profilePreferences);
 
 	const updateSubtitlePreferences = async (prefs: Partial<SubtitlePreferences>) => {
 		if (!profileId) return;

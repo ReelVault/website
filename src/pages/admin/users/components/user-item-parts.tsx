@@ -6,7 +6,8 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { ROLE_TOGGLE_LABELS } from "../user-role";
 

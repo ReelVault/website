@@ -10,6 +10,13 @@ const LazyWhatsNewRelease = lazy(async () => {
 	return { default: mod.WhatsNewRelease };
 });
 
+/** The version arrives from the viewer provider, so the first-visit write is driven by an effect outside the component. */
+function useRecordFirstRelease(releaseKey: string | null, seen: string | null): void {
+	useEffect(() => {
+		if (releaseKey !== null && seen === null) markWhatsNewReleaseSeen(releaseKey);
+	}, [releaseKey, seen]);
+}
+
 /** Bootstrap supplies the server version; package.json supplies the web build version. */
 export function WhatsNewDialog() {
 	const { viewer } = useViewer();
@@ -18,9 +25,7 @@ export function WhatsNewDialog() {
 	const [seen, setSeen] = useState(readSeenWhatsNewRelease);
 
 	// A first visit is not an update; record that release so the next one can be announced.
-	useEffect(() => {
-		if (releaseKey !== null && seen === null) markWhatsNewReleaseSeen(releaseKey);
-	}, [releaseKey, seen]);
+	useRecordFirstRelease(releaseKey, seen);
 
 	const dismiss = () => {
 		if (releaseKey === null) return;

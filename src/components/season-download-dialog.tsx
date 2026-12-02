@@ -1,7 +1,7 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useState } from "react";
 import { type DownloadQuality, useQueueSeasonDownload } from "@/client/hooks/use-downloads";
-import { PROFILES } from "@/components/offline-download-dialog";
+import { PROFILES } from "@/components/offline-download-profiles";
 import { SelectableLabelCard } from "@/components/selectable-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";

@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminInfoPanel } from "@/pages/admin/admin-ui";
-import { pluginCatalogCategoryLabel } from "@/pages/admin/plugins/components/plugin-catalog-card";
+import { pluginCatalogCategoryLabel } from "@/pages/admin/plugins/components/plugin-catalog-card.utils";
 import { PluginUploadForm } from "@/pages/admin/plugins/components/plugin-upload-form";
 import { PluginUploadProgress } from "@/pages/admin/plugins/components/plugin-upload-progress";
 import { m } from "@/paraglide/messages";

@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import {
-	type CueStyling,
-	parseSubtitles,
-	SUBTITLE_SCRIPT_FALLBACK_CLASS,
-	SubtitleCueItem,
-} from "@/pages/player/components/player-subtitle-overlay";
+import { type CueStyling, SubtitleCueItem } from "@/pages/player/components/player-subtitle-overlay";
+import { parseSubtitles, SUBTITLE_SCRIPT_FALLBACK_CLASS } from "@/pages/player/components/player-subtitle-parser";
 
 /** Each cue gets dir=auto; the script fallback token is added only for scripts outside the UI font. */
 const styling: CueStyling = {

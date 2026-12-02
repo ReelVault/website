@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { useState } from "react";
-import { buildImageUrl } from "@/components/ui/api-image";
+import { buildImageUrl } from "@/components/ui/api-image-url";
 
 const WHITESPACE = /\s+/;
 

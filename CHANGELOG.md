@@ -51,7 +51,7 @@
 
 ### UI
 
-- **Quick connect page** — the signed-in Quick connect page is a three-step flow. "Connect a TV" asks for the code from the screen. "Sign in another device" makes its code on "Next" and shows the QR on the last step. A progress bar shows the step, and the text is 16 px instead of 12 px.
+- **Subtitle and download links are named** — the serve-content, download-subtitle and download-file links now have accessible names for screen readers.
 - **Full-width pages** — browsing pages, details, person and collection pages, and account pages use the full window width. Text keeps a readable measure, and the two-factor setup keeps a narrow column.
 - **One page header style** — every page shows its title, a description under it and actions on the right. Small labels above titles are gone, and account pages start their content at the same distance below the header.
 - **Consistent titles** — dashboard, profile picker and details titles share one display size, and hero text grows on very wide screens.
@@ -59,6 +59,7 @@
 - **Real pagination buttons** — Previous and Next are buttons with a native disabled state, not links that only looked disabled.
 - **Touch-friendly controls** — small icon buttons grow to 40 px on touch screens. Poster play and menu buttons stay visible without hover.
 - **Header rule spacing** — the rule under a page header sits 32 px above the tabs, filters or toolbar below it.
+- **Quick connect page** — the signed-in Quick connect page is a three-step flow. "Connect a TV" asks for the code from the screen. "Sign in another device" makes its code on "Next" and shows the QR on the last step. A progress bar shows the step, and the text is 16 px instead of 12 px.
 - **Opaque profile menu** — the navbar profile menu has a solid background, so page content no longer shows through.
 - **Sharper collection artwork** — each collage tile requests an image size that matches its share of the card, instead of always the smallest size.
 - **Collection page** — the hero starts directly below the navbar. The first title opens as a large featured card, and the rest form a 16:9 grid of up to five columns on wide screens. Each card shows its place in the order.
@@ -107,6 +108,9 @@
 
 ### Fixes
 
+- **Admin database tools refresh cached backup data** — optimising the database or running its integrity check now refreshes the backup list, so file sizes and status no longer stay stale after those actions.
+- **Queued curation runs appear in the worker list** — starting an audit or decode check refreshes the worker operation list immediately instead of waiting for a later event.
+- **Stale plugin loads cannot replace a newer element** — a plugin module that finishes loading after its host was unmounted or replaced no longer writes its error or ready state.
 - **Resource alerts are translated** — `system.memory_high`, `system.memory_critical` and `system.disk_low` were missing from the runtime code map and appeared as raw codes.
 - **Poster alt text and heatmap fallback** — the mobile details poster no longer uses the literal "Poster", and the insights heatmap no longer falls back to "Weekend".
 - **Admin settings keep unsaved edits while searching** — the form reloads from the server only when the server values change.

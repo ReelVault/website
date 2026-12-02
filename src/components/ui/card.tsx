@@ -26,7 +26,7 @@ function Card({
 			data-padding={padding}
 			data-orientation={orientation}
 			className={cn(
-				"group/card bg-card text-card-foreground ring-foreground/10 flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm ring-1 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[orientation=horizontal]:flex-row data-[padding=compact]:p-(--card-spacing) data-[padding=dense]:p-3 data-[padding=none]:gap-0 data-[padding=none]:py-0 data-[padding=roomy]:p-6 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[size=xs]:text-xs data-[size=xs]:[--card-spacing:--spacing(2)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+				"group/card bg-card text-card-foreground ring-foreground/10 [--card-spacing:--spacing(4)] data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=xs]:[--card-spacing:--spacing(2)] flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm ring-1 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[orientation=horizontal]:flex-row data-[padding=compact]:p-(--card-spacing) data-[padding=dense]:p-3 data-[padding=none]:gap-0 data-[padding=none]:py-0 data-[padding=roomy]:p-6 data-[size=sm]:has-data-[slot=card-footer]:pb-0 data-[size=xs]:text-xs *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
 				variant === "subtle" && "bg-card/60",
 				variant === "accent" && "bg-primary/5 ring-primary/30",
 				variant === "muted" && "bg-muted/20",

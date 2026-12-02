@@ -47,6 +47,15 @@ export interface MaintenanceConfirmationProps {
 	className?: string;
 }
 
+// Module scope keeps the try/finally out of the compiled component graph.
+async function applyConfirmation(onApply: MaintenanceConfirmationProps["onApply"], token: string, settle: () => void): Promise<void> {
+	try {
+		await onApply(token);
+	} finally {
+		settle();
+	}
+}
+
 /**
  * The apply gate shared by every destructive preview. Without a server-issued
  * token, or without the exact typed phrase, the apply button stays disabled.
@@ -60,14 +69,12 @@ export function MaintenanceConfirmation({ confirmToken, onApply, disabled = fals
 	const handleApply = () => {
 		if (!ready || confirmToken === undefined || pending) return;
 		setPending(true);
-		detach(async () => {
-			try {
-				await onApply(confirmToken);
-			} finally {
+		detach(() =>
+			applyConfirmation(onApply, confirmToken, () => {
 				setPending(false);
 				setTyped("");
-			}
-		});
+			}),
+		);
 	};
 
 	return (

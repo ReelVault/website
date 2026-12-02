@@ -21,26 +21,22 @@ import {
 	setLibraryViewSort,
 } from "@/utils/library-view-preferences";
 import { runTransition } from "@/utils/view-transitions";
-import { CARD_SIZE_GRID_CLASS, LibraryContentGrid } from "./library-content-grid";
+import { LibraryContentGrid } from "./library-content-grid";
+import { CARD_SIZE_GRID_CLASS } from "./library-content-grid.utils";
 import { LibraryHeader } from "./library-header";
 import { LibraryToolbar } from "./library-toolbar";
 import { useLibraryLogic } from "./use-library-logic";
 
-function LibraryInfiniteContent({
-	libraryId,
-	type,
-	filters,
-	view,
-	cardSize,
-	onTotalItemsChange,
-}: {
+interface LibraryDisplayParams {
 	libraryId: string;
 	type: MetadataType;
 	filters: UseLibraryMetadataInfiniteFilters;
-	view: LibraryViewMode;
-	cardSize: LibraryCardSize;
-	onTotalItemsChange?: (total: number) => void;
-}) {
+}
+
+type LibraryDisplay = ReturnType<typeof useLibraryDisplay>;
+
+/** Owns the view-transition commit and the display snapshot the toolbar count reads. */
+function useLibraryDisplay({ libraryId, type, filters }: LibraryDisplayParams) {
 	const queryResult = useLibraryMetadataInfinite(libraryId, type, {
 		limit: 40,
 		filters,
@@ -48,7 +44,7 @@ function LibraryInfiniteContent({
 
 	// Render data is held in state: when filters change (new queryKey, data
 	// briefly undefined) the old grid stays on screen and the fresh result is
-	// commitowany w Transition z typem "filter" — ViewTransition robi cross-fade.
+	// committed in a Transition with type "filter" for the cross-fade.
 	// Appending a page (infinite scroll) goes in directly, without animation.
 	// We keep the response object in state (react-query preserves reference identity
 	// via structural sharing) so the sync compares references, not flattened
@@ -81,9 +77,19 @@ function LibraryInfiniteContent({
 		});
 	}, [fresh, pendingFilterCommit]);
 
-	useEffect(() => {
-		onTotalItemsChange?.(totalCount);
-	}, [totalCount, onTotalItemsChange]);
+	return { queryResult, displayMetadata, totalCount, groups };
+}
+
+function LibraryInfiniteContent({
+	display,
+	view,
+	cardSize,
+}: {
+	display: LibraryDisplay;
+	view: LibraryViewMode;
+	cardSize: LibraryCardSize;
+}) {
+	const { queryResult, displayMetadata, groups } = display;
 
 	// First load (no data at all) → skeleton; when filters change
 	// the old grid stays on screen until the fresh data commits.
@@ -156,7 +162,7 @@ export function LibraryLayout({
 	const { state, actions, data, filters } = useLibraryLogic(currentLibrary.id, metadataType);
 	const { profile } = useCurrentUser();
 	const viewPreferences = useLibraryViewPreferences();
-	const [totalItems, setTotalItems] = useState(0);
+	const display = useLibraryDisplay({ libraryId: currentLibrary.id, type: metadataType, filters });
 
 	const updateView = (patch: Partial<Pick<typeof viewPreferences, "view" | "cardSize">>) => {
 		if (!profile) return;
@@ -177,7 +183,7 @@ export function LibraryLayout({
 				setView={(view) => updateView({ view })}
 				setCardSize={(cardSize) => updateView({ cardSize })}
 				libraryName={currentLibrary.name}
-				totalItems={totalItems}
+				totalItems={display.totalCount}
 				searchTerm={state.searchTerm}
 				setSearchTerm={actions.setSearchTerm}
 				genres={data.availableGenres}
@@ -228,14 +234,7 @@ export function LibraryLayout({
 				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
-			<LibraryInfiniteContent
-				libraryId={currentLibrary.id}
-				type={metadataType}
-				filters={filters}
-				view={viewPreferences.view}
-				cardSize={viewPreferences.cardSize}
-				onTotalItemsChange={setTotalItems}
-			/>
+			<LibraryInfiniteContent display={display} view={viewPreferences.view} cardSize={viewPreferences.cardSize} />
 		</div>
 	);
 }

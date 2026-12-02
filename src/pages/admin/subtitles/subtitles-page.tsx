@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Captions, FileText, Globe } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import {
 	type AdminSubtitleSort,
 	useAdminDeleteSubtitle,
@@ -39,6 +39,167 @@ const SORT_LABELS: Record<AdminSubtitleSort, () => string> = {
 	language: () => m.admin_subtitles_sort_language(),
 	title: () => m.admin_subtitles_sort_title(),
 };
+
+type SubtitleRow = NonNullable<ReturnType<typeof useAdminSubtitles>["data"]>["data"][number];
+
+function SubtitleListContent({
+	error,
+	refetch,
+	isLoading,
+	subtitles,
+	searchQuery,
+	selectedIds,
+	onView,
+	onEdit,
+	onDelete,
+	onToggleSelect,
+}: {
+	error: Error | null;
+	refetch: () => void;
+	isLoading: boolean;
+	subtitles: SubtitleRow[];
+	searchQuery: string;
+	selectedIds: ReadonlySet<string>;
+	onView: (id: string) => void;
+	onEdit: (id: string) => void;
+	onDelete: (id: string) => void;
+	onToggleSelect: (id: string) => void;
+}) {
+	if (error) return <AppErrorState error={error} onRetry={refetch} />;
+
+	if (isLoading) return <AppLoadingState />;
+
+	if (subtitles.length === 0) {
+		return (
+			<AppEmptyState
+				icon={FileText}
+				title={m.admin_subtitles_none()}
+				description={searchQuery ? m.admin_subtitles_no_matches() : m.admin_subtitles_appear_automatically()}
+			/>
+		);
+	}
+
+	return (
+		<div className="flex flex-col gap-2">
+			{subtitles.map((subtitle) => (
+				<LazyRender key={subtitle.id} minHeight={60}>
+					{() => (
+						<SubtitleItemRow
+							subtitle={subtitle}
+							onView={onView}
+							onEdit={onEdit}
+							onDelete={onDelete}
+							selected={selectedIds.has(subtitle.id)}
+							onToggleSelect={onToggleSelect}
+						/>
+					)}
+				</LazyRender>
+			))}
+		</div>
+	);
+}
+
+function SubtitleFilters({
+	type,
+	typeTotals,
+	language,
+	sort,
+	languageOptions,
+	onType,
+	onLanguage,
+	onSort,
+}: {
+	type: SubtitleTypeFilter | undefined;
+	typeTotals: Record<string, number>;
+	language: string | undefined;
+	sort: AdminSubtitleSort;
+	languageOptions: ReturnType<typeof contentLanguageOptions>;
+	onType: (value: SubtitleTypeFilter) => void;
+	onLanguage: (value: string) => void;
+	onSort: (value: AdminSubtitleSort) => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-1.5">
+			{TYPE_FILTERS.map((filter) => (
+				<button
+					key={filter.value}
+					type="button"
+					onClick={() => onType(filter.value)}
+					className={cn(
+						"inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow] sm:min-h-0",
+						(type ?? "all") === filter.value
+							? "border-border bg-secondary text-foreground shadow-xs"
+							: "border-border/40 bg-card/40 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+					)}
+				>
+					<filter.icon className="size-3.5" />
+					<span>{filter.label}</span>
+					<span className="font-mono text-xs opacity-80">{m.admin_worker_filter_count({ count: typeTotals[filter.value] ?? 0 })}</span>
+				</button>
+			))}
+			<Select value={language ?? ""} onValueChange={(value) => onLanguage(value ?? "")}>
+				<SelectTrigger density="compact" className="w-44" aria-label={m.admin_subtitles_language_filter()}>
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						{languageOptions.map(([value, label]) => (
+							<SelectItem key={value} value={value}>
+								{label}
+							</SelectItem>
+						))}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+			<Select value={sort} onValueChange={(value) => onSort(value ?? "added")}>
+				<SelectTrigger density="compact" className="w-44" aria-label={m.admin_subtitles_sort_label()}>
+					<SelectValue>{SORT_LABELS[sort]()}</SelectValue>
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						{SORT_OPTIONS.map((option) => (
+							<SelectItem key={option} value={option}>
+								{SORT_LABELS[option]()}
+							</SelectItem>
+						))}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+		</div>
+	);
+}
+
+function SubtitleSelectionBar({
+	count,
+	deletePending,
+	onClear,
+	onDelete,
+}: {
+	count: number;
+	deletePending: boolean;
+	onClear: () => void;
+	onDelete: () => void;
+}) {
+	return (
+		<AdminSelectionBar
+			countLabel={m.admin_subtitles_selected({ count })}
+			clearLabel={m.admin_subtitles_clear_selection()}
+			onClear={onClear}
+		>
+			<ConfirmAction
+				trigger={
+					<Button variant="destructive" size="sm" disabled={deletePending}>
+						{m.admin_subtitles_delete_selected()}
+					</Button>
+				}
+				title={m.admin_subtitles_delete_selected_title({ count })}
+				description={m.admin_subtitles_delete_selected_description()}
+				confirmLabel={m.admin_subtitles_delete_selected()}
+				onConfirm={onDelete}
+			/>
+		</AdminSelectionBar>
+	);
+}
 
 export default function AdminSubtitlesPage() {
 	const languageOptions = contentLanguageOptions(m.admin_subtitles_any_language());
@@ -156,40 +317,6 @@ export default function AdminSubtitlesPage() {
 		});
 	};
 
-	let listContent: ReactNode;
-	if (error) {
-		listContent = <AppErrorState error={error} onRetry={() => detach(refetch)} />;
-	} else if (isLoading) {
-		listContent = <AppLoadingState />;
-	} else if (subtitles.length === 0) {
-		listContent = (
-			<AppEmptyState
-				icon={FileText}
-				title={m.admin_subtitles_none()}
-				description={searchQuery ? m.admin_subtitles_no_matches() : m.admin_subtitles_appear_automatically()}
-			/>
-		);
-	} else {
-		listContent = (
-			<div className="flex flex-col gap-2">
-				{subtitles.map((subtitle) => (
-					<LazyRender key={subtitle.id} minHeight={60}>
-						{() => (
-							<SubtitleItemRow
-								subtitle={subtitle}
-								onView={openDetails}
-								onEdit={openEdit}
-								onDelete={handleDelete}
-								selected={selectedIds.has(subtitle.id)}
-								onToggleSelect={toggleSelect}
-							/>
-						)}
-					</LazyRender>
-				))}
-			</div>
-		);
-	}
-
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
@@ -215,53 +342,16 @@ export default function AdminSubtitlesPage() {
 			{providers && providers.length > 0 && <SubtitleProvidersSection providers={providers} />}
 
 			<AdminSection title={m.admin_subtitles_indexed_section()} contentClassName="flex flex-col gap-3">
-				<div className="flex flex-wrap items-center gap-1.5">
-					{TYPE_FILTERS.map((filter) => (
-						<button
-							key={filter.value}
-							type="button"
-							onClick={() => setType(filter.value)}
-							className={cn(
-								"inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow] sm:min-h-0",
-								(type ?? "all") === filter.value
-									? "border-border bg-secondary text-foreground shadow-xs"
-									: "border-border/40 bg-card/40 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-							)}
-						>
-							<filter.icon className="size-3.5" />
-							<span>{filter.label}</span>
-							<span className="font-mono text-xs opacity-80">{m.admin_worker_filter_count({ count: typeTotals[filter.value] ?? 0 })}</span>
-						</button>
-					))}
-					<Select value={language ?? ""} onValueChange={(value) => setLanguage(value ?? "")}>
-						<SelectTrigger density="compact" className="w-44" aria-label={m.admin_subtitles_language_filter()}>
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectGroup>
-								{languageOptions.map(([value, label]) => (
-									<SelectItem key={value} value={value}>
-										{label}
-									</SelectItem>
-								))}
-							</SelectGroup>
-						</SelectContent>
-					</Select>
-					<Select value={sort} onValueChange={(value) => setSort(value ?? "added")}>
-						<SelectTrigger density="compact" className="w-44" aria-label={m.admin_subtitles_sort_label()}>
-							<SelectValue>{SORT_LABELS[sort]()}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							<SelectGroup>
-								{SORT_OPTIONS.map((option) => (
-									<SelectItem key={option} value={option}>
-										{SORT_LABELS[option]()}
-									</SelectItem>
-								))}
-							</SelectGroup>
-						</SelectContent>
-					</Select>
-				</div>
+				<SubtitleFilters
+					type={type}
+					typeTotals={typeTotals}
+					language={language}
+					sort={sort}
+					languageOptions={languageOptions}
+					onType={setType}
+					onLanguage={setLanguage}
+					onSort={setSort}
+				/>
 
 				{subtitles.length > 0 && (
 					<AdminSelectAll
@@ -281,25 +371,25 @@ export default function AdminSubtitlesPage() {
 					onConfirm={confirmDelete}
 				/>
 				{selectedIds.size > 0 && (
-					<AdminSelectionBar
-						countLabel={m.admin_subtitles_selected({ count: selectedIds.size })}
-						clearLabel={m.admin_subtitles_clear_selection()}
+					<SubtitleSelectionBar
+						count={selectedIds.size}
+						deletePending={bulkDeleteMutation.isPending}
 						onClear={clearSelection}
-					>
-						<ConfirmAction
-							trigger={
-								<Button variant="destructive" size="sm" disabled={bulkDeleteMutation.isPending}>
-									{m.admin_subtitles_delete_selected()}
-								</Button>
-							}
-							title={m.admin_subtitles_delete_selected_title({ count: selectedIds.size })}
-							description={m.admin_subtitles_delete_selected_description()}
-							confirmLabel={m.admin_subtitles_delete_selected()}
-							onConfirm={() => detach(deleteSelected())}
-						/>
-					</AdminSelectionBar>
+						onDelete={() => detach(deleteSelected())}
+					/>
 				)}
-				{listContent}
+				<SubtitleListContent
+					error={error}
+					refetch={() => detach(refetch)}
+					isLoading={isLoading}
+					subtitles={subtitles}
+					searchQuery={searchQuery}
+					selectedIds={selectedIds}
+					onView={openDetails}
+					onEdit={openEdit}
+					onDelete={handleDelete}
+					onToggleSelect={toggleSelect}
+				/>
 
 				<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 			</AdminSection>

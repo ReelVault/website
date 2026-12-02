@@ -66,7 +66,13 @@ export function CompletedDownloadCard({
 						{job.pinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
 					</Button>
 				)}
-				<Button size="sm" nativeButton={false} render={<a href={getDownloadFileUrl(job.id)} download={job.fileName ?? "video.mp4"} />}>
+				<Button
+					size="sm"
+					nativeButton={false}
+					render={
+						<a href={getDownloadFileUrl(job.id)} download={job.fileName ?? "video.mp4"} aria-label={m.components_offline_download_mp4()} />
+					}
+				>
 					<Download data-icon="inline-start" aria-hidden="true" />
 					{m.components_offline_download_mp4()}
 				</Button>

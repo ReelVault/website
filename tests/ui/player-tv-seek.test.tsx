@@ -20,7 +20,7 @@ const state = {
 
 await mock.module("@/utils/tv-device", () => ({ isTvDevice: () => state.isTv }));
 await mock.module("@/lib/spatial-navigation", () => ({ moveFocus: state.moveFocus }));
-await mock.module("@/pages/player/components/player-feedback-hud", () => ({ showPlayerFeedback: state.feedback }));
+await mock.module("@/pages/player/components/player-feedback-hud.store", () => ({ showPlayerFeedback: state.feedback }));
 
 const { usePlayerShortcuts } = await import("@/pages/player/hooks/use-player-shortcuts");
 

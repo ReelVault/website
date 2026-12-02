@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { detach } from "@/lib/detach";
-import { showPlayerFeedback } from "../components/player-feedback-hud";
+import { showPlayerFeedback } from "../components/player-feedback-hud.store";
 import { usePlayerActions } from "../player-context";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 

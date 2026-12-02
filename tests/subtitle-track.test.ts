@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { parseSubtitles } from "@/pages/player/components/player-subtitle-overlay";
+import { parseSubtitles } from "@/pages/player/components/player-subtitle-parser";
 import { buildSubtitleVtt, buildWebVtt, formatVttTimestamp } from "@/pages/player/utils/subtitle-track.utils";
 
 describe("formatVttTimestamp", () => {

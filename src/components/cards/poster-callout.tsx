@@ -1,18 +1,6 @@
 import { m } from "@/paraglide/messages";
-import { newContentKind, type OptionalNewContentFields } from "@/utils/new-content-badge";
-
-/** Only labels the server can actually supply: a ranking or the new-content fields. */
-export type PosterCalloutKind = "top10" | "new_season" | "recently_added";
-
-export function resolvePosterCallout(callout: "top10" | undefined, metadata: OptionalNewContentFields): PosterCalloutKind | null {
-	if (callout === "top10") return "top10";
-
-	const newContent = newContentKind(metadata);
-	if (newContent === "episodes") return "new_season";
-	if (newContent === "title") return "recently_added";
-
-	return null;
-}
+import type { OptionalNewContentFields } from "@/utils/new-content-badge";
+import { resolvePosterCallout } from "./poster-callout.utils";
 
 /** One Netflix-style ribbon at the bottom of a poster; new-content detection stays in the shared util. */
 export function PosterCallout({

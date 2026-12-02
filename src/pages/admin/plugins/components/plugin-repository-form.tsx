@@ -21,6 +21,21 @@ interface PluginRepositoryFormProps {
 	isBusy: boolean;
 }
 
+// Module scope keeps the try/finally out of the compiled component graph.
+async function submitRepository(
+	onSubmit: PluginRepositoryFormProps["onSubmit"],
+	values: PluginRepositoryValues,
+	resetFields: () => void,
+	settle: () => void,
+): Promise<void> {
+	try {
+		await onSubmit(values);
+		resetFields();
+	} finally {
+		settle();
+	}
+}
+
 /** Add/edit fields for one catalog manifest. The token is write-only: leaving it blank keeps the stored one. */
 export function PluginRepositoryForm({ initial, onSubmit, onCancel, isBusy }: PluginRepositoryFormProps) {
 	const [name, setName] = useState(initial?.name ?? "");
@@ -36,20 +51,22 @@ export function PluginRepositoryForm({ initial, onSubmit, onCancel, isBusy }: Pl
 		if (!canSubmit) return;
 
 		setIsSubmitting(true);
-		detach(async () => {
-			try {
-				await onSubmit({
+		detach(() =>
+			submitRepository(
+				onSubmit,
+				{
 					name: name.trim(),
 					url: url.trim(),
 					...(token.trim() ? { token: token.trim() } : {}),
-				});
-				setName("");
-				setUrl("");
-				setToken("");
-			} finally {
-				setIsSubmitting(false);
-			}
-		});
+				},
+				() => {
+					setName("");
+					setUrl("");
+					setToken("");
+				},
+				() => setIsSubmitting(false),
+			),
+		);
 	};
 
 	return (

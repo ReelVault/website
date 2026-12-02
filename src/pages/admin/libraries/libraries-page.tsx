@@ -24,6 +24,31 @@ const LIBRARY_SORTERS: Record<LibrarySortOption, (a: LibraryWithRelations, b: Li
 	size: (a, b) => (b.totalSize ?? 0) - (a.totalSize ?? 0),
 };
 
+function countLibraryTypes(libraries: LibraryWithRelations[]) {
+	let movieLibs = 0;
+	let tvLibs = 0;
+	let localLibs = 0;
+	for (const lib of libraries) {
+		if (lib.type === "movies") movieLibs++;
+		if (lib.type === "tv_shows") tvLibs++;
+		if (lib.type === "local_videos") localLibs++;
+	}
+
+	return { movieLibs, tvLibs, localLibs };
+}
+
+function filterAndSortLibraries(libraries: LibraryWithRelations[], search: string, typeFilter: LibraryTypeFilter, sort: LibrarySortOption) {
+	const normalizedQuery = search.trim().toLowerCase();
+	const filteredLibraries = libraries.filter((lib) => {
+		if (typeFilter !== "all" && lib.type !== typeFilter) return false;
+		if (!normalizedQuery) return true;
+
+		return lib.name.toLowerCase().includes(normalizedQuery) || lib.paths.some((p) => p.path.toLowerCase().includes(normalizedQuery));
+	});
+
+	return toSorted(filteredLibraries, LIBRARY_SORTERS[sort]);
+}
+
 export default function AdminLibrariesPage() {
 	const {
 		libraries,
@@ -72,26 +97,8 @@ export default function AdminLibrariesPage() {
 		decodeCheckMutation.mutate([libraryId]);
 	};
 
-	let movieLibs = 0;
-	let tvLibs = 0;
-	let localLibs = 0;
-	for (const lib of libraries) {
-		if (lib.type === "movies") movieLibs++;
-
-		if (lib.type === "tv_shows") tvLibs++;
-
-		if (lib.type === "local_videos") localLibs++;
-	}
-
-	const normalizedQuery = search.trim().toLowerCase();
-	const filteredLibraries = libraries.filter((lib) => {
-		if (typeFilter !== "all" && lib.type !== typeFilter) return false;
-
-		if (!normalizedQuery) return true;
-
-		return lib.name.toLowerCase().includes(normalizedQuery) || lib.paths.some((p) => p.path.toLowerCase().includes(normalizedQuery));
-	});
-	const sortedLibraries = toSorted(filteredLibraries, LIBRARY_SORTERS[sort]);
+	const { movieLibs, tvLibs, localLibs } = countLibraryTypes(libraries);
+	const sortedLibraries = filterAndSortLibraries(libraries, search, typeFilter, sort);
 
 	if (error) {
 		return <AppErrorState title={m.admin_libraries_failed_to_fetch()} error={error} onRetry={() => detach(refetch())} />;

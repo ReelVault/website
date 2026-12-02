@@ -38,6 +38,106 @@ function getVerificationResultText(ok: boolean, code: string | null): string {
 	return m.common_error();
 }
 
+function toneMappingStatusFor(capabilities: AdminFfmpegCapabilities): ReactNode {
+	if (capabilities.toneMapping === "auto" && capabilities.toneMappingMethod !== "none") {
+		return (
+			<span>
+				{m.admin_resources_active_paren()}
+				<code className="font-mono text-xs">{capabilities.toneMappingMethod}</code>
+				{m.admin_resources_tonemap_algorithm_suffix({ algorithm: capabilities.toneMapAlgorithm })}
+			</span>
+		);
+	}
+
+	if (capabilities.toneMapping === "none") {
+		return <span className="text-muted-foreground">{m.admin_resources_disabled_in_settings()}</span>;
+	}
+
+	return <span className="text-warning">{m.admin_resources_no_hdr_tonemap_note()}</span>;
+}
+
+type DecodeTest = NonNullable<AdminFfmpegCapabilities["decodeTest"]>;
+
+function CapabilityBadges({
+	isHardware,
+	accelerator,
+	decodeTest,
+}: {
+	isHardware: boolean;
+	accelerator: AdminFfmpegCapabilities["effective"]["type"];
+	decodeTest: DecodeTest | null;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			{isHardware ? (
+				<Badge variant="success">
+					<Gpu data-icon="inline-start" />
+					{HWACCEL_LABELS[accelerator]}
+				</Badge>
+			) : (
+				<Badge variant="secondary">{m.player_hwaccel_cpu()}</Badge>
+			)}
+			{decodeTest && (
+				<Badge variant={decodeTest.ok ? "success" : "destructive"}>
+					{decodeTest.ok ? <CheckCircle2 data-icon="inline-start" /> : <TriangleAlert data-icon="inline-start" />}
+					{m.admin_resources_decoding_status({ status: decodeTest.ok ? m.common_ok() : m.admin_resources_error_word() })}
+				</Badge>
+			)}
+		</div>
+	);
+}
+
+function DriDeviceRow({ capabilities }: { capabilities: AdminFfmpegCapabilities }) {
+	return (
+		<InfoRow label={m.admin_resources_drm_device()}>
+			{capabilities.driDevice !== null ? (
+				<code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">{capabilities.driDevice}</code>
+			) : (
+				<span className="text-muted-foreground">{m.admin_resources_not_detected()}</span>
+			)}
+			{capabilities.effective.type === "nvenc" && (
+				<span className="text-muted-foreground block text-xs">{m.admin_resources_nvenc_dev_dri_note()}</span>
+			)}
+		</InfoRow>
+	);
+}
+
+function ApiBadges({ values }: { values: AdminFfmpegCapabilities["hwaccelApis"] }) {
+	return (
+		<InfoRow label={m.admin_resources_hardware_apis()}>
+			{values.length > 0 ? (
+				<span className="flex flex-wrap gap-1">
+					{values.map((api) => (
+						<Badge key={api} variant="outline" size="sm">
+							{api}
+						</Badge>
+					))}
+				</span>
+			) : (
+				<span className="text-muted-foreground">{m.common_none_lowercase()}</span>
+			)}
+		</InfoRow>
+	);
+}
+
+function HardwareEncoderBadges({ values }: { values: AdminFfmpegCapabilities["hardwareEncoders"] }) {
+	return (
+		<InfoRow label={m.admin_resources_hw_encoders()}>
+			{values.length > 0 ? (
+				<span className="flex flex-wrap gap-1">
+					{values.map((encoder) => (
+						<Badge key={encoder} variant="outline" size="sm">
+							<code className="font-mono">{encoder}</code>
+						</Badge>
+					))}
+				</span>
+			) : (
+				<span className="text-muted-foreground">{m.admin_resources_missing_in_ffmpeg_binary()}</span>
+			)}
+		</InfoRow>
+	);
+}
+
 function VerificationRow({ label, ok, code, detail }: { label: string; ok: boolean | null; code: string | null; detail: string | null }) {
 	return (
 		<div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
@@ -85,42 +185,10 @@ export function FfmpegHwaccelDiagnostics() {
 	const isHardware = effective.type !== "none";
 	const configuredLabel = capabilities.configured === "auto" ? m.admin_resources_hwaccel_auto() : HWACCEL_LABELS[capabilities.configured];
 
-	let toneMappingStatus: ReactNode;
-	if (capabilities.toneMapping === "auto" && capabilities.toneMappingMethod !== "none") {
-		toneMappingStatus = (
-			<span>
-				{m.admin_resources_active_paren()}
-				<code className="font-mono text-xs">{capabilities.toneMappingMethod}</code>
-				{m.admin_resources_tonemap_algorithm_suffix({ algorithm: capabilities.toneMapAlgorithm })}
-			</span>
-		);
-	} else if (capabilities.toneMapping === "none") {
-		toneMappingStatus = <span className="text-muted-foreground">{m.admin_resources_disabled_in_settings()}</span>;
-	} else {
-		toneMappingStatus = <span className="text-warning">{m.admin_resources_no_hdr_tonemap_note()}</span>;
-	}
-
 	return (
 		<AdminSection
 			title={m.admin_resources_detected_capabilities()}
-			badge={
-				<div className="flex flex-wrap items-center gap-2">
-					{isHardware ? (
-						<Badge variant="success">
-							<Gpu data-icon="inline-start" />
-							{HWACCEL_LABELS[effective.type]}
-						</Badge>
-					) : (
-						<Badge variant="secondary">{m.player_hwaccel_cpu()}</Badge>
-					)}
-					{decodeTest && (
-						<Badge variant={decodeTest.ok ? "success" : "destructive"}>
-							{decodeTest.ok ? <CheckCircle2 data-icon="inline-start" /> : <TriangleAlert data-icon="inline-start" />}
-							{m.admin_resources_decoding_status({ status: decodeTest.ok ? m.common_ok() : m.admin_resources_error_word() })}
-						</Badge>
-					)}
-				</div>
-			}
+			badge={<CapabilityBadges isHardware={isHardware} accelerator={effective.type} decodeTest={decodeTest} />}
 			actions={
 				<Button variant="outline" size="sm" disabled={isRefreshing} onClick={() => refresh()}>
 					<RefreshCw className={cn("size-4", { "animate-spin": isRefreshing })} />
@@ -146,16 +214,7 @@ export function FfmpegHwaccelDiagnostics() {
 					{m.admin_resources_hevc_encoder_label()}
 					<code className="font-mono text-xs">{effective.hevcEncoder}</code>
 				</InfoRow>
-				<InfoRow label={m.admin_resources_drm_device()}>
-					{capabilities.driDevice !== null ? (
-						<code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">{capabilities.driDevice}</code>
-					) : (
-						<span className="text-muted-foreground">{m.admin_resources_not_detected()}</span>
-					)}
-					{effective.type === "nvenc" && (
-						<span className="text-muted-foreground block text-xs">{m.admin_resources_nvenc_dev_dri_note()}</span>
-					)}
-				</InfoRow>
+				<DriDeviceRow capabilities={capabilities} />
 				<VerificationRow
 					label={m.admin_resources_encoder_test_boot()}
 					ok={verification?.ok ?? null}
@@ -170,33 +229,9 @@ export function FfmpegHwaccelDiagnostics() {
 						detail={decodeTest.detail}
 					/>
 				)}
-				<InfoRow label={m.admin_resources_hardware_apis()}>
-					{capabilities.hwaccelApis.length > 0 ? (
-						<span className="flex flex-wrap gap-1">
-							{capabilities.hwaccelApis.map((api) => (
-								<Badge key={api} variant="outline" size="sm">
-									{api}
-								</Badge>
-							))}
-						</span>
-					) : (
-						<span className="text-muted-foreground">{m.common_none_lowercase()}</span>
-					)}
-				</InfoRow>
-				<InfoRow label={m.admin_resources_hw_encoders()}>
-					{capabilities.hardwareEncoders.length > 0 ? (
-						<span className="flex flex-wrap gap-1">
-							{capabilities.hardwareEncoders.map((encoder) => (
-								<Badge key={encoder} variant="outline" size="sm">
-									<code className="font-mono">{encoder}</code>
-								</Badge>
-							))}
-						</span>
-					) : (
-						<span className="text-muted-foreground">{m.admin_resources_missing_in_ffmpeg_binary()}</span>
-					)}
-				</InfoRow>
-				<InfoRow label={m.admin_resources_tonemapping()}>{toneMappingStatus}</InfoRow>
+				<ApiBadges values={capabilities.hwaccelApis} />
+				<HardwareEncoderBadges values={capabilities.hardwareEncoders} />
+				<InfoRow label={m.admin_resources_tonemapping()}>{toneMappingStatusFor(capabilities)}</InfoRow>
 			</div>
 
 			{verification !== null && !verification.ok && (

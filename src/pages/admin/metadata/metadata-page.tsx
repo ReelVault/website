@@ -19,7 +19,8 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MetadataBrowseFilters } from "./_components/metadata-browse-filters";
-import { isAdminMetadataSort, isAdminMetadataType, type MediaFilter, MetadataFilterBar } from "./_components/metadata-filter-bar";
+import { MetadataFilterBar } from "./_components/metadata-filter-bar";
+import { isAdminMetadataSort, isAdminMetadataType, type MediaFilter } from "./_components/metadata-filter-bar.utils";
 import { MetadataHeaderActions } from "./_components/metadata-header-actions";
 import { MetadataList } from "./_components/metadata-list";
 import { MetadataStats } from "./_components/metadata-stats";
@@ -50,6 +51,95 @@ function getSectionTitle(mediaFilter: MediaFilter, total: number): string {
 	return title;
 }
 
+function resolveMediaFilter(value: string | undefined): MediaFilter {
+	return value === "with_media" || value === "without_media" || value === "low_confidence" || value === "missing_translation"
+		? value
+		: "all";
+}
+
+function resolveHasMediaFiles(mediaFilter: MediaFilter): boolean | undefined {
+	if (mediaFilter === "with_media") return true;
+	if (mediaFilter === "without_media") return false;
+
+	return undefined;
+}
+
+function toggleOneId(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
+	const next = new Set(current);
+	if (next.has(id)) next.delete(id);
+	else next.add(id);
+
+	return next;
+}
+
+function togglePageIds(current: ReadonlySet<string>, pageIds: string[], allSelected: boolean): ReadonlySet<string> {
+	const next = new Set(current);
+	for (const id of pageIds) {
+		if (allSelected) next.delete(id);
+		else next.add(id);
+	}
+
+	return next;
+}
+
+function MetadataSelectionBar({
+	itemCount,
+	selectedIds,
+	allOnPageSelected,
+	canEdit,
+	canDelete,
+	pending,
+	onToggleAll,
+	onClear,
+	onRefreshArtwork,
+	onDelete,
+}: {
+	itemCount: number;
+	selectedIds: ReadonlySet<string>;
+	allOnPageSelected: boolean;
+	canEdit: boolean;
+	canDelete: boolean;
+	pending: { refreshArtwork: boolean; delete: boolean };
+	onToggleAll: () => void;
+	onClear: () => void;
+	onRefreshArtwork: () => void;
+	onDelete: () => void;
+}) {
+	if (itemCount === 0 || !(canEdit || canDelete)) return null;
+
+	return (
+		<div className="flex flex-wrap items-center justify-between gap-3">
+			<AdminSelectAll checked={allOnPageSelected} onChange={onToggleAll} label={m.admin_metadata_select_all()} />
+			{selectedIds.size > 0 && (
+				<AdminSelectionBar
+					countLabel={m.admin_metadata_selected_count({ count: selectedIds.size })}
+					clearLabel={m.admin_metadata_clear_selection()}
+					onClear={onClear}
+				>
+					{canEdit && (
+						<Button size="sm" variant="outline" disabled={pending.refreshArtwork} onClick={onRefreshArtwork}>
+							{m.admin_metadata_refresh_artwork_selected()}
+						</Button>
+					)}
+					{canDelete && (
+						<ConfirmAction
+							trigger={
+								<Button size="sm" variant="destructive-outline" disabled={pending.delete}>
+									{m.admin_metadata_delete_selected()}
+								</Button>
+							}
+							title={m.admin_metadata_delete_selected_title({ count: selectedIds.size })}
+							description={m.admin_metadata_delete_selected_description()}
+							confirmLabel={m.admin_metadata_delete_selected()}
+							onConfirm={onDelete}
+						/>
+					)}
+				</AdminSelectionBar>
+			)}
+		</div>
+	);
+}
+
 export default function AdminMetadataPage() {
 	const search = useSearch({ from: "/admin/metadata/" });
 	const navigate = useNavigate({ from: "/admin/metadata/" });
@@ -64,14 +154,7 @@ export default function AdminMetadataPage() {
 	const { hasPermission } = useViewer();
 	const canEditMetadata = hasPermission("metadata.edit");
 	const canDeleteMetadata = hasPermission("metadata.delete");
-	const mediaFilter: MediaFilter =
-		search.filter === "with_media" ||
-		search.filter === "without_media" ||
-		search.filter === "low_confidence" ||
-		search.filter === "missing_translation"
-			? search.filter
-			: "all";
-
+	const mediaFilter = resolveMediaFilter(search.filter);
 	const typeFilter = isAdminMetadataType(search.type) ? search.type : undefined;
 	const sort = isAdminMetadataSort(search.sort) ? search.sort : "recent";
 	const browse: AdminMetadataBrowseFilters = {
@@ -82,10 +165,7 @@ export default function AdminMetadataPage() {
 		status: search.status,
 	};
 
-	let hasMediaFiles: boolean | undefined;
-	if (mediaFilter === "with_media") hasMediaFiles = true;
-	else if (mediaFilter === "without_media") hasMediaFiles = false;
-
+	const hasMediaFiles = resolveHasMediaFiles(mediaFilter);
 	const isLowConfidence = mediaFilter === "low_confidence";
 	const isMissingTranslation = mediaFilter === "missing_translation";
 
@@ -134,27 +214,13 @@ export default function AdminMetadataPage() {
 	const allOnPageSelected = data.data.length > 0 && data.data.every((item) => selectedIds.has(item.id));
 
 	const toggleSelect = (id: string) => {
-		setSelectedIds((current) => {
-			const next = new Set(current);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-
-			return next;
-		});
+		setSelectedIds((current) => toggleOneId(current, id));
 	};
 
 	/** Selects every title on the page, or clears them when they are all selected already. */
 	const toggleAllOnPage = () => {
 		const pageIds = data.data.map((item) => item.id);
-		setSelectedIds((current) => {
-			const next = new Set(current);
-			for (const id of pageIds) {
-				if (allOnPageSelected) next.delete(id);
-				else next.add(id);
-			}
-
-			return next;
-		});
+		setSelectedIds((current) => togglePageIds(current, pageIds, allOnPageSelected));
 	};
 
 	const clearSelection = () => setSelectedIds(new Set());
@@ -233,45 +299,21 @@ export default function AdminMetadataPage() {
 			) : (
 				<AdminSection title={getSectionTitle(mediaFilter, data.total)}>
 					<div className="flex flex-col gap-4">
-						{data.data.length > 0 && (canEditMetadata || canDeleteMetadata) && (
-							<div className="flex flex-wrap items-center justify-between gap-3">
-								<AdminSelectAll checked={allOnPageSelected} onChange={toggleAllOnPage} label={m.admin_metadata_select_all()} />
-								{selectedIds.size > 0 && (
-									<AdminSelectionBar
-										countLabel={m.admin_metadata_selected_count({ count: selectedIds.size })}
-										clearLabel={m.admin_metadata_clear_selection()}
-										onClear={clearSelection}
-									>
-										{canEditMetadata && (
-											<Button
-												size="sm"
-												variant="outline"
-												disabled={bulkRefreshArtwork.isPending}
-												onClick={() => detach(refreshSelectedArtwork())}
-											>
-												{m.admin_metadata_refresh_artwork_selected()}
-											</Button>
-										)}
-										{canDeleteMetadata && (
-											<ConfirmAction
-												trigger={
-													<Button size="sm" variant="destructive-outline" disabled={bulkDeleteMetadata.isPending}>
-														{m.admin_metadata_delete_selected()}
-													</Button>
-												}
-												title={m.admin_metadata_delete_selected_title({ count: selectedIds.size })}
-												description={m.admin_metadata_delete_selected_description()}
-												confirmLabel={m.admin_metadata_delete_selected()}
-												onConfirm={() => {
-													bulkDeleteMetadata.deleteItems([...selectedIds]);
-													clearSelection();
-												}}
-											/>
-										)}
-									</AdminSelectionBar>
-								)}
-							</div>
-						)}
+						<MetadataSelectionBar
+							itemCount={data.data.length}
+							selectedIds={selectedIds}
+							allOnPageSelected={allOnPageSelected}
+							canEdit={canEditMetadata}
+							canDelete={canDeleteMetadata}
+							pending={{ refreshArtwork: bulkRefreshArtwork.isPending, delete: bulkDeleteMetadata.isPending }}
+							onToggleAll={toggleAllOnPage}
+							onClear={clearSelection}
+							onRefreshArtwork={() => detach(refreshSelectedArtwork())}
+							onDelete={() => {
+								bulkDeleteMetadata.deleteItems([...selectedIds]);
+								clearSelection();
+							}}
+						/>
 						<MetadataList
 							metadata={data.data}
 							isLoading={isLoading || isFetching}

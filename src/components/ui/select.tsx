@@ -2,7 +2,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Children, type ComponentProps, isValidElement, type ReactElement, type ReactNode } from "react";
-import { usePortalContainer } from "@/components/portal-container";
+import { usePortalContainer } from "@/components/portal-container-context";
 
 interface SelectChildProps extends Record<string, unknown> {
 	children?: ReactNode;

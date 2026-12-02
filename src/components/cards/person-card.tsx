@@ -1,9 +1,8 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, ImageDown, RefreshCw, Shield, User } from "lucide-react";
 import { useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
 import { useViewer } from "@/client/hooks/use-viewer";
-import { defineFields } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import {
 	ContextMenu,
@@ -18,10 +17,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
 import { ApiImage } from "../ui/api-image";
-
-type Cast = MetadataWithRelation["cast"][number];
-
-export const personCardFields = defineFields<Cast>()("character", "data.id", "data.imageId", "data.name", "data.updatedAt");
+import type { Cast, personCardFields } from "./person-card.utils";
 
 /** Person context menu shared by the details cast and the admin people grid. */
 export function PersonContextMenuContent({

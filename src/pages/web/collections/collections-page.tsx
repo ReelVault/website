@@ -1,18 +1,11 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Layers } from "lucide-react";
 import { useCollections } from "@/client/hooks/use-collections";
-import { AppEmptyState, AppErrorState } from "@/components/app-states";
-import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import { SimplePagination } from "@/components/simple-pagination";
-import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { CollectionListCard } from "./components/collection-list-card";
-
-const SKELETON_KEYS = ["1", "2", "3", "4", "5", "6"] as const;
+import { CollectionStates, CollectionsList } from "./collections-view";
 
 export default function CollectionsPage() {
 	usePageTitle(m.navbar_collections());
@@ -38,48 +31,8 @@ export default function CollectionsPage() {
 							}
 						/>
 					</div>
-					{isLoading && (
-						<div
-							className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
-							role="status"
-							aria-busy="true"
-							aria-label={m.web_loading_collection()}
-						>
-							{SKELETON_KEYS.map((key) => (
-								<Skeleton key={key} className="aspect-video" />
-							))}
-						</div>
-					)}
-					{isError && (
-						<AppErrorState
-							title={m.web_collections_fetch_failed()}
-							description={m.web_check_connection()}
-							onRetry={() => detach(refetch())}
-							className="max-w-xl"
-						/>
-					)}
-					{!(isLoading || isError) && collections?.data.length === 0 && (
-						<AppEmptyState
-							icon={Layers}
-							title={m.web_collections_empty_heading()}
-							description={m.web_collections_appear_when_assigned()}
-							className="max-w-xl"
-						/>
-					)}
-					{!(isLoading || isError) && collections && collections.data.length > 0 && (
-						<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-							{collections.data.map((collection) => (
-								<LazyRender key={collection.id} minHeight={240} rootMargin="350px 0px">
-									{() => <CollectionListCard collection={collection} />}
-								</LazyRender>
-							))}
-						</div>
-					)}
-					{!(isLoading || isError) && collections && collections.totalPages > 1 && (
-						<div className="mt-12">
-							<SimplePagination currentPage={collections.page} totalPages={collections.totalPages} onPageChange={setPage} />
-						</div>
-					)}
+					<CollectionStates isLoading={isLoading} isError={isError} collections={collections} onRetry={() => detach(refetch())} />
+					<CollectionsList collections={collections} showContent={!(isLoading || isError)} onPageChange={setPage} />
 				</section>
 			</main>
 		</div>

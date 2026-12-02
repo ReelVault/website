@@ -45,6 +45,16 @@ import { SubtitleDelayControl } from "./player-subtitle-delay-control";
 const SEEK_STEP_OPTIONS = [15, 30] as const;
 
 type SettingsTab = "playback" | "audio" | "display" | "behavior";
+interface VersionFileLike {
+	id: string;
+	fileName: string;
+	size?: number | null;
+	library: { name: string };
+	edition?: string | null;
+	qualityTag?: string | null;
+	source?: string | null;
+	isDefault?: boolean | null;
+}
 
 const SETTINGS_TABS: ReadonlyArray<{ value: SettingsTab; readonly label: string }> = [
 	{
@@ -95,6 +105,16 @@ function timeLabelSlotLabel(slot: TimeLabelSlot): string {
 	if (slot === "total") return m.player_time_labels_total();
 
 	return m.player_time_labels_end();
+}
+
+function resolveSettingsTab(value: string | null): SettingsTab | undefined {
+	if (value === "playback" || value === "audio" || value === "display" || value === "behavior") return value;
+
+	return undefined;
+}
+
+function versionSearch(collection: boolean, collectionId: string | undefined) {
+	return collection ? { collection: true, ...(collectionId ? { collectionId } : {}) } : {};
 }
 
 const ASPECT_OPTIONS: ReadonlyArray<{ value: AspectMode; readonly label: string }> = [
@@ -158,6 +178,10 @@ const QUALITY_OPTIONS: ReadonlyArray<{
 		},
 	},
 ];
+
+function resolveActiveQualityLabel(maxBitrate: number | undefined): string {
+	return QUALITY_OPTIONS.find((option) => option.bitrate === maxBitrate)?.label ?? m.player_quality_auto();
+}
 
 /** One setting group: a short heading, a one-line explanation and uniformly sized rows. */
 function SettingsSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
@@ -271,6 +295,320 @@ function SpeedSlider({
 	);
 }
 
+/** Identical files on two mounted roots are one playable version, not two. */
+function groupAvailableVersions<T extends VersionFileLike>(files: T[], currentId: string) {
+	const groups = new Map<string, T[]>();
+	for (const file of files) {
+		const key = `${file.fileName}|${file.size ?? "unknown"}`;
+		const group = groups.get(key);
+		if (group) group.push(file);
+		else groups.set(key, [file]);
+	}
+
+	return [...groups.values()].flatMap((group) => {
+		const file = group.find((candidate) => candidate.id === currentId) ?? group[0];
+		if (!file) return [];
+
+		return [{ file, copies: group.length, libraries: [...new Set(group.map((candidate) => candidate.library.name))] }];
+	});
+}
+
+function PlaybackTab({
+	availableVersions,
+	currentId,
+	maxBitrate,
+	playbackRate,
+	onVersionSelect,
+	onQualitySelect,
+	onRateChange,
+}: {
+	availableVersions: Array<{ file: VersionFileLike; copies: number; libraries: string[] }>;
+	currentId: string;
+	maxBitrate: number | undefined;
+	playbackRate: number;
+	onVersionSelect: (id: string) => void;
+	onQualitySelect: (value: string) => void;
+	onRateChange: (rate: number) => void;
+}) {
+	return (
+		<TabsContent value="playback" className="flex flex-col gap-4 pt-0">
+			{availableVersions.length > 1 && (
+				<>
+					<SettingsSection
+						title={m.player_version_named({ count: availableVersions.length })}
+						description={m.player_settings_versions_description()}
+					>
+						{availableVersions.map(({ file, copies, libraries }, idx) => {
+							const label = getVersionLabel(file.edition, file.qualityTag, idx);
+							const meta = [
+								file.qualityTag,
+								file.source,
+								libraries.join(" / "),
+								copies > 1 ? m.web_file_copies_badge({ count: copies }) : undefined,
+							]
+								.filter(Boolean)
+								.join(" • ");
+
+							return (
+								<OptionRow
+									key={file.id}
+									label={
+										<>
+											{label}
+											{file.isDefault && <span className="text-primary text-[10px]">{m.web_default()}</span>}
+										</>
+									}
+									detail={meta || undefined}
+									selected={file.id === currentId}
+									onSelect={() => onVersionSelect(file.id)}
+								/>
+							);
+						})}
+					</SettingsSection>
+					<Separator />
+				</>
+			)}
+
+			<SettingsSection
+				title={m.player_quality_label({ activeQualityLabel: resolveActiveQualityLabel(maxBitrate) })}
+				description={m.player_settings_quality_description()}
+			>
+				{QUALITY_OPTIONS.map((option) => (
+					<OptionRow
+						key={option.value}
+						label={option.label}
+						selected={(maxBitrate ? String(maxBitrate) : "auto") === option.value}
+						onSelect={() => onQualitySelect(option.value)}
+					/>
+				))}
+			</SettingsSection>
+
+			<Separator />
+
+			<SettingsSection title={m.player_speed_playback_playbackrate({ playbackRate })} description={m.player_settings_speed_description()}>
+				<SpeedSlider playbackRate={playbackRate} onRateChange={onRateChange} className="mx-2" />
+			</SettingsSection>
+		</TabsContent>
+	);
+}
+
+function AudioTab({ audioDelay, mediaFileId, metadataId }: { audioDelay: number; mediaFileId: string; metadataId: string }) {
+	return (
+		<TabsContent value="audio" className="flex flex-col gap-4 pt-0">
+			<SettingsSection title={m.player_audio_delay_heading()} description={m.player_settings_audio_delay_description()}>
+				<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="mx-2" />
+			</SettingsSection>
+
+			<Separator />
+
+			<SettingsSection title={m.player_subtitle_delay_heading()} description={m.player_settings_subtitle_delay_description()}>
+				<SubtitleDelayControl mediaFileId={mediaFileId} metadataId={metadataId} className="mx-2" />
+			</SettingsSection>
+		</TabsContent>
+	);
+}
+
+function DisplayTab({
+	aspectMode,
+	previewMode,
+	hasChapters,
+	chapterThumbnailInterval,
+	profileId,
+	timeLabels,
+}: {
+	aspectMode: AspectMode;
+	previewMode: PreviewMode;
+	hasChapters: boolean;
+	chapterThumbnailInterval: ChapterThumbnailInterval;
+	profileId: string | undefined;
+	timeLabels: Record<TimeLabelSlot, boolean>;
+}) {
+	return (
+		<TabsContent value="display" className="flex flex-col gap-4 pt-0">
+			<Separator />
+
+			<SettingsSection title={m.player_aspect_heading()} description={m.player_settings_aspect_description()}>
+				{ASPECT_OPTIONS.map((option) => (
+					<OptionRow
+						key={option.value}
+						label={option.label}
+						selected={aspectMode === option.value}
+						onSelect={() => storeAspectMode(option.value)}
+					/>
+				))}
+			</SettingsSection>
+			<SettingsSection title={m.player_preview_mode_heading()} description={m.player_settings_preview_description()}>
+				{PREVIEW_MODES.map((mode) => (
+					<OptionRow key={mode} label={previewModeLabel(mode)} selected={previewMode === mode} onSelect={() => storePreviewMode(mode)} />
+				))}
+			</SettingsSection>
+
+			{hasChapters && (
+				<>
+					<Separator />
+					<SettingsSection title={m.player_chapter_thumbnails_heading()} description={m.player_chapter_thumbnails_hint()}>
+						{CHAPTER_THUMBNAIL_INTERVAL_OPTIONS.map((option) => (
+							<OptionRow
+								key={option}
+								label={chapterThumbnailLabel(option)}
+								selected={chapterThumbnailInterval === option}
+								onSelect={() => storeChapterThumbnailInterval(option, profileId)}
+							/>
+						))}
+					</SettingsSection>
+				</>
+			)}
+
+			<Separator />
+
+			<SettingsSection title={m.player_time_labels_heading()} description={m.player_settings_time_labels_description()}>
+				{TIME_LABEL_SLOTS.map((slot) => (
+					<PreferenceRow
+						key={slot}
+						label={timeLabelSlotLabel(slot)}
+						checked={timeLabels[slot]}
+						disabled={false}
+						onToggle={() => storeTimeLabels({ ...timeLabels, [slot]: !timeLabels[slot] })}
+					/>
+				))}
+			</SettingsSection>
+		</TabsContent>
+	);
+}
+
+function ActionRow({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="hover:bg-accent flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors"
+		>
+			{icon}
+			{label}
+		</button>
+	);
+}
+
+function BehaviorTab({
+	seekStep,
+	tvSeekMode,
+	preferences,
+	canEditPreferences,
+	hasRecapMarker,
+	onOpenEqualizer,
+	onReplayRecap,
+	onOpenShortcuts,
+	onToggleAutoplay,
+	onToggleAutoSkipIntro,
+	shortcutsDisabled,
+	onShortcutsDisabledChange,
+}: {
+	seekStep: number;
+	tvSeekMode: TvSeekMode;
+	preferences: { autoplay?: boolean; autoSkipIntro?: boolean } | undefined;
+	canEditPreferences: boolean;
+	hasRecapMarker: boolean;
+	onOpenEqualizer: (() => void) | undefined;
+	onReplayRecap: () => void;
+	onOpenShortcuts: () => void;
+	onToggleAutoplay: () => void;
+	onToggleAutoSkipIntro: () => void;
+	shortcutsDisabled: boolean;
+	onShortcutsDisabledChange?: (disabled: boolean) => void;
+}) {
+	return (
+		<TabsContent value="behavior" className="flex flex-col gap-4 pt-0">
+			<Separator />
+
+			<SettingsSection title={m.player_seek_step_heading()} description={m.player_settings_seek_description()}>
+				{SEEK_STEP_OPTIONS.map((step) => (
+					<OptionRow
+						key={step}
+						label={m.player_seek_step_description({ seconds: step })}
+						selected={seekStep === step}
+						onSelect={() => storeSeekStep(step)}
+					/>
+				))}
+				<p className="text-muted-foreground px-3 pt-1 text-xs">{m.player_frame_step_hint()}</p>
+			</SettingsSection>
+			<Separator />
+
+			<SettingsSection title={m.player_tv_seek_heading()} description={m.player_tv_seek_hint()}>
+				{TV_SEEK_MODES.map((mode) => (
+					<OptionRow
+						key={String(mode)}
+						label={tvSeekModeLabel(mode)}
+						selected={tvSeekMode === mode}
+						onSelect={() => storeTvSeekMode(mode)}
+					/>
+				))}
+			</SettingsSection>
+			<SettingsSection title={m.player_settings_automation_heading()} description={m.player_settings_automation_description()}>
+				<PreferenceRow
+					label={m.admin_users_autoplay_next()}
+					checked={preferences?.autoplay ?? false}
+					disabled={!canEditPreferences}
+					onToggle={onToggleAutoplay}
+				/>
+				<PreferenceRow
+					label={m.user_auto_skip_intro_label()}
+					checked={preferences?.autoSkipIntro ?? false}
+					disabled={!canEditPreferences}
+					onToggle={onToggleAutoSkipIntro}
+				/>
+			</SettingsSection>
+
+			{hasRecapMarker && (
+				<>
+					<Separator />
+					<SettingsSection title={m.player_replay_recap()} description={m.player_settings_replay_recap_description()}>
+						<ActionRow
+							icon={<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />}
+							label={m.player_replay_recap()}
+							onClick={onReplayRecap}
+						/>
+					</SettingsSection>
+				</>
+			)}
+
+			{onOpenEqualizer && (
+				<>
+					<Separator />
+					<SettingsSection title={m.player_audio_equalizer()} description={m.player_settings_equalizer_description()}>
+						<ActionRow
+							icon={<SlidersHorizontal className="text-muted-foreground size-4" aria-hidden="true" />}
+							label={m.player_audio_equalizer()}
+							onClick={onOpenEqualizer}
+						/>
+					</SettingsSection>
+				</>
+			)}
+
+			<Separator />
+
+			<SettingsSection title={m.player_shortcuts()} description={m.player_settings_shortcuts_description()}>
+				<button
+					type="button"
+					aria-pressed={!shortcutsDisabled}
+					onClick={() => onShortcutsDisabledChange?.(!shortcutsDisabled)}
+					className="hover:bg-accent flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors"
+				>
+					<span className="flex items-center gap-2.5">
+						<Keyboard className="text-muted-foreground size-4" aria-hidden="true" />
+						{m.player_shortcuts_enabled_status()}
+					</span>
+					{!shortcutsDisabled && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
+				</button>
+				<ActionRow
+					icon={<Keyboard className="text-muted-foreground size-4" aria-hidden="true" />}
+					label={m.player_list_shortcut_key()}
+					onClick={onOpenShortcuts}
+				/>
+			</SettingsSection>
+		</TabsContent>
+	);
+}
+
 export function PlayerSettingsMenu({
 	onOpenShortcuts,
 	onOpenEqualizer,
@@ -316,34 +654,14 @@ export function PlayerSettingsMenu({
 	const { data: episodeFiles = [] } = useMediaFilesByEpisode(info.episodeId, { enabled: settingsOpen });
 	const { data: metadataFiles = [] } = useMediaFilesByMetadata(!info.episodeId ? info.metadataId : null, { enabled: settingsOpen });
 	const availableFiles = info.episodeId ? episodeFiles : metadataFiles;
-	// Identical files on two mounted roots are one playable version, not two.
-	const versionGroups = new Map<string, Array<(typeof availableFiles)[number]>>();
-	for (const file of availableFiles) {
-		const key = `${file.fileName}|${file.size ?? "unknown"}`;
-		const group = versionGroups.get(key);
-		if (group) group.push(file);
-		else versionGroups.set(key, [file]);
-	}
-	const availableVersions = [...versionGroups.values()].flatMap((group) => {
-		const file = group.find((candidate) => candidate.id === info.mediaFileId) ?? group[0];
-		if (!file) return [];
-
-		return [{ file, copies: group.length, libraries: [...new Set(group.map((candidate) => candidate.library.name))] }];
-	});
-
-	const activeQualityLabel = QUALITY_OPTIONS.find((option) => option.bitrate === maxBitrate)?.label ?? m.player_quality_auto();
+	const availableVersions = groupAvailableVersions(availableFiles, info.mediaFileId);
 
 	// A version switch inside a collection stays in that collection's context.
 	const { collection, collectionId } = useSearch({ from: "/player/$id" });
 	const selectVersion = (newId: string) => {
 		if (newId && newId !== info.mediaFileId) {
-			const search = collection ? { collection: true, ...(collectionId ? { collectionId } : {}) } : {};
-			detach(() => navigate({ to: "/player/$id", params: { id: newId }, search }));
+			detach(() => navigate({ to: "/player/$id", params: { id: newId }, search: versionSearch(Boolean(collection), collectionId) }));
 		}
-	};
-
-	const selectQuality = (value: string) => {
-		onQualityChange(value === "auto" ? undefined : Number(value));
 	};
 
 	const closeSettings = () => {
@@ -353,9 +671,6 @@ export function PlayerSettingsMenu({
 	const openFromSettings = (open: (() => void) | undefined) => () => {
 		closeSettings();
 		open?.();
-	};
-	const handleTabChange = (value: string | null) => {
-		if (value === "playback" || value === "audio" || value === "display" || value === "behavior") setActiveTab(value);
 	};
 
 	return (
@@ -381,7 +696,14 @@ export function PlayerSettingsMenu({
 							</div>
 						</DialogHeader>
 
-						<Tabs value={activeTab} onValueChange={handleTabChange} className="min-h-0 flex-1 gap-0">
+						<Tabs
+							value={activeTab}
+							onValueChange={(value) => {
+								const tab = resolveSettingsTab(String(value));
+								if (tab) setActiveTab(tab);
+							}}
+							className="min-h-0 flex-1 gap-0"
+						>
 							<TabsList className="grid w-full shrink-0 grid-cols-2 gap-1 group-data-horizontal/tabs:h-auto sm:grid-cols-4 sm:group-data-horizontal/tabs:h-auto">
 								{SETTINGS_TABS.map((tab) => (
 									<TabsTrigger key={tab.value} value={tab.value} size="comfortable" className="min-h-11">
@@ -392,238 +714,41 @@ export function PlayerSettingsMenu({
 
 							{/* Only the active tab is mounted; this is the single scroll area. */}
 							<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pr-1">
-								<TabsContent value="playback" className="flex flex-col gap-4 pt-0">
-									{availableVersions.length > 1 && (
-										<>
-											<SettingsSection
-												title={m.player_version_named({ count: availableVersions.length })}
-												description={m.player_settings_versions_description()}
-											>
-												{availableVersions.map(({ file, copies, libraries }, idx) => {
-													const label = getVersionLabel(file.edition, file.qualityTag, idx);
-													const meta = [
-														file.qualityTag,
-														file.source,
-														libraries.join(" / "),
-														copies > 1 ? m.web_file_copies_badge({ count: copies }) : undefined,
-													]
-														.filter(Boolean)
-														.join(" • ");
-													const isSelected = file.id === info.mediaFileId;
+								<PlaybackTab
+									availableVersions={availableVersions}
+									currentId={info.mediaFileId}
+									maxBitrate={maxBitrate}
+									playbackRate={playbackRate}
+									onVersionSelect={selectVersion}
+									onQualitySelect={(value) => onQualityChange(value === "auto" ? undefined : Number(value))}
+									onRateChange={(rate) => actions.setPlaybackRate(rate)}
+								/>
 
-													return (
-														<OptionRow
-															key={file.id}
-															label={
-																<>
-																	{label}
-																	{file.isDefault && <span className="text-primary text-[10px]">{m.web_default()}</span>}
-																</>
-															}
-															detail={meta || undefined}
-															selected={isSelected}
-															onSelect={() => selectVersion(file.id)}
-														/>
-													);
-												})}
-											</SettingsSection>
-											<Separator />
-										</>
-									)}
+								<AudioTab audioDelay={audioDelay} mediaFileId={info.mediaFileId} metadataId={info.metadataId} />
 
-									<SettingsSection
-										title={m.player_quality_label({ activeQualityLabel })}
-										description={m.player_settings_quality_description()}
-									>
-										{QUALITY_OPTIONS.map((option) => {
-											const isSelected = (maxBitrate ? String(maxBitrate) : "auto") === option.value;
+								<DisplayTab
+									aspectMode={aspectMode}
+									previewMode={previewMode}
+									hasChapters={hasChapters}
+									chapterThumbnailInterval={chapterThumbnailInterval}
+									profileId={profile?.id}
+									timeLabels={timeLabels}
+								/>
 
-											return (
-												<OptionRow
-													key={option.value}
-													label={option.label}
-													selected={isSelected}
-													onSelect={() => selectQuality(option.value)}
-												/>
-											);
-										})}
-									</SettingsSection>
-
-									<Separator />
-
-									<SettingsSection
-										title={m.player_speed_playback_playbackrate({ playbackRate })}
-										description={m.player_settings_speed_description()}
-									>
-										<SpeedSlider playbackRate={playbackRate} onRateChange={(rate) => actions.setPlaybackRate(rate)} className="mx-2" />
-									</SettingsSection>
-								</TabsContent>
-
-								<TabsContent value="audio" className="flex flex-col gap-4 pt-0">
-									<SettingsSection title={m.player_audio_delay_heading()} description={m.player_settings_audio_delay_description()}>
-										<AudioDelayControl value={audioDelay} onChange={setAudioDelay} className="mx-2" />
-									</SettingsSection>
-
-									<Separator />
-
-									<SettingsSection title={m.player_subtitle_delay_heading()} description={m.player_settings_subtitle_delay_description()}>
-										<SubtitleDelayControl mediaFileId={info.mediaFileId} metadataId={info.metadataId} className="mx-2" />
-									</SettingsSection>
-								</TabsContent>
-
-								<TabsContent value="display" className="flex flex-col gap-4 pt-0">
-									<Separator />
-
-									<SettingsSection title={m.player_aspect_heading()} description={m.player_settings_aspect_description()}>
-										{ASPECT_OPTIONS.map((option) => (
-											<OptionRow
-												key={option.value}
-												label={option.label}
-												selected={aspectMode === option.value}
-												onSelect={() => storeAspectMode(option.value)}
-											/>
-										))}
-									</SettingsSection>
-									<SettingsSection title={m.player_preview_mode_heading()} description={m.player_settings_preview_description()}>
-										{PREVIEW_MODES.map((mode) => (
-											<OptionRow
-												key={mode}
-												label={previewModeLabel(mode)}
-												selected={previewMode === mode}
-												onSelect={() => storePreviewMode(mode)}
-											/>
-										))}
-									</SettingsSection>
-
-									{hasChapters && (
-										<>
-											<Separator />
-											<SettingsSection title={m.player_chapter_thumbnails_heading()} description={m.player_chapter_thumbnails_hint()}>
-												{CHAPTER_THUMBNAIL_INTERVAL_OPTIONS.map((option) => (
-													<OptionRow
-														key={option}
-														label={chapterThumbnailLabel(option)}
-														selected={chapterThumbnailInterval === option}
-														onSelect={() => storeChapterThumbnailInterval(option, profile?.id)}
-													/>
-												))}
-											</SettingsSection>
-										</>
-									)}
-
-									<Separator />
-
-									<SettingsSection title={m.player_time_labels_heading()} description={m.player_settings_time_labels_description()}>
-										{TIME_LABEL_SLOTS.map((slot) => (
-											<PreferenceRow
-												key={slot}
-												label={timeLabelSlotLabel(slot)}
-												checked={timeLabels[slot]}
-												disabled={false}
-												onToggle={() => storeTimeLabels({ ...timeLabels, [slot]: !timeLabels[slot] })}
-											/>
-										))}
-									</SettingsSection>
-								</TabsContent>
-
-								<TabsContent value="behavior" className="flex flex-col gap-4 pt-0">
-									<Separator />
-
-									<SettingsSection title={m.player_seek_step_heading()} description={m.player_settings_seek_description()}>
-										{SEEK_STEP_OPTIONS.map((step) => (
-											<OptionRow
-												key={step}
-												label={m.player_seek_step_description({ seconds: step })}
-												selected={seekStep === step}
-												onSelect={() => storeSeekStep(step)}
-											/>
-										))}
-										<p className="text-muted-foreground px-3 pt-1 text-xs">{m.player_frame_step_hint()}</p>
-									</SettingsSection>
-									<Separator />
-
-									<SettingsSection title={m.player_tv_seek_heading()} description={m.player_tv_seek_hint()}>
-										{TV_SEEK_MODES.map((mode) => (
-											<OptionRow
-												key={String(mode)}
-												label={tvSeekModeLabel(mode)}
-												selected={tvSeekMode === mode}
-												onSelect={() => storeTvSeekMode(mode)}
-											/>
-										))}
-									</SettingsSection>
-									<SettingsSection title={m.player_settings_automation_heading()} description={m.player_settings_automation_description()}>
-										<PreferenceRow
-											label={m.admin_users_autoplay_next()}
-											checked={preferences?.autoplay ?? false}
-											disabled={!canEditPreferences}
-											onToggle={toggleAutoplay}
-										/>
-										<PreferenceRow
-											label={m.user_auto_skip_intro_label()}
-											checked={preferences?.autoSkipIntro ?? false}
-											disabled={!canEditPreferences}
-											onToggle={toggleAutoSkipIntro}
-										/>
-									</SettingsSection>
-
-									{hasRecapMarker && (
-										<>
-											<Separator />
-											<SettingsSection title={m.player_replay_recap()} description={m.player_settings_replay_recap_description()}>
-												<button
-													type="button"
-													onClick={openFromSettings(replayRecap)}
-													className="hover:bg-accent flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors"
-												>
-													<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />
-													{m.player_replay_recap()}
-												</button>
-											</SettingsSection>
-										</>
-									)}
-
-									{onOpenEqualizer && (
-										<>
-											<Separator />
-											<SettingsSection title={m.player_audio_equalizer()} description={m.player_settings_equalizer_description()}>
-												<button
-													type="button"
-													onClick={openFromSettings(onOpenEqualizer)}
-													className="hover:bg-accent flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors"
-												>
-													<SlidersHorizontal className="text-muted-foreground size-4" aria-hidden="true" />
-													{m.player_audio_equalizer()}
-												</button>
-											</SettingsSection>
-										</>
-									)}
-
-									<Separator />
-
-									<SettingsSection title={m.player_shortcuts()} description={m.player_settings_shortcuts_description()}>
-										<button
-											type="button"
-											aria-pressed={!shortcutsDisabled}
-											onClick={() => onShortcutsDisabledChange?.(!shortcutsDisabled)}
-											className="hover:bg-accent flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm transition-colors"
-										>
-											<span className="flex items-center gap-2.5">
-												<Keyboard className="text-muted-foreground size-4" aria-hidden="true" />
-												{m.player_shortcuts_enabled_status()}
-											</span>
-											{!shortcutsDisabled && <Check className="text-primary size-4 shrink-0" aria-hidden="true" />}
-										</button>
-										<button
-											type="button"
-											onClick={openFromSettings(handleOpenShortcuts)}
-											className="hover:bg-accent flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors"
-										>
-											<Keyboard className="text-muted-foreground size-4" aria-hidden="true" />
-											{m.player_list_shortcut_key()}
-										</button>
-									</SettingsSection>
-								</TabsContent>
+								<BehaviorTab
+									seekStep={seekStep}
+									tvSeekMode={tvSeekMode}
+									preferences={preferences}
+									canEditPreferences={canEditPreferences}
+									hasRecapMarker={hasRecapMarker}
+									onOpenEqualizer={onOpenEqualizer}
+									onReplayRecap={openFromSettings(replayRecap)}
+									onOpenShortcuts={openFromSettings(handleOpenShortcuts)}
+									onToggleAutoplay={toggleAutoplay}
+									onToggleAutoSkipIntro={toggleAutoSkipIntro}
+									shortcutsDisabled={shortcutsDisabled}
+									onShortcutsDisabledChange={onShortcutsDisabledChange}
+								/>
 							</div>
 						</Tabs>
 					</div>

@@ -68,7 +68,8 @@ export function selectUpTo(selected: readonly string[], scale: readonly string[]
 	const index = scale.indexOf(value);
 	if (index < 0) return [...selected];
 	const allowed = scale.slice(0, index + 1);
-	const others = selected.filter((item) => !scale.includes(item));
+	const scaleSet = new Set(scale);
+	const others = selected.filter((item) => !scaleSet.has(item));
 
 	return [...others, ...allowed];
 }

@@ -14,15 +14,18 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { AppPlayer } from "./app-player";
 import { CinemaPreRollOverlay } from "./components/cinema-pre-roll-overlay";
-import { announcePlayerChange } from "./components/player-announcer";
+import { announcePlayerChange } from "./components/player-announcer.store";
 import { useClientCapabilities } from "./hooks/use-client-capabilities";
 import type { PendingChange } from "./player-context";
+import type { PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
+
+const MAX_BITRATE_STORAGE_KEY = "reelvault:player:maxBitrate";
 
 const getStoredBitrate = (): number | undefined => {
 	if (typeof window === "undefined") return undefined;
 
 	try {
-		const parsed = Number.parseInt(localStorage.getItem("reelvault:player:maxBitrate") ?? "", 10);
+		const parsed = Number.parseInt(localStorage.getItem(MAX_BITRATE_STORAGE_KEY) ?? "", 10);
 
 		return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 	} catch {
@@ -30,12 +33,111 @@ const getStoredBitrate = (): number | undefined => {
 	}
 };
 
+function storeBitrate(value: number | undefined): void {
+	try {
+		if (value === undefined) localStorage.removeItem(MAX_BITRATE_STORAGE_KEY);
+		else localStorage.setItem(MAX_BITRATE_STORAGE_KEY, String(value));
+	} catch {
+		// ignore
+	}
+}
+
+function isDefined<T>(value: T | null | undefined): value is T {
+	return value !== null && value !== undefined;
+}
+
 function qualityLabel(bitrate: number | undefined): string {
 	if (bitrate === 5000) return m.player_quality_high();
 	if (bitrate === 2500) return m.player_quality_hd();
 	if (bitrate === 1200) return m.player_saver();
 
 	return m.player_quality_auto();
+}
+
+function shouldInitializeState(hasInitialized: boolean, isInitialDataLoading: boolean): boolean {
+	return !(hasInitialized || isInitialDataLoading);
+}
+
+function isPlaybackDataLoading(profileLoading: boolean, preferencesLoading: boolean, viewPending: boolean): boolean {
+	return profileLoading || preferencesLoading || viewPending;
+}
+
+function isPreRollBlocking(
+	preRoll: { isEnabled: boolean; isPending: boolean; entries: readonly unknown[] },
+	hasFinished: boolean,
+): boolean {
+	return preRoll.isEnabled && !hasFinished && (preRoll.isPending || preRoll.entries.length > 0);
+}
+
+function shouldShowPreRoll(isBlocking: boolean, entryCount: number): boolean {
+	return isBlocking && entryCount > 0;
+}
+
+function hasQueryError(hasPreferencesError: boolean, hasViewError: boolean): boolean {
+	return hasPreferencesError || hasViewError;
+}
+
+function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean } {
+	if (error instanceof ReelVaultError && error.code === "stream.session_terminated") {
+		return {
+			title: error.message || m.player_stopped_by_admin(),
+			description: m.player_stopped_by_admin_notice(),
+			canRetry: false,
+		};
+	}
+
+	return { title: m.player_playback_start_failed(), description: m.user_check_server_connection(), canRetry: true };
+}
+
+function viewTitle(viewData: { metadata: { title?: string | null } }): string {
+	return viewData.metadata.title ?? "";
+}
+
+function viewChapters<T>(viewData: { chapters?: T[] | null }): T[] {
+	return viewData.chapters ?? [];
+}
+
+function resolvePendingChange(isFetching: boolean, changeKind: PendingChange): PendingChange | null {
+	return isFetching ? changeKind : null;
+}
+
+function PlaybackErrorView({ title, description, onRetry }: { title: string; description: string; onRetry?: () => void }) {
+	return (
+		<main className="bg-background flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
+			<AppErrorState title={title} description={description} onRetry={onRetry} />
+			<div className="flex flex-wrap justify-center gap-3">
+				<Button type="button" variant="outline" onClick={() => window.history.back()}>
+					<ArrowLeft className="size-4" aria-hidden="true" /> {m.common_back()}
+				</Button>
+			</div>
+		</main>
+	);
+}
+
+function createSettingsActions({
+	setChangeKind,
+	setMaxBitrate,
+	setAudioStreamIndex,
+	audioStreams,
+}: {
+	setChangeKind: (kind: PendingChange) => void;
+	setMaxBitrate: (value: number | undefined) => void;
+	setAudioStreamIndex: (index: number | undefined) => void;
+	audioStreams: PlayerMediaFile["audioStreams"];
+}): PlaybackSettingsActions {
+	return {
+		onQualityChange: (bitrate) => {
+			setChangeKind("quality");
+			setMaxBitrate(bitrate);
+			announcePlayerChange(m.player_a11y_quality_changed({ label: qualityLabel(bitrate) }));
+		},
+		onAudioStreamChange: (index) => {
+			setChangeKind("audio");
+			setAudioStreamIndex(index);
+			const stream = audioStreams.find((candidate) => candidate.index === index);
+			announcePlayerChange(m.player_a11y_audio_changed({ label: stream?.language ?? m.player_default_track() }));
+		},
+	};
 }
 
 export default function PlayerByIdPage() {
@@ -58,12 +160,7 @@ export default function PlayerByIdPage() {
 	const [maxBitrate, setMaxBitrateState] = useState<number | undefined>(getStoredBitrate);
 	const setMaxBitrate = (value: number | undefined) => {
 		setMaxBitrateState(value);
-		try {
-			if (value === undefined) localStorage.removeItem("reelvault:player:maxBitrate");
-			else localStorage.setItem("reelvault:player:maxBitrate", String(value));
-		} catch {
-			// ignore
-		}
+		storeBitrate(value);
 	};
 	// Only a manual in-session audio switch sets this — the initial session is
 	// always decided server-side (preferences, per-title resume state).
@@ -73,23 +170,23 @@ export default function PlayerByIdPage() {
 
 	// The playback view carries the FULL media-file row — no separate getById.
 
-	const isInitialDataLoading = isProfileLoading || profilePreferencesQuery.isLoading || viewQuery.isPending;
+	const isInitialDataLoading = isPlaybackDataLoading(isProfileLoading, profilePreferencesQuery.isLoading, viewQuery.isPending);
 	// Latches once the initial data is in, so session creation stays enabled from then on.
 	// Adjusting state during render makes the flag true on the same render, not one commit later.
-	if (!(hasInitializedState || isInitialDataLoading)) setHasInitializedState(true);
+	if (shouldInitializeState(hasInitializedState, isInitialDataLoading)) setHasInitializedState(true);
 
 	// Cinema mode: a plugin declaring playbackPreRoll (e.g. Cinemamode) supplies
 	// trailers shown before the title starts. While they play, session creation
 	// is held back — the session only starts when the actual feature does.
 	const preRoll = usePlaybackPreRoll(id);
 	const [hasPreRollFinished, setHasPreRollFinished] = useState(false);
-	const isPreRollBlocking = preRoll.isEnabled && !hasPreRollFinished && (preRoll.isPending || preRoll.entries.length > 0);
+	const isPreRollActive = isPreRollBlocking(preRoll, hasPreRollFinished);
 
 	const sessionQuery = usePlaybackSession(id, clientCapabilities, maxBitrate, audioStreamIndex, {
-		enabled: hasInitializedState && Boolean(id) && Boolean(clientCapabilities) && !isPreRollBlocking,
+		enabled: hasInitializedState && Boolean(id) && Boolean(clientCapabilities) && !isPreRollActive,
 	});
 
-	if (isPreRollBlocking && preRoll.entries.length > 0) {
+	if (shouldShowPreRoll(isPreRollActive, preRoll.entries.length)) {
 		return (
 			<CinemaPreRollOverlay
 				entries={preRoll.entries}
@@ -99,38 +196,23 @@ export default function PlayerByIdPage() {
 		);
 	}
 
-	if (isInitialDataLoading || sessionQuery.isPending || !viewQuery.data || !id) {
+	if (isInitialDataLoading || sessionQuery.isPending || !isDefined(viewQuery.data) || !id) {
 		return <AppLoadingState label={m.player_preparing_playback()} className="bg-background min-h-screen" />;
 	}
 
-	if (
-		profilePreferencesQuery.error ||
-		!profile ||
-		(sessionQuery.isError && !sessionQuery.data) ||
-		viewQuery.isError ||
-		!sessionQuery.data
-	) {
-		const isTerminatedError = sessionQuery.error instanceof ReelVaultError && sessionQuery.error.code === "stream.session_terminated";
-		const title = isTerminatedError ? (sessionQuery.error?.message ?? m.player_stopped_by_admin()) : m.player_playback_start_failed();
-		const description = isTerminatedError ? m.player_stopped_by_admin_notice() : m.user_check_server_connection();
+	if (!(isDefined(profile) && isDefined(sessionQuery.data)) || hasQueryError(Boolean(profilePreferencesQuery.error), viewQuery.isError)) {
+		const surface = errorSurface(sessionQuery.error);
 
 		return (
-			<main className="bg-background flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
-				<AppErrorState
-					title={title}
-					description={description}
-					onRetry={
-						isTerminatedError
-							? undefined
-							: () => detach(() => Promise.all([profilePreferencesQuery.refetch(), sessionQuery.refetch(), viewQuery.refetch()]))
-					}
-				/>
-				<div className="flex flex-wrap justify-center gap-3">
-					<Button type="button" variant="outline" onClick={() => window.history.back()}>
-						<ArrowLeft className="size-4" aria-hidden="true" /> {m.common_back()}
-					</Button>
-				</div>
-			</main>
+			<PlaybackErrorView
+				title={surface.title}
+				description={surface.description}
+				onRetry={
+					surface.canRetry
+						? () => detach(() => Promise.all([profilePreferencesQuery.refetch(), sessionQuery.refetch(), viewQuery.refetch()]))
+						: undefined
+				}
+			/>
 		);
 	}
 
@@ -138,26 +220,19 @@ export default function PlayerByIdPage() {
 		<AppPlayer
 			mediaFileId={id}
 			mediaFile={viewQuery.data.mediaFile}
-			chapters={viewQuery.data.chapters ?? []}
+			chapters={viewChapters(viewQuery.data)}
 			session={sessionQuery.data}
 			resumePositionSeconds={resume}
 			onSessionExpired={sessionQuery.reconnect}
 			settings={{ maxBitrate, audioStreamIndex }}
-			settingsActions={{
-				onQualityChange: (bitrate) => {
-					setChangeKind("quality");
-					setMaxBitrate(bitrate);
-					announcePlayerChange(m.player_a11y_quality_changed({ label: qualityLabel(bitrate) }));
-				},
-				onAudioStreamChange: (index) => {
-					setChangeKind("audio");
-					setAudioStreamIndex(index);
-					const stream = viewQuery.data.mediaFile.audioStreams.find((candidate) => candidate.index === index);
-					announcePlayerChange(m.player_a11y_audio_changed({ label: stream?.language ?? m.player_default_track() }));
-				},
-			}}
-			pendingChange={sessionQuery.isFetching ? changeKind : null}
-			title={viewQuery.data.metadata.title ?? ""}
+			settingsActions={createSettingsActions({
+				setChangeKind,
+				setMaxBitrate,
+				setAudioStreamIndex,
+				audioStreams: viewQuery.data.mediaFile.audioStreams,
+			})}
+			pendingChange={resolvePendingChange(sessionQuery.isFetching, changeKind)}
+			title={viewTitle(viewQuery.data)}
 			profileId={profile.id}
 			profilePreferences={profilePreferencesQuery.preferences}
 		/>

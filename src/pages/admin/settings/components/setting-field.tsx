@@ -23,6 +23,19 @@ function settingValueToText(value: unknown): string {
 	return "";
 }
 
+function isSettingUnsaved(currentValue: unknown, savedValue: unknown): boolean {
+	return Array.isArray(currentValue) && Array.isArray(savedValue)
+		? currentValue.join(",") !== savedValue.join(",")
+		: currentValue !== savedValue;
+}
+
+function parseArrayValues(raw: string): string[] {
+	return raw
+		.split(",")
+		.map((s) => s.trim())
+		.filter(Boolean);
+}
+
 /** Number fields keep a text draft and only commit a finite value on blur/Enter —
  * `Number("")`/`Number("-")` previously committed 0/NaN and re-rendered as 0. */
 function NumberSettingInput({
@@ -88,6 +101,207 @@ function NumberSettingInput({
 	);
 }
 
+function EnumSettingControl({
+	item,
+	currentValue,
+	onChange,
+	fieldId,
+	disabled,
+}: {
+	item: SystemSettingItemView;
+	currentValue: unknown;
+	onChange: (val: unknown) => void;
+	fieldId: string;
+	disabled?: boolean;
+}) {
+	return (
+		<Select value={String(currentValue ?? item.default)} onValueChange={onChange} disabled={disabled}>
+			<SelectTrigger density="compact" id={fieldId} className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+				<SelectValue placeholder={m.admin_settings_select_option()} />
+			</SelectTrigger>
+			<SelectContent>
+				{item.options?.map((opt: string) => (
+					<SelectItem key={opt} value={opt}>
+						{getSettingOptionLabel(item.key, opt)}
+					</SelectItem>
+				))}
+			</SelectContent>
+		</Select>
+	);
+}
+
+function NumberSettingControl({
+	item,
+	currentValue,
+	onChange,
+	fieldId,
+	committedKey,
+	disabled,
+}: {
+	item: SystemSettingItemView;
+	currentValue: unknown;
+	onChange: (val: unknown) => void;
+	fieldId: string;
+	committedKey: string;
+	disabled?: boolean;
+}) {
+	return (
+		<NumberSettingInput
+			key={committedKey}
+			id={fieldId}
+			initial={currentValue !== undefined && currentValue !== null ? settingValueToText(currentValue) : ""}
+			onCommit={onChange}
+			disabled={disabled}
+			min={item.min}
+			max={item.max}
+		/>
+	);
+}
+
+function StringArraySettingControl({
+	currentValue,
+	onChange,
+	fieldId,
+	committedKey,
+	disabled,
+}: {
+	currentValue: unknown;
+	onChange: (val: unknown) => void;
+	fieldId: string;
+	committedKey: string;
+	disabled?: boolean;
+}) {
+	return (
+		<Input
+			key={committedKey}
+			id={fieldId}
+			type="text"
+			defaultValue={Array.isArray(currentValue) ? currentValue.join(", ") : settingValueToText(currentValue)}
+			onBlur={(e) => onChange(parseArrayValues(e.target.value))}
+			onKeyDown={(e) => {
+				if (e.key === "Enter") e.currentTarget.blur();
+			}}
+			disabled={disabled}
+			placeholder=".mp4, .mkv, .avi"
+			className="min-w-0 flex-1 sm:w-64 sm:flex-none"
+		/>
+	);
+}
+
+function TextSettingControl({
+	item,
+	currentValue,
+	onChange,
+	fieldId,
+	disabled,
+}: {
+	item: SystemSettingItemView;
+	currentValue: unknown;
+	onChange: (val: unknown) => void;
+	fieldId: string;
+	disabled?: boolean;
+}) {
+	return (
+		<Input
+			id={fieldId}
+			type="text"
+			value={currentValue !== null && currentValue !== undefined ? settingValueToText(currentValue) : ""}
+			onChange={(e) => onChange(e.target.value)}
+			disabled={disabled}
+			placeholder={item.default === null ? m.common_none_lowercase() : settingValueToText(item.default)}
+			className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+		/>
+	);
+}
+
+function SettingControl({
+	item,
+	currentValue,
+	onChange,
+	fieldId,
+	committedKey,
+	label,
+	disabled,
+}: {
+	item: SystemSettingItemView;
+	currentValue: unknown;
+	onChange: (val: unknown) => void;
+	fieldId: string;
+	committedKey: string;
+	label: string;
+	disabled?: boolean;
+}) {
+	let control: ReactNode;
+	if (item.type === "boolean") {
+		control = <Switch checked={Boolean(currentValue)} onCheckedChange={onChange} disabled={disabled} aria-label={label} />;
+	} else if (item.type === "enum" && item.options) {
+		control = <EnumSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
+	} else if (item.type === "number") {
+		control = (
+			<NumberSettingControl
+				item={item}
+				currentValue={currentValue}
+				onChange={onChange}
+				fieldId={fieldId}
+				committedKey={committedKey}
+				disabled={disabled}
+			/>
+		);
+	} else if (item.type === "string_array") {
+		control = (
+			<StringArraySettingControl
+				currentValue={currentValue}
+				onChange={onChange}
+				fieldId={fieldId}
+				committedKey={committedKey}
+				disabled={disabled}
+			/>
+		);
+	} else {
+		control = <TextSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
+	}
+
+	return <div className="flex shrink-0 items-center gap-2">{control}</div>;
+}
+
+function SettingFieldDetails({
+	item,
+	label,
+	description,
+	isUnsaved,
+	fieldId,
+}: {
+	item: SystemSettingItemView;
+	label: string;
+	description: string;
+	isUnsaved: boolean;
+	fieldId: string;
+}) {
+	return (
+		<div className="flex flex-1 flex-col gap-1">
+			<div className="flex flex-wrap items-center gap-2">
+				<Label weight="semibold" htmlFor={fieldId} title={item.key}>
+					{label}
+				</Label>
+				{item.isCustom && (
+					<Badge tone="primary" variant="secondary">
+						{m.admin_settings_custom_value()}
+					</Badge>
+				)}
+				{isUnsaved && <Badge variant="warning-outline">{m.admin_settings_unsaved_change()}</Badge>}
+			</div>
+			{description && <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>}
+			{item.restartRequired && <p className="text-warning text-xs font-medium">{m.admin_settings_takes_effect_on_restart()}</p>}
+			<p className="text-muted-foreground/80 font-mono text-xs">
+				{m.admin_settings_default_word()}{" "}
+				<span className="text-foreground/80 font-medium">
+					{item.default === null ? m.common_none_lowercase() : settingValueToText(item.default)}
+				</span>
+			</p>
+		</div>
+	);
+}
+
 export function SettingField({
 	item,
 	currentValue,
@@ -101,11 +315,7 @@ export function SettingField({
 	onResetSingle: () => void;
 	disabled?: boolean;
 }) {
-	const isUnsaved =
-		Array.isArray(currentValue) && Array.isArray(item.value)
-			? currentValue.join(",") !== item.value.join(",")
-			: currentValue !== item.value;
-
+	const isUnsaved = isSettingUnsaved(currentValue, item.value);
 	const canReset = item.isCustom || isUnsaved;
 	const label = getSettingLabel(item.key);
 	const description = getSettingDescription(item.key);
@@ -114,100 +324,19 @@ export function SettingField({
 	// (save/reset), so the visible draft never desyncs from the store.
 	const committedKey = settingValueToText(currentValue);
 
-	const parseArrayField = (raw: string) => {
-		onChange(
-			raw
-				.split(",")
-				.map((s) => s.trim())
-				.filter(Boolean),
-		);
-	};
-
-	let control: ReactNode;
-	if (item.type === "boolean") {
-		control = <Switch checked={Boolean(currentValue)} onCheckedChange={onChange} disabled={disabled} aria-label={label} />;
-	} else if (item.type === "enum" && item.options) {
-		control = (
-			<Select value={String(currentValue ?? item.default)} onValueChange={onChange} disabled={disabled}>
-				<SelectTrigger density="compact" id={fieldId} className="min-w-0 flex-1 sm:w-56 sm:flex-none">
-					<SelectValue placeholder={m.admin_settings_select_option()} />
-				</SelectTrigger>
-				<SelectContent>
-					{item.options.map((opt: string) => (
-						<SelectItem key={opt} value={opt}>
-							{getSettingOptionLabel(item.key, opt)}
-						</SelectItem>
-					))}
-				</SelectContent>
-			</Select>
-		);
-	} else if (item.type === "number") {
-		control = (
-			<NumberSettingInput
-				key={committedKey}
-				id={fieldId}
-				initial={currentValue !== undefined && currentValue !== null ? settingValueToText(currentValue) : ""}
-				onCommit={onChange}
-				disabled={disabled}
-				min={item.min}
-				max={item.max}
-			/>
-		);
-	} else if (item.type === "string_array") {
-		control = (
-			<Input
-				key={committedKey}
-				id={fieldId}
-				type="text"
-				defaultValue={Array.isArray(currentValue) ? currentValue.join(", ") : settingValueToText(currentValue)}
-				onBlur={(e) => parseArrayField(e.target.value)}
-				onKeyDown={(e) => {
-					if (e.key === "Enter") e.currentTarget.blur();
-				}}
-				disabled={disabled}
-				placeholder=".mp4, .mkv, .avi"
-				className="min-w-0 flex-1 sm:w-64 sm:flex-none"
-			/>
-		);
-	} else {
-		control = (
-			<Input
-				id={fieldId}
-				type="text"
-				value={currentValue !== null && currentValue !== undefined ? settingValueToText(currentValue) : ""}
-				onChange={(e) => onChange(e.target.value)}
-				disabled={disabled}
-				placeholder={item.default === null ? m.common_none_lowercase() : settingValueToText(item.default)}
-				className="min-w-0 flex-1 sm:w-48 sm:flex-none"
-			/>
-		);
-	}
-
 	return (
 		<div className="border-border/60 bg-card/50 hover:border-border flex flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
-			<div className="flex flex-1 flex-col gap-1">
-				<div className="flex flex-wrap items-center gap-2">
-					<Label weight="semibold" htmlFor={fieldId} title={item.key}>
-						{label}
-					</Label>
-					{item.isCustom && (
-						<Badge tone="primary" variant="secondary">
-							{m.admin_settings_custom_value()}
-						</Badge>
-					)}
-					{isUnsaved && <Badge variant="warning-outline">{m.admin_settings_unsaved_change()}</Badge>}
-				</div>
-				{description && <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>}
-				{item.restartRequired && <p className="text-warning text-xs font-medium">{m.admin_settings_takes_effect_on_restart()}</p>}
-				<p className="text-muted-foreground/80 font-mono text-xs">
-					{m.admin_settings_default_word()}{" "}
-					<span className="text-foreground/80 font-medium">
-						{item.default === null ? m.common_none_lowercase() : settingValueToText(item.default)}
-					</span>
-				</p>
-			</div>
+			<SettingFieldDetails item={item} label={label} description={description} isUnsaved={isUnsaved} fieldId={fieldId} />
 
-			<div className="flex shrink-0 items-center gap-2">{control}</div>
+			<SettingControl
+				item={item}
+				currentValue={currentValue}
+				onChange={onChange}
+				fieldId={fieldId}
+				committedKey={committedKey}
+				label={label}
+				disabled={disabled}
+			/>
 
 			{canReset && (
 				<Button

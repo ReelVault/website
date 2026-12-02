@@ -3,9 +3,8 @@ import { reelvault } from "@/client/client";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { API_CONTRACT_VERSION } from "./api-contract.utils";
 
-/** The contract this build expects; the server publishes the same value in its bootstrap/health payload. */
-export const API_CONTRACT_VERSION = import.meta.env.VITE_API_CONTRACT_VERSION ?? "1.4.0";
 const FRONTEND_BUILD_ID = import.meta.env.VITE_FRONTEND_BUILD_ID ?? "development";
 const WAKE_DEBOUNCE_MS = 250;
 

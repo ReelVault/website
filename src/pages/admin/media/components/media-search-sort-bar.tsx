@@ -1,25 +1,9 @@
 import { RefreshCw } from "lucide-react";
-import type { AdminMediaFileSortBy } from "@/client/hooks/use-admin-media";
 import { AsyncButton } from "@/components/async-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-
-export type SortOrder = "asc" | "desc";
-
-export type SortOptionValue = `${AdminMediaFileSortBy}:${SortOrder}`;
-
-export const SORT_OPTIONS: ReadonlyArray<{ value: SortOptionValue; label: string }> = [
-	{ value: "updatedAt:desc", label: m.admin_media_sort_recently_updated() },
-	{ value: "createdAt:desc", label: m.admin_media_sort_recently_added() },
-	{ value: "fileName:asc", label: m.admin_media_sort_name_az() },
-	{ value: "size:desc", label: m.admin_media_largest_files() },
-	{ value: "size:asc", label: m.admin_media_sort_smallest() },
-];
-
-export function isSortOptionValue(value: string): value is SortOptionValue {
-	return SORT_OPTIONS.some((option) => option.value === value);
-}
+import { SORT_OPTIONS, type SortOptionValue } from "./media-search-sort-bar.utils";
 
 interface MediaSearchSortBarProps {
 	searchQuery: string;

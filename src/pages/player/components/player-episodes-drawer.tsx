@@ -40,6 +40,249 @@ function DrawerSkeletonList() {
 	);
 }
 
+type CollectionItem = NonNullable<ReturnType<typeof useMetadataCollection>["data"]>["data"][number];
+type EpisodeItem = NonNullable<ReturnType<typeof useEpisodes>["data"]>["data"][number];
+/** Optional-shaped watched state: rows still render for episodes missing from the map. */
+interface DrawerPlayback {
+	totalEpisodes?: number;
+	completedEpisodes?: number;
+	episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
+}
+
+type Seasons = ReturnType<typeof usePlayerEpisodes>["seasons"];
+type CurrentEpisode = ReturnType<typeof usePlayerNextEpisode>["currentEpisode"];
+
+function collectionSortFor(sortMode: string): { sortBy: "collectionOrder" | "releaseDate"; sortOrder: "asc" } {
+	return { sortBy: sortMode === "manual" ? "collectionOrder" : "releaseDate", sortOrder: "asc" as const };
+}
+
+function hasDrawerTarget(episodeId: string | null | undefined, isCollectionMode: boolean, collectionId: string | undefined): boolean {
+	return (episodeId !== null && episodeId !== undefined) || (isCollectionMode && Boolean(collectionId));
+}
+
+function hasCollectionItems(isCollectionMode: boolean, count: number): boolean {
+	return isCollectionMode && count > 0;
+}
+
+function activeSeasonIdFor(seasons: Seasons, selectedSeasonId: string | null, currentEpisode: CurrentEpisode): string | null {
+	return selectedSeasonId ?? seasons.find((s) => s.seasonNumber === currentEpisode?.seasonNumber)?.id ?? seasons[0]?.id ?? null;
+}
+
+function headerBadgeFor(isCollectionMode: boolean, currentEpisode: CurrentEpisode): ReactNode {
+	if (isCollectionMode) {
+		return (
+			<Badge weight="semibold" variant="primary">
+				{m.player_collection_mode_badge()}
+			</Badge>
+		);
+	}
+
+	if (currentEpisode) {
+		return (
+			<Badge weight="semibold" variant="primary">
+				{m.player_now_playing_badge({
+					season: currentEpisode.seasonNumber,
+					episode: currentEpisode.episodeNumber,
+				})}
+			</Badge>
+		);
+	}
+
+	return null;
+}
+
+function DrawerTriggerButton({ isCollectionMode }: { isCollectionMode: boolean }) {
+	const label = isCollectionMode ? m.web_movie_collection() : m.player_seasons_and_episodes();
+
+	return (
+		<PlayerControlButton description={label} render={<DrawerTrigger aria-label={label} />}>
+			{isCollectionMode ? <Layers className="size-5" aria-hidden="true" /> : <SquareStack className="size-5" aria-hidden="true" />}
+		</PlayerControlButton>
+	);
+}
+
+function DrawerHeaderContent({
+	isCollectionMode,
+	collectionName,
+	collectionCount,
+	seasons,
+	activeSeasonId,
+	onSelectSeason,
+	playback,
+	headerBadge,
+}: {
+	isCollectionMode: boolean;
+	collectionName: string | undefined;
+	collectionCount: number;
+	seasons: ReturnType<typeof usePlayerEpisodes>["seasons"];
+	activeSeasonId: string | null;
+	onSelectSeason: (seasonId: string) => void;
+	playback: DrawerPlayback | undefined;
+	headerBadge: ReactNode;
+}) {
+	return (
+		<DrawerHeader className="shrink-0 space-y-4 border-b text-left">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div className="space-y-1">
+					<DrawerTitle>{isCollectionMode ? (collectionName ?? m.web_collections_kicker()) : m.player_seasons_episodes()}</DrawerTitle>
+					<DrawerDescription className="flex items-center">
+						{isCollectionMode ? (
+							<span className="font-medium">{m.common_titles_count({ count: collectionCount })}</span>
+						) : (
+							<>
+								{seasons.length > 0 && <span className="font-medium">{m.common_seasons_count({ count: seasons.length })}</span>}
+								{playback?.totalEpisodes ? (
+									<>
+										<span className="bg-muted-foreground/50 size-1 rounded-full" />
+										<span>
+											{m.player_completed_of_total_episodes({
+												completed: playback.completedEpisodes ?? 0,
+												total: playback.totalEpisodes,
+											})}
+										</span>
+									</>
+								) : null}
+							</>
+						)}
+					</DrawerDescription>
+				</div>
+
+				{headerBadge}
+			</div>
+
+			{!isCollectionMode && seasons.length > 0 && (
+				<ScrollArea className="w-full whitespace-nowrap">
+					<div className="flex w-max gap-2 py-1">
+						{seasons.map((season) => {
+							const isSelected = season.id === activeSeasonId;
+
+							return (
+								<Button
+									key={season.id}
+									type="button"
+									aria-pressed={isSelected}
+									variant={isSelected ? "default" : "outline"}
+									size="sm"
+									onClick={() => onSelectSeason(season.id)}
+									selected={isSelected}
+								>
+									{season.seasonNumber === 0
+										? m.player_special_episodes()
+										: m.components_season_number_label({ number: season.seasonNumber })}
+								</Button>
+							);
+						})}
+					</div>
+					<ScrollBar orientation="horizontal" className="invisible" />
+				</ScrollArea>
+			)}
+		</DrawerHeader>
+	);
+}
+
+function CollectionItemList({
+	isPending,
+	items,
+	metadataId,
+	suggestionsPending,
+	targetMediaFileIdFor,
+	onSelect,
+}: {
+	isPending: boolean;
+	items: CollectionItem[];
+	metadataId: string | undefined;
+	suggestionsPending: boolean;
+	targetMediaFileIdFor: (id: string) => string | undefined;
+	onSelect: (mediaFileId: string) => void;
+}) {
+	if (isPending) return <DrawerSkeletonList />;
+
+	return (
+		<div className="flex flex-col gap-2 pb-6">
+			{items.map((movie, index) => {
+				const poster = movie.images.find((img) => img.imageType === "poster")?.data;
+				const targetMediaFileId = targetMediaFileIdFor(movie.id);
+
+				return (
+					<DrawerItemRow
+						key={movie.id}
+						number={index + 1}
+						title={movie.title}
+						overview={movie.overview}
+						imageFileId={poster?.id}
+						imageCacheKey={poster?.updatedAt}
+						imageAlt={movie.title}
+						isCurrent={movie.id === metadataId}
+						isDisabled={!targetMediaFileId || suggestionsPending}
+						onSelect={() => targetMediaFileId && onSelect(targetMediaFileId)}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
+function EpisodeItemList({
+	isPending,
+	episodes,
+	playback,
+	episodeId,
+	currentMediaFileId,
+	currentRowRef,
+	onSelect,
+}: {
+	isPending: boolean;
+	episodes: EpisodeItem[];
+	playback: DrawerPlayback | undefined;
+	episodeId: string | null | undefined;
+	currentMediaFileId: string | undefined;
+	currentRowRef: { current: HTMLButtonElement | null };
+	onSelect: (mediaFileId: string) => void;
+}) {
+	if (isPending) return <DrawerSkeletonList />;
+
+	if (episodes.length === 0) {
+		return (
+			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center">
+				<Tv className="mb-3 size-10 opacity-20" />
+				<p className="text-sm">{m.player_no_episodes_in_season()}</p>
+			</div>
+		);
+	}
+
+	return (
+		<div className="flex flex-col gap-2 pb-6">
+			{episodes.map((episode) => {
+				const files = episode.mediaFiles;
+				const defaultFile = files.find((f) => f.isDefault) ?? files[0];
+				const targetMediaFileId = defaultFile?.id;
+				const isCurrent = episode.id === episodeId || targetMediaFileId === currentMediaFileId;
+				const progress = playback?.episodes?.[episode.id]?.progress;
+				const progressPercent = progress?.duration ? Math.round(((progress.position ?? 0) / progress.duration) * 100) : 0;
+				const isWatched = playback?.episodes?.[episode.id]?.status === "watched";
+
+				return (
+					<DrawerItemRow
+						key={episode.id}
+						ref={isCurrent ? (el) => (currentRowRef.current = el) : undefined}
+						number={episode.episodeNumber}
+						title={episode.title ?? m.player_episode_number_word({ number: episode.episodeNumber })}
+						overview={episode.overview}
+						imageFileId={episode.imageId}
+						imageAlt={episode.title ?? m.player_episode_number_word({ number: episode.episodeNumber })}
+						durationLabel={defaultFile?.duration ? formatDuration(defaultFile.duration) : undefined}
+						isCurrent={isCurrent}
+						isWatched={isWatched && !isCurrent}
+						progressPercent={progressPercent > 0 && progressPercent < 100 ? progressPercent : undefined}
+						isDisabled={!targetMediaFileId}
+						onSelect={() => targetMediaFileId && onSelect(targetMediaFileId)}
+					/>
+				);
+			})}
+		</div>
+	);
+}
+
 export function PlayerEpisodesDrawer() {
 	const { episodeId, mediaFileId: currentMediaFileId, metadataId } = usePlayerInfo();
 	const { currentEpisode } = usePlayerNextEpisode();
@@ -56,14 +299,7 @@ export function PlayerEpisodesDrawer() {
 	// Collection queries only while the drawer is open (like useEpisodes below).
 	const collectionDetailsQuery = useCollectionDetails(collectionId ?? "", { enabled: isOpen });
 	const sortMode = collectionDetailsQuery.data?.sortMode ?? "release_date";
-	const collectionQuery = useMetadataCollection(
-		collectionId ?? undefined,
-		{
-			sortBy: sortMode === "manual" ? "collectionOrder" : "releaseDate",
-			sortOrder: "asc",
-		},
-		{ enabled: isOpen },
-	);
+	const collectionQuery = useMetadataCollection(collectionId ?? undefined, collectionSortFor(sortMode), { enabled: isOpen });
 	const collectionItems = collectionQuery.data?.data ?? [];
 	// ONE batched call for every collection item's smart-play suggestion + watchlist
 	// flag — per-item hooks fired N requests the moment the drawer opened.
@@ -71,7 +307,7 @@ export function PlayerEpisodesDrawer() {
 	const collectionSuggestionsQuery = useQuery({
 		queryKey: mePlaybackKeys.suggestionsBatch(collectionIds),
 		queryFn: () => reelvault.me.getPlaybackSuggestionsBatch(collectionIds),
-		enabled: isCollectionMode && collectionIds.length > 0,
+		enabled: hasCollectionItems(isCollectionMode, collectionIds.length),
 		staleTime: 30_000,
 	});
 	const suggestionsById = new Map((collectionSuggestionsQuery.data?.suggestions ?? []).map((entry) => [entry.metadataId, entry]));
@@ -79,8 +315,7 @@ export function PlayerEpisodesDrawer() {
 	const currentRowRef = useRef<HTMLButtonElement | null>(null);
 	const hasScrolledToCurrentRef = useRef(false);
 
-	const activeSeasonId =
-		selectedSeasonId ?? seasons.find((s) => s.seasonNumber === currentEpisode?.seasonNumber)?.id ?? seasons[0]?.id ?? null;
+	const activeSeasonId = activeSeasonIdFor(seasons, selectedSeasonId, currentEpisode);
 
 	// No explicit limit = the server's default page size (20) silently truncates
 	// the season; 500 is the server hard max and covers any real season.
@@ -109,7 +344,7 @@ export function PlayerEpisodesDrawer() {
 	}, [episodesQuery.isPending, isOpen]);
 
 	// If it is a movie and we are not in collection mode, do not render the button
-	if (!(episodeId || (isCollectionMode && collectionId))) return null;
+	if (!hasDrawerTarget(episodeId, isCollectionMode, collectionId)) return null;
 
 	const handleSelectEpisode = (targetMediaFileId: string) => {
 		if (targetMediaFileId === currentMediaFileId) {
@@ -143,165 +378,48 @@ export function PlayerEpisodesDrawer() {
 		}
 	};
 
-	let headerBadge: ReactNode = null;
-	if (isCollectionMode) {
-		headerBadge = (
-			<Badge weight="semibold" variant="primary">
-				{m.player_collection_mode_badge()}
-			</Badge>
-		);
-	} else if (currentEpisode) {
-		headerBadge = (
-			<Badge weight="semibold" variant="primary">
-				{m.player_now_playing_badge({
-					season: currentEpisode.seasonNumber,
-					episode: currentEpisode.episodeNumber,
-				})}
-			</Badge>
-		);
-	}
+	const headerBadge = headerBadgeFor(isCollectionMode, currentEpisode);
 
-	let listContent: ReactNode;
-	if (isCollectionMode) {
-		listContent = collectionQuery.isPending ? (
-			<DrawerSkeletonList />
-		) : (
-			<div className="flex flex-col gap-2 pb-6">
-				{collectionItems.map((movie, index) => {
-					const poster = movie.images.find((img) => img.imageType === "poster")?.data;
-					const entry = suggestionsById.get(movie.id);
-					const targetMediaFileId = entry?.suggestion?.mediaFileId;
-
-					return (
-						<DrawerItemRow
-							key={movie.id}
-							number={index + 1}
-							title={movie.title}
-							overview={movie.overview}
-							imageFileId={poster?.id}
-							imageCacheKey={poster?.updatedAt}
-							imageAlt={movie.title}
-							isCurrent={movie.id === metadataId}
-							isDisabled={!targetMediaFileId || collectionSuggestionsQuery.isPending}
-							onSelect={() => targetMediaFileId && handleSelectEpisode(targetMediaFileId)}
-						/>
-					);
-				})}
-			</div>
-		);
-	} else if (episodesQuery.isPending) {
-		listContent = <DrawerSkeletonList />;
-	} else if (episodes.length === 0) {
-		listContent = (
-			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center">
-				<Tv className="mb-3 size-10 opacity-20" />
-				<p className="text-sm">{m.player_no_episodes_in_season()}</p>
-			</div>
-		);
-	} else {
-		listContent = (
-			<div className="flex flex-col gap-2 pb-6">
-				{episodes.map((episode) => {
-					const files = episode.mediaFiles;
-					const defaultFile = files.find((f) => f.isDefault) ?? files[0];
-					const targetMediaFileId = defaultFile?.id;
-					const isCurrent = episode.id === episodeId || targetMediaFileId === currentMediaFileId;
-					const progress = playback?.episodes?.[episode.id]?.progress;
-					const progressPercent = progress?.duration ? Math.round(((progress.position ?? 0) / progress.duration) * 100) : 0;
-					const isWatched = playback?.episodes?.[episode.id]?.status === "watched";
-
-					return (
-						<DrawerItemRow
-							key={episode.id}
-							ref={isCurrent ? (el) => (currentRowRef.current = el) : undefined}
-							number={episode.episodeNumber}
-							title={episode.title ?? m.player_episode_number_word({ number: episode.episodeNumber })}
-							overview={episode.overview}
-							imageFileId={episode.imageId}
-							imageAlt={episode.title ?? m.player_episode_number_word({ number: episode.episodeNumber })}
-							durationLabel={defaultFile?.duration ? formatDuration(defaultFile.duration) : undefined}
-							isCurrent={isCurrent}
-							isWatched={isWatched && !isCurrent}
-							progressPercent={progressPercent > 0 && progressPercent < 100 ? progressPercent : undefined}
-							isDisabled={!targetMediaFileId}
-							onSelect={() => targetMediaFileId && handleSelectEpisode(targetMediaFileId)}
-						/>
-					);
-				})}
-			</div>
-		);
-	}
+	const targetMediaFileIdFor = (id: string) => suggestionsById.get(id)?.suggestion?.mediaFileId;
 
 	return (
 		<Drawer open={isOpen} onOpenChange={handleOpenChange} swipeDirection="right">
-			<PlayerControlButton
-				description={isCollectionMode ? m.web_movie_collection() : m.player_seasons_and_episodes()}
-				render={<DrawerTrigger aria-label={isCollectionMode ? m.web_movie_collection() : m.player_seasons_and_episodes()} />}
-			>
-				{isCollectionMode ? <Layers className="size-5" aria-hidden="true" /> : <SquareStack className="size-5" aria-hidden="true" />}
-			</PlayerControlButton>
+			<DrawerTriggerButton isCollectionMode={isCollectionMode} />
 
 			<DrawerContent className="fixed inset-y-0 right-0 flex h-full w-full flex-col border-l sm:max-w-md md:max-w-lg">
-				<DrawerHeader className="shrink-0 space-y-4 border-b text-left">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<div className="space-y-1">
-							<DrawerTitle>
-								{isCollectionMode ? (collectionDetailsQuery.data?.name ?? m.web_collections_kicker()) : m.player_seasons_episodes()}
-							</DrawerTitle>
-							<DrawerDescription className="flex items-center">
-								{isCollectionMode ? (
-									<span className="font-medium">{m.common_titles_count({ count: collectionItems.length })}</span>
-								) : (
-									<>
-										{seasons.length > 0 && <span className="font-medium">{m.common_seasons_count({ count: seasons.length })}</span>}
-										{playback?.totalEpisodes ? (
-											<>
-												<span className="bg-muted-foreground/50 size-1 rounded-full" />
-												<span>
-													{m.player_completed_of_total_episodes({
-														completed: playback.completedEpisodes ?? 0,
-														total: playback.totalEpisodes,
-													})}
-												</span>
-											</>
-										) : null}
-									</>
-								)}
-							</DrawerDescription>
-						</div>
+				<DrawerHeaderContent
+					isCollectionMode={isCollectionMode}
+					collectionName={collectionDetailsQuery.data?.name}
+					collectionCount={collectionItems.length}
+					seasons={seasons}
+					activeSeasonId={activeSeasonId}
+					onSelectSeason={setSelectedSeasonId}
+					playback={playback}
+					headerBadge={headerBadge}
+				/>
 
-						{headerBadge}
-					</div>
-
-					{!isCollectionMode && seasons.length > 0 && (
-						<ScrollArea className="w-full whitespace-nowrap">
-							<div className="flex w-max gap-2 py-1">
-								{seasons.map((season) => {
-									const isSelected = season.id === activeSeasonId;
-
-									return (
-										<Button
-											key={season.id}
-											type="button"
-											aria-pressed={isSelected}
-											variant={isSelected ? "default" : "outline"}
-											size="sm"
-											onClick={() => setSelectedSeasonId(season.id)}
-											selected={isSelected}
-										>
-											{season.seasonNumber === 0
-												? m.player_special_episodes()
-												: m.components_season_number_label({ number: season.seasonNumber })}
-										</Button>
-									);
-								})}
-							</div>
-							<ScrollBar orientation="horizontal" className="invisible" />
-						</ScrollArea>
+				<div className="custom-scrollbar flex-1 overflow-y-auto px-4 py-3">
+					{isCollectionMode ? (
+						<CollectionItemList
+							isPending={collectionQuery.isPending}
+							items={collectionItems}
+							metadataId={metadataId}
+							suggestionsPending={collectionSuggestionsQuery.isPending}
+							targetMediaFileIdFor={targetMediaFileIdFor}
+							onSelect={handleSelectEpisode}
+						/>
+					) : (
+						<EpisodeItemList
+							isPending={episodesQuery.isPending}
+							episodes={episodes}
+							playback={playback}
+							episodeId={episodeId}
+							currentMediaFileId={currentMediaFileId}
+							currentRowRef={currentRowRef}
+							onSelect={handleSelectEpisode}
+						/>
 					)}
-				</DrawerHeader>
-
-				<div className="custom-scrollbar flex-1 overflow-y-auto px-4 py-3">{listContent}</div>
+				</div>
 			</DrawerContent>
 		</Drawer>
 	);

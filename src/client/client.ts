@@ -1,4 +1,5 @@
 import { type Fetcher, ReelVaultClient } from "@reelvault/sdk/client";
+import { detach } from "@/lib/detach";
 import { queryClient } from "@/lib/query-client";
 import { authKeys, viewerKeys } from "./utils/query-keys";
 
@@ -180,8 +181,12 @@ export const apiFetcher: Fetcher = async (url, init) => {
 		cache: "no-store",
 	});
 	if (response.status === 401)
-		handleUnauthorized(url).catch(() => {
-			// The auth probe already fell through to the login redirect.
+		detach(async () => {
+			try {
+				await handleUnauthorized(url);
+			} catch {
+				// The auth probe already fell through to the login redirect.
+			}
 		});
 
 	return response;

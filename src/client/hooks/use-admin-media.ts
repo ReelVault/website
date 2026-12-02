@@ -1,5 +1,5 @@
-import type { MediaFileSorting, ReassignMediaFile, UpdateMediaFile } from "@reelvault/sdk";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { MediaFileSorting, ReassignMediaFile, UpdateMediaFile, WorkerOperation } from "@reelvault/sdk";
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -128,6 +128,41 @@ export function useAdminUpdateMediaFile() {
 	};
 }
 
+interface OperationResultParams {
+	operationId: string | undefined;
+	mediaFileId: string | undefined;
+	operation: WorkerOperation | undefined;
+	completedRef: { current: string | null };
+	queryClient: QueryClient;
+}
+
+/** Poll results are external events; the effect lives outside the caller's component body. */
+function useApplyOperationResult({ operationId, mediaFileId, operation, completedRef, queryClient }: OperationResultParams): void {
+	useEffect(() => {
+		if (!(operationId && operation) || completedRef.current === operationId) return;
+
+		const opStatus = operation.status;
+		if (opStatus === "completed") {
+			completedRef.current = operationId;
+			// Transition keeps the post-refresh invalidation refetches non-blocking.
+			startTransition(async () => {
+				await Promise.all([
+					queryClient.invalidateQueries({ queryKey: mediaKeys.adminFile(mediaFileId ?? "") }),
+					queryClient.invalidateQueries({ queryKey: mediaKeys.files() }),
+					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
+					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+				]);
+			});
+			toast.success(m.toast_media_info_refreshed());
+		}
+
+		if (opStatus === "failed" || opStatus === "cancelled") {
+			completedRef.current = operationId;
+			toast.error(opStatus === "failed" ? m.toast_media_refresh_failed() : m.toast_media_refresh_cancelled());
+		}
+	}, [operationId, mediaFileId, operation, completedRef, queryClient]);
+}
+
 export function useAdminRefreshMediaFile() {
 	const queryClient = useQueryClient();
 	const [refreshState, setRefreshState] = useState<{
@@ -169,29 +204,13 @@ export function useAdminRefreshMediaFile() {
 			stopAfterFailures: 3,
 		}),
 	});
-	useEffect(() => {
-		if (!(refreshState.operationId && operationQuery.data) || completedOperationRef.current === refreshState.operationId) return;
-
-		const opStatus = operationQuery.data.status;
-		if (opStatus === "completed") {
-			completedOperationRef.current = refreshState.operationId;
-			// Transition keeps the post-refresh invalidation refetches non-blocking.
-			startTransition(async () => {
-				await Promise.all([
-					queryClient.invalidateQueries({ queryKey: mediaKeys.adminFile(refreshState.mediaFileId ?? "") }),
-					queryClient.invalidateQueries({ queryKey: mediaKeys.files() }),
-					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
-					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
-				]);
-			});
-			toast.success(m.toast_media_info_refreshed());
-		}
-
-		if (opStatus === "failed" || opStatus === "cancelled") {
-			completedOperationRef.current = refreshState.operationId;
-			toast.error(opStatus === "failed" ? m.toast_media_refresh_failed() : m.toast_media_refresh_cancelled());
-		}
-	}, [refreshState.operationId, refreshState.mediaFileId, operationQuery.data, queryClient]);
+	useApplyOperationResult({
+		operationId: refreshState.operationId,
+		mediaFileId: refreshState.mediaFileId,
+		operation: operationQuery.data,
+		completedRef: completedOperationRef,
+		queryClient,
+	});
 
 	return {
 		refreshMediaFile: mutation.mutateAsync,

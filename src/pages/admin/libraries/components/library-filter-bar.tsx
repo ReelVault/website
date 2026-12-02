@@ -4,10 +4,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { hasOwn } from "@/utils/compat";
+import { LIBRARY_SORT_OPTIONS } from "./library-filter-bar.utils";
 
 export type LibraryTypeFilter = "all" | "movies" | "tv_shows" | "local_videos";
-
-export const LIBRARY_SORT_OPTIONS = ["name", "newest", "files", "size"] as const;
 
 export type LibrarySortOption = (typeof LIBRARY_SORT_OPTIONS)[number];
 

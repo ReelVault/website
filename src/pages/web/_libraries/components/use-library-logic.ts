@@ -26,6 +26,7 @@ import {
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1900;
+const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
 
 export type { LibrarySortBy, LibrarySortOrder };
 export { LIBRARY_SORT_BY_VALUES, LIBRARY_SORT_ORDER_VALUES };
@@ -44,6 +45,62 @@ const LIBRARY_FACETS = ["genre", "year", "decade", "watched", "rating", "resolut
 
 export function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
 	return values.some((candidate) => candidate === value);
+}
+
+type ReadString = (key: string) => string | null;
+type ReadNumber = (key: string) => number | null;
+type LibraryDefaults = ReturnType<typeof useLibraryViewPreferences>["defaultFilters"];
+
+function omitDefault<T>(value: T, defaultValue: T): T | undefined {
+	return value === defaultValue ? undefined : value;
+}
+
+function omitEmpty(value: string): string | undefined {
+	return value === "" ? undefined : value;
+}
+
+function readEnumFilters(readString: ReadString, defaults: LibraryDefaults) {
+	const rawSortBy = readString("sortBy");
+	const rawSortOrder = readString("sortOrder");
+	const rawWatched = readString("watched");
+	const rawRating = readString("rating");
+	const rawGroupBy = readString("groupBy");
+
+	return {
+		initialSortBy: isOneOf(LIBRARY_SORT_BY_VALUES, rawSortBy) ? rawSortBy : defaults.sortBy,
+		initialSortOrder: isOneOf(LIBRARY_SORT_ORDER_VALUES, rawSortOrder) ? rawSortOrder : defaults.sortOrder,
+		initialWatchedStatus: isOneOf(LIBRARY_WATCHED_VALUES, rawWatched) ? rawWatched : "all",
+		initialUserRating: isOneOf(LIBRARY_RATING_VALUES, rawRating) ? rawRating : "all",
+		initialGroupBy: isOneOf(LIBRARY_GROUP_BY_VALUES, rawGroupBy) ? rawGroupBy : "none",
+		initialFoldersFirst: readString("foldersFirst") === "true",
+		initialUnwatchedFirst: readString("unwatchedFirst") === "true",
+		initialNewIn7Days: readString("newIn7Days") === "true",
+	};
+}
+
+function readRangeFilters(readNumber: ReadNumber, readString: ReadString, defaults: LibraryDefaults) {
+	return {
+		initialYearFrom: readNumber("yearFrom") ?? YEAR_MIN,
+		initialYearTo: readNumber("yearTo") ?? CURRENT_YEAR,
+		initialRatingRange: ratingRangeFromParams(readString("ratingFrom"), readString("ratingTo")),
+		initialGenres: readString("genres")?.split(",").filter(Boolean) ?? [...defaults.genreIds],
+		initialDuration: [readNumber("durationMin") ?? DURATION_SLIDER_MIN, readNumber("durationMax") ?? DURATION_SLIDER_MAX] as [
+			number,
+			number,
+		],
+	};
+}
+
+function readTextFilters(readString: ReadString) {
+	const rawLetter = readString("letter");
+
+	return {
+		initialLetter: rawLetter && LIBRARY_LETTER_PATTERN.test(rawLetter.toUpperCase()) ? rawLetter.toUpperCase() : "",
+		initialDecade: readString("decade") ?? "",
+		initialResolution: parseResolutionFilter(readString("resolution")),
+		initialAudioLanguage: readString("audioLanguage") ?? "",
+		initialSubtitleLanguage: readString("subtitleLanguage") ?? "",
+	};
 }
 
 function useLibrarySearchParams() {
@@ -90,8 +147,6 @@ export interface LibraryFilterState {
 	newIn7Days: boolean;
 }
 
-const LIBRARY_LETTER_PATTERN = /^[A-Z#]$/;
-
 // Library filters own their keys of the route's query string — every managed
 // param is set or explicitly dropped (undefined); foreign params pass through.
 export function buildLibrarySearch<TSearch extends object>(
@@ -132,33 +187,22 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	// already open library behind the user's back.
 	const defaults = useLibraryViewPreferences().defaultFilters;
 
-	const rawSortBy = readString("sortBy");
-	const initialSortBy: LibrarySortBy = isOneOf(LIBRARY_SORT_BY_VALUES, rawSortBy) ? rawSortBy : defaults.sortBy;
-	const rawSortOrder = readString("sortOrder");
-	const initialSortOrder: LibrarySortOrder = isOneOf(LIBRARY_SORT_ORDER_VALUES, rawSortOrder) ? rawSortOrder : defaults.sortOrder;
-	const rawWatched = readString("watched");
-	const initialWatchedStatus: LibraryWatchedFilter = isOneOf(LIBRARY_WATCHED_VALUES, rawWatched) ? rawWatched : "all";
-	const rawRating = readString("rating");
-	const initialUserRating: LibraryRatingFilter = isOneOf(LIBRARY_RATING_VALUES, rawRating) ? rawRating : "all";
-	const initialYearFrom = readNumber("yearFrom") ?? YEAR_MIN;
-	const initialYearTo = readNumber("yearTo") ?? CURRENT_YEAR;
-	const initialRatingRange = ratingRangeFromParams(readString("ratingFrom"), readString("ratingTo"));
-	const initialGenres = readString("genres")?.split(",").filter(Boolean) ?? [...defaults.genreIds];
-	const initialDuration: [number, number] = [
-		readNumber("durationMin") ?? DURATION_SLIDER_MIN,
-		readNumber("durationMax") ?? DURATION_SLIDER_MAX,
-	];
-	const rawLetter = readString("letter");
-	const initialLetter = rawLetter && LIBRARY_LETTER_PATTERN.test(rawLetter.toUpperCase()) ? rawLetter.toUpperCase() : "";
-	const initialDecade = readString("decade") ?? "";
-	const initialResolution = parseResolutionFilter(readString("resolution"));
-	const initialAudioLanguage = readString("audioLanguage") ?? "";
-	const initialSubtitleLanguage = readString("subtitleLanguage") ?? "";
-	const rawGroupBy = readString("groupBy");
-	const initialGroupBy: MetadataGroupBy = isOneOf(LIBRARY_GROUP_BY_VALUES, rawGroupBy) ? rawGroupBy : "none";
-	const initialFoldersFirst = readString("foldersFirst") === "true";
-	const initialUnwatchedFirst = readString("unwatchedFirst") === "true";
-	const initialNewIn7Days = readString("newIn7Days") === "true";
+	const {
+		initialSortBy,
+		initialSortOrder,
+		initialWatchedStatus,
+		initialUserRating,
+		initialGroupBy,
+		initialFoldersFirst,
+		initialUnwatchedFirst,
+		initialNewIn7Days,
+	} = readEnumFilters(readString, defaults);
+	const { initialYearFrom, initialYearTo, initialRatingRange, initialGenres, initialDuration } = readRangeFilters(
+		readNumber,
+		readString,
+		defaults,
+	);
+	const { initialLetter, initialDecade, initialResolution, initialAudioLanguage, initialSubtitleLanguage } = readTextFilters(readString);
 
 	const [searchTerm, setSearchTerm] = useState(() => readString("q") ?? "");
 	const [range, setRange] = useState<[number, number]>([initialYearFrom, initialYearTo]);
@@ -257,23 +301,26 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		navigate,
 	]);
 
+	const ratingBounds = isDefaultRatingRange(debouncedRatingRange)
+		? [undefined, undefined]
+		: [debouncedRatingRange[0], debouncedRatingRange[1]];
 	const serverFilters = {
 		type: defaultTypeForLibrary(defaults.type, type),
-		q: debouncedSearch || undefined,
-		startsWith: activeLetter || undefined,
-		yearFrom: debouncedRange[0] !== YEAR_MIN ? debouncedRange[0] : undefined,
-		yearTo: debouncedRange[1] !== CURRENT_YEAR ? debouncedRange[1] : undefined,
-		ratingFrom: isDefaultRatingRange(debouncedRatingRange) ? undefined : debouncedRatingRange[0],
-		ratingTo: isDefaultRatingRange(debouncedRatingRange) ? undefined : debouncedRatingRange[1],
-		genreIds: selectedGenresForFilter.length > 0 ? selectedGenresForFilter.join(",") : undefined,
-		minDurationMinutes: debouncedDurationRange[0] !== DURATION_SLIDER_MIN ? debouncedDurationRange[0] : undefined,
-		maxDurationMinutes: debouncedDurationRange[1] !== DURATION_SLIDER_MAX ? debouncedDurationRange[1] : undefined,
-		watchedStatus: watchedStatus !== "all" ? watchedStatus : undefined,
-		userRating: userRating !== "all" ? userRating : undefined,
-		decade: decade === "" ? undefined : Number(decade),
-		resolution: resolution || undefined,
-		audioLanguage: audioLanguage || undefined,
-		subtitleLanguage: subtitleLanguage || undefined,
+		q: omitEmpty(debouncedSearch),
+		startsWith: omitEmpty(activeLetter),
+		yearFrom: omitDefault(debouncedRange[0], YEAR_MIN),
+		yearTo: omitDefault(debouncedRange[1], CURRENT_YEAR),
+		ratingFrom: ratingBounds[0],
+		ratingTo: ratingBounds[1],
+		genreIds: omitEmpty(selectedGenresForFilter.join(",")),
+		minDurationMinutes: omitDefault(debouncedDurationRange[0], DURATION_SLIDER_MIN),
+		maxDurationMinutes: omitDefault(debouncedDurationRange[1], DURATION_SLIDER_MAX),
+		watchedStatus: watchedStatus === "all" ? undefined : watchedStatus,
+		userRating: userRating === "all" ? undefined : userRating,
+		decade: omitEmpty(decade) === undefined ? undefined : Number(decade),
+		resolution: resolution === "" ? undefined : resolution,
+		audioLanguage: omitEmpty(audioLanguage),
+		subtitleLanguage: omitEmpty(subtitleLanguage),
 		addedFrom,
 	};
 	// Grouping and folder order change ordering only, so they never reach the facet counts.

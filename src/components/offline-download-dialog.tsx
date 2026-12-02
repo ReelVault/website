@@ -1,26 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
-import { ArrowRight, Check, Download, Film, HardDrive, type LucideIcon, Smartphone, Sparkles, Trash2, Tv } from "lucide-react";
+import { Download } from "lucide-react";
 import { startTransition, useState } from "react";
-import {
-	type DownloadQuality,
-	getDownloadFileUrl,
-	useDeleteDownload,
-	useDownloadJobStatus,
-	usePrepareDownload,
-} from "@/client/hooks/use-downloads";
-import { SelectableLabelCard } from "@/components/selectable-card";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Spinner } from "@/components/ui/spinner";
+import { type DownloadQuality, useDeleteDownload, useDownloadJobStatus, usePrepareDownload } from "@/client/hooks/use-downloads";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
-import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
-import { translateCode } from "@/utils/translate-error";
+import { DialogActions, JobStatusCard, QualityPicker } from "./offline-download-parts";
 
 interface OfflineDownloadDialogProps {
 	open: boolean;
@@ -29,59 +13,6 @@ interface OfflineDownloadDialogProps {
 	title?: string;
 	fileName?: string;
 }
-
-export const PROFILES: Array<{
-	id: DownloadQuality;
-	label: string;
-	resolution: string;
-	description: string;
-	icon: LucideIcon;
-	recommended?: boolean;
-}> = [
-	{
-		id: "720p-mobile",
-		label: "720p Mobile HD",
-		resolution: "1280x720 • ~2.5 Mbps",
-		get description() {
-			return m.components_offline_mobile_optimized_note();
-		},
-		icon: Smartphone,
-		recommended: true,
-	},
-	{
-		id: "1080p-high",
-		label: "1080p Full HD",
-		resolution: "1920x1080 • ~6.0 Mbps",
-		get description() {
-			return m.components_offline_high_quality_note();
-		},
-		icon: Tv,
-	},
-	{
-		id: "480p-low",
-		get label() {
-			return m.components_offline_480p_saver();
-		},
-		resolution: "854x480 • ~1.2 Mbps",
-		get description() {
-			return m.components_offline_smallest_note();
-		},
-		icon: HardDrive,
-	},
-	{
-		id: "original",
-		get label() {
-			return m.components_offline_original_faststart();
-		},
-		get resolution() {
-			return m.components_offline_direct_copy_note();
-		},
-		get description() {
-			return m.components_offline_original_quality_note();
-		},
-		icon: Film,
-	},
-];
 
 export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, fileName }: OfflineDownloadDialogProps) {
 	const [selectedQuality, setSelectedQuality] = useState<DownloadQuality>("720p-mobile");
@@ -163,164 +94,32 @@ export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, 
 				{!activeJobId && (
 					<div className="flex flex-col gap-3 py-2">
 						<span className="text-muted-foreground text-xs font-semibold">{m.components_offline_select_quality()}</span>
-						<RadioGroup
-							value={selectedQuality}
-							onValueChange={(value) => {
-								const selected = PROFILES.find((profile) => profile.id === value);
-								if (selected) setSelectedQuality(selected.id);
-							}}
-							className="grid gap-2.5"
-						>
-							{PROFILES.map((opt) => {
-								const Icon = opt.icon;
-								const isSelected = selectedQuality === opt.id;
-
-								return (
-									<SelectableLabelCard
-										key={opt.id}
-										htmlFor={`quality-${opt.id}`}
-										selected={isSelected}
-										contentClassName="flex items-start gap-3 p-3.5"
-									>
-										<div
-											className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg", {
-												"bg-primary text-primary-foreground": isSelected,
-												"bg-muted text-muted-foreground": !isSelected,
-											})}
-										>
-											<Icon className="size-4" />
-										</div>
-										<div className="flex flex-1 flex-col gap-0.5">
-											<div className="flex items-center gap-2">
-												<span className="text-foreground text-sm font-bold">{opt.label}</span>
-												{opt.recommended && (
-													<Badge weight="semibold" variant="secondary" size="sm">
-														<Sparkles className="text-primary size-3" />
-														{m.components_offline_recommended()}
-													</Badge>
-												)}
-											</div>
-											<span className="text-muted-foreground font-mono text-xs">{opt.resolution}</span>
-											<span className="text-muted-foreground/80 text-xs">{opt.description}</span>
-										</div>
-										<RadioGroupItem value={opt.id} id={`quality-${opt.id}`} className="mt-1" />
-									</SelectableLabelCard>
-								);
-							})}
-						</RadioGroup>
+						<QualityPicker selectedQuality={selectedQuality} onChange={setSelectedQuality} />
 					</div>
 				)}
 
 				{activeJobId && (
 					<div className="flex flex-col gap-4 py-4">
-						<Card variant="muted" padding="roomy" className="items-center justify-center gap-3 text-center">
-							{isProcessing && (
-								<>
-									<div className="bg-primary/10 text-primary relative flex size-14 items-center justify-center rounded-full">
-										<Spinner size="xl" />
-									</div>
-									<div className="flex flex-col gap-1">
-										<span className="text-foreground text-base font-bold">{m.components_offline_in_progress()}</span>
-										<span className="text-muted-foreground text-xs">
-											{m.components_offline_server_transcoding_desc({ profile: jobStatus?.quality ?? selectedQuality })}
-										</span>
-									</div>
-									<div className="w-full max-w-md">
-										<Progress value={jobStatus?.progressPercent ?? 1} aria-label={m.common_progress()} className="w-full gap-1.5">
-											<div className="text-muted-foreground flex w-full justify-between gap-1 text-xs font-medium">
-												<span>{jobStatus?.status === "processing" ? m.common_processing() : m.common_queued_ellipsis()}</span>
-												<span className="text-primary font-bold">
-													{jobStatus?.progressPercent ? `${Math.round(jobStatus.progressPercent)}%` : ""}
-												</span>
-											</div>
-										</Progress>
-									</div>
-									<p className="text-muted-foreground mt-2 text-xs">{m.components_offline_close_window_note()}</p>
-								</>
-							)}
-
-							{isCompleted && (
-								<>
-									<div className="bg-success/10 text-success flex size-14 items-center justify-center rounded-full">
-										<Check className="size-7" />
-									</div>
-									<div className="flex flex-col gap-1">
-										<span className="text-success text-base font-bold">{m.components_offline_ready()}</span>
-										<span className="text-muted-foreground text-xs">
-											{jobStatus.fileName}
-											{jobStatus.sizeBytes ? ` • ${formatFileSize(jobStatus.sizeBytes)}` : ""}
-										</span>
-									</div>
-									<div className="mt-2 flex flex-wrap justify-center gap-2">
-										<a
-											href={getDownloadFileUrl(activeJobId)}
-											download={jobStatus.fileName ?? "video.mp4"}
-											className={cn(buttonVariants({ size: "sm" }), "gap-2 font-bold shadow-md")}
-										>
-											<Download className="size-4" />
-											{m.components_offline_download_mp4()}
-										</a>
-									</div>
-								</>
-							)}
-
-							{isFailed && (
-								<>
-									<div className="bg-destructive/10 text-destructive flex size-14 items-center justify-center rounded-full">
-										<Trash2 className="size-7" />
-									</div>
-									<div className="flex flex-col gap-1">
-										<span className="text-destructive text-base font-bold">{m.components_offline_transcode_error()}</span>
-										<span className="text-muted-foreground text-xs">
-											{translateCode(jobStatus.errorCode, m.components_offline_unexpected_ffmpeg_error())}
-										</span>
-									</div>
-								</>
-							)}
-						</Card>
+						<JobStatusCard
+							jobStatus={jobStatus}
+							activeJobId={activeJobId}
+							selectedQuality={selectedQuality}
+							isProcessing={isProcessing}
+							isCompleted={isCompleted}
+							isFailed={isFailed}
+						/>
 					</div>
 				)}
 
-				<DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-					{activeJobId ? (
-						<>
-							<div className="flex items-center gap-2">
-								{isProcessing && (
-									<Button variant="destructive-ghost" size="sm" onClick={handleCancel}>
-										{m.components_offline_cancel_job()}
-									</Button>
-								)}
-								<Button
-									variant="outline"
-									size="sm"
-									nativeButton={false}
-									render={<Link to={"/downloads"} />}
-									onClick={() => onOpenChange(false)}
-								>
-									<span>{m.components_offline_open_download_list()}</span>
-									<ArrowRight className="size-3.5" />
-								</Button>
-							</div>
-							<Button variant="default" size="sm" onClick={() => onOpenChange(false)}>
-								{isCompleted ? m.components_offline_done() : m.components_offline_close_window()}
-							</Button>
-						</>
-					) : (
-						<>
-							<Button variant="ghost" onClick={() => onOpenChange(false)}>
-								{m.common_cancel()}
-							</Button>
-							<Button onClick={handleStartPrepare} disabled={prepareMutation.isPending}>
-								{prepareMutation.isPending ? (
-									<Spinner size="default" />
-								) : (
-									<Download data-icon="inline-start" className="size-4" aria-hidden="true" />
-								)}
-								{m.components_offline_start_preparation()}
-							</Button>
-						</>
-					)}
-				</DialogFooter>
+				<DialogActions
+					hasJob={activeJobId !== null}
+					isProcessing={isProcessing}
+					isCompleted={isCompleted}
+					isPreparing={prepareMutation.isPending}
+					onCancel={handleCancel}
+					onClose={() => onOpenChange(false)}
+					onStart={handleStartPrepare}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

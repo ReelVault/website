@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { AdminStatTile } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
-import { getPressureLabel } from "./resource-metrics-grid";
+import { getPressureLabel } from "./resource-metrics-grid.utils";
 
 /**
  * Stall-protection state. Healthy = a slim strip; rescuing = a prominent

@@ -1,4 +1,4 @@
-import type { PluginAdminStatus } from "@reelvault/sdk";
+import type { ActionDecision, PluginAdminStatus } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import {
 	AlertTriangle,
@@ -19,7 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { formatDate } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
@@ -30,80 +31,34 @@ function pluginErrorText(plugin: PluginAdminStatus): string | undefined {
 	return plugin.errorCode ? translateCode(plugin.errorCode, m.plugin_load_failed()) : undefined;
 }
 
-interface PluginCardProps {
-	plugin: PluginAdminStatus;
-	isBusy: boolean;
-	/** Present when the plugin exists in a catalog repository — opens the details dialog with its version history. */
-	onOpenDetails?: () => void;
-	/** Present for installed plugins without a catalog entry (side-loaded archives). */
-	onUninstall?: (() => void) | undefined;
-	onEnable: (id: string) => void;
-	onDisable: (id: string) => void;
-	onReload: (id: string) => void;
-	/** Present for installed plugins: allows or refuses the CSP sources the manifest declares. */
-	onSetCsp?: ((id: string, enabled: boolean) => void) | undefined;
-	/** Present for installed plugins: keeps the installed version, so the catalog offers no update. */
-	onSetPinned?: ((id: string, pinned: boolean) => void) | undefined;
-	/** Present when the card can be selected for a bulk action. */
-	selected?: boolean;
-	onToggleSelect?: (() => void) | undefined;
+function cardStatusVariant(isFailed: boolean, isEnabled: boolean): "error" | "success" | "idle" {
+	if (isFailed) return "error";
+
+	if (isEnabled) return "success";
+
+	return "idle";
 }
 
-export function PluginCard({
-	plugin,
-	isBusy,
-	onOpenDetails,
-	onUninstall,
-	onEnable,
-	onDisable,
-	onReload,
-	onSetCsp,
-	onSetPinned,
-	selected = false,
-	onToggleSelect,
-}: PluginCardProps) {
-	const install = plugin.actions?.install;
-	const edit = plugin.actions?.edit;
-	const manage = plugin.actions?.manage;
-	const remove = plugin.actions?.delete;
-	const isEnabled = plugin.state === "enabled";
-	const isFailed = plugin.state === "failed" || Boolean(plugin.errorCode);
-
-	let statusVariant: "error" | "success" | "idle";
-	if (isFailed) {
-		statusVariant = "error";
-	} else if (isEnabled) {
-		statusVariant = "success";
-	} else {
-		statusVariant = "idle";
-	}
-
+function PluginBadges({ plugin }: { plugin: PluginAdminStatus }) {
 	return (
-		<Card variant="subtle" padding="compact" className="flex flex-col gap-4">
-			<div className="flex items-start gap-3">
-				<div className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-xl">
-					<Puzzle className="size-6" />
-				</div>
-				<div className="min-w-0 flex-1">
-					<h3 className="text-foreground truncate text-lg leading-tight font-semibold">{plugin.name}</h3>
-					<p className="text-muted-foreground truncate font-mono text-xs">{m.common_id_label({ id: plugin.id })}</p>
-				</div>
-				<StatusBadge status={statusVariant} label={plugin.state} />
-			</div>
-
-			<div className="flex flex-wrap items-center gap-1.5">
-				<Badge variant="outline" font="mono">
-					{m.common_version_badge({ version: plugin.version })}
+		<div className="flex flex-wrap items-center gap-1.5">
+			<Badge variant="outline" font="mono">
+				{m.common_version_badge({ version: plugin.version })}
+			</Badge>
+			{plugin.updateAvailable && <Badge>{m.admin_plugins_update_available()}</Badge>}
+			{plugin.integrityOk === false && (
+				<Badge variant="destructive">
+					<AlertTriangle className="size-3" />
+					{m.admin_plugins_integrity_mismatch()}
 				</Badge>
-				{plugin.updateAvailable && <Badge>{m.admin_plugins_update_available()}</Badge>}
-				{plugin.integrityOk === false && (
-					<Badge variant="destructive">
-						<AlertTriangle className="size-3" />
-						{m.admin_plugins_integrity_mismatch()}
-					</Badge>
-				)}
-			</div>
+			)}
+		</div>
+	);
+}
 
+function PluginDetails({ plugin }: { plugin: PluginAdminStatus }) {
+	return (
+		<>
 			{plugin.description && <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">{plugin.description}</p>}
 
 			<dl className="grid grid-cols-3 gap-2 text-sm">
@@ -162,122 +117,271 @@ export function PluginCard({
 					{m.admin_plugins_grant_consent_required_card({ name: plugin.name })}
 				</p>
 			)}
+		</>
+	);
+}
+
+function PluginPrimaryActions({
+	plugin,
+	edit,
+	manage,
+	isBusy,
+	isEnabled,
+	onEnable,
+	onDisable,
+}: {
+	plugin: PluginAdminStatus;
+	edit: ActionDecision | undefined;
+	manage: ActionDecision | undefined;
+	isBusy: boolean;
+	isEnabled: boolean;
+	onEnable: (id: string) => void;
+	onDisable: (id: string) => void;
+}) {
+	return (
+		<>
+			{actionAllowed(edit) ? (
+				<Button
+					variant="outline"
+					size="sm"
+					nativeButton={false}
+					render={<Link to="/admin/plugins/$id" params={{ id: plugin.id }} />}
+					title={m.admin_plugins_configure_hint()}
+				>
+					<Sliders className="size-3.5" />
+					{m.player_settings_word()}
+				</Button>
+			) : (
+				<Button variant="outline" size="sm" disabled title={actionReason(edit)}>
+					<Sliders className="size-3.5" />
+					{m.player_settings_word()}
+				</Button>
+			)}
+
+			{isEnabled ? (
+				<ConfirmAction
+					trigger={
+						<Button variant="destructive-outline" size="sm" disabled={isBusy || !actionAllowed(manage)} title={actionReason(manage)}>
+							<PauseCircle className="size-3.5" />
+							{m.admin_plugins_disable()}
+						</Button>
+					}
+					title={m.admin_plugins_disable_confirm({ name: plugin.name })}
+					description={m.admin_plugins_disable_notice()}
+					confirmLabel={m.admin_plugins_disable()}
+					onConfirm={() => onDisable(plugin.id)}
+				/>
+			) : (
+				<Button
+					variant="default"
+					size="sm"
+					disabled={isBusy || !actionAllowed(manage)}
+					title={actionReason(manage)}
+					onClick={() => onEnable(plugin.id)}
+				>
+					<PlayCircle className="size-3.5" />
+					{m.admin_plugins_enable()}
+				</Button>
+			)}
+		</>
+	);
+}
+
+function PluginSelectionAndUninstall({
+	plugin,
+	remove,
+	isBusy,
+	selected,
+	onToggleSelect,
+	onUninstall,
+}: {
+	plugin: PluginAdminStatus;
+	remove: ActionDecision | undefined;
+	isBusy: boolean;
+	selected: boolean;
+	onToggleSelect?: (() => void) | undefined;
+	onUninstall?: (() => void) | undefined;
+}) {
+	return (
+		<div className="ml-auto flex items-center gap-2">
+			{onToggleSelect && (
+				<label className="flex cursor-pointer items-center gap-1.5 text-xs">
+					<input type="checkbox" checked={selected} onChange={onToggleSelect} className="accent-primary size-4" />
+					{m.admin_plugins_select()}
+				</label>
+			)}
+
+			{onUninstall && (
+				<ConfirmAction
+					trigger={
+						<Button
+							variant="destructive-ghost"
+							size="icon-sm"
+							disabled={isBusy || !actionAllowed(remove)}
+							aria-label={m.admin_plugins_catalog_uninstall()}
+							title={actionReason(remove) ?? m.admin_plugins_catalog_uninstall()}
+						>
+							<Trash2 className="size-3.5" />
+						</Button>
+					}
+					title={m.admin_plugins_catalog_uninstall_confirm_title({ name: plugin.name })}
+					description={m.admin_plugins_catalog_uninstall_confirm_description()}
+					confirmLabel={m.admin_plugins_catalog_uninstall()}
+					onConfirm={onUninstall}
+				/>
+			)}
+		</div>
+	);
+}
+
+function PluginMoreMenu({
+	plugin,
+	manage,
+	isBusy,
+	onSetPinned,
+	onSetCsp,
+	onOpenDetails,
+	onReload,
+}: {
+	plugin: PluginAdminStatus;
+	manage: ActionDecision | undefined;
+	isBusy: boolean;
+	onSetPinned?: ((id: string, pinned: boolean) => void) | undefined;
+	onSetCsp?: ((id: string, enabled: boolean) => void) | undefined;
+	onOpenDetails?: (() => void) | undefined;
+	onReload: (id: string) => void;
+}) {
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger render={<Button variant="outline" size="icon-sm" disabled={isBusy} aria-label={m.common_actions()} />}>
+				<MoreVertical className="size-4" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="w-56">
+				{onSetPinned && plugin.pinned !== undefined && (
+					<DropdownMenuItem
+						disabled={isBusy || !actionAllowed(manage)}
+						title={actionReason(manage) ?? m.admin_plugins_pin_hint()}
+						onClick={() => onSetPinned(plugin.id, plugin.pinned !== true)}
+					>
+						{plugin.pinned ? m.admin_plugins_unpin() : m.admin_plugins_pin()}
+					</DropdownMenuItem>
+				)}
+
+				{onSetCsp && plugin.cspDisabled !== undefined && (
+					<DropdownMenuItem
+						disabled={isBusy || !actionAllowed(manage)}
+						title={actionReason(manage) ?? m.admin_plugins_csp_hint()}
+						onClick={() => onSetCsp(plugin.id, plugin.cspDisabled === true)}
+					>
+						<ShieldCheck className="size-4" />
+						{plugin.cspDisabled ? m.admin_plugins_csp_allow() : m.admin_plugins_csp_refuse()}
+					</DropdownMenuItem>
+				)}
+
+				{onOpenDetails && (
+					<DropdownMenuItem disabled={isBusy} onClick={onOpenDetails}>
+						<Info className="size-4" />
+						{m.admin_plugins_catalog_details()}
+					</DropdownMenuItem>
+				)}
+
+				<DropdownMenuItem disabled={isBusy} onClick={() => onReload(plugin.id)}>
+					<RefreshCw className="size-4" />
+					{m.admin_plugins_reload()}
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+interface PluginCardProps {
+	plugin: PluginAdminStatus;
+	isBusy: boolean;
+	/** Present when the plugin exists in a catalog repository — opens the details dialog with its version history. */
+	onOpenDetails?: () => void;
+	/** Present for installed plugins without a catalog entry (side-loaded archives). */
+	onUninstall?: (() => void) | undefined;
+	onEnable: (id: string) => void;
+	onDisable: (id: string) => void;
+	onReload: (id: string) => void;
+	/** Present for installed plugins: allows or refuses the CSP sources the manifest declares. */
+	onSetCsp?: ((id: string, enabled: boolean) => void) | undefined;
+	/** Present for installed plugins: keeps the installed version, so the catalog offers no update. */
+	onSetPinned?: ((id: string, pinned: boolean) => void) | undefined;
+	/** Present when the card can be selected for a bulk action. */
+	selected?: boolean;
+	onToggleSelect?: (() => void) | undefined;
+}
+
+export function PluginCard({
+	plugin,
+	isBusy,
+	onOpenDetails,
+	onUninstall,
+	onEnable,
+	onDisable,
+	onReload,
+	onSetCsp,
+	onSetPinned,
+	selected = false,
+	onToggleSelect,
+}: PluginCardProps) {
+	const install = plugin.actions?.install;
+	const edit = plugin.actions?.edit;
+	const manage = plugin.actions?.manage;
+	const remove = plugin.actions?.delete;
+	const isEnabled = plugin.state === "enabled";
+	const isFailed = plugin.state === "failed" || Boolean(plugin.errorCode);
+	const statusVariant = cardStatusVariant(isFailed, isEnabled);
+
+	return (
+		<Card variant="subtle" padding="compact" className="flex flex-col gap-4">
+			<div className="flex items-start gap-3">
+				<div className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-xl">
+					<Puzzle className="size-6" />
+				</div>
+				<div className="min-w-0 flex-1">
+					<h3 className="text-foreground truncate text-lg leading-tight font-semibold">{plugin.name}</h3>
+					<p className="text-muted-foreground truncate font-mono text-xs">{m.common_id_label({ id: plugin.id })}</p>
+				</div>
+				<StatusBadge status={statusVariant} label={plugin.state} />
+			</div>
+
+			<PluginBadges plugin={plugin} />
+
+			<PluginDetails plugin={plugin} />
 
 			{/* Actions: configuration and the state change stay in view, the rest sits in the menu */}
 			<div className="border-border/60 mt-auto flex flex-col gap-1 border-t pt-4">
 				<div className="flex flex-wrap items-center gap-2">
-					{actionAllowed(edit) ? (
-						<Button
-							variant="outline"
-							size="sm"
-							nativeButton={false}
-							render={<Link to="/admin/plugins/$id" params={{ id: plugin.id }} />}
-							title={m.admin_plugins_configure_hint()}
-						>
-							<Sliders className="size-3.5" />
-							{m.player_settings_word()}
-						</Button>
-					) : (
-						<Button variant="outline" size="sm" disabled title={actionReason(edit)}>
-							<Sliders className="size-3.5" />
-							{m.player_settings_word()}
-						</Button>
-					)}
+					<PluginPrimaryActions
+						plugin={plugin}
+						edit={edit}
+						manage={manage}
+						isBusy={isBusy}
+						isEnabled={isEnabled}
+						onEnable={onEnable}
+						onDisable={onDisable}
+					/>
 
-					{isEnabled ? (
-						<ConfirmAction
-							trigger={
-								<Button variant="destructive-outline" size="sm" disabled={isBusy || !actionAllowed(manage)} title={actionReason(manage)}>
-									<PauseCircle className="size-3.5" />
-									{m.admin_plugins_disable()}
-								</Button>
-							}
-							title={m.admin_plugins_disable_confirm({ name: plugin.name })}
-							description={m.admin_plugins_disable_notice()}
-							confirmLabel={m.admin_plugins_disable()}
-							onConfirm={() => onDisable(plugin.id)}
-						/>
-					) : (
-						<Button
-							variant="default"
-							size="sm"
-							disabled={isBusy || !actionAllowed(manage)}
-							title={actionReason(manage)}
-							onClick={() => onEnable(plugin.id)}
-						>
-							<PlayCircle className="size-3.5" />
-							{m.admin_plugins_enable()}
-						</Button>
-					)}
+					<PluginSelectionAndUninstall
+						plugin={plugin}
+						remove={remove}
+						isBusy={isBusy}
+						selected={selected}
+						onToggleSelect={onToggleSelect}
+						onUninstall={onUninstall}
+					/>
 
-					<div className="ml-auto flex items-center gap-2">
-						{onToggleSelect && (
-							<label className="flex cursor-pointer items-center gap-1.5 text-xs">
-								<input type="checkbox" checked={selected} onChange={onToggleSelect} className="accent-primary size-4" />
-								{m.admin_plugins_select()}
-							</label>
-						)}
-
-						{onUninstall && (
-							<ConfirmAction
-								trigger={
-									<Button
-										variant="destructive-ghost"
-										size="icon-sm"
-										disabled={isBusy || !actionAllowed(remove)}
-										aria-label={m.admin_plugins_catalog_uninstall()}
-										title={actionReason(remove) ?? m.admin_plugins_catalog_uninstall()}
-									>
-										<Trash2 className="size-3.5" />
-									</Button>
-								}
-								title={m.admin_plugins_catalog_uninstall_confirm_title({ name: plugin.name })}
-								description={m.admin_plugins_catalog_uninstall_confirm_description()}
-								confirmLabel={m.admin_plugins_catalog_uninstall()}
-								onConfirm={onUninstall}
-							/>
-						)}
-
-						<DropdownMenu>
-							<DropdownMenuTrigger render={<Button variant="outline" size="icon-sm" disabled={isBusy} aria-label={m.common_actions()} />}>
-								<MoreVertical className="size-4" />
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end" className="w-56">
-								{onSetPinned && plugin.pinned !== undefined && (
-									<DropdownMenuItem
-										disabled={isBusy || !actionAllowed(manage)}
-										title={actionReason(manage) ?? m.admin_plugins_pin_hint()}
-										onClick={() => onSetPinned(plugin.id, plugin.pinned !== true)}
-									>
-										{plugin.pinned ? m.admin_plugins_unpin() : m.admin_plugins_pin()}
-									</DropdownMenuItem>
-								)}
-
-								{onSetCsp && plugin.cspDisabled !== undefined && (
-									<DropdownMenuItem
-										disabled={isBusy || !actionAllowed(manage)}
-										title={actionReason(manage) ?? m.admin_plugins_csp_hint()}
-										onClick={() => onSetCsp(plugin.id, plugin.cspDisabled === true)}
-									>
-										<ShieldCheck className="size-4" />
-										{plugin.cspDisabled ? m.admin_plugins_csp_allow() : m.admin_plugins_csp_refuse()}
-									</DropdownMenuItem>
-								)}
-
-								{onOpenDetails && (
-									<DropdownMenuItem disabled={isBusy} onClick={onOpenDetails}>
-										<Info className="size-4" />
-										{m.admin_plugins_catalog_details()}
-									</DropdownMenuItem>
-								)}
-
-								<DropdownMenuItem disabled={isBusy} onClick={() => onReload(plugin.id)}>
-									<RefreshCw className="size-4" />
-									{m.admin_plugins_reload()}
-								</DropdownMenuItem>
-							</DropdownMenuContent>
-						</DropdownMenu>
-					</div>
+					<PluginMoreMenu
+						plugin={plugin}
+						manage={manage}
+						isBusy={isBusy}
+						onSetPinned={onSetPinned}
+						onSetCsp={onSetCsp}
+						onOpenDetails={onOpenDetails}
+						onReload={onReload}
+					/>
 				</div>
 				<div className="flex flex-wrap gap-x-3 gap-y-0.5">
 					<ActionReason decision={install} />

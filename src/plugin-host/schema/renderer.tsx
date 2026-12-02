@@ -36,11 +36,39 @@ const ROW_JUSTIFY: Record<string, string> = {
 const EXACT_EXPRESSION = /^\{\{\s*([^}]+?)\s*\}\}$/;
 
 type SchemaNodeOf<T extends PluginSchemaNode["type"]> = Extract<PluginSchemaNode, { type: T }>;
+type LayoutNodeType = "stack" | "row" | "grid" | "card" | "section" | "tabs";
+type ContentNodeType = "field" | "heading" | "text" | "code" | "badge" | "alert" | "button" | "separator" | "embed";
+type DataNodeType = "stats" | "table" | "list" | "foreach" | "empty" | "if";
+
+type LayoutNode = SchemaNodeOf<LayoutNodeType>;
+type ContentNode = SchemaNodeOf<ContentNodeType>;
+type DataNode = SchemaNodeOf<DataNodeType>;
 
 interface SchemaNodeProps<T extends PluginSchemaNode["type"]> {
 	node: SchemaNodeOf<T>;
 	scope: SchemaScope;
 	runtime: SchemaRuntime;
+}
+
+/** Keys come from the node's own data; the occurrence suffix only disambiguates identical siblings. */
+function keyed<T>(values: readonly T[], prefix: string, keyOf: (value: T) => string): Array<{ value: T; index: number; key: string }> {
+	const counts = new Map<string, number>();
+
+	return values.map((value, index) => {
+		const base = `${prefix}:${keyOf(value)}`;
+		const count = (counts.get(base) ?? 0) + 1;
+		counts.set(base, count);
+
+		return { value, index, key: count === 1 ? base : `${base}#${count}` };
+	});
+}
+
+function keyForValue(value: unknown): string {
+	if (typeof value === "string") return value;
+
+	if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
+
+	return JSON.stringify(value);
 }
 
 function gapClass(gap: number | undefined): string {
@@ -80,6 +108,42 @@ function toDisplay(value: unknown): string {
 	return JSON.stringify(value);
 }
 
+function isLayoutNode(node: PluginSchemaNode): node is LayoutNode {
+	return (
+		node.type === "stack" ||
+		node.type === "row" ||
+		node.type === "grid" ||
+		node.type === "card" ||
+		node.type === "section" ||
+		node.type === "tabs"
+	);
+}
+
+function isContentNode(node: PluginSchemaNode): node is ContentNode {
+	return (
+		node.type === "field" ||
+		node.type === "heading" ||
+		node.type === "text" ||
+		node.type === "code" ||
+		node.type === "badge" ||
+		node.type === "alert" ||
+		node.type === "button" ||
+		node.type === "separator" ||
+		node.type === "embed"
+	);
+}
+
+function isDataNode(node: PluginSchemaNode): node is DataNode {
+	return (
+		node.type === "stats" ||
+		node.type === "table" ||
+		node.type === "list" ||
+		node.type === "foreach" ||
+		node.type === "empty" ||
+		node.type === "if"
+	);
+}
+
 export interface PluginSchemaSurfaceProps {
 	pluginId: string;
 	schema: PluginUiSchemaSurface;
@@ -114,20 +178,32 @@ export function PluginSchemaSurface({ pluginId, schema, context, onClose, classN
 }
 
 function SchemaNodes({ nodes, scope, runtime }: { nodes: PluginSchemaNode[]; scope: SchemaScope; runtime: SchemaRuntime }) {
+	const entries = keyed(nodes, "node", (node) => keyForValue(node));
+
 	return (
 		<>
-			{nodes.map((node, index) => (
-				<SchemaNodeView key={`${node.type}-${index}`} node={node} scope={scope} runtime={runtime} />
+			{entries.map(({ value: node, key }) => (
+				<SchemaNodeView key={key} node={node} scope={scope} runtime={runtime} />
 			))}
 		</>
 	);
 }
 
-/** Dispatches one schema node to its renderer. Nodes with logic get their own component; trivial containers stay inline. */
+/** Dispatches a node to one of three focused render groups. */
 function SchemaNodeView({ node, scope, runtime }: SchemaNodeProps<PluginSchemaNode["type"]>) {
+	if (isLayoutNode(node)) return <SchemaLayoutNode node={node} scope={scope} runtime={runtime} />;
+
+	if (isContentNode(node)) return <SchemaContentNode node={node} scope={scope} runtime={runtime} />;
+
+	if (isDataNode(node)) return <SchemaDataNode node={node} scope={scope} runtime={runtime} />;
+
+	if (import.meta.env.DEV) console.warn(`[plugin-ui] unknown schema node type: ${String((node as { type?: unknown }).type)}`);
+
+	return null;
+}
+
+function SchemaLayoutNode({ node, scope, runtime }: SchemaNodeProps<LayoutNodeType>) {
 	switch (node.type) {
-		case "field":
-			return <SchemaFieldNode node={node} scope={scope} runtime={runtime} />;
 		case "stack":
 			return (
 				<div className={`flex flex-col ${gapClass(node.gap)}`}>
@@ -152,8 +228,15 @@ function SchemaNodeView({ node, scope, runtime }: SchemaNodeProps<PluginSchemaNo
 			return <SchemaSectionNode node={node} scope={scope} runtime={runtime} />;
 		case "tabs":
 			return <SchemaTabsNode node={node} scope={scope} runtime={runtime} />;
-		case "separator":
-			return <Separator />;
+		default:
+			return null;
+	}
+}
+
+function SchemaContentNode({ node, scope, runtime }: SchemaNodeProps<ContentNodeType>) {
+	switch (node.type) {
+		case "field":
+			return <SchemaFieldNode node={node} scope={scope} runtime={runtime} />;
 		case "heading":
 			return <SchemaHeadingNode node={node} scope={scope} runtime={runtime} />;
 		case "text":
@@ -170,6 +253,17 @@ function SchemaNodeView({ node, scope, runtime }: SchemaNodeProps<PluginSchemaNo
 			return <SchemaAlertNode node={node} scope={scope} runtime={runtime} />;
 		case "button":
 			return <SchemaButtonNode node={node} scope={scope} runtime={runtime} />;
+		case "separator":
+			return <Separator />;
+		case "embed":
+			return <SchemaEmbedNode node={node} scope={scope} runtime={runtime} />;
+		default:
+			return null;
+	}
+}
+
+function SchemaDataNode({ node, scope, runtime }: SchemaNodeProps<DataNodeType>) {
+	switch (node.type) {
 		case "stats":
 			return <SchemaStatsNode node={node} scope={scope} runtime={runtime} />;
 		case "table":
@@ -180,13 +274,9 @@ function SchemaNodeView({ node, scope, runtime }: SchemaNodeProps<PluginSchemaNo
 			return <SchemaForeachNode node={node} scope={scope} runtime={runtime} />;
 		case "empty":
 			return <SchemaEmptyNode node={node} scope={scope} runtime={runtime} />;
-		case "embed":
-			return <SchemaEmbedNode node={node} scope={scope} runtime={runtime} />;
 		case "if":
 			return <SchemaIfNode node={node} scope={scope} runtime={runtime} />;
 		default:
-			if (import.meta.env.DEV) console.warn(`[plugin-ui] unknown schema node type: ${String((node as { type?: unknown }).type)}`);
-
 			return null;
 	}
 }
@@ -226,17 +316,19 @@ function SchemaSectionNode({ node, scope, runtime }: SchemaNodeProps<"section">)
 }
 
 function SchemaTabsNode({ node, scope, runtime }: SchemaNodeProps<"tabs">) {
+	const tabs = keyed(node.tabs, "tab", (tab) => `${keyForValue(tab.label)}:${keyForValue(tab.icon)}`);
+
 	return (
 		<Tabs defaultValue={`tab-0`}>
 			<TabsList className="w-full justify-start overflow-x-auto">
-				{node.tabs.map((tab, index) => (
-					<TabsTrigger key={`tab-${index}`} value={`tab-${index}`}>
+				{tabs.map(({ value: tab, key, index }) => (
+					<TabsTrigger key={key} value={`tab-${index}`}>
 						{resolveLabel(tab.label, scope)}
 					</TabsTrigger>
 				))}
 			</TabsList>
-			{node.tabs.map((tab, index) => (
-				<TabsContent key={`tab-${index}`} value={`tab-${index}`} className="flex flex-col gap-4 pt-3">
+			{tabs.map(({ value: tab, key, index }) => (
+				<TabsContent key={key} value={`tab-${index}`} className="flex flex-col gap-4 pt-3">
 					<SchemaNodes nodes={tab.children} scope={scope} runtime={runtime} />
 				</TabsContent>
 			))}
@@ -306,11 +398,13 @@ function SchemaButtonNode({ node, scope, runtime }: SchemaNodeProps<"button">) {
 }
 
 function SchemaStatsNode({ node, scope }: SchemaNodeProps<"stats">) {
+	const items = keyed(node.items, "stat", (item) => keyForValue(item));
+
 	return (
 		<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-			{node.items.map((item, index) => {
+			{items.map(({ value: item, key }) => {
 				return (
-					<Card key={`stat-${index}`}>
+					<Card key={key}>
 						<CardContent className="flex flex-col gap-1">
 							<div className="flex items-center justify-between">
 								<span className="text-muted-foreground text-xs tracking-wider uppercase">{resolveLabel(item.label, scope)}</span>
@@ -331,25 +425,29 @@ function SchemaTableNode({ node, scope, runtime }: SchemaNodeProps<"table">) {
 		return <p className="text-muted-foreground text-sm">{resolveLabel(node.empty ?? m.plugins_schema_no_data(), scope)}</p>;
 	}
 
+	const columns = keyed(node.columns, "col", (column) => keyForValue(column));
+	const cells = keyed(node.columns, "cell", (column) => keyForValue(column));
+	const rows = keyed(list, "row", (row) => keyForValue(row));
+
 	return (
 		<Table>
 			<TableHeader>
 				<TableRow>
-					{node.columns.map((column, index) => (
-						<TableHead key={`col-${index}`}>{resolveLabel(column.label, scope)}</TableHead>
+					{columns.map(({ value: column, key }) => (
+						<TableHead key={key}>{resolveLabel(column.label, scope)}</TableHead>
 					))}
 					{node.rowActions ? <TableHead className="w-0" /> : null}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{list.map((row, rowIndex) => {
+				{rows.map(({ value: row, key, index }) => {
 					const item = isRecord(row) ? row : {};
-					const rowScope: SchemaScope = { ...scope, item, index: rowIndex };
+					const rowScope: SchemaScope = { ...scope, item, index };
 
 					return (
-						<TableRow key={`row-${rowIndex}`}>
-							{node.columns.map((column, index) => (
-								<TableCell key={`cell-${index}`}>
+						<TableRow key={key}>
+							{cells.map(({ value: column, key: cellKey }) => (
+								<TableCell key={cellKey}>
 									{column.variant === "badge" ? (
 										<Badge variant="outline">{toDisplay(resolveExpression(column.value, rowScope))}</Badge>
 									) : (
@@ -377,13 +475,15 @@ function SchemaListNode({ node, scope, runtime }: SchemaNodeProps<"list">) {
 	if (list.length === 0)
 		return <p className="text-muted-foreground text-sm">{resolveLabel(node.empty ?? m.plugins_schema_no_data(), scope)}</p>;
 
+	const entries = keyed(list, "list", (row) => keyForValue(row));
+
 	return (
 		<div className="flex flex-col gap-3">
-			{list.map((row, index) => {
+			{entries.map(({ value: row, key, index }) => {
 				const item = isRecord(row) ? row : {};
 
 				return (
-					<Card key={`list-${index}`}>
+					<Card key={key}>
 						<CardContent>
 							<SchemaNodes nodes={node.item} scope={{ ...scope, item, index }} runtime={runtime} />
 						</CardContent>
@@ -396,13 +496,14 @@ function SchemaListNode({ node, scope, runtime }: SchemaNodeProps<"list">) {
 
 function SchemaForeachNode({ node, scope, runtime }: SchemaNodeProps<"foreach">) {
 	const list = resolveRows(node.source, scope);
+	const entries = keyed(list, "foreach", (row) => keyForValue(row));
 
 	return (
 		<>
-			{list.map((row, index) => {
+			{entries.map(({ value: row, key, index }) => {
 				const item = isRecord(row) ? row : {};
 
-				return <SchemaNodes key={`foreach-${index}`} nodes={node.item} scope={{ ...scope, item, index }} runtime={runtime} />;
+				return <SchemaNodes key={key} nodes={node.item} scope={{ ...scope, item, index }} runtime={runtime} />;
 			})}
 		</>
 	);

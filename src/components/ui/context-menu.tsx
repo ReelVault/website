@@ -2,7 +2,7 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
-import { usePortalContainer } from "@/components/portal-container";
+import { usePortalContainer } from "@/components/portal-container-context";
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
 	return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;

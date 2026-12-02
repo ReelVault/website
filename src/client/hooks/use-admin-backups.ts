@@ -57,12 +57,18 @@ export function useAdminBackups() {
 	/** Runs SQLite's quick check on the live database; the result is shown, not cached. */
 	const integrityMutation = useMutation({
 		mutationFn: () => reelvault.admin.getDatabaseIntegrity(),
+		onSuccess: async () => {
+			// The check reads the live database file; keep the backup list's file metadata fresh.
+			await queryClient.invalidateQueries({ queryKey: adminKeys.backups() });
+		},
 		onError: (error) => toastError(m.admin_database_integrity_failed(), error),
 	});
 
 	const optimizeMutation = useMutation({
 		mutationFn: () => reelvault.admin.optimizeDatabase(),
-		onSuccess: () => {
+		onSuccess: async () => {
+			// VACUUM can change the backup file sizes shown on this page.
+			await queryClient.invalidateQueries({ queryKey: adminKeys.backups() });
 			toast.success(m.admin_database_optimized());
 		},
 		onError: (error) => toastError(m.admin_database_optimize_failed(), error),

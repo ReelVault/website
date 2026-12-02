@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { SystemSettingItemView } from "@reelvault/sdk";
-import { buildInitial, readItemValue } from "@/pages/admin/settings/components/settings-group-view";
+import { buildInitial, readItemValue } from "@/pages/admin/settings/components/settings-group-form-utils";
 
 function item(key: string, value: unknown): SystemSettingItemView {
 	return { key, group: "resources", type: typeof value, value, default: value, isCustom: false };

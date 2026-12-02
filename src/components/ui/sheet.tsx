@@ -2,7 +2,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { usePortalContainer } from "@/components/portal-container";
+import { usePortalContainer } from "@/components/portal-container-context";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 

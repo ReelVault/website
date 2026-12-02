@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeftIcon, CompassIcon, HomeIcon } from "@/components/router/route-screen-icons";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { m } from "@/paraglide/messages";
 
 export function NotFoundScreen() {
