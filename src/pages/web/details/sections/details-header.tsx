@@ -145,7 +145,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 							<DetailsUserRating metadataId={metadata.id} />
 						</div>
 
-						<div className="max-w-3xl">
+						<div className="max-w-3xl 2xl:max-w-4xl">
 							<div className="mb-4">
 								<SectionHeading title={m.admin_metadata_plot_description()} />
 							</div>
@@ -154,7 +154,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 								text={metadata.overview}
 								watched={titleWatched}
 								fallback={m.web_metadata_overview_no_description()}
-								className="text-muted-foreground text-base leading-relaxed lg:text-lg"
+								className="text-muted-foreground text-base leading-relaxed lg:text-lg 2xl:text-xl"
 							/>
 						</div>
 					</div>

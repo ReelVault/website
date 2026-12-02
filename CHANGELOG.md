@@ -618,6 +618,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Poster rows match the library grid** — the "Popular now" and "Featured hits" carousels step up to eight posters per row at 2xl (1536 px and wider), the same as `/movies` and `/series`. At a 2000 px viewport a poster was 307 px wide (six per row) and is now 235 px (eight per row).
 - **Dashboard hero text scales on 2xl** — at a 2000 px viewport the title grows from 60 px to 72 px, the plot from 18 px to 20 px and the plot column from 672 px to 768 px, so the text block fills the wide hero instead of looking small beside the backdrop. Smaller widths are unchanged.
+- **Details hero text scales on 2xl** — the same step as the dashboard hero: at a 2000 px viewport the title grows from 60 px to 72 px, the plot from 18 px to 20 px and the plot column from 768 px to 854 px. Smaller widths are unchanged.
+- **Collection artwork starts under the navbar** — the collection page added the full page top padding (112 px at 2000 px) above its hero, leaving a gap under the navbar. The hero now starts directly below the navbar (61 px, the navbar height), and the loading skeleton uses the same offset so the page does not jump when it loads.
 - **Continue-watching cards are smaller on wide screens** — the landscape cards took a third of the row from `lg` up, about 620 px each at 2000 px. They now take a third from `lg`, a quarter from `xl` and a fifth at 2xl, so a card is 360 px at 2000 px. The image request width follows the card width (420 px → 20vw) instead of always asking for 420 px.
 
 ### Fixes

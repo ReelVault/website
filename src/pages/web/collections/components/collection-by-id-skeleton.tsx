@@ -3,7 +3,12 @@ import { m } from "@/paraglide/messages";
 
 export function CollectionByIdSkeleton() {
 	return (
-		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_collection()}>
+		<div
+			className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)"
+			role="status"
+			aria-busy="true"
+			aria-label={m.web_loading_collection()}
+		>
 			<section className="border-border relative min-h-[46svh] border-b lg:min-h-[56vh]">
 				<div className="bg-card absolute inset-0 overflow-hidden">
 					<div className="from-background via-background/65 to-background/10 absolute inset-0 bg-linear-to-t" />

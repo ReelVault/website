@@ -88,7 +88,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	const posterImages = collectionDetailsQuery.data?.posterImages;
 
 	return (
-		<div className="cinema-page">
+		<div className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)">
 			<CollectionHero
 				collectionName={collectionName}
 				posterImages={posterImages}
