@@ -609,6 +609,11 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Trickplay libraries are cards in a grid** — each library spread its name to the left edge and its Fill missing and Regenerate all buttons to the right edge, so at 2560 px about 1,400 px separated them. Each library is now a card in a three-column grid on wide screens, with the name above its buttons and long names wrapping. Measured at 2560 px: 723 px cards, buttons 12 px below the name, and a 20 px name line for a long test name.
 - **Trickplay library actions look like buttons** — Fill missing and Regenerate all were small outlined pills with no icon, so they read as tags. Fill missing is now the primary button with a plus icon, and Regenerate all is an outlined button with a refresh icon. Both are 32 px tall on desktop, up from 28 px.
 - **Library filters sit on one desktop row** — the search box stretched across the toolbar, and the Genre, Year, Rating and More filters sat below it as small chips that looked like status badges. Search is now a fixed 20rem wide, the four filter buttons follow it at the same 40 px height as Sorting, and the sort and view controls sit at the right end. Measured at 2560 px: search 294 px wide, all controls 40 px tall, and no chips row above the results on desktop. Phones keep the scrolling chip row.
+
+### Fixes
+
+- **Details title no longer collides with the original title** — the italic original title was pulled up with `-mt-3`, so its line sat inside the descenders of the title (`y`, `g`). The margin is removed and the header's 20 px gap applies: the gap between the title box and the original title goes from −12 px to 20 px (CSS, desktop and mobile).
+
 ### Features
 
 - **Library images** — the library editor uploads, replaces and removes an image for each library, and the desktop navigation and mobile library list show it with the library name's initials as the fallback. The server preserves the source aspect ratio, so the tile shape and cropping stay a UI decision and can change to 16:9 or anything else without a server change.

@@ -47,7 +47,7 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 	return (
 		<PageHeader contained={false} bordered={false} title={title} className="mb-6 hidden lg:block">
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
-				<p className="text-muted-foreground -mt-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
+				<p className="text-muted-foreground text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}
 
 			<div className="flex flex-wrap items-center gap-2">{layout.metaOrder.map(renderChip)}</div>
