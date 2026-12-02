@@ -186,6 +186,9 @@ html[data-accent="rose"] {
 	* {
 		@apply border-border;
 		-webkit-tap-highlight-color: transparent;
+		/* Firefox scrollbar */
+		scrollbar-color: var(--muted-foreground) transparent;
+		scrollbar-width: thin;
 	}
 
 	*:focus-visible {
@@ -231,12 +234,6 @@ html[data-accent="rose"] {
 
 	::-webkit-scrollbar-thumb:hover {
 		@apply bg-muted-foreground/50;
-	}
-
-	/* Firefox scrollbar */
-	* {
-		scrollbar-color: var(--muted-foreground) transparent;
-		scrollbar-width: thin;
 	}
 
 	/* Text fields already signal focus through their border (`focus-visible:border-ring`,
