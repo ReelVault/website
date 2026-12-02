@@ -1,9 +1,11 @@
 import { Star } from "lucide-react";
 import { AppEmptyState } from "@/components/app-states";
+import { LazyRender } from "@/components/lazy-render";
 import { SectionHeading } from "@/components/section-heading";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
-import { type CollectionMetadataItem, CollectionTimelineItem } from "../components/collection-timeline-item";
+import { CollectionFeaturedItem, type CollectionMetadataItem } from "../components/collection-featured-item";
+import { CollectionQueueCard } from "../components/collection-queue-card";
 
 interface CollectionTimelineProps {
 	items: CollectionMetadataItem[];
@@ -16,6 +18,7 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 	}
 
 	const averageRating = items.length > 0 ? ratingSum / items.length : null;
+	const [first, ...rest] = items;
 
 	return (
 		<main className="cinema-canvas py-10 lg:py-24">
@@ -32,11 +35,22 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 				</div>
 			</div>
 
-			{items.length > 0 ? (
-				<div className="space-y-12">
-					{items.map((movie) => (
-						<CollectionTimelineItem key={movie.id} movie={movie} />
-					))}
+			{first ? (
+				<div className="space-y-16">
+					<CollectionFeaturedItem movie={first} />
+
+					{rest.length > 0 && (
+						<section>
+							<SectionHeading title={m.web_collection_then_heading()} />
+							<div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+								{rest.map((movie, index) => (
+									<LazyRender key={movie.id} minHeight={240} rootMargin="350px 0px">
+										{() => <CollectionQueueCard movie={movie} order={index + 2} />}
+									</LazyRender>
+								))}
+							</div>
+						</section>
+					)}
 				</div>
 			) : (
 				<AppEmptyState title={m.web_collection_no_titles()} />

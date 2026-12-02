@@ -37,28 +37,32 @@ export function CollectionByIdSkeleton() {
 					<Skeleton className="h-10 w-24" />
 				</div>
 
-				<div className="space-y-12">
-					{["item-1", "item-2", "item-3"].map((key) => (
-						<article key={key} className="border-border/70 grid gap-8 border-b pb-12 lg:grid-cols-[13rem_1fr] lg:gap-10">
-							<div className="flex justify-center lg:justify-start">
-								<Skeleton className="aspect-2/3 w-52" />
-							</div>
+				<div className="space-y-16">
+					<article className="cinema-surface grid gap-8 p-6 sm:p-8 lg:grid-cols-[18rem_1fr] lg:items-center lg:gap-14 2xl:p-10">
+						<div className="mx-auto w-56 sm:w-64 lg:mx-0 lg:w-full">
+							<Skeleton className="aspect-2/3 w-full" />
+						</div>
 
-							<div className="min-w-0 space-y-4 lg:pt-3">
-								<div className="flex items-center gap-3">
-									<Skeleton className="h-4 w-12" />
-									<Skeleton className="h-4 w-16" />
-									<Skeleton className="h-5 w-14" />
-								</div>
-								<Skeleton className="h-9 w-3/4 max-w-md" />
-								<div className="space-y-2">
-									<Skeleton className="h-4 w-full max-w-xl" />
-									<Skeleton className="h-4 w-4/5 max-w-lg" />
-								</div>
-								<Skeleton className="h-4 w-32" />
+						<div className="min-w-0 space-y-4">
+							<Skeleton className="h-4 w-28" />
+							<Skeleton className="h-10 w-3/4 max-w-2xl" />
+							<Skeleton className="h-4 w-44" />
+							<div className="space-y-2 pt-2">
+								<Skeleton className="h-4 w-full max-w-3xl" />
+								<Skeleton className="h-4 w-4/5 max-w-2xl" />
 							</div>
-						</article>
-					))}
+							<Skeleton className="h-4 w-32" />
+						</div>
+					</article>
+
+					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+						{["item-2", "item-3", "item-4", "item-5", "item-6"].map((key) => (
+							<div key={key}>
+								<Skeleton className="aspect-video w-full" />
+								<Skeleton className="mt-3 h-4 w-40" />
+							</div>
+						))}
+					</div>
 				</div>
 			</main>
 		</div>
