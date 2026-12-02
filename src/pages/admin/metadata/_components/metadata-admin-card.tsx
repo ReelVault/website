@@ -59,7 +59,7 @@ export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, se
 				<Link
 					to="/admin/metadata/$id"
 					params={{ id: item.id }}
-					className="bg-card ring-primary/0 ring-offset-background relative overflow-hidden rounded-xl ring-offset-4 transition-shadow duration-200 group-hover:ring-2"
+					className="bg-card poster-frame relative overflow-hidden rounded-xl transition-shadow duration-200"
 				>
 					<AspectRatio ratio={2 / 3}>
 						<ApiImage

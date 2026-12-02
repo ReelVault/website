@@ -51,7 +51,7 @@ export function CollectionCard({
 					key={metadata.id}
 					to="/details/$id"
 					params={{ id: metadata.id }}
-					className={cn("group cinema-poster block", highlight && "ring-primary/30 shadow-md ring-2")}
+					className={cn("group cinema-poster block", highlight && "cinema-poster-highlight shadow-md")}
 				>
 					<AspectRatio ratio={16 / 9}>
 						<ApiImage

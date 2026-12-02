@@ -700,6 +700,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Long media filenames wrap on phones** — an unbroken filename ran past the card at 375 px. It now breaks inside the card.
 - **Account heading** — the account name in the heading no longer gets a trailing period.
 - **Continue-watching artwork zoom** — the hover zoom on continue-watching backdrops was applied without a transition, so the image jumped to its zoomed size instead of easing in, while metadata posters animate their zoom over 300 ms. Continue-watching backdrops now use the shared `ApiImage` zoom, which animates over 300 ms (was 0 ms) and scales to 1.05× (was 1.03×).
+- **Poster hover frame** — the hover and highlight frame on posters, backdrops and portraits was an outer ring with a 2 px offset, so it floated beside the artwork and left a dark gap along the edges and rounded corners. The frame is now an inset overlay drawn over the artwork, so it sits on the tile edge. Affected: continue-watching cards, metadata posters, admin metadata cards and the selected collection item.
+- **Carousel frame clipping** — the tile also scaled up on hover, and in horizontal carousels (`overflow-hidden`) the scaled box was clipped at its edges, cutting off the top, bottom and side lines of the frame. The tile no longer scales; the artwork still zooms inside it.
 
 ### Performance
 

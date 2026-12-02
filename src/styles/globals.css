@@ -303,11 +303,37 @@ html[data-accent="rose"] {
 
 	/*
 	 * Media tile: the one hover recipe for posters, backdrops and portraits.
-	 * Hover and focus add a ring instead of changing the border, so every tile
-	 * keeps the same radius and surface. Needs a `group` ancestor.
+	 * The frame is an inset overlay (::after) painted over the artwork, so it
+	 * follows the tile's own rounded edge. An outer ring with an offset would
+	 * float beside the image, leaving a gap at the edges and corners.
+	 * The tile itself does not scale on hover: a scaled tile overflows the
+	 * overflow-hidden carousel viewport and clips its frame. The artwork still
+	 * zooms inside the tile. Needs a `group` ancestor.
 	 */
 	.cinema-poster {
-		@apply relative overflow-hidden rounded-xl bg-card ring-primary/0 ring-offset-2 ring-offset-background transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-hover:ring-primary/60;
+		@apply relative overflow-hidden rounded-xl bg-card;
+	}
+
+	.cinema-poster::after,
+	.poster-frame::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 30;
+		border-radius: inherit;
+		pointer-events: none;
+		box-shadow: inset 0 0 0 2px transparent;
+		transition: box-shadow 200ms;
+	}
+
+	/* Static highlight (e.g. the selected collection item). */
+	.cinema-poster-highlight::after {
+		box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 30%, transparent);
+	}
+
+	/* Hover frame: wins over the static highlight, as before. */
+	.group:hover :is(.cinema-poster, .poster-frame)::after {
+		box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 60%, transparent);
 	}
 }
 
