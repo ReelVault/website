@@ -108,7 +108,7 @@ describe("plugin grant panel", () => {
 		expect(revoke.disabled).toBe(true);
 		expect(revoke.title).toBe("The plugin has not been granted consent.");
 
-		fireEvent.click(view.getByRole("button", { name: "Approve" }));
+		fireEvent.click(await view.findByRole("button", { name: "Approve" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await act(async () => {
 			fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
@@ -145,7 +145,7 @@ describe("plugin grant panel", () => {
 		expect(approve.disabled).toBe(true);
 		expect(approve.title).toBe("You do not have permission to perform this action.");
 
-		fireEvent.click(view.getByRole("button", { name: "Revoke consent" }));
+		fireEvent.click(await view.findByRole("button", { name: "Revoke consent" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await act(async () => {
 			fireEvent.click(within(dialog).getByRole("button", { name: "Revoke consent" }));

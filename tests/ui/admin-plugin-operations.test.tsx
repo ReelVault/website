@@ -96,7 +96,7 @@ describe("plugin operations panel", () => {
 	test("resets every circuit only after confirmation", async () => {
 		const view = render(<PluginOperationsPanel pluginId={PLUGIN_ID} />);
 
-		fireEvent.click(view.getByRole("button", { name: "Reset circuits" }));
+		fireEvent.click(await view.findByRole("button", { name: "Reset circuits" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await act(async () => {
 			fireEvent.click(within(dialog).getByRole("button", { name: "Reset circuits" }));
