@@ -46,6 +46,7 @@ const buttonVariants = cva(
 					"size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg pointer-coarse:size-10 [&_svg:not([class*='size-'])]:size-3",
 				"icon-sm": "size-10 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg sm:size-7",
 				"icon-lg": "size-11 sm:size-9",
+				"icon-xl": "size-14 [&_svg:not([class*='size-'])]:size-6",
 				// Text-like control (title, link-style action): no height or padding of its own.
 				inline: "h-auto gap-1 p-0 has-[>svg]:p-0 sm:h-auto",
 			},

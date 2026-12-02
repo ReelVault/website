@@ -667,6 +667,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Less motion** — route cross-fades and poster animations are off, and lists no longer fade in one item at a time.
 - **Brand palette** — the primary accent is a new green in the dark theme, with a darker tint for readable text in light mode. Neutral surfaces keep the green as an accent instead of tinting the whole interface.
 - **Readability and accessibility** — no text is below the muted-text contrast level, colours follow the theme, every page has one `h1`, headings are not skipped, and "My list" is named consistently in Polish and English.
+- **Metadata card play button** — the play button on a metadata poster was smaller than the one on continue-watching cards. It now uses the same 56 px circle with a 24 px icon as continue-watching (was 44 px, 36 px from `sm`, with a 20 px icon), added as the `icon-xl` size of the shared `Button`.
 
 ### Fixes
 
@@ -697,6 +698,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Plugin settings buttons fit phones** — "Save configuration" and "Cancel" pushed the page to 386 px on a 375 px screen. The row now wraps.
 - **Long media filenames wrap on phones** — an unbroken filename ran past the card at 375 px. It now breaks inside the card.
 - **Account heading** — the account name in the heading no longer gets a trailing period.
+- **Continue-watching artwork zoom** — the hover zoom on continue-watching backdrops was applied without a transition, so the image jumped to its zoomed size instead of easing in, while metadata posters animate their zoom over 300 ms. Continue-watching backdrops now use the shared `ApiImage` zoom, which animates over 300 ms (was 0 ms) and scales to 1.05× (was 1.03×).
 
 ### Performance
 

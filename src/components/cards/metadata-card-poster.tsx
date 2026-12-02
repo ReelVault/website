@@ -82,13 +82,13 @@ export function MetadataCardPoster({
 		overlayAction = (
 			<Button
 				shape="pill"
-				size="icon-lg"
+				size="icon-xl"
 				aria-label={m.components_metadata_card_play_title({ title: metadata.title })}
 				className="pointer-events-auto group-hover:scale-105"
 				nativeButton={false}
 				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}
 			>
-				<Play className="size-5 fill-current pl-0.5" aria-hidden="true" />
+				<Play className="size-6 fill-current pl-0.5" aria-hidden="true" />
 			</Button>
 		);
 	} else if (isInteracted && isSuggestionLoading) {
