@@ -668,6 +668,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Brand palette** — the primary accent is a new green in the dark theme, with a darker tint for readable text in light mode. Neutral surfaces keep the green as an accent instead of tinting the whole interface.
 - **Readability and accessibility** — no text is below the muted-text contrast level, colours follow the theme, every page has one `h1`, headings are not skipped, and "My list" is named consistently in Polish and English.
 - **Metadata card play button** — the play button on a metadata poster was smaller than the one on continue-watching cards. It now uses the same 56 px circle with a 24 px icon as continue-watching (was 44 px, 36 px from `sm`, with a 20 px icon), added as the `icon-xl` size of the shared `Button`.
+- **Collection cards** — the collection list cards use the shared media-tile hover: the inset frame replaces the border highlight, the card no longer lifts 4 px on hover, and the artwork zooms 1.03× over 300 ms (was 1.04× over 500 ms). The round play button is 56 px with a 24 px icon, as on continue-watching (was 44 px, 36 px from `sm`, with a 20 px icon).
 
 ### Fixes
 

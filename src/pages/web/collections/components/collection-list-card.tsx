@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { Clapperboard, Play } from "lucide-react";
 import type { useCollections } from "@/client/hooks/use-collections";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -17,14 +18,14 @@ export function CollectionListCard({ collection }: { collection: CollectionListI
 				to="/collections/$id"
 				params={{ id: collection.id }}
 				aria-label={m.web_open_collection_aria({ name: collection.name })}
-				className="cinema-surface hover:border-primary/60 relative block overflow-hidden transition-[border-color,transform] hover:-translate-y-1"
+				className="cinema-poster block"
 			>
 				<AspectRatio ratio={16 / 9}>
-					<CollectionPosterCollage posterImages={posterImages} className="transition-transform duration-500 group-hover:scale-[1.04]" />
+					<CollectionPosterCollage posterImages={posterImages} className="transition-transform duration-300 group-hover:scale-[1.03]" />
 					<div className="from-background/85 via-background/10 absolute inset-0 bg-linear-to-t to-transparent" />
 					<div className="bg-background/40 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
-						<span aria-hidden="true" className={buttonVariants({ shape: "pill", size: "icon-lg" })}>
-							<Play className="size-5 fill-current pl-0.5" />
+						<span aria-hidden="true" className={cn(buttonVariants({ shape: "pill", size: "icon-xl" }))}>
+							<Play className="size-6 fill-current pl-0.5" />
 						</span>
 					</div>
 					<div className="absolute right-3 bottom-3 left-3">
