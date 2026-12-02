@@ -39,6 +39,19 @@ bun run test
 - Write entries in English, without commit hashes.
 - Never a bare "improved performance": every claimed change carries measured before/after numbers (bundle size and chunk counts from `bun run build` → `dist/`, API request counts per view, or the `react-doctor` score); include regressions.
 
+### Release boundary (check before every entry)
+
+- The unreleased version is the `package.json` version that has no git tag yet. Find the last released tag with `git tag --list 'v*' --sort=-v:refname | head -1` (currently `v1.3.6`), then list what changed with `git log --oneline <last-tag>..HEAD -- .`.
+- `### Features` covers anything that did not exist at the last tag. Check with `git grep -l '<identifier>' <last-tag> -- src`: no hits means it is new.
+- `### Fixes` and `### Performance` describe only behaviour that shipped in the last tag. A bug fix or speed-up for code that is itself new in the unreleased version is not logged. Drop it.
+- Do not log release-process changes, such as version constants or version bumps (for example, "the expected contract is now 1.4.0").
+- Pure refactors (a shared component replacing copies, renamed or moved code) with no user-visible or measurable effect are not logged. They fall under the "no Internal section" rule above.
+- One section per type per version. Do not add a second `### Fixes`, `### UI` or `### Performance` to the same version; merge into the existing one.
+- A version heading must match a tag or the `package.json` version. Do not create headings for versions that have not been released.
+- Released sections (versions with a tag) are not reworded. The exception is a factual error, and then the git commit that shows it must be cited in the change.
+- Do not keep intermediate measurements of a development pass (for example, a build size after each step). Keep only the final before/after numbers.
+- The entry text is English only. Polish labels or translations are not allowed in changelog entries.
+
 ## Forbidden: silencing tools
 
 Never suppress a problem instead of fixing it. No linter blocks these, so YOU must not:
