@@ -10,11 +10,6 @@ type Cast = NonNullable<Metadata["cast"]>;
 
 // Below-fold sections — LazyRender guards mounting, lazy() also guards the code (chunk).
 // Fallback = null: the section is outside the viewport, nothing invisible flickers.
-const LazyDetailsInfo = lazy(async () => {
-	const mod = await import("./sections/details-info");
-
-	return { default: mod.DetailsInfo };
-});
 const LazyDetailsCollections = lazy(async () => {
 	const mod = await import("./sections/details-collections");
 
@@ -77,14 +72,7 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 	const actorsToDisplay = leadingActors(metadata.cast);
 
 	return (
-		<div className="cinema-canvas flex flex-col gap-16 pt-16 lg:gap-24">
-			<LazyRender minHeight={320} rootMargin="400px 0px">
-				{() => (
-					<Suspense fallback={null}>
-						<LazyDetailsInfo metadata={metadata} />
-					</Suspense>
-				)}
-			</LazyRender>
+		<div className="cinema-canvas flex flex-col gap-12 pt-12 lg:gap-20">
 			<LazyRender minHeight={260} rootMargin="400px 0px">
 				{() => (
 					<Suspense fallback={null}>

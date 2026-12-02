@@ -4,8 +4,6 @@ import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import type { detailsViewFields } from "@/client/utils/fields";
-import { SectionHeading } from "@/components/section-heading";
-import { SpoilerText } from "@/components/spoiler-text";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -13,7 +11,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
-import { isTitleWatched } from "@/utils/spoiler-free";
+import { DetailsFactsTabs } from "../components/details-facts-tabs";
 import { DetailsHeaderDesktopTitle } from "../components/details-header-desktop-title";
 import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
 import { DetailsHeaderMenu } from "../components/details-header-menu";
@@ -37,7 +35,6 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 	const { data: view } = useDetailsView(metadata.id);
 	const playableMediaFileId = view?.smartPlay?.mediaFileId;
 	const actions = view?.actions;
-	const titleWatched = isTitleWatched({ isWatched: view?.userState.isWatched, status: view?.userState.progress?.status });
 
 	const blurred = useBackdropBlur();
 	const backdrop = getMetadataBackdrop(metadata);
@@ -67,8 +64,9 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 				<div className="from-background to-background/30 absolute inset-0 bg-linear-to-r via-transparent" />
 			</div>
 
-			<div className="cinema-shell flex min-h-svh flex-col justify-start pt-10 pb-12 lg:pt-16 2xl:max-w-[90rem]">
-				<div className="flex flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center lg:gap-16">
+			{/* Shared canvas and gutters with the sections below. The hero fills a viewport at every width and centres its content; the large bottom padding on desktop offsets the navbar clearance. */}
+			<div className="cinema-canvas flex min-h-svh flex-col justify-center pt-8 pb-10 sm:pt-10 sm:pb-12 lg:pt-16 lg:pb-56">
+				<div className="mx-auto flex w-full flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center lg:gap-[clamp(2rem,4vw,6rem)]">
 					{/* Compact mobile header: mini poster + title and genres */}
 					<DetailsHeaderMobile
 						title={metadata.title}
@@ -88,7 +86,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						rating={metadata.rating}
 					/>
 
-					<div className="w-full min-w-0 lg:w-auto lg:max-w-2xl xl:max-w-3xl 2xl:max-w-4xl">
+					<div className="w-full min-w-0 lg:max-w-[min(64rem,52vw)] lg:flex-1">
 						<DetailsHeaderDesktopTitle
 							title={metadata.title}
 							originalTitle={metadata.originalTitle}
@@ -145,18 +143,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 							<DetailsUserRating metadataId={metadata.id} />
 						</div>
 
-						<div className="max-w-3xl 2xl:max-w-4xl">
-							<div className="mb-4">
-								<SectionHeading title={m.admin_metadata_plot_description()} />
-							</div>
-							<SpoilerText
-								key={metadata.id}
-								text={metadata.overview}
-								watched={titleWatched}
-								fallback={m.web_metadata_overview_no_description()}
-								className="text-muted-foreground text-base leading-relaxed lg:text-lg 2xl:text-xl"
-							/>
-						</div>
+						<DetailsFactsTabs metadata={metadata} />
 					</div>
 				</div>
 			</div>

@@ -27,8 +27,8 @@ interface DetailsHeaderPosterProps {
 
 export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdatedAt, rating }: DetailsHeaderPosterProps) {
 	return (
-		<div className="hidden space-y-4 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:block lg:w-1/3 2xl:w-[30rem]">
-			<div className="group relative mx-auto max-w-sm lg:mx-0 xl:max-w-md 2xl:max-w-lg">
+		<div className="hidden space-y-4 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:block lg:w-[clamp(17.5rem,21vw,30rem)] lg:shrink-0">
+			<div className="group relative mx-auto w-full lg:mx-0">
 				<div className="border-border/80 bg-card relative overflow-hidden rounded-xl border shadow-2xl">
 					<div className="aspect-2/3">
 						<ApiImage

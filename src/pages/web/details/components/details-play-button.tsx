@@ -15,7 +15,7 @@ export function DetailsPlayButton({ suggestion, decision }: { suggestion?: Smart
 		return (
 			<Button
 				size="lg"
-				className="w-full max-w-xs"
+				className="w-full max-w-xs max-sm:w-auto"
 				nativeButton={false}
 				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}
 			>
@@ -26,7 +26,7 @@ export function DetailsPlayButton({ suggestion, decision }: { suggestion?: Smart
 	}
 
 	return (
-		<Button size="lg" className="w-full max-w-xs" disabled title={actionReason(decision)}>
+		<Button size="lg" className="w-full max-w-xs max-sm:w-auto" disabled title={actionReason(decision)}>
 			<Play className="size-5 fill-current" aria-hidden="true" />
 			{label}
 		</Button>

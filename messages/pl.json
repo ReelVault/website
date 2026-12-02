@@ -4721,6 +4721,8 @@
 	"web_directed_by": "Reżyseria",
 	"web_discover_more": "Odkryj więcej",
 	"web_details_poster_alt": "Plakat",
+	"web_details_tab_overview": "Przegląd",
+	"web_details_tab_ratings": "Oceny",
 	"web_discovery_newest_series": "Najnowsze seriale",
 	"web_dislike_it": "Nie podoba mi się",
 	"web_episode_fallback_title": "Odcinek {number}",

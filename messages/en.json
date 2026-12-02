@@ -4678,6 +4678,8 @@
 	"web_directed_by": "Directed by",
 	"web_discover_more": "Discover more",
 	"web_details_poster_alt": "Poster",
+	"web_details_tab_overview": "Overview",
+	"web_details_tab_ratings": "Ratings",
 	"web_discovery_newest_series": "Newest series",
 	"web_dislike_it": "I don't like it",
 	"web_episode_fallback_title": "Episode {number}",

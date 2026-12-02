@@ -1,10 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Calendar, Flame } from "lucide-react";
+import { Fragment } from "react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import type { DetailsMetaChipId } from "@/utils/details-view-preferences";
-import { genresIcons } from "@/utils/genres-icons";
 import { DetailsMultipleFilesBadge } from "./details-multiple-files-badge";
 
 interface DetailsHeaderDesktopTitleProps {
@@ -15,42 +13,51 @@ interface DetailsHeaderDesktopTitleProps {
 	metadataId: string;
 }
 
+// One metadata line: items are separated by a dot. The dot sits before every item except the first,
+// and an item with nothing to show (no versions badge) is hidden, so no dangling dot remains.
+const metaItemClass = "text-muted-foreground text-sm empty:hidden before:mx-2 before:content-['·'] first:before:hidden";
+
 export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, metadataId }: DetailsHeaderDesktopTitleProps) {
 	const layout = useDetailsViewPreferences();
 
-	const renderChip = (id: DetailsMetaChipId) => {
+	const renderItem = (id: DetailsMetaChipId) => {
 		if (id === "year") {
 			return year && year !== "N/A" ? (
-				<Badge key="year" size="lg" variant="outline">
-					<Calendar className="text-secondary size-3.5" aria-hidden="true" />
+				<span key="year" className={metaItemClass}>
 					{year}
-				</Badge>
+				</span>
 			) : null;
 		}
 
 		if (id === "genres") {
-			return genres?.map((genre) => {
-				const GenreIcon = genresIcons[genre.name] ?? Flame;
-
-				return (
-					<Badge key={genre.id} size="lg" variant="outline" render={<Link to="/genres/$id" params={{ id: genre.id }} />}>
-						<GenreIcon className="text-primary size-3.5" aria-hidden="true" />
-						{genre.name}
-					</Badge>
-				);
-			});
+			return genres && genres.length > 0 ? (
+				<span key="genres" className={metaItemClass}>
+					{genres.map((genre, index) => (
+						<Fragment key={genre.id}>
+							{index > 0 ? ", " : null}
+							<Link to="/genres/$id" params={{ id: genre.id }} className="hover:text-foreground transition-colors hover:underline">
+								{genre.name}
+							</Link>
+						</Fragment>
+					))}
+				</span>
+			) : null;
 		}
 
-		return <DetailsMultipleFilesBadge key="versions" metadataId={metadataId} />;
+		return (
+			<span key="versions" className={metaItemClass}>
+				<DetailsMultipleFilesBadge metadataId={metadataId} />
+			</span>
+		);
 	};
 
 	return (
-		<PageHeader contained={false} bordered={false} title={title} titleClassName="2xl:text-7xl" className="mb-6 hidden lg:block">
+		<PageHeader contained={false} bordered={false} title={title} titleClassName="min-[2000px]:text-7xl" className="mb-6 hidden lg:block">
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
 				<p className="text-muted-foreground text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}
 
-			<div className="flex flex-wrap items-center gap-2">{layout.metaOrder.map(renderChip)}</div>
+			<div className="flex flex-wrap items-center gap-y-1">{layout.metaOrder.map(renderItem)}</div>
 		</PageHeader>
 	);
 }

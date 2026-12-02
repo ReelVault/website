@@ -20,7 +20,7 @@ interface DetailsHeaderMobileProps {
 export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpdatedAt, avgScore, year, genres }: DetailsHeaderMobileProps) {
 	return (
 		<div className="flex gap-4 lg:hidden">
-			<div className="border-border/80 bg-card relative w-28 shrink-0 overflow-hidden rounded-xl border shadow-lg">
+			<div className="border-border/80 bg-card relative w-28 shrink-0 self-start overflow-hidden rounded-xl border shadow-lg">
 				<div className="aspect-2/3">
 					<ApiImage
 						fileId={posterId}
