@@ -23,7 +23,7 @@ bun run test
 - `lint` = `lint:biome` (`biome check --write`: writes fixes and sorts imports) + `lint:oxlint` (type-aware). `format` = `biome format --write` (formatting only, no import sorting). Both write files; `lint:ci` (`biome check && oxlint --type-aware`) is read-only. Never hand-format.
 - Fix failures at the root cause. Never report "done" with a red check. If a failure is pre-existing and unrelated, say so explicitly and show the evidence.
 - Report what you ran and the outcome. Do not claim a check passed unless you actually ran it.
-- Changed React components/hooks → also run `npx react-doctor@latest -y --score`; the score must stay ≥70. Debug findings: `bunx react-doctor@latest why <file:line>`, `bunx react-doctor@latest rules explain <rule>`.
+- Changed React components/hooks → also run `npx react-doctor@latest -y --score`; the score MUST be 100. Committing a lower score is a last resort for extreme necessity only, and needs the user's explicit approval first; the reason and the remaining findings go in the commit message. Debug findings: `bunx react-doctor@latest why <file:line>`, `bunx react-doctor@latest rules explain <rule>`.
 
 ## Changelog (MANDATORY)
 
