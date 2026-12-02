@@ -51,7 +51,7 @@ export function DeviceSessionCard({ session, isRevoking, onRevoke }: DeviceSessi
 						</div>
 						<div className="min-w-0">
 							<div className="flex items-center gap-3">
-								<h2 className="truncate font-bold">{deviceTitle}</h2>
+								<h2 className="font-heading truncate font-bold">{deviceTitle}</h2>
 								{session.isCurrent && <Badge variant="primary">{m.user_this_device()}</Badge>}
 							</div>
 							<p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-2 text-xs">

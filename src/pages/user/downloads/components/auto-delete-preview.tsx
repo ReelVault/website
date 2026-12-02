@@ -31,7 +31,7 @@ export function AutoDeletePreviewSection() {
 			<section className="flex flex-col gap-2 p-4" aria-labelledby="auto-delete-preview-title">
 				<div className="flex items-center gap-2">
 					<ShieldCheck className="text-muted-foreground size-4" aria-hidden="true" />
-					<h2 id="auto-delete-preview-title" className="text-sm font-bold">
+					<h2 id="auto-delete-preview-title" className="font-heading text-sm font-bold">
 						{m.user_downloads_auto_delete_title()}
 					</h2>
 				</div>

@@ -31,9 +31,8 @@ export default function NotificationsPage() {
 	const unreadCount = unreadNotifications.data?.count ?? 0;
 
 	return (
-		<div className="relative flex flex-col gap-8">
+		<div className="flex flex-col gap-10">
 			<UserPageHeader
-				eyebrow={m.user_message_center()}
 				title={m.user_notifications_heading()}
 				description={unreadCount > 0 ? m.user_unread_messages_waiting({ unreadCount }) : m.user_all_under_control()}
 			/>

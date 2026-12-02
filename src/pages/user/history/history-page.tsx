@@ -16,8 +16,8 @@ export default function HistoryPage() {
 
 	if (isLoading) {
 		return (
-			<div className="flex flex-col gap-10 pb-10">
-				<UserPageHeader eyebrow={m.user_your_space()} title={m.user_history_heading()} description={m.user_history_description()} />
+			<div className="flex flex-col gap-10">
+				<UserPageHeader title={m.user_history_heading()} description={m.user_history_description()} />
 				<HistorySkeleton />
 			</div>
 		);
@@ -25,8 +25,8 @@ export default function HistoryPage() {
 
 	if (error) {
 		return (
-			<div className="flex flex-col gap-10 pb-10">
-				<UserPageHeader eyebrow={m.user_your_space()} title={m.user_history_heading()} description={m.user_history_description()} />
+			<div className="flex flex-col gap-10">
+				<UserPageHeader title={m.user_history_heading()} description={m.user_history_description()} />
 				<AppErrorState
 					title={m.user_history_fetch_failed()}
 					description={m.web_check_connection()}
@@ -38,9 +38,8 @@ export default function HistoryPage() {
 	}
 
 	return (
-		<div className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10">
 			<UserPageHeader
-				eyebrow={m.user_your_space()}
 				title={m.user_history_heading()}
 				description={m.user_history_description()}
 				action={

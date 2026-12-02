@@ -9,8 +9,8 @@ export default function UserSecurityPage() {
 	const { user, isLoading } = useCurrentUser();
 
 	return (
-		<div className="relative flex flex-col gap-8">
-			<UserPageHeader eyebrow={m.user_security_eyebrow()} title={m.user_security()} description={m.user_security_description()} />
+		<div className="flex flex-col gap-10">
+			<UserPageHeader title={m.user_security()} description={m.user_security_description()} />
 
 			{isLoading ? (
 				<AppLoadingState label={m.user_loading_security()} className="min-h-64" />

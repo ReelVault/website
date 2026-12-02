@@ -76,8 +76,8 @@ export default function UserSettingsPage() {
 	}
 
 	return (
-		<div className="relative flex flex-col gap-8">
-			<UserPageHeader eyebrow={m.user_settings_eyebrow()} title={m.user_profile_page_title()} description={m.user_tune_profile_hint()} />
+		<div className="flex flex-col gap-10">
+			<UserPageHeader title={m.user_profile_page_title()} description={m.user_tune_profile_hint()} />
 
 			<div className="flex flex-col gap-2">
 				<label htmlFor="user-settings-search" className="text-muted-foreground text-xs font-medium">

@@ -33,7 +33,9 @@ export function TwoFactorSection({ twoFactorEnabled }: { twoFactorEnabled: boole
 					</div>
 					<div>
 						<div className="flex items-center gap-3">
-							<h3 className="text-foreground text-sm font-bold">{twoFactorEnabled ? m.user_2fa_active() : m.user_2fa_disabled()}</h3>
+							<h3 className="font-heading text-foreground text-sm font-bold">
+								{twoFactorEnabled ? m.user_2fa_active() : m.user_2fa_disabled()}
+							</h3>
 							<Badge variant={twoFactorEnabled ? "success" : "muted"}>
 								{twoFactorEnabled ? m.user_2fa_status_active() : m.common_none()}
 							</Badge>

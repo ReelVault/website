@@ -30,9 +30,8 @@ export default function DevicesPage() {
 	};
 
 	return (
-		<div className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10">
 			<UserPageHeader
-				eyebrow={m.user_security()}
 				title={m.auth_devices()}
 				description={m.user_manage_sessions_description()}
 				action={

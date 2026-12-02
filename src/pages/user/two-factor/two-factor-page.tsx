@@ -118,7 +118,7 @@ export default function TwoFactorPage() {
 	};
 
 	return (
-		<main className="mx-auto flex w-full max-w-2xl flex-col gap-8 pb-10">
+		<div className="mx-auto flex w-full max-w-2xl flex-col gap-10">
 			<Link
 				to="/settings"
 				className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-fit items-center gap-2 text-sm transition-colors"
@@ -127,7 +127,7 @@ export default function TwoFactorPage() {
 				{m.user_2fa_back_to_settings()}
 			</Link>
 
-			<UserPageHeader eyebrow={m.user_2fa_section_heading()} title={title} description={stepDescription(step, isEnable)} />
+			<UserPageHeader title={title} description={stepDescription(step, isEnable)} />
 
 			<StepIndicator steps={steps} current={step} />
 
@@ -151,6 +151,6 @@ export default function TwoFactorPage() {
 
 				{step === "backup" && <TwoFactorBackupStep backupCodes={backupCodes} isNewlyEnabled={isEnable} onFinish={goToSettings} />}
 			</UserSurface>
-		</main>
+		</div>
 	);
 }

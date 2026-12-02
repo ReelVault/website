@@ -217,9 +217,8 @@ export default function DownloadsPage() {
 	};
 
 	return (
-		<div className="flex flex-col gap-10 pb-10">
+		<div className="flex flex-col gap-10">
 			<UserPageHeader
-				eyebrow={m.user_downloads_offline_eyebrow()}
 				title={m.user_downloads_heading()}
 				description={m.user_browse_downloads_description()}
 				action={

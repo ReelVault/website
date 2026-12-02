@@ -64,9 +64,8 @@ export default function InsightsPage() {
 	}
 
 	return (
-		<div className="flex flex-col gap-8 pb-16">
+		<div className="flex flex-col gap-10">
 			<UserPageHeader
-				eyebrow={m.user_insights_eyebrow()}
 				title={m.user_insights_heading()}
 				description={m.user_insights_description()}
 				action={

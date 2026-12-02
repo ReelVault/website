@@ -95,12 +95,8 @@ export default function RemotePage() {
 	};
 
 	return (
-		<div className="flex flex-col gap-10 pb-10">
-			<UserPageHeader
-				eyebrow={m.user_remote_control_eyebrow()}
-				title={m.user_remote_pilot_heading()}
-				description={m.user_control_other_devices()}
-			/>
+		<div className="flex flex-col gap-10">
+			<UserPageHeader title={m.user_remote_pilot_heading()} description={m.user_control_other_devices()} />
 
 			{renderSessionArea()}
 

@@ -568,6 +568,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### UI
 
+- **Account pages use the site's page header** — settings, security, two-factor, devices, history, notifications, downloads, remote and insights now render the same header as the public pages: the title, the description under it, and actions on the right. The small label above each title is gone, because the sidebar already names the section. Their content starts 40 px below the header on every page (the spacing differed between 32 and 40 px), and the card and section titles use the site's heading font instead of the body font. Translation keys that became unused were deleted from both locales: 5,810 → 5,805 keys per locale.
 - **One media tile everywhere** — posters, backdrops, continue-watching, search results, collection cards and person portraits share a single `.cinema-poster` recipe: the same rounded corners, no border, and a thin green ring on hover. The hover ring was transparent before (only the scale showed), so the green ring is new. Collection and person cards used to show a border and shadow instead, so they now match the rest of the grid. Measured with `react-doctor`: score 77 before and after.
 - **Pagination buttons are real buttons** — Previous and Next were links to `#` that only looked disabled. They are now buttons with the native disabled state, so screen readers announce them as buttons and a disabled one cannot be activated. Two tests that looked up them as links now look up buttons.
 - **Hero titles use one display size** — the dashboard hero and the profile picker title drop from `md:text-7xl` / `lg:text-7xl` (72 px) to `lg:text-6xl` (60 px at 1440 px), matching the section titles.
@@ -626,6 +627,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 ### Fixes
 
+- **Two-factor page has one main landmark** — the setup and backup-code flow rendered a second `<main>` inside the account layout's `<main>`, which screen readers announce as two main regions. It is now a `div`.
 - **Details title no longer collides with the original title** — the italic original title was pulled up with `-mt-3`, so its line sat inside the descenders of the title (`y`, `g`). The margin is removed and the header's 20 px gap applies: the gap between the title box and the original title goes from −12 px to 20 px (CSS, desktop and mobile).
 
 ### Features

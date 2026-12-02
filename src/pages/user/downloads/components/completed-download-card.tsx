@@ -29,7 +29,7 @@ export function CompletedDownloadCard({
 				</div>
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-2">
-						<h2 className="text-foreground truncate text-sm font-bold">{job.title}</h2>
+						<h2 className="font-heading text-foreground truncate text-sm font-bold">{job.title}</h2>
 						<Badge size="sm" variant="outline" font="mono">
 							{job.quality}
 						</Badge>

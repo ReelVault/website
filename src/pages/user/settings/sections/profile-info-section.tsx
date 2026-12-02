@@ -87,7 +87,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 				<div className="flex flex-col items-center gap-10 sm:flex-row">
 					<AvatarPicker currentAvatar={profile.avatarUrl ?? undefined} onSave={handleAvatarSave} onUpload={handleAvatarUpload} />
 					<div className="text-center sm:text-left">
-						<p className="text-2xl font-bold tracking-tight">{profile.name}</p>
+						<p className="font-heading text-2xl font-bold tracking-tight">{profile.name}</p>
 						<p className="text-muted-foreground mt-2 flex items-center justify-center gap-2 text-xs font-medium sm:justify-start">
 							<ShieldCheck aria-hidden="true" className="text-primary size-4" />
 							{m.user_active_profile()}

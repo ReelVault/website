@@ -33,7 +33,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
 				</div>
 
 				<div className="absolute inset-x-0 bottom-0 p-5">
-					<h3 className="text-foreground truncate text-lg font-bold tracking-tight">{title}</h3>
+					<h3 className="font-heading text-foreground truncate text-lg font-bold tracking-tight">{title}</h3>
 					<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 						<span className="text-primary text-xs font-medium">{formatDate(item.watchedAt)}</span>
 						{item.episode && (

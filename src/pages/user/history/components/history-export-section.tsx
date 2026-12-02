@@ -11,7 +11,7 @@ export function HistoryExportSection() {
 	return (
 		<UserSurface className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 			<div>
-				<h2 className="text-foreground text-sm font-bold">{m.user_history_export()}</h2>
+				<h2 className="font-heading text-foreground text-sm font-bold">{m.user_history_export()}</h2>
 				<p className="text-muted-foreground text-xs">{m.user_history_export_description()}</p>
 			</div>
 			<div className="flex flex-wrap gap-2">
