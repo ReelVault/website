@@ -6,6 +6,7 @@ import { UPDATE_JOB_STATE_LABELS, useAdminUpdate, useAdminUpdateHistory } from "
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { SimplePagination } from "@/components/simple-pagination";
+import { type Status, StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -328,27 +329,23 @@ function EnvironmentSection({ environment }: { environment: AdminUpdateEnvironme
 	);
 }
 
-function HistoryStatusBadge({ status }: { status: AdminUpdateHistoryEntry["status"] }) {
-	if (status === "running") {
-		return (
-			<Badge variant="primary">
-				<RefreshCw className="size-3 animate-spin" />
-				{m.admin_updates_history_status_running()}
-			</Badge>
-		);
-	}
-	if (status === "cancelled") {
-		return (
-			<Badge tone="muted" variant="outline">
-				{m.admin_updates_history_status_cancelled()}
-			</Badge>
-		);
-	}
-	if (status === "failed") {
-		return <Badge variant="destructive">{m.admin_updates_history_status_failed()}</Badge>;
-	}
+const HISTORY_STATUS: Record<AdminUpdateHistoryEntry["status"], { status: Status; label: () => string }> = {
+	running: { status: "running", label: m.admin_updates_history_status_running },
+	cancelled: { status: "cancelled", label: m.admin_updates_history_status_cancelled },
+	failed: { status: "error", label: m.admin_updates_history_status_failed },
+	succeeded: { status: "success", label: m.admin_updates_history_status_succeeded },
+};
 
-	return <Badge variant="success">{m.admin_updates_history_status_succeeded()}</Badge>;
+function HistoryStatusBadge({ status }: { status: AdminUpdateHistoryEntry["status"] }) {
+	const entry = HISTORY_STATUS[status];
+
+	return (
+		<StatusBadge
+			status={entry.status}
+			label={entry.label()}
+			icon={status === "running" ? <RefreshCw className="size-3 animate-spin" /> : undefined}
+		/>
+	);
 }
 
 function HistoryRow({ entry }: { entry: AdminUpdateHistoryEntry }) {

@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -35,7 +36,7 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 
 	return (
 		<form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
-			<div className="border-border/70 bg-card flex flex-col items-center gap-3 rounded-xl border p-4">
+			<Card padding="compact" className="flex flex-col items-center gap-3">
 				<div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
 					<QrCode className="text-primary size-4" />
 					<span>{m.user_scan_qr()}</span>
@@ -73,7 +74,7 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 				>
 					{m.admin_2fa_copy_config_key()}
 				</Button>
-			</div>
+			</Card>
 
 			<div className="flex flex-col gap-2">
 				<label htmlFor="2fa-verify-code" className="text-muted-foreground text-sm font-semibold">

@@ -20,6 +20,7 @@ import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
 import { ScheduledTaskActions, type WorkerRunParams } from "./scheduled-task-actions";
 import { ScheduledTaskTriggersLine } from "./scheduled-task-triggers-line";
+import { WorkerCard } from "./worker-card";
 import { formatMsDuration, getScheduledTaskMeta } from "./worker-utils";
 
 function lastExecutionIcon(status: string): ReactNode {
@@ -79,12 +80,7 @@ export function ScheduledTaskCard({
 	const progress = matchingOp?.progressPercent ?? 0;
 
 	return (
-		<div
-			className={cn(
-				"group border-border/50 bg-card/40 hover:border-border/80 hover:bg-card/70 relative rounded-xl border p-4 transition-[border-color,background-color,color,box-shadow] duration-200",
-				isRunning && "border-primary/40 bg-primary/3 ring-primary/20 ring-1",
-			)}
-		>
+		<WorkerCard active={isRunning}>
 			<div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 flex-1 items-start gap-3.5">
 					<div
@@ -183,6 +179,6 @@ export function ScheduledTaskCard({
 					<Progress value={progress} className="w-full" />
 				</div>
 			)}
-		</div>
+		</WorkerCard>
 	);
 }

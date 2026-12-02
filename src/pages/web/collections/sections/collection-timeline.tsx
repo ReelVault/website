@@ -18,7 +18,7 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 	const averageRating = items.length > 0 ? ratingSum / items.length : null;
 
 	return (
-		<main className="cinema-shell py-10 lg:py-24">
+		<main className="cinema-canvas py-10 lg:py-24">
 			<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
 				<SectionHeading title={m.web_watch_queue()} description={m.web_collection_order_note()} />
 				<div className="flex gap-6 text-sm">
@@ -34,8 +34,8 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 
 			{items.length > 0 ? (
 				<div className="space-y-12">
-					{items.map((movie, index) => (
-						<CollectionTimelineItem key={movie.id} movie={movie} index={index} />
+					{items.map((movie) => (
+						<CollectionTimelineItem key={movie.id} movie={movie} />
 					))}
 				</div>
 			) : (

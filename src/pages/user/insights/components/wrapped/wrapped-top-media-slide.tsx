@@ -4,6 +4,7 @@ import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { extractFileIdFromUrl } from "@/utils/metadata-utils";
+import { WrappedPanel } from "./wrapped-panel";
 
 interface WrappedTopMediaSlideProps {
 	data: WrappedInsights;
@@ -52,10 +53,10 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 						</div>
 					</div>
 				) : (
-					<div className="border-border/60 bg-card/40 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border p-8 text-center">
+					<WrappedPanel className="text-muted-foreground flex flex-col items-center justify-center p-8 text-center">
 						<Film className="mb-2 size-10" aria-hidden="true" />
 						<p className="text-xs">{m.user_no_movies_this_year()}</p>
-					</div>
+					</WrappedPanel>
 				)}
 
 				{data.topShow ? (
@@ -89,10 +90,10 @@ export function WrappedTopMediaSlide({ data }: WrappedTopMediaSlideProps) {
 						</div>
 					</div>
 				) : (
-					<div className="border-border/60 bg-card/40 text-muted-foreground flex flex-col items-center justify-center rounded-2xl border p-8 text-center">
+					<WrappedPanel className="text-muted-foreground flex flex-col items-center justify-center p-8 text-center">
 						<Tv className="mb-2 size-10" aria-hidden="true" />
 						<p className="text-xs">{m.user_no_series_this_year()}</p>
-					</div>
+					</WrappedPanel>
 				)}
 			</div>
 		</div>

@@ -1,5 +1,4 @@
 import type { InsightsRange, ProfileInsights } from "@reelvault/sdk";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { m } from "@/paraglide/messages";
 import { formatWeekday } from "@/utils/format-utils";
 import { InsightsActivityChart } from "../components/insights-activity-chart";
@@ -26,7 +25,10 @@ export function InsightsKpiGrid({ insight, selectedRange }: InsightsKpiGridProps
 		};
 	}
 
-	const dailyAverage = `${Math.floor(insight.dailyAverageMinutes / 60)}h ${insight.dailyAverageMinutes % 60}m`;
+	const dailyAverage = m.common_duration_hours_minutes({
+		hours: Math.floor(insight.dailyAverageMinutes / 60),
+		minutes: insight.dailyAverageMinutes % 60,
+	});
 
 	const topGenre = {
 		name: insight.topGenre?.name ?? m.user_no_data_fallback(),
@@ -47,13 +49,11 @@ export function InsightsKpiGrid({ insight, selectedRange }: InsightsKpiGridProps
 	const maxActivity = Math.max(...weeklyActivity.map((item) => item.value), 1);
 
 	return (
-		<SimpleAnimation direction="up" duration={260}>
-			<div className="grid auto-rows-45 grid-cols-1 gap-6 md:grid-cols-6 lg:grid-cols-12">
-				<InsightsWatchTimeCard totalWatchTime={totalWatchTime} monthlyIncrease={monthlyIncrease} dailyAverage={dailyAverage} />
-				<InsightsTopGenreCard topGenre={topGenre} />
-				<InsightsSummaryCards scannedTitles={insight.titlesWatched} topActor={topActor} />
-				<InsightsActivityChart weeklyActivity={weeklyActivity} maxActivity={maxActivity} selectedRange={selectedRange} />
-			</div>
-		</SimpleAnimation>
+		<div className="grid auto-rows-45 grid-cols-1 gap-6 md:grid-cols-6 lg:grid-cols-12">
+			<InsightsWatchTimeCard totalWatchTime={totalWatchTime} monthlyIncrease={monthlyIncrease} dailyAverage={dailyAverage} />
+			<InsightsTopGenreCard topGenre={topGenre} />
+			<InsightsSummaryCards scannedTitles={insight.titlesWatched} topActor={topActor} />
+			<InsightsActivityChart weeklyActivity={weeklyActivity} maxActivity={maxActivity} selectedRange={selectedRange} />
+		</div>
 	);
 }

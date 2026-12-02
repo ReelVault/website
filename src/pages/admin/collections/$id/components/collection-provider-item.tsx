@@ -1,6 +1,7 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -21,7 +22,7 @@ export function CollectionProviderItem({ provider }: { provider: CollectionProvi
 	};
 
 	return (
-		<div className="border-border/80 bg-muted/20 hover:border-border hover:bg-muted/30 flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors">
+		<Card variant="muted" padding="dense" orientation="horizontal" className="items-center justify-between gap-3">
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold tracking-wider">
 					{provider.name.toUpperCase().slice(0, 4)}
@@ -69,6 +70,6 @@ export function CollectionProviderItem({ provider }: { provider: CollectionProvi
 					</Button>
 				)}
 			</div>
-		</div>
+		</Card>
 	);
 }

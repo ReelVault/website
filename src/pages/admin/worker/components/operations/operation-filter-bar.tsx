@@ -1,6 +1,5 @@
-import { cn } from "cn";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { FilterChips } from "@/components/filter-chips";
+import { SearchInput } from "@/components/search-input";
 import { m } from "@/paraglide/messages";
 
 type StatusFilterType = "all" | "pending" | "running" | "completed" | "failed" | "cancelled";
@@ -30,36 +29,22 @@ export function OperationFilterBar({ searchQuery, onSearchChange, statusFilter, 
 
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2.5 pt-3">
-			<div className="relative flex-1 sm:max-w-xs">
-				<Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-				<Input
-					leadingIcon
-					type="text"
-					placeholder={m.admin_workers_scheduled_filters_placeholder()}
+			<div className="flex-1 sm:max-w-xs">
+				<SearchInput
 					value={searchQuery}
-					onChange={(e) => onSearchChange(e.target.value)}
-					className=""
+					onChange={onSearchChange}
+					placeholder={m.admin_workers_scheduled_filters_placeholder()}
+					ariaLabel={m.admin_workers_scheduled_filters_placeholder()}
 				/>
 			</div>
 
-			<div className="flex flex-wrap items-center gap-1">
-				{filterTabs.map((f) => (
-					<button
-						key={f.value}
-						type="button"
-						onClick={() => onStatusFilterChange(f.value)}
-						className={cn(
-							"inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow]",
-							statusFilter === f.value
-								? "bg-secondary text-foreground shadow-xs"
-								: "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-						)}
-					>
-						<span>{f.label}</span>
-						<span className="font-mono text-xs opacity-80">{m.admin_worker_filter_count({ count: f.count })}</span>
-					</button>
-				))}
-			</div>
+			<FilterChips
+				value={statusFilter}
+				options={filterTabs.map((filter) => ({ value: filter.value, label: filter.label, count: filter.count }))}
+				onChange={onStatusFilterChange}
+				ariaLabel={m.admin_worker_operation_filter()}
+				formatCount={(count) => m.admin_worker_filter_count({ count })}
+			/>
 		</div>
 	);
 }

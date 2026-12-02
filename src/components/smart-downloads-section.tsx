@@ -5,6 +5,7 @@ import { useQueueSmartDownloads, useSmartDownloadPlan } from "@/client/hooks/use
 import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
@@ -92,45 +93,47 @@ export function SmartDownloadsSection({ metadataId }: { metadataId: string }) {
 	}
 
 	return (
-		<section className="border-border/70 bg-card/60 flex flex-col gap-3 rounded-2xl border p-4" aria-labelledby={headingId}>
-			<div className="flex items-center gap-2">
-				<Sparkles className="text-muted-foreground size-4" aria-hidden="true" />
-				<h2 id={headingId} className="text-sm font-bold">
-					{m.user_downloads_smart_title()}
-				</h2>
-			</div>
+		<Card variant="subtle" padding="none">
+			<section className="flex flex-col gap-3 p-4" aria-labelledby={headingId}>
+				<div className="flex items-center gap-2">
+					<Sparkles className="text-muted-foreground size-4" aria-hidden="true" />
+					<h2 id={headingId} className="text-sm font-bold">
+						{m.user_downloads_smart_title()}
+					</h2>
+				</div>
 
-			<div className="flex flex-wrap items-center gap-2">
-				<Select value={quality} onValueChange={(value) => setQuality(parseQuality(value))}>
-					<SelectTrigger aria-label={m.user_downloads_smart_quality()} density="compact" className="w-40">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{QUALITY_OPTIONS.map((option) => (
-							<SelectItem key={option.value} value={option.value}>
-								{option.label()}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Select value={String(limit)} onValueChange={(value) => setLimit(parseWindow(value))}>
-					<SelectTrigger aria-label={m.user_downloads_smart_window()} density="compact" className="w-32">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{WINDOW_OPTIONS.map((option) => (
-							<SelectItem key={option} value={String(option)}>
-								{m.user_downloads_smart_window_count({ count: option })}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Badge size="sm" variant="secondary">
-					{m.user_downloads_smart_window_count({ count: limit })}
-				</Badge>
-			</div>
+				<div className="flex flex-wrap items-center gap-2">
+					<Select value={quality} onValueChange={(value) => setQuality(parseQuality(value))}>
+						<SelectTrigger aria-label={m.user_downloads_smart_quality()} density="compact" className="w-40">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{QUALITY_OPTIONS.map((option) => (
+								<SelectItem key={option.value} value={option.value}>
+									{option.label()}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<Select value={String(limit)} onValueChange={(value) => setLimit(parseWindow(value))}>
+						<SelectTrigger aria-label={m.user_downloads_smart_window()} density="compact" className="w-32">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							{WINDOW_OPTIONS.map((option) => (
+								<SelectItem key={option} value={String(option)}>
+									{m.user_downloads_smart_window_count({ count: option })}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<Badge size="sm" variant="secondary">
+						{m.user_downloads_smart_window_count({ count: limit })}
+					</Badge>
+				</div>
 
-			{planView}
-		</section>
+				{planView}
+			</section>
+		</Card>
 	);
 }

@@ -6,6 +6,7 @@ import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { PreferenceLanguageList, PreferenceSelect } from "@/components/preference-controls";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { applyLibraryOrder, moveLibrary, resetLibraryOrder, setLibraryOrder } from "@/utils/library-order-preferences";
 import {
@@ -75,7 +76,7 @@ function LibraryOrderPreferences() {
 				<p className="text-muted-foreground text-xs">{m.settings_library_order_hint()}</p>
 			</div>
 			{groups.map((group) => (
-				<div key={group.key} className="border-border rounded-xl border p-3">
+				<Card key={group.key} padding="dense">
 					<p className="text-muted-foreground mb-2 text-xs font-semibold uppercase">{group.title}</p>
 					<ol className="flex flex-col">
 						{group.libraries.map((library, index) => (
@@ -104,7 +105,7 @@ function LibraryOrderPreferences() {
 							</li>
 						))}
 					</ol>
-				</div>
+				</Card>
 			))}
 			<div>
 				<Button type="button" variant="outline" size="sm" onClick={() => resetLibraryOrder(profile.id)}>

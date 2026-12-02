@@ -2,6 +2,7 @@ import type { ActionDecision, PluginCatalogEntry } from "@reelvault/sdk";
 import { Download, Puzzle, RefreshCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
 
@@ -41,7 +42,7 @@ export function PluginCatalogCard({ entry, isBusy, install, onOpenDetails }: Plu
 	}
 
 	return (
-		<article className="group border-border/80 bg-card hover:border-primary/40 flex flex-col justify-between rounded-xl border p-5 shadow-xs transition-[border-color,background-color,color,box-shadow] hover:shadow-md">
+		<Card variant="subtle" padding="compact" className="group flex flex-col justify-between">
 			<div>
 				<div className="mb-4 flex items-start justify-between gap-3">
 					<div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
@@ -103,6 +104,6 @@ export function PluginCatalogCard({ entry, isBusy, install, onOpenDetails }: Plu
 				</div>
 				<ActionReason decision={install} />
 			</div>
-		</article>
+		</Card>
 	);
 }

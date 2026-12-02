@@ -433,6 +433,18 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"ffmpeg.preset": {
 		label: m.admin_settings_ffmpeg_preset(),
 		description: m.admin_settings_ffmpeg_preset_description(),
+		options: {
+			auto: m.admin_settings_option_preset_auto(),
+			ultrafast: "ultrafast",
+			superfast: "superfast",
+			veryfast: "veryfast",
+			faster: "faster",
+			fast: "fast",
+			medium: "medium",
+			slow: "slow",
+			slower: "slower",
+			veryslow: "veryslow",
+		},
 	},
 	"ffmpeg.crf": {
 		label: m.admin_settings_ffmpeg_crf(),
@@ -445,10 +457,20 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"ffmpeg.toneMapping": {
 		label: m.admin_settings_ffmpeg_tone_mapping(),
 		description: m.admin_settings_ffmpeg_tone_mapping_description(),
+		options: {
+			auto: m.admin_settings_option_tone_auto(),
+			none: m.admin_settings_option_tone_none(),
+		},
 	},
 	"ffmpeg.toneMapAlgorithm": {
 		label: m.admin_settings_ffmpeg_tone_map_algorithm(),
 		description: m.admin_settings_ffmpeg_tone_map_algorithm_description(),
+		options: {
+			bt2390: m.admin_settings_option_tone_alg_bt2390(),
+			hable: m.admin_settings_option_tone_alg_hable(),
+			mobius: m.admin_settings_option_tone_alg_mobius(),
+			reinhard: m.admin_settings_option_tone_alg_reinhard(),
+		},
 	},
 	"ffmpeg.audioBitrateKbps": {
 		label: m.admin_settings_ffmpeg_audio_bitrate(),
@@ -618,10 +640,249 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: m.admin_settings_analytics_min_play_seconds(),
 		description: m.admin_settings_analytics_min_play_seconds_description(),
 	},
+	"discover.recommendationRefreshHours": {
+		label: m.admin_settings_label_discover_recommendation_refresh_hours(),
+		description: m.admin_settings_desc_discover_recommendation_refresh_hours(),
+	},
+	"downloads.autoDeleteWatchedDays": {
+		label: m.admin_settings_label_downloads_auto_delete_watched_days(),
+		description: m.admin_settings_desc_downloads_auto_delete_watched_days(),
+	},
+	"paths.cache": {
+		label: m.admin_settings_label_paths_cache(),
+		description: m.admin_settings_desc_paths_cache(),
+	},
+	"playback.liveSwitchEnabled": {
+		label: m.admin_settings_label_playback_live_switch_enabled(),
+		description: m.admin_settings_desc_playback_live_switch_enabled(),
+	},
+	"playback.completionThreshold": {
+		label: m.admin_settings_label_playback_completion_threshold(),
+		description: m.admin_settings_desc_playback_completion_threshold(),
+	},
+	"playback.progressPersistWindowMs": {
+		label: m.admin_settings_label_playback_progress_persist_window_ms(),
+		description: m.admin_settings_desc_playback_progress_persist_window_ms(),
+	},
+	"playback.positionDiscontinuitySeconds": {
+		label: m.admin_settings_label_playback_position_discontinuity_seconds(),
+		description: m.admin_settings_desc_playback_position_discontinuity_seconds(),
+	},
+	"playback.backwardPositionToleranceSeconds": {
+		label: m.admin_settings_label_playback_backward_position_tolerance_seconds(),
+		description: m.admin_settings_desc_playback_backward_position_tolerance_seconds(),
+	},
+	"scanning.scanMode": {
+		label: m.admin_settings_label_scanning_scan_mode(),
+		description: m.admin_settings_desc_scanning_scan_mode(),
+		options: {
+			full: m.admin_settings_option_scan_full(),
+			incremental: m.admin_settings_option_scan_incremental(),
+		},
+	},
+	"scanning.watcherFallbackIntervalMinutes": {
+		label: m.admin_settings_label_scanning_watcher_fallback_interval_minutes(),
+		description: m.admin_settings_desc_scanning_watcher_fallback_interval_minutes(),
+	},
+	"audio.loudnorm": {
+		label: m.admin_settings_label_audio_loudnorm(),
+		description: m.admin_settings_desc_audio_loudnorm(),
+		options: {
+			off: m.admin_settings_option_loudnorm_off(),
+			auto: m.admin_settings_option_loudnorm_auto(),
+			on: m.admin_settings_option_loudnorm_on(),
+		},
+	},
+	"audio.centerWeightedDownmix": {
+		label: m.admin_settings_label_audio_center_weighted_downmix(),
+		description: m.admin_settings_desc_audio_center_weighted_downmix(),
+	},
+	"stream.maxSoftwareTranscodes": {
+		label: m.admin_settings_label_stream_max_software_transcodes(),
+		description: m.admin_settings_desc_stream_max_software_transcodes(),
+	},
+	"stream.lanQualityProfileKbps": {
+		label: m.admin_settings_label_stream_lan_quality_profile_kbps(),
+		description: m.admin_settings_desc_stream_lan_quality_profile_kbps(),
+	},
+	"stream.wanQualityProfileKbps": {
+		label: m.admin_settings_label_stream_wan_quality_profile_kbps(),
+		description: m.admin_settings_desc_stream_wan_quality_profile_kbps(),
+	},
+	"stream.playlistTimeoutMs": {
+		label: m.admin_settings_label_stream_playlist_timeout_ms(),
+		description: m.admin_settings_desc_stream_playlist_timeout_ms(),
+	},
+	"stream.initialSegmentTimeoutMs": {
+		label: m.admin_settings_label_stream_initial_segment_timeout_ms(),
+		description: m.admin_settings_desc_stream_initial_segment_timeout_ms(),
+	},
+	"stream.seekSegmentTimeoutMs": {
+		label: m.admin_settings_label_stream_seek_segment_timeout_ms(),
+		description: m.admin_settings_desc_stream_seek_segment_timeout_ms(),
+	},
+	"stream.recoverySegmentTimeoutMs": {
+		label: m.admin_settings_label_stream_recovery_segment_timeout_ms(),
+		description: m.admin_settings_desc_stream_recovery_segment_timeout_ms(),
+	},
+	"stream.heartbeatIntervalMs": {
+		label: m.admin_settings_label_stream_heartbeat_interval_ms(),
+		description: m.admin_settings_desc_stream_heartbeat_interval_ms(),
+	},
+	"stream.cleanupIntervalMs": {
+		label: m.admin_settings_label_stream_cleanup_interval_ms(),
+		description: m.admin_settings_desc_stream_cleanup_interval_ms(),
+	},
+	"stream.sessionLimitRetryAfterSeconds": {
+		label: m.admin_settings_label_stream_session_limit_retry_after_seconds(),
+		description: m.admin_settings_desc_stream_session_limit_retry_after_seconds(),
+	},
+	"stream.switchReleaseGraceMs": {
+		label: m.admin_settings_label_stream_switch_release_grace_ms(),
+		description: m.admin_settings_desc_stream_switch_release_grace_ms(),
+	},
+	"stream.completedRequestTtlMs": {
+		label: m.admin_settings_label_stream_completed_request_ttl_ms(),
+		description: m.admin_settings_desc_stream_completed_request_ttl_ms(),
+	},
+	"workers.scheduling.unregisteredGraceMs": {
+		label: m.admin_settings_label_workers_unregistered_grace_ms(),
+		description: m.admin_settings_desc_workers_unregistered_grace_ms(),
+	},
+	"workers.scheduling.watchdogIntervalMs": {
+		label: m.admin_settings_label_workers_watchdog_interval_ms(),
+		description: m.admin_settings_desc_workers_watchdog_interval_ms(),
+	},
+	"workers.scheduling.watchdogEscalateAfterStalls": {
+		label: m.admin_settings_label_workers_watchdog_escalate_after_stalls(),
+		description: m.admin_settings_desc_workers_watchdog_escalate_after_stalls(),
+	},
+	"workers.scheduling.forceReleaseGraceMs": {
+		label: m.admin_settings_label_workers_force_release_grace_ms(),
+		description: m.admin_settings_desc_workers_force_release_grace_ms(),
+	},
+	"workers.scheduling.idleBackoffCapMs": {
+		label: m.admin_settings_label_workers_idle_backoff_cap_ms(),
+		description: m.admin_settings_desc_workers_idle_backoff_cap_ms(),
+	},
+	"notifications.disabledCategories": {
+		label: m.admin_settings_label_notifications_disabled_categories(),
+		description: m.admin_settings_desc_notifications_disabled_categories(),
+	},
+	"notifications.digestWindowMinutes": {
+		label: m.admin_settings_label_notifications_digest_window_minutes(),
+		description: m.admin_settings_desc_notifications_digest_window_minutes(),
+	},
+	"notifications.channelLimitPerHour": {
+		label: m.admin_settings_label_notifications_channel_limit_per_hour(),
+		description: m.admin_settings_desc_notifications_channel_limit_per_hour(),
+	},
+	"notifications.coalesceQuietWindowMs": {
+		label: m.admin_settings_label_notifications_coalesce_quiet_window_ms(),
+		description: m.admin_settings_desc_notifications_coalesce_quiet_window_ms(),
+	},
+	"notifications.adminFailureDedupMs": {
+		label: m.admin_settings_label_notifications_admin_failure_dedup_ms(),
+		description: m.admin_settings_desc_notifications_admin_failure_dedup_ms(),
+	},
+	"notifications.channelDeliveryTimeoutMs": {
+		label: m.admin_settings_label_notifications_channel_delivery_timeout_ms(),
+		description: m.admin_settings_desc_notifications_channel_delivery_timeout_ms(),
+	},
+	"notifications.webhookUrl": {
+		label: m.admin_settings_label_notifications_webhook_url(),
+		description: m.admin_settings_desc_notifications_webhook_url(),
+	},
+	"notifications.webhookTypes": {
+		label: m.admin_settings_label_notifications_webhook_types(),
+		description: m.admin_settings_desc_notifications_webhook_types(),
+	},
+	"notifications.webhookSecretEncrypted": {
+		label: m.admin_settings_label_notifications_webhook_secret_encrypted(),
+		description: m.admin_settings_desc_notifications_webhook_secret_encrypted(),
+	},
+	"auth.registrationMode": {
+		label: m.admin_settings_label_auth_registration_mode(),
+		description: m.admin_settings_desc_auth_registration_mode(),
+		options: {
+			off: m.admin_settings_option_registration_off(),
+			open: m.admin_settings_option_registration_open(),
+			invite: m.admin_settings_option_registration_invite(),
+			domain_allowlist: m.admin_settings_option_registration_domain_allowlist(),
+		},
+	},
+	"auth.registrationAllowedDomains": {
+		label: m.admin_settings_label_auth_registration_allowed_domains(),
+		description: m.admin_settings_desc_auth_registration_allowed_domains(),
+	},
+	"auth.registrationInviteTtlHours": {
+		label: m.admin_settings_label_auth_registration_invite_ttl_hours(),
+		description: m.admin_settings_desc_auth_registration_invite_ttl_hours(),
+	},
+	"system.logs.level": {
+		label: m.admin_settings_label_system_logs_level(),
+		description: m.admin_settings_desc_system_logs_level(),
+		options: {
+			trace: m.admin_settings_option_log_trace(),
+			debug: m.admin_settings_option_log_debug(),
+			info: m.admin_settings_option_log_info(),
+			warn: m.admin_settings_option_log_warn(),
+			error: m.admin_settings_option_log_error(),
+			fatal: m.admin_settings_option_log_fatal(),
+		},
+	},
+	"auth.twoFactorMode": {
+		label: m.admin_settings_label_auth_two_factor_mode(),
+		description: m.admin_settings_desc_auth_two_factor_mode(),
+		options: {
+			off: m.admin_settings_option_two_factor_off(),
+			admins: m.admin_settings_option_two_factor_admins(),
+			all: m.admin_settings_option_two_factor_all(),
+		},
+	},
+	"auth.twoFactorEnrollmentGraceDays": {
+		label: m.admin_settings_label_auth_two_factor_enrollment_grace_days(),
+		description: m.admin_settings_desc_auth_two_factor_enrollment_grace_days(),
+	},
+	"profiles.policies.seedDefaults": {
+		label: m.admin_settings_label_profiles_policies_seed_defaults(),
+		description: m.admin_settings_desc_profiles_policies_seed_defaults(),
+	},
+	"system.database.playbackEventsRetentionDays": {
+		label: m.admin_settings_label_system_database_playback_events_retention_days(),
+		description: m.admin_settings_desc_system_database_playback_events_retention_days(),
+	},
+	"system.database.auditRetentionDays": {
+		label: m.admin_settings_label_system_database_audit_retention_days(),
+		description: m.admin_settings_desc_system_database_audit_retention_days(),
+	},
+	"system.database.backupTargets": {
+		label: m.admin_settings_label_system_database_backup_targets(),
+		description: m.admin_settings_desc_system_database_backup_targets(),
+	},
+	"system.announcement": {
+		label: m.admin_settings_label_system_announcement(),
+		description: m.admin_settings_desc_system_announcement(),
+	},
 };
 
+const CAMEL_CASE_BOUNDARY = /([a-z0-9])([A-Z])/g;
+const SEPARATORS = /[_-]+/g;
+const FIRST_CHARACTER = /^./;
+
+/** Last-resort label for a new server setting: `completionThreshold` → "Completion threshold". */
+function humanizeKey(key: string): string {
+	const leaf = key.split(".").at(-1) ?? key;
+
+	return leaf
+		.replace(CAMEL_CASE_BOUNDARY, "$1 $2")
+		.replace(SEPARATORS, " ")
+		.trim()
+		.replace(FIRST_CHARACTER, (character) => character.toUpperCase());
+}
+
 export function getSettingLabel(key: string): string {
-	return SETTINGS_TRANSLATIONS[key]?.label ?? key;
+	return SETTINGS_TRANSLATIONS[key]?.label ?? humanizeKey(key);
 }
 
 export function getSettingDescription(key: string): string {
@@ -629,5 +890,5 @@ export function getSettingDescription(key: string): string {
 }
 
 export function getSettingOptionLabel(key: string, optionValue: string): string {
-	return SETTINGS_TRANSLATIONS[key]?.options?.[optionValue] ?? optionValue;
+	return SETTINGS_TRANSLATIONS[key]?.options?.[optionValue] ?? humanizeKey(optionValue);
 }

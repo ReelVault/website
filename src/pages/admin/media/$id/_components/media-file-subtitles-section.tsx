@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { SubtitleTrackBadges } from "@/pages/player/components/player-subtitle-track-badges";
@@ -57,7 +58,7 @@ function SubtitleRow({ subtitle }: { subtitle: NonNullable<MediaFileWithRelation
 	const isEmbedded = subtitle.type === "embedded";
 
 	return (
-		<div className="border-border/80 bg-muted/20 flex flex-col gap-2 rounded-xl border p-3 text-xs">
+		<Card size="xs" variant="muted" padding="dense" className="gap-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex flex-wrap items-center gap-2">
 					<Badge weight="bold" variant="outline" size="sm" font="mono">
@@ -125,6 +126,6 @@ function SubtitleRow({ subtitle }: { subtitle: NonNullable<MediaFileWithRelation
 					</Button>
 				</div>
 			)}
-		</div>
+		</Card>
 	);
 }

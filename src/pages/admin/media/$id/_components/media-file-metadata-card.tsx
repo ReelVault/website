@@ -6,6 +6,7 @@ import { useMetadata } from "@/client/hooks/use-metadata-queries";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -33,7 +34,7 @@ export function MediaFileMetadataCard({ file, onOpenReassign }: { file: MediaFil
 		);
 	} else if (metadata) {
 		cardBody = (
-			<div className="border-border/80 bg-background flex flex-col gap-3 rounded-xl border p-3.5 shadow-xs">
+			<Card variant="subtle" padding="compact" className="gap-3">
 				<div className="flex items-start gap-3">
 					<div className="border-border/80 bg-muted/40 relative h-22 w-15 shrink-0 overflow-hidden rounded-lg border shadow-2xs">
 						<ApiImage
@@ -85,7 +86,7 @@ export function MediaFileMetadataCard({ file, onOpenReassign }: { file: MediaFil
 						<ExternalLink className="size-3" />
 					</Button>
 				</div>
-			</div>
+			</Card>
 		);
 	} else {
 		cardBody = (

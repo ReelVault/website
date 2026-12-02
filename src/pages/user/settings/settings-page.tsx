@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDeleteProfile } from "@/client/hooks/use-profiles";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
@@ -32,20 +32,48 @@ export default function UserSettingsPage() {
 		await navigate({ to: "/auth/profiles" });
 	};
 
-	if (isLoading) {
-		return <AppLoadingState label={m.user_loading_profile_settings()} />;
-	}
-
-	if (!profile) {
-		return <AppEmptyState title={m.user_no_profile_selected()} description={m.user_select_profile_to_edit()} />;
-	}
-
 	const isVisible = (id: UserSettingsSectionId) => {
 		const section = sections.find((entry) => entry.id === id);
 
 		return section === undefined || matchesUserSettingsSection(section, searchQuery);
 	};
 	const hasVisibleSections = sections.some((section) => matchesUserSettingsSection(section, searchQuery));
+
+	let content: ReactNode;
+	if (isLoading) {
+		content = <AppLoadingState label={m.user_loading_profile_settings()} />;
+	} else if (profile === null) {
+		content = <AppEmptyState title={m.user_no_profile_selected()} description={m.user_select_profile_to_edit()} />;
+	} else if (hasVisibleSections) {
+		content = (
+			<div className="flex flex-col gap-8">
+				<section aria-label={m.user_settings_section_profile()} hidden={!isVisible("profile")}>
+					<ProfileInfoSection profile={profile} />
+				</section>
+				<section aria-label={m.user_settings_section_general()} hidden={!isVisible("general")}>
+					<GeneralPreferencesSection profileId={profile.id} />
+				</section>
+				<section id="settings-player" aria-label={m.user_settings_section_playback()} hidden={!isVisible("playback")}>
+					<PlaybackPreferencesSection profileId={profile.id} />
+				</section>
+				<section aria-label={m.user_settings_section_danger()} hidden={!isVisible("danger")}>
+					<DangerZoneSection profileName={profile.name} onDelete={handleDeleteProfile} />
+				</section>
+			</div>
+		);
+	} else {
+		content = (
+			<AppEmptyState
+				title={m.user_settings_search_empty_title()}
+				description={m.user_settings_search_empty_desc()}
+				action={
+					<Button type="button" variant="outline" onClick={() => setSearchQuery("")}>
+						{m.user_settings_search_clear()}
+					</Button>
+				}
+			/>
+		);
+	}
 
 	return (
 		<div className="relative flex flex-col gap-8">
@@ -58,32 +86,7 @@ export default function UserSettingsPage() {
 				<SettingsSearch value={searchQuery} onChange={setSearchQuery} />
 			</div>
 
-			{hasVisibleSections ? (
-				<div className="flex flex-col gap-8">
-					<section aria-label={m.user_settings_section_profile()} hidden={!isVisible("profile")}>
-						<ProfileInfoSection profile={profile} />
-					</section>
-					<section aria-label={m.user_settings_section_general()} hidden={!isVisible("general")}>
-						<GeneralPreferencesSection profileId={profile.id} />
-					</section>
-					<section id="settings-player" aria-label={m.user_settings_section_playback()} hidden={!isVisible("playback")}>
-						<PlaybackPreferencesSection profileId={profile.id} />
-					</section>
-					<section aria-label={m.user_settings_section_danger()} hidden={!isVisible("danger")}>
-						<DangerZoneSection profileName={profile.name} onDelete={handleDeleteProfile} />
-					</section>
-				</div>
-			) : (
-				<AppEmptyState
-					title={m.user_settings_search_empty_title()}
-					description={m.user_settings_search_empty_desc()}
-					action={
-						<Button type="button" variant="outline" onClick={() => setSearchQuery("")}>
-							{m.user_settings_search_clear()}
-						</Button>
-					}
-				/>
-			)}
+			{content}
 		</div>
 	);
 }

@@ -16,7 +16,7 @@ export function NavbarBottomBar({ pathname }: NavbarBottomBarProps) {
 	const primaryLinks = useVisibleNavbarLinks().slice(0, PRIMARY_MOBILE_LINK_COUNT);
 
 	return (
-		<div className="border-border bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl backdrop-saturate-150 md:hidden">
+		<div className="border-border bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-x-0 bottom-0 z-(--z-nav) border-t backdrop-blur-xl backdrop-saturate-150 md:hidden">
 			<div className="mx-auto flex max-w-md items-stretch gap-1 px-2 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
 				{primaryLinks.map(({ label, href, icon: Icon }) => {
 					const isActive = isLinkActive(href);

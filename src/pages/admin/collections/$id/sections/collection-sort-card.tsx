@@ -1,6 +1,7 @@
 import type { CollectionSortMode } from "@reelvault/sdk";
 import { cn } from "cn";
 import type { MouseEvent } from "react";
+import { SelectableCard } from "@/components/selectable-card";
 import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { COLLECTION_SORT_OPTIONS } from "../../components/collection-sort-options";
@@ -18,22 +19,16 @@ export function CollectionSortCard({ sortMode, onSortOptionClick }: CollectionSo
 					const selected = sortMode === option.value;
 
 					return (
-						<button
+						<SelectableCard
 							key={option.value}
-							type="button"
+							selected={selected}
 							onClick={onSortOptionClick}
-							data-sort-mode={option.value}
-							className={cn(
-								"relative flex cursor-pointer flex-col gap-1 rounded-xl border p-3 text-left transition-[border-color,background-color,color,box-shadow]",
-								selected
-									? "border-primary bg-primary/10 ring-primary shadow-xs ring-1"
-									: "border-border bg-card/60 hover:border-border/80 hover:bg-muted/40",
-							)}
-							aria-pressed={selected}
+							buttonProps={{ "data-sort-mode": option.value }}
+							contentClassName="flex flex-col gap-1"
 						>
 							<span className={cn("text-sm font-semibold", selected ? "text-primary" : "text-foreground")}>{option.label}</span>
 							<span className="text-muted-foreground text-xs leading-relaxed">{option.description}</span>
-						</button>
+						</SelectableCard>
 					);
 				})}
 			</div>

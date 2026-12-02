@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
+import { PreferenceRow } from "@/components/preference-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -51,10 +52,10 @@ export function DetailsViewPreferences() {
 						const checked = !preferences.hiddenSections.includes(id);
 
 						return (
-							<div key={id} className="border-border bg-background/40 flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm">
+							<PreferenceRow key={id}>
 								<Switch checked={checked} onCheckedChange={() => commit(toggleDetailsSection(preferences, id))} aria-label={label} />
 								<span>{label}</span>
-							</div>
+							</PreferenceRow>
 						);
 					})}
 				</div>

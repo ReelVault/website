@@ -1,9 +1,10 @@
 import { AlertTriangle, CheckCircle2, Clapperboard, Film, HardDrive, RefreshCw, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useArtifactStats, useGenerateAllTrickplay, useTrickplayStats } from "@/client/hooks/use-admin-trickplay";
-import { AppErrorState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -55,29 +56,31 @@ export default function AdminTrickplayPage() {
 	if (artifactStats.error) {
 		artifactContent = <AppErrorState error={artifactStats.error} />;
 	} else if (artifactStats.artifacts.length === 0) {
-		artifactContent = <p className="text-muted-foreground text-sm">{m.admin_trickplay_artifacts_none()}</p>;
+		artifactContent = <AppEmptyState title={m.admin_trickplay_artifacts_none()} className="min-h-0 border-0 p-0" />;
 	} else {
 		artifactContent = (
-			<div className="overflow-x-auto">
-				<table className="w-full text-left text-sm">
-					<thead className="text-muted-foreground text-xs">
-						<tr>
-							<th className="py-2 pr-4 font-medium">{m.admin_trickplay_owner()}</th>
-							<th className="py-2 pr-4 font-medium">{m.admin_trickplay_kind()}</th>
-							<th className="py-2 text-right font-medium">{m.admin_trickplay_count()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{artifactStats.artifacts.map((row) => (
-							<tr key={`${row.pluginId}:${row.kind}`} className="border-border/60 border-t">
-								<td className="py-2 pr-4 font-mono text-xs break-all">{row.pluginId}</td>
-								<td className="py-2 pr-4">{row.kind}</td>
-								<td className="py-2 text-right font-mono">{row.count}</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>{m.admin_trickplay_owner()}</TableHead>
+						<TableHead>{m.admin_trickplay_kind()}</TableHead>
+						<TableHead className="text-right">{m.admin_trickplay_count()}</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{artifactStats.artifacts.map((row) => (
+						<TableRow key={`${row.pluginId}:${row.kind}`}>
+							<TableCell size="sm" tone="mono" className="break-all whitespace-normal">
+								{row.pluginId}
+							</TableCell>
+							<TableCell>{row.kind}</TableCell>
+							<TableCell tone="mono" className="text-right">
+								{row.count}
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
 		);
 	}
 

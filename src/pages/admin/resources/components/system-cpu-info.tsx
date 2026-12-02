@@ -1,7 +1,7 @@
 import type { AdminSystemCpu } from "@reelvault/sdk";
 import { Cpu, Gauge, Zap } from "lucide-react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
-import { AdminSection } from "@/pages/admin/admin-ui";
+import { AdminSection, AdminStatTile } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 const PROFILE_LABELS: Record<AdminSystemCpu["cpuProfile"], { label: string; badgeVariant: BadgeVariant }> = {
@@ -12,15 +12,7 @@ const PROFILE_LABELS: Record<AdminSystemCpu["cpuProfile"], { label: string; badg
 };
 
 function MetricItem({ label, value, unit }: { label: string; value: number; unit?: string }) {
-	return (
-		<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-			<p className="text-muted-foreground text-xs font-medium">{label}</p>
-			<p className="text-foreground mt-1 font-mono text-lg font-bold tabular-nums">
-				{value}
-				{unit && <span className="text-muted-foreground ml-1 text-xs font-medium">{unit}</span>}
-			</p>
-		</div>
-	);
+	return <AdminStatTile label={label} value={value} unit={unit} mono />;
 }
 
 export function SystemCpuInfo({ cpu }: { cpu?: AdminSystemCpu | null }) {

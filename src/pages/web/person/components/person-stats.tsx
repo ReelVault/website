@@ -1,7 +1,7 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Calendar, Clapperboard, Star } from "lucide-react";
 import { defineFields } from "@/client/utils/fields";
-import { SimpleAnimation } from "@/components/simple-animation";
+import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
 
@@ -16,26 +16,30 @@ export function PersonStats({ metadata }: { metadata: Array<RequireFields<Metada
 	}, null);
 
 	return (
-		<SimpleAnimation direction="up" delay={60} duration={260}>
-			<section className="grid grid-cols-2 gap-4 md:grid-cols-4">
-				<div className="border-border/50 from-primary/20 col-span-2 flex flex-col justify-center rounded-xl border bg-linear-to-br to-transparent p-8 md:col-span-2">
+		<section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+			<Card variant="accent" padding="none" className="col-span-2 md:col-span-2">
+				<div className="flex flex-col justify-center p-8">
 					<Clapperboard aria-hidden="true" className="text-primary mb-4 size-8" />
 					<p className="text-foreground text-5xl font-black">{metadata.length}</p>
 					<p className="text-muted-foreground text-sm">{m.web_body_of_work_titles()}</p>
 				</div>
-				<div className="border-border/50 bg-card/60 flex flex-col items-center justify-center rounded-xl border p-8 text-center">
+			</Card>
+			<Card variant="subtle" padding="none">
+				<div className="flex flex-col items-center justify-center p-8 text-center">
 					<Star aria-hidden="true" className="fill-warning text-warning mb-2 size-6" />
 					<p className="text-foreground text-2xl font-black">
 						{averageRating == null ? m.common_not_available() : formatRating(averageRating)}
 					</p>
 					<p className="text-muted-foreground text-sm">{m.web_average_rating()}</p>
 				</div>
-				<div className="border-border/50 bg-card/60 flex flex-col items-center justify-center rounded-xl border p-8 text-center">
+			</Card>
+			<Card variant="subtle" padding="none">
+				<div className="flex flex-col items-center justify-center p-8 text-center">
 					<Calendar aria-hidden="true" className="text-primary mb-2 size-6" />
 					<p className="text-foreground text-2xl font-black">{debutYear ?? m.common_not_available()}</p>
 					<p className="text-muted-foreground text-sm">{m.web_first_title()}</p>
 				</div>
-			</section>
-		</SimpleAnimation>
+			</Card>
+		</section>
 	);
 }

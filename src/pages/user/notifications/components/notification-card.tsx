@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Copy } from "lucide-react";
 import { createElement } from "react";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -41,100 +40,95 @@ export function NotificationCard({ notification, isMarkingRead, onMarkRead, isDi
 	const internalLink = notification.link?.startsWith("/") && !notification.link.startsWith("//") ? notification.link : null;
 
 	return (
-		<SimpleAnimation direction="left">
-			<ContextMenu>
-				<ContextMenuTrigger
-					render={<Card variant={isRead ? "subtle" : "interactive"} selected={!isRead} />}
-					className="group relative block"
-				>
-					<CardContent>
-						<div className="flex items-start gap-4 sm:gap-6">
-							<div
-								className={cn(
-									"flex size-11 shrink-0 items-center justify-center rounded-xl text-xl",
-									getNotificationColor(notification.type),
-								)}
-							>
-								{icon}
+		<ContextMenu>
+			<ContextMenuTrigger render={<Card variant={isRead ? "subtle" : "interactive"} selected={!isRead} />} className="group relative block">
+				<CardContent>
+					<div className="flex items-start gap-4 sm:gap-6">
+						<div
+							className={cn(
+								"flex size-11 shrink-0 items-center justify-center rounded-xl text-xl",
+								getNotificationColor(notification.type),
+							)}
+						>
+							{icon}
+						</div>
+						<div className="min-w-0 flex-1">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<h2 className={cn("font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>{title}</h2>
+								<time dateTime={new Date(notification.createdAt).toISOString()} className="text-muted-foreground text-xs font-medium">
+									{formatDateTime(notification.createdAt)}
+								</time>
 							</div>
-							<div className="min-w-0 flex-1">
-								<div className="flex flex-wrap items-center justify-between gap-2">
-									<h2 className={cn("font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>{title}</h2>
-									<time dateTime={new Date(notification.createdAt).toISOString()} className="text-muted-foreground text-xs font-medium">
-										{formatDateTime(notification.createdAt)}
-									</time>
-								</div>
-								{body && <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed wrap-break-word">{body}</p>}
-								<div className="mt-2 flex flex-wrap items-center gap-3">
+							{body && <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed wrap-break-word">{body}</p>}
+							<div className="mt-2 flex flex-wrap items-center gap-3">
+								<Button
+									tone="muted"
+									type="button"
+									variant="link"
+									size="sm"
+									className="sm:min-h-8"
+									disabled={isDismissing}
+									onClick={() => {
+										detach(onDismiss(notification.id));
+									}}
+								>
+									{m.user_notification_dismiss()}
+								</Button>
+								{internalLink && (
+									<Button variant="outline" size="sm" nativeButton={false} render={<Link to={internalLink} />}>
+										{m.user_go_to_item()}
+									</Button>
+								)}
+								{!isRead && (
 									<Button
-										tone="muted"
 										type="button"
 										variant="link"
 										size="sm"
 										className="sm:min-h-8"
-										disabled={isDismissing}
+										disabled={isMarkingRead}
 										onClick={() => {
-											detach(onDismiss(notification.id));
+											detach(onMarkRead(notification.id));
 										}}
 									>
-										{m.user_notification_dismiss()}
+										{m.user_mark_as_read()}
 									</Button>
-									{internalLink && (
-										<Button variant="outline" size="sm" nativeButton={false} render={<Link to={internalLink} />}>
-											{m.user_go_to_item()}
-										</Button>
-									)}
-									{!isRead && (
-										<Button
-											type="button"
-											variant="link"
-											size="sm"
-											className="sm:min-h-8"
-											disabled={isMarkingRead}
-											onClick={() => {
-												detach(onMarkRead(notification.id));
-											}}
-										>
-											{m.user_mark_as_read()}
-										</Button>
-									)}
-								</div>
+								)}
 							</div>
 						</div>
-					</CardContent>
-				</ContextMenuTrigger>
+					</div>
+				</CardContent>
+			</ContextMenuTrigger>
 
-				<ContextMenuContent className="w-64">
-					<ContextMenuGroup>
-						<ContextMenuLabel className="truncate">{title}</ContextMenuLabel>
-					</ContextMenuGroup>
-					<ContextMenuSeparator />
-					<ContextMenuGroup>
-						{!isRead && (
-							<ContextMenuItem
-								onClick={() => {
-									detach(onMarkRead(notification.id));
-								}}
-								className="cursor-pointer"
-							>
-								<Check className="text-primary size-4" />
-								<span>{m.components_navbar_mark_read()}</span>
-							</ContextMenuItem>
-						)}
-						{body && (
-							<ContextMenuItem
-								onClick={() => {
-									detach(handleCopy(body));
-								}}
-								className="cursor-pointer"
-							>
-								<Copy className="text-muted-foreground size-4" />
-								<span>{m.user_copy_message()}</span>
-							</ContextMenuItem>
-						)}
-					</ContextMenuGroup>
-				</ContextMenuContent>
-			</ContextMenu>
-		</SimpleAnimation>
+			<ContextMenuContent className="w-64">
+				<ContextMenuGroup>
+					<ContextMenuLabel className="truncate">{title}</ContextMenuLabel>
+				</ContextMenuGroup>
+				<ContextMenuSeparator />
+				<ContextMenuGroup>
+					{!isRead && (
+						<ContextMenuItem
+							onClick={() => {
+								detach(onMarkRead(notification.id));
+							}}
+							className="cursor-pointer"
+						>
+							<Check className="text-primary size-4" />
+							<span>{m.components_navbar_mark_read()}</span>
+						</ContextMenuItem>
+					)}
+					{body && (
+						<ContextMenuItem
+							onClick={() => {
+								detach(handleCopy(body));
+							}}
+							className="cursor-pointer"
+						>
+							<Copy className="text-muted-foreground size-4" />
+							<span>{m.user_copy_message()}</span>
+						</ContextMenuItem>
+					)}
+				</ContextMenuGroup>
+			</ContextMenuContent>
+		</ContextMenu>
 	);
 }

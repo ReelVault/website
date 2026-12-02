@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
@@ -80,9 +81,9 @@ export function MediaFileScanConfig({
 				)}
 			</div>
 
-			<div className="border-border bg-muted/20 text-muted-foreground rounded-xl border p-4 text-xs leading-relaxed">
-				{m.admin_media_scan_integrity_hint()}
-			</div>
+			<Card size="xs" variant="muted" padding="compact">
+				<p className="text-muted-foreground leading-relaxed">{m.admin_media_scan_integrity_hint()}</p>
+			</Card>
 		</div>
 	);
 }

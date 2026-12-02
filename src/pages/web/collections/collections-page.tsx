@@ -3,8 +3,8 @@ import { Layers } from "lucide-react";
 import { useCollections } from "@/client/hooks/use-collections";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
+import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -25,17 +25,18 @@ export default function CollectionsPage() {
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell relative">
-				<SimpleAnimation direction="none" duration={260}>
-					<header className="border-border/70 max-w-3xl border-b pb-10 sm:pb-14">
-						<p className="cinema-kicker">
-							<Layers className="size-4" aria-hidden="true" /> {m.web_collections_library()}
-						</p>
-						<h1 className="cinema-title mt-5">{m.web_collections_heading()}</h1>
-						<p className="cinema-copy mt-5">{m.web_collections_cinema_copy()}</p>
-					</header>
-				</SimpleAnimation>
-				<section className="mt-10 sm:mt-14" aria-labelledby="collections-heading">
+			<PageHeader
+				kicker={
+					<>
+						<Layers className="size-4" aria-hidden="true" /> {m.web_collections_library()}
+					</>
+				}
+				title={m.web_collections_heading()}
+				description={m.web_collections_cinema_copy()}
+			/>
+
+			<main className="cinema-canvas relative">
+				<section aria-labelledby="collections-heading">
 					<div className="mb-7">
 						<SectionHeading
 							id="collections-heading"
@@ -47,7 +48,7 @@ export default function CollectionsPage() {
 					</div>
 					{isLoading && (
 						<div
-							className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+							className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
 							role="status"
 							aria-busy="true"
 							aria-label={m.web_loading_collection()}
@@ -74,14 +75,10 @@ export default function CollectionsPage() {
 						/>
 					)}
 					{!(isLoading || isError) && collections && collections.data.length > 0 && (
-						<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
 							{collections.data.map((collection) => (
 								<LazyRender key={collection.id} minHeight={240} rootMargin="350px 0px">
-									{() => (
-										<SimpleAnimation direction="up" duration={240}>
-											<CollectionListCard collection={collection} />
-										</SimpleAnimation>
-									)}
+									{() => <CollectionListCard collection={collection} />}
 								</LazyRender>
 							))}
 						</div>

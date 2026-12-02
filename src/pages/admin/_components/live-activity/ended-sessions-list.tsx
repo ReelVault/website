@@ -3,6 +3,8 @@ import { reelvault } from "@/client/client";
 import { useAdminEndedLiveSessions } from "@/client/hooks/use-admin-live-activity";
 import { AppEmptyState } from "@/components/app-states";
 import { ResponsiveDataList } from "@/components/responsive-data-list";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimestamp } from "@/utils/format-utils";
@@ -12,7 +14,7 @@ type EndedSession = NonNullable<ReturnType<typeof useAdminEndedLiveSessions>["da
 
 function EndedSessionCard({ session }: { session: EndedSession }) {
 	return (
-		<div className="border-border/50 bg-background/40 flex flex-col gap-3 rounded-xl border p-4">
+		<Card variant="subtle" padding="compact" className="gap-3">
 			<p className="text-foreground text-sm font-semibold break-words">{session.title ?? m.admin_live_ended_untitled()}</p>
 			<dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
 				<div className="flex flex-col gap-0.5">
@@ -39,7 +41,7 @@ function EndedSessionCard({ session }: { session: EndedSession }) {
 			>
 				{m.admin_live_ended_download_log()}
 			</a>
-		</div>
+		</Card>
 	);
 }
 
@@ -61,40 +63,38 @@ export function EndedSessionsList() {
 					items={sessions}
 					getKey={(session) => session.sessionId}
 					renderTable={(items) => (
-						<div className="overflow-x-auto">
-							<table className="w-full text-left text-sm">
-								<thead className="text-muted-foreground text-xs">
-									<tr>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_title()}</th>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_profile()}</th>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_reason()}</th>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_duration()}</th>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_ended()}</th>
-										<th className="px-2 py-1 font-medium">{m.admin_live_ended_col_log()}</th>
-									</tr>
-								</thead>
-								<tbody>
-									{items.map((session) => (
-										<tr key={session.sessionId} className="border-border border-t">
-											<td className="px-2 py-1.5">{session.title ?? m.admin_live_ended_untitled()}</td>
-											<td className="px-2 py-1.5">{session.profileName ?? "—"}</td>
-											<td className="px-2 py-1.5">{translateLiveActivityKey(session.reason)}</td>
-											<td className="px-2 py-1.5 tabular-nums">{formatTimestamp(session.durationSeconds)}</td>
-											<td className="px-2 py-1.5">{formatDateTime(session.endedAt)}</td>
-											<td className="px-2 py-1.5">
-												<a
-													href={reelvault.admin.getLiveSessionLogUrl(session.sessionId)}
-													download
-													className="text-primary underline-offset-4 hover:underline"
-												>
-													{m.admin_live_ended_download_log()}
-												</a>
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>{m.admin_live_ended_col_title()}</TableHead>
+									<TableHead>{m.admin_live_ended_col_profile()}</TableHead>
+									<TableHead>{m.admin_live_ended_col_reason()}</TableHead>
+									<TableHead>{m.admin_live_ended_col_duration()}</TableHead>
+									<TableHead>{m.admin_live_ended_col_ended()}</TableHead>
+									<TableHead>{m.admin_live_ended_col_log()}</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{items.map((session) => (
+									<TableRow key={session.sessionId}>
+										<TableCell>{session.title ?? m.admin_live_ended_untitled()}</TableCell>
+										<TableCell>{session.profileName ?? "—"}</TableCell>
+										<TableCell>{translateLiveActivityKey(session.reason)}</TableCell>
+										<TableCell>{formatTimestamp(session.durationSeconds)}</TableCell>
+										<TableCell>{formatDateTime(session.endedAt)}</TableCell>
+										<TableCell>
+											<a
+												href={reelvault.admin.getLiveSessionLogUrl(session.sessionId)}
+												download
+												className="text-primary underline-offset-4 hover:underline"
+											>
+												{m.admin_live_ended_download_log()}
+											</a>
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
 					)}
 					renderCard={(session) => <EndedSessionCard session={session} />}
 				/>

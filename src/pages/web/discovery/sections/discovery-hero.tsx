@@ -1,18 +1,18 @@
 import { Compass } from "lucide-react";
-import { SimpleAnimation } from "@/components/simple-animation";
+import { PageHeader } from "@/components/page-header";
 import { m } from "@/paraglide/messages";
 
 export function DiscoveryHero() {
 	return (
-		<SimpleAnimation direction="none" duration={260}>
-			<header className="border-border/70 max-w-3xl border-b pb-10 sm:pb-14">
-				<p className="cinema-kicker">
+		<PageHeader
+			kicker={
+				<>
 					<Compass className="size-4" aria-hidden="true" />
 					{m.web_discovering_catalog()}
-				</p>
-				<h1 className="cinema-title mt-5">{m.web_find_next_session()}</h1>
-				<p className="cinema-copy mt-5">{m.web_recommended_description()}</p>
-			</header>
-		</SimpleAnimation>
+				</>
+			}
+			title={m.web_find_next_session()}
+			description={m.web_recommended_description()}
+		/>
 	);
 }

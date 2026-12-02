@@ -1,11 +1,10 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowLeft, Film, Tv } from "lucide-react";
+import { useNavigate, useParams } from "@tanstack/react-router";
+import { Film, Tv } from "lucide-react";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { IdentifyPanel } from "@/components/identify/identify-panel";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
-import { EditorMessage } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminPageHeader, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 export default function MetadataIdentifyPage() {
@@ -15,9 +14,9 @@ export default function MetadataIdentifyPage() {
 
 	if (metadataQuery.isLoading) {
 		return (
-			<div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+			<div className="flex flex-col gap-4">
+				<Skeleton className="h-8 w-32" />
 				<Skeleton className="h-8 w-64" />
-				<Skeleton className="h-10 w-full max-w-md" />
 				<Skeleton className="h-48 w-full" />
 			</div>
 		);
@@ -32,26 +31,14 @@ export default function MetadataIdentifyPage() {
 	const TypeIcon = metadata.type === "movie" ? Film : Tv;
 
 	return (
-		<div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6">
-			<Button
-				tone="muted"
-				variant="ghost"
-				size="sm"
-				className="w-fit"
-				nativeButton={false}
-				render={<Link to="/admin/metadata/$id" params={{ id: metadataId }} />}
-			>
-				<ArrowLeft className="size-3.5" aria-hidden="true" />
-				<span>{m.common_back()}</span>
-			</Button>
-
-			<header className="flex flex-col gap-2">
-				<h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-					<TypeIcon className="text-primary size-5" aria-hidden="true" />
-					{m.identify_dialog_change_match()}
-				</h1>
-				<p className="text-muted-foreground text-sm">{year ? `${metadata.title} · ${year}` : metadata.title}</p>
-			</header>
+		<div className="flex flex-col gap-6">
+			<AdminBackLink to="/admin/metadata/$id" label={m.common_back()} params={{ id: metadataId }} />
+			<AdminPageHeader
+				icon={TypeIcon}
+				eyebrow={m.admin_metadata_edit()}
+				title={m.identify_dialog_change_match()}
+				description={year ? `${metadata.title} · ${year}` : metadata.title}
+			/>
 
 			<IdentifyPanel
 				key={metadataId}

@@ -12,11 +12,11 @@ function itemKey(item: PluginSearchItem): string {
 	return `${item.providerId}:${item.externalId}`;
 }
 
-const EXTERNAL_CARD_CLASS = "group flex w-full min-w-0 flex-col gap-3 outline-none";
+const EXTERNAL_CARD_CLASS = "group flex w-full min-w-0 flex-col gap-3";
 
 function ExternalCardArtwork({ item, requested }: { item: PluginSearchItem; requested: boolean }) {
 	return (
-		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 w-full overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
+		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 w-full overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2">
 			{item.imageUrl ? (
 				<img
 					src={item.imageUrl}

@@ -6,6 +6,7 @@ import { AsyncButton } from "@/components/async-button";
 import { CopyIcon } from "@/components/copy-icon";
 import { QrCode } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -44,7 +45,7 @@ export function QuickConnectGenerateBox() {
 		if (!generatedState) return;
 
 		try {
-			await copy(generatedState.code);
+			await copy(generatedState.code, m.auth_quick_connect_code());
 			toast.success(m.auth_code_copied());
 		} catch (error) {
 			console.error("Clipboard copy failed", error);
@@ -55,7 +56,7 @@ export function QuickConnectGenerateBox() {
 	};
 
 	return (
-		<div className="border-border/70 bg-card/70 flex flex-col justify-between rounded-2xl border p-6 shadow-sm">
+		<Card variant="subtle" padding="roomy" className="flex flex-col justify-between">
 			<div className="flex flex-col gap-4">
 				<div className="flex items-center gap-3">
 					<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
@@ -68,7 +69,7 @@ export function QuickConnectGenerateBox() {
 				</div>
 
 				{generatedState ? (
-					<div className="border-primary/20 bg-primary/5 flex flex-col items-center gap-3 rounded-xl border p-4 text-center">
+					<Card variant="accent" padding="compact" className="items-center gap-3 text-center">
 						<span className="text-muted-foreground text-xs font-semibold">{m.auth_code_valid_for()}</span>
 						<div className="text-primary flex items-center gap-2 font-mono text-3xl font-black tracking-widest sm:text-4xl">
 							{generatedState.code}
@@ -90,7 +91,7 @@ export function QuickConnectGenerateBox() {
 								{m.auth_new_code()}
 							</Button>
 						</div>
-					</div>
+					</Card>
 				) : (
 					<p className="text-muted-foreground text-sm">{m.auth_quick_connect_explain()}</p>
 				)}
@@ -111,6 +112,6 @@ export function QuickConnectGenerateBox() {
 					</AsyncButton>
 				</div>
 			)}
-		</div>
+		</Card>
 	);
 }

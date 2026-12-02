@@ -54,7 +54,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.user_change_password()}</DialogTitle>
 					<DialogDescription>{m.user_change_password_description()}</DialogDescription>

@@ -1,7 +1,9 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Database, Layers } from "lucide-react";
+import { AppEmptyState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -30,11 +32,12 @@ export function DashboardStorageBreakdown({
 			className="lg:col-span-2"
 		>
 			{libraries.length === 0 ? (
-				<div className="flex flex-col items-center justify-center py-10 text-center">
-					<Database className="text-muted-foreground size-8" />
-					<p className="text-foreground mt-3 text-sm font-semibold">{m.admin_dashboard_no_libraries()}</p>
-					<p className="text-muted-foreground mt-1 text-xs">{m.admin_dashboard_add_first_library()}</p>
-				</div>
+				<AppEmptyState
+					icon={Database}
+					title={m.admin_dashboard_no_libraries()}
+					description={m.admin_dashboard_add_first_library()}
+					className="min-h-0 border-0 py-10"
+				/>
 			) : (
 				<div className="flex flex-col gap-3">
 					{libraries.map((lib) => {
@@ -43,32 +46,31 @@ export function DashboardStorageBreakdown({
 						const percentage = totalMediaSize > 0 ? Math.round((libSize / totalMediaSize) * 100) : 0;
 
 						return (
-							<div
-								key={lib.id}
-								className="group border-border/70 bg-card/60 hover:border-primary/40 hover:bg-card flex flex-col gap-3 rounded-xl border p-4 transition-colors"
-							>
-								<div className="flex items-center justify-between">
-									<div className="flex items-center gap-3">
-										<div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-											<Layers className="size-4" />
+							<Card key={lib.id} variant="subtle" padding="none">
+								<div className="flex flex-col gap-3 p-4">
+									<div className="flex items-center justify-between">
+										<div className="flex items-center gap-3">
+											<div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+												<Layers className="size-4" />
+											</div>
+											<div>
+												<p className="text-foreground text-sm font-bold">{lib.name}</p>
+												<p className="text-muted-foreground text-xs">
+													{m.admin_libraries_type_summary({
+														type: libraryTypeLabel(lib.type),
+														items: m.common_items_count({ count: libCount }),
+													})}
+												</p>
+											</div>
 										</div>
-										<div>
-											<p className="text-foreground text-sm font-bold">{lib.name}</p>
-											<p className="text-muted-foreground text-xs">
-												{m.admin_libraries_type_summary({
-													type: libraryTypeLabel(lib.type),
-													items: m.common_items_count({ count: libCount }),
-												})}
-											</p>
+										<div className="text-right">
+											<p className="text-foreground text-sm font-semibold tabular-nums">{formatFileSize(libSize)}</p>
+											<p className="text-muted-foreground text-xs">{m.admin_dashboard_percent_of_total({ percentage })}</p>
 										</div>
 									</div>
-									<div className="text-right">
-										<p className="text-foreground text-sm font-semibold tabular-nums">{formatFileSize(libSize)}</p>
-										<p className="text-muted-foreground text-xs">{m.admin_dashboard_percent_of_total({ percentage })}</p>
-									</div>
+									<Progress value={percentage} size="sm" />
 								</div>
-								<Progress value={percentage} size="sm" />
-							</div>
+							</Card>
 						);
 					})}
 				</div>

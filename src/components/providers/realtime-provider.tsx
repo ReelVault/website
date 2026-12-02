@@ -92,7 +92,7 @@ function MaintenanceProgressCard() {
 		<div
 			role="status"
 			aria-live="polite"
-			className="border-border bg-popover/95 text-popover-foreground fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 rounded-lg border p-3 shadow-lg backdrop-blur"
+			className="border-border bg-popover/95 text-popover-foreground fixed right-4 bottom-4 z-(--z-toast) flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 rounded-lg border p-3 shadow-lg backdrop-blur"
 		>
 			<div className="flex items-center justify-between gap-2">
 				<span className="text-sm font-medium">{m.maintenance_progress_title({ action: maintenanceActionLabel(status.action) })}</span>

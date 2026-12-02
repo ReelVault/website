@@ -7,9 +7,10 @@ import { useAdminProgressTransfer } from "@/client/hooks/use-admin-progress-tran
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
+import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -144,17 +145,17 @@ export default function ProgressTransferPage() {
 
 						<Field className="gap-2">
 							<FieldLabel htmlFor="transfer-series-search">{m.admin_users_transfer_series()}</FieldLabel>
-							<Input
+							<SearchInput
 								id="transfer-series-search"
-								type="search"
 								value={search}
-								onChange={(event) => {
-									setSearch(event.target.value);
+								onChange={(value) => {
+									setSearch(value);
 									setSeriesOverride("");
 									clearPreview();
 								}}
 								placeholder={m.admin_users_transfer_series_search()}
-								aria-label={m.admin_users_transfer_series_search()}
+								ariaLabel={m.admin_users_transfer_series_search()}
+								tone="muted"
 							/>
 							<Select
 								value={metadataId}
@@ -225,7 +226,7 @@ export default function ProgressTransferPage() {
 						</AsyncButton>
 
 						{preview && (
-							<div className="border-border/80 flex flex-col gap-3 rounded-xl border p-4">
+							<Card padding="compact" className="gap-3">
 								<p className="text-sm font-medium">{m.admin_users_transfer_preview_result()}</p>
 								<p className="text-muted-foreground text-xs">{m.admin_users_transfer_collision_rule()}</p>
 								<ProgressTransferCountsGrid counts={preview.counts} />
@@ -245,7 +246,7 @@ export default function ProgressTransferPage() {
 									onConfirm={() => detach(applyTransfer())}
 								/>
 								<p className="text-muted-foreground text-xs">{m.admin_users_transfer_audit_note()}</p>
-							</div>
+							</Card>
 						)}
 					</AdminSection>
 				</>

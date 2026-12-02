@@ -47,7 +47,7 @@ export function TwoFactorDisableDialog({ open, onOpenChange }: TwoFactorDisableD
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.user_disable_2fa()}</DialogTitle>
 					<DialogDescription>{m.user_enter_password_disable_2fa()}</DialogDescription>

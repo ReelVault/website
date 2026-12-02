@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 const ROOT = join(import.meta.dir, "..");
 const SRC = join(ROOT, "src");
 
-const UI_IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'](@\/components\/(?:ui\/[\w-]+|fullscreen-dialog))["']/g;
+const UI_IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'](@\/components\/ui\/[\w-]+)["']/g;
 
 const VISUAL: RegExp[] = [
 	/^text-(xs|sm|base|lg|xl|\dxl|\[.+\]|muted|foreground|primary|warning|success|destructive|white|info|green|amber|purple|sky|rose)/,
@@ -34,7 +34,8 @@ const ALLOWED: Record<string, RegExp[]> = {
 	CardContent: [/^gap-/, /^p-0$/, /^space-/],
 	CardHeader: [/^gap-/],
 	CardFooter: [/^gap-/],
-	DialogContent: [/^p-0$/],
+	// Dialog content owns width via `size`; height is composition for full-height panels.
+	DialogContent: [/^p-0$/, /^(h|min-h|max-h)-/],
 	DialogHeader: [/^gap-/],
 	DialogFooter: [/^gap-/],
 	Field: [/^gap-/],
@@ -60,9 +61,6 @@ const ALLOWED: Record<string, RegExp[]> = {
 	FieldLabel: [/^gap-/],
 	RadioGroup: [/^gap-/],
 	CollapsibleContent: [/^gap-/],
-	FullscreenDialogContent: [/^(h|p)-/],
-	FullscreenDialogHeader: [/^gap-/],
-	FullscreenDialogFooter: [/^(gap|pt)-/],
 	DrawerHeader: [/^(space|gap)-/],
 	DrawerContent: [/^h-full$/],
 	CarouselItem: [/^pl-/],

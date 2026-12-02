@@ -2,8 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Shield } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAdminAudit } from "@/client/hooks/use-admin-audit";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
@@ -21,17 +22,18 @@ export function DashboardAuditFeed() {
 		feedContent = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else if (entries.length === 0) {
 		feedContent = (
-			<div className="flex flex-col items-center justify-center py-10 text-center">
-				<Shield className="text-muted-foreground size-8" />
-				<p className="text-foreground mt-3 text-sm font-semibold">{m.admin_audit_no_entries()}</p>
-				<p className="text-muted-foreground mt-1 text-xs">{m.admin_dashboard_new_operations_appear_here()}</p>
-			</div>
+			<AppEmptyState
+				icon={Shield}
+				title={m.admin_audit_no_entries()}
+				description={m.admin_dashboard_new_operations_appear_here()}
+				className="min-h-0 border-0 py-10"
+			/>
 		);
 	} else {
 		feedContent = (
 			<div className="flex flex-col gap-3">
 				{entries.map((entry) => (
-					<div key={entry.id} className="border-border/60 bg-card/60 flex items-start gap-3 rounded-xl border p-3 text-xs">
+					<Card key={entry.id} size="xs" variant="subtle" padding="dense" orientation="horizontal" className="items-start gap-3">
 						<div className="bg-muted text-muted-foreground mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg">
 							<Shield className="text-primary size-3.5" />
 						</div>
@@ -44,7 +46,7 @@ export function DashboardAuditFeed() {
 							</div>
 							<p className="text-muted-foreground mt-0.5 truncate text-xs">{auditEntryLabel(entry)}</p>
 						</div>
-					</div>
+					</Card>
 				))}
 			</div>
 		);

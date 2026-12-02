@@ -69,9 +69,10 @@ export function InsightsTopContent({ topMovies, topShows }: InsightsTopContentPr
 }
 
 function MediaRankCard({ item, rank }: { item: TopWatchedMedia; rank: number }) {
-	const hours = Math.floor(item.minutes / 60);
-	const mins = item.minutes % 60;
-	const formattedDuration = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+	const formattedDuration = m.common_duration_hours_minutes({
+		hours: Math.floor(item.minutes / 60),
+		minutes: item.minutes % 60,
+	});
 
 	return (
 		<div className="group border-border/60 bg-background/50 hover:border-primary/50 relative flex flex-col overflow-hidden rounded-xl border transition-[border-color,background-color,color,box-shadow] hover:shadow-lg">

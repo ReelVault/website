@@ -1,11 +1,12 @@
 import type { AdminActiveDeviceItem } from "@reelvault/sdk";
+import { Card } from "@/components/ui/card";
 import { formatTimeAgo } from "@/utils/format-utils";
 import { DeviceIcon } from "./device-icon";
 import { clientLabel } from "./live-activity-utils";
 
 export function ActiveDeviceCard({ device }: { device: AdminActiveDeviceItem }) {
 	return (
-		<div className="border-border/60 bg-card/50 flex items-center justify-between rounded-xl border p-3 shadow-xs">
+		<Card size="xs" variant="subtle" padding="dense" orientation="horizontal" className="items-center justify-between">
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
 					<DeviceIcon name={device.clientName || device.os || ""} />
@@ -20,6 +21,6 @@ export function ActiveDeviceCard({ device }: { device: AdminActiveDeviceItem }) 
 			</div>
 
 			<span className="text-muted-foreground shrink-0 text-right font-mono text-xs">{formatTimeAgo(device.lastSeenAt)}</span>
-		</div>
+		</Card>
 	);
 }

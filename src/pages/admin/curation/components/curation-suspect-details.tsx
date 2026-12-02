@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { translateByKey } from "@/utils/translate-error";
 
@@ -54,44 +55,46 @@ export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect
 				</div>
 			</div>
 
-			<div className="border-border/60 bg-muted/20 grid grid-cols-1 gap-2 rounded-xl border p-3 sm:grid-cols-2">
-				<div className="border-border/40 bg-background/60 flex flex-col gap-1 rounded-lg border p-2.5">
-					<span className="text-muted-foreground text-xs font-semibold">{m.admin_media_recognized_from_file()}</span>
-					<p className="text-foreground text-sm font-bold">{item.recognized.title}</p>
-					<div className="text-muted-foreground flex flex-wrap gap-2 text-xs">
-						{item.recognized.year != null && item.recognized.year > 0 && (
-							<span>{m.admin_media_year_label({ year: item.recognized.year })}</span>
-						)}
-						{!isMovie && item.recognized.season !== null && (
-							<span>{m.admin_media_season_episode({ season: item.recognized.season, episode: item.recognized.episode ?? "?" })}</span>
-						)}
-					</div>
-				</div>
+			<Card variant="muted" padding="dense">
+				<div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+					<Card size="xs" variant="subtle" padding="dense" className="gap-1">
+						<span className="text-muted-foreground text-xs font-semibold">{m.admin_media_recognized_from_file()}</span>
+						<p className="text-foreground text-sm font-bold">{item.recognized.title}</p>
+						<div className="text-muted-foreground flex flex-wrap gap-2 text-xs">
+							{item.recognized.year != null && item.recognized.year > 0 && (
+								<span>{m.admin_media_year_label({ year: item.recognized.year })}</span>
+							)}
+							{!isMovie && item.recognized.season !== null && (
+								<span>{m.admin_media_season_episode({ season: item.recognized.season, episode: item.recognized.episode ?? "?" })}</span>
+							)}
+						</div>
+					</Card>
 
-				<div className="border-border/40 bg-background/60 flex flex-col gap-1 rounded-lg border p-2.5">
-					<span className="text-muted-foreground text-xs font-semibold">{m.admin_media_current_metadata()}</span>
-					<p className="text-foreground text-sm font-bold">{item.currentMetadata.title}</p>
-					{item.currentMetadata.originalTitle &&
-						item.currentMetadata.originalTitle.trim().toLowerCase() !== item.currentMetadata.title.trim().toLowerCase() && (
-							<p className="text-muted-foreground text-xs italic">
-								{m.admin_media_original_title_label({ title: item.currentMetadata.originalTitle })}
-							</p>
-						)}
-					<div className="text-muted-foreground flex flex-wrap gap-2 text-xs">
-						{item.currentMetadata.releaseDate && (
-							<span>{m.admin_media_premiere_date_label({ date: item.currentMetadata.releaseDate.slice(0, 10) })}</span>
-						)}
-						{!isMovie && item.currentMetadata.seasonNumber !== null && (
-							<span>
-								{m.admin_media_season_episode({
-									season: item.currentMetadata.seasonNumber,
-									episode: item.currentMetadata.episodeNumber ?? "?",
-								})}
-							</span>
-						)}
-					</div>
+					<Card size="xs" variant="subtle" padding="dense" className="gap-1">
+						<span className="text-muted-foreground text-xs font-semibold">{m.admin_media_current_metadata()}</span>
+						<p className="text-foreground text-sm font-bold">{item.currentMetadata.title}</p>
+						{item.currentMetadata.originalTitle &&
+							item.currentMetadata.originalTitle.trim().toLowerCase() !== item.currentMetadata.title.trim().toLowerCase() && (
+								<p className="text-muted-foreground text-xs italic">
+									{m.admin_media_original_title_label({ title: item.currentMetadata.originalTitle })}
+								</p>
+							)}
+						<div className="text-muted-foreground flex flex-wrap gap-2 text-xs">
+							{item.currentMetadata.releaseDate && (
+								<span>{m.admin_media_premiere_date_label({ date: item.currentMetadata.releaseDate.slice(0, 10) })}</span>
+							)}
+							{!isMovie && item.currentMetadata.seasonNumber !== null && (
+								<span>
+									{m.admin_media_season_episode({
+										season: item.currentMetadata.seasonNumber,
+										episode: item.currentMetadata.episodeNumber ?? "?",
+									})}
+								</span>
+							)}
+						</div>
+					</Card>
 				</div>
-			</div>
+			</Card>
 
 			<div className="flex flex-wrap items-center gap-2">
 				<Link

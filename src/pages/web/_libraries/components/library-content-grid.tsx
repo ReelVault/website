@@ -6,7 +6,6 @@ import type { metadataCardFields } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
@@ -15,9 +14,9 @@ import type { LibraryCardSize, LibraryViewMode } from "@/utils/library-view-pref
 import { LibraryContentList } from "./library-content-list";
 
 export const CARD_SIZE_GRID_CLASS: Record<LibraryCardSize, string> = {
-	compact: "grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10",
+	compact: "grid grid-cols-3 gap-x-2 gap-y-6 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10 2xl:grid-cols-12",
 	normal: "poster-shelf",
-	large: "grid grid-cols-1 gap-x-4 gap-y-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+	large: "grid grid-cols-1 gap-x-4 gap-y-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6",
 };
 
 function LoadMoreFeedback({
@@ -63,16 +62,7 @@ function PosterGrid({ items, cardSize }: { items: CardMetadata[]; cardSize: Libr
 		<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
 			{items.map((content) => (
 				<LazyRender key={content.id} minHeight={340} rootMargin="350px 0px" className="flex justify-center">
-					{() => (
-						<SimpleAnimation direction="up" duration={240} className="w-full">
-							<MetadataCard
-								metadata={content}
-								fluid
-								transitionName={`title-${content.id}`}
-								size={cardSize === "large" ? "lg" : "default"}
-							/>
-						</SimpleAnimation>
-					)}
+					{() => <MetadataCard metadata={content} fluid size={cardSize === "large" ? "lg" : "default"} />}
 				</LazyRender>
 			))}
 		</div>
@@ -117,10 +107,8 @@ export function LibraryContentGrid({
 
 	if (validMetadata.length === 0) {
 		return (
-			<div className="cinema-shell py-10 lg:py-16">
-				<SimpleAnimation>
-					<AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.web_change_search_hint()} />
-				</SimpleAnimation>
+			<div className="cinema-canvas py-10 lg:py-16">
+				<AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.web_change_search_hint()} />
 			</div>
 		);
 	}
@@ -139,7 +127,7 @@ export function LibraryContentGrid({
 				<>
 					{sections.map((section) => (
 						<section key={section.key} aria-label={section.label} className="py-2">
-							<div className="cinema-shell pt-4">
+							<div className="cinema-canvas pt-4">
 								<GroupHeading label={section.label} count={section.count} />
 							</div>
 							<LibraryContentList items={section.items} />
@@ -151,7 +139,7 @@ export function LibraryContentGrid({
 		}
 
 		return (
-			<main className="cinema-shell py-8">
+			<main className="cinema-canvas py-8">
 				<div className="flex flex-col gap-10">
 					{sections.map((section) => (
 						<section key={section.key} aria-label={section.label}>
@@ -175,7 +163,7 @@ export function LibraryContentGrid({
 	}
 
 	return (
-		<main className="cinema-shell py-8">
+		<main className="cinema-canvas py-8">
 			<PosterGrid items={validMetadata} cardSize={cardSize} />
 			{loadMore(loadMoreRef)}
 		</main>

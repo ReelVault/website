@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
 import type { ComponentProps } from "react";
+import { m } from "@/paraglide/messages";
 
 const SPINNER_SIZE = {
 	xs: "size-3",
@@ -15,7 +16,7 @@ function Spinner({ className, size = "default", ...props }: ComponentProps<"svg"
 		<Loader2Icon
 			data-slot="spinner"
 			role="status"
-			aria-label="Loading"
+			aria-label={m.components_states_loading()}
 			className={cn("animate-spin", SPINNER_SIZE[size], className)}
 			{...props}
 		/>

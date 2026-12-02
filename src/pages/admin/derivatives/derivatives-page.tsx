@@ -10,6 +10,14 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
+import { translateCode } from "@/utils/translate-error";
+
+const MIGRATION_STATUS_LABELS: Record<TrickplayStorageMigrationResult["items"][number]["status"], () => string> = {
+	moved: () => m.admin_derivatives_status_moved(),
+	skipped: () => m.admin_derivatives_status_skipped(),
+	"dry-run": () => m.admin_derivatives_status_dry_run(),
+	failed: () => m.admin_derivatives_status_failed(),
+};
 
 export default function AdminDerivativesPage() {
 	const { summary, isLoading, isFetching, error, refetch } = useDerivativesSummary();
@@ -118,7 +126,9 @@ export default function AdminDerivativesPage() {
 						<span className="text-muted-foreground">{m.admin_derivatives_result()}</span>
 						{migration.items.map((item) => (
 							<div key={item.mediaFileId} className="font-mono">
-								{`${item.mediaFileId} — ${item.status}${item.code ? ` (${item.code})` : ""}`}
+								{`${item.mediaFileId} — ${MIGRATION_STATUS_LABELS[item.status]()}${
+									item.code ? ` (${translateCode(item.code, m.admin_derivatives_code_unknown())})` : ""
+								}`}
 							</div>
 						))}
 					</div>

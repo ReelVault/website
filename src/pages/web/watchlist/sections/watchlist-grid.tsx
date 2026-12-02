@@ -4,10 +4,9 @@ import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
-import { SimpleAnimation } from "@/components/simple-animation";
+import { SearchInput } from "@/components/search-input";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
@@ -66,14 +65,14 @@ export function WatchlistGrid({
 					</TabsList>
 				</Tabs>
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-					<Input
-						type="search"
-						value={search}
-						onChange={(event) => onSearchChange(event.target.value)}
-						placeholder={m.web_watchlist_search_placeholder()}
-						aria-label={m.web_watchlist_search_placeholder()}
-						className="sm:w-56"
-					/>
+					<div className="sm:w-56">
+						<SearchInput
+							value={search}
+							onChange={onSearchChange}
+							placeholder={m.web_watchlist_search_placeholder()}
+							ariaLabel={m.web_watchlist_search_placeholder()}
+						/>
+					</div>
 					<Select
 						value={sort}
 						onValueChange={(value) => {
@@ -108,14 +107,10 @@ export function WatchlistGrid({
 						}
 					/>
 				) : (
-					<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4">
+					<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
 						{metadata.map((item) => (
 							<LazyRender key={item.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
-								{() => (
-									<SimpleAnimation direction="up" duration={240} className="w-full">
-										<MetadataCard metadata={item} fluid />
-									</SimpleAnimation>
-								)}
+								{() => <MetadataCard metadata={item} fluid />}
 							</LazyRender>
 						))}
 					</div>

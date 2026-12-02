@@ -48,7 +48,7 @@ export function AnnouncementBanner() {
 			data-announcement-banner=""
 			data-level={announcement.level}
 			role={announcement.level === "critical" ? "alert" : "status"}
-			className={cn("fixed inset-x-0 top-0 z-50 border-b", levelClass)}
+			className={cn("fixed inset-x-0 top-0 z-(--z-banner) border-b", levelClass)}
 		>
 			<div className="cinema-shell flex h-10 min-w-0 items-center gap-2 text-xs">
 				<span className="sr-only">{LEVEL_LABEL[announcement.level]()}</span>

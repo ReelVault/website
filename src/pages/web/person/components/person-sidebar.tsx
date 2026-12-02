@@ -1,7 +1,7 @@
 import type { PersonWithRelations, RequireFields } from "@reelvault/sdk";
 import { Cake, Clapperboard, Film, Quote } from "lucide-react";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
+import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { currentYear, getYearFromDate } from "@/utils/date-utils";
 
@@ -14,12 +14,9 @@ export function PersonSidebar({
 	const age = personData.birthday ? Math.max(0, currentYear() - new Date(personData.birthday).getFullYear()) : null;
 
 	return (
-		<SimpleAnimation
-			direction="none"
-			className="flex h-fit shrink-0 flex-col gap-6 xl:sticky xl:top-[calc(var(--navbar-height)+1.5rem)] xl:w-80"
-		>
-			<div className="relative z-10 mx-auto w-full max-w-70 xl:max-w-none">
-				<div className="border-border bg-card/60 hover:border-primary/40 aspect-3/4 overflow-hidden rounded-xl border shadow-2xl transition-[border-color] duration-500">
+		<div className="flex h-fit shrink-0 flex-col gap-6 xl:sticky xl:top-[calc(var(--sticky-top)+1.5rem)] xl:w-80">
+			<div className="relative z-10 mx-auto w-full max-w-70 rounded-xl shadow-2xl xl:max-w-none">
+				<Card variant="subtle" padding="none" className="aspect-3/4 overflow-hidden">
 					<ApiImage
 						fileId={personData.imageId}
 						cacheKey={personData.updatedAt}
@@ -29,7 +26,7 @@ export function PersonSidebar({
 						priority
 						className="object-cover"
 					/>
-				</div>
+				</Card>
 			</div>
 
 			<div className="grid grid-cols-2 gap-3">
@@ -54,22 +51,26 @@ export function PersonSidebar({
 							]
 						: []),
 				].map((stat) => (
-					<div key={stat.label} className="border-border/50 bg-card/60 rounded-xl border p-4">
-						<div className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-							{stat.icon} <span>{stat.label}</span>
+					<Card key={stat.label} variant="subtle" padding="none">
+						<div className="p-4">
+							<div className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
+								{stat.icon} <span>{stat.label}</span>
+							</div>
+							<span className="text-foreground text-base font-semibold">{stat.value}</span>
 						</div>
-						<span className="text-foreground text-base font-semibold">{stat.value}</span>
-					</div>
+					</Card>
 				))}
 			</div>
 
-			<div className="border-border/50 bg-card/60 relative space-y-4 rounded-xl border p-6">
-				<Quote aria-hidden="true" className="text-primary/10 absolute top-4 right-4 size-8" />
-				<h2 className="font-heading text-lg font-bold">{m.web_about_artist()}</h2>
-				<p className="text-muted-foreground text-sm leading-relaxed">
-					{personData.biography != null && personData.biography !== "" ? personData.biography : m.web_biography_unavailable()}
-				</p>
-			</div>
-		</SimpleAnimation>
+			<Card variant="subtle" padding="none">
+				<div className="relative space-y-4 p-6">
+					<Quote aria-hidden="true" className="text-primary/10 absolute top-4 right-4 size-8" />
+					<h2 className="font-heading text-lg font-bold">{m.web_about_artist()}</h2>
+					<p className="text-muted-foreground text-sm leading-relaxed">
+						{personData.biography != null && personData.biography !== "" ? personData.biography : m.web_biography_unavailable()}
+					</p>
+				</div>
+			</Card>
+		</div>
 	);
 }

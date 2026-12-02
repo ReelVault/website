@@ -13,7 +13,9 @@ import {
 } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -205,29 +207,11 @@ export default function DownloadsPage() {
 					</section>
 				))}
 
-				<div className="border-border/70 flex items-center justify-between gap-3 border-t pt-4">
-					<Button
-						variant="outline"
-						size="sm"
-						className="min-h-10"
-						disabled={(pageInfo?.page ?? 1) <= 1}
-						onClick={() => changeParams({ page: (pageInfo?.page ?? 1) - 1 })}
-					>
-						{m.common_previous()}
-					</Button>
-					<span className="text-muted-foreground text-xs">
-						{m.common_page_of({ current: pageInfo?.page ?? 1, total: Math.max(pageInfo?.totalPages ?? 1, 1) })}
-					</span>
-					<Button
-						variant="outline"
-						size="sm"
-						className="min-h-10"
-						disabled={pageInfo ? !pageInfo.hasMore : downloads.length < PAGE_LIMIT}
-						onClick={() => changeParams({ page: (pageInfo?.page ?? 1) + 1 })}
-					>
-						{m.common_next()}
-					</Button>
-				</div>
+				<SimplePagination
+					currentPage={pageInfo?.page ?? 1}
+					totalPages={Math.max(pageInfo?.totalPages ?? 1, 1)}
+					onPageChange={(page) => changeParams({ page })}
+				/>
 			</div>
 		);
 	};
@@ -280,7 +264,7 @@ export default function DownloadsPage() {
 			/>
 
 			{bulkFailures.length > 0 && (
-				<div role="alert" className="border-destructive/40 bg-destructive/5 flex flex-col gap-2 rounded-xl border p-4">
+				<Card variant="danger" padding="compact" role="alert" className="gap-2">
 					<div className="text-destructive flex items-center gap-2 text-sm font-semibold">
 						<CircleAlert className="size-4" aria-hidden="true" />
 						{m.user_downloads_bulk_failures_title()}
@@ -295,7 +279,7 @@ export default function DownloadsPage() {
 							</li>
 						))}
 					</ul>
-				</div>
+				</Card>
 			)}
 
 			{renderDownloadLists()}

@@ -1,6 +1,7 @@
 import type { TaskTrigger, WorkerSummary } from "@reelvault/sdk";
 import { Clock, Plus } from "lucide-react";
 import { useState } from "react";
+import { AppEmptyState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminInfoPanel, AdminStickyActions } from "@/pages/admin/admin-ui";
@@ -74,19 +75,20 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 
 				<div className="flex max-h-75 flex-col gap-2 overflow-y-auto pr-1">
 					{triggers.length === 0 ? (
-						<div className="border-border/70 bg-card/30 flex flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center">
-							<div className="bg-muted/60 text-muted-foreground mb-2 flex size-9 items-center justify-center rounded-full">
-								<Clock className="size-4.5" />
-							</div>
-							<p className="text-foreground text-xs font-medium">{m.admin_workers_no_triggers()}</p>
-							<p className="text-muted-foreground mt-0.5 max-w-xs text-xs">{m.admin_workers_no_triggers_desc()}</p>
-							{!isAdding && (
-								<Button type="button" size="sm" variant="outline" onClick={() => setIsAdding(true)} className="mt-3">
-									<Plus className="size-3" />
-									{m.admin_workers_add_first_trigger()}
-								</Button>
-							)}
-						</div>
+						<AppEmptyState
+							icon={Clock}
+							title={m.admin_workers_no_triggers()}
+							description={m.admin_workers_no_triggers_desc()}
+							className="min-h-0 border-0 p-6"
+							action={
+								!isAdding && (
+									<Button type="button" size="sm" variant="outline" onClick={() => setIsAdding(true)}>
+										<Plus className="size-3" />
+										{m.admin_workers_add_first_trigger()}
+									</Button>
+								)
+							}
+						/>
 					) : (
 						triggers.map((trigger) => <TaskTriggerItem key={trigger.id} trigger={trigger} onDelete={handleDeleteTrigger} />)
 					)}

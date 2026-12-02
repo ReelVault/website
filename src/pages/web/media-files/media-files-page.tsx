@@ -6,6 +6,7 @@ import { AdminRefreshButtons } from "@/components/media-files/media-files-admin-
 import { MediaFilesList } from "@/components/media-files/media-files-list";
 import { useMediaFiles } from "@/components/media-files/use-media-files";
 import { useMediaFilesRefresh } from "@/components/media-files/use-media-files-refresh";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
@@ -38,20 +39,24 @@ export default function MediaFilesPage() {
 					{m.common_back()}
 				</Link>
 
-				<header className="flex flex-wrap items-end justify-between gap-4">
-					<div className="flex min-w-0 flex-col gap-2">
-						<h1 className="cinema-title">{m.components_media_files_data_heading()}</h1>
-						{label && <p className="text-foreground text-lg font-semibold">{label}</p>}
-						<p className="cinema-copy">
-							{title ? m.components_media_files_params_for({ title }) : m.components_media_files_params_quality_heading()}
-						</p>
-					</div>
-
-					<div className="flex flex-wrap items-center gap-2">
-						{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}
-						{hasPermission("metadata.refresh") && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
-					</div>
-				</header>
+				<PageHeader
+					contained={false}
+					title={m.components_media_files_data_heading()}
+					description={
+						<>
+							{label && <span className="text-foreground block font-semibold">{label}</span>}
+							<span className="block">
+								{title ? m.components_media_files_params_for({ title }) : m.components_media_files_params_quality_heading()}
+							</span>
+						</>
+					}
+					actions={
+						<>
+							{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}
+							{hasPermission("metadata.refresh") && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
+						</>
+					}
+				/>
 
 				<section className="cinema-surface overflow-hidden">
 					<MediaFilesList

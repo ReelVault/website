@@ -125,7 +125,7 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 		}
 	}
 
-	const peakDayName = DAY_FULL_NAMES[peakDay] ?? "Weekend";
+	const peakDayName = DAY_FULL_NAMES[peakDay] ?? m.common_not_available();
 
 	// TODO: handle better
 	const getCellColor = (minutes: number) => {
@@ -180,9 +180,10 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 										{HOURS.map((hour) => {
 											const key = `${day.index}-${hour}`;
 											const minutes = dataMap.get(key) ?? 0;
-											const hours = Math.floor(minutes / 60);
-											const mins = minutes % 60;
-											const timeStr = hours > 0 ? `${hours}h ${mins}m` : `${mins} min`;
+											const timeStr = m.common_duration_hours_minutes({
+												hours: Math.floor(minutes / 60),
+												minutes: minutes % 60,
+											});
 
 											return (
 												<Tooltip key={hour}>
@@ -192,7 +193,7 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 																type="button"
 																aria-label={`${day.fullName}, ${hour}:00–${hour}:59 — ${minutes > 0 ? timeStr : m.user_no_activity()}`}
 																className={cn(
-																	"focus-visible:outline-primary aspect-square cursor-pointer rounded-xs p-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 pointer-coarse:min-h-10 pointer-coarse:min-w-10",
+																	"transition-colors1 aspect-square cursor-pointer rounded-xs p-0 pointer-coarse:min-h-10 pointer-coarse:min-w-10",
 																	getCellColor(minutes),
 																)}
 															/>

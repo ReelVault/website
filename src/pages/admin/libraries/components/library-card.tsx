@@ -3,6 +3,7 @@ import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useLibraryScanProgress } from "@/client/hooks/use-libraries";
+import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -149,12 +150,15 @@ export function LibraryCard({
 										/>
 									))
 								) : (
-									<div className="border-border/80 rounded-lg border border-dashed p-4 text-center">
-										<p className="text-muted-foreground text-xs">{m.admin_libraries_no_paths()}</p>
-										<Button variant="primary-ghost" size="sm" className="mt-1.5" onClick={() => onEdit(lib)}>
-											{m.admin_libraries_add_path()}
-										</Button>
-									</div>
+									<AppEmptyState
+										title={m.admin_libraries_no_paths()}
+										action={
+											<Button variant="primary-ghost" size="sm" onClick={() => onEdit(lib)}>
+												{m.admin_libraries_add_path()}
+											</Button>
+										}
+										className="min-h-0 p-4"
+									/>
 								)}
 							</CollapsibleContent>
 						</Collapsible>

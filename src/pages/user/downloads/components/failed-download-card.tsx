@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
+import { DownloadCardSurface } from "./download-card-surface";
 
 /** Card for a failed / cancelled download; retry queues the same file and quality again. */
 export function FailedDownloadCard({
@@ -19,7 +20,7 @@ export function FailedDownloadCard({
 	isRetrying: boolean;
 }) {
 	return (
-		<div className="border-border/60 bg-muted/20 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+		<DownloadCardSurface tone="failed" className="gap-3 sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="bg-destructive/10 text-destructive flex size-9 shrink-0 items-center justify-center rounded-xl">
 					<Trash2 className="size-4" aria-hidden="true" />
@@ -49,6 +50,6 @@ export function FailedDownloadCard({
 					{m.user_delete_entry()}
 				</Button>
 			</div>
-		</div>
+		</DownloadCardSurface>
 	);
 }

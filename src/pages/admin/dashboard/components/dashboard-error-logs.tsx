@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAdminLogs } from "@/client/hooks/use-admin-logs";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
@@ -34,11 +34,12 @@ export function DashboardErrorLogs() {
 		logsContent = <AppErrorState error={error} title={m.admin_dashboard_failed_to_fetch_logs()} onRetry={handleRetry} />;
 	} else if (logs.length === 0) {
 		logsContent = (
-			<div className="flex flex-col items-center justify-center py-10 text-center">
-				<CheckCircle2 className="text-success size-8" />
-				<p className="text-foreground mt-3 text-sm font-semibold">{m.admin_dashboard_no_log_errors()}</p>
-				<p className="text-muted-foreground mt-1 text-xs">{m.admin_dashboard_server_healthy()}</p>
-			</div>
+			<AppEmptyState
+				icon={CheckCircle2}
+				title={m.admin_dashboard_no_log_errors()}
+				description={m.admin_dashboard_server_healthy()}
+				className="min-h-0 border-0 py-10"
+			/>
 		);
 	} else {
 		logsContent = (

@@ -1,6 +1,6 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
-import { cn } from "cn";
 import { Check } from "lucide-react";
+import { SelectableCard } from "@/components/selectable-card";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
@@ -18,14 +18,10 @@ export function MergeMetadataCandidateItem({ candidate, isSelected, onSelect }: 
 	const year = candidate.releaseDate ? getYearFromDate(candidate.releaseDate) : "—";
 
 	return (
-		<button
-			type="button"
-			aria-pressed={isSelected}
-			onClick={() => onSelect(candidate.id)}
-			className={cn(
-				"flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3 text-left transition-[border-color,background-color,color,box-shadow]",
-				isSelected ? "border-primary bg-primary/10 shadow-xs" : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/30",
-			)}
+		<SelectableCard
+			selected={isSelected}
+			onSelect={() => onSelect(candidate.id)}
+			contentClassName="flex items-center justify-between gap-3"
 		>
 			<div className="flex min-w-0 items-center gap-3">
 				<div className="border-border/60 bg-muted/40 relative aspect-2/3 w-10 shrink-0 overflow-hidden rounded-md border shadow-2xs">
@@ -50,6 +46,6 @@ export function MergeMetadataCandidateItem({ candidate, isSelected, onSelect }: 
 					</div>
 				)}
 			</div>
-		</button>
+		</SelectableCard>
 	);
 }

@@ -6,7 +6,6 @@ import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import type { detailsViewFields } from "@/client/utils/fields";
 import { SectionHeading } from "@/components/section-heading";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { SpoilerText } from "@/components/spoiler-text";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
@@ -101,7 +100,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						rating={metadata.rating}
 					/>
 
-					<SimpleAnimation direction="right" delay={100} className="flex-1">
+					<div className="flex-1">
 						<DetailsHeaderDesktopTitle
 							title={metadata.title}
 							originalTitle={metadata.originalTitle}
@@ -181,7 +180,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						/>
 
 						<DetailsRatingSources rating={metadata.rating} />
-					</SimpleAnimation>
+					</div>
 				</div>
 			</div>
 

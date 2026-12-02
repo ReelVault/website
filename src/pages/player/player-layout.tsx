@@ -23,11 +23,7 @@ export function PlayerLayout() {
 
 	return (
 		<RequireAuth requireProfile>
-			{/* view-transition-name excludes the player content from the default
-			    document cross-fade (globals.css) — entry should be instant. */}
-			<div className="[view-transition-name:player]">
-				<PlayerPage key={id} />
-			</div>
+			<PlayerPage key={id} />
 		</RequireAuth>
 	);
 }

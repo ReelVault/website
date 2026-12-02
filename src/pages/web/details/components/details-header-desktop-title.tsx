@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Flame } from "lucide-react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
+import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import type { DetailsMetaChipId } from "@/utils/details-view-preferences";
@@ -45,16 +46,12 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 	};
 
 	return (
-		<div className="mb-6 hidden lg:block">
-			<div className="cinema-kicker mb-2">{m.web_title_details()}</div>
-
-			<h1 className="text-foreground text-4xl font-black tracking-tight text-balance sm:text-5xl lg:text-6xl">{title}</h1>
-
+		<PageHeader contained={false} bordered={false} kicker={m.web_title_details()} title={title} className="mb-6 hidden lg:block">
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
-				<p className="text-muted-foreground mt-1 mb-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
+				<p className="text-muted-foreground -mt-3 text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}
 
-			<div className="mt-4 flex flex-wrap items-center gap-2">{layout.metaOrder.map(renderChip)}</div>
-		</div>
+			<div className="flex flex-wrap items-center gap-2">{layout.metaOrder.map(renderChip)}</div>
+		</PageHeader>
 	);
 }

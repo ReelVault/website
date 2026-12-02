@@ -10,7 +10,7 @@ export function CollectionByIdSkeleton() {
 					<div className="from-background via-background/40 absolute inset-0 bg-linear-to-r to-transparent" />
 				</div>
 
-				<div className="cinema-shell relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[56vh] lg:py-16">
+				<div className="cinema-canvas relative flex min-h-[46svh] flex-col justify-end py-10 lg:min-h-[56vh] lg:py-16">
 					<div className="max-w-3xl space-y-4">
 						<Skeleton className="h-4 w-32" />
 						<Skeleton className="h-10 w-72 sm:h-14 sm:w-110" />
@@ -23,7 +23,7 @@ export function CollectionByIdSkeleton() {
 				</div>
 			</section>
 
-			<main className="cinema-shell py-10 lg:py-24">
+			<main className="cinema-canvas py-10 lg:py-24">
 				<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
 					<div className="space-y-2">
 						<Skeleton className="h-7 w-48" />

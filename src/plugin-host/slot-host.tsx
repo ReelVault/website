@@ -228,11 +228,11 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	);
 
 	if (resolvedVariant === "overlay") {
-		return <div className="pointer-events-none absolute inset-0 z-30">{items}</div>;
+		return <div className="pointer-events-none absolute inset-0 z-(--z-floating)">{items}</div>;
 	}
 
 	if (resolvedVariant === "floating") {
-		return <div className="fixed right-4 bottom-24 z-40 flex flex-col items-end gap-2 sm:right-6 xl:bottom-6">{items}</div>;
+		return <div className="fixed right-4 bottom-24 z-(--z-floating) flex flex-col items-end gap-2 sm:right-6 xl:bottom-6">{items}</div>;
 	}
 
 	return items;

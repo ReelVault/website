@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatDateTime } from "@/utils/format-utils";
+import { DownloadCardSurface } from "./download-card-surface";
 
 /** Card for a ready-to-download MP4 file. */
 export function CompletedDownloadCard({
@@ -21,7 +22,7 @@ export function CompletedDownloadCard({
 	isPinning?: boolean;
 }) {
 	return (
-		<div className="border-border/70 bg-card/70 hover:border-primary/40 hover:bg-card flex flex-col gap-4 rounded-2xl border p-5 transition-[border-color,background-color] sm:flex-row sm:items-center sm:justify-between">
+		<DownloadCardSurface tone="ready" className="sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-4">
 				<div className="bg-success/10 text-success flex size-12 shrink-0 items-center justify-center rounded-2xl">
 					<Check className="size-5" aria-hidden="true" />
@@ -81,6 +82,6 @@ export function CompletedDownloadCard({
 					onConfirm={() => onDelete(job.id)}
 				/>
 			</div>
-		</div>
+		</DownloadCardSurface>
 	);
 }

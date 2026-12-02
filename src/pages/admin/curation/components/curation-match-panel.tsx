@@ -6,6 +6,7 @@ import { useCurationMatch } from "@/client/hooks/use-admin-curation";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
@@ -70,7 +71,7 @@ export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMat
 				</div>
 
 				{preview && (
-					<div className="border-border/80 flex flex-col gap-3 rounded-xl border p-4">
+					<Card padding="compact" className="gap-3">
 						<p className="text-sm font-medium">{m.admin_curation_preview_result({ count: preview.results.length })}</p>
 						<CurationResultList results={preview.results} />
 						<p className="text-muted-foreground text-xs">{m.admin_curation_audit_note()}</p>
@@ -85,7 +86,7 @@ export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMat
 							confirmLabel={m.admin_curation_apply()}
 							onConfirm={() => detach(apply())}
 						/>
-					</div>
+					</Card>
 				)}
 			</div>
 		</AdminInfoPanel>

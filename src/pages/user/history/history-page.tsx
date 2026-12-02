@@ -3,7 +3,6 @@ import { useWatchedHistory } from "@/client/hooks/use-watched-history";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -15,7 +14,14 @@ import { HistorySkeleton } from "./components/history-skeleton";
 export default function HistoryPage() {
 	const { history, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
 
-	if (isLoading) return <HistorySkeleton />;
+	if (isLoading) {
+		return (
+			<div className="flex flex-col gap-10 pb-10">
+				<UserPageHeader eyebrow={m.user_your_space()} title={m.user_history_heading()} description={m.user_history_description()} />
+				<HistorySkeleton />
+			</div>
+		);
+	}
 
 	if (error) {
 		return (
@@ -67,13 +73,9 @@ export default function HistoryPage() {
 				<section>
 					<UserSectionTitle title={m.user_last_watch()} description={m.user_history_count({ count: history.length })} />
 					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-						{history.map((item, index) => (
+						{history.map((item) => (
 							<LazyRender key={item.id} minHeight={176} rootMargin="350px 0px">
-								{() => (
-									<SimpleAnimation direction="up" delay={Math.min(index * 35, 280)}>
-										<HistoryCard item={item} />
-									</SimpleAnimation>
-								)}
+								{() => <HistoryCard item={item} />}
 							</LazyRender>
 						))}
 					</div>

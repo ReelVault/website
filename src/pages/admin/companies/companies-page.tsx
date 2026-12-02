@@ -45,7 +45,7 @@ export default function AdminCompaniesPage() {
 					{companies.map((company) => (
 						<LazyRender key={company.id} minHeight={76}>
 							{() => (
-								<Link to="/companies/$id" params={{ id: company.id }} className="group block focus:outline-none">
+								<Link to="/companies/$id" params={{ id: company.id }} className="group block">
 									<Card className="h-full overflow-hidden">
 										<CardContent className="flex items-center gap-3.5">
 											<div className="border-primary/20 bg-primary/10 text-primary group-hover:bg-primary/20 flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-xs transition-colors">

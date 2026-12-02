@@ -17,7 +17,7 @@ export function RecommendationReasonDialog({
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.web_why_this_title()}</DialogTitle>
 					<DialogDescription>{m.web_why_this_description({ title })}</DialogDescription>

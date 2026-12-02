@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowLeft, Search } from "lucide-react";
-import type { ChangeEvent, ComponentType, ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
+import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /** Detail pages and their sub-flows may return to any admin list or parent detail. */
@@ -190,7 +190,7 @@ export function AdminStickyActions({ children, className }: { children: ReactNod
 	return (
 		<div
 			className={cn(
-				"bg-background/95 border-border/70 sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6",
+				"bg-background/95 border-border/70 sticky bottom-0 z-(--z-sticky) -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6",
 				className,
 			)}
 		>
@@ -212,16 +212,17 @@ export function AdminDangerZone({
 	className?: string;
 }) {
 	return (
-		<section className={cn("border-destructive/30 bg-destructive/5 flex flex-col gap-3 rounded-xl border p-4 sm:p-5", className)}>
+		<Card variant="danger" padding="compact" className={cn("gap-3", className)}>
 			<div className="flex flex-col gap-1">
 				<h2 className="text-destructive text-sm font-semibold">{title}</h2>
 				<p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
 			</div>
 			{children !== undefined && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-		</section>
+		</Card>
 	);
 }
 
+/** Admin filter-bar search: the shared SearchInput with the muted icon and no clear button. */
 export function AdminSearch({
 	value,
 	onChange,
@@ -233,22 +234,114 @@ export function AdminSearch({
 	placeholder: string;
 	className?: string;
 }) {
-	const handleChange = (event: ChangeEvent<HTMLInputElement>) => onChange(event.target.value);
+	return (
+		<SearchInput
+			value={value}
+			onChange={onChange}
+			placeholder={placeholder}
+			ariaLabel={placeholder}
+			tone="muted"
+			showClear={false}
+			className={cn("w-full sm:max-w-xs", className)}
+		/>
+	);
+}
+
+/** Native checkbox row that selects every row on the current page. */
+export function AdminSelectAll({
+	checked,
+	onChange,
+	label,
+	indeterminate = false,
+	className,
+}: {
+	checked: boolean;
+	onChange: (checked: boolean) => void;
+	label: string;
+	indeterminate?: boolean;
+	className?: string;
+}) {
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	useEffect(() => {
+		if (inputRef.current !== null) inputRef.current.indeterminate = indeterminate;
+	}, [indeterminate]);
 
 	return (
-		<InputGroup className={cn("w-full sm:max-w-xs", className)}>
-			<InputGroupAddon>
-				<Search className="text-muted-foreground size-4" aria-hidden="true" />
-			</InputGroupAddon>
-			<InputGroupInput
-				name="search"
-				autoComplete="off"
-				aria-label={placeholder}
-				value={value}
-				onChange={handleChange}
-				placeholder={placeholder}
+		<label className={cn("flex cursor-pointer items-center gap-2 text-sm", className)}>
+			<input
+				ref={inputRef}
+				type="checkbox"
+				className="accent-primary size-4"
+				checked={checked}
+				onChange={(event) => onChange(event.target.checked)}
 			/>
-		</InputGroup>
+			{label}
+		</label>
+	);
+}
+
+/** Selected-count surface with page actions and a trailing clear action. */
+export function AdminSelectionBar({
+	countLabel,
+	clearLabel,
+	onClear,
+	showClear = true,
+	children,
+	className,
+}: {
+	countLabel: string;
+	clearLabel: string;
+	onClear: () => void;
+	/** Curation keeps the bar visible at zero; most lists only mount it when something is selected. */
+	showClear?: boolean;
+	children: ReactNode;
+	className?: string;
+}) {
+	return (
+		<Card variant="subtle" padding="dense" orientation="horizontal" className={cn("flex-wrap items-center gap-2", className)}>
+			<span className="text-sm">{countLabel}</span>
+			{children}
+			{showClear && (
+				<Button size="sm" variant="ghost" onClick={onClear}>
+					{clearLabel}
+				</Button>
+			)}
+		</Card>
+	);
+}
+
+/** Compact label/value tile for dense diagnostic grids; `danger` tints the whole tile. */
+export function AdminStatTile({
+	label,
+	value,
+	unit,
+	icon,
+	mono = false,
+	tone = "default",
+}: {
+	label: string;
+	value: ReactNode;
+	unit?: string;
+	icon?: ReactNode;
+	mono?: boolean;
+	tone?: "default" | "danger";
+}) {
+	return (
+		<Card variant={tone === "danger" ? "danger" : "subtle"} padding="compact">
+			<p className="text-muted-foreground text-xs font-medium">{label}</p>
+			<div
+				className={cn(
+					"mt-1 flex items-center gap-2 tabular-nums",
+					tone === "danger" ? "text-destructive text-sm font-semibold" : "text-foreground text-lg font-bold",
+					mono && "font-mono",
+				)}
+			>
+				{icon}
+				<span>{value}</span>
+				{unit !== undefined && <span className="text-muted-foreground text-xs font-medium">{unit}</span>}
+			</div>
+		</Card>
 	);
 }
 
@@ -310,9 +403,9 @@ export function AdminStatCard({
 
 export function EditorMessage({ message }: { message: string }) {
 	return (
-		<div className="border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-3 rounded-xl border p-5 text-sm">
+		<Card variant="danger" padding="compact" orientation="horizontal" className="items-center gap-3">
 			{message}
-		</div>
+		</Card>
 	);
 }
 
@@ -440,8 +533,8 @@ export function AdminTabs<T extends string>({
 							value={item.value}
 							disabled={item.disabled}
 							className={cn(
-								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors outline-none sm:h-auto",
-								"hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:outline-none",
+								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors sm:h-auto",
+								"hover:bg-muted/60 hover:text-foreground",
 								"data-active:bg-muted data-active:text-foreground data-active:shadow-2xs",
 								"group-data-[variant=default]/tabs-list:data-active:bg-muted group-data-[variant=default]/tabs-list:data-active:text-foreground group-data-[variant=default]/tabs-list:data-active:shadow-2xs",
 							)}

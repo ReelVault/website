@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuickConnectAuthorize } from "@/client/hooks/use-auth";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
+import { Card } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
@@ -34,7 +35,7 @@ export function QuickConnectAuthorizeBox() {
 	};
 
 	return (
-		<div className="border-border/70 bg-card/70 flex flex-col justify-between rounded-2xl border p-6 shadow-sm">
+		<Card variant="subtle" padding="roomy" className="flex flex-col justify-between">
 			<form onSubmit={handleAuthorize} className="flex flex-col gap-4">
 				<div className="flex items-center gap-3">
 					<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
@@ -78,6 +79,6 @@ export function QuickConnectAuthorizeBox() {
 					{m.auth_connect_device()}
 				</AsyncButton>
 			</form>
-		</div>
+		</Card>
 	);
 }

@@ -5,7 +5,6 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { PosterRowSkeleton } from "@/components/cards/poster-row";
 import { SectionHeading } from "@/components/section-heading";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -40,53 +39,51 @@ export function Top10Row() {
 	);
 
 	return (
-		<SimpleAnimation direction="up" duration={260}>
-			<section aria-labelledby={headingId} className="flex flex-col gap-7">
-				<SectionHeading
-					id={headingId}
-					title={m.web_top10_title()}
-					description={period === "week" ? m.web_top10_description_week() : m.web_top10_description_month()}
-					action={toggle}
+		<section aria-labelledby={headingId} className="flex flex-col gap-7">
+			<SectionHeading
+				id={headingId}
+				title={m.web_top10_title()}
+				description={period === "week" ? m.web_top10_description_week() : m.web_top10_description_month()}
+				action={toggle}
+			/>
+
+			{top10Query.isPending && <PosterRowSkeleton label={m.web_top10_loading()} />}
+
+			{top10Query.isError && (
+				<AppErrorState
+					className="max-w-xl"
+					title={m.web_top10_error_title()}
+					description={m.web_top10_error_description()}
+					error={top10Query.error}
+					onRetry={() => {
+						detach(top10Query.refetch());
+					}}
 				/>
+			)}
 
-				{top10Query.isPending && <PosterRowSkeleton label={m.web_top10_loading()} />}
+			{top10Query.isSuccess && top10Query.data.items.length === 0 && (
+				<AppEmptyState className="max-w-xl" title={m.web_top10_empty_title()} description={m.web_top10_empty_description()} />
+			)}
 
-				{top10Query.isError && (
-					<AppErrorState
-						className="max-w-xl"
-						title={m.web_top10_error_title()}
-						description={m.web_top10_error_description()}
-						error={top10Query.error}
-						onRetry={() => {
-							detach(top10Query.refetch());
-						}}
-					/>
-				)}
+			{top10Query.isSuccess && top10Query.data.items.length > 0 && (
+				<div className="poster-shelf">
+					{top10Query.data.items.map(({ rank, plays, metadata }) => {
+						const playLabel = m.web_top10_plays({ count: plays });
 
-				{top10Query.isSuccess && top10Query.data.items.length === 0 && (
-					<AppEmptyState className="max-w-xl" title={m.web_top10_empty_title()} description={m.web_top10_empty_description()} />
-				)}
-
-				{top10Query.isSuccess && top10Query.data.items.length > 0 && (
-					<div className="poster-shelf">
-						{top10Query.data.items.map(({ rank, plays, metadata }) => {
-							const playLabel = m.web_top10_plays({ count: plays });
-
-							return (
-								<MetadataCard
-									key={metadata.id}
-									metadata={metadata}
-									fluid
-									rank={rank}
-									callout="top10"
-									caption={playLabel}
-									accessibleLabel={m.web_top10_card_aria({ rank: String(rank), plays: playLabel, title: metadata.title })}
-								/>
-							);
-						})}
-					</div>
-				)}
-			</section>
-		</SimpleAnimation>
+						return (
+							<MetadataCard
+								key={metadata.id}
+								metadata={metadata}
+								fluid
+								rank={rank}
+								callout="top10"
+								caption={playLabel}
+								accessibleLabel={m.web_top10_card_aria({ rank: String(rank), plays: playLabel, title: metadata.title })}
+							/>
+						);
+					})}
+				</div>
+			)}
+		</section>
 	);
 }

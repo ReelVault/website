@@ -2,9 +2,17 @@ import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
+import { m } from "@/paraglide/messages";
 
 function Pagination({ className, ...props }: ComponentProps<"nav">) {
-	return <nav aria-label="pagination" data-slot="pagination" className={cn("mx-auto flex w-full justify-center", className)} {...props} />;
+	return (
+		<nav
+			aria-label={m.common_pagination_aria()}
+			data-slot="pagination"
+			className={cn("mx-auto flex w-full justify-center", className)}
+			{...props}
+		/>
+	);
 }
 
 function PaginationContent({ className, ...props }: ComponentProps<"ul">) {
@@ -32,18 +40,22 @@ function PaginationLink({ className, isActive, size = "icon", ...props }: Pagina
 	);
 }
 
-function PaginationPrevious({ className, text = "Previous", ...props }: ComponentProps<typeof PaginationLink> & { text?: string }) {
+function PaginationPrevious({
+	className,
+	text = m.common_previous(),
+	...props
+}: ComponentProps<typeof PaginationLink> & { text?: string }) {
 	return (
-		<PaginationLink aria-label="Go to previous page" size="default" className={cn("pl-1.5!", className)} {...props}>
+		<PaginationLink aria-label={m.common_previous_page_aria()} size="default" className={cn("pl-1.5!", className)} {...props}>
 			<ChevronLeftIcon data-icon="inline-start" />
 			<span className="hidden sm:block">{text}</span>
 		</PaginationLink>
 	);
 }
 
-function PaginationNext({ className, text = "Next", ...props }: ComponentProps<typeof PaginationLink> & { text?: string }) {
+function PaginationNext({ className, text = m.common_next(), ...props }: ComponentProps<typeof PaginationLink> & { text?: string }) {
 	return (
-		<PaginationLink aria-label="Go to next page" size="default" className={cn("pr-1.5!", className)} {...props}>
+		<PaginationLink aria-label={m.common_next_page_aria()} size="default" className={cn("pr-1.5!", className)} {...props}>
 			<span className="hidden sm:block">{text}</span>
 			<ChevronRightIcon data-icon="inline-end" />
 		</PaginationLink>

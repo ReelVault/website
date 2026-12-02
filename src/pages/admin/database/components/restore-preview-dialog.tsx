@@ -176,7 +176,7 @@ export function RestorePreviewDialog({
 				if (!restorePending) onOpenChange(next);
 			}}
 		>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent size="3xl">
 				<DialogHeader className="gap-1.5">
 					<DialogTitle>{m.admin_database_restore_preview_title({ fileName })}</DialogTitle>
 					<DialogDescription>{m.admin_database_restore_preview_description()}</DialogDescription>

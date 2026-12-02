@@ -25,7 +25,7 @@ export function StreamBlockDialog({ isOpen, title, description, confirmLabel, is
 				if (!open) onCancel();
 			}}
 		>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<div className="text-destructive flex items-center gap-2">
 						<AlertTriangle className="size-5" />

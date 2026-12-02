@@ -1,6 +1,5 @@
-import { Search, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { SearchInput } from "@/components/search-input";
 import { m } from "@/paraglide/messages";
 
 /** User settings filter. `/` focuses it from anywhere on the page, Escape clears it. */
@@ -29,35 +28,16 @@ export function SettingsSearch({ value, onChange }: { value: string; onChange: (
 	}, [onChange]);
 
 	return (
-		<InputGroup className="sm:max-w-sm">
-			<InputGroupAddon>
-				<Search className="text-primary size-4" aria-hidden="true" />
-			</InputGroupAddon>
-			<InputGroupInput
-				ref={inputRef}
-				id="user-settings-search"
-				type="text"
-				inputMode="search"
-				autoComplete="off"
-				aria-label={m.user_settings_search_aria()}
-				placeholder={m.user_settings_search_placeholder()}
-				value={value}
-				onChange={(event) => onChange(event.target.value)}
-			/>
-			{value !== "" && (
-				<InputGroupAddon align="inline-end">
-					<InputGroupButton
-						size="icon-sm"
-						aria-label={m.user_settings_search_clear()}
-						onClick={() => {
-							onChange("");
-							inputRef.current?.focus();
-						}}
-					>
-						<X aria-hidden="true" />
-					</InputGroupButton>
-				</InputGroupAddon>
-			)}
-		</InputGroup>
+		<SearchInput
+			inputRef={inputRef}
+			id="user-settings-search"
+			value={value}
+			onChange={onChange}
+			ariaLabel={m.user_settings_search_aria()}
+			placeholder={m.user_settings_search_placeholder()}
+			clearAriaLabel={m.user_settings_search_clear()}
+			onClear={() => inputRef.current?.focus()}
+			className="sm:max-w-sm"
+		/>
 	);
 }

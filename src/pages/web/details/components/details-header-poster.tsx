@@ -1,5 +1,4 @@
 import { RatingBadge } from "@/components/rating-badge";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages";
@@ -28,8 +27,8 @@ interface DetailsHeaderPosterProps {
 
 export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdatedAt, rating }: DetailsHeaderPosterProps) {
 	return (
-		<SimpleAnimation direction="up" className="hidden space-y-4 lg:sticky lg:top-[calc(var(--navbar-height)+1.5rem)] lg:block lg:w-1/3">
-			<div className="group relative mx-auto max-w-sm lg:mx-0" style={{ viewTransitionName: `title-${metadataId}` }}>
+		<div className="hidden space-y-4 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:block lg:w-1/3">
+			<div className="group relative mx-auto max-w-sm lg:mx-0">
 				<div className="border-border/80 bg-card relative overflow-hidden rounded-xl border shadow-2xl">
 					<div className="aspect-2/3">
 						<ApiImage
@@ -77,6 +76,6 @@ export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdated
 			<div className="flex w-full items-center justify-center">
 				<DetailsUserRating metadataId={metadataId} />
 			</div>
-		</SimpleAnimation>
+		</div>
 	);
 }

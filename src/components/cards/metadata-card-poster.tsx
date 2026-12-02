@@ -20,7 +20,6 @@ export function MetadataCardPoster({
 	metadata,
 	size = "default",
 	fluid = false,
-	transitionName,
 	poster,
 	genres,
 	callout,
@@ -46,7 +45,6 @@ export function MetadataCardPoster({
 	size?: "default" | "lg";
 	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
 	fluid?: boolean;
-	transitionName?: string;
 	poster?: ReturnType<typeof getMetadataPoster>;
 	genres: NonNullable<RequireFields<MetadataWithRelation, typeof metadataCardFields>["genres"]>;
 	/** Server-supplied ranking ribbon; new-content labels are derived from the metadata fields. */
@@ -102,10 +100,7 @@ export function MetadataCardPoster({
 	}
 
 	return (
-		<div
-			className="bg-card ring-primary/0 ring-offset-background pointer-events-none relative z-20 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2"
-			style={transitionName ? { viewTransitionName: transitionName } : undefined}
-		>
+		<div className="bg-card ring-primary/0 ring-offset-background pointer-events-none relative z-20 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
 			<AspectRatio ratio={2 / 3}>
 				<ApiImage
 					fileId={poster?.id}

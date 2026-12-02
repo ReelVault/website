@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { translateByKey } from "@/utils/translate-error";
 
 /** Inline, read-only list of the files a library deliberately skipped. */
 export function IgnoredAssetsPanel({ libraryId, onClose }: { libraryId: string; onClose: () => void }) {
@@ -35,7 +36,7 @@ export function IgnoredAssetsPanel({ libraryId, onClose }: { libraryId: string; 
 						<p className="text-muted-foreground truncate text-xs" title={asset.fileName}>
 							{asset.fileName}
 						</p>
-						<p className="text-muted-foreground text-xs">{asset.reason}</p>
+						<p className="text-muted-foreground text-xs">{translateByKey(asset.reason)}</p>
 					</div>
 				))}
 			</div>

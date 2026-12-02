@@ -3,11 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
+import { DownloadCardSurface } from "./download-card-surface";
 
 /** Active download card (1.5 s polling comes from the page — here it is presentation only). */
 export function ActiveDownloadCard({ job, onDelete }: { job: DownloadsListItem; onDelete: (jobId: string) => void }) {
 	return (
-		<div className="border-primary/30 bg-primary/5 flex flex-col gap-4 rounded-2xl border p-5 shadow-xs transition-colors">
+		<DownloadCardSurface tone="active">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex min-w-0 items-center gap-3.5">
 					<div className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl">
@@ -50,6 +51,6 @@ export function ActiveDownloadCard({ job, onDelete }: { job: DownloadsListItem; 
 					<span>{m.common_percent_value({ value: Math.round(job.progressPercent) })}</span>
 				</div>
 			</div>
-		</div>
+		</DownloadCardSurface>
 	);
 }

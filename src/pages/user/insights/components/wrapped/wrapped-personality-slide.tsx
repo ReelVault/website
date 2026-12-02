@@ -2,6 +2,7 @@ import type { WrappedInsights } from "@reelvault/sdk";
 import { Clock, Film, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import { WrappedPanel } from "./wrapped-panel";
 
 interface WrappedPersonalitySlideProps {
 	data: WrappedInsights;
@@ -31,26 +32,26 @@ export function WrappedPersonalitySlide({ data, personalityTitle, personalityDes
 			</div>
 
 			<div className="grid w-full grid-cols-1 gap-4 pt-4 sm:grid-cols-3">
-				<div className="border-border/70 bg-card/60 flex flex-col items-center justify-center rounded-2xl border p-5 shadow-sm">
+				<WrappedPanel className="flex flex-col items-center justify-center p-5 shadow-sm">
 					<Clock className="text-primary mb-2 size-6" aria-hidden="true" />
 					<p className="text-muted-foreground text-xs font-bold">{m.user_total_time()}</p>
 					<p className="text-primary mt-1 text-3xl font-black tabular-nums">{m.user_total_days({ count: data.totalDays })}</p>
 					<p className="text-muted-foreground text-xs tabular-nums">{m.user_total_watch_minutes({ count: data.totalMinutes })}</p>
-				</div>
+				</WrappedPanel>
 
-				<div className="border-border/70 bg-card/60 flex flex-col items-center justify-center rounded-2xl border p-5 shadow-sm">
+				<WrappedPanel className="flex flex-col items-center justify-center p-5 shadow-sm">
 					<Film className="text-foreground mb-2 size-6" aria-hidden="true" />
 					<p className="text-muted-foreground text-xs font-bold">{m.components_search_titles_heading()}</p>
 					<p className="text-foreground mt-1 text-3xl font-black tabular-nums">{data.titlesWatched}</p>
 					<p className="text-muted-foreground text-xs">{m.user_different_items()}</p>
-				</div>
+				</WrappedPanel>
 
-				<div className="border-border/70 bg-card/60 flex flex-col items-center justify-center rounded-2xl border p-5 shadow-sm">
+				<WrappedPanel className="flex flex-col items-center justify-center p-5 shadow-sm">
 					<Play className="text-success mb-2 size-6 fill-current" aria-hidden="true" />
 					<p className="text-muted-foreground text-xs font-bold">{m.user_total_plays()}</p>
 					<p className="text-success mt-1 text-3xl font-black tabular-nums">{data.moviesWatchedCount + data.episodesWatchedCount}</p>
 					<p className="text-muted-foreground text-xs">{m.user_sessions_total()}</p>
-				</div>
+				</WrappedPanel>
 			</div>
 		</div>
 	);

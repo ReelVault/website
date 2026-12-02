@@ -4,6 +4,7 @@ import { Cog, Layers, Puzzle, Sparkles, Volume2, Wrench } from "lucide-react";
 import { createElement, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import { WorkerCard } from "./worker-card";
 import { formatMsDuration, getWorkerMeta } from "./worker-utils";
 
 function getWorkerIcon(workerId: string) {
@@ -56,14 +57,7 @@ export function WorkerQueueCard({ worker }: WorkerQueueCardProps) {
 	}
 
 	return (
-		<article
-			className={cn(
-				"group relative flex flex-col justify-between rounded-xl border p-3.5 transition-[border-color,background-color,color,box-shadow] duration-200",
-				isBusy
-					? "border-primary/40 bg-primary/2 ring-primary/15 shadow-xs ring-1"
-					: "border-border/50 bg-card/40 hover:border-border/80 hover:bg-card/70",
-			)}
-		>
+		<WorkerCard active={isBusy} dense className="flex flex-col justify-between">
 			<div className="flex items-start justify-between gap-2.5">
 				<div className="flex min-w-0 items-center gap-2.5">
 					<div
@@ -112,6 +106,6 @@ export function WorkerQueueCard({ worker }: WorkerQueueCardProps) {
 					<span className="tabular-nums">{worker.stats.failed}</span>
 				</div>
 			</div>
-		</article>
+		</WorkerCard>
 	);
 }

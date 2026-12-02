@@ -80,7 +80,7 @@ export function DetailsAddViewingDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.web_title_history_add_title()}</DialogTitle>
 					<DialogDescription>{m.web_title_history_add_description()}</DialogDescription>

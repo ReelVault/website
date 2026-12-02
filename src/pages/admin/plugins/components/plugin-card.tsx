@@ -17,6 +17,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
@@ -78,7 +79,7 @@ export function PluginCard({
 	}
 
 	return (
-		<article className="border-border bg-card hover:border-primary/40 flex flex-col gap-4 rounded-xl border p-5 shadow-xs transition-[border-color,box-shadow] hover:shadow-md">
+		<Card variant="subtle" padding="compact" className="flex flex-col gap-4">
 			<div className="flex items-start gap-3">
 				<div className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-xl">
 					<Puzzle className="size-6" />
@@ -285,6 +286,6 @@ export function PluginCard({
 					<ActionReason decision={remove} />
 				</div>
 			</div>
-		</article>
+		</Card>
 	);
 }

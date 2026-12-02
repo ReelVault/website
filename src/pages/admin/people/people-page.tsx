@@ -9,7 +9,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { PersonCard } from "./components/person-card";
 
@@ -85,20 +85,17 @@ export default function AdminPeoplePage() {
 		peopleContent = (
 			<div className="flex flex-col gap-6">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<label className="flex cursor-pointer items-center gap-2 text-sm">
-						<input type="checkbox" className="accent-primary size-4" checked={allOnPageSelected} onChange={() => toggleAllOnPage()} />
-						{m.admin_people_select_all()}
-					</label>
+					<AdminSelectAll checked={allOnPageSelected} onChange={() => toggleAllOnPage()} label={m.admin_people_select_all()} />
 					{selectedIds.size > 0 && (
-						<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
-							<span className="text-sm">{m.admin_people_selected_count({ count: selectedIds.size })}</span>
+						<AdminSelectionBar
+							countLabel={m.admin_people_selected_count({ count: selectedIds.size })}
+							clearLabel={m.admin_people_clear_selection()}
+							onClear={clearSelection}
+						>
 							<Button size="sm" variant="outline" disabled={bulkRefreshPeople.isPending} onClick={() => detach(refreshSelectedPeople())}>
 								{m.admin_people_refresh_selected()}
 							</Button>
-							<Button size="sm" variant="ghost" onClick={clearSelection}>
-								{m.admin_people_clear_selection()}
-							</Button>
-						</div>
+						</AdminSelectionBar>
 					)}
 				</div>
 				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">

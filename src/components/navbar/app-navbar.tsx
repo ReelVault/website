@@ -22,10 +22,10 @@ export function AppNavbar() {
 		<>
 			<nav
 				className={cn(
-					"border-border bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 top-[var(--announcement-height)] z-40 border-b shadow-[0_1px_12px_oklch(0_0_0/0.25)] backdrop-blur-xl backdrop-saturate-150 xl:py-2",
+					"border-border bg-background/95 supports-backdrop-filter:bg-background/80 fixed inset-x-0 top-[var(--announcement-height)] z-(--z-nav) border-b shadow-[0_1px_12px_oklch(0_0_0/0.25)] backdrop-blur-xl backdrop-saturate-150 xl:py-2",
 				)}
 			>
-				<div className="mx-auto flex h-14 w-full items-center px-4 sm:px-6 lg:px-8 xl:h-11 2xl:px-24">
+				<div className="cinema-canvas flex h-14 items-center xl:h-11">
 					<Link to="/dashboard" className="group flex min-h-11 items-center gap-2.5" aria-label={m.web_navbar_home_aria()}>
 						<Logo className="h-7 w-auto transition-transform group-hover:scale-[1.02]" />
 					</Link>

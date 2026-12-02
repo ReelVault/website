@@ -1,7 +1,7 @@
 import type { PlaybackSessionSummary } from "@reelvault/sdk";
-import { cn } from "cn";
 import { Tv } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
+import { SelectableCard } from "@/components/selectable-card";
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
@@ -42,17 +42,11 @@ export function RemoteSessionsListSection({
 			</div>
 			<div className="flex flex-col gap-3">
 				{sessions.map((session) => (
-					<button
+					<SelectableCard
 						key={session.sessionId}
-						type="button"
-						onClick={() => onSelectSession(session.sessionId)}
-						aria-pressed={selectedSessionId === session.sessionId}
-						className={cn(
-							"focus-visible:ring-ring flex min-h-16 items-center gap-4 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-3",
-							selectedSessionId === session.sessionId
-								? "border-primary/60 bg-primary/5"
-								: "border-border/70 bg-card/70 hover:border-primary/40",
-						)}
+						selected={selectedSessionId === session.sessionId}
+						onSelect={() => onSelectSession(session.sessionId)}
+						contentClassName="flex min-h-16 items-center gap-4 p-4"
 					>
 						<div className="bg-primary/10 text-primary relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl">
 							{session.posterImageId ? (
@@ -83,7 +77,7 @@ export function RemoteSessionsListSection({
 								</p>
 							)}
 						</div>
-					</button>
+					</SelectableCard>
 				))}
 			</div>
 		</section>

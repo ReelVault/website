@@ -56,7 +56,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	if (collectionDetailsQuery.isError) {
 		return (
 			<div className="cinema-page">
-				<div className="cinema-shell">
+				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_collection_fetch_failed()}
 						description={m.web_check_connection()}

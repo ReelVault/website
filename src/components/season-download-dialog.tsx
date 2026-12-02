@@ -2,6 +2,7 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { useState } from "react";
 import { type DownloadQuality, useQueueSeasonDownload } from "@/client/hooks/use-downloads";
 import { PROFILES } from "@/components/offline-download-dialog";
+import { SelectableLabelCard } from "@/components/selectable-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -44,7 +45,7 @@ export function SeasonDownloadDialog({ open, onOpenChange, seasonId }: SeasonDow
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.components_season_download_title()}</DialogTitle>
 					<DialogDescription>{m.components_season_download_description()}</DialogDescription>
@@ -59,17 +60,18 @@ export function SeasonDownloadDialog({ open, onOpenChange, seasonId }: SeasonDow
 					className="gap-2"
 				>
 					{PROFILES.map((profile) => (
-						<label
+						<SelectableLabelCard
 							key={profile.id}
 							htmlFor={`season-quality-${profile.id}`}
-							className="border-border flex cursor-pointer items-start gap-3 rounded-lg border p-3"
+							selected={quality === profile.id}
+							contentClassName="flex items-start gap-3"
 						>
 							<RadioGroupItem value={profile.id} id={`season-quality-${profile.id}`} className="mt-1" />
 							<span className="min-w-0">
 								<span className="block text-sm font-medium">{profile.label}</span>
 								<span className="text-muted-foreground block text-xs">{profile.description}</span>
 							</span>
-						</label>
+						</SelectableLabelCard>
 					))}
 				</RadioGroup>
 

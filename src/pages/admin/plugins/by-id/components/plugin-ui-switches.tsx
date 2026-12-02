@@ -1,6 +1,7 @@
 import type { PluginUiContribution, PluginUiSurfaceKind } from "@reelvault/sdk";
 import { Eye } from "lucide-react";
 import { useAdminPluginUi } from "@/client/hooks/use-admin-plugin-ui";
+import { PreferenceRow } from "@/components/preference-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -46,7 +47,7 @@ export function PluginUiSwitches({ pluginId }: { pluginId: string }) {
 			}
 		>
 			<div className="flex flex-col gap-5">
-				<div className="border-border bg-background/40 flex items-center justify-between gap-4 rounded-xl border p-3">
+				<PreferenceRow layout="split">
 					<div>
 						<p className="text-sm font-medium">{m.admin_plugins_ui_master()}</p>
 						<p className="text-muted-foreground text-xs">{m.admin_plugins_ui_master_desc()}</p>
@@ -57,7 +58,7 @@ export function PluginUiSwitches({ pluginId }: { pluginId: string }) {
 						onCheckedChange={(enabled) => save(enabled, disabledKeys)}
 						aria-label={m.admin_plugins_ui_master()}
 					/>
-				</div>
+				</PreferenceRow>
 
 				{SURFACE_ORDER.map((surface) => {
 					const items = settings.contributions.filter((item) => item.surface === surface);

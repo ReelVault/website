@@ -25,9 +25,9 @@ export default function DiscoveryPage() {
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell relative">
-				<DiscoveryHero />
+			<DiscoveryHero />
 
+			<main className="cinema-canvas relative">
 				<div className="mt-2 flex flex-wrap items-center gap-3">
 					<Button type="button" variant="outline" onClick={() => openRandomPick({ unwatched: true })}>
 						{m.web_random_button()}

@@ -1,7 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { FullscreenDialog, FullscreenDialogTrigger } from "@/components/fullscreen-dialog";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
 import { currentYear } from "@/utils/date-utils";
 
@@ -20,13 +20,13 @@ export function InsightsWrappedModal() {
 	const [isOpen, setIsOpen] = useState(false);
 
 	return (
-		<FullscreenDialog
+		<Dialog
 			open={isOpen}
 			onOpenChange={(open) => {
 				setIsOpen(open);
 			}}
 		>
-			<FullscreenDialogTrigger
+			<DialogTrigger
 				render={
 					<Button type="button" variant="default" size="sm" className="group relative overflow-hidden">
 						<Sparkles className="mr-2 size-4" aria-hidden="true" />
@@ -40,6 +40,6 @@ export function InsightsWrappedModal() {
 					<LazyInsightsWrappedContent year={year} />
 				</Suspense>
 			)}
-		</FullscreenDialog>
+		</Dialog>
 	);
 }

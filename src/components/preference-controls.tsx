@@ -1,4 +1,6 @@
+import { cn } from "cn";
 import { ArrowLeft, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -44,6 +46,33 @@ export function PreferenceSelect({
 	);
 }
 
+/** Bordered preference surface shared by settings rows and profile preference lists. */
+export function PreferenceRow({
+	as: Component = "div",
+	layout = "inline",
+	className,
+	children,
+}: {
+	as?: "div" | "li";
+	layout?: "inline" | "stacked" | "split";
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<Component
+			className={cn(
+				"border-border bg-background/40 rounded-xl border text-sm",
+				layout === "inline" && "flex min-h-11 items-center gap-3 px-3",
+				layout === "stacked" && "flex min-h-14 flex-col justify-center gap-1 p-3",
+				layout === "split" && "flex items-center justify-between gap-4 p-3",
+				className,
+			)}
+		>
+			{children}
+		</Component>
+	);
+}
+
 export function PreferenceToggle({
 	label,
 	description,
@@ -56,13 +85,13 @@ export function PreferenceToggle({
 	onChange: (checked: boolean) => void;
 }) {
 	return (
-		<div className="border-border bg-background/40 flex min-h-14 flex-col justify-center gap-1 rounded-xl border p-3 text-sm">
+		<PreferenceRow layout="stacked">
 			<div className="flex items-center gap-3">
 				<Switch checked={checked} onCheckedChange={(value) => onChange(value)} aria-label={label} />
 				<span>{label}</span>
 			</div>
 			<p className="text-muted-foreground text-xs leading-snug">{description}</p>
-		</div>
+		</PreferenceRow>
 	);
 }
 

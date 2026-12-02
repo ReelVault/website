@@ -2,8 +2,9 @@ import type { AdminStats } from "@reelvault/sdk";
 import { Activity } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { AdminSection } from "@/pages/admin/admin-ui";
+import { AdminSection, AdminStatTile } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 
@@ -55,50 +56,48 @@ export function DashboardServerResources({ stats }: { stats?: AdminStats }) {
 		resourcesContent = (
 			<div className="flex flex-col gap-4">
 				{/* V8 heap bar — live objects against the heap limit */}
-				<div className="border-border/70 bg-card/60 flex flex-col gap-2 rounded-xl border p-4">
-					<div className="flex items-center justify-between text-xs">
-						<span className="text-foreground font-medium">{m.admin_resources_v8_heap_usage()}</span>
-						<span className="text-primary font-mono font-bold tabular-nums">{m.common_percent_value({ value: heapPercent })}</span>
+				<Card variant="subtle" padding="none">
+					<div className="flex flex-col gap-2 p-4">
+						<div className="flex items-center justify-between text-xs">
+							<span className="text-foreground font-medium">{m.admin_resources_v8_heap_usage()}</span>
+							<span className="text-primary font-mono font-bold tabular-nums">{m.common_percent_value({ value: heapPercent })}</span>
+						</div>
+						<Progress value={heapPercent} />
+						<div className="text-muted-foreground flex items-center justify-between text-xs">
+							<span>
+								{m.admin_dashboard_used_label()} {formatFileSize(heapUsed)}
+							</span>
+							<span>{m.admin_resources_limit_value({ value: formatFileSize(heapCeiling) })}</span>
+						</div>
 					</div>
-					<Progress value={heapPercent} />
-					<div className="text-muted-foreground flex items-center justify-between text-xs">
-						<span>
-							{m.admin_dashboard_used_label()} {formatFileSize(heapUsed)}
-						</span>
-						<span>{m.admin_resources_limit_value({ value: formatFileSize(heapCeiling) })}</span>
-					</div>
-				</div>
+				</Card>
 
 				{/* Whole-machine RAM bar — from system resource monitoring */}
 				{systemMemory && (
-					<div className="border-border/70 bg-card/60 flex flex-col gap-2 rounded-xl border p-4">
-						<div className="flex items-center justify-between text-xs">
-							<span className="text-foreground font-medium">{m.admin_dashboard_system_ram()}</span>
-							<span className="text-primary font-mono font-bold tabular-nums">
-								{m.common_percent_value({ value: systemMemory.percent })}
-							</span>
+					<Card variant="subtle" padding="none">
+						<div className="flex flex-col gap-2 p-4">
+							<div className="flex items-center justify-between text-xs">
+								<span className="text-foreground font-medium">{m.admin_dashboard_system_ram()}</span>
+								<span className="text-primary font-mono font-bold tabular-nums">
+									{m.common_percent_value({ value: systemMemory.percent })}
+								</span>
+							</div>
+							<Progress value={systemMemory.percent} />
+							<div className="text-muted-foreground flex items-center justify-between text-xs">
+								<span>
+									{m.admin_dashboard_used_label_system()} {formatFileSize(systemMemory.usedMb * 1024 * 1024)}
+								</span>
+								<span>
+									{m.admin_dashboard_total_label()} {formatFileSize(systemMemory.totalMb * 1024 * 1024)}
+								</span>
+							</div>
 						</div>
-						<Progress value={systemMemory.percent} />
-						<div className="text-muted-foreground flex items-center justify-between text-xs">
-							<span>
-								{m.admin_dashboard_used_label_system()} {formatFileSize(systemMemory.usedMb * 1024 * 1024)}
-							</span>
-							<span>
-								{m.admin_dashboard_total_label()} {formatFileSize(systemMemory.totalMb * 1024 * 1024)}
-							</span>
-						</div>
-					</div>
+					</Card>
 				)}
 
 				<div className="grid grid-cols-2 gap-3">
-					<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-						<p className="text-muted-foreground text-xs font-medium">{m.admin_dashboard_rss_memory()}</p>
-						<p className="text-foreground mt-1 text-lg font-bold tabular-nums">{formatFileSize(stats.memory.rss)}</p>
-					</div>
-					<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-						<p className="text-muted-foreground text-xs font-medium">{m.admin_resources_array_buffers()}</p>
-						<p className="text-foreground mt-1 text-lg font-bold tabular-nums">{formatFileSize(stats.memory.arrayBuffers)}</p>
-					</div>
+					<AdminStatTile label={m.admin_dashboard_rss_memory()} value={formatFileSize(stats.memory.rss)} />
+					<AdminStatTile label={m.admin_resources_array_buffers()} value={formatFileSize(stats.memory.arrayBuffers)} />
 				</div>
 
 				<div className="border-border/50 bg-muted/20 flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs">

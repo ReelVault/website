@@ -5,9 +5,11 @@ import { useQuickConnectAuthorize, useQuickConnectRedeem } from "@/client/hooks/
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
+import { AuthPageShell } from "@/pages/auth/components/auth-card";
 import { QuickConnectCard } from "@/pages/auth/quick-connect/quick-connect-card";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -96,19 +98,21 @@ export default function QuickConnectPage() {
 
 		if (user) {
 			return (
-				<section className="border-border bg-card/85 relative overflow-hidden rounded-3xl border p-6 shadow-2xl sm:p-8">
-					<div className="border-border/60 mb-6 flex items-center gap-3 border-b pb-4">
-						<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
-							<Tv className="size-5" />
+				<Card variant="subtle" padding="none">
+					<div className="relative p-6 sm:p-8">
+						<div className="border-border/60 mb-6 flex items-center gap-3 border-b pb-4">
+							<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
+								<Tv className="size-5" />
+							</div>
+							<div>
+								<h1 className="text-lg font-bold">{m.auth_quick_connect_hub()}</h1>
+								<p className="text-muted-foreground text-xs">{m.auth_connect_tv_note()}</p>
+							</div>
 						</div>
-						<div>
-							<h1 className="text-lg font-bold">{m.auth_quick_connect_hub()}</h1>
-							<p className="text-muted-foreground text-xs">{m.auth_connect_tv_note()}</p>
-						</div>
-					</div>
 
-					<QuickConnectCard />
-				</section>
+						<QuickConnectCard />
+					</div>
+				</Card>
 			);
 		}
 
@@ -139,16 +143,15 @@ export default function QuickConnectPage() {
 	};
 
 	return (
-		<div className="bg-background relative flex min-h-svh w-full flex-col items-center justify-center overflow-hidden p-4 sm:p-6">
-			<AuthBackdrop />
-
-			<QuickConnectHeader hasUser={Boolean(user)} />
-
-			<main className="relative z-10 w-full max-w-2xl">
-				<SimpleAnimation direction="up" duration={260}>
-					{renderQuickConnectArea()}
-				</SimpleAnimation>
-			</main>
-		</div>
+		<AuthPageShell
+			width="2xl"
+			className="px-4 py-6 sm:px-6"
+			backdrop={<AuthBackdrop />}
+			topSlot={<QuickConnectHeader hasUser={Boolean(user)} />}
+		>
+			<SimpleAnimation direction="up" duration={260}>
+				{renderQuickConnectArea()}
+			</SimpleAnimation>
+		</AuthPageShell>
 	);
 }

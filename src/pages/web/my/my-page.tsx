@@ -1,5 +1,6 @@
 import { UserRound } from "lucide-react";
 import { LazyRender } from "@/components/lazy-render";
+import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
 import {
@@ -20,15 +21,18 @@ export default function MyPage() {
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell flex flex-col gap-12 pb-20">
-				<header className="pt-4">
-					<h1 className="cinema-title flex items-center gap-3">
-						<UserRound className="size-7" aria-hidden="true" />
-						{m.navbar_my_reelvault()}
-					</h1>
-					<p className="text-muted-foreground mt-2 max-w-2xl text-sm">{m.my_hub_description()}</p>
-				</header>
+			<PageHeader
+				kicker={
+					<>
+						<UserRound className="size-4" aria-hidden="true" />
+						{m.user_your_space()}
+					</>
+				}
+				title={m.navbar_my_reelvault()}
+				description={m.my_hub_description()}
+			/>
 
+			<main className="cinema-canvas flex flex-col gap-12 pb-20">
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <ContinueWatchingSection />}</LazyRender>
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <WatchlistSection />}</LazyRender>
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <WatchAgainSection />}</LazyRender>

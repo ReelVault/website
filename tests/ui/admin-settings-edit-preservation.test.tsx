@@ -116,7 +116,7 @@ describe("admin settings search UI", () => {
 	test("keeps an unsaved edit while searching and re-seeds after a save", async () => {
 		currentValue = "from-server";
 		const view = render(<AdminSettingsPage />);
-		const field = () => view.getByLabelText("custom.testSetting") as HTMLInputElement;
+		const field = () => view.getByLabelText("Test Setting") as HTMLInputElement;
 
 		await waitFor(() => expect(field()).toBeTruthy());
 		fireEvent.change(field(), { target: { value: "my edit" } });

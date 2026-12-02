@@ -35,11 +35,11 @@ function StubTitle({ children }: { children: ReactNode }) {
 	return <h2>{children}</h2>;
 }
 
-await mock.module("@/components/fullscreen-dialog", () => ({
-	FullscreenDialogContent: StubContent,
-	FullscreenDialogDescription: StubDescription,
-	FullscreenDialogHeader: StubHeader,
-	FullscreenDialogTitle: StubTitle,
+await mock.module("@/components/ui/dialog", () => ({
+	DialogContent: StubContent,
+	DialogDescription: StubDescription,
+	DialogHeader: StubHeader,
+	DialogTitle: StubTitle,
 }));
 
 const { InsightsWrappedContent } = await import("@/pages/user/insights/components/insights-wrapped-content");

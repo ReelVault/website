@@ -11,6 +11,27 @@
 	--navbar-height: 57px;
 	/* The header banner is one 40px row plus its border; :has() raises this while it is visible. */
 	--announcement-height: 0px;
+	/* Sticky controls start below the announcement banner and the fixed navbar. */
+	--sticky-top: calc(var(--navbar-height) + var(--announcement-height));
+
+	/* One focus recipe for every control and link: a visible outline that is not
+	   clipped by rounded cards or hidden overflow. */
+	--focus-ring-width: 3px;
+	--focus-ring-offset: 3px;
+	--focus-ring-color: var(--ring);
+
+	/* Global z-index ladder: sticky content < floating slot < toolbar < nav < banner <
+	   overlay < modal < toast < boot/progress. Use z-(--z-*) instead of raw numbers. */
+	--z-sticky: 20;
+	--z-floating: 30;
+	--z-toolbar: 35;
+	--z-nav: 40;
+	--z-banner: 45;
+	--z-overlay: 50;
+	--z-modal: 55;
+	--z-toast: 70;
+	--z-boot: 100;
+	--z-progress: 110;
 
 	/* Brand hue: oklch(0.8573 0.2053 149.81). Light mode uses a darker tint of the
 	   same hue so links and icons keep AA contrast on near-white surfaces. */
@@ -164,7 +185,9 @@ html[data-accent="rose"] {
 	}
 
 	*:focus-visible {
-		@apply outline-ring rounded-xs shadow-none outline-2 outline-offset-3 transition-none!;
+		@apply rounded-xs shadow-none transition-none!;
+		outline: var(--focus-ring-width) solid var(--focus-ring-color);
+		outline-offset: var(--focus-ring-offset);
 	}
 
 	html {
@@ -218,8 +241,22 @@ html[data-accent="rose"] {
 		@apply relative min-h-screen overflow-x-clip bg-background pt-[calc(5rem+var(--announcement-height))] pb-28 md:pb-20 xl:pt-[calc(7rem+var(--announcement-height))];
 	}
 
+	/*
+	 * Two page surfaces:
+	 * - .cinema-shell  — reading, forms and task pages. One centered column keeps
+	 *   copy at a comfortable measure and controls easy to scan.
+	 * - .cinema-canvas — media browsing (home, libraries, search, watchlist).
+	 *   Shelves run edge to edge so posters fill the screen, while text inside
+	 *   still caps itself at .cinema-copy / max-w-* for readability.
+	 * Both share the same responsive gutters, so switching between them never
+	 * shifts the left edge of the interface.
+	 */
 	.cinema-shell {
 		@apply relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+	}
+
+	.cinema-canvas {
+		@apply relative mx-auto w-full max-w-[2560px] px-4 sm:px-6 lg:px-10 2xl:px-16;
 	}
 
 	/* Sentence case on purpose: tracked all-caps labels are hard to read at small sizes. */
@@ -252,7 +289,7 @@ html[data-accent="rose"] {
 	}
 
 	.poster-shelf {
-		@apply grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6;
+		@apply grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8;
 	}
 }
 
@@ -373,16 +410,7 @@ html[data-tv] {
 }
 
 html[data-tv] *:focus-visible {
-	outline: 3px solid var(--primary);
-	outline-offset: 3px;
+	outline: var(--focus-ring-width) solid var(--primary);
+	outline-offset: var(--focus-ring-offset);
 	border-radius: 4px;
-}
-
-/* The player opts out of the document cross-fade — entering playback should be
-   instant (view-transition-name: player in the layout). */
-::view-transition-group(player),
-::view-transition-image-pair(player),
-::view-transition-old(player),
-::view-transition-new(player) {
-	animation: none;
 }

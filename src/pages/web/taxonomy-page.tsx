@@ -4,8 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
+import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { SimplePagination } from "@/components/simple-pagination";
 import { ApiImage } from "@/components/ui/api-image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -80,10 +80,10 @@ export function TaxonomyPage({
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell relative">
+			<main className="cinema-canvas relative">
 				<Link
 					to={backTo}
-					className="text-muted-foreground hover:text-primary focus-visible:ring-primary inline-flex min-h-10 items-center gap-2 rounded-sm text-sm transition-colors outline-none focus-visible:ring-2 sm:min-h-0"
+					className="text-muted-foreground hover:text-primary inline-flex min-h-10 items-center gap-2 rounded-sm text-sm transition-colors sm:min-h-0"
 				>
 					<ArrowLeft className="size-4" aria-hidden="true" /> {backLabel}
 				</Link>
@@ -101,8 +101,10 @@ export function TaxonomyPage({
 				)}
 				{item && (
 					<>
-						<SimpleAnimation direction="none" duration={260}>
-							<header className="border-border/70 mt-8 flex flex-col gap-5 border-b pb-10 sm:mt-10 sm:flex-row sm:items-end">
+						<PageHeader
+							contained={false}
+							className="mt-8 sm:mt-10"
+							media={
 								<div className="cinema-surface text-primary flex size-28 shrink-0 items-center justify-center overflow-hidden p-4">
 									{logoImageId ? (
 										<ApiImage
@@ -117,13 +119,11 @@ export function TaxonomyPage({
 										<Icon className="size-9" aria-hidden="true" />
 									)}
 								</div>
-								<div className="min-w-0">
-									<p className="cinema-kicker">{taxonomyLabel}</p>
-									<h1 className="cinema-title mt-4">{item.name}</h1>
-									{headerSubtitle && <p className="text-muted-foreground mt-3">{headerSubtitle}</p>}
-								</div>
-							</header>
-						</SimpleAnimation>
+							}
+							kicker={taxonomyLabel}
+							title={item.name}
+							description={headerSubtitle}
+						/>
 						<section className="mt-10 sm:mt-14">
 							<SectionHeading title={sectionTitle} description={m.web_taxonomy_items_in_catalog({ count: total })} />
 							{metadataQuery.isLoading && (
@@ -144,11 +144,7 @@ export function TaxonomyPage({
 									<div className="poster-shelf mt-8">
 										{metadata.map((title) => (
 											<LazyRender key={title.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
-												{() => (
-													<SimpleAnimation direction="up" duration={240} className="w-full">
-														<MetadataCard metadata={title} fluid />
-													</SimpleAnimation>
-												)}
+												{() => <MetadataCard metadata={title} fluid />}
 											</LazyRender>
 										))}
 									</div>

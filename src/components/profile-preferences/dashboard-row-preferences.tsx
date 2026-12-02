@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDashboardRowPreferences } from "@/client/hooks/use-dashboard-row-preferences";
+import { PreferenceRow } from "@/components/preference-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -44,7 +45,7 @@ export function DashboardRowPreferences() {
 						const visible = !hidden.has(id);
 
 						return (
-							<li key={id} className="border-border bg-background/40 flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm">
+							<PreferenceRow as="li" key={id}>
 								<Switch checked={visible} onCheckedChange={() => commit(toggleDashboardRow(preferences, id))} aria-label={label} />
 								<Badge variant="secondary">{index + 1}</Badge>
 								<span className="min-w-0 flex-1 truncate">{label}</span>
@@ -66,7 +67,7 @@ export function DashboardRowPreferences() {
 								>
 									<ArrowRight className="size-3" aria-hidden="true" />
 								</button>
-							</li>
+							</PreferenceRow>
 						);
 					})}
 				</ol>

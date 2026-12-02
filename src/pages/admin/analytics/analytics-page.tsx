@@ -1,10 +1,10 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { BarChart3, RefreshCw } from "lucide-react";
-import type { MouseEvent } from "react";
 import { useAdminAnalytics } from "@/client/hooks/use-insights";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { InsightsHourlyHeatmap } from "@/pages/user/insights/components/insights-hourly-heatmap";
@@ -35,9 +35,8 @@ export default function AdminAnalyticsPage() {
 		detach(analyticsQuery.refetch());
 	};
 
-	const handleTimeFilterChange = (event: MouseEvent<HTMLButtonElement>) => {
-		const days = event.currentTarget.dataset.days;
-		const nextDays = days === "all" ? "all" : Number(days);
+	const handleTimeFilterChange = (value: string) => {
+		const nextDays = value === "all" ? "all" : Number(value);
 		detach(navigate({ search: (prev) => ({ ...prev, days: nextDays }), replace: true }));
 	};
 
@@ -65,21 +64,19 @@ export default function AdminAnalyticsPage() {
 				description={m.admin_analytics_overview_description()}
 				actions={
 					<div className="flex min-w-0 flex-wrap items-center gap-2">
-						<div className="border-border/70 bg-card/70 flex w-full min-w-0 flex-wrap gap-1 rounded-xl border p-1 sm:w-auto sm:flex-nowrap">
-							{TIME_FILTER_OPTIONS.map((opt) => (
-								<Button
-									key={opt.label}
-									type="button"
-									data-days={opt.days ?? "all"}
-									size="sm"
-									variant={selectedDays === opt.days ? "default" : "ghost"}
-									onClick={handleTimeFilterChange}
-									className="flex-auto whitespace-nowrap sm:flex-none"
-								>
-									{opt.label}
-								</Button>
-							))}
-						</div>
+						<Tabs value={selectedDays === undefined ? "all" : String(selectedDays)} onValueChange={handleTimeFilterChange}>
+							<TabsList variant="boxed" className="w-full sm:w-auto">
+								{TIME_FILTER_OPTIONS.map((opt) => (
+									<TabsTrigger
+										key={opt.label}
+										value={opt.days === undefined ? "all" : String(opt.days)}
+										className="flex-auto whitespace-nowrap sm:flex-none"
+									>
+										{opt.label}
+									</TabsTrigger>
+								))}
+							</TabsList>
+						</Tabs>
 
 						<Button type="button" variant="outline" size="sm" onClick={handleRefetchAnalytics}>
 							<RefreshCw className={cn("size-3.5", { "animate-spin": analyticsQuery.isFetching })} />

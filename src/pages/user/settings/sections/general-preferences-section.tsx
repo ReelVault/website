@@ -20,6 +20,7 @@ import { CopyPreferencesDialog } from "../components/copy-preferences-dialog";
 import { HiddenPages } from "../components/hidden-pages";
 import { MutedNotificationTypes } from "../components/muted-notification-types";
 import { NotificationCategories } from "../components/notification-categories";
+import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface GeneralPreferences {
 	language: string;
@@ -145,7 +146,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				<WebDisplayPreferences profileId={profileId} />
 			</SettingsCategory>
 
-			<div>
+			<SettingsFormFooter>
 				<AsyncButton
 					type="submit"
 					isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
@@ -154,7 +155,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				>
 					{m.admin_users_save_prefs()}
 				</AsyncButton>
-			</div>
+			</SettingsFormFooter>
 		</form>
 	);
 }

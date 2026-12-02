@@ -1,5 +1,6 @@
 import { CheckCircle2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
@@ -22,13 +23,15 @@ export function TwoFactorBackupStep({ backupCodes, isNewlyEnabled, onFinish }: T
 
 			<div className="flex flex-col gap-2">
 				<span className="text-muted-foreground text-sm font-semibold">{m.user_backup_codes_heading()}</span>
-				<div className="border-border bg-muted/40 grid grid-cols-2 gap-2 rounded-xl border p-3 font-mono text-sm sm:text-base">
-					{backupCodes.map((c) => (
-						<span key={c} className="text-foreground">
-							{c}
-						</span>
-					))}
-				</div>
+				<Card variant="muted" padding="dense">
+					<div className="grid grid-cols-2 gap-2 font-mono text-sm sm:text-base">
+						{backupCodes.map((c) => (
+							<span key={c} className="text-foreground">
+								{c}
+							</span>
+						))}
+					</div>
+				</Card>
 			</div>
 
 			<Button

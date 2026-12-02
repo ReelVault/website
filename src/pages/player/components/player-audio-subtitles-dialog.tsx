@@ -1,16 +1,10 @@
 import { cn } from "cn";
 import { Check, Eye, EyeOff, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Subtitles, Timer } from "lucide-react";
 import { useState } from "react";
-import {
-	FullscreenDialog,
-	FullscreenDialogContent,
-	FullscreenDialogDescription,
-	FullscreenDialogHeader,
-	FullscreenDialogTitle,
-	FullscreenDialogTrigger,
-} from "@/components/fullscreen-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
@@ -346,19 +340,16 @@ export function PlayerAudioSubtitlesDialog() {
 	};
 
 	return (
-		<FullscreenDialog open={isOpen} onOpenChange={handleOpenChange}>
-			<PlayerControlButton
-				description={m.player_audio_subtitles()}
-				render={<FullscreenDialogTrigger aria-label={m.player_audio_subtitles()} />}
-			>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
+			<PlayerControlButton description={m.player_audio_subtitles()} render={<DialogTrigger aria-label={m.player_audio_subtitles()} />}>
 				<Subtitles className="size-5" aria-hidden="true" />
 			</PlayerControlButton>
 
-			<FullscreenDialogContent className="max-h-[85vh] w-full max-w-4xl">
-				<FullscreenDialogHeader className="mb-3">
-					<FullscreenDialogTitle>{m.player_audio_subtitles()}</FullscreenDialogTitle>
-					<FullscreenDialogDescription>{m.player_pick_preferred_tracks()}</FullscreenDialogDescription>
-				</FullscreenDialogHeader>
+			<DialogContent size="4xl" mobile="panel" className="max-h-[85vh] w-full">
+				<DialogHeader className="mb-3">
+					<DialogTitle>{m.player_audio_subtitles()}</DialogTitle>
+					<DialogDescription>{m.player_pick_preferred_tracks()}</DialogDescription>
+				</DialogHeader>
 
 				<Tabs
 					value={activeTab}
@@ -702,7 +693,7 @@ export function PlayerAudioSubtitlesDialog() {
 
 					<TabsContent value="sync" className="mt-0 space-y-6 py-2">
 						<div className="flex flex-col gap-6">
-							<div className="border-border/60 bg-muted/40 flex flex-col items-center justify-center rounded-2xl border p-6 text-center shadow-xs">
+							<Card variant="muted" padding="roomy" className="items-center justify-center text-center">
 								<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 									{m.player_subtitle_offset_field()}
 								</span>
@@ -713,7 +704,7 @@ export function PlayerAudioSubtitlesDialog() {
 									<span className="text-muted-foreground text-lg font-semibold">{m.player_seconds_word()}</span>
 								</div>
 								<p className="text-muted-foreground mt-2 max-w-md text-xs">{offsetStatus}</p>
-							</div>
+							</Card>
 
 							<div className="space-y-2">
 								<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_quick_fix()}</h4>
@@ -788,7 +779,7 @@ export function PlayerAudioSubtitlesDialog() {
 								/>
 							</div>
 
-							<div className="border-border/40 bg-card/40 text-muted-foreground rounded-xl border p-4 text-xs">
+							<Card size="xs" variant="subtle" padding="compact">
 								<div className="text-foreground flex items-center gap-2 font-medium">
 									<Timer className="text-primary size-4" />
 									<span>{m.player_shortcuts_on_the_fly()}</span>
@@ -797,7 +788,7 @@ export function PlayerAudioSubtitlesDialog() {
 									{m.player_shortcuts_subtitle_timing_press()} <Kbd>{"G"}</Kbd> {m.player_shortcuts_subtitle_timing_advance()}{" "}
 									<Kbd>{"H"}</Kbd> {m.player_shortcuts_subtitle_timing_delay()}
 								</p>
-							</div>
+							</Card>
 						</div>
 					</TabsContent>
 
@@ -814,7 +805,7 @@ export function PlayerAudioSubtitlesDialog() {
 						setPendingAssSubtitleId(undefined);
 					}}
 				/>
-			</FullscreenDialogContent>
-		</FullscreenDialog>
+			</DialogContent>
+		</Dialog>
 	);
 }

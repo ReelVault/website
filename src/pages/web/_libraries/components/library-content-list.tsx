@@ -10,18 +10,14 @@ type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardField
 /** Compact rows use the same server-provided titles as the grid; no client-side paging or filtering. */
 export function LibraryContentList({ items }: { items: CardMetadata[] }) {
 	return (
-		<ul className="cinema-shell flex flex-col divide-y py-6">
+		<ul className="cinema-canvas flex flex-col divide-y py-6">
 			{items.map((item) => {
 				const poster = getMetadataPoster(item);
 				const year = getYearFromDate(item.releaseDate);
 
 				return (
 					<li key={item.id}>
-						<Link
-							to="/details/$id"
-							params={{ id: item.id }}
-							className="focus-visible:ring-ring -mx-2 flex min-h-16 items-center gap-4 rounded-lg px-2 py-2 outline-none focus-visible:ring-3"
-						>
+						<Link to="/details/$id" params={{ id: item.id }} className="-mx-2 flex min-h-16 items-center gap-4 rounded-lg px-2 py-2">
 							<span className="bg-muted relative size-10 shrink-0 overflow-hidden rounded-md sm:size-12">
 								<ApiImage fileId={poster?.id} cacheKey={poster?.updatedAt} alt={item.title} width={96} />
 							</span>

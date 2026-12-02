@@ -2,14 +2,9 @@ import { ChevronLeft, ChevronRight, Film, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useWrappedInsights } from "@/client/hooks/use-insights";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
-import {
-	FullscreenDialogContent,
-	FullscreenDialogDescription,
-	FullscreenDialogHeader,
-	FullscreenDialogTitle,
-} from "@/components/fullscreen-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -142,26 +137,26 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 	};
 
 	return (
-		<FullscreenDialogContent className="flex h-[88vh] max-h-205 w-[95vw] max-w-4xl flex-col overflow-hidden p-0 lg:max-w-5xl">
+		<DialogContent size="4xl" mobile="panel" className="flex h-[88vh] max-h-205 w-[95vw] flex-col overflow-hidden p-0 lg:max-w-5xl">
 			<WrappedProgressBar slideIndex={slideIndex} onSelectSlide={setSlideIndex} />
 
-			<FullscreenDialogHeader className="relative z-20 flex flex-row items-center justify-between">
+			<DialogHeader className="relative z-20 flex flex-row items-center justify-between">
 				<div className="flex items-center gap-3">
 					<div className="bg-warning/10 text-warning flex size-9 items-center justify-center rounded-xl">
 						<Trophy className="size-5" aria-hidden="true" />
 					</div>
 					<div>
-						<FullscreenDialogTitle>
+						<DialogTitle>
 							{m.common_brand_name()} <span className="text-primary">{m.wrapped_title_year({ year: year })}</span>
-						</FullscreenDialogTitle>
-						<FullscreenDialogDescription>{m.user_yearly_summary_desc()}</FullscreenDialogDescription>
+						</DialogTitle>
+						<DialogDescription>{m.user_yearly_summary_desc()}</DialogDescription>
 					</div>
 				</div>
 
 				<div className="flex items-center gap-3 pr-8">
 					<Badge variant="outline">{m.common_page_indicator({ current: slideIndex + 1, total: TOTAL_SLIDES })}</Badge>
 				</div>
-			</FullscreenDialogHeader>
+			</DialogHeader>
 
 			<div className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-6 sm:px-12">
 				{renderSlideArea()}
@@ -192,6 +187,6 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 					<ChevronRight className="size-4" aria-hidden="true" />
 				</Button>
 			</div>
-		</FullscreenDialogContent>
+		</DialogContent>
 	);
 }

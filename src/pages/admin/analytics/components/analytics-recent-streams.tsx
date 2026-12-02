@@ -33,7 +33,7 @@ function RecentPlayCard({ play }: { play: RecentPlay }) {
 	const durationLabel = play.durationWatched ? m.admin_analytics_minutes_watched({ minutes: play.durationWatched }) : "—";
 
 	return (
-		<div className="border-border/50 bg-background/40 flex flex-col gap-3 rounded-xl border p-4">
+		<Card variant="subtle" padding="compact" className="flex flex-col gap-3">
 			<div className="flex items-start justify-between gap-3">
 				<p className="text-foreground min-w-0 text-sm font-semibold break-words">{play.title}</p>
 				<Badge variant="outline" className="shrink-0">
@@ -57,7 +57,7 @@ function RecentPlayCard({ play }: { play: RecentPlay }) {
 				</div>
 			</dl>
 			<p className="text-muted-foreground text-xs">{formatDateTime(play.watchedAt)}</p>
-		</div>
+		</Card>
 	);
 }
 

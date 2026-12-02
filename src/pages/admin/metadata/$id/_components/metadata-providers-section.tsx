@@ -1,9 +1,11 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Database, ExternalLink, Link2, Radio, Search } from "lucide-react";
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
+import { AppEmptyState } from "@/components/app-states";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -34,37 +36,39 @@ export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadat
 			}
 		>
 			<div className="flex flex-col gap-4">
-				<div className="border-primary/20 bg-primary/5 flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
-					<div className="flex items-start gap-3">
-						<div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
-							<Radio className="size-4" />
-						</div>
-						<div className="flex flex-col gap-0.5">
-							<div className="flex flex-wrap items-center gap-2">
-								<span className="text-muted-foreground text-xs font-semibold">{m.admin_metadata_primary_data_provider()}</span>
-								{primaryId ? (
-									<Badge weight="semibold" variant="default" size="sm">
-										{formatProviderName(primaryId)}
-									</Badge>
-								) : (
-									<Badge tone="muted" variant="outline" size="sm">
-										{m.admin_metadata_no_local_provider()}
-									</Badge>
-								)}
+				<Card variant="accent" padding="compact">
+					<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+						<div className="flex items-start gap-3">
+							<div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+								<Radio className="size-4" />
 							</div>
-							<p className="text-muted-foreground text-xs leading-relaxed">
-								{primaryId
-									? m.admin_metadata_basic_synced_from_named({ provider: formatProviderShortName(primaryId) })
-									: m.admin_metadata_no_active_provider_notice()}
-							</p>
+							<div className="flex flex-col gap-0.5">
+								<div className="flex flex-wrap items-center gap-2">
+									<span className="text-muted-foreground text-xs font-semibold">{m.admin_metadata_primary_data_provider()}</span>
+									{primaryId ? (
+										<Badge weight="semibold" variant="default" size="sm">
+											{formatProviderName(primaryId)}
+										</Badge>
+									) : (
+										<Badge tone="muted" variant="outline" size="sm">
+											{m.admin_metadata_no_local_provider()}
+										</Badge>
+									)}
+								</div>
+								<p className="text-muted-foreground text-xs leading-relaxed">
+									{primaryId
+										? m.admin_metadata_basic_synced_from_named({ provider: formatProviderShortName(primaryId) })
+										: m.admin_metadata_no_active_provider_notice()}
+								</p>
+							</div>
 						</div>
-					</div>
 
-					<Button type="button" variant="outline" size="sm" onClick={onOpenIdentify} className="shrink-0">
-						<Search className="text-primary size-3.5" />
-						<span>{m.admin_metadata_change_match()}</span>
-					</Button>
-				</div>
+						<Button type="button" variant="outline" size="sm" onClick={onOpenIdentify} className="shrink-0">
+							<Search className="text-primary size-3.5" />
+							<span>{m.admin_metadata_change_match()}</span>
+						</Button>
+					</div>
+				</Card>
 
 				{providers.length > 0 ? (
 					<div className="grid gap-3 sm:grid-cols-2">
@@ -73,19 +77,18 @@ export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadat
 						))}
 					</div>
 				) : (
-					<div className="border-border/80 bg-muted/20 flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed p-6 text-center">
-						<div className="border-border bg-background text-muted-foreground flex size-10 items-center justify-center rounded-lg border">
-							<Database className="text-primary size-5" />
-						</div>
-						<div className="flex flex-col gap-1">
-							<p className="text-foreground text-sm font-medium">{m.admin_metadata_no_external_ids()}</p>
-							<p className="text-muted-foreground max-w-md text-xs">{m.admin_metadata_no_external_ids_hint()}</p>
-						</div>
-						<Button type="button" variant="outline" size="sm" onClick={onOpenIdentify} className="mt-1">
-							<Search className="text-primary size-3.5" />
-							<span>{m.admin_metadata_search_link_tmdb()}</span>
-						</Button>
-					</div>
+					<AppEmptyState
+						icon={Database}
+						title={m.admin_metadata_no_external_ids()}
+						description={m.admin_metadata_no_external_ids_hint()}
+						action={
+							<Button type="button" variant="outline" size="sm" onClick={onOpenIdentify}>
+								<Search className="text-primary size-3.5" />
+								<span>{m.admin_metadata_search_link_tmdb()}</span>
+							</Button>
+						}
+						className="min-h-0"
+					/>
 				)}
 			</div>
 		</AdminSection>
@@ -103,7 +106,7 @@ function ProviderCard({ provider, metadata }: { provider: MetadataWithRelation["
 	};
 
 	return (
-		<div className="border-border/80 bg-background hover:border-border flex flex-col justify-between gap-3 rounded-xl border p-4 shadow-xs transition-colors">
+		<Card variant="subtle" padding="compact" className="justify-between gap-3">
 			<div className="flex items-start justify-between gap-2">
 				<div className="flex items-center gap-2">
 					<div className="bg-muted text-foreground flex h-8 w-12 shrink-0 items-center justify-center rounded-lg text-xs font-bold">
@@ -167,6 +170,6 @@ function ProviderCard({ provider, metadata }: { provider: MetadataWithRelation["
 					</Button>
 				)}
 			</div>
-		</div>
+		</Card>
 	);
 }

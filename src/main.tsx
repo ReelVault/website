@@ -23,7 +23,9 @@ const router = createRouter({
 	defaultPreload: "intent",
 	defaultPreloadStaleTime: 0,
 	scrollRestoration: true,
-	defaultViewTransition: true,
+	// Page-to-page cross-fades and poster morphs made /movies → /details feel slow;
+	// in-place tab/filter feedback uses React's <ViewTransition> instead.
+	defaultViewTransition: false,
 	defaultNotFoundComponent: NotFoundScreen,
 	defaultErrorComponent: RouteErrorScreen,
 	defaultPendingComponent: LoadingScreen,

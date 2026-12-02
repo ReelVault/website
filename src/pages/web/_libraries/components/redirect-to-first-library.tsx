@@ -29,7 +29,7 @@ export function RedirectToFirstLibrary({ type }: { type: MetadataType }) {
 
 	if (isError || (data?.data && data.data.length === 0)) {
 		return (
-			<div className="cinema-shell flex min-h-screen items-center justify-center py-16">
+			<div className="cinema-canvas flex min-h-screen items-center justify-center py-16">
 				{isError ? (
 					<AppErrorState
 						title={m.web_libraries_fetch_failed()}

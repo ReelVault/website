@@ -2,7 +2,7 @@ import type { WorkerOperation } from "@reelvault/sdk";
 import { CheckCircle2, Square } from "lucide-react";
 import { useCancelAllWorkerOperations, useWorkerOperationActions } from "@/client/hooks/use-admin-jobs";
 import { useWorkerStats } from "@/client/hooks/use-worker-stats";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,13 +77,12 @@ export function WorkerActivityTab({
 					)}
 
 					{!(activeStatus.isLoading || activeStatus.isError) && activeOperations.length === 0 && (
-						<div className="border-border/70 bg-card/30 flex flex-col items-center justify-center rounded-xl border border-dashed p-10 text-center">
-							<div className="bg-muted/60 text-muted-foreground mb-2.5 flex size-10 items-center justify-center rounded-full">
-								<CheckCircle2 className="text-success size-5" />
-							</div>
-							<p className="text-foreground text-xs font-medium">{m.admin_workers_no_active_ops_in_queue()}</p>
-							<p className="text-muted-foreground mt-0.5 max-w-sm text-xs">{m.admin_workers_queues_idle_desc()}</p>
-						</div>
+						<AppEmptyState
+							icon={CheckCircle2}
+							title={m.admin_workers_no_active_ops_in_queue()}
+							description={m.admin_workers_queues_idle_desc()}
+							className="min-h-0 border-0 p-10"
+						/>
 					)}
 
 					{activeOperations.map((operationItem) => (

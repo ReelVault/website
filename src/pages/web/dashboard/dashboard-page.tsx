@@ -35,7 +35,7 @@ export default function DashboardPage() {
 		<div className="bg-background relative min-h-screen w-full overflow-x-hidden">
 			<DashboardHero />
 
-			<main className="relative flex flex-col gap-14 space-y-16 px-6 pt-10 pb-28 sm:px-10 md:pb-20 lg:gap-16 lg:space-y-24 lg:px-24 [&>div[data-rendered]:empty]:hidden">
+			<main className="cinema-canvas flex flex-col gap-14 pt-10 pb-28 md:pb-20 lg:gap-16 [&>div[data-rendered]:empty]:hidden">
 				{visibleRows.map((id) => {
 					const Row = ROWS[id];
 

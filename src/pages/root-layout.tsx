@@ -11,6 +11,7 @@ import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { RandomPickLauncher } from "@/components/random-pick/random-pick-launcher";
 import { ThemeProvider } from "@/components/theme-provider";
 import { WhatsNewDialog } from "@/components/whats-new-dialog";
+import { m } from "@/paraglide/messages";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { applyUiScale } from "@/utils/interface-scale";
@@ -89,7 +90,13 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						<RandomPickLauncher />
 						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}
 						<Suspense fallback={null}>
-							<Toaster theme="system" richColors closeButton position="bottom-right" />
+							<Toaster
+								theme="system"
+								richColors
+								closeButton
+								toastOptions={{ closeButtonAriaLabel: m.common_close() }}
+								position="bottom-right"
+							/>
 						</Suspense>
 					</PluginDialogProvider>
 				</ThemeProvider>

@@ -8,6 +8,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { diffPreferences, EMPTY_PREFERENCES, type ProfilePreferencesState, toPreferencesState } from "@/types/profile-preferences";
+import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface PlaybackPreferencesSectionProps {
 	profileId: string;
@@ -102,7 +103,7 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 
 			<ProfilePreferenceFields preferences={preferences} onChange={updatePreferencesPatch} />
 
-			<div className="flex flex-col gap-3 sm:flex-row">
+			<SettingsFormFooter>
 				<AsyncButton
 					type="submit"
 					isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
@@ -122,7 +123,7 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 				>
 					{m.admin_settings_restore_default()}
 				</AsyncButton>
-			</div>
+			</SettingsFormFooter>
 		</form>
 	);
 }

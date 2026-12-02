@@ -146,7 +146,7 @@ export default function SearchPage() {
 				</search>
 			</PageToolbar>
 
-			<main className="cinema-shell min-h-64 py-8" aria-busy={isBusy}>
+			<main className="cinema-canvas min-h-64 py-8" aria-busy={isBusy}>
 				{content}
 			</main>
 		</div>

@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
-import { FullscreenDialogContent, FullscreenDialogHeader, FullscreenDialogTitle } from "@/components/fullscreen-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -132,17 +132,17 @@ export function AvatarPickerDialogContent({ currentAvatar, onClose, onSave, onUp
 	const hasPendingChange = Boolean(pendingUploadFile) || (Boolean(selectedAvatar) && selectedAvatar !== currentAvatar);
 
 	return (
-		<FullscreenDialogContent className="flex max-h-[85vh] max-w-2xl flex-col">
-			<FullscreenDialogHeader className="shrink-0">
+		<DialogContent size="2xl" mobile="panel" className="flex max-h-[85vh] flex-col">
+			<DialogHeader className="shrink-0">
 				<div className="mb-2 flex items-center gap-2">
 					<div className="bg-primary h-px w-4" />
 					<span className="text-primary text-xs font-black">{m.user_identity()}</span>
 				</div>
-				<FullscreenDialogTitle>
+				<DialogTitle>
 					{m.user_choose_avatar_cap()}
 					<span className="text-primary">{m.user_avatar_title_period()}</span>
-				</FullscreenDialogTitle>
-			</FullscreenDialogHeader>
+				</DialogTitle>
+			</DialogHeader>
 
 			{/* Content scrolls independently of the header and footer so action buttons never go off screen */}
 			<div className="flex-1 overflow-y-auto">
@@ -234,6 +234,6 @@ export function AvatarPickerDialogContent({ currentAvatar, onClose, onSave, onUp
 					</AsyncButton>
 				</div>
 			</div>
-		</FullscreenDialogContent>
+		</DialogContent>
 	);
 }

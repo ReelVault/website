@@ -3,8 +3,8 @@ import { ArrowRight, Building2 } from "lucide-react";
 import { useCompanies } from "@/client/hooks/use-companies";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
+import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
-import { SimpleAnimation } from "@/components/simple-animation";
 import { ApiImage } from "@/components/ui/api-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
@@ -18,19 +18,19 @@ export default function CompaniesPage() {
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-shell relative">
-				<SimpleAnimation direction="none" duration={260}>
-					<header className="border-border/70 max-w-3xl border-b pb-10 sm:pb-14">
-						<p className="cinema-kicker">
-							<Building2 className="size-4" aria-hidden="true" />
-							{m.web_catalog_productions()}
-						</p>
-						<h1 className="cinema-title mt-5">{m.web_studios_and_companies()}</h1>
-						<p className="cinema-copy mt-5">{m.web_open_studio_hint()}</p>
-					</header>
-				</SimpleAnimation>
+			<PageHeader
+				kicker={
+					<>
+						<Building2 className="size-4" aria-hidden="true" />
+						{m.web_catalog_productions()}
+					</>
+				}
+				title={m.web_studios_and_companies()}
+				description={m.web_open_studio_hint()}
+			/>
 
-				<section className="mt-10 sm:mt-14" aria-labelledby="companies-heading">
+			<main className="cinema-canvas relative">
+				<section aria-labelledby="companies-heading">
 					<div className="mb-6">
 						<SectionHeading
 							id="companies-heading"
@@ -39,7 +39,12 @@ export default function CompaniesPage() {
 						/>
 					</div>
 					{isLoading && (
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-busy="true" aria-label={m.web_loading_companies()}>
+						<div
+							className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+							role="status"
+							aria-busy="true"
+							aria-label={m.web_loading_companies()}
+						>
 							{COMPANY_SKELETONS.map((key) => (
 								<Skeleton key={key} className="h-24" />
 							))}
@@ -62,15 +67,14 @@ export default function CompaniesPage() {
 						/>
 					)}
 					{companies.length > 0 && (
-						<SimpleAnimation direction="up" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-							{companies.map((company, index) => (
+						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+							{companies.map((company) => (
 								<LazyRender key={company.id} minHeight={88} rootMargin="350px 0px">
 									{() => (
 										<Link
 											to="/companies/$id"
 											params={{ id: company.id }}
-											className="group cinema-surface hover:border-primary/50 hover:bg-card focus-visible:ring-primary flex min-w-0 items-center gap-4 p-3 transition-[border-color,background-color,transform] hover:-translate-y-0.5 focus-visible:ring-2"
-											style={{ transitionDelay: `${Math.min(index, 8) * 20}ms` }}
+											className="group cinema-surface hover:border-primary/50 hover:bg-card flex min-w-0 items-center gap-4 p-3 transition-[border-color,background-color]"
 										>
 											<div className="bg-background text-primary flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl">
 												{company.imageId ? (
@@ -98,7 +102,7 @@ export default function CompaniesPage() {
 									)}
 								</LazyRender>
 							))}
-						</SimpleAnimation>
+						</div>
 					)}
 				</section>
 			</main>

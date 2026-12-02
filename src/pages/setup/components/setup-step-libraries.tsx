@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { CreateLibraryForm } from "@/pages/admin/libraries/components/create-library-form";
 import { m } from "@/paraglide/messages";
@@ -51,9 +52,9 @@ export function SetupStepLibraries() {
 			)}
 
 			{isCreating ? (
-				<div className="border-border rounded-xl border p-4 sm:p-5">
+				<Card padding="compact">
 					<CreateLibraryForm onClose={() => setIsCreating(false)} />
-				</div>
+				</Card>
 			) : (
 				<Button type="button" variant="outline" className="self-start" onClick={() => setIsCreating(true)}>
 					<Plus className="size-4" />

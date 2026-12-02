@@ -19,7 +19,7 @@ export default function AdminLogsPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			{c.isFullscreen && <div className="fixed inset-0 z-40 bg-black/80" />}
+			{c.isFullscreen && <div className="fixed inset-0 z-(--z-overlay) bg-black/80" />}
 
 			<AdminPageHeader
 				icon={Terminal}
@@ -108,7 +108,8 @@ export default function AdminLogsPage() {
 				<div
 					className={cn(
 						"flex flex-col gap-4 lg:col-span-8",
-						c.isFullscreen && "bg-background fixed inset-4 z-50 flex h-[calc(100vh-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl",
+						c.isFullscreen &&
+							"bg-background fixed inset-4 z-(--z-modal) flex h-[calc(100vh-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl",
 					)}
 				>
 					<LogViewerControls

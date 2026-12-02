@@ -8,8 +8,8 @@ import { metadataKeys } from "@/client/utils/query-keys";
 import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { CandidateSkeletonList } from "@/components/candidate-skeleton";
+import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/use-debounce";
 import { m } from "@/paraglide/messages";
@@ -129,11 +129,13 @@ export function ReassignLocalTab({ mediaFileId, mediaType, variant, onSuccess }:
 		<div className="space-y-4 pt-3">
 			<div className="space-y-1.5">
 				<Label htmlFor="local-search">{m.components_search_local_library()}</Label>
-				<Input
+				<SearchInput
 					id="local-search"
 					value={localSearch}
-					onChange={(e) => setLocalSearch(e.target.value)}
+					onChange={setLocalSearch}
 					placeholder={m.components_filter_by_title()}
+					ariaLabel={m.components_filter_by_title()}
+					tone="muted"
 				/>
 			</div>
 

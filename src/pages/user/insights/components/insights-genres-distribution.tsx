@@ -24,9 +24,10 @@ export function InsightsGenresDistribution({ genres }: InsightsGenresDistributio
 			</CardHeader>
 			<CardContent className="space-y-4">
 				{genres.map((genre, index) => {
-					const hours = Math.floor(genre.minutes / 60);
-					const mins = genre.minutes % 60;
-					const formattedTime = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+					const formattedTime = m.common_duration_hours_minutes({
+						hours: Math.floor(genre.minutes / 60),
+						minutes: genre.minutes % 60,
+					});
 
 					return (
 						<div key={genre.name} className="space-y-1.5">

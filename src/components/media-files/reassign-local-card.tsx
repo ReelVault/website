@@ -1,6 +1,6 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
-import { cn } from "cn";
 import { Check, Film, Tv } from "lucide-react";
+import { SelectableCard } from "@/components/selectable-card";
 import { m } from "@/paraglide/messages";
 
 interface ReassignLocalCardProps {
@@ -13,17 +13,7 @@ export function ReassignLocalCard({ item, isSelected, onSelect }: ReassignLocalC
 	const releaseYear = item.releaseDate ? item.releaseDate.slice(0, 4) : null;
 
 	return (
-		<button
-			type="button"
-			onClick={() => onSelect(item.id)}
-			className={cn(
-				"flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition-[border-color,background-color,color,box-shadow]",
-				{
-					"border-primary bg-primary/10 shadow-sm": isSelected,
-					"border-border bg-card hover:border-primary/40 hover:bg-muted/30": !isSelected,
-				},
-			)}
-		>
+		<SelectableCard selected={isSelected} onSelect={() => onSelect(item.id)} contentClassName="flex items-center gap-3 p-2.5">
 			<div className="border-border/60 bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg border text-xs font-bold">
 				{item.type === "movie" ? <Film className="size-5" /> : <Tv className="size-5" />}
 			</div>
@@ -36,6 +26,6 @@ export function ReassignLocalCard({ item, isSelected, onSelect }: ReassignLocalC
 				</div>
 			</div>
 			{isSelected && <Check className="text-primary size-4 shrink-0" />}
-		</button>
+		</SelectableCard>
 	);
 }

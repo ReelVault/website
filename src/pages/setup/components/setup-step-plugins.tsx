@@ -1,10 +1,10 @@
 import type { PluginCatalogEntry, PluginRuntimeStatus } from "@reelvault/sdk";
-import { cn } from "cn";
 import { Download, Puzzle, Settings, Upload } from "lucide-react";
 import { useState } from "react";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
+import { SelectableCard } from "@/components/selectable-card";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -156,17 +156,11 @@ export function SetupStepPlugins() {
 
 							return (
 								<li key={entryKey(entry)}>
-									<button
-										type="button"
-										aria-pressed={isSelected}
+									<SelectableCard
+										selected={isSelected}
 										disabled={isBusy}
-										onClick={() => toggleSelection(entry)}
-										className={cn(
-											"flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-[border-color,background-color,box-shadow]",
-											isSelected
-												? "border-primary bg-primary/10 ring-primary shadow-xs ring-1"
-												: "border-border bg-card/60 hover:border-border/80 hover:bg-muted/40",
-										)}
+										onSelect={() => toggleSelection(entry)}
+										contentClassName="flex items-start gap-3"
 									>
 										<span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg">
 											{entry.iconUrl ? (
@@ -187,7 +181,7 @@ export function SetupStepPlugins() {
 											</span>
 											{entry.description && <span className="text-muted-foreground line-clamp-2 text-xs">{entry.description}</span>}
 										</span>
-									</button>
+									</SelectableCard>
 								</li>
 							);
 						})}

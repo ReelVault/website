@@ -6,7 +6,7 @@ import { reelvault } from "@/client/client";
 import { useAdminMergeSplit } from "@/client/hooks/use-admin-merge-split";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { metadataKeys } from "@/client/utils/query-keys";
-import { AppLoadingState } from "@/components/app-states";
+import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -122,9 +122,10 @@ function MetadataMergeEditor({
 					)}
 
 					{!(candidatesQuery.isLoading || candidatesQuery.isError) && candidates.length === 0 && (
-						<div className="border-border text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm">
-							{searchQuery ? m.admin_metadata_no_same_type_matches() : m.admin_metadata_find_duplicate_hint()}
-						</div>
+						<AppEmptyState
+							title={searchQuery ? m.admin_metadata_no_same_type_matches() : m.admin_metadata_find_duplicate_hint()}
+							className="min-h-0"
+						/>
 					)}
 
 					{candidates.map((candidate) => (

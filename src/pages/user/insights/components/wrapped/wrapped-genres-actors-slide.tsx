@@ -2,6 +2,7 @@ import type { WrappedInsights } from "@reelvault/sdk";
 import { Clapperboard, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+import { WrappedPanel } from "./wrapped-panel";
 
 interface WrappedGenresActorsSlideProps {
 	data: WrappedInsights;
@@ -19,7 +20,7 @@ export function WrappedGenresActorsSlide({ data }: WrappedGenresActorsSlideProps
 			</div>
 
 			<div className="grid grid-cols-1 gap-6 pt-2 sm:grid-cols-2">
-				<div className="border-border/70 bg-card/60 rounded-2xl border p-6 shadow-sm">
+				<WrappedPanel className="shadow-sm">
 					<div className="mb-4 flex items-center justify-between">
 						<p className="text-muted-foreground text-xs font-bold">{m.admin_top_movie_genres()}</p>
 						<Clapperboard className="text-primary size-4" aria-hidden="true" />
@@ -40,9 +41,9 @@ export function WrappedGenresActorsSlide({ data }: WrappedGenresActorsSlideProps
 							</div>
 						))}
 					</div>
-				</div>
+				</WrappedPanel>
 
-				<div className="border-border/70 bg-card/60 rounded-2xl border p-6 shadow-sm">
+				<WrappedPanel className="shadow-sm">
 					<div className="mb-4 flex items-center justify-between">
 						<p className="text-muted-foreground text-xs font-bold">{m.user_most_on_screen()}</p>
 						<User className="text-warning size-4" aria-hidden="true" />
@@ -60,7 +61,7 @@ export function WrappedGenresActorsSlide({ data }: WrappedGenresActorsSlideProps
 							</div>
 						))}
 					</div>
-				</div>
+				</WrappedPanel>
 			</div>
 		</div>
 	);

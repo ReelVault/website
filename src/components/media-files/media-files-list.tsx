@@ -1,9 +1,7 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
-import { Search } from "lucide-react";
-import type { ChangeEvent } from "react";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/search-input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
 import { MediaFileCard } from "./media-file-card";
@@ -32,10 +30,6 @@ export function MediaFilesList({
 	onSearchChange,
 	onRetry,
 }: MediaFilesListProps) {
-	const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
-		onSearchChange(event.target.value);
-	};
-
 	const hasLoaded = !(isPending || isError);
 
 	return (
@@ -43,17 +37,12 @@ export function MediaFilesList({
 			{/* SEARCH BAR (when there are many files, e.g. in a series) */}
 			{files.length > 2 && (
 				<div className="border-border/60 bg-background/50 shrink-0 border-b px-6 py-3">
-					<div className="relative">
-						<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-						<Input
-							leadingIcon
-							type="text"
-							placeholder={m.components_media_files_search_placeholder()}
-							value={searchQuery}
-							onChange={handleSearchChange}
-							className=""
-						/>
-					</div>
+					<SearchInput
+						value={searchQuery}
+						onChange={onSearchChange}
+						placeholder={m.components_media_files_search_placeholder()}
+						ariaLabel={m.components_media_files_search_placeholder()}
+					/>
 				</div>
 			)}
 

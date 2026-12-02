@@ -15,7 +15,7 @@ export function WrappedProgressBar({ slideIndex, onSelectSlide }: WrappedProgres
 					type="button"
 					key={key}
 					onClick={() => onSelectSlide(i)}
-					className="group focus-visible:ring-ring flex h-6 flex-1 cursor-pointer items-center rounded-full outline-none focus-visible:ring-3"
+					className="group flex h-6 flex-1 cursor-pointer items-center rounded-full"
 					aria-label={m.user_go_to_slide({ i1: i + 1 })}
 					aria-current={slideIndex === i ? "step" : undefined}
 				>

@@ -1,7 +1,7 @@
-import { Search } from "lucide-react";
+import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { CURATION_REASONS, CURATION_SOURCES, CURATION_STATUSES, type CurationPageSearch, pickCurationValue } from "@/types/search-params";
@@ -19,18 +19,14 @@ interface CurationFilterBarProps {
 /** Filters stay in the URL; every change is sent to the server on the next query. */
 export function CurationFilterBar({ filters, libraries, onChange, onReset }: CurationFilterBarProps) {
 	return (
-		<div className="border-border/70 bg-card flex flex-col gap-3 rounded-xl border p-4">
-			<div className="relative">
-				<Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
-				<Input
-					type="search"
-					leadingIcon
-					value={filters.q ?? ""}
-					onChange={(event) => onChange({ q: event.target.value || undefined })}
-					placeholder={m.admin_curation_search_placeholder()}
-					aria-label={m.admin_curation_search_placeholder()}
-				/>
-			</div>
+		<Card padding="compact" className="gap-3">
+			<SearchInput
+				value={filters.q ?? ""}
+				onChange={(value) => onChange({ q: value || undefined })}
+				placeholder={m.admin_curation_search_placeholder()}
+				ariaLabel={m.admin_curation_search_placeholder()}
+				tone="muted"
+			/>
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
 				<Field className="gap-2">
 					<FieldLabel>{m.admin_curation_library_label()}</FieldLabel>
@@ -117,6 +113,6 @@ export function CurationFilterBar({ filters, libraries, onChange, onReset }: Cur
 			<Button type="button" variant="ghost" size="sm" className="w-fit" onClick={onReset}>
 				{m.admin_curation_reset_filters()}
 			</Button>
-		</div>
+		</Card>
 	);
 }

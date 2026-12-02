@@ -7,6 +7,7 @@ import { reelvault } from "@/client/client";
 import { adminKeys } from "@/client/utils/query-keys";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -105,7 +106,7 @@ export function RemoteAccessCard() {
 	}
 
 	return (
-		<div className="border-border bg-card space-y-4 rounded-xl border p-4">
+		<Card padding="compact">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="text-sm font-medium">{m.admin_settings_remote_checks_heading()}</h3>
 				<Button
@@ -179,6 +180,6 @@ export function RemoteAccessCard() {
 				{snippetTab === "nginx" && <SnippetPanel label={m.admin_settings_remote_tab_nginx()} text={generated.nginx} />}
 				{snippetTab === "env" && <SnippetPanel label={m.admin_settings_remote_tab_env()} text={generated.env} />}
 			</section>
-		</div>
+		</Card>
 	);
 }

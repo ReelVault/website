@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 export function WatchlistPageSkeleton() {
 	return (
 		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_watchlist()}>
-			<div className="cinema-shell mb-10">
+			<div className="cinema-canvas mb-10">
 				<section className="border-border relative h-[min(34rem,46vh)] overflow-hidden rounded-2xl border">
 					<div className="relative flex h-full flex-col justify-end p-6 sm:p-8 lg:p-10">
 						<div className="max-w-3xl space-y-4">
@@ -16,7 +16,7 @@ export function WatchlistPageSkeleton() {
 				</section>
 			</div>
 
-			<div className="cinema-shell">
+			<div className="cinema-canvas">
 				<div className="flex flex-col gap-10 lg:flex-row">
 					<main className="flex min-w-0 flex-1 flex-col gap-10">
 						<div className="cinema-surface flex h-14 items-center justify-between p-2">
@@ -28,7 +28,7 @@ export function WatchlistPageSkeleton() {
 							<Skeleton className="hidden h-5 w-24 sm:block" />
 						</div>
 
-						<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4">
+						<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
 							{["wl-1", "wl-2", "wl-3", "wl-4", "wl-5", "wl-6", "wl-7", "wl-8"].map((key) => (
 								<div key={key} className="flex flex-col gap-3">
 									<Skeleton className="aspect-2/3 w-full" />

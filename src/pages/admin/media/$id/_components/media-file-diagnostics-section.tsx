@@ -1,5 +1,7 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
 import { Calendar, Clock, HardDrive, Zap } from "lucide-react";
+import type { ReactNode } from "react";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminSection } from "@/pages/admin/admin-ui";
@@ -15,6 +17,19 @@ interface MediaFileDiagnosticsSectionProps {
 	file?: MediaFileWithRelation;
 }
 
+function DiagnosticTile({ icon, label, value, detail }: { icon: ReactNode; label: string; value: ReactNode; detail: string }) {
+	return (
+		<Card variant="subtle" padding="dense" className="gap-1">
+			<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+				{icon}
+				<span>{label}</span>
+			</div>
+			<p className="text-foreground text-base font-bold tabular-nums">{value}</p>
+			<p className="text-muted-foreground font-mono text-xs">{detail}</p>
+		</Card>
+	);
+}
+
 export function MediaFileDiagnosticsSection({ duration, size, bitRate, file }: MediaFileDiagnosticsSectionProps) {
 	const numericDuration = Number(duration) || (file?.duration ?? 0);
 	const numericSize = Number(size) || (file?.size ?? 0);
@@ -23,34 +38,24 @@ export function MediaFileDiagnosticsSection({ duration, size, bitRate, file }: M
 	return (
 		<AdminSection title={m.admin_media_technical_values()} description={m.admin_media_container_metrics()}>
 			<div className="mb-4 grid gap-3 sm:grid-cols-3">
-				<div className="border-border/80 bg-background flex flex-col gap-1 rounded-xl border p-3.5 shadow-2xs">
-					<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-						<Clock className="text-primary size-3.5" />
-						<span>{m.components_duration_label()}</span>
-					</div>
-					<p className="text-foreground text-base font-bold tabular-nums">{numericDuration ? formatDuration(numericDuration) : "—"}</p>
-					<p className="text-muted-foreground font-mono text-xs">
-						{m.admin_media_duration_seconds({ value: formatNumber(numericDuration) })}
-					</p>
-				</div>
-
-				<div className="border-border/80 bg-background flex flex-col gap-1 rounded-xl border p-3.5 shadow-2xs">
-					<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-						<HardDrive className="text-primary size-3.5" />
-						<span>{m.admin_media_disk_size()}</span>
-					</div>
-					<p className="text-foreground text-base font-bold tabular-nums">{numericSize ? formatFileSize(numericSize) : "—"}</p>
-					<p className="text-muted-foreground font-mono text-xs">{m.admin_media_size_bytes({ value: formatNumber(numericSize) })}</p>
-				</div>
-
-				<div className="border-border/80 bg-background flex flex-col gap-1 rounded-xl border p-3.5 shadow-2xs">
-					<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-						<Zap className="text-primary size-3.5" />
-						<span>{m.admin_media_average_bitrate()}</span>
-					</div>
-					<p className="text-foreground text-base font-bold tabular-nums">{numericBitrate ? formatBitrate(numericBitrate) : "—"}</p>
-					<p className="text-muted-foreground font-mono text-xs">{m.admin_media_bitrate_bps({ value: formatNumber(numericBitrate) })}</p>
-				</div>
+				<DiagnosticTile
+					icon={<Clock className="text-primary size-3.5" />}
+					label={m.components_duration_label()}
+					value={numericDuration ? formatDuration(numericDuration) : "—"}
+					detail={m.admin_media_duration_seconds({ value: formatNumber(numericDuration) })}
+				/>
+				<DiagnosticTile
+					icon={<HardDrive className="text-primary size-3.5" />}
+					label={m.admin_media_disk_size()}
+					value={numericSize ? formatFileSize(numericSize) : "—"}
+					detail={m.admin_media_size_bytes({ value: formatNumber(numericSize) })}
+				/>
+				<DiagnosticTile
+					icon={<Zap className="text-primary size-3.5" />}
+					label={m.admin_media_average_bitrate()}
+					value={numericBitrate ? formatBitrate(numericBitrate) : "—"}
+					detail={m.admin_media_bitrate_bps({ value: formatNumber(numericBitrate) })}
+				/>
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-3">
@@ -107,7 +112,7 @@ export function MediaFileDiagnosticsSection({ duration, size, bitRate, file }: M
 			</div>
 
 			{file && (
-				<div className="border-border/60 bg-muted/20 mt-4 flex flex-col gap-2 rounded-xl border p-3.5 text-xs">
+				<Card size="xs" variant="muted" padding="dense" className="mt-4 gap-2">
 					<div className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold">
 						<Calendar className="text-primary size-3.5" />
 						<span>{m.admin_media_timestamps()}</span>
@@ -131,7 +136,7 @@ export function MediaFileDiagnosticsSection({ duration, size, bitRate, file }: M
 							<span className="text-foreground">{`${formatDateTime(file.updatedAt)} (${formatTimeAgo(file.updatedAt)})`}</span>
 						</div>
 					</div>
-				</div>
+				</Card>
 			)}
 		</AdminSection>
 	);

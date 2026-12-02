@@ -43,6 +43,7 @@ A dialog must not contain a whole create/edit form, a gallery, a picker with sea
 - Primary action on the right, destructive actions visually separated.
 - Editors use a two-column layout on `lg` and stack on smaller screens; the summary/actions column follows the form.
 - Use the existing typography, `Card`, `Badge`, `Button` and `Field` components. No page-specific duplicate design systems.
+- `Card` owns surfaces: `variant` for tone (`subtle`, `accent`, `muted`, `danger`, `success`, `interactive`), `padding` for density (`dense` p-3, `compact` p-4, `roomy` p-6, `none` for composed cards), `size="xs"` for text-xs panels and `orientation="horizontal"` for list rows. Pass layout classes only; never visual overrides. Code blocks, alert banners, overlays, toasts and skeletons stay as their own primitives.
 - Preserve deep links: filters, paging and tab state live in the URL where the page already supports it.
 
 ## Accessibility

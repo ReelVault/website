@@ -9,6 +9,7 @@ import { watchedHistoryQueryOptions } from "@/client/hooks/use-watched-history";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { HistoryCard } from "@/pages/user/history/components/history-card";
@@ -173,13 +174,13 @@ export function DownloadsSection() {
 		>
 			<div className="flex flex-col gap-2">
 				{items.map((job) => (
-					<Link
-						key={job.id}
-						to="/downloads"
-						className="border-border/70 bg-card hover:border-primary/50 focus-visible:ring-ring flex min-h-14 items-center justify-between gap-4 rounded-xl border px-4 py-3 outline-none focus-visible:ring-2"
-					>
-						<span className="truncate text-sm font-medium">{job.title}</span>
-						<span className="text-muted-foreground shrink-0 text-xs">{downloadStatusLabel(job.status)}</span>
+					<Link key={job.id} to="/downloads" className="block">
+						<Card variant="subtle" padding="none">
+							<div className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
+								<span className="truncate text-sm font-medium">{job.title}</span>
+								<span className="text-muted-foreground shrink-0 text-xs">{downloadStatusLabel(job.status)}</span>
+							</div>
+						</Card>
 					</Link>
 				))}
 			</div>

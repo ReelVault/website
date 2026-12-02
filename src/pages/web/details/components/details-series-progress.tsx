@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSeriesProgress } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
 import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/utils/episode-play-navigation";
@@ -15,7 +16,7 @@ export function DetailsSeriesProgress({ metadataId }: { metadataId: string }) {
 	const nextMediaFileId = nextEpisode ? playableMediaFileId(nextEpisode) : null;
 
 	return (
-		<section className="border-border/60 bg-background/40 flex max-w-3xl flex-col gap-2 rounded-xl border p-4" aria-label={progressText}>
+		<Card variant="subtle" padding="compact" role="region" aria-label={progressText} className="max-w-3xl gap-2">
 			<span className="text-foreground text-sm font-medium">{progressText}</span>
 			<Progress value={percent} aria-label={progressText} className="w-full gap-1.5" />
 
@@ -65,6 +66,6 @@ export function DetailsSeriesProgress({ metadataId }: { metadataId: string }) {
 					</p>
 				</>
 			)}
-		</section>
+		</Card>
 	);
 }

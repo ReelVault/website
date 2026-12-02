@@ -19,7 +19,7 @@ import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MediaList } from "./components/media-list";
 import {
@@ -165,19 +165,18 @@ export default function AdminMediaFilesPage() {
 						</Button>
 					)}
 					{mediaFiles.length > 0 && canManageMedia && (
-						<label className="flex cursor-pointer items-center gap-2 text-sm">
-							<input
-								type="checkbox"
-								className="accent-primary size-4"
-								checked={mediaFiles.every((file) => selection.has(file.id))}
-								onChange={() => toggleAllOnPage()}
-							/>
-							{m.admin_media_select_page()}
-						</label>
+						<AdminSelectAll
+							checked={mediaFiles.every((file) => selection.has(file.id))}
+							onChange={() => toggleAllOnPage()}
+							label={m.admin_media_select_page()}
+						/>
 					)}
 					{selection.size > 0 && canManageMedia && (
-						<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
-							<span className="text-sm">{m.admin_media_selected_count({ count: selection.size })}</span>
+						<AdminSelectionBar
+							countLabel={m.admin_media_selected_count({ count: selection.size })}
+							clearLabel={m.admin_media_clear_selection()}
+							onClear={clearSelection}
+						>
 							<Button size="sm" variant="outline" disabled={bulkRefreshFiles.isPending} onClick={() => detach(refreshSelectedFiles())}>
 								{m.admin_media_refresh_selected()}
 							</Button>
@@ -214,10 +213,7 @@ export default function AdminMediaFilesPage() {
 									clearSelection();
 								}}
 							/>
-							<Button size="sm" variant="ghost" onClick={clearSelection}>
-								{m.admin_media_clear_selection()}
-							</Button>
-						</div>
+						</AdminSelectionBar>
 					)}
 					<MediaList
 						mediaFiles={mediaFiles}

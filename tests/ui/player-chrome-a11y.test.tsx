@@ -150,8 +150,8 @@ describe("player menus", () => {
 		expect(settings).toContain("TabsList");
 
 		const tracks = source("components/player-audio-subtitles-dialog.tsx");
-		expect(tracks).toContain("FullscreenDialogTrigger");
-		expect(tracks).toContain("FullscreenDialogContent");
+		expect(tracks).toContain("DialogTrigger");
+		expect(tracks).toContain("DialogContent");
 
 		// The global shortcuts must not swallow Escape before the topmost menu sees it.
 		const shortcuts = source("hooks/use-player-shortcuts.ts");

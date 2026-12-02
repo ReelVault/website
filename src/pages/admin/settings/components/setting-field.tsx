@@ -187,12 +187,9 @@ export function SettingField({
 		<div className="border-border/60 bg-card/50 hover:border-border flex flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
 			<div className="flex flex-1 flex-col gap-1">
 				<div className="flex flex-wrap items-center gap-2">
-					<Label weight="semibold" htmlFor={fieldId}>
+					<Label weight="semibold" htmlFor={fieldId} title={item.key}>
 						{label}
 					</Label>
-					<Badge tone="muted" variant="outline" font="mono">
-						{item.key}
-					</Badge>
 					{item.isCustom && (
 						<Badge tone="primary" variant="secondary">
 							{m.admin_settings_custom_value()}

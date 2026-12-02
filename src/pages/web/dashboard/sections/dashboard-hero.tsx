@@ -108,7 +108,7 @@ export default function DashboardHero() {
 
 			{/* Phones: content sits at the bottom (near the thumb and the slide dots); desktop centres it. */}
 			{/* Full-bleed on purpose: the hero spans the screen like a streaming home page, not the content column. */}
-			<div className="flex h-full items-end justify-start gap-12 px-5 pt-24 pb-16 sm:px-6 lg:items-center lg:px-24 lg:pt-0 lg:pb-0">
+			<div className="cinema-canvas flex h-full items-end justify-start gap-12 pt-24 pb-16 lg:items-center lg:pt-0 lg:pb-0">
 				{items.length > 1 && (
 					<div className="z-50 hidden items-center justify-between gap-2 lg:flex">
 						<div className="flex flex-col items-center gap-2">
@@ -169,7 +169,7 @@ export default function DashboardHero() {
 				<button
 					type="button"
 					onClick={() => window.scrollTo({ top: window.innerHeight, behavior: "smooth" })}
-					className="focus-visible:ring-primary cursor-pointer rounded-md px-3 py-2 focus-visible:ring-2"
+					className="cursor-pointer rounded-md px-3 py-2"
 				>
 					<div className="flex flex-col items-center gap-2">
 						<span className="text-muted-foreground text-xs font-semibold">{m.web_discover_more()}</span>

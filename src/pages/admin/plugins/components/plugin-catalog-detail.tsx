@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ActionReason, actionAllowed, actionReason } from "@/pages/admin/_components/action-decision";
 import { m } from "@/paraglide/messages";
@@ -85,7 +86,7 @@ export function PluginCatalogDetail({ entry, isBusy, install, uninstall, onInsta
 					{entry.iconUrl ? <img src={entry.iconUrl} alt="" className="size-full object-contain p-2" /> : <Puzzle className="size-6" />}
 				</div>
 				<div className="flex min-w-0 flex-col gap-1.5">
-					<h1 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">{entry.name}</h1>
+					<h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">{entry.name}</h1>
 					<p className="text-muted-foreground text-sm">
 						{entry.installedVersion ? `${m.admin_plugins_catalog_installed_label({ version: entry.installedVersion })} · ` : ""}
 						{m.admin_plugins_catalog_installed_version({ version: entry.version })}
@@ -115,10 +116,10 @@ export function PluginCatalogDetail({ entry, isBusy, install, uninstall, onInsta
 			</section>
 
 			{entry.changelog && (
-				<section className="bg-muted/40 rounded-xl border p-4">
+				<Card variant="muted" padding="compact">
 					<h2 className="text-sm font-semibold">{m.admin_plugins_catalog_changelog()}</h2>
 					<p className="text-muted-foreground mt-2 text-sm wrap-break-word whitespace-pre-line">{entry.changelog}</p>
-				</section>
+				</Card>
 			)}
 
 			{(entry.versions?.length ?? 0) > 0 && (

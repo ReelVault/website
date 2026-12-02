@@ -1,9 +1,9 @@
 import type { WorkerOperation } from "@reelvault/sdk";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { cn } from "cn";
 import { useAdminJobs } from "@/client/hooks/use-admin-jobs";
 import { useWorkerStats } from "@/client/hooks/use-worker-stats";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { FilterChips } from "@/components/filter-chips";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,26 +75,13 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 			actions={<PurgeHistoryAction />}
 		>
 			<div className="flex flex-col gap-4">
-				<div className="flex flex-wrap items-center gap-1.5">
-					{filters.map((filter) => (
-						<button
-							key={filter.value}
-							type="button"
-							onClick={() => setStatusFilter(filter.value)}
-							className={cn(
-								"inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow]",
-								statusFilter === filter.value
-									? "border-border bg-secondary text-foreground shadow-xs"
-									: "border-border/40 bg-card/40 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-							)}
-						>
-							<span>{filter.label}</span>
-							{filter.count > 0 && (
-								<span className="font-mono text-xs opacity-80">{m.admin_worker_filter_count({ count: filter.count })}</span>
-							)}
-						</button>
-					))}
-				</div>
+				<FilterChips
+					value={statusFilter}
+					options={filters}
+					onChange={setStatusFilter}
+					ariaLabel={m.admin_worker_status_filter()}
+					formatCount={(count) => m.admin_worker_filter_count({ count })}
+				/>
 
 				{historyStatus.isLoading && (
 					<div className="flex flex-col gap-3">
@@ -106,10 +93,11 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 				{historyStatus.isError && <AppErrorState title={m.admin_worker_data_error()} description={m.admin_worker_failed_to_fetch_list()} />}
 
 				{!(historyStatus.isLoading || historyStatus.isError) && operations.length === 0 && (
-					<div className="border-border/70 bg-card/30 flex flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
-						<p className="text-foreground text-xs font-medium">{m.admin_workers_no_history()}</p>
-						<p className="text-muted-foreground mt-0.5 text-xs">{m.admin_worker_no_matching_ops()}</p>
-					</div>
+					<AppEmptyState
+						title={m.admin_workers_no_history()}
+						description={m.admin_worker_no_matching_ops()}
+						className="min-h-0 border-0 p-8"
+					/>
 				)}
 
 				<div className="flex flex-col gap-3">

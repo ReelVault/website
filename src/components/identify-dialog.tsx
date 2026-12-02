@@ -20,7 +20,7 @@ export function IdentifyDialog({
 }) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent size="3xl">
 				<DialogHeader>
 					<DialogTitle className="flex items-center">
 						{mediaType === "movie" ? <Film className="text-primary size-5" /> : <Tv className="text-primary size-5" />}

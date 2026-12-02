@@ -20,7 +20,6 @@ export function MetadataCard({
 	metadata,
 	size = "default",
 	fluid = false,
-	transitionName,
 	caption,
 	callout,
 	rank,
@@ -30,12 +29,6 @@ export function MetadataCard({
 	size?: "default" | "lg";
 	/** Fills the parent grid cell instead of holding a fixed width — for poster grids. */
 	fluid?: boolean;
-	/**
-	 * `<ViewTransition>` name for the poster (shared element). Set it in only one
-	 * place at once with the same name (e.g. library grid ↔ details hero),
-	 * so the "share" transition smoothly carries the poster between pages.
-	 */
-	transitionName?: string;
 	/** One muted line under the year, such as why the title was recommended. */
 	caption?: string | undefined;
 	/** Server-owned ribbon; the card does not invent labels the DTO does not expose. */
@@ -86,13 +79,10 @@ export function MetadataCard({
 					}}
 					className={cn("group relative flex flex-col gap-3", widthClass)}
 				>
-					{/* POSTER CONTAINER — viewTransitionName pairs the poster with the page hero
-					    details on navigation (router View Transitions, globals.css). */}
 					<MetadataCardPoster
 						metadata={metadata}
 						size={size}
 						fluid={fluid}
-						transitionName={transitionName}
 						callout={callout}
 						rank={rank}
 						poster={poster}

@@ -33,7 +33,7 @@ export function UpcomingCard({ card }: { card: DiscoverCard }) {
 			</div>
 		</>
 	);
-	const className = "group focus-visible:ring-ring flex min-w-0 gap-3 rounded-xl p-2 outline-none focus-visible:ring-2";
+	const className = "group flex min-w-0 gap-3 rounded-xl p-2";
 
 	if (target.detailsId !== undefined) {
 		return (

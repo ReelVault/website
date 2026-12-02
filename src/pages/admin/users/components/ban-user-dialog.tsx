@@ -34,7 +34,7 @@ export function BanUserDialog({ userName, isPending, onOpenChange, onConfirm }: 
 
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.admin_users_ban_dialog_title()}</DialogTitle>
 					<DialogDescription>{m.admin_users_ban_dialog_description({ name: userName ?? "" })}</DialogDescription>

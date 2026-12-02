@@ -22,7 +22,7 @@ export function UserSidebarMobileSheet({ open, onOpenChange, account, profile, i
 				render={
 					<button
 						type="button"
-						className="text-muted-foreground hover:bg-muted/40 hover:text-foreground focus-visible:ring-ring flex min-h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs transition-colors outline-none focus-visible:ring-3 lg:hidden"
+						className="text-muted-foreground hover:bg-muted/40 hover:text-foreground flex min-h-12 w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-xs transition-colors lg:hidden"
 						aria-label={m.user_profile_and_account()}
 						onClick={() => onOpenChange(true)}
 					/>

@@ -130,8 +130,12 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 					</div>
 
 					{(refreshStatus === "pending" || refreshStatus === "running") && (
-						<div
-							className="border-primary/30 bg-primary/5 mt-4 flex flex-wrap items-center gap-2.5 rounded-xl border p-3 text-xs"
+						<Card
+							variant="accent"
+							size="xs"
+							padding="compact"
+							orientation="horizontal"
+							className="mt-4 flex-wrap items-center gap-2.5"
 							aria-live="polite"
 						>
 							<StatusBadge status={refreshStatus === "pending" ? "pending" : "running"} label={m.admin_media_worker_in_progress()} />
@@ -139,7 +143,7 @@ export function MediaFileHeader({ file, mediaFileId, isRefreshing, isUpdating, r
 							<Button variant="primary-ghost" size="sm" nativeButton={false} render={<Link to="/admin/worker" />}>
 								{m.admin_media_show_in_worker()}
 							</Button>
-						</div>
+						</Card>
 					)}
 				</CardContent>
 			</Card>

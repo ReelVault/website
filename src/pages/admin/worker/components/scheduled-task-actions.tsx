@@ -1,6 +1,7 @@
 import { Braces, PauseCircle, Play, PlayCircle, Settings2, Square } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 
@@ -110,7 +111,7 @@ export function ScheduledTaskActions({
 				)}
 
 				{isPayloadOpen && (
-					<div className="border-border bg-muted/25 flex flex-col gap-3 rounded-xl border p-4">
+					<Card variant="muted" padding="compact" className="gap-3">
 						<div className="flex flex-col gap-1">
 							<p className="text-sm font-semibold">{m.admin_workers_run_payload_title({ task: taskName })}</p>
 							<p className="text-muted-foreground text-xs">{m.admin_workers_run_payload_description()}</p>
@@ -139,7 +140,7 @@ export function ScheduledTaskActions({
 								{m.admin_workers_run_word()}
 							</Button>
 						</div>
-					</div>
+					</Card>
 				)}
 			</div>
 		</div>

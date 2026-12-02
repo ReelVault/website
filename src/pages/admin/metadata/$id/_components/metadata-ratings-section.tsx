@@ -1,8 +1,10 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
 import { ExternalLink, Star, ThumbsUp } from "lucide-react";
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
+import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -16,27 +18,29 @@ export function MetadataRatingsSection({ metadata }: { metadata: MetadataWithRel
 	return (
 		<AdminSection title={m.admin_metadata_ratings_section()} description={m.admin_metadata_rating_stats_description()}>
 			<div className="flex flex-col gap-4">
-				<div className="border-border/80 bg-background flex flex-col gap-4 rounded-xl border p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-					<div className="flex items-center gap-4">
-						<div className="border-warning/20 bg-warning/10 text-warning flex size-14 shrink-0 items-center justify-center rounded-2xl border shadow-xs">
-							<Star className="fill-warning size-7" />
-						</div>
-						<div>
-							<div className="flex items-baseline gap-2">
-								<span className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">{formattedAvg}</span>
-								<span className="text-muted-foreground text-sm font-semibold">{m.admin_metadata_rating_out_of()}</span>
+				<Card variant="subtle" padding="compact">
+					<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+						<div className="flex items-center gap-4">
+							<div className="border-warning/20 bg-warning/10 text-warning flex size-14 shrink-0 items-center justify-center rounded-2xl border shadow-xs">
+								<Star className="fill-warning size-7" />
 							</div>
-							<p className="text-muted-foreground text-xs">{m.admin_metadata_aggregated_rating()}</p>
+							<div>
+								<div className="flex items-baseline gap-2">
+									<span className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">{formattedAvg}</span>
+									<span className="text-muted-foreground text-sm font-semibold">{m.admin_metadata_rating_out_of()}</span>
+								</div>
+								<p className="text-muted-foreground text-xs">{m.admin_metadata_aggregated_rating()}</p>
+							</div>
+						</div>
+
+						<div className="border-border/50 flex items-center gap-2 border-t pt-3 sm:border-t-0 sm:pt-0">
+							<Badge variant="secondary" size="sm">
+								<ThumbsUp className="text-primary size-3" />
+								<span>{m.admin_metadata_rating_sources_total({ count: scores.length })}</span>
+							</Badge>
 						</div>
 					</div>
-
-					<div className="border-border/50 flex items-center gap-2 border-t pt-3 sm:border-t-0 sm:pt-0">
-						<Badge variant="secondary" size="sm">
-							<ThumbsUp className="text-primary size-3" />
-							<span>{m.admin_metadata_rating_sources_total({ count: scores.length })}</span>
-						</Badge>
-					</div>
-				</div>
+				</Card>
 
 				{scores.length > 0 ? (
 					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -45,11 +49,12 @@ export function MetadataRatingsSection({ metadata }: { metadata: MetadataWithRel
 						))}
 					</div>
 				) : (
-					<div className="border-border/80 bg-muted/20 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-center">
-						<Star className="text-muted-foreground/50 size-6" />
-						<p className="text-foreground text-sm font-medium">{m.admin_metadata_no_detailed_ratings()}</p>
-						<p className="text-muted-foreground max-w-md text-xs">{m.admin_metadata_no_ratings_hint()}</p>
-					</div>
+					<AppEmptyState
+						icon={Star}
+						title={m.admin_metadata_no_detailed_ratings()}
+						description={m.admin_metadata_no_ratings_hint()}
+						className="min-h-0"
+					/>
 				)}
 			</div>
 		</AdminSection>
@@ -71,7 +76,7 @@ function RatingCard({
 	const percentage = Math.round(Math.min(100, Math.max(0, (score.value / (score.maxValue || 10)) * 100)));
 
 	return (
-		<div className="border-border/80 bg-background flex flex-col justify-between gap-3 rounded-xl border p-4 shadow-xs">
+		<Card variant="subtle" padding="compact" className="justify-between gap-3">
 			<div>
 				<div className="flex items-start justify-between gap-2">
 					<div>
@@ -116,6 +121,6 @@ function RatingCard({
 					</Button>
 				)}
 			</div>
-		</div>
+		</Card>
 	);
 }

@@ -7,6 +7,7 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
@@ -72,7 +73,7 @@ export default function AdminApiKeysPage() {
 								</Button>
 							</div>
 							{visibleKeys.map((apiKey) => (
-								<div key={apiKey.id} className="border-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
+								<Card key={apiKey.id} variant="subtle" padding="compact" className="flex flex-wrap items-center justify-between gap-3">
 									<div className="flex min-w-0 flex-col gap-1">
 										<div className="flex items-center gap-2">
 											<span className="text-sm font-semibold">{apiKey.name}</span>
@@ -129,7 +130,7 @@ export default function AdminApiKeysPage() {
 											</Button>
 										</ConfirmAction>
 									</div>
-								</div>
+								</Card>
 							))}
 						</div>
 					) : null}

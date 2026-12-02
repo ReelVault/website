@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
+import { WorkerCard } from "./worker-card";
 import { formatDate, formatMsDuration, getWorkerMeta, labels } from "./worker-utils";
 
 interface WorkerOperationCardProps {
@@ -81,12 +82,7 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 	}
 
 	return (
-		<article
-			className={cn("group relative rounded-xl border p-4 transition-[border-color,background-color,color,box-shadow] duration-200", {
-				"border-primary/40 bg-primary/3 ring-primary/20 shadow-xs ring-1": isRunning,
-				"border-border/50 bg-card/40 hover:border-border/80 hover:bg-card/70": !isRunning,
-			})}
-		>
+		<WorkerCard active={isRunning}>
 			<div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
 				<div className="flex min-w-0 flex-1 items-start gap-3.5">
 					<div
@@ -205,6 +201,6 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 					)}
 				</div>
 			</div>
-		</article>
+		</WorkerCard>
 	);
 }

@@ -3,6 +3,7 @@ import { Flame } from "lucide-react";
 import { AppEmptyState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { extractFileIdFromUrl } from "@/utils/metadata-utils";
@@ -29,10 +30,7 @@ export function AnalyticsTopContent({ topContent }: AnalyticsTopContentProps) {
 					const timeStr = m.common_duration_hours_minutes({ hours: h, minutes: mins });
 
 					return (
-						<div
-							key={item.id}
-							className="border-border/40 bg-background/50 hover:border-border flex items-center gap-3 rounded-xl border p-2.5 transition-[border-color,background-color,color,box-shadow]"
-						>
+						<Card key={item.id} variant="subtle" padding="dense" orientation="horizontal" className="items-center gap-3">
 							<span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-xs font-bold">
 								{m.common_rank_number({ index: index + 1 })}
 							</span>
@@ -59,7 +57,7 @@ export function AnalyticsTopContent({ topContent }: AnalyticsTopContentProps) {
 							</div>
 
 							<div className="text-primary shrink-0 text-right font-mono text-xs font-bold">{timeStr}</div>
-						</div>
+						</Card>
 					);
 				})
 			)}

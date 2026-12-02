@@ -82,14 +82,9 @@ export function WorkerOperationPanel({ operation, workerTimeouts, isOpen = true,
 			title={meta.title}
 			description={m.admin_worker_operation_id_line({ id: operation.id, created: formatDate(operation.createdAt) })}
 			badge={
-				<>
-					<Badge variant="outline" font="mono" size="count">
-						{operation.type}
-					</Badge>
-					<Badge variant="secondary" font="mono" size="count">
-						{m.admin_worker_jobs_total({ count: summary.total })}
-					</Badge>
-				</>
+				<Badge variant="secondary" font="mono" size="count">
+					{m.admin_worker_jobs_total({ count: summary.total })}
+				</Badge>
 			}
 			actions={
 				<>

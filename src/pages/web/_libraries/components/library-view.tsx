@@ -11,17 +11,17 @@ import { LibraryLayout } from "./library-layout";
 function LibraryViewSkeleton() {
 	return (
 		<div className="cinema-page" role="status" aria-busy="true" aria-label={m.web_loading_libraries()}>
-			<div className="cinema-shell flex flex-col gap-3 pb-6">
+			<div className="cinema-canvas flex flex-col gap-3 pb-6">
 				<Skeleton className="h-5 w-32" />
 				<Skeleton className="h-12 w-72 sm:h-14 sm:w-96" />
 			</div>
 			<div className="border-y">
-				<div className="cinema-shell flex flex-wrap items-center gap-2 py-3">
+				<div className="cinema-canvas flex flex-wrap items-center gap-2 py-3">
 					<Skeleton className="h-10 min-w-56 flex-1" />
 					<Skeleton className="h-10 w-28" />
 				</div>
 			</div>
-			<div className="cinema-shell py-8">
+			<div className="cinema-canvas py-8">
 				<div className="poster-shelf">
 					{["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].map((placeholder) => (
 						<div key={placeholder} className="flex flex-col gap-3">
@@ -49,7 +49,7 @@ export function LibraryView({ id, type }: { id: string; type: MetadataType }) {
 
 	if (error || !library) {
 		return (
-			<div className="cinema-shell flex min-h-screen items-center justify-center py-16">
+			<div className="cinema-canvas flex min-h-screen items-center justify-center py-16">
 				{error ? (
 					<AppErrorState
 						title={m.web_library_fetch_failed()}

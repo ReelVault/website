@@ -1,4 +1,5 @@
 import { AppErrorState } from "@/components/app-states";
+import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -17,7 +18,7 @@ export default function WatchlistPage() {
 	if (error) {
 		return (
 			<div className="cinema-page">
-				<div className="cinema-shell">
+				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_watchlist_fetch_failed()}
 						description={m.web_check_connection()}
@@ -37,12 +38,10 @@ export default function WatchlistPage() {
 			{featuredItem ? (
 				<WatchlistHero featuredItem={featuredItem} />
 			) : (
-				<header className="cinema-shell pb-8">
-					<h1 className="cinema-title">{m.components_navbar_watchlist_link()}</h1>
-				</header>
+				<PageHeader kicker={m.web_watchlist_hero_kicker()} title={m.components_navbar_watchlist_link()} />
 			)}
 
-			<div className="cinema-shell">
+			<div className="cinema-canvas">
 				<div className="flex flex-col gap-10 lg:flex-row">
 					<WatchlistGrid
 						metadata={metadata}

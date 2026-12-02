@@ -6,8 +6,9 @@ import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { useGlobalMetadataSearch } from "@/client/hooks/use-metadata-search";
 import { useSeasons } from "@/client/hooks/use-seasons";
 import { ConfirmAction } from "@/components/confirm-action";
+import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -53,7 +54,13 @@ export function TrickplayRegenerationSection() {
 		<AdminSection title={m.admin_trickplay_regenerate_section()} description={m.admin_trickplay_regenerate_section_description()}>
 			<div className="flex flex-col gap-3">
 				{libraries.map((library) => (
-					<div key={library.id} className="border-border/60 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+					<Card
+						key={library.id}
+						variant="subtle"
+						padding="dense"
+						orientation="horizontal"
+						className="flex-wrap items-center justify-between gap-3"
+					>
 						<span className="text-sm font-medium">{library.name}</span>
 						<div className="flex flex-wrap items-center gap-2">
 							<ConfirmAction
@@ -79,7 +86,7 @@ export function TrickplayRegenerationSection() {
 								onConfirm={() => queue(library.name, { scope: "library", id: library.id }, true)}
 							/>
 						</div>
-					</div>
+					</Card>
 				))}
 			</div>
 
@@ -194,10 +201,12 @@ function TitleRegenerationBlock({
 	return (
 		<div className="border-border/60 mt-4 flex flex-col gap-3 border-t pt-4">
 			<p className="text-muted-foreground text-sm">{m.admin_trickplay_regenerate_title_description()}</p>
-			<Input
+			<SearchInput
 				value={search.query}
-				onChange={(event) => search.setQuery(event.target.value)}
+				onChange={search.setQuery}
 				placeholder={m.admin_trickplay_regenerate_search_placeholder()}
+				ariaLabel={m.admin_trickplay_regenerate_search_placeholder()}
+				tone="muted"
 			/>
 			{search.results.titles.length > 0 && (
 				<div className="flex flex-wrap gap-2">
@@ -220,7 +229,7 @@ function TitleRegenerationBlock({
 				</div>
 			)}
 			{selectedTitles.length > 0 && (
-				<div className="border-border/60 flex flex-wrap items-center gap-2 rounded-xl border p-3">
+				<Card variant="subtle" padding="dense" orientation="horizontal" className="flex-wrap items-center gap-2">
 					<span className="text-sm">{m.admin_trickplay_bulk_selected({ count: selectedTitles.length })}</span>
 					<Button
 						variant="outline"
@@ -244,7 +253,7 @@ function TitleRegenerationBlock({
 					<Button variant="ghost" size="sm" onClick={() => setSelectedTitles([])}>
 						{m.admin_trickplay_bulk_clear()}
 					</Button>
-				</div>
+				</Card>
 			)}
 			{single && (
 				<div className="flex flex-col gap-3">

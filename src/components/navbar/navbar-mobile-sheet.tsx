@@ -17,7 +17,7 @@ import { useProfileMenu } from "./use-profile-menu";
 
 /** One row of the sheet: navigation entries, profile destinations and plugin actions share it. */
 const SHEET_ROW_CLASS =
-	"flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4.5 [&_svg]:shrink-0";
+	"flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors hover:bg-muted/50 [&_svg]:size-4.5 [&_svg]:shrink-0";
 
 const SHEET_ROW_IDLE_CLASS = "text-muted-foreground hover:text-foreground";
 

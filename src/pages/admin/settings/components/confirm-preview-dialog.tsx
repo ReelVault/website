@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
@@ -109,33 +110,37 @@ function PlanTable({ rows }: { rows: MaintenancePlanRow[] }) {
 
 	return (
 		<div className="border-border/60 overflow-x-auto rounded-lg border">
-			<table className="w-full text-left text-xs">
-				<thead className="text-muted-foreground border-b">
-					<tr>
-						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_setting()}</th>
-						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_before()}</th>
-						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_after()}</th>
-						<th className="px-3 py-2 font-medium">{m.maintenance_preview_column_status()}</th>
-					</tr>
-				</thead>
-				<tbody>
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>{m.maintenance_preview_column_setting()}</TableHead>
+						<TableHead>{m.maintenance_preview_column_before()}</TableHead>
+						<TableHead>{m.maintenance_preview_column_after()}</TableHead>
+						<TableHead>{m.maintenance_preview_column_status()}</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
 					{rows.map((row) => (
-						<tr key={row.key} className="border-border/40 border-t align-top">
-							<td className="px-3 py-2 font-mono">
+						<TableRow key={row.key} className="align-top">
+							<TableCell size="sm" tone="mono" className="whitespace-normal">
 								<span className="block break-all">{row.key}</span>
 								{row.group && <span className="text-muted-foreground block">{row.group}</span>}
 								{row.restartRequired && <span className="text-warning block">{m.maintenance_preview_restart_required()}</span>}
 								{row.notice && <span className="text-muted-foreground block break-all">{row.notice}</span>}
-							</td>
-							<td className="text-muted-foreground max-w-48 px-3 py-2 font-mono break-all">{row.before}</td>
-							<td className="max-w-48 px-3 py-2 font-mono break-all">{row.after}</td>
-							<td className="px-3 py-2">
+							</TableCell>
+							<TableCell size="sm" tone="mono" className="max-w-48 break-all whitespace-normal">
+								{row.before}
+							</TableCell>
+							<TableCell size="sm" tone="mono" className="max-w-48 break-all whitespace-normal">
+								{row.after}
+							</TableCell>
+							<TableCell size="sm">
 								<Badge variant={STATUS_TONE[row.status]}>{statusLabel(row.status)}</Badge>
-							</td>
-						</tr>
+							</TableCell>
+						</TableRow>
 					))}
-				</tbody>
-			</table>
+				</TableBody>
+			</Table>
 		</div>
 	);
 }
@@ -174,7 +179,7 @@ export function ConfirmPreviewDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-4xl">
+			<DialogContent size="4xl">
 				<DialogHeader className="gap-1.5">
 					<DialogTitle>{title}</DialogTitle>
 					{description && <DialogDescription>{description}</DialogDescription>}

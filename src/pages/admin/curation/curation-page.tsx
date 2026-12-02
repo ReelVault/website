@@ -10,10 +10,11 @@ import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-
 import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { CurationPageSearch } from "@/types/search-params";
 import { CurationFilterBar } from "./components/curation-filter-bar";
@@ -162,8 +163,12 @@ export default function CurationPage() {
 				onReset={() => detach(navigate({ search: {}, replace: true }))}
 			/>
 
-			<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
-				<span className="text-sm font-medium">{m.admin_curation_selected_count({ count: selected.length })}</span>
+			<AdminSelectionBar
+				countLabel={m.admin_curation_selected_count({ count: selected.length })}
+				clearLabel={m.admin_curation_clear_selection()}
+				onClear={() => setSelected([])}
+				showClear={selected.length > 0}
+			>
 				<Button
 					type="button"
 					size="sm"
@@ -226,16 +231,11 @@ export default function CurationPage() {
 					<Upload className="size-3.5" aria-hidden="true" />
 					{m.admin_curation_import()}
 				</Button>
-				{selected.length > 0 && (
-					<Button type="button" size="sm" variant="ghost" onClick={() => setSelected([])}>
-						{m.admin_curation_clear_selection()}
-					</Button>
-				)}
 				{mixedLibraries && <p className="text-warning text-xs">{m.admin_curation_mixed_libraries()}</p>}
 				{!mixedLibraries && selected.length > 0 && selectionSource !== "scan" && (
 					<p className="text-muted-foreground text-xs">{m.admin_curation_scan_only_actions()}</p>
 				)}
-			</div>
+			</AdminSelectionBar>
 
 			{activePanel === "match" && (
 				<CurationMatchPanel
@@ -255,11 +255,13 @@ export default function CurationPage() {
 			)}
 
 			{blockResult && (
-				<section className="border-border/70 bg-card flex flex-col gap-2 rounded-xl border p-4">
-					<h2 className="text-sm font-semibold">{m.admin_curation_results_title()}</h2>
-					<CurationResultList results={blockResult} />
-					<p className="text-muted-foreground text-xs">{m.admin_curation_audit_note()}</p>
-				</section>
+				<Card variant="subtle" padding="none">
+					<section className="flex flex-col gap-2 p-4">
+						<h2 className="text-sm font-semibold">{m.admin_curation_results_title()}</h2>
+						<CurationResultList results={blockResult} />
+						<p className="text-muted-foreground text-xs">{m.admin_curation_audit_note()}</p>
+					</section>
+				</Card>
 			)}
 
 			{findingsView}

@@ -61,7 +61,7 @@ export function PathPickerDialog({ open, onOpenChange, initialPath = "/", onSele
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="flex max-h-[90vh] w-full max-w-[calc(100%-2rem)] flex-col overflow-hidden p-0 sm:max-w-2xl">
+			<DialogContent size="2xl" className="flex max-h-[90vh] w-full max-w-[calc(100%-2rem)] flex-col overflow-hidden p-0">
 				<DialogHeader className="shrink-0 border-b">
 					<div className="flex items-center gap-2.5">
 						<div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl shadow-xs">

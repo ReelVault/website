@@ -89,7 +89,7 @@ export function LibraryHeader({
 												params={{ id: library.id }}
 												aria-current={isCurrent ? "page" : undefined}
 												className={cn(
-													"focus-visible:ring-ring flex min-h-10 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3",
+													"flex min-h-10 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors",
 													isCurrent
 														? "bg-foreground text-background border-foreground"
 														: "text-muted-foreground hover:text-foreground hover:border-foreground/40 border-border",

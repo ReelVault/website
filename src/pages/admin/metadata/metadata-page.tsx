@@ -17,7 +17,7 @@ import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MetadataBrowseFilters } from "./_components/metadata-browse-filters";
 import { isAdminMetadataSort, isAdminMetadataType, type MediaFilter, MetadataFilterBar } from "./_components/metadata-filter-bar";
@@ -264,13 +264,13 @@ export default function AdminMetadataPage() {
 					<div className="flex flex-col gap-4">
 						{data.data.length > 0 && (canEditMetadata || canDeleteMetadata) && (
 							<div className="flex flex-wrap items-center justify-between gap-3">
-								<label className="flex cursor-pointer items-center gap-2 text-sm">
-									<input type="checkbox" className="accent-primary size-4" checked={allOnPageSelected} onChange={toggleAllOnPage} />
-									{m.admin_metadata_select_all()}
-								</label>
+								<AdminSelectAll checked={allOnPageSelected} onChange={toggleAllOnPage} label={m.admin_metadata_select_all()} />
 								{selectedIds.size > 0 && (
-									<div className="border-border/80 bg-card flex flex-wrap items-center gap-2 rounded-xl border p-3">
-										<span className="text-sm">{m.admin_metadata_selected_count({ count: selectedIds.size })}</span>
+									<AdminSelectionBar
+										countLabel={m.admin_metadata_selected_count({ count: selectedIds.size })}
+										clearLabel={m.admin_metadata_clear_selection()}
+										onClear={clearSelection}
+									>
 										{canEditMetadata && (
 											<Button
 												size="sm"
@@ -297,10 +297,7 @@ export default function AdminMetadataPage() {
 												}}
 											/>
 										)}
-										<Button size="sm" variant="ghost" onClick={clearSelection}>
-											{m.admin_metadata_clear_selection()}
-										</Button>
-									</div>
+									</AdminSelectionBar>
 								)}
 							</div>
 						)}

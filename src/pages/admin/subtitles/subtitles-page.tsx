@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader, AdminSearch, AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { contentLanguageOptions } from "@/utils/locales";
 import { SubtitleItemRow } from "./components/subtitle-item-row";
@@ -272,15 +272,11 @@ export default function AdminSubtitlesPage() {
 				</div>
 
 				{subtitles.length > 0 && (
-					<label className="flex cursor-pointer items-center gap-2 text-sm">
-						<input
-							type="checkbox"
-							className="accent-primary size-4"
-							checked={subtitles.every((subtitle) => selectedIds.has(subtitle.id))}
-							onChange={() => toggleAllOnPage()}
-						/>
-						{m.admin_subtitles_select_page()}
-					</label>
+					<AdminSelectAll
+						checked={subtitles.every((subtitle) => selectedIds.has(subtitle.id))}
+						onChange={() => toggleAllOnPage()}
+						label={m.admin_subtitles_select_page()}
+					/>
 				)}
 				<ConfirmAction
 					open={pendingDeleteId !== null}
@@ -293,25 +289,23 @@ export default function AdminSubtitlesPage() {
 					onConfirm={confirmDelete}
 				/>
 				{selectedIds.size > 0 && (
-					<div className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm">
-						<span>{m.admin_subtitles_selected({ count: selectedIds.size })}</span>
-						<div className="flex flex-wrap items-center gap-2">
-							<Button size="sm" variant="ghost" onClick={clearSelection}>
-								{m.admin_subtitles_clear_selection()}
-							</Button>
-							<ConfirmAction
-								trigger={
-									<Button variant="destructive" size="sm" disabled={bulkDeleteMutation.isPending}>
-										{m.admin_subtitles_delete_selected()}
-									</Button>
-								}
-								title={m.admin_subtitles_delete_selected_title({ count: selectedIds.size })}
-								description={m.admin_subtitles_delete_selected_description()}
-								confirmLabel={m.admin_subtitles_delete_selected()}
-								onConfirm={() => detach(deleteSelected())}
-							/>
-						</div>
-					</div>
+					<AdminSelectionBar
+						countLabel={m.admin_subtitles_selected({ count: selectedIds.size })}
+						clearLabel={m.admin_subtitles_clear_selection()}
+						onClear={clearSelection}
+					>
+						<ConfirmAction
+							trigger={
+								<Button variant="destructive" size="sm" disabled={bulkDeleteMutation.isPending}>
+									{m.admin_subtitles_delete_selected()}
+								</Button>
+							}
+							title={m.admin_subtitles_delete_selected_title({ count: selectedIds.size })}
+							description={m.admin_subtitles_delete_selected_description()}
+							confirmLabel={m.admin_subtitles_delete_selected()}
+							onConfirm={() => detach(deleteSelected())}
+						/>
+					</AdminSelectionBar>
 				)}
 				{listContent}
 

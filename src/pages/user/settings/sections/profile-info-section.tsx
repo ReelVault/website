@@ -12,6 +12,7 @@ import { detach } from "@/lib/detach";
 import { AvatarPicker } from "@/pages/user/components/user-avatar";
 import { m } from "@/paraglide/messages";
 import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface ProfileInfoSectionProps {
 	profile: {
@@ -152,7 +153,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 				</Field>
 			</div>
 
-			<div className="border-border mt-12 flex items-center justify-end border-t pt-8">
+			<SettingsFormFooter>
 				<AsyncButton
 					type="submit"
 					disabled={!hasChanges || hasPartialPin}
@@ -162,7 +163,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 				>
 					{m.admin_users_save_profile()}
 				</AsyncButton>
-			</div>
+			</SettingsFormFooter>
 		</form>
 	);
 }

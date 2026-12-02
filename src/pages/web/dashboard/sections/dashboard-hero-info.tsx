@@ -1,21 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { Calendar, Check, Clock, Info, Play, Plus } from "lucide-react";
+import { Calendar, Clock, Info, Play } from "lucide-react";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
-import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
+import { useIsOnWatchlist } from "@/client/hooks/use-watchlist";
 import type { DiscoverMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { detach } from "@/lib/detach";
+import { WatchlistButton } from "@/components/watchlist-button";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { isTitleWatched } from "@/utils/spoiler-free";
-import { toast } from "@/utils/toast-facade";
 
 export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) {
 	const { data: streamData } = usePlaybackSuggestion(metadata.id);
@@ -24,17 +21,6 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 	const watched = isTitleWatched({ status: watchStatus.status });
 
 	const { isOnWatchlist } = useIsOnWatchlist(metadata.id);
-	const watchlistToggle = useWatchlistToggle();
-
-	const handleAddToWatchlist = async () => {
-		const nextState = !isOnWatchlist;
-		await watchlistToggle.mutateAsync(metadata.id);
-		toast.success(nextState ? m.components_metadata_card_added_to_list() : m.components_metadata_card_removed_from_list());
-	};
-
-	const handleWatchlistClick = () => {
-		detach(handleAddToWatchlist());
-	};
 
 	return (
 		<div className="relative flex h-full items-center">
@@ -82,27 +68,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 						{m.common_details()}
 					</Button>
 
-					{/* Icon-only toggle: + when the title is not on My list, a highlighted check when it is. */}
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									type="button"
-									variant={isOnWatchlist ? "primary-outline" : "outline"}
-									size="icon-lg"
-									disabled={watchlistToggle.isPending}
-									onClick={handleWatchlistClick}
-									aria-pressed={isOnWatchlist}
-									aria-label={isOnWatchlist ? m.web_remove_from_watchlist() : m.web_add_to_watchlist()}
-								/>
-							}
-						>
-							{watchlistToggle.isPending && <Spinner aria-hidden="true" />}
-							{!watchlistToggle.isPending && isOnWatchlist && <Check className="size-5" aria-hidden="true" />}
-							{!(watchlistToggle.isPending || isOnWatchlist) && <Plus className="size-5" aria-hidden="true" />}
-						</TooltipTrigger>
-						<TooltipContent>{isOnWatchlist ? m.web_remove_from_watchlist() : m.web_add_to_watchlist()}</TooltipContent>
-					</Tooltip>
+					<WatchlistButton metadataId={metadata.id} isOnWatchlist={isOnWatchlist} appearance="icon" />
 				</div>
 
 				{metadata.collections.length > 0 && (

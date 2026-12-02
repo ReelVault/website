@@ -7,7 +7,7 @@ import { apiImageLoader } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 
 /** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */
-const POSTER_LINK_CLASS = "group flex w-full min-w-0 flex-col gap-3 outline-none";
+const POSTER_LINK_CLASS = "group flex w-full min-w-0 flex-col gap-3";
 
 /** The server sends a card-ready path (`/v1/images/<id>`); resolve it against the API origin. */
 export function searchResultImage(item: SearchResult): string | undefined {
@@ -23,7 +23,7 @@ export function searchResultSubtitle(item: SearchResult): string | undefined {
 
 function PosterFrame({ children }: { children: ReactNode }) {
 	return (
-		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2 group-focus-visible:ring-2">
+		<div className="bg-card ring-primary/0 ring-offset-background relative aspect-2/3 overflow-hidden rounded-xl ring-offset-2 transition-[box-shadow,transform] duration-200 group-hover:scale-[1.01] group-hover:ring-2">
 			{children}
 		</div>
 	);
@@ -93,7 +93,7 @@ export function CollectionSearchCard({ item }: { item: SearchResult }) {
 		<Link
 			to="/collections/$id"
 			params={{ id: item.id }}
-			className="group cinema-surface hover:border-primary/50 focus-visible:ring-primary flex min-w-0 items-center gap-3 p-2.5 transition-colors outline-none focus-visible:ring-2"
+			className="group cinema-surface hover:border-primary/50 flex min-w-0 items-center gap-3 p-2.5 transition-colors"
 		>
 			<div className="bg-card aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
 				{src ? (

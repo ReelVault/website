@@ -8,6 +8,7 @@ import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
@@ -178,7 +179,7 @@ function ArtworkGallery({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="border-border/80 bg-muted/20 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5">
+			<Card variant="muted" padding="compact" orientation="horizontal" className="flex-wrap items-center justify-between gap-3">
 				<div className="flex items-center gap-3">
 					<input
 						ref={fileInputRef}
@@ -210,7 +211,7 @@ function ArtworkGallery({
 						{m.admin_metadata_available_artwork({ count: options.length })}
 					</Badge>
 				)}
-			</div>
+			</Card>
 			{galleryContent}
 		</div>
 	);

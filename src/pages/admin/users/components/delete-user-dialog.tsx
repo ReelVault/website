@@ -14,7 +14,7 @@ interface DeleteUserDialogProps {
 export function DeleteUserDialog({ userName, isPending, onOpenChange, onConfirm }: DeleteUserDialogProps) {
 	return (
 		<Dialog open={userName !== null} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.admin_users_delete_account_confirm({ name: userName ?? "" })}</DialogTitle>
 					<DialogDescription>{m.admin_users_delete_account_warning()}</DialogDescription>

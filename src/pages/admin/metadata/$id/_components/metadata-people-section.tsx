@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Clapperboard, User, Users } from "lucide-react"
 import { useState } from "react";
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { AdminSection, AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
@@ -123,7 +124,7 @@ function PersonCard({
 	badge?: string;
 }) {
 	return (
-		<div className="border-border/70 bg-background hover:border-border flex items-center gap-3 rounded-xl border p-2.5 shadow-xs transition-colors">
+		<Card variant="subtle" padding="dense" orientation="horizontal" className="items-center gap-3">
 			<div className="border-border/80 bg-muted/40 relative size-11 shrink-0 overflow-hidden rounded-lg border">
 				{imageId ? (
 					<ApiImage
@@ -148,6 +149,6 @@ function PersonCard({
 				</div>
 				<p className="text-muted-foreground truncate text-xs">{detail}</p>
 			</div>
-		</div>
+		</Card>
 	);
 }

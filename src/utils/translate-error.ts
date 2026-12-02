@@ -219,12 +219,25 @@ const dynamicMessages = {
 	remote_access_trusted_proxy_set: (inputs) =>
 		hasParams(inputs, ["count"]) ? m.remote_access_trusted_proxy_set({ count: String(inputs.count) }) : null,
 	request_timeout: () => m.request_timeout(),
+	system_disk_low: (inputs) =>
+		hasParams(inputs, ["percent"]) ? m.notification_resource_disk_low({ percent: String(inputs.percent) }) : null,
+	system_memory_critical: (inputs) =>
+		hasParams(inputs, ["percent"]) ? m.notification_resource_memory_critical({ percent: String(inputs.percent) }) : null,
+	system_memory_high: (inputs) =>
+		hasParams(inputs, ["percent"]) ? m.notification_resource_memory_high({ percent: String(inputs.percent) }) : null,
 	scan_reason_no_metadata_match: () => m.scan_reason_no_metadata_match(),
 	scan_reason_probe_failed: () => m.scan_reason_probe_failed(),
 	scan_reason_recognition_failed: () => m.scan_reason_recognition_failed(),
 	scan_reason_type_mismatch: () => m.scan_reason_type_mismatch(),
 	scan_reason_suspect_match: () => m.scan_reason_suspect_match(),
 	scan_reason_decode_errors: () => m.scan_reason_decode_errors(),
+	// Metadata sidecar files the scanner deliberately skips.
+	unsupported_artwork_type: () => m.admin_libraries_ignored_asset_reason_unsupported_artwork(),
+	// Trickplay storage migration per-file failure codes.
+	trickplay_migration_destination_exists: () => m.admin_derivatives_code_destination_exists(),
+	trickplay_migration_failed: () => m.admin_derivatives_code_move_failed(),
+	trickplay_migration_manifest_missing: () => m.admin_derivatives_code_manifest_missing(),
+	trickplay_migration_unsupported_content_type: () => m.admin_derivatives_code_unsupported_content_type(),
 	season_mismatch: (inputs) =>
 		hasParams(inputs, ["recognizedSeason", "assignedSeason"])
 			? m.season_mismatch({

@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { reelvault } from "@/client/client";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -9,6 +11,15 @@ import { formatFullDateTime, formatTimeAgo } from "@/utils/format-utils";
 import { auditResourceTypeLabel } from "../audit-entry-label";
 
 export type AuditEntryItem = NonNullable<Awaited<ReturnType<typeof reelvault.admin.getAudit>>["data"]>[number];
+
+function AuditField({ label, children }: { label: string; children: ReactNode }) {
+	return (
+		<Card variant="subtle" padding="dense" className="flex flex-col gap-1">
+			<span className="text-muted-foreground text-xs font-medium">{label}</span>
+			{children}
+		</Card>
+	);
+}
 
 export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 	const resourceCopy = useCopyToClipboard();
@@ -66,8 +77,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 	return (
 		<div className="border-border bg-muted/15 flex flex-col gap-4 border-t p-4 text-xs">
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<div className="border-border/80 bg-background/60 flex flex-col gap-1 rounded-xl border p-3">
-					<span className="text-muted-foreground text-xs font-medium">{m.admin_audit_resource()}</span>
+				<AuditField label={m.admin_audit_resource()}>
 					<div className="flex flex-wrap items-center gap-1.5">
 						<Badge variant="outline" title={entry.resourceType}>
 							{auditResourceTypeLabel(entry.resourceType)}
@@ -90,10 +100,9 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 							</button>
 						</div>
 					)}
-				</div>
+				</AuditField>
 
-				<div className="border-border/80 bg-background/60 flex flex-col gap-1 rounded-xl border p-3">
-					<span className="text-muted-foreground text-xs font-medium">{m.admin_audit_actor_word()}</span>
+				<AuditField label={m.admin_audit_actor_word()}>
 					{entry.actorUserId ? (
 						<div className="flex flex-col gap-0.5">
 							<Link to="/admin/users/$id" params={{ id: entry.actorUserId }} className="text-primary block font-semibold hover:underline">
@@ -117,10 +126,9 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 					) : (
 						<p className="text-muted-foreground font-medium">{m.admin_audit_system_job()}</p>
 					)}
-				</div>
+				</AuditField>
 
-				<div className="border-border/80 bg-background/60 flex flex-col gap-1 rounded-xl border p-3">
-					<span className="text-muted-foreground text-xs font-medium">{m.admin_audit_client_and_network()}</span>
+				<AuditField label={m.admin_audit_client_and_network()}>
 					<div className="flex flex-col gap-0.5">
 						{entry.ipAddress ? (
 							<div className="text-foreground flex items-center gap-1 font-mono">
@@ -146,13 +154,12 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 							</span>
 						)}
 					</div>
-				</div>
+				</AuditField>
 
-				<div className="border-border/80 bg-background/60 flex flex-col gap-1 rounded-xl border p-3">
-					<span className="text-muted-foreground text-xs font-medium">{m.admin_audit_operation_time()}</span>
+				<AuditField label={m.admin_audit_operation_time()}>
 					<p className="text-foreground font-medium">{formatFullDateTime(entry.createdAt)}</p>
 					<p className="text-muted-foreground text-xs">{formatTimeAgo(entry.createdAt)}</p>
-				</div>
+				</AuditField>
 			</div>
 
 			{entry.userAgent && (

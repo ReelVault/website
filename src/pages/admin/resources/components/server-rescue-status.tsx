@@ -1,6 +1,8 @@
 import type { AdminRescueState } from "@reelvault/sdk";
 import { AlertTriangle, HeartPulse, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { AdminStatTile } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
 import { getPressureLabel } from "./resource-metrics-grid";
@@ -37,7 +39,7 @@ export function ServerRescueStatus({ rescue }: { rescue?: AdminRescueState | nul
 	}
 
 	return (
-		<div className="border-destructive/30 bg-destructive/5 rounded-xl border p-4">
+		<Card variant="danger" padding="compact">
 			<div className="flex items-start gap-3">
 				<AlertTriangle className="text-destructive mt-0.5 size-5 shrink-0" />
 				<div className="flex-1">
@@ -55,30 +57,20 @@ export function ServerRescueStatus({ rescue }: { rescue?: AdminRescueState | nul
 			</div>
 
 			<div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<div className="border-destructive/20 bg-background/50 rounded-xl border p-3.5">
-					<p className="text-muted-foreground text-xs font-medium">{m.admin_resources_state_label()}</p>
-					<p className="text-destructive mt-1.5 flex items-center gap-2 text-sm font-semibold">
-						<AlertTriangle className="size-4" />
-						{m.admin_resources_state_rescuing()}
-					</p>
-				</div>
-				<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-					<p className="text-muted-foreground text-xs font-medium">{m.admin_resources_event_loop_lag()}</p>
-					<p className="text-foreground mt-1 font-mono text-lg font-bold tabular-nums">
-						{m.admin_resources_lag_ms({ value: rescue.lastLagMs })}
-					</p>
-				</div>
-				<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-					<p className="text-muted-foreground text-xs font-medium">{m.admin_resources_system_pressure()}</p>
-					<p className="text-foreground mt-1 font-mono text-lg font-bold tabular-nums">{getPressureLabel(rescue.lastPressure)}</p>
-				</div>
-				<div className="border-border/50 bg-background/50 rounded-xl border p-3.5">
-					<p className="text-muted-foreground text-xs font-medium">{m.admin_resources_escalations()}</p>
-					<div className="mt-1.5 flex items-center gap-2">
-						<Shield className="text-primary size-4" />
-						<span className="text-foreground font-mono text-lg font-bold tabular-nums">{rescue.escalations}</span>
-					</div>
-				</div>
+				<AdminStatTile
+					label={m.admin_resources_state_label()}
+					value={m.admin_resources_state_rescuing()}
+					icon={<AlertTriangle className="size-4" />}
+					tone="danger"
+				/>
+				<AdminStatTile label={m.admin_resources_event_loop_lag()} value={m.admin_resources_lag_ms({ value: rescue.lastLagMs })} mono />
+				<AdminStatTile label={m.admin_resources_system_pressure()} value={getPressureLabel(rescue.lastPressure)} mono />
+				<AdminStatTile
+					label={m.admin_resources_escalations()}
+					value={rescue.escalations}
+					icon={<Shield className="text-primary size-4" />}
+					mono
+				/>
 			</div>
 
 			{rescue.stateSince > 0 && (
@@ -86,6 +78,6 @@ export function ServerRescueStatus({ rescue }: { rescue?: AdminRescueState | nul
 					{m.admin_resources_state_since({ date: formatFullDateTime(rescue.stateSince) })}
 				</p>
 			)}
-		</div>
+		</Card>
 	);
 }

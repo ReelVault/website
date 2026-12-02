@@ -17,7 +17,7 @@ export function CollectionListCard({ collection }: { collection: CollectionListI
 				to="/collections/$id"
 				params={{ id: collection.id }}
 				aria-label={m.web_open_collection_aria({ name: collection.name })}
-				className="cinema-surface hover:border-primary/60 focus-visible:ring-primary relative block overflow-hidden transition-[border-color,transform] hover:-translate-y-1 focus-visible:ring-2"
+				className="cinema-surface hover:border-primary/60 relative block overflow-hidden transition-[border-color,transform] hover:-translate-y-1"
 			>
 				<AspectRatio ratio={16 / 9}>
 					<CollectionPosterCollage posterImages={posterImages} className="transition-transform duration-500 group-hover:scale-[1.04]" />

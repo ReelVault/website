@@ -52,7 +52,7 @@ export function CollectionCard({
 					to="/details/$id"
 					params={{ id: metadata.id }}
 					className={cn(
-						"group focus-visible:ring-primary relative block overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform] duration-200 outline-none hover:scale-[1.01] focus-visible:ring-2",
+						"group relative block overflow-hidden rounded-xl border transition-[border-color,box-shadow,transform] duration-200 hover:scale-[1.01]",
 						highlight
 							? "border-primary ring-primary/30 ring-offset-background shadow-md ring-2 ring-offset-2"
 							: "border-border/70 hover:border-primary/50 hover:shadow-lg",

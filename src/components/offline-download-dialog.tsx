@@ -9,8 +9,10 @@ import {
 	useDownloadJobStatus,
 	usePrepareDownload,
 } from "@/client/hooks/use-downloads";
+import { SelectableLabelCard } from "@/components/selectable-card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -174,16 +176,11 @@ export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, 
 								const isSelected = selectedQuality === opt.id;
 
 								return (
-									<label
+									<SelectableLabelCard
 										key={opt.id}
 										htmlFor={`quality-${opt.id}`}
-										className={cn(
-											"has-[[data-slot=radio-group-item]:focus-visible]:ring-ring/50 flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-[border-color,background-color,color,box-shadow] has-[[data-slot=radio-group-item]:focus-visible]:ring-2",
-											{
-												"border-primary bg-primary/5 shadow-sm": isSelected,
-												"border-border/60 bg-background/60 hover:border-border hover:bg-muted/30": !isSelected,
-											},
-										)}
+										selected={isSelected}
+										contentClassName="flex items-start gap-3 p-3.5"
 									>
 										<div
 											className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg", {
@@ -207,7 +204,7 @@ export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, 
 											<span className="text-muted-foreground/80 text-xs">{opt.description}</span>
 										</div>
 										<RadioGroupItem value={opt.id} id={`quality-${opt.id}`} className="mt-1" />
-									</label>
+									</SelectableLabelCard>
 								);
 							})}
 						</RadioGroup>
@@ -216,7 +213,7 @@ export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, 
 
 				{activeJobId && (
 					<div className="flex flex-col gap-4 py-4">
-						<div className="border-border/60 bg-muted/20 flex flex-col items-center justify-center gap-3 rounded-xl border p-6 text-center">
+						<Card variant="muted" padding="roomy" className="items-center justify-center gap-3 text-center">
 							{isProcessing && (
 								<>
 									<div className="bg-primary/10 text-primary relative flex size-14 items-center justify-center rounded-full">
@@ -280,7 +277,7 @@ export function OfflineDownloadDialog({ open, onOpenChange, mediaFileId, title, 
 									</div>
 								</>
 							)}
-						</div>
+						</Card>
 					</div>
 				)}
 

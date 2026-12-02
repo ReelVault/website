@@ -1,3 +1,4 @@
+import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -27,9 +28,7 @@ export function CollectionProvidersCard({ providers }: CollectionProvidersCardPr
 					))}
 				</div>
 			) : (
-				<div className="border-border/70 bg-muted/20 text-muted-foreground rounded-xl border border-dashed p-4 text-center text-xs">
-					{m.admin_collections_no_providers_desc()}
-				</div>
+				<AppEmptyState title={m.admin_collections_no_providers_desc()} className="min-h-0 p-4" />
 			)}
 		</AdminFormSection>
 	);

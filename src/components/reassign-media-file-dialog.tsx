@@ -20,7 +20,7 @@ export function ReassignMediaFileDialog({ mediaFileId, fileName, mediaType, open
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-3xl">
+			<DialogContent size="3xl">
 				<DialogHeader>
 					<DialogTitle className="flex items-center">
 						<Layers className="text-primary size-5" />

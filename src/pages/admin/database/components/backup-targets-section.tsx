@@ -6,6 +6,7 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -138,7 +139,7 @@ export function BackupTargetsSection() {
 				{targets.map(({ target, status }) => {
 					const Icon = TYPE_ICON[target.type];
 					return (
-						<div key={target.id} className="border-border/80 bg-card/60 flex flex-col gap-3 rounded-xl border p-4">
+						<Card key={target.id} variant="subtle" padding="compact" className="gap-3">
 							<div className="flex flex-wrap items-start justify-between gap-3">
 								<div className="flex min-w-0 items-center gap-3">
 									<div className="border-primary/20 bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg border">
@@ -181,7 +182,7 @@ export function BackupTargetsSection() {
 							</div>
 							<TargetFields target={target} />
 							<StatusRow status={status} />
-						</div>
+						</Card>
 					);
 				})}
 			</div>

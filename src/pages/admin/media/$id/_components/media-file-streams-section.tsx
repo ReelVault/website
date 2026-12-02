@@ -1,6 +1,7 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
 import { AudioLines, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatNumber } from "@/utils/format-utils";
@@ -17,7 +18,7 @@ export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFil
 				{videoStreams && videoStreams.length > 0 ? (
 					<div className="flex flex-col gap-2.5">
 						{videoStreams.map((stream) => (
-							<div key={stream.index} className="border-border/80 bg-muted/20 flex flex-col gap-2 rounded-xl border p-3.5 text-xs">
+							<Card key={stream.index} size="xs" variant="muted" padding="dense" className="gap-2">
 								<div className="flex items-center justify-between">
 									<div className="flex flex-wrap items-center gap-2">
 										<Video className="text-primary size-3.5" />
@@ -72,7 +73,7 @@ export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFil
 								{stream.title && (
 									<p className="text-foreground text-xs font-medium italic">{m.admin_media_stream_title_quoted({ title: stream.title })}</p>
 								)}
-							</div>
+							</Card>
 						))}
 					</div>
 				) : (
@@ -84,7 +85,7 @@ export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFil
 				{audioStreams && audioStreams.length > 0 ? (
 					<div className="flex flex-col gap-2.5">
 						{audioStreams.map((stream) => (
-							<div key={stream.index} className="border-border/80 bg-muted/20 flex flex-col gap-2 rounded-xl border p-3.5 text-xs">
+							<Card key={stream.index} size="xs" variant="muted" padding="dense" className="gap-2">
 								<div className="flex items-center justify-between">
 									<div className="flex flex-wrap items-center gap-2">
 										<AudioLines className="text-primary size-3.5" />
@@ -132,7 +133,7 @@ export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFil
 								{stream.title && (
 									<p className="text-foreground text-xs font-medium italic">{m.admin_media_stream_title_quoted({ title: stream.title })}</p>
 								)}
-							</div>
+							</Card>
 						))}
 					</div>
 				) : (

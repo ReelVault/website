@@ -4,6 +4,7 @@ import { buildImportBody } from "@/client/curation-payloads";
 import { useCurationImport } from "@/client/hooks/use-admin-curation";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AdminInfoPanel } from "@/pages/admin/admin-ui";
@@ -53,13 +54,13 @@ export function CurationImportPanel({ libraryId, filePath, onClose }: CurationIm
 				</div>
 
 				{result && (
-					<div className="border-border/80 bg-muted/30 flex flex-col gap-1 rounded-xl border p-3 text-sm" role="status">
+					<Card variant="muted" padding="dense" role="status" className="gap-1">
 						<p>
 							{result.created ? m.admin_curation_import_created() : m.admin_curation_import_linked()}{" "}
 							{m.admin_curation_import_result_id({ id: result.metadataId })}
 						</p>
 						<p className="text-muted-foreground text-xs">{m.admin_curation_audit_note()}</p>
-					</div>
+					</Card>
 				)}
 
 				<div className="flex flex-wrap items-center gap-2">

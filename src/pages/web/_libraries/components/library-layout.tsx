@@ -92,7 +92,7 @@ function LibraryInfiniteContent({
 	// A failed later page keeps the loaded grid; the grid offers its own retry.
 	if (queryResult.isError && displayMetadata.length === 0) {
 		return (
-			<div className="cinema-shell py-10 lg:py-16">
+			<div className="cinema-canvas py-10 lg:py-16">
 				<AppErrorState
 					title={m.web_library_contents_fetch_failed()}
 					description={m.web_check_connection()}
@@ -127,7 +127,7 @@ const SKELETON_PLACEHOLDERS = ["one", "two", "three", "four", "five", "six", "se
 
 function GridSkeleton({ cardSize }: { cardSize: LibraryCardSize }) {
 	return (
-		<div className="cinema-shell py-8" aria-busy="true">
+		<div className="cinema-canvas py-8" aria-busy="true">
 			<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
 				{SKELETON_PLACEHOLDERS.map((placeholder) => (
 					<div key={placeholder} className="flex flex-col gap-3">

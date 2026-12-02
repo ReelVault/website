@@ -1,10 +1,9 @@
 import type { InsightsRange } from "@reelvault/sdk";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useInsights } from "@/client/hooks/use-insights";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
-import { SimpleAnimation } from "@/components/simple-animation";
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { UserPageHeader } from "../components/user-ui";
@@ -29,20 +28,38 @@ export default function InsightsPage() {
 	const insightsQuery = useInsights(selectedRange);
 	const insight = insightsQuery.data;
 
+	let content: ReactNode;
 	if (insightsQuery.isLoading) {
-		return <InsightsSkeleton />;
-	}
+		content = <InsightsSkeleton />;
+	} else if (insightsQuery.isError || !insight) {
+		content = (
+			<AppErrorState
+				title={m.user_stats_fetch_failed()}
+				description={m.user_check_server_connection()}
+				error={insightsQuery.error}
+				onRetry={() => detach(insightsQuery.refetch())}
+			/>
+		);
+	} else {
+		content = (
+			<>
+				<InsightsKpiGrid insight={insight} selectedRange={selectedRange} />
 
-	if (insightsQuery.isError || !insight) {
-		return (
-			<div className="flex min-h-[50vh] items-center justify-center">
-				<AppErrorState
-					title={m.user_stats_fetch_failed()}
-					description={m.user_check_server_connection()}
-					error={insightsQuery.error}
-					onRetry={() => detach(insightsQuery.refetch())}
-				/>
-			</div>
+				<InsightsMetricsRibbon insight={insight} />
+
+				<LazyRender minHeight={300} rootMargin="350px 0px">
+					{() => <InsightsTopContent topMovies={insight.topMovies} topShows={insight.topShows} />}
+				</LazyRender>
+
+				<LazyRender minHeight={350} rootMargin="350px 0px">
+					{() => (
+						<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+							<InsightsHourlyHeatmap heatmap={insight.hourlyHeatmap} />
+							<InsightsGenresDistribution genres={insight.genresDistribution} />
+						</div>
+					)}
+				</LazyRender>
+			</>
 		);
 	}
 
@@ -56,45 +73,26 @@ export default function InsightsPage() {
 					<div className="flex flex-wrap items-center gap-3">
 						<InsightsWrappedModal />
 
-						<div className="border-border/70 bg-card/70 flex gap-1 rounded-xl border p-1">
-							{TIME_RANGES.map((range) => (
-								<Button
-									key={range.value}
-									type="button"
-									size="sm"
-									variant={selectedRange === range.value ? "default" : "ghost"}
-									onClick={() => setSelectedRange(range.value)}
-								>
-									{range.label}
-								</Button>
-							))}
-						</div>
+						<Tabs
+							value={selectedRange}
+							onValueChange={(value) => {
+								const picked = TIME_RANGES.find((range) => range.value === value);
+								if (picked) setSelectedRange(picked.value);
+							}}
+						>
+							<TabsList variant="boxed" aria-label={m.user_insights_period_label()}>
+								{TIME_RANGES.map((range) => (
+									<TabsTrigger key={range.value} value={range.value} size="comfortable">
+										{range.label}
+									</TabsTrigger>
+								))}
+							</TabsList>
+						</Tabs>
 					</div>
 				}
 			/>
 
-			<InsightsKpiGrid insight={insight} selectedRange={selectedRange} />
-
-			<InsightsMetricsRibbon insight={insight} />
-
-			<LazyRender minHeight={300} rootMargin="350px 0px">
-				{() => (
-					<SimpleAnimation direction="up" duration={260}>
-						<InsightsTopContent topMovies={insight.topMovies} topShows={insight.topShows} />
-					</SimpleAnimation>
-				)}
-			</LazyRender>
-
-			<LazyRender minHeight={350} rootMargin="350px 0px">
-				{() => (
-					<SimpleAnimation direction="up" duration={260}>
-						<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-							<InsightsHourlyHeatmap heatmap={insight.hourlyHeatmap} />
-							<InsightsGenresDistribution genres={insight.genresDistribution} />
-						</div>
-					</SimpleAnimation>
-				)}
-			</LazyRender>
+			{content}
 		</div>
 	);
 }

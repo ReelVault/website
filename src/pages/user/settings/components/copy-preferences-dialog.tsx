@@ -32,7 +32,7 @@ export function CopyPreferencesDialog({ profileId, open, onOpenChange }: CopyPre
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="sm:max-w-md">
+			<DialogContent size="md">
 				<DialogHeader>
 					<DialogTitle>{m.profile_copy_preferences_title()}</DialogTitle>
 					<DialogDescription>{m.profile_copy_preferences_description()}</DialogDescription>

@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 
 /** Copies text and toasts the outcome; resolves to whether the copy succeeded. */
-export async function copyToClipboard(text: string, label = "text"): Promise<boolean> {
+export async function copyToClipboard(text: string, label: string): Promise<boolean> {
 	try {
 		await navigator.clipboard.writeText(text);
 		toast.success(m.utils_copied_label({ label }));
@@ -17,7 +17,7 @@ export async function copyToClipboard(text: string, label = "text"): Promise<boo
 }
 
 /** Copies the absolute link to an entity (origin + path). */
-export function copyEntityLink(path: string, label = "link") {
+export function copyEntityLink(path: string, label: string) {
 	return copyToClipboard(`${window.location.origin}${path}`, label);
 }
 
@@ -51,7 +51,7 @@ export function useCopyToClipboard(resetMs = 2000) {
 		setHasCopied(false);
 	};
 
-	const copy = async (text: string, label?: string) => {
+	const copy = async (text: string, label: string) => {
 		if (await copyToClipboard(text, label)) markCopied();
 	};
 

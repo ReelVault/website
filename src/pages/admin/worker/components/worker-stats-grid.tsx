@@ -1,9 +1,10 @@
 import type { WorkerSummary } from "@reelvault/sdk";
-import { cn } from "cn";
-import { Cog, Search } from "lucide-react";
+import { Cog } from "lucide-react";
 import { useState } from "react";
+import { AppEmptyState } from "@/components/app-states";
+import { FilterChips } from "@/components/filter-chips";
+import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { SkeletonGrid } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -55,55 +56,40 @@ export function WorkerStatsGrid({ workerStats, isLoading, isError }: WorkerStats
 		>
 			<div className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-center justify-end gap-2">
-					<div className="relative">
-						<Search className="text-muted-foreground absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-						<Input
-							leadingIcon
-							type="text"
-							placeholder={m.admin_workers_search_placeholder()}
+					<div className="w-44">
+						<SearchInput
 							value={searchQuery}
-							onChange={(e) => setSearchQuery(e.target.value)}
-							className="w-44"
+							onChange={setSearchQuery}
+							placeholder={m.admin_workers_search_placeholder()}
+							ariaLabel={m.admin_workers_search_placeholder()}
 						/>
 					</div>
 
 					{categories.length > 1 && (
-						<div className="border-border/50 bg-card/40 flex items-center gap-1 rounded-lg border p-0.5">
-							<button
-								type="button"
-								onClick={() => setCategoryFilter("all")}
-								className={cn(
-									"rounded-md px-2 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow]",
-									categoryFilter === "all" ? "bg-secondary text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-								)}
-							>
-								{m.common_all()}
-							</button>
-							{categories.map((cat) => (
-								<button
-									key={cat}
-									type="button"
-									onClick={() => setCategoryFilter(cat)}
-									className={cn(
-										"rounded-md px-2 py-1 text-xs font-medium transition-[border-color,background-color,color,box-shadow]",
-										categoryFilter === cat ? "bg-secondary text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-									)}
-								>
-									{CATEGORY_NAMES[cat]?.title ?? cat}
-								</button>
-							))}
-						</div>
+						<FilterChips
+							value={categoryFilter}
+							options={[
+								{ value: "all", label: m.common_all() },
+								...categories.map((category) => ({
+									value: category,
+									label: CATEGORY_NAMES[category]?.title ?? category,
+								})),
+							]}
+							onChange={setCategoryFilter}
+							ariaLabel={m.admin_worker_category_filter()}
+						/>
 					)}
 				</div>
 
 				{isLoading && <SkeletonGrid count={6} className="gap-3 sm:grid-cols-2 lg:grid-cols-3" itemClassName="h-28 w-full rounded-xl" />}
 
 				{!(isLoading || isError) && filteredStats.length === 0 && (
-					<div className="border-border/70 bg-card/30 flex flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center">
-						<Cog className="text-muted-foreground mb-2 size-8" />
-						<p className="text-foreground text-xs font-medium">{m.admin_worker_no_workers()}</p>
-						<p className="text-muted-foreground mt-0.5 text-xs">{m.admin_worker_change_search_hint()}</p>
-					</div>
+					<AppEmptyState
+						icon={Cog}
+						title={m.admin_worker_no_workers()}
+						description={m.admin_worker_change_search_hint()}
+						className="min-h-0 border-0 p-8"
+					/>
 				)}
 
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,6 +1,7 @@
-import { cn } from "cn";
 import { Check } from "lucide-react";
+import { SelectableCard } from "@/components/selectable-card";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Image } from "@/components/ui/image";
 import { Label } from "@/components/ui/label";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -47,39 +48,30 @@ export function ProfileAvatarSelector({ activeStyle, activeSeed, onSelectStyle, 
 				<Label tone="muted" size="xs">
 					{m.auth_choose_character()}
 				</Label>
-				<div className="border-border bg-muted/20 grid grid-cols-4 gap-2 rounded-2xl border p-3 sm:grid-cols-5">
-					{AVATAR_SEEDS.map((seed) => {
-						const isSelected = activeSeed === seed;
+				<Card variant="muted" padding="dense">
+					<div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+						{AVATAR_SEEDS.map((seed) => {
+							const isSelected = activeSeed === seed;
 
-						return (
-							<div
-								key={seed}
-								className={cn(
-									"relative flex aspect-square overflow-hidden rounded-xl border-2",
-									isSelected ? "border-primary bg-primary/10" : "bg-muted/40 hover:border-border border-transparent",
-								)}
-							>
-								<Button
-									type="button"
-									variant="ghost"
-									size="inline"
-									aria-pressed={isSelected}
-									onClick={() => onSelectSeed(seed)}
-									className="w-full self-stretch"
+							return (
+								<SelectableCard
+									key={seed}
+									selected={isSelected}
+									onSelect={() => onSelectSeed(seed)}
+									className="relative aspect-square overflow-hidden"
+									contentClassName="relative flex h-full items-center justify-center p-1.5"
 								>
-									<span className="block size-full p-1.5 transition-transform duration-200 group-hover/button:scale-105">
-										<Image src={buildDicebearAvatarUrl(activeStyle, seed)} alt={seed} width={96} height={96} unoptimized loading="lazy" />
-									</span>
-								</Button>
-								{isSelected && (
-									<span className="bg-primary text-primary-foreground pointer-events-none absolute top-1 right-1 flex size-5 items-center justify-center rounded-full shadow">
-										<Check className="size-3" aria-hidden="true" />
-									</span>
-								)}
-							</div>
-						);
-					})}
-				</div>
+									<Image src={buildDicebearAvatarUrl(activeStyle, seed)} alt={seed} width={96} height={96} unoptimized loading="lazy" />
+									{isSelected && (
+										<span className="bg-primary text-primary-foreground pointer-events-none absolute top-1 right-1 flex size-5 items-center justify-center rounded-full shadow">
+											<Check className="size-3" aria-hidden="true" />
+										</span>
+									)}
+								</SelectableCard>
+							);
+						})}
+					</div>
+				</Card>
 			</div>
 		</div>
 	);

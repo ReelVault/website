@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AppEmptyState } from "@/components/app-states";
 import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -39,7 +40,7 @@ function formatWatchTime(totalMinutes: number) {
 
 function LeaderboardCard({ user, index }: RankedEntry) {
 	return (
-		<div className="border-border/50 bg-background/40 flex flex-col gap-3 rounded-xl border p-4">
+		<Card variant="subtle" padding="compact" className="flex flex-col gap-3">
 			<div className="flex items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-2.5">
 					<Avatar className="size-9">
@@ -67,7 +68,7 @@ function LeaderboardCard({ user, index }: RankedEntry) {
 					<dd>{user.lastWatchedAt ? formatDate(user.lastWatchedAt) : m.common_no_value()}</dd>
 				</div>
 			</dl>
-		</div>
+		</Card>
 	);
 }
 

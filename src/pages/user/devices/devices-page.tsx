@@ -82,14 +82,8 @@ export default function DevicesPage() {
 					<section>
 						<UserSectionTitle title={m.user_active_sessions()} description={m.user_sessions_auto_refresh()} />
 						<div className="flex flex-col gap-3">
-							{sessionItems.map((session, index) => (
-								<DeviceSessionCard
-									key={session.id}
-									session={session}
-									index={index}
-									isRevoking={isRevoking}
-									onRevoke={handleRevokeSession}
-								/>
+							{sessionItems.map((session) => (
+								<DeviceSessionCard key={session.id} session={session} isRevoking={isRevoking} onRevoke={handleRevokeSession} />
 							))}
 						</div>
 					</section>

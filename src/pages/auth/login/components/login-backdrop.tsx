@@ -8,7 +8,7 @@ export function LoginBackdrop() {
 		<>
 			<AuthBackdrop />
 
-			<Link to="/" className="absolute top-5 left-5 z-10 rounded-md p-1 focus-visible:outline-2">
+			<Link to="/" className="absolute top-5 left-5 z-10 rounded-md p-1">
 				<Logo className="w-52" />
 			</Link>
 		</>

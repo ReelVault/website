@@ -6,6 +6,7 @@ import { useAdminDeleteDownloadJob, useAdminDownloadJobs } from "@/client/hooks/
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
+import { type Status, StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -31,6 +32,13 @@ const DOWNLOAD_STATUS_LABELS: Record<string, () => string> = {
 };
 
 const downloadStatusLabel = (status: string) => DOWNLOAD_STATUS_LABELS[status]?.() ?? status;
+const DOWNLOAD_STATUS_BADGES: Record<AdminDownloadJob["status"], Status> = {
+	pending: "pending",
+	processing: "running",
+	completed: "completed",
+	failed: "error",
+	cancelled: "cancelled",
+};
 const NO_COUNTS = { pending: 0, processing: 0, completed: 0, failed: 0, cancelled: 0 };
 
 /** The actions that would normally apply to this job's state, plus delete; their reasons explain why they are not offered. */
@@ -160,19 +168,12 @@ export default function AdminDownloadsPage() {
 				) : (
 					<div className="divide-border/40 border-border/60 bg-card/40 divide-y rounded-xl border">
 						{downloads.map((job) => {
-							let statusVariant: "default" | "destructive" | "secondary" = "secondary";
-							if (job.status === "completed") {
-								statusVariant = "default";
-							} else if (job.status === "failed") {
-								statusVariant = "destructive";
-							}
-
 							return (
 								<div key={job.id} className="flex items-center justify-between p-4">
 									<div className="flex flex-col gap-1">
 										<div className="flex flex-wrap items-center gap-2">
 											<span className="text-sm font-medium">{job.fileName ?? job.id}</span>
-											<Badge variant={statusVariant}>{downloadStatusLabel(job.status)}</Badge>
+											<StatusBadge status={DOWNLOAD_STATUS_BADGES[job.status]} label={downloadStatusLabel(job.status)} />
 											<Badge variant="outline">{job.quality}</Badge>
 											<span className="text-muted-foreground font-mono text-xs">
 												{m.admin_downloads_profile_label({ id: job.profileId })}

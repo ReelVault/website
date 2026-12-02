@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 
@@ -42,9 +42,15 @@ const statusVariant: Record<Status, ComponentProps<typeof Badge>["variant"]> = {
 	cancelled: "muted",
 };
 
-export function StatusBadge({ status, label, ...props }: ComponentProps<typeof Badge> & { status: Status; label?: string }) {
+export function StatusBadge({
+	status,
+	label,
+	icon,
+	...props
+}: ComponentProps<typeof Badge> & { status: Status; label?: string; icon?: ReactNode }) {
 	return (
 		<Badge {...props} variant={statusVariant[status]}>
+			{icon}
 			{label ?? statusLabels[status]}
 		</Badge>
 	);

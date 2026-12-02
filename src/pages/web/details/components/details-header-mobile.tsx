@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Flame } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,7 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 					<ApiImage
 						fileId={posterId}
 						cacheKey={posterUpdatedAt}
-						alt={title || "Poster"}
+						alt={title || m.web_details_poster_alt()}
 						width={224}
 						aspectRatio={2 / 3}
 						priority
@@ -34,13 +35,18 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 				</div>
 				{avgScore != null && avgScore > 0 && <RatingBadge score={avgScore} className="absolute bottom-1.5 left-1.5" />}
 			</div>
-			<div className="min-w-0 flex-1">
-				<div className="cinema-kicker mb-2">{m.web_title_details()}</div>
-				<h1 className="text-foreground text-3xl font-black tracking-tight text-balance">{title}</h1>
+			<PageHeader
+				contained={false}
+				bordered={false}
+				className="min-w-0 flex-1"
+				kicker={m.web_title_details()}
+				title={title}
+				titleClassName="text-3xl sm:text-4xl"
+			>
 				{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
-					<p className="text-muted-foreground/80 mt-1 text-sm font-medium italic">{originalTitle}</p>
+					<p className="text-muted-foreground/80 -mt-3 text-sm font-medium italic">{originalTitle}</p>
 				)}
-				<div className="mt-3 flex flex-wrap items-center gap-2">
+				<div className="flex flex-wrap items-center gap-2">
 					{year && year !== "N/A" && (
 						<Badge key={`m-${year}`} size="lg" variant="outline">
 							<Calendar className="text-secondary size-3.5" />
@@ -58,7 +64,7 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 						);
 					})}
 				</div>
-			</div>
+			</PageHeader>
 		</div>
 	);
 }

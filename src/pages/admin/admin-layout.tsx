@@ -132,7 +132,7 @@ function AdminHeader() {
 	const activeWorkers = statsQuery.data?.workers?.active ?? 0;
 
 	return (
-		<header className="border-border/80 bg-background/95 sticky top-[var(--announcement-height)] z-10 border-b backdrop-blur-sm">
+		<header className="border-border/80 bg-background/95 sticky top-[var(--announcement-height)] z-(--z-sticky) border-b backdrop-blur-sm">
 			<div className="cinema-shell flex min-h-14 items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
