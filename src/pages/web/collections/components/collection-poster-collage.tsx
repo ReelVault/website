@@ -8,20 +8,22 @@ export interface CollectionPosterImage {
 }
 
 /** Typical CSS width of a collection card in the grid; each tile asks for its share of it. */
-const COLLAGE_CARD_CSS_WIDTH = 480;
+const COLLAGE_CARD_CSS_WIDTH = 640;
 
 interface CollectionPosterCollageProps {
 	posterImages?: Array<CollectionPosterImage | null | undefined> | null;
+	/** CSS width the collage spans. Cards use the grid width; full-bleed surfaces pass their own. */
+	cssWidth?: number;
 	className?: string;
 }
 
-export function CollectionPosterCollage({ posterImages, className }: CollectionPosterCollageProps) {
+export function CollectionPosterCollage({ posterImages, cssWidth = COLLAGE_CARD_CSS_WIDTH, className }: CollectionPosterCollageProps) {
 	if (!posterImages || posterImages.length === 0) return null;
 
 	const slice = posterImages.slice(0, 6);
 	const count = slice.length;
-	// Tile width follows the grid: one tile per poster across the card. The DPR scaling happens in ApiImage.
-	const tileWidth = Math.ceil(COLLAGE_CARD_CSS_WIDTH / count);
+	// Tile width follows the collage: one tile per poster across its width. The DPR scaling happens in ApiImage.
+	const tileWidth = Math.ceil(cssWidth / count);
 
 	return (
 		<div

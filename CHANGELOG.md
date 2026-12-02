@@ -110,6 +110,7 @@
 
 ### Fixes
 
+- **Collection posters are sharper** — the collection hero sized its posters as a card, so each poster was upscaled from a 128 or 256 px image (about 360 px wide on a 1440 px window). The hero now requests posters at window width. Collection cards also requested too-small posters on wide screens: a 147 px tile on a 2560 px window got a 128 px image. Cards now size their posters for a 640 px card, so that tile gets 256 px.
 - **Admin database tools refresh cached backup data** — optimising the database or running its integrity check now refreshes the backup list, so file sizes and status no longer stay stale after those actions.
 - **Queued curation runs appear in the worker list** — starting an audit or decode check refreshes the worker operation list immediately instead of waiting for a later event.
 - **Stale plugin loads cannot replace a newer element** — a plugin module that finishes loading after its host was unmounted or replaced no longer writes its error or ready state.

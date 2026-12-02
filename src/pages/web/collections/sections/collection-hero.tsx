@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { CollectionPosterCollage, type CollectionPosterImage } from "../components/collection-poster-collage";
 
+/** The hero spans the whole window, so its posters must be requested at window width, not card width (up to 2560 px). */
+const HERO_POSTER_CSS_WIDTH = 2560;
+
 interface CollectionHeroProps {
 	collectionName: string;
 	posterImages?: Array<CollectionPosterImage | null | undefined> | null;
@@ -39,7 +42,7 @@ export function CollectionHero({ collectionName, posterImages, collectionId, pla
 	return (
 		<section className="border-border relative min-h-[46svh] border-b lg:min-h-[56vh]">
 			<div className="bg-card absolute inset-0 overflow-hidden">
-				<CollectionPosterCollage posterImages={posterImages} className="grayscale" />
+				<CollectionPosterCollage posterImages={posterImages} cssWidth={HERO_POSTER_CSS_WIDTH} className="grayscale" />
 				<div className="from-background via-background/65 to-background/10 absolute inset-0 bg-linear-to-t" />
 				<div className="from-background via-background/40 absolute inset-0 bg-linear-to-r to-transparent" />
 			</div>
