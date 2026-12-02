@@ -9,14 +9,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-	/* Figtree carries body text (very legible at small sizes); Bricolage Grotesque
-	   carries titles. Both are self-hosted via @fontsource-variable (see main.tsx). */
-	--font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
-	--font-heading: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+	/* One typeface, Poppins, for body text and headings. Self-hosted via @fontsource (see globals.css). */
+	--font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+	--font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
 	/* Cue text may be Arabic, Hebrew or CJK — keep the UI font first, add script fallbacks only where needed. */
 	--font-subtitle-fallback:
-		"Figtree Variable", ui-sans-serif, system-ui, "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP",
-		sans-serif;
+		"Poppins", ui-sans-serif, system-ui, "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", sans-serif;
 
 	--radius-sm: calc(var(--radius) * 0.6);
 	--radius-md: calc(var(--radius) * 0.8);

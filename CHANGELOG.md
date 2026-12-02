@@ -52,6 +52,7 @@
 
 ### UI
 
+- **One typeface, Poppins** — body text, headings and the subtitle fallback use Poppins, self-hosted from the app's own origin. Figtree and Bricolage Grotesque are removed. Latin and Latin Extended woff2 downloads for a page that uses four weights fall from 90,448 B (Figtree 30,436 B + Bricolage Grotesque 60,012 B) to 53,532 B (−41%). Poppins has one static file per weight, so with all six weights (400–900) the total is 79,860 B (−12%).
 - **Collections header** — the Collections page shows one heading and no longer repeats "All collections" or "N collections available" above the grid. The result count sits beside the filters as "Showing X of Y collections".
 - **Subtitle and download links are named** — the serve-content, download-subtitle and download-file links now have accessible names for screen readers.
 - **Full-width pages** — browsing pages, details, person and collection pages, and account pages use the full window width. Text keeps a readable measure, and the two-factor setup keeps a narrow column.

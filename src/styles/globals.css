@@ -1,6 +1,10 @@
-/* Self-hosted variable fonts: body (Figtree) and titles (Bricolage Grotesque). */
-@import "@fontsource-variable/figtree/index.css";
-@import "@fontsource-variable/bricolage-grotesque/index.css";
+/* Self-hosted Poppins (static files, so every weight the UI uses is listed). */
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/poppins/700.css";
+@import "@fontsource/poppins/800.css";
+@import "@fontsource/poppins/900.css";
 @import "./shadcn.css";
 
 :root {
