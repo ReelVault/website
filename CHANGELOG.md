@@ -212,7 +212,7 @@ Plugin invalidation fan-out, counted with one query per plugin key factory (`tes
 ### Additional measurements
 
 - Shared page, search, surface and dialog components add about 6 kB raw to the entry chunk: 179.95 kB → 185.97 kB (gzip 56.00 kB → 58.43 kB).
-- `react-doctor` score: 76 at the last measurement (threshold ≥70).
+- `react-doctor` score: 100 at the last measurement.
 
 # v1.3.6
 
