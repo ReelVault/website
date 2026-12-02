@@ -614,7 +614,7 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Details pages fill the screen** — the details header, plot, history, cast and similar-titles rows use the edge-to-edge canvas instead of the 1280 px reading column, so they line up with the library and collection pages. At a 2000 px viewport the content is 1,872 px wide (was 1,216 px); the skeleton uses the same width, so the page does not jump when it loads.
 
-- **Details hero shows the essentials** — the hero keeps the title, year and genre chips, the actions and the plot. Directors, companies, keywords, media specifications, providers and rating sources moved into a full-width block under the hero. At a 2000 px viewport the plot ends at about 630 px instead of the metadata stacking under it down to about 1,000 px.
+- **Details hero shows the essentials** — the hero keeps the title, year and genre chips, the actions and the plot. Directors, companies, keywords, media specifications, providers and rating sources moved into a full-width "Details" section under the hero, with the same heading style as History and Cast. The hero fills the viewport height (100svh) and starts near the top of the screen, and it grows on wide screens (poster 384 → 512 px on 2xl, text column 672 → 896 px on 2xl, shell 1,280 → 1,440 px). The plot text goes from 14 px to 16 px, and to 18 px from `lg`. The metadata starts below the first screen, as a two-column grid with keywords across the full width.
 
 ### Fixes
 

@@ -13,6 +13,11 @@ import DetailsHeader from "./sections/details-header";
 
 // Below-fold sections — LazyRender guards mounting, lazy() also guards the code (chunk).
 // Fallback = null: the section is outside the viewport, nothing invisible flickers.
+const LazyDetailsInfo = lazy(async () => {
+	const mod = await import("./sections/details-info");
+
+	return { default: mod.DetailsInfo };
+});
 const LazyDetailsCollections = lazy(async () => {
 	const mod = await import("./sections/details-collections");
 
@@ -97,6 +102,13 @@ export default function DetailsByIdPage() {
 			<DetailsHeader metadata={metadata} />
 
 			<div className="cinema-canvas flex flex-col gap-16 pt-16 lg:gap-24">
+				<LazyRender minHeight={320} rootMargin="400px 0px">
+					{() => (
+						<Suspense fallback={null}>
+							<LazyDetailsInfo metadata={metadata} />
+						</Suspense>
+					)}
+				</LazyRender>
 				<LazyRender minHeight={260} rootMargin="400px 0px">
 					{() => (
 						<Suspense fallback={null}>

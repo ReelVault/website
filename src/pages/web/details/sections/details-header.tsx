@@ -1,7 +1,6 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
-import { useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import type { detailsViewFields } from "@/client/utils/fields";
@@ -20,10 +19,7 @@ import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
 import { DetailsHeaderMenu } from "../components/details-header-menu";
 import { DetailsHeaderMobile } from "../components/details-header-mobile";
 import { DetailsHeaderPoster } from "../components/details-header-poster";
-import { DetailsHeaderSpecs } from "../components/details-header-specs";
-import { extractDirectors, extractStudios } from "../components/details-header-utils";
 import { DetailsPlayButton } from "../components/details-play-button";
-import { DetailsRatingSources } from "../components/details-rating-sources";
 import { DetailsSeriesProgress } from "../components/details-series-progress";
 import { DetailsUserRating } from "../components/details-user-rating";
 import { DetailsWatchlistButton } from "../components/details-watchlist-button";
@@ -43,25 +39,17 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 	const actions = view?.actions;
 	const titleWatched = isTitleWatched({ isWatched: view?.userState.isWatched, status: view?.userState.progress?.status });
 
-	// The media-files query is already cached by the versions badge, so the
-	// probed stream fields cost no extra request here.
-	const { data: mediaFiles = [] } = useMediaFilesByMetadata(metadata.id);
-	const technicalFile = mediaFiles.find((file) => file.isDefault && !file.episodeId) ?? mediaFiles.find((file) => !file.episodeId);
-
 	const blurred = useBackdropBlur();
 	const backdrop = getMetadataBackdrop(metadata);
 	const primary = getMetadataPoster(metadata);
 	const year = getYearFromDate(metadata.releaseDate);
-
-	const directors = extractDirectors(metadata.crew);
-	const studios = extractStudios(metadata.companies);
 
 	const handleCopyId = async () => {
 		await copyToClipboard(metadata.id, m.components_copy_metadata_id());
 	};
 
 	return (
-		<div className="relative lg:min-h-[80vh]">
+		<div className="relative">
 			{/* The backdrop also covers the page's top padding (the space under the navbar). */}
 			<div className="absolute inset-x-0 -top-20 bottom-0 overflow-hidden xl:-top-28">
 				<ApiImage
@@ -79,8 +67,8 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 				<div className="from-background to-background/30 absolute inset-0 bg-linear-to-r via-transparent" />
 			</div>
 
-			<div className="cinema-canvas pb-12">
-				<div className="flex flex-col gap-8 lg:flex-row lg:gap-16">
+			<div className="cinema-shell flex min-h-svh flex-col justify-start pt-10 pb-12 lg:pt-16 2xl:max-w-[90rem]">
+				<div className="flex flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center lg:gap-16">
 					{/* Compact mobile header: mini poster + title and genres */}
 					<DetailsHeaderMobile
 						title={metadata.title}
@@ -100,7 +88,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						rating={metadata.rating}
 					/>
 
-					<div className="flex-1">
+					<div className="w-full min-w-0 lg:w-auto lg:max-w-2xl xl:max-w-3xl 2xl:max-w-4xl">
 						<DetailsHeaderDesktopTitle
 							title={metadata.title}
 							originalTitle={metadata.originalTitle}
@@ -166,22 +154,10 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 								text={metadata.overview}
 								watched={titleWatched}
 								fallback={m.web_metadata_overview_no_description()}
-								className="text-muted-foreground text-sm leading-relaxed sm:text-base"
+								className="text-muted-foreground text-base leading-relaxed lg:text-lg"
 							/>
 						</div>
 					</div>
-				</div>
-				<div className="mt-10 lg:mt-12">
-					<DetailsHeaderSpecs
-						directors={directors}
-						studios={studios}
-						keywords={metadata.keywords}
-						providers={metadata.providers}
-						mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
-						technical={technicalFile}
-					/>
-
-					<DetailsRatingSources rating={metadata.rating} />
 				</div>
 			</div>
 
