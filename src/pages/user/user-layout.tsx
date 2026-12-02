@@ -1,12 +1,12 @@
 import { useLocation } from "@tanstack/react-router";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { USER_NAV_ITEMS } from "./components/sidebar/user-sidebar-items";
+import { isUserNavItemActive, USER_NAV_ITEMS } from "./components/sidebar/user-sidebar-items";
 import { UserSidebar } from "./components/user-sidebar";
 
 export default function UserLayout({ children }: { children: React.ReactNode }) {
 	const { pathname } = useLocation();
-	const activeItem = USER_NAV_ITEMS.find((item) => pathname === item.href);
+	const activeItem = USER_NAV_ITEMS.find((item) => isUserNavItemActive(pathname, item.href));
 	usePageTitle(activeItem?.label);
 
 	return (
@@ -16,7 +16,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
 				<div className="min-h-screen lg:pl-64">
 					{/* No fixed navbar on account pages: a short top offset instead of .cinema-page's navbar clearance. */}
 					<div className="relative min-h-screen overflow-x-clip pt-[calc(2rem+var(--announcement-height))] pb-28 lg:pt-[calc(3rem+var(--announcement-height))] lg:pb-16">
-						<main className="cinema-shell">{children}</main>
+						{/* Full width like the admin panel: text blocks and form fields cap their own measure. */}
+						<main className="relative w-full px-4 sm:px-6 2xl:px-8">{children}</main>
 					</div>
 				</div>
 			</div>

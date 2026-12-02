@@ -5375,6 +5375,7 @@
 	"user_settings_section_playback_keywords": "napisy audio automatyczne odtwarzanie bitrate wznawianie",
 	"user_settings_section_danger": "Strefa zagrożenia",
 	"user_settings_section_danger_keywords": "usuń usuwanie profilu",
+	"user_settings_sections_nav": "Sekcje ustawień",
 	"user_settings_search_label": "Znajdź ustawienie",
 	"user_settings_search_placeholder": "Szukaj ustawień…",
 	"user_settings_search_aria": "Szukaj ustawień profilu",

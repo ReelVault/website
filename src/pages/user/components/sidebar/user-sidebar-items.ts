@@ -12,6 +12,11 @@ export interface UserNavItem {
 	routeId?: string;
 }
 
+/** A nav entry stays active on its sub-pages too (e.g. `/settings/playback` keeps "Settings" highlighted). */
+export function isUserNavItemActive(pathname: string, href: string): boolean {
+	return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export const USER_NAV_ITEMS: UserNavItem[] = [
 	{
 		get label() {

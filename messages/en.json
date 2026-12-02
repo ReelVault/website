@@ -5322,6 +5322,7 @@
 	"user_settings_section_playback_keywords": "subtitles audio autoplay bitrate resume",
 	"user_settings_section_danger": "Danger zone",
 	"user_settings_section_danger_keywords": "delete remove profile",
+	"user_settings_sections_nav": "Settings sections",
 	"user_settings_search_label": "Find a setting",
 	"user_settings_search_placeholder": "Search settings…",
 	"user_settings_search_aria": "Search profile settings",

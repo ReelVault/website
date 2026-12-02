@@ -5,7 +5,7 @@ import { useViewer } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 import { filterHiddenPages } from "@/utils/hidden-pages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
-import { USER_NAV_ITEMS } from "./user-sidebar-items";
+import { isUserNavItemActive, USER_NAV_ITEMS } from "./user-sidebar-items";
 
 interface UserSidebarNavProps {
 	pathname: string;
@@ -26,7 +26,7 @@ export function UserSidebarNav({ pathname, unreadCount }: UserSidebarNavProps) {
 		>
 			<p className="text-muted-foreground mb-2 hidden px-3 text-xs font-semibold lg:block">{m.user_your_space()}</p>
 			{navItems.map(({ label, href, icon: Icon }) => {
-				const active = pathname === href;
+				const active = isUserNavItemActive(pathname, href);
 				const badge = href === "/notifications" ? unreadCount : 0;
 
 				return (

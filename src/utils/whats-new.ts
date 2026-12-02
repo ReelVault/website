@@ -12,9 +12,9 @@ export interface WhatsNewLink {
 }
 
 export const WHATS_NEW_LINKS: readonly WhatsNewLink[] = [
-	{ id: "view", to: "/settings", hash: "settings-view" },
-	{ id: "notifications", to: "/settings", hash: "settings-notifications" },
-	{ id: "player", to: "/settings", hash: "settings-player" },
+	{ id: "view", to: "/settings/general", hash: "settings-view" },
+	{ id: "notifications", to: "/settings/general", hash: "settings-notifications" },
+	{ id: "player", to: "/settings/playback" },
 	{ id: "downloads", to: "/downloads" },
 ];
 

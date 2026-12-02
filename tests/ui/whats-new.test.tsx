@@ -90,7 +90,12 @@ describe("what's new version gate", () => {
 		const viewSettings = await within(view.baseElement).findByRole("link", { name: "View settings" });
 		const links = [...view.baseElement.querySelectorAll("a")].map((anchor) => anchor.getAttribute("href"));
 
-		expect(links).toEqual(["/settings#settings-view", "/settings#settings-notifications", "/settings#settings-player", "/downloads"]);
+		expect(links).toEqual([
+			"/settings/general#settings-view",
+			"/settings/general#settings-notifications",
+			"/settings/playback",
+			"/downloads",
+		]);
 		fireEvent.click(viewSettings);
 		expect(localStorage.getItem(SEEN_KEY)).toBe(keyFor("1.4.0"));
 	});
