@@ -610,6 +610,8 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 - **Trickplay library actions look like buttons** — Fill missing and Regenerate all were small outlined pills with no icon, so they read as tags. Fill missing is now the primary button with a plus icon, and Regenerate all is an outlined button with a refresh icon. Both are 32 px tall on desktop, up from 28 px.
 - **Library filters sit on one desktop row** — the search box stretched across the toolbar, and the Genre, Year, Rating and More filters sat below it as small chips that looked like status badges. Search is now a fixed 20rem wide, the four filter buttons follow it at the same 40 px height as Sorting, and the sort and view controls sit at the right end. Measured at 2560 px: search 294 px wide, all controls 40 px tall, and no chips row above the results on desktop. Phones keep the scrolling chip row.
 
+- **Person pages fill the screen** — the person page uses the edge-to-edge canvas like the collection and library pages instead of the 1280 px reading column. At a 2000 px viewport the content is 1,872 px wide (was 1,216 px), and the filmography posters shrink from about 364 px to 174 px because the grid now steps up to six and eight columns on wide screens.
+
 ### Fixes
 
 - **Details title no longer collides with the original title** — the italic original title was pulled up with `-mt-3`, so its line sat inside the descenders of the title (`y`, `g`). The margin is removed and the header's 20 px gap applies: the gap between the title box and the original title goes from −12 px to 20 px (CSS, desktop and mobile).

@@ -35,7 +35,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 		<div className="cinema-page">
 			<div className="pointer-events-none absolute top-0 left-1/4 h-125 w-125 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_12%,transparent)_0%,transparent_70%)]" />
 
-			<div className="cinema-shell flex flex-col gap-10 sm:gap-12">
+			<div className="cinema-canvas flex flex-col gap-10 sm:gap-12">
 				<PersonHero personId={personData.id} name={personData.name} />
 
 				<div className="flex flex-col gap-10 sm:gap-12 xl:flex-row xl:items-start">
