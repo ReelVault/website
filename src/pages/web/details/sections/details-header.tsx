@@ -169,18 +169,19 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 								className="text-muted-foreground text-sm leading-relaxed sm:text-base"
 							/>
 						</div>
-
-						<DetailsHeaderSpecs
-							directors={directors}
-							studios={studios}
-							keywords={metadata.keywords}
-							providers={metadata.providers}
-							mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
-							technical={technicalFile}
-						/>
-
-						<DetailsRatingSources rating={metadata.rating} />
 					</div>
+				</div>
+				<div className="mt-10 lg:mt-12">
+					<DetailsHeaderSpecs
+						directors={directors}
+						studios={studios}
+						keywords={metadata.keywords}
+						providers={metadata.providers}
+						mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
+						technical={technicalFile}
+					/>
+
+					<DetailsRatingSources rating={metadata.rating} />
 				</div>
 			</div>
 
