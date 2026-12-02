@@ -24,7 +24,12 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 
 	return (
 		<div className="relative flex h-full items-center">
-			<SimpleAnimation trigger="mount" direction="scale" duration={500} className="flex max-w-4xl flex-col items-start gap-6 md:gap-8">
+			<SimpleAnimation
+				trigger="mount"
+				direction="scale"
+				duration={500}
+				className="flex max-w-4xl flex-col items-start gap-6 md:gap-8 2xl:max-w-5xl 2xl:gap-10"
+			>
 				<div className="flex flex-wrap items-center gap-3">
 					<Badge size="lg" variant="glass">
 						<Calendar className="text-muted-foreground size-3.5" data-icon="inline-start" aria-hidden="true" />
@@ -39,9 +44,9 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 					{metadata.rating.avgScore > 0 && <RatingBadge score={metadata.rating.avgScore} size="lg" />}
 				</div>
 
-				<div className="max-w-3xl">
+				<div className="max-w-3xl 2xl:max-w-4xl">
 					<Link to="/details/$id" params={{ id: metadata.id }} className="group block">
-						<h1 className="text-foreground group-hover:text-primary text-4xl font-black tracking-tight text-balance transition-colors duration-200 sm:text-5xl lg:text-6xl">
+						<h1 className="text-foreground group-hover:text-primary text-4xl font-black tracking-tight text-balance transition-colors duration-200 sm:text-5xl lg:text-6xl 2xl:text-7xl">
 							{metadata.title}
 						</h1>
 					</Link>
@@ -51,7 +56,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 					key={metadata.id}
 					text={metadata.overview}
 					watched={watched}
-					className="text-muted-foreground line-clamp-3 max-w-2xl text-base leading-relaxed font-normal sm:text-lg"
+					className="text-muted-foreground line-clamp-3 max-w-2xl text-base leading-relaxed font-normal sm:text-lg 2xl:max-w-3xl 2xl:text-xl"
 				/>
 
 				<div className="flex flex-wrap items-center gap-4 pt-2">

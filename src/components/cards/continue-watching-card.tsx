@@ -75,7 +75,7 @@ export function ContinueWatchingCard({
 							cacheKey={item.backdropUpdatedAt}
 							alt={item.metadata.title}
 							fill
-							sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 420px"
+							sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 20vw"
 							className="object-cover group-hover:scale-[1.03]"
 						/>
 

@@ -7,7 +7,7 @@ import { MetadataCard } from "./metadata-card";
 type PosterRowItem = ComponentProps<typeof MetadataCard>["metadata"];
 
 /** Row slots sized like `.poster-shelf` columns, so a scrolling row and a grid show posters at one scale. */
-const ROW_ITEM_CLASS = "basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6";
+const ROW_ITEM_CLASS = "basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6 2xl:basis-1/8";
 
 /** A horizontally scrolling row of title cards (dashboard shelves, details "more like this"). */
 export function PosterRow({ items }: { items: PosterRowItem[] }) {

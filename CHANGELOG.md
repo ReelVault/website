@@ -616,6 +616,10 @@ Brotli sizes of the eager files plus the files a route adds on first navigation.
 
 - **Details hero shows the essentials** — the hero keeps the title, year and genre chips, the actions and the plot. Directors, companies, keywords, media specifications, providers and rating sources moved into a full-width "Details" section under the hero, with the same heading style as History and Cast. The hero fills the viewport height (100svh) and starts near the top of the screen, and it grows on wide screens (poster 384 → 512 px on 2xl, text column 672 → 896 px on 2xl, shell 1,280 → 1,440 px). The plot text goes from 14 px to 16 px, and to 18 px from `lg`. The metadata starts below the first screen, as a two-column grid with keywords across the full width.
 
+- **Poster rows match the library grid** — the "Popular now" and "Featured hits" carousels step up to eight posters per row at 2xl (1536 px and wider), the same as `/movies` and `/series`. At a 2000 px viewport a poster was 307 px wide (six per row) and is now 235 px (eight per row).
+- **Dashboard hero text scales on 2xl** — at a 2000 px viewport the title grows from 60 px to 72 px, the plot from 18 px to 20 px and the plot column from 672 px to 768 px, so the text block fills the wide hero instead of looking small beside the backdrop. Smaller widths are unchanged.
+- **Continue-watching cards are smaller on wide screens** — the landscape cards took a third of the row from `lg` up, about 620 px each at 2000 px. They now take a third from `lg`, a quarter from `xl` and a fifth at 2xl, so a card is 360 px at 2000 px. The image request width follows the card width (420 px → 20vw) instead of always asking for 420 px.
+
 ### Fixes
 
 - **Details title no longer collides with the original title** — the italic original title was pulled up with `-mt-3`, so its line sat inside the descenders of the title (`y`, `g`). The margin is removed and the header's 20 px gap applies: the gap between the title box and the original title goes from −12 px to 20 px (CSS, desktop and mobile).

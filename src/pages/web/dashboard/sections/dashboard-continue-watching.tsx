@@ -80,7 +80,10 @@ export default function DashboardContinueWatching() {
 
 					<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
 						{items.map((item) => (
-							<div key={item.mediaFileId} className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
+							<div
+								key={item.mediaFileId}
+								className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)] 2xl:w-[calc((100%-4rem)/5)]"
+							>
 								<ContinueWatchingCard
 									item={item}
 									isResetting={resettingMediaFileId === item.mediaFileId}
@@ -115,7 +118,10 @@ export default function DashboardContinueWatching() {
 					<CollapsibleContent>
 						<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
 							{pausedItems.map((item) => (
-								<div key={item.mediaFileId} className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
+								<div
+									key={item.mediaFileId}
+									className="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)] 2xl:w-[calc((100%-4rem)/5)]"
+								>
 									<ContinueWatchingCard
 										item={item}
 										isRestoring={restoringMediaFileId === item.mediaFileId}
