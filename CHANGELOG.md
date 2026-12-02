@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Collection search, sort and title-count filter** — the Collections page searches by name, sorts A–Z, Z–A or newest first, and filters to collections with 2, 3 or 4 or more titles. Search and sort run on the server, and the view lives in the URL, so reloading or going back keeps it. A filter with no match shows a message and a clear button.
 - **Settings in separate pages** — `/settings` is split into Profile, General, Playback and Danger pages. A section list sits beside the content (above it on phones), and search narrows the list to matching sections. `/settings` opens Profile.
 - **Library images** — each library can have an image that is uploaded, replaced or removed in the library editor. The navigation and library list show it, with the library's initials as the fallback.
 - **Plugin contributions and consent** — the plugin page lists what a plugin declares and registers (routes, events, jobs, providers and more), with its storage and HTTP quota use. It is read-only and never shows configuration values or secrets. Admins can approve or revoke a plugin's consent there.
@@ -51,6 +52,7 @@
 
 ### UI
 
+- **Collections header** — the Collections page shows one heading and no longer repeats "All collections" or "N collections available" above the grid. The result count sits beside the filters as "Showing X of Y collections".
 - **Subtitle and download links are named** — the serve-content, download-subtitle and download-file links now have accessible names for screen readers.
 - **Full-width pages** — browsing pages, details, person and collection pages, and account pages use the full window width. Text keeps a readable measure, and the two-factor setup keeps a narrow column.
 - **One page header style** — every page shows its title, a description under it and actions on the right. Small labels above titles are gone, and account pages start their content at the same distance below the header.

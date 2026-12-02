@@ -1,22 +1,50 @@
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import type { CollectionSort, CollectionsPageSearch } from "@/types/search-params";
 import { reelvault } from "../client";
 import { collectionListFields } from "../utils/fields";
 import { collectionKeys } from "../utils/query-keys";
 
-export const collectionsPageQueryOptions = (page: number, limit = 12) => ({
-	queryKey: collectionKeys.page(page, limit),
-	queryFn: async () =>
-		await reelvault.collections.getAll({
-			page,
-			limit,
-			fields: collectionListFields,
-		}),
-	staleTime: 1000 * 60 * 120,
-	placeholderData: keepPreviousData,
-});
+const COLLECTIONS_PAGE_LIMIT = 12;
 
-export function useCollections(page: number, limit = 12) {
-	return useQuery(collectionsPageQueryOptions(page, limit));
+/** Every URL sort maps to a server sort key and direction. */
+const COLLECTION_SORT_PARAMS = {
+	"name-asc": { sortBy: "name", sortOrder: "asc" },
+	"name-desc": { sortBy: "name", sortOrder: "desc" },
+	newest: { sortBy: "createdAt", sortOrder: "desc" },
+} satisfies Record<CollectionSort, { sortBy: "name" | "createdAt"; sortOrder: "asc" | "desc" }>;
+
+/** Search, title-count filter, sort and paging all run on the server; the page is one request. */
+export function collectionsQueryParams(search: CollectionsPageSearch) {
+	const { sortBy, sortOrder } = COLLECTION_SORT_PARAMS[search.sort ?? "name-asc"];
+	const name = search.q?.trim() ?? "";
+
+	return {
+		name: name === "" ? undefined : name,
+		minItems: search.minItems,
+		sortBy,
+		sortOrder,
+		page: search.page ?? 1,
+		limit: COLLECTIONS_PAGE_LIMIT,
+	};
+}
+
+export const collectionsPageQueryOptions = (search: CollectionsPageSearch = {}) => {
+	const params = collectionsQueryParams(search);
+
+	return {
+		queryKey: collectionKeys.list(params),
+		queryFn: async () =>
+			await reelvault.collections.getAll({
+				...params,
+				fields: collectionListFields,
+			}),
+		staleTime: 1000 * 60 * 120,
+		placeholderData: keepPreviousData,
+	};
+};
+
+export function useCollections(search: CollectionsPageSearch = {}) {
+	return useQuery(collectionsPageQueryOptions(search));
 }
 
 export const collectionDetailsQueryOptions = (id: string) =>

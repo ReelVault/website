@@ -3,6 +3,7 @@ import type { useCollections } from "@/client/hooks/use-collections";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { SimplePagination } from "@/components/simple-pagination";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 import { CollectionListCard } from "./components/collection-list-card";
@@ -15,12 +16,17 @@ export function CollectionStates({
 	isLoading,
 	isError,
 	collections,
+	filtered,
 	onRetry,
+	onClearFilters,
 }: {
 	isLoading: boolean;
 	isError: boolean;
 	collections: CollectionPage | undefined;
+	/** A search, title-count or sort is active, so an empty result means "no match", not "no collections". */
+	filtered: boolean;
 	onRetry: () => void;
+	onClearFilters: () => void;
 }) {
 	const showContent = !(isLoading || isError);
 
@@ -46,11 +52,24 @@ export function CollectionStates({
 					className="max-w-xl"
 				/>
 			)}
-			{showContent && collections?.data.length === 0 && (
+			{showContent && collections?.data.length === 0 && !filtered && (
 				<AppEmptyState
 					icon={Layers}
 					title={m.web_collections_empty_heading()}
 					description={m.web_collections_appear_when_assigned()}
+					className="max-w-xl"
+				/>
+			)}
+			{showContent && collections?.data.length === 0 && filtered && (
+				<AppEmptyState
+					icon={Layers}
+					title={m.web_collections_no_matches()}
+					description={m.web_collections_no_matches_description()}
+					action={
+						<Button variant="outline" onClick={onClearFilters}>
+							{m.web_collections_clear_filters()}
+						</Button>
+					}
 					className="max-w-xl"
 				/>
 			)}

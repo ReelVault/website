@@ -169,7 +169,14 @@ export const keywordKeys = {
 
 export const collectionKeys = {
 	all: ["collections"] as const,
-	page: (page: number, limit: number) => [...collectionKeys.all, page, limit] as const,
+	list: (params: {
+		name?: string;
+		minItems?: number;
+		sortBy: "name" | "createdAt";
+		sortOrder: "asc" | "desc";
+		page: number;
+		limit: number;
+	}) => [...collectionKeys.all, "list", params] as const,
 	detail: (id: string) => [...collectionKeys.all, "detail", id] as const,
 };
 

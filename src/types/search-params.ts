@@ -99,6 +99,27 @@ export interface WatchlistPageSearch {
 	page?: number;
 }
 
+/** Collections sorts: `name-asc` is the default and is omitted from the URL. */
+export const COLLECTION_SORTS = ["name-asc", "name-desc", "newest"] as const;
+export type CollectionSort = (typeof COLLECTION_SORTS)[number];
+
+const COLLECTION_SORT_SET: ReadonlySet<string> = new Set(COLLECTION_SORTS);
+
+export function isCollectionSort(value: unknown): value is CollectionSort {
+	return typeof value === "string" && COLLECTION_SORT_SET.has(value);
+}
+
+/** Title-count filter options; "all" is the absence of the param. */
+export const COLLECTION_MIN_ITEMS = [2, 3, 4] as const;
+export type CollectionMinItems = (typeof COLLECTION_MIN_ITEMS)[number];
+
+export interface CollectionsPageSearch {
+	q?: string;
+	sort?: CollectionSort;
+	minItems?: CollectionMinItems;
+	page?: number;
+}
+
 /**
  * URL search serialization without JSON quoting. The router default
  * (`stringifySearchWith(JSON.stringify, JSON.parse)`) encodes string values as
