@@ -13,10 +13,10 @@ export function AuthPageShell({
 	children: ReactNode;
 	backdrop?: ReactNode;
 	topSlot?: ReactNode;
-	width?: "md" | "xl" | "2xl";
+	width?: "md" | "xl" | "2xl" | "5xl";
 	className?: string;
 }) {
-	const widthClass = { md: "max-w-md", xl: "max-w-xl", "2xl": "max-w-2xl" }[width];
+	const widthClass = { md: "max-w-md", xl: "max-w-xl", "2xl": "max-w-2xl", "5xl": "max-w-5xl" }[width];
 
 	return (
 		<div

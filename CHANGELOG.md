@@ -51,6 +51,7 @@
 
 ### UI
 
+- **Quick connect page** — the signed-in Quick connect page is a three-step flow. "Connect a TV" asks for the code from the screen. "Sign in another device" makes its code on "Next" and shows the QR on the last step. A progress bar shows the step, and the text is 16 px instead of 12 px.
 - **Full-width pages** — browsing pages, details, person and collection pages, and account pages use the full window width. Text keeps a readable measure, and the two-factor setup keeps a narrow column.
 - **One page header style** — every page shows its title, a description under it and actions on the right. Small labels above titles are gone, and account pages start their content at the same distance below the header.
 - **Consistent titles** — dashboard, profile picker and details titles share one display size, and hero text grows on very wide screens.

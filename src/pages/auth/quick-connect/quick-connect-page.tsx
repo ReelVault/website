@@ -1,11 +1,9 @@
 import { useNavigate, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { Tv } from "lucide-react";
 import { useState } from "react";
 import { useQuickConnectAuthorize, useQuickConnectRedeem } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { SimpleAnimation } from "@/components/simple-animation";
-import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
@@ -80,6 +78,9 @@ export default function QuickConnectPage() {
 		}
 	};
 
+	// Signed in and no scanned code: the wide two-option hub. A scanned code keeps the narrow confirm card.
+	const isSignedInHub = Boolean(user) && !urlCode;
+
 	const qrUrl = pairCode ? `${origin}/quick-connect?code=${pairCode}` : "";
 
 	const renderQuickConnectArea = () => {
@@ -97,23 +98,7 @@ export default function QuickConnectPage() {
 		}
 
 		if (user) {
-			return (
-				<Card variant="subtle" padding="none">
-					<div className="relative p-6 sm:p-8">
-						<div className="border-border/60 mb-6 flex items-center gap-3 border-b pb-4">
-							<div className="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl">
-								<Tv className="size-5" />
-							</div>
-							<div>
-								<h1 className="text-lg font-bold">{m.auth_quick_connect_hub()}</h1>
-								<p className="text-muted-foreground text-xs">{m.auth_connect_tv_note()}</p>
-							</div>
-						</div>
-
-						<QuickConnectCard />
-					</div>
-				</Card>
-			);
+			return <QuickConnectCard />;
 		}
 
 		if (unauthMode === "pair") {
@@ -144,10 +129,10 @@ export default function QuickConnectPage() {
 
 	return (
 		<AuthPageShell
-			width="2xl"
+			width={isSignedInHub ? "5xl" : "2xl"}
 			className="px-4 py-6 sm:px-6"
 			backdrop={<AuthBackdrop />}
-			topSlot={<QuickConnectHeader hasUser={Boolean(user)} />}
+			topSlot={<QuickConnectHeader hasUser={Boolean(user)} wide={isSignedInHub} />}
 		>
 			<SimpleAnimation direction="up" duration={260}>
 				{renderQuickConnectArea()}

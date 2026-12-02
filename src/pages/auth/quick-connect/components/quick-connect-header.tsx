@@ -5,11 +5,13 @@ import { m } from "@/paraglide/messages";
 
 interface QuickConnectHeaderProps {
 	hasUser: boolean;
+	/** Matches the wider signed-in hub so the logo and the card share one edge. */
+	wide?: boolean;
 }
 
-export function QuickConnectHeader({ hasUser }: QuickConnectHeaderProps) {
+export function QuickConnectHeader({ hasUser, wide = false }: QuickConnectHeaderProps) {
 	return (
-		<header className="relative z-10 mb-8 flex w-full max-w-2xl items-center justify-between">
+		<header className={`relative z-10 mb-8 flex w-full items-center justify-between ${wide ? "max-w-5xl" : "max-w-2xl"}`}>
 			<Link to="/" className="rounded-md p-1">
 				<Logo className="w-44 sm:w-52" />
 			</Link>

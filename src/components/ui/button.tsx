@@ -39,6 +39,8 @@ const buttonVariants = cva(
 				sm: "h-10 gap-1.5 rounded-[min(var(--radius-md),12px)] px-3 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 sm:h-7 sm:px-2.5 sm:has-data-[icon=inline-end]:pr-1.5 sm:has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
 				// Hero call to action: 44 px on phones and 36 px from sm, semibold label that grows from sm.
 				hero: "h-11 gap-2 px-6 text-sm font-semibold tracking-wide has-data-[icon=inline-end]:pr-6 has-data-[icon=inline-start]:pl-6 sm:h-9 sm:text-base",
+				// Primary action on a form panel: 48 px at every width, 16 px label.
+				xl: "h-12 gap-2 px-6 text-base font-semibold has-data-[icon=inline-end]:pr-6 has-data-[icon=inline-start]:pl-6",
 				lg: "h-11 gap-2 px-4 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 sm:h-9 sm:gap-1.5 sm:px-3 sm:has-data-[icon=inline-end]:pr-3 sm:has-data-[icon=inline-start]:pl-3",
 				"sm-comfortable": "h-10 gap-1.5 px-2.5 text-xs sm:h-8",
 				icon: "size-10 sm:size-8",
