@@ -1,6 +1,6 @@
 import type { SearchResult } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { Building2, Clapperboard, Compass, Film, KeyRound, Layers, Tv, User } from "lucide-react";
+import { Building2, Clapperboard, Compass, Film, Layers, Tv, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { apiImageLoader } from "@/components/ui/api-image-url";
 import { Badge } from "@/components/ui/badge";
@@ -101,7 +101,7 @@ export function CollectionSearchCard({ item }: { item: SearchResult }) {
 	);
 }
 
-function TaxonomyCard({ item, to, icon }: { item: SearchResult; to: "/genres/$id" | "/keywords/$id" | "/companies/$id"; icon: ReactNode }) {
+function TaxonomyCard({ item, to, icon }: { item: SearchResult; to: "/genres/$id" | "/companies/$id"; icon: ReactNode }) {
 	return (
 		<Badge variant="outline" size="lg" render={<Link to={to} params={{ id: item.id }} />}>
 			<span aria-hidden="true">{icon}</span>
@@ -112,10 +112,6 @@ function TaxonomyCard({ item, to, icon }: { item: SearchResult; to: "/genres/$id
 
 export function GenreSearchCard({ item }: { item: SearchResult }) {
 	return <TaxonomyCard item={item} to="/genres/$id" icon={<Compass aria-hidden="true" />} />;
-}
-
-export function KeywordSearchCard({ item }: { item: SearchResult }) {
-	return <TaxonomyCard item={item} to="/keywords/$id" icon={<KeyRound aria-hidden="true" />} />;
 }
 
 export function CompanySearchCard({ item }: { item: SearchResult }) {
@@ -144,12 +140,12 @@ export function SearchResultCard({ item }: { item: SearchResult }) {
 			return <CollectionSearchCard item={item} />;
 		case "genre":
 			return <GenreSearchCard item={item} />;
-		case "keyword":
-			return <KeywordSearchCard item={item} />;
 		case "company":
 			return <CompanySearchCard item={item} />;
 		case "episode":
 			return <EpisodeSearchCard item={item} />;
+		case "keyword":
+			return null;
 		default:
 			return null;
 	}

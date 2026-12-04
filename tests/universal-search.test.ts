@@ -14,6 +14,7 @@ describe("universal search request", () => {
 		});
 		expect(buildSearchRequest("matrix", undefined, 1)).toEqual({
 			q: "matrix",
+			types: "movie,tv_show,person,collection,genre,company,episode",
 			page: 1,
 			limit: SEARCH_PAGE_LIMIT,
 			fields: SEARCH_FIELDS,
@@ -26,6 +27,8 @@ describe("universal search request", () => {
 		expect(parseSearchTypes(["movie", "person,company"])).toBe("movie,person,company");
 		expect(parseSearchTypes("movie, movie,documentary")).toBe("movie");
 		expect(parseSearchTypes(["episode", 42])).toBeUndefined();
+		expect(parseSearchTypes("keyword")).toBeUndefined();
+		expect(parseSearchTypes("keyword,movie")).toBe("movie");
 	});
 
 	it("keeps distinct cache keys for query, type and page changes", () => {

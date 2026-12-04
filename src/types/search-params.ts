@@ -22,7 +22,7 @@ export function loginSearchValidator(search: Record<string, unknown>): LoginSear
 }
 
 /** Result kinds offered by the search page filter (`episode` is returned but not filterable here). */
-export const SEARCH_FILTER_TYPES = ["movie", "tv_show", "person", "collection", "genre", "keyword", "company"] as const;
+export const SEARCH_FILTER_TYPES = ["movie", "tv_show", "person", "collection", "genre", "company"] as const;
 export type SearchFilterType = (typeof SEARCH_FILTER_TYPES)[number];
 
 const SEARCH_FILTER_TYPE_SET: ReadonlySet<string> = new Set(SEARCH_FILTER_TYPES);

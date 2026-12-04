@@ -15,16 +15,8 @@ beforeAll(() => ensureDom());
 
 await mockRouter();
 
-const {
-	CollectionSearchCard,
-	CompanySearchCard,
-	EpisodeSearchCard,
-	GenreSearchCard,
-	KeywordSearchCard,
-	PersonSearchCard,
-	SearchResultCard,
-	TitleSearchCard,
-} = await import("@/pages/web/search/components/search-result-cards");
+const { CollectionSearchCard, CompanySearchCard, EpisodeSearchCard, GenreSearchCard, PersonSearchCard, SearchResultCard, TitleSearchCard } =
+	await import("@/pages/web/search/components/search-result-cards");
 
 afterAll(() => {
 	mock.restore();
@@ -56,7 +48,7 @@ describe("search result cards", () => {
 		expect(view.getByText("A subtitle · 2024")).toBeTruthy();
 	});
 
-	test("people, collections, genres, keywords and companies link to their pages", () => {
+	test("people, collections, genres and companies link to their pages", () => {
 		expect(
 			render(<PersonSearchCard item={ITEM} />)
 				.container.querySelector("a")
@@ -72,11 +64,6 @@ describe("search result cards", () => {
 				.container.querySelector("a")
 				?.getAttribute("href"),
 		).toBe("/genres/item-1");
-		expect(
-			render(<KeywordSearchCard item={ITEM} />)
-				.container.querySelector("a")
-				?.getAttribute("href"),
-		).toBe("/keywords/item-1");
 		expect(
 			render(<CompanySearchCard item={ITEM} />)
 				.container.querySelector("a")

@@ -8,7 +8,6 @@ import {
 	CompanySearchCard,
 	EpisodeSearchCard,
 	GenreSearchCard,
-	KeywordSearchCard,
 	PersonSearchCard,
 	TitleSearchCard,
 } from "./search-result-cards";
@@ -27,7 +26,6 @@ interface SearchGroups {
 	people: SearchResult[];
 	collections: SearchResult[];
 	genres: SearchResult[];
-	keywords: SearchResult[];
 	companies: SearchResult[];
 	episodes: SearchResult[];
 }
@@ -39,7 +37,6 @@ function groupResults(results: readonly SearchResult[]): SearchGroups {
 		people: [],
 		collections: [],
 		genres: [],
-		keywords: [],
 		companies: [],
 		episodes: [],
 	};
@@ -58,14 +55,13 @@ function groupResults(results: readonly SearchResult[]): SearchGroups {
 			case "genre":
 				groups.genres.push(item);
 				break;
-			case "keyword":
-				groups.keywords.push(item);
-				break;
 			case "company":
 				groups.companies.push(item);
 				break;
 			case "episode":
 				groups.episodes.push(item);
+				break;
+			case "keyword":
 				break;
 			default:
 				break;
@@ -127,16 +123,6 @@ export function SearchResults({
 					<div className="flex flex-wrap gap-2">
 						{groups.genres.map((item) => (
 							<GenreSearchCard key={item.id} item={item} />
-						))}
-					</div>
-				</SearchSection>
-			)}
-
-			{groups.keywords.length > 0 && (
-				<SearchSection title={m.web_search_filter_keywords()}>
-					<div className="flex flex-wrap gap-2">
-						{groups.keywords.map((item) => (
-							<KeywordSearchCard key={item.id} item={item} />
 						))}
 					</div>
 				</SearchSection>

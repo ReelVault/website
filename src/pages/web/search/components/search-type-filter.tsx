@@ -14,8 +14,6 @@ function typeLabel(type: string): string {
 			return m.web_search_filter_collections();
 		case "genre":
 			return m.web_search_filter_genres();
-		case "keyword":
-			return m.web_search_filter_keywords();
 		case "company":
 			return m.web_search_filter_companies();
 		default:
