@@ -1,7 +1,7 @@
 import type { SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
-import { Database, FolderPlus, FolderTree, Layers, TriangleAlert } from "lucide-react";
+import { Database, FolderPlus, FolderTree, Image as ImageIcon, Layers, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";
+import { type StagedLibraryImage, StagedLibraryImageField } from "./library-image-field";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
 import { MetadataLanguageSelector } from "./metadata-language-selector";
@@ -31,7 +32,8 @@ interface CreateLibraryFormProps {
 
 /** The route supplies the shared page header; the form only owns fields and actions. */
 export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
-	const { createLibrary, isCreating: isSubmitting } = useAdminLibraries();
+	const { createLibrary, isCreating, uploadLibraryImage, isUploadingLibraryImage } = useAdminLibraries();
+	const isSubmitting = isCreating || isUploadingLibraryImage;
 	const [submitError, setSubmitError] = useState<string>();
 	const [showValidation, setShowValidation] = useState(false);
 
@@ -44,6 +46,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			trickplayStorageMode: null as TrickplayStorageMode | null,
 			trickplayAutoOnRefresh: null as boolean | null,
 			subtitleStorageMode: null as TrickplayStorageMode | null,
+			image: null as StagedLibraryImage | null,
 			paths: [createPathField()] as PathField[],
 		},
 		onSubmit: async ({ value }) => {
@@ -67,8 +70,9 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			}
 
 			setSubmitError(undefined);
+			let libraryId: string;
 			try {
-				await createLibrary({
+				const created = await createLibrary({
 					name: value.name.trim(),
 					type: value.type,
 					sidecarFlavor: value.sidecarFlavor,
@@ -78,12 +82,24 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 					subtitleStorageMode: value.subtitleStorageMode,
 					paths: validPaths,
 				});
-				onClose();
+				libraryId = created.id;
 			} catch (error) {
 				// The mutation already toasts; the form must show the reason
 				// inline (e.g. 409 path_conflict) or it looks frozen on failure.
 				setSubmitError(getSdkErrorMessage(error) ?? m.admin_libraries_create_failed());
+				return;
 			}
+
+			// The library exists now, so the staged image can be uploaded. Its mutation
+			// already toasts a failure; the library is saved either way, so the form closes.
+			if (value.image) {
+				try {
+					await uploadLibraryImage({ libraryId, file: value.image.file });
+				} catch {
+					// Reported by the upload mutation's toast; the library is saved, so the form still closes.
+				}
+			}
+			onClose();
 		},
 	});
 
@@ -122,6 +138,23 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 								</div>
 							)}
 						</form.Field>
+					</AdminFormSection>
+
+					<AdminFormSection title={m.admin_libraries_form_image_title()} icon={ImageIcon}>
+						<form.Subscribe selector={(state) => state.values.name}>
+							{(libraryName) => (
+								<form.Field name="image">
+									{(field) => (
+										<StagedLibraryImageField
+											name={libraryName}
+											value={field.state.value}
+											onChange={(next) => field.handleChange(next)}
+											disabled={isSubmitting}
+										/>
+									)}
+								</form.Field>
+							)}
+						</form.Subscribe>
 					</AdminFormSection>
 
 					<AdminFormSection
