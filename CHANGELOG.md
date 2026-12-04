@@ -12,6 +12,7 @@
 - **Admin text size** — descriptions and stat labels in the admin panel are 14px instead of 12px.
 - **Compact account and search headers** — the page title is smaller and the divider line under the header is gone. Account page descriptions are 14px, down from 16–18px.
 - **Search page** — the header is compact, and the page no longer fills at least the full screen height, so the footer follows the results. Filter chips use the standard size. The "show titles from external catalogs" switch moved from the filter row into the page header, and the idle prompt is an inline hint instead of a dashed box.
+- **Search without keywords** — keywords are no longer a result type or a filter on the search page, and the command palette's search does not list them. A search, including "All", returns titles, people, collections, genres, companies and episodes. Keyword pages and the keyword links on title pages still work.
 - **12px minimum text** — the library initials in the navigation, the poster ribbon labels, and the "up next" and spec labels on title pages were 9.6–11px and are now 12px.
 - **Title size on wide screens** — title pages keep the standard title size on screens 2000px wide and above instead of growing to 72px.
 - **Quick Connect page** — no page heading, subtitle or steps. A top bar has a back link on the left and the logo centered. Signed in, two blocks of equal weight sit side by side from 768 px and stack on narrower screens: one takes the code shown on a TV or another screen and presses Connect; the other shows a 240 px QR code with the code, a copy button, a countdown and a New code button, made when the page opens. Signed out, the page shows the pairing QR code (240 px) with a New code button, or switches to the code entry form. The sign-in page's pairing screen has the same layout: a top bar with a back control and the logo, then the 240 px QR code (up from 160 px) and the code with its countdown, with no heading or steps.
@@ -20,6 +21,8 @@
 - **Quick Connect code routing** — a pairing code entered on the sign-in code form continues to approval with the same code, and a login code entered in the approval box waits for the user to confirm the sign-in before it redeems on this device.
 - **Admin settings labels** — the cast, LAN discovery, discovery port and push notification settings have a name and a description instead of the raw setting key.
 - **Update, cast and push messages** — the server's contract mismatch, rollback failure, cast link and push notification refusals show their own messages in English and Polish.
+
+- **Library image on create** — the new library form has a library image section, as the edit form does. A picked image shows as a preview and uploads once the library is saved; removing it before saving drops it. Before, an image could only be added from the edit page after the library existed.
 
 ### Fixes
 
