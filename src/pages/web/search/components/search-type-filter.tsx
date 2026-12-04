@@ -32,7 +32,6 @@ export function SearchTypeFilter({ types, onChange }: { types: string | undefine
 		<ToggleGroup
 			multiple
 			variant="outline"
-			size="sm"
 			value={value}
 			aria-label={m.web_search_filter_type_label()}
 			className="flex-wrap"

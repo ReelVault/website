@@ -26,7 +26,7 @@ export function DashboardStorageBreakdown({ libraries, totalMediaSize }: { libra
 					icon={Database}
 					title={m.admin_dashboard_no_libraries()}
 					description={m.admin_dashboard_add_first_library()}
-					className="min-h-0 border-0 py-10"
+					variant="inline"
 				/>
 			) : (
 				<div className="flex flex-col gap-3">

@@ -87,7 +87,8 @@ export function WorkerStatsGrid({ workerStats, isLoading, isError }: WorkerStats
 						icon={Cog}
 						title={m.admin_worker_no_workers()}
 						description={m.admin_worker_change_search_hint()}
-						className="min-h-0 border-0 p-8"
+						variant="inline"
+						className="p-8"
 					/>
 				)}
 

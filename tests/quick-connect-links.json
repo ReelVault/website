@@ -1,0 +1,85 @@
+{
+	"origin": "https://reelvault.example",
+	"cases": [
+		{
+			"name": "a TV's code on the fragment",
+			"url": "https://reelvault.example/quick-connect#code=KMNP-QRST",
+			"result": { "kind": "pair", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "a code to redeem on the fragment",
+			"url": "https://reelvault.example/quick-connect#redeem=KMNP-QRST",
+			"result": { "kind": "redeem", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "a redeem link with the server it belongs to",
+			"url": "https://reelvault.example/quick-connect#redeem=KMNP-QRST&server=https%3A%2F%2Fhome.example%3A3030",
+			"result": { "kind": "redeem", "code": "KMNP-QRST", "server": "https://home.example:3030" }
+		},
+		{
+			"name": "the legacy pairing query",
+			"url": "https://reelvault.example/quick-connect?code=KMNP-QRST",
+			"result": { "kind": "pair", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "the legacy redeem query",
+			"url": "https://reelvault.example/quick-connect?redeem=KMNP-QRST",
+			"result": { "kind": "redeem", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "a code in both the legacy query and the fragment is refused",
+			"url": "https://reelvault.example/quick-connect?redeem=KMNP-QRST#code=ZZZZ-ZZZZ",
+			"result": null
+		},
+		{
+			"name": "a link under a path prefix is refused",
+			"url": "https://host.example/reelvault/quick-connect#code=KMNP-QRST",
+			"result": null
+		},
+		{
+			"name": "a trailing slash on the path",
+			"url": "https://reelvault.example/quick-connect/#code=KMNP-QRST",
+			"result": { "kind": "pair", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "a lower-case code is shown upper case",
+			"url": "https://reelvault.example/quick-connect#code=kmnp-qrst",
+			"result": { "kind": "pair", "code": "KMNP-QRST" }
+		},
+		{
+			"name": "another path",
+			"url": "https://reelvault.example/other#code=KMNP-QRST",
+			"result": null
+		},
+		{
+			"name": "an incomplete code",
+			"url": "https://reelvault.example/quick-connect#code=KMNP-QRS",
+			"result": null
+		},
+		{
+			"name": "a character the server never issues (0)",
+			"url": "https://reelvault.example/quick-connect#code=KMNP-Q0ST",
+			"result": null
+		},
+		{
+			"name": "two code parameters",
+			"url": "https://reelvault.example/quick-connect#code=KMNP-QRST&redeem=KMNP-QRST",
+			"result": null
+		},
+		{
+			"name": "a link with no code",
+			"url": "https://reelvault.example/quick-connect",
+			"result": null
+		},
+		{
+			"name": "a link that is not web",
+			"url": "ftp://reelvault.example/quick-connect#code=KMNP-QRST",
+			"result": null
+		},
+		{
+			"name": "a server that is not a web address",
+			"url": "https://reelvault.example/quick-connect#code=KMNP-QRST&server=ftp%3A%2F%2Fhome.example",
+			"result": null
+		}
+	]
+}

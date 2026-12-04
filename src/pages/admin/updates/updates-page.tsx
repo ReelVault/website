@@ -2,11 +2,13 @@ import type { ActionDecision, AdminUpdateEnvironment, AdminUpdateHistoryEntry, A
 import { Link } from "@tanstack/react-router";
 import { ArrowUpCircle, ChevronDown, ExternalLink, History, Info, Monitor, RefreshCw, Server, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState } from "react";
+import { useAdminInstallAll } from "@/client/hooks/use-admin-install-all";
 import { UPDATE_JOB_STATE_LABELS, useAdminUpdate, useAdminUpdateHistory } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { SimplePagination } from "@/components/simple-pagination";
 import { type Status, StatusBadge } from "@/components/status-badge";
+import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -16,10 +18,14 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { contractStateOf } from "@/utils/contract-compatibility";
 import { formatDateTime } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
+import { type ContractAction, ContractNotice, ContractStateBadge } from "./components/contract-notice";
+import { InstallAllPreviewDialog } from "./components/install-all-preview-dialog";
 import { type PendingUpdatePreview, UpdatePreviewDialog } from "./components/update-preview-dialog";
 import { UpdateStreamBlockDialog } from "./components/update-stream-block-dialog";
+import { installLabelText } from "./install-label.utils";
 
 /**
  * Release notes are the only markdown surface in the app, and they sit inside a
@@ -46,6 +52,7 @@ function VersionStateBadge({ status, target }: { status: AdminUpdateStatus; targ
 	const updateAvailable = isServer ? status.serverUpdateAvailable : status.webUpdateAvailable;
 	const latest = isServer ? status.serverLatest : status.webLatest;
 	const lastErrorCode = isServer ? status.serverLastErrorCode : status.webLastErrorCode;
+	const installedVersion = isServer ? status.serverVersion : status.webVersion;
 	if (updateAvailable) {
 		return (
 			<Badge variant="warning">
@@ -67,6 +74,9 @@ function VersionStateBadge({ status, target }: { status: AdminUpdateStatus; targ
 		);
 	}
 
+	// With no installed version to compare, "up to date" would contradict the tile, which shows the version as unknown.
+	if (!installedVersion) return <Badge variant="outline">{m.admin_updates_version_unknown()}</Badge>;
+
 	return <Badge variant="success">{m.admin_updates_up_to_date()}</Badge>;
 }
 
@@ -85,12 +95,19 @@ function VersionCard({ icon, label, version, badge }: { icon: ReactNode; label: 
 	);
 }
 
-function installLabelText(updateAvailable: boolean, hasLatest: boolean, version: string | undefined): string {
-	if (updateAvailable) return m.admin_updates_install({ version: version ?? "" });
+/** The refusal reasons of several controls, each reason shown once: install, cancel and rollback often refuse for the same reason. */
+function distinctReasonDecisions(...decisions: Array<ActionDecision | undefined>): ActionDecision[] {
+	const seen = new Set<string>();
+	const shown: ActionDecision[] = [];
+	for (const decision of decisions) {
+		const reason = actionReason(decision);
+		if (decision === undefined || reason === undefined || seen.has(reason)) continue;
 
-	if (hasLatest) return m.admin_updates_up_to_date();
+		seen.add(reason);
+		shown.push(decision);
+	}
 
-	return m.admin_updates_release_unavailable();
+	return shown;
 }
 
 function isWebIncompatible(
@@ -160,7 +177,69 @@ function RollbackButton({
 	);
 }
 
-function ComponentSection({ status, target }: { status: AdminUpdateStatus; target: AdminUpdateTarget }) {
+/** The page's combined install, which the web UI's contract notice offers when both components have an update. */
+interface InstallAllControls {
+	/** Both components have an update, so the combined install updates both at once. */
+	bothUpdatable: boolean;
+	disabled: boolean;
+	isPending: boolean;
+	onStart: () => void;
+}
+
+/**
+ * The web UI's contract notice. Its one action installs both components when both have an update, otherwise the web UI
+ * alone through the page's preview.
+ */
+function WebContractNotice({
+	status,
+	installAll,
+	isPreviewingInstall,
+	isInstalling,
+	onPreviewInstall,
+}: {
+	status: AdminUpdateStatus;
+	installAll: InstallAllControls | undefined;
+	isPreviewingInstall: boolean;
+	isInstalling: boolean;
+	onPreviewInstall: () => void;
+}) {
+	const action: ContractAction = installAll?.bothUpdatable
+		? {
+				label: m.admin_updates_install_all(),
+				onClick: installAll.onStart,
+				isPending: installAll.isPending,
+				disabled: installAll.disabled,
+				pendingLabel: m.admin_updates_preparing_preview(),
+			}
+		: {
+				label: m.components_contract_update_web_ui(),
+				onClick: onPreviewInstall,
+				isPending: isPreviewingInstall,
+				disabled: isInstalling || isPreviewingInstall || !actionAllowed(status.actions?.install),
+				pendingLabel: m.admin_updates_preparing_preview(),
+			};
+
+	return <ContractNotice state={contractStateOf(status.contractCompatibility)} action={action} />;
+}
+
+/** One component's release and last error, read from the status fields that belong to it. */
+function componentReleaseState(status: AdminUpdateStatus, target: AdminUpdateTarget) {
+	if (target === "server") {
+		return { latest: status.serverLatest, updateAvailable: status.serverUpdateAvailable, lastErrorCode: status.serverLastErrorCode };
+	}
+
+	return { latest: status.webLatest, updateAvailable: status.webUpdateAvailable, lastErrorCode: status.webLastErrorCode };
+}
+
+function ComponentSection({
+	status,
+	target,
+	installAll,
+}: {
+	status: AdminUpdateStatus;
+	target: AdminUpdateTarget;
+	installAll?: InstallAllControls;
+}) {
 	const {
 		cancel,
 		confirmStreamBlock,
@@ -178,9 +257,7 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 	} = useAdminUpdate();
 	const [pendingUpdate, setPendingUpdate] = useState<PendingUpdatePreview | null>(null);
 	const isServer = target === "server";
-	const latest = isServer ? status.serverLatest : status.webLatest;
-	const updateAvailable = isServer ? status.serverUpdateAvailable : status.webUpdateAvailable;
-	const lastErrorCode = isServer ? status.serverLastErrorCode : status.webLastErrorCode;
+	const { latest, updateAvailable, lastErrorCode } = componentReleaseState(status, target);
 	const installAction = status.actions?.install;
 	const rollbackAction = status.actions?.rollback;
 	const cancelAction = status.actions?.cancel;
@@ -188,7 +265,12 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 	// The web release may declare the oldest compatible server version — warn
 	// instead of blocking: the admin decides with full information.
 	const incompatible = isWebIncompatible(isServer, latest, status.webRequiresServerUpdate);
-	const installLabel = installLabelText(updateAvailable, latest !== null, latest?.version);
+	const installLabel = installLabelText(
+		updateAvailable,
+		latest !== null,
+		latest?.version,
+		isServer ? status.serverVersion : status.webVersion,
+	);
 
 	const openPreview = async (action: "install" | "rollback") => {
 		try {
@@ -231,6 +313,17 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 					}}
 					onApply={applyPendingPreview}
 				/>
+				{!isServer && (
+					<WebContractNotice
+						status={status}
+						installAll={installAll}
+						isPreviewingInstall={isPreviewingInstall}
+						isInstalling={isInstalling}
+						onPreviewInstall={() => {
+							detach(openPreview("install"));
+						}}
+					/>
+				)}
 				{incompatible && (
 					<div className="border-warning/30 bg-warning/10 text-warning flex items-start gap-2 rounded-lg border p-3 text-sm">
 						<Info className="mt-0.5 size-4 shrink-0" />
@@ -238,63 +331,67 @@ function ComponentSection({ status, target }: { status: AdminUpdateStatus; targe
 					</div>
 				)}
 
-				<div className="flex flex-col gap-2">
-					<div className="flex flex-wrap items-center gap-2.5">
-						<AsyncButton
-							type="button"
-							onClick={() => {
-								detach(openPreview("install"));
-							}}
-							isPending={isPreviewingInstall}
-							pendingLabel={m.admin_updates_preparing_preview()}
-							disabled={isInstalling || isPreviewingInstall || !actionAllowed(installAction)}
-							title={actionReason(installAction)}
-						>
-							<ArrowUpCircle className="size-4" />
-							{installLabel}
-						</AsyncButton>
-
-						{status.job?.target === target && (
-							<Button
+				<div className="grid gap-4 lg:grid-cols-2">
+					<div className="flex min-w-0 flex-col gap-2">
+						<div className="flex flex-wrap items-center gap-2.5">
+							<AsyncButton
 								type="button"
-								variant="outline"
-								disabled={isCancelling || !actionAllowed(cancelAction)}
-								title={actionReason(cancelAction)}
 								onClick={() => {
-									detach(cancel(target));
+									detach(openPreview("install"));
 								}}
+								isPending={isPreviewingInstall}
+								pendingLabel={m.admin_updates_preparing_preview()}
+								disabled={isInstalling || isPreviewingInstall || !actionAllowed(installAction)}
+								title={actionReason(installAction)}
 							>
-								<X className="size-4" />
-								{m.admin_updates_cancel()}
-							</Button>
-						)}
+								<ArrowUpCircle className="size-4" />
+								{installLabel}
+							</AsyncButton>
 
-						<RollbackButton
-							action={rollbackAction}
-							isPreviewingRollback={isPreviewingRollback}
-							onPreview={() => {
-								detach(openPreview("rollback"));
-							}}
-						/>
-					</div>
-					<div className="flex flex-wrap gap-x-3 gap-y-0.5">
-						<ActionReason decision={installAction} />
-						<ActionReason decision={cancelAction} />
-						<ActionReason decision={rollbackAction} />
-					</div>
-				</div>
+							{status.job?.target === target && (
+								<Button
+									type="button"
+									variant="outline"
+									disabled={isCancelling || !actionAllowed(cancelAction)}
+									title={actionReason(cancelAction)}
+									onClick={() => {
+										detach(cancel(target));
+									}}
+								>
+									<X className="size-4" />
+									{m.admin_updates_cancel()}
+								</Button>
+							)}
 
-				{lastErrorCode && (
-					<div className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
-						<Info className="mt-0.5 size-4 shrink-0" />
-						<div>
-							<p className="font-medium">{m.admin_updates_check_failed()}</p>
-							<p className="text-xs">{translateCode(lastErrorCode, m.update_install_failed())}</p>
+							<RollbackButton
+								action={rollbackAction}
+								isPreviewingRollback={isPreviewingRollback}
+								onPreview={() => {
+									detach(openPreview("rollback"));
+								}}
+							/>
+						</div>
+						<div className="flex flex-wrap gap-x-3 gap-y-0.5">
+							{distinctReasonDecisions(installAction, cancelAction, rollbackAction).map((decision) => (
+								<ActionReason key={actionReason(decision)} decision={decision} />
+							))}
 						</div>
 					</div>
-				)}
 
-				{latest && <ReleaseNotesSection latest={latest} />}
+					<div className="flex min-w-0 flex-col gap-4">
+						{lastErrorCode && (
+							<div className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm">
+								<Info className="mt-0.5 size-4 shrink-0" />
+								<div>
+									<p className="font-medium">{m.admin_updates_check_failed()}</p>
+									<p className="text-xs">{translateCode(lastErrorCode, m.update_install_failed())}</p>
+								</div>
+							</div>
+						)}
+
+						{latest && <ReleaseNotesSection latest={latest} />}
+					</div>
+				</div>
 			</div>
 		</AdminSection>
 	);
@@ -435,11 +532,22 @@ function UpdateHistorySection() {
 
 export default function AdminUpdatesPage() {
 	const { status, checkNow, isChecking } = useAdminUpdate();
+	const installAll = useAdminInstallAll();
 
 	const renderContent = () => {
 		if (!status) {
 			return <p className="text-muted-foreground text-sm">{m.admin_updates_status_unavailable()}</p>;
 		}
+
+		const bothUpdatable = status.serverUpdateAvailable && status.webUpdateAvailable;
+		const installAllControls: InstallAllControls = {
+			bothUpdatable,
+			disabled: installAll.isInstalling || installAll.isPreviewing || !actionAllowed(status.actions?.install),
+			isPending: installAll.isPreviewing,
+			onStart: () => {
+				installAll.preview();
+			},
+		};
 
 		return (
 			<div className="flex flex-col gap-6">
@@ -473,6 +581,20 @@ export default function AdminUpdatesPage() {
 						<RefreshCw className="size-4" />
 						{m.admin_updates_check_now()}
 					</AsyncButton>
+					{installAllControls.bothUpdatable && (
+						<AsyncButton
+							type="button"
+							onClick={installAllControls.onStart}
+							isPending={installAllControls.isPending}
+							pendingLabel={m.admin_updates_preparing_preview()}
+							disabled={installAllControls.disabled}
+							title={actionReason(status.actions?.install)}
+						>
+							<ArrowUpCircle className="size-4" />
+							{m.admin_updates_install_all()}
+						</AsyncButton>
+					)}
+					<ContractStateBadge state={contractStateOf(status.contractCompatibility)} />
 					{status.lastCheckedAt ? (
 						<span className="text-muted-foreground text-xs">
 							{m.admin_updates_last_checked({ date: formatDateTime(status.lastCheckedAt) })}
@@ -481,7 +603,7 @@ export default function AdminUpdatesPage() {
 				</div>
 
 				<ComponentSection status={status} target="server" />
-				<ComponentSection status={status} target="web" />
+				<ComponentSection status={status} target="web" installAll={installAllControls} />
 
 				<EnvironmentSection environment={status.environment} />
 				<UpdateHistorySection />
@@ -519,6 +641,22 @@ export default function AdminUpdatesPage() {
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader title={m.admin_updates_page_title()} />
 			{renderContent()}
+			<InstallAllPreviewDialog
+				pending={installAll.pending}
+				onOpenChange={(open) => {
+					if (!open) installAll.dismissPending();
+				}}
+				onApply={installAll.install}
+			/>
+			<StreamBlockDialog
+				isOpen={installAll.streamBlock !== null}
+				title={m.admin_updates_install_all_streams_title()}
+				description={m.admin_updates_stream_block_description({ activeStreams: installAll.streamBlock ?? 0 })}
+				confirmLabel={m.admin_updates_stream_block_install_confirm()}
+				isPending={installAll.isPreviewing}
+				onConfirm={installAll.confirmStreamBlock}
+				onCancel={installAll.dismissStreamBlock}
+			/>
 		</div>
 	);
 }

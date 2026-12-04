@@ -3,13 +3,9 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 
-/** Account pages use the site's page header: the title names the page, the description sits under it. */
+/** Account pages use the compact page header: the title names the page, the description sits under it. */
 export function UserPageHeader({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
-	return (
-		<PageHeader title={title} actions={action} contained={false} className="mb-0">
-			<p className="cinema-copy">{description}</p>
-		</PageHeader>
-	);
+	return <PageHeader title={title} description={description} actions={action} size="compact" contained={false} />;
 }
 
 export function UserSurface({ children, className, ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {

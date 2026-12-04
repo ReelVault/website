@@ -46,57 +46,60 @@ export function SubtitleStylePreferences({ preferences, onChange }: SubtitleStyl
 
 	return (
 		<>
-			<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-				<PreferenceSelect
-					label={m.admin_users_subtitle_size()}
-					value={size}
-					onChange={(value) => {
-						if (isSubtitleSize(value)) onChange({ subtitleSize: value });
-					}}
-					options={[
-						["small", m.admin_users_size_small()],
-						["normal", m.admin_users_size_normal()],
-						["large", m.admin_users_size_large()],
-						["extra-large", m.admin_users_size_very_large()],
-					]}
-				/>
-				<PreferenceSelect
-					label={m.user_vertical_position()}
-					value={position}
-					onChange={(value) => {
-						if (isSubtitlePosition(value)) onChange({ subtitlePosition: value });
-					}}
-					options={[
-						["bottom", m.admin_users_position_bottom()],
-						["top", m.admin_users_position_top()],
-						["middle", m.admin_users_position_middle()],
-					]}
-				/>
-				<PreferenceSelect
-					label={m.player_text_color()}
-					value={color}
-					onChange={(value) => {
-						if (isSubtitleColor(value)) onChange({ subtitleColor: value });
-					}}
-					options={[
-						["white", m.admin_users_color_white()],
-						["yellow", m.admin_users_color_yellow()],
-						["cyan", m.admin_users_color_light_blue()],
-						["green", m.admin_users_color_green()],
-					]}
-				/>
-				<PreferenceSelect
-					label={m.user_background_style()}
-					value={background}
-					onChange={(value) => {
-						if (isSubtitleBackground(value)) onChange({ subtitleBackground: value });
-					}}
-					options={[
-						["semi", m.user_bg_semi_transparent_default()],
-						["none", m.admin_users_no_background()],
-						["solid", m.admin_users_bg_opaque_black()],
-					]}
-				/>
+			{/* Columns follow the width of this block, not the window: four selects sit side by side only when their longest labels fit. */}
+			<div className="@container">
+				<div className="grid gap-5 @lg:grid-cols-2 @6xl:grid-cols-4">
+					<PreferenceSelect
+						label={m.admin_users_subtitle_size()}
+						value={size}
+						onChange={(value) => {
+							if (isSubtitleSize(value)) onChange({ subtitleSize: value });
+						}}
+						options={[
+							["small", m.admin_users_size_small()],
+							["normal", m.admin_users_size_normal()],
+							["large", m.admin_users_size_large()],
+							["extra-large", m.admin_users_size_very_large()],
+						]}
+					/>
+					<PreferenceSelect
+						label={m.user_vertical_position()}
+						value={position}
+						onChange={(value) => {
+							if (isSubtitlePosition(value)) onChange({ subtitlePosition: value });
+						}}
+						options={[
+							["bottom", m.admin_users_position_bottom()],
+							["top", m.admin_users_position_top()],
+							["middle", m.admin_users_position_middle()],
+						]}
+					/>
+					<PreferenceSelect
+						label={m.player_text_color()}
+						value={color}
+						onChange={(value) => {
+							if (isSubtitleColor(value)) onChange({ subtitleColor: value });
+						}}
+						options={[
+							["white", m.admin_users_color_white()],
+							["yellow", m.admin_users_color_yellow()],
+							["cyan", m.admin_users_color_light_blue()],
+							["green", m.admin_users_color_green()],
+						]}
+					/>
+					<PreferenceSelect
+						label={m.user_background_style()}
+						value={background}
+						onChange={(value) => {
+							if (isSubtitleBackground(value)) onChange({ subtitleBackground: value });
+						}}
+						options={[
+							["semi", m.user_bg_semi_transparent_default()],
+							["none", m.admin_users_no_background()],
+							["solid", m.admin_users_bg_opaque_black()],
+						]}
+					/>
+				</div>
 			</div>
 
 			<div className="border-border relative flex h-28 w-full items-center justify-center overflow-hidden rounded-xl border bg-slate-900/90 p-4">

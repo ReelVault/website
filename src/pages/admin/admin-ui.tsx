@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
+import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,14 +53,25 @@ export function AdminBackLink({ to, label, params }: { to: AdminBackRoute; label
 	);
 }
 
-/** Admin page title row: one h1, an optional count, and the page's actions on the right. */
-export function AdminPageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+/**
+ * Admin page title row: the page's h1, an optional description and the page's actions on the right. Wide controls
+ * (filters, toolbars) go in `children`, which sit full width under the title so they align with it.
+ */
+export function AdminPageHeader({
+	title,
+	description,
+	actions,
+	children,
+}: {
+	title: string;
+	description?: string;
+	actions?: ReactNode;
+	children?: ReactNode;
+}) {
 	return (
-		<header className="flex flex-wrap items-center justify-end gap-3">
-			{/* The sidebar already marks the current section, so the page opens on its content; the title stays for screen readers. */}
-			<h1 className="sr-only">{title}</h1>
-			{actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-		</header>
+		<PageHeader title={title} description={description} actions={actions} size="compact" contained={false} className="pb-0">
+			{children}
+		</PageHeader>
 	);
 }
 
@@ -89,11 +101,7 @@ export function AdminSection({
 							{title !== undefined && <CardTitle>{title}</CardTitle>}
 							{badge}
 						</div>
-						{description !== undefined && (
-							<CardDescription size="xs" leading="relaxed">
-								{description}
-							</CardDescription>
-						)}
+						{description !== undefined && <CardDescription leading="relaxed">{description}</CardDescription>}
 					</div>
 					{actions !== undefined && <div className="flex flex-row flex-wrap items-center gap-2">{actions}</div>}
 				</CardHeader>
@@ -139,11 +147,7 @@ export function AdminFormSection({
 							<CardTitle>{title}</CardTitle>
 							{badge}
 						</div>
-						{description !== undefined && (
-							<CardDescription size="xs" leading="relaxed">
-								{description}
-							</CardDescription>
-						)}
+						{description !== undefined && <CardDescription leading="relaxed">{description}</CardDescription>}
 					</div>
 				</div>
 				{actions !== undefined && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -160,7 +164,7 @@ export function AdminStickyActions({ children, className }: { children: ReactNod
 	return (
 		<div
 			className={cn(
-				"bg-background/95 border-border/70 sticky bottom-0 z-(--z-sticky) -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6",
+				"bg-background/95 border-border/70 sticky bottom-0 z-(--z-sticky) -mx-4 flex flex-col-reverse gap-2 border-t px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-end sm:px-6 lg:-mx-10 lg:px-10 2xl:-mx-16 2xl:px-16",
 				className,
 			)}
 		>
@@ -185,7 +189,7 @@ export function AdminDangerZone({
 		<Card variant="danger" padding="compact" className={cn("gap-3", className)}>
 			<div className="flex flex-col gap-1">
 				<h2 className="text-destructive text-sm font-semibold">{title}</h2>
-				<p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
+				<p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
 			</div>
 			{children !== undefined && <div className="flex flex-wrap items-center gap-2">{children}</div>}
 		</Card>
@@ -299,7 +303,7 @@ export function AdminStatTile({
 }) {
 	return (
 		<Card variant={tone === "danger" ? "danger" : "subtle"} padding="compact">
-			<p className="text-muted-foreground text-xs font-medium">{label}</p>
+			<p className="text-muted-foreground text-sm font-medium">{label}</p>
 			<div
 				className={cn(
 					"mt-1 flex items-center gap-2 tabular-nums",
@@ -355,7 +359,7 @@ export function AdminStatCard({
 		<Card variant="subtle">
 			<CardContent size="comfortable" className="flex flex-col gap-3">
 				<div className="flex items-center justify-between gap-2">
-					<span className="text-muted-foreground text-xs font-semibold">{label}</span>
+					<span className="text-muted-foreground text-sm font-semibold">{label}</span>
 					<div className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg border", toneClasses.iconWrapper)}>
 						<Icon className="size-4" />
 					</div>
@@ -365,7 +369,7 @@ export function AdminStatCard({
 					<div className={cn("text-2xl font-bold tracking-tight tabular-nums sm:text-3xl", toneClasses.value)}>{value}</div>
 				</div>
 
-				{description !== undefined && <div className="text-muted-foreground text-xs">{description}</div>}
+				{description !== undefined && <div className="text-muted-foreground text-sm">{description}</div>}
 			</CardContent>
 		</Card>
 	);
@@ -428,7 +432,7 @@ export function AdminInfoPanel({
 			<summary className="flex cursor-pointer list-none items-start justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
 				<span className="flex min-w-0 flex-col gap-1">
 					<span className="text-foreground text-sm font-semibold">{title}</span>
-					{description !== undefined && <span className="text-muted-foreground text-xs leading-relaxed">{description}</span>}
+					{description !== undefined && <span className="text-muted-foreground text-sm leading-relaxed">{description}</span>}
 				</span>
 				<span className="text-muted-foreground text-xs group-open:hidden" aria-hidden="true">
 					{"+"}

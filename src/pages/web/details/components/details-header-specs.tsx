@@ -18,7 +18,7 @@ interface DetailsHeaderSpecsProps {
 function Fact({ label, wrap = false, className, children }: { label: string; wrap?: boolean; className?: string; children: ReactNode }) {
 	return (
 		<div className={cn("flex min-w-0 flex-col gap-2", className)}>
-			<span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">{label}</span>
+			<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{label}</span>
 			<div className={cn(wrap ? "flex flex-wrap gap-1.5" : "flex flex-col gap-0.5 text-sm leading-relaxed")}>{children}</div>
 		</div>
 	);

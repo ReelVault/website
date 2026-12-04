@@ -96,61 +96,69 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 					</div>
 				</div>
 
-				<Field className="max-w-xl gap-3">
-					<FieldLabel htmlFor="profile-name">{m.user_display_name()}</FieldLabel>
-					<InputGroup>
-						<InputGroupAddon>
-							<User className="size-4" aria-hidden="true" />
-						</InputGroupAddon>
-						<InputGroupInput
-							id="profile-name"
-							name="profile-name"
-							type="text"
-							autoComplete="nickname"
-							value={name}
-							onChange={(event) => setName(event.target.value)}
-						/>
-					</InputGroup>
-				</Field>
-				<ProfilePolicySelect id="profile-info-policy" value={policyId} onChange={setPolicyId} disabled={updateProfile.isPending} />
-				<Field className="max-w-xl gap-3">
-					<FieldLabel htmlFor="profile-pin">{m.user_new_pin_optional()}</FieldLabel>
-					<InputGroup>
-						<InputGroupAddon>
-							<KeyRound className="size-4" aria-hidden="true" />
-						</InputGroupAddon>
-						<InputGroupInput
-							id="profile-pin"
-							name="profile-pin"
-							type="password"
-							inputMode="numeric"
-							autoComplete="new-password"
-							maxLength={PROFILE_PIN_MAX_LENGTH}
-							value={pin}
-							onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
-							placeholder={m.admin_users_pin_keep_empty()}
-						/>
-					</InputGroup>
-					<FieldDescription>{m.auth_enter_pin_range()}</FieldDescription>
-					{pinStatus.data?.hasPin && (
-						<ConfirmAction
-							trigger={
-								<Button type="button" variant="outline" size="sm" className="self-start" disabled={updateProfile.isPending}>
-									{m.user_remove_pin()}
-								</Button>
-							}
-							title={m.user_remove_pin_confirm()}
-							description={m.user_remove_pin_description()}
-							confirmLabel={m.user_remove_pin()}
-							onConfirm={removePin}
-						/>
-					)}
-					{hasPartialPin && (
-						<p role="alert" aria-live="polite" className="text-destructive text-xs">
-							{m.auth_enter_pin_range()}
-						</p>
-					)}
-				</Field>
+				<div className="grid gap-8 2xl:grid-cols-3">
+					<Field className="gap-3">
+						<FieldLabel htmlFor="profile-name">{m.user_display_name()}</FieldLabel>
+						<InputGroup>
+							<InputGroupAddon>
+								<User className="size-4" aria-hidden="true" />
+							</InputGroupAddon>
+							<InputGroupInput
+								id="profile-name"
+								name="profile-name"
+								type="text"
+								autoComplete="nickname"
+								value={name}
+								onChange={(event) => setName(event.target.value)}
+							/>
+						</InputGroup>
+					</Field>
+					<ProfilePolicySelect
+						id="profile-info-policy"
+						value={policyId}
+						onChange={setPolicyId}
+						disabled={updateProfile.isPending}
+						className="max-w-none"
+					/>
+					<Field className="gap-3">
+						<FieldLabel htmlFor="profile-pin">{m.user_new_pin_optional()}</FieldLabel>
+						<InputGroup>
+							<InputGroupAddon>
+								<KeyRound className="size-4" aria-hidden="true" />
+							</InputGroupAddon>
+							<InputGroupInput
+								id="profile-pin"
+								name="profile-pin"
+								type="password"
+								inputMode="numeric"
+								autoComplete="new-password"
+								maxLength={PROFILE_PIN_MAX_LENGTH}
+								value={pin}
+								onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+								placeholder={m.admin_users_pin_keep_empty()}
+							/>
+						</InputGroup>
+						<FieldDescription>{m.auth_enter_pin_range()}</FieldDescription>
+						{pinStatus.data?.hasPin && (
+							<ConfirmAction
+								trigger={
+									<Button type="button" variant="outline" size="sm" className="self-start" disabled={updateProfile.isPending}>
+										{m.user_remove_pin()}
+									</Button>
+								}
+								title={m.user_remove_pin_confirm()}
+								description={m.user_remove_pin_description()}
+								confirmLabel={m.user_remove_pin()}
+								onConfirm={removePin}
+							/>
+						)}
+						{hasPartialPin && (
+							<p role="alert" aria-live="polite" className="text-destructive text-xs">
+								{m.auth_enter_pin_range()}
+							</p>
+						)}
+					</Field>
+				</div>
 			</div>
 
 			<SettingsFormFooter>

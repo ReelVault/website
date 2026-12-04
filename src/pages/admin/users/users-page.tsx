@@ -146,22 +146,19 @@ export default function AdminUsersPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				title={m.admin_nav_users()}
-				actions={
-					<UserFilterBar
-						search={search}
-						onSearchChange={(value) => {
-							setSearch(value);
-							setPage(1);
-						}}
-						role={role}
-						onRoleChange={setRole}
-						status={status}
-						onStatusChange={setStatus}
-					/>
-				}
-			/>
+			<AdminPageHeader title={m.admin_nav_users()}>
+				<UserFilterBar
+					search={search}
+					onSearchChange={(value) => {
+						setSearch(value);
+						setPage(1);
+					}}
+					role={role}
+					onRoleChange={setRole}
+					status={status}
+					onStatusChange={setStatus}
+				/>
+			</AdminPageHeader>
 
 			{error && (
 				<AppErrorState

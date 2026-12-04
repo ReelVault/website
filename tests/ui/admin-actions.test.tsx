@@ -73,6 +73,20 @@ beforeAll(async () => {
 		}),
 	}));
 
+	await mock.module("@/client/hooks/use-admin-install-all", () => ({
+		useAdminInstallAll: () => ({
+			pending: null,
+			isPreviewing: false,
+			isInstalling: false,
+			streamBlock: null,
+			preview: noopVoid,
+			install: noop,
+			dismissPending: noopVoid,
+			confirmStreamBlock: noopVoid,
+			dismissStreamBlock: noopVoid,
+		}),
+	}));
+
 	const downloadHooks = await import("@/client/hooks/use-downloads");
 	await mock.module("@/client/hooks/use-downloads", () => ({
 		...downloadHooks,

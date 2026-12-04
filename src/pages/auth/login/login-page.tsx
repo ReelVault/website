@@ -1,12 +1,14 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { useNavigate, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { KeyRound, Shield, Tv } from "lucide-react";
+import { KeyRound, Shield } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useLogin, useVerifyBackupCode, useVerifyTotp } from "@/client/hooks/use-auth";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
+import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
+import { QuickConnectHeader } from "@/pages/auth/quick-connect/components/quick-connect-header";
 import { m } from "@/paraglide/messages";
 import { isTvDevice } from "@/utils/tv-device";
 import { AuthCard, AuthPageShell } from "../components/auth-card";
@@ -14,6 +16,7 @@ import { LoginBackdrop } from "./components/login-backdrop";
 import { LoginCredentialsForm } from "./components/login-credentials-form";
 import { LoginQuickConnectStep, type QuickConnectSubStep } from "./components/login-quick-connect";
 import { LoginVerificationForm } from "./components/login-verification-form";
+import { QuickConnectPairView } from "./components/quick-connect-pair-view";
 
 type LoginStep = "credentials" | "verification" | "quick-connect";
 
@@ -73,9 +76,7 @@ export default function LoginPage() {
 	};
 
 	const renderHeaderIcon = () => {
-		if (step === "quick-connect") {
-			return qcSubStep === "pair" ? <Tv className="size-8" aria-hidden="true" /> : <KeyRound className="size-8" aria-hidden="true" />;
-		}
+		if (step === "quick-connect") return <KeyRound className="size-8" aria-hidden="true" />;
 
 		return <Shield className="size-8" aria-hidden="true" />;
 	};
@@ -113,14 +114,31 @@ export default function LoginPage() {
 		}
 
 		return (
-			<LoginQuickConnectStep
-				redirectUrl={redirectUrl}
-				subStep={qcSubStep}
-				onSubStepChange={setQcSubStep}
-				onBack={() => setStep("credentials")}
-			/>
+			<LoginQuickConnectStep redirectUrl={redirectUrl} onSwitchToPair={() => setQcSubStep("pair")} onBack={() => setStep("credentials")} />
 		);
 	};
+
+	const sessionNotice =
+		reason === "session_expired" ? (
+			<p
+				role="status"
+				className="border-warning/30 bg-warning/10 text-warning mt-4 rounded-lg border px-3 py-2 text-center text-xs font-medium"
+			>
+				{m.auth_session_expired_notice()}
+			</p>
+		) : null;
+
+	// The pairing screen has no card, title or steps: a top bar, then the QR and the code, as on the Quick Connect page.
+	if (step === "quick-connect" && qcSubStep === "pair") {
+		return (
+			<AuthPageShell backdrop={<AuthBackdrop />} topSlot={<QuickConnectHeader hasUser={false} onBack={() => setStep("credentials")} />}>
+				<SimpleAnimation direction="up" duration={260}>
+					{sessionNotice}
+					<QuickConnectPairView onAuthenticated={navigateToProfiles} onSwitchToRedeem={() => setQcSubStep("redeem")} />
+				</SimpleAnimation>
+			</AuthPageShell>
+		);
+	}
 
 	return (
 		<AuthPageShell backdrop={<LoginBackdrop />}>
@@ -131,14 +149,7 @@ export default function LoginPage() {
 					subtitle={getStepLabel()}
 					footer={<p className="text-muted-foreground text-center text-xs font-medium">{m.auth_private_archive_tagline()}</p>}
 				>
-					{reason === "session_expired" && (
-						<p
-							role="status"
-							className="border-warning/30 bg-warning/10 text-warning mt-4 rounded-lg border px-3 py-2 text-center text-xs font-medium"
-						>
-							{m.auth_session_expired_notice()}
-						</p>
-					)}
+					{sessionNotice}
 
 					{renderStepContent()}
 				</AuthCard>

@@ -27,8 +27,8 @@ export default function UserSettingsLayout() {
 					<SettingsSearch value={searchQuery} onChange={setSearchQuery} />
 					<SettingsSubNav query={searchQuery} />
 				</aside>
-				{/* Settings are forms, not grids: cap the column so the panel does not stretch across a 2K screen. */}
-				<div className="max-w-4xl min-w-0">
+				{/* The column takes the width beside the section list; each section lays out its own grids. */}
+				<div className="min-w-0">
 					<Outlet />
 				</div>
 			</div>

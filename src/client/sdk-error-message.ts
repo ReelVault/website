@@ -1,4 +1,4 @@
-import { ReelVaultError, ReelVaultValidationError } from "@reelvault/sdk/client";
+import { NetworkError, ReelVaultError, ReelVaultValidationError, TimeoutError } from "@reelvault/sdk/client";
 import { m } from "@/paraglide/messages";
 import { translateByKey, translateError } from "@/utils/translate-error";
 
@@ -28,8 +28,9 @@ function messageForStatus(status: number): string {
 /**
  * Resolves a user-facing message from an SDK error. The server sends a stable
  * `code` + `params` (no text), so the translation catalog owns the wording.
- * Errors without a code fall back to a status-based message — never the raw
- * SDK text, which leaks the request URL.
+ * Errors without a code fall back to a status-based message. The SDK's own
+ * network and timeout errors, and any other thrown value, get a translated
+ * message too: their English text, and the request address in it, is never shown.
  *
  * Lives apart from `client.ts` on purpose: it pulls the full code→message
  * catalog, which must stay out of the eager startup graph.
@@ -41,7 +42,7 @@ export function getSdkErrorMessage(error: unknown): string | undefined {
 			if (field.message) messages.push(field.message);
 		}
 
-		return messages.length > 0 ? messages.join(" ") : error.message;
+		return messages.length > 0 ? messages.join(" ") : m.validation();
 	}
 
 	if (error instanceof ReelVaultError) {
@@ -53,7 +54,11 @@ export function getSdkErrorMessage(error: unknown): string | undefined {
 		return messageForStatus(error.status);
 	}
 
-	if (error) return translateError(error, error instanceof Error ? error.message : "");
+	if (error instanceof NetworkError) return m.auth_server_unreachable_desc();
+
+	if (error instanceof TimeoutError) return m.request_timeout();
+
+	if (error) return translateError(error, m.user_unknown_error());
 
 	return undefined;
 }

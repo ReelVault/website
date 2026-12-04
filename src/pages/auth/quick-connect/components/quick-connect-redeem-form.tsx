@@ -1,3 +1,4 @@
+import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common";
 import { ArrowRight, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { formatQuickConnectCode, isCompleteQuickConnectCode, QUICK_CONNECT_INPUT_MAX_LENGTH } from "@/utils/form-utils";
+import { QUICK_CONNECT_INPUT_MAX_LENGTH } from "@/utils/form-utils";
 
 /** Code entry + switch action, shared by the login and quick-connect routes. */
 export function QuickConnectRedeemForm({
@@ -31,7 +32,7 @@ export function QuickConnectRedeemForm({
 	isPending: boolean;
 	error: Error | null;
 	errorTitle: string;
-	description: string;
+	description?: string;
 	onSwitchToPair: () => void;
 	isSwitchPending?: boolean;
 	switchLabel: string;
@@ -39,7 +40,8 @@ export function QuickConnectRedeemForm({
 	footer?: ReactNode;
 	id?: string;
 }) {
-	const [code, setCode] = useState(initialCode);
+	// A code from a link arrives raw (lowercase, or without the dash); the field shows it formatted, like typed input.
+	const [code, setCode] = useState(() => formatQuickConnectCode(initialCode));
 
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -73,7 +75,7 @@ export function QuickConnectRedeemForm({
 							autoFocus
 						/>
 					</InputGroup>
-					<FieldDescription>{description}</FieldDescription>
+					{description !== undefined && <FieldDescription>{description}</FieldDescription>}
 				</Field>
 			</FieldGroup>
 

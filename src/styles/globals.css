@@ -250,21 +250,25 @@ html[data-accent="rose"] {
 	}
 
 	/*
-	 * Two page surfaces:
-	 * - .cinema-shell  — reading, forms and task pages. One centered column keeps
-	 *   copy at a comfortable measure and controls easy to scan.
+	 * Page surfaces, all with the same responsive gutters:
+	 * - .cinema-shell  — one centered column for the announcement bar, the footer and
+	 *   the single-column states of detail and person pages.
 	 * - .cinema-canvas — media browsing (home, libraries, search, watchlist).
 	 *   Shelves run edge to edge so posters fill the screen, while text inside
 	 *   still caps itself at .cinema-copy / max-w-* for readability.
-	 * Both share the same responsive gutters, so switching between them never
-	 * shifts the left edge of the interface.
+	 * - .cinema-workspace — admin panel and account pages. The full width beside the
+	 *   sidebar with no maximum; each page's own grids decide how many columns fit.
 	 */
 	.cinema-shell {
-		@apply relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+		@apply relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10 2xl:px-16;
 	}
 
 	.cinema-canvas {
 		@apply relative mx-auto w-full max-w-[2560px] px-4 sm:px-6 lg:px-10 2xl:px-16;
+	}
+
+	.cinema-workspace {
+		@apply relative w-full min-w-0 px-4 sm:px-6 lg:px-10 2xl:px-16;
 	}
 
 	/* Sentence case on purpose: tracked all-caps labels are hard to read at small sizes. */

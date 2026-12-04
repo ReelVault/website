@@ -79,7 +79,8 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 							icon={Clock}
 							title={m.admin_workers_no_triggers()}
 							description={m.admin_workers_no_triggers_desc()}
-							className="min-h-0 border-0 p-6"
+							variant="inline"
+							className="p-6"
 							action={
 								!isAdding && (
 									<Button type="button" size="sm" variant="outline" onClick={() => setIsAdding(true)}>

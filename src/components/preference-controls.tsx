@@ -25,10 +25,10 @@ export function PreferenceSelect({
 	descriptionId?: string;
 }) {
 	return (
-		<Field className="gap-2">
+		<Field className="min-w-0 gap-2">
 			<FieldLabel>{label}</FieldLabel>
 			<Select value={value} onValueChange={(nextValue) => nextValue !== null && onChange(nextValue)}>
-				<SelectTrigger aria-label={ariaLabel} aria-describedby={descriptionId}>
+				<SelectTrigger aria-label={ariaLabel} aria-describedby={descriptionId} className="max-w-full">
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>

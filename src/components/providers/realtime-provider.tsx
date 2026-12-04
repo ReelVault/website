@@ -75,6 +75,8 @@ function maintenanceActionLabel(action: MaintenanceAction): string {
 			return m.maintenance_action_database_restore();
 		case "update-install":
 			return m.maintenance_action_update_install();
+		case "update-install-all":
+			return m.maintenance_action_update_install_all();
 		case "update-rollback":
 			return m.maintenance_action_update_rollback();
 		default:

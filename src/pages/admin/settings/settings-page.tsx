@@ -87,27 +87,24 @@ export default function AdminSettingsPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				title={m.admin_settings_heading()}
-				actions={
-					<SettingsHeaderActions
-						searchQuery={searchQuery}
-						setSearchQuery={setSearchQuery}
-						importInputRef={importInputRef}
-						isImporting={isImporting}
-						isPreviewingImport={isPreviewingImport}
-						isResetting={isResetting}
-						isUpdating={isUpdating}
-						isPreviewingReset={isPreviewingReset}
-						isLoading={isLoading}
-						isFetching={isFetching}
-						onExport={() => detach(downloadSettingsExport(exportSettings))}
-						onImportFile={handleImportFile}
-						onResetAll={handleResetAll}
-						onRefresh={() => detach(refetch())}
-					/>
-				}
-			/>
+			<AdminPageHeader title={m.admin_settings_heading()}>
+				<SettingsHeaderActions
+					searchQuery={searchQuery}
+					setSearchQuery={setSearchQuery}
+					importInputRef={importInputRef}
+					isImporting={isImporting}
+					isPreviewingImport={isPreviewingImport}
+					isResetting={isResetting}
+					isUpdating={isUpdating}
+					isPreviewingReset={isPreviewingReset}
+					isLoading={isLoading}
+					isFetching={isFetching}
+					onExport={() => detach(downloadSettingsExport(exportSettings))}
+					onImportFile={handleImportFile}
+					onResetAll={handleResetAll}
+					onRefresh={() => detach(refetch())}
+				/>
+			</AdminPageHeader>
 
 			<SettingsPreviewDialog
 				pending={pendingPreview}

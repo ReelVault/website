@@ -1,3 +1,35 @@
+# v1.5.0
+
+### Features
+
+- **Quick Connect links** — QR codes carry the code in the URL fragment: `#code=` for a code to approve on a signed-in device, and `#redeem=` for a voucher that signs a second device in. Browsers do not send the fragment to a server. A pairing link opened while signed out asks for sign-in first, then returns to the page with the code filled in for approval. A voucher link opens the code login with the code filled in. Older `?code=` and `?redeem=` links still work. A pairing code kept across the sign-in is held in this browser tab for up to ten minutes, and the sign-in redirect does not carry it in the address.
+- **Install the server and web UI together** — when both have an update, the Updates page installs them under one confirmation. The preview shows each version as from → to, the API contract, the disk check and the active streams. When streams are playing it warns first, and confirming restarts the server, which ends them.
+
+### UI
+
+- **Full-width admin and account pages** — the admin panel and account pages use the full window width beside the sidebar, with the same side gutters as the browse pages and no maximum width. Their content is laid out in grids: the dashboard shows four stat cards in a row from 1024 px and three panels side by side from 1280 px, each as tall as its content, libraries sit in two columns from 1280 px and three from 1536 px, admin settings rows split into two columns on wide screens, the account settings, security and playback forms use two columns from 1536 px, the profile form puts its name, policy and PIN fields in three columns from 1536 px, and the user detail page places the account beside its profiles from 1536 px.
+- **Visible admin page titles** — the admin pages that use the shared page header show their title again, as a compact heading beside its actions. On the Users and Settings pages the filters and the settings toolbar sit on their own row under the title instead.
+- **Admin text size** — descriptions and stat labels in the admin panel are 14px instead of 12px.
+- **Compact account and search headers** — the page title is smaller and the divider line under the header is gone. Account page descriptions are 14px, down from 16–18px.
+- **Search page** — the header is compact, and the page no longer fills at least the full screen height, so the footer follows the results. Filter chips use the standard size. The "show titles from external catalogs" switch moved from the filter row into the page header, and the idle prompt is an inline hint instead of a dashed box.
+- **12px minimum text** — the library initials in the navigation, the poster ribbon labels, and the "up next" and spec labels on title pages were 9.6–11px and are now 12px.
+- **Title size on wide screens** — title pages keep the standard title size on screens 2000px wide and above instead of growing to 72px.
+- **Quick Connect page** — no page heading, subtitle or steps. A top bar has a back link on the left and the logo centered. Signed in, two blocks of equal weight sit side by side from 768 px and stack on narrower screens: one takes the code shown on a TV or another screen and presses Connect; the other shows a 240 px QR code with the code, a copy button, a countdown and a New code button, made when the page opens. Signed out, the page shows the pairing QR code (240 px) with a New code button, or switches to the code entry form. The sign-in page's pairing screen has the same layout: a top bar with a back control and the logo, then the 240 px QR code (up from 160 px) and the code with its countdown, with no heading or steps.
+- **Updates panels** — from 1024 px each component's actions sit beside its release notes and last error instead of stacking under them, so the panel uses its full width.
+- **Updates page contract state** — the Updates page shows whether the server and the web UI speak the same API contract: compatible, web UI older, web UI newer, or update in progress. A web UI older than the server shows a notice with one action: update the web UI, or both components when both have an update. A web UI newer than the server shows a warning and keeps working.
+- **Quick Connect code routing** — a pairing code entered on the sign-in code form continues to approval with the same code, and a login code entered in the approval box waits for the user to confirm the sign-in before it redeems on this device.
+- **Admin settings labels** — the cast, LAN discovery, discovery port and push notification settings have a name and a description instead of the raw setting key.
+- **Update, cast and push messages** — the server's contract mismatch, rollback failure, cast link and push notification refusals show their own messages in English and Polish.
+
+### Fixes
+
+- **Quick Connect codes are 8 characters** — the code field stopped at six characters, so the 8-character codes the server issues could not be entered. Codes are shown as XXXX-XXXX and count as complete only when all eight characters are present. The field also drops 0, 1, I and O, which the server never issues.
+- **Quick Connect status errors** — when the status check is refused (for example, too many requests or access denied), the Quick Connect page shows the error with a Try again button instead of waiting for approval. Try again checks the same code at once. A code the server no longer knows is shown as expired. The sign-in page's pairing view does the same.
+- **Errors in Polish** — network, timeout and unknown errors show their Polish text wherever the app shows a request error, instead of the SDK's English message.
+- **Screen reader labels on the pairing screens** — the pairing QR code is announced as "Scan QR code", the placeholder shown before a code is issued is hidden from screen readers, and the pairing status is one live region, so a change in it is announced once.
+- **Contract mismatch blocked the app** — in 1.4.0 any difference between the server's and the web UI's API contract blocked the app after a reload, with no action to take, including when the web UI was newer than the server. Now only a server newer than the web UI, or a contract that cannot be compared, blocks the app, and the blocking screen offers Update web UI. A newer web UI keeps working.
+- **Up to date shown for an unknown version** — when the latest release was known but the installed version was not reported, the Updates page's status badge and install button said "Up to date" while the version card showed the version as unknown. The check looked only at the release data. Both now show that the version is unknown, and the install button reads "Version unknown".
+
 # v1.4.0
 
 ### Features

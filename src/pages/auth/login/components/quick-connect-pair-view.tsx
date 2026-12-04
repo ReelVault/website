@@ -1,27 +1,19 @@
-import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import { RefreshCw } from "lucide-react";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { QuickConnectPairPanel } from "../../quick-connect/components/quick-connect-pair-panel";
 import { useQuickConnectPairing } from "../../quick-connect/hooks/use-quick-connect-pairing";
+import { buildQuickConnectUrl } from "../../quick-connect/quick-connect-link";
 
 interface QuickConnectPairViewProps {
 	onAuthenticated: () => void;
 	onSwitchToRedeem: () => void;
 }
 
-type BoldMarkupRenderer = (props: { children?: ReactNode }) => ReactNode;
-
-// Module-level renderers keep the markup object identity stable across renders.
-const boldInstructionsMarkup: { devices: BoldMarkupRenderer; route: BoldMarkupRenderer } = {
-	devices: ({ children }) => <strong>{children}</strong>,
-	route: ({ children }) => <strong>{children}</strong>,
-};
-
+/** The sign-in pairing screen: the QR and the code with its countdown. The login page draws the top bar and the surface. */
 export function QuickConnectPairView({ onAuthenticated, onSwitchToRedeem }: QuickConnectPairViewProps) {
-	const { pairCode, pairExpiresAt, isExpired, isPending, error, startPairing } = useQuickConnectPairing({
+	const { pairCode, pairExpiresAt, isExpired, isPending, error, retry, startPairing } = useQuickConnectPairing({
 		enabled: true,
 		isUserLoading: false,
 		hasUser: false,
@@ -29,27 +21,24 @@ export function QuickConnectPairView({ onAuthenticated, onSwitchToRedeem }: Quic
 		onSuccess: onAuthenticated,
 	});
 
+	const origin = typeof window !== "undefined" ? window.location.origin : "";
+
 	return (
 		<div className="flex flex-col gap-6 text-center">
-			<QuickConnectPairPanel
-				qrUrl={pairCode ? `${typeof window !== "undefined" ? window.location.origin : ""}/quick-connect?code=${pairCode}` : ""}
-				pairCode={pairCode}
-				pairExpiresAt={pairExpiresAt}
-				isExpired={isExpired}
-				isPending={isPending}
-				error={error}
-				errorTitle={m.auth_initialization_error()}
-				codeLabel={m.auth_pairing_code()}
-				pendingLabel={m.auth_generating_code()}
-				placeholder="--- ---"
-			/>
-
-			<Card size="xs" variant="subtle" padding="compact" className="gap-1.5 text-left">
-				<p className="text-foreground font-semibold">{m.auth_how_to_connect()}</p>
-				<p>{m.auth_scan_qr_step()}</p>
-				<p>
-					<ParaglideMessage message={m.auth_confirm_code_instructions} markup={boldInstructionsMarkup} />
-				</p>
+			<Card variant="accent" padding="roomy">
+				<QuickConnectPairPanel
+					qrUrl={buildQuickConnectUrl({ origin, kind: "pair", code: pairCode })}
+					pairCode={pairCode}
+					pairExpiresAt={pairExpiresAt}
+					isExpired={isExpired}
+					isPending={isPending}
+					error={error}
+					errorTitle={m.auth_initialization_error()}
+					onRetry={retry}
+					codeLabel={m.auth_pairing_code()}
+					pendingLabel={m.auth_generating_code()}
+					placeholder={m.auth_pair_code_placeholder()}
+				/>
 			</Card>
 
 			<div className="flex flex-col gap-2">

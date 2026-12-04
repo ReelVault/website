@@ -80,7 +80,8 @@ export function WorkerActivityTab({
 							icon={CheckCircle2}
 							title={m.admin_workers_no_active_ops_in_queue()}
 							description={m.admin_workers_queues_idle_desc()}
-							className="min-h-0 border-0 p-10"
+							variant="inline"
+							className="p-10"
 						/>
 					)}
 

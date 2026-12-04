@@ -325,7 +325,7 @@ export function SettingField({
 	const committedKey = settingValueToText(currentValue);
 
 	return (
-		<div className="border-border/60 bg-card/50 hover:border-border flex flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
+		<div className="border-border/60 bg-card/50 hover:border-border flex h-full flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
 			<SettingFieldDetails item={item} label={label} description={description} isUnsaved={isUnsaved} fieldId={fieldId} />
 
 			<SettingControl

@@ -175,7 +175,7 @@ export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; 
 						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm"
 						activeProps={{ className: "text-primary font-medium" }}
 					>
-						<LibraryImage name={library.name} imageId={library.imageId} className="size-6 rounded-md text-[0.6rem]" width={48} />
+						<LibraryImage name={library.name} imageId={library.imageId} className="size-6 rounded-md text-xs" width={48} />
 						{library.name}
 					</Link>
 				</li>

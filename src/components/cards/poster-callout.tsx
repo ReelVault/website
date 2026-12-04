@@ -25,7 +25,7 @@ export function PosterCallout({
 
 	return (
 		<span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 mx-auto w-fit rounded-t-lg">
-			<span className="bg-primary text-primary-foreground block rounded-t-lg px-2 py-1 text-center text-[11px] font-bold tracking-wide uppercase">
+			<span className="bg-primary text-primary-foreground block rounded-t-lg px-2 py-1 text-center text-xs font-bold tracking-wide uppercase">
 				{label}
 			</span>
 			{hint && <span className="sr-only">{hint}</span>}

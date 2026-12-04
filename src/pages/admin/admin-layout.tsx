@@ -218,14 +218,13 @@ function AdminHeader() {
 	const subId = segments[2];
 	const breadcrumbId = resolveBreadcrumbId(subId, resourceKey, plugins);
 	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
-	// The top bar names the current page on every admin screen, so the page body needs no title row.
 	const currentLabel = resolveCurrentLabel(breadcrumbId, subId, resourceKey, segments);
 	const { status: apiStatus, label: apiLabel } = resolveApiStatus(setupStatus);
 	const activeWorkers = statsQuery.data?.workers?.active ?? 0;
 
 	return (
 		<header className="border-border/80 bg-background/95 sticky top-[var(--announcement-height)] z-(--z-sticky) border-b backdrop-blur-sm">
-			<div className="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-6 2xl:px-8">
+			<div className="cinema-workspace flex min-h-14 items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
 					<AdminBreadcrumb resourceKey={resourceKey} subId={subId} currentLabel={currentLabel} />
@@ -244,7 +243,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 				<AdminSidebar />
 				<main className="bg-background min-h-svh w-full min-w-0">
 					<AdminHeader />
-					<div className="w-full px-4 py-6 sm:px-6 sm:py-8 2xl:px-8">{children}</div>
+					<div className="cinema-workspace py-6 sm:py-8">{children}</div>
 				</main>
 			</SidebarProvider>
 		</RequireAdmin>

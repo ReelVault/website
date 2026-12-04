@@ -15,11 +15,11 @@ export default function UserSecurityPage() {
 			{isLoading ? (
 				<AppLoadingState label={m.user_loading_security()} className="min-h-64" />
 			) : (
-				<>
+				<div className="grid gap-6 2xl:grid-cols-2">
 					<PasswordSection />
 
 					<TwoFactorSection twoFactorEnabled={user?.twoFactorEnabled === true} />
-				</>
+				</div>
 			)}
 		</div>
 	);

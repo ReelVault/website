@@ -27,7 +27,7 @@ export function DetailsSeriesProgress({ metadataId }: { metadataId: string }) {
 			) : (
 				<>
 					<div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-						<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.details_series_up_next()}</span>
+						<span className="text-primary text-xs font-black tracking-wider uppercase">{m.details_series_up_next()}</span>
 						{nextEpisode ? (
 							<div className="flex flex-wrap items-center gap-2">
 								<span className="text-foreground text-xs">{formatEpisodeLabel(nextEpisode)}</span>

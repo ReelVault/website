@@ -52,7 +52,7 @@ export function DetailsHeaderDesktopTitle({ title, originalTitle, year, genres, 
 	};
 
 	return (
-		<PageHeader contained={false} bordered={false} title={title} titleClassName="min-[2000px]:text-7xl" className="mb-6 hidden lg:block">
+		<PageHeader contained={false} bordered={false} title={title} className="mb-6 hidden lg:block">
 			{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
 				<p className="text-muted-foreground text-base font-medium italic sm:text-lg">{originalTitle}</p>
 			)}

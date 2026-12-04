@@ -1,86 +1,136 @@
-import { KeyRound, Sparkles, Tv } from "lucide-react";
+import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common";
 import { useState } from "react";
 import { useQuickConnectAuthorize } from "@/client/hooks/use-auth";
-import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
-import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { detach } from "@/lib/detach";
+import { quickConnectRefusalRoute } from "@/pages/auth/quick-connect/quick-connect-link";
 import { m } from "@/paraglide/messages";
-import { formatQuickConnectCode, isCompleteQuickConnectCode, QUICK_CONNECT_INPUT_MAX_LENGTH } from "@/utils/form-utils";
+import { QUICK_CONNECT_INPUT_MAX_LENGTH } from "@/utils/form-utils";
 import { toast } from "@/utils/toast-facade";
-import { QuickConnectOptionHeader } from "../components/quick-connect-option-header";
+import { toastError } from "@/utils/toast-utils";
 
 interface QuickConnectAuthorizeBoxProps {
-	/** Called once the TV has been linked, so the wizard can move to its done step. */
-	onAuthorized: () => void;
+	/** A code carried in by a link (`#code=`, or the older `?code=`), already validated by the page. */
+	initialCode: string;
+	user: { name: string };
+	/** Redeems a login code on this device. It runs only after the user confirms the sign-in. */
+	onRedeem: (code: string) => Promise<void>;
 }
 
-export function QuickConnectAuthorizeBox({ onAuthorized }: QuickConnectAuthorizeBoxProps) {
+/** Approves the code a TV or another signed-out screen shows, logging that device in as the current user. */
+export function QuickConnectAuthorizeBox({ initialCode, user, onRedeem }: QuickConnectAuthorizeBoxProps) {
 	const authorizeMutation = useQuickConnectAuthorize();
-	const [authorizeCode, setAuthorizeCode] = useState("");
+	const [code, setCode] = useState(() => formatQuickConnectCode(initialCode));
+	const [isLinked, setIsLinked] = useState(false);
+	// A login code the server will not approve. It waits here until the user confirms the sign-in on this device.
+	const [loginCode, setLoginCode] = useState<string | null>(null);
+	const [isRedeeming, setIsRedeeming] = useState(false);
 
-	const handleAuthorizeCodeChange = (value: string) => {
-		setAuthorizeCode(formatQuickConnectCode(value));
-	};
-
-	const handleAuthorize = (event: React.SubmitEvent<HTMLFormElement>) => {
+	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (authorizeMutation.isPending || !authorizeCode.trim()) return;
+		if (authorizeMutation.isPending || !isCompleteQuickConnectCode(code)) return;
 
-		authorizeMutation.mutate(authorizeCode.trim(), {
+		authorizeMutation.mutate(code, {
 			onSuccess: () => {
 				toast.success(m.auth_device_linked_success());
-				setAuthorizeCode("");
-				onAuthorized();
+				setCode("");
+				setIsLinked(true);
 			},
 			onError: (error) => {
-				toast.error(getSdkErrorMessage(error));
+				if (quickConnectRefusalRoute(error) === "redeem") {
+					setLoginCode(code);
+
+					return;
+				}
+
+				toastError(m.auth_quick_connect_approve_error(), error);
 			},
 		});
 	};
 
+	const confirmLoginCode = async (value: string) => {
+		setIsRedeeming(true);
+		await onRedeem(value).finally(() => {
+			setIsRedeeming(false);
+			setLoginCode(null);
+		});
+	};
+
+	const handleCodeChange = (value: string) => {
+		setIsLinked(false);
+		setLoginCode(null);
+		setCode(formatQuickConnectCode(value));
+	};
+
 	return (
-		<form onSubmit={handleAuthorize} className="flex flex-col gap-6">
-			<QuickConnectOptionHeader
-				icon={<Tv className="size-5" aria-hidden="true" />}
-				title={m.auth_quick_connect_tv_option_title()}
-				hint={m.auth_quick_connect_tv_option_hint()}
-			/>
+		<Card padding="roomy" className="text-center">
+			<h2 className="font-heading text-base font-semibold">{m.auth_quick_connect_enter_screen_code()}</h2>
 
-			<FieldGroup>
-				<Field>
-					<Label htmlFor="authorize-device-code">{m.auth_device_code()}</Label>
-					<InputGroup size="lg">
-						<InputGroupAddon>
-							<KeyRound className="size-5" aria-hidden="true" />
-						</InputGroupAddon>
-						<InputGroupInput
-							id="authorize-device-code"
-							type="text"
-							size="lg"
-							value={authorizeCode}
-							onChange={(e) => handleAuthorizeCodeChange(e.target.value)}
-							placeholder={m.auth_quick_connect_code_placeholder()}
-							font="mono"
-							maxLength={QUICK_CONNECT_INPUT_MAX_LENGTH}
-						/>
-					</InputGroup>
-					<FieldDescription>{m.auth_enter_login_code()}</FieldDescription>
-				</Field>
-			</FieldGroup>
+			<form onSubmit={handleSubmit} className="flex flex-1 flex-col items-center justify-center gap-4">
+				<Label htmlFor="authorize-device-code" className="sr-only">
+					{m.auth_device_code()}
+				</Label>
+				<InputGroup size="lg" className="w-full">
+					<InputGroupInput
+						id="authorize-device-code"
+						type="text"
+						size="lg"
+						value={code}
+						onChange={(event) => handleCodeChange(event.target.value)}
+						placeholder={m.auth_quick_connect_code_placeholder()}
+						font="mono"
+						maxLength={QUICK_CONNECT_INPUT_MAX_LENGTH}
+						autoComplete="off"
+						className="text-center"
+					/>
+				</InputGroup>
 
-			<AsyncButton
-				type="submit"
-				size="xl"
-				className="w-full"
-				disabled={!isCompleteQuickConnectCode(authorizeCode)}
-				isPending={authorizeMutation.isPending}
-				pendingLabel={m.admin_metadata_linking()}
-			>
-				<Sparkles className="size-4" aria-hidden="true" />
-				{m.auth_connect_device()}
-			</AsyncButton>
-		</form>
+				<AsyncButton
+					type="submit"
+					size="xl"
+					className="w-full"
+					disabled={!isCompleteQuickConnectCode(code)}
+					isPending={authorizeMutation.isPending}
+					pendingLabel={m.auth_quick_connect_authorizing()}
+				>
+					{m.auth_quick_connect_connect_button()}
+				</AsyncButton>
+
+				{loginCode !== null && (
+					<Alert className="w-full text-left">
+						<AlertDescription>{m.auth_quick_connect_redeem_confirm({ account: user.name })}</AlertDescription>
+						<div className="flex flex-wrap gap-2">
+							<AsyncButton
+								type="button"
+								size="sm"
+								isPending={isRedeeming}
+								pendingLabel={m.common_signing_in()}
+								onClick={() => detach(confirmLoginCode(loginCode))}
+							>
+								{m.auth_quick_connect_redeem_confirm_button()}
+							</AsyncButton>
+							<Button type="button" size="sm" variant="outline" disabled={isRedeeming} onClick={() => setLoginCode(null)}>
+								{m.common_cancel()}
+							</Button>
+						</div>
+					</Alert>
+				)}
+
+				<span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs font-medium">
+					{m.auth_quick_connect_account({ account: user.name })}
+				</span>
+
+				{isLinked && (
+					<p role="status" className="text-success text-sm font-semibold">
+						{m.auth_device_linked()}
+					</p>
+				)}
+			</form>
+		</Card>
 	);
 }

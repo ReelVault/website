@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { translateByKey, translateCode, translateError } from "../src/utils/translate-error";
 
@@ -157,13 +157,13 @@ describe("translateError", () => {
 		expect(message.toLowerCase()).toContain("pin");
 	});
 
-	test("falls back to raw code message when code is unknown", () => {
+	test("falls back to the translated fallback when the code is unknown, never to the raw error text", () => {
 		const error = Object.assign(new Error("HTTP 418: Teapot"), { code: "teapot.brewing_failed" });
-		expect(translateError(error, "fallback")).toBe("HTTP 418: Teapot");
+		expect(translateError(error, "fallback")).toBe("fallback");
 	});
 
-	test("falls back to Error.message when no code", () => {
-		expect(translateError(new Error("boom"), "fallback")).toBe("boom");
+	test("falls back to the translated fallback when there is no code, never to Error.message", () => {
+		expect(translateError(new Error("boom"), "fallback")).toBe("fallback");
 	});
 
 	test("returns fallback for non-error values", () => {
@@ -207,5 +207,56 @@ describe("route budget overrides", () => {
 
 	test("a refusal without its lists never shows a sentence with blanks", () => {
 		expect(translateByKey("network.rate_limit_override_invalid")).not.toContain("Malformed:");
+	});
+});
+
+/** Each server refusal the website maps, with the English and Polish text the message catalogues hold. */
+const REFUSALS: Array<[code: string, en: string, pl: string]> = [
+	[
+		"quick_connect.code_requires_authorize",
+		"This is a TV pairing code. Approve it from a signed-in device.",
+		"To kod parowania telewizora. Zatwierdź go na zalogowanym urządzeniu.",
+	],
+	[
+		"quick_connect.code_requires_redeem",
+		"This is a login code. Enter it on the device that needs to sign in.",
+		"To kod logowania. Wpisz go na urządzeniu, które ma się zalogować.",
+	],
+	["cast.disabled", "Casting is turned off on this server.", "Przesyłanie na urządzenia jest wyłączone na tym serwerze."],
+	[
+		"cast.link_expired",
+		"This cast link has expired. Start casting again.",
+		"Ten link przesyłania wygasł. Rozpocznij przesyłanie ponownie.",
+	],
+	["cast.link_invalid", "This cast link is not valid.", "Ten link przesyłania jest nieprawidłowy."],
+	["cast.link_mismatch", "This cast link does not match this playback.", "Ten link przesyłania nie pasuje do tego odtwarzania."],
+	["notifications.push_disabled", "Push notifications are turned off on this server.", "Powiadomienia push są wyłączone na tym serwerze."],
+	[
+		"update.contract_mismatch",
+		"The server and web UI releases speak different API contracts, so they cannot be installed together.",
+		"Wydania serwera i interfejsu WWW mają różne kontrakty API, więc nie można ich zainstalować razem.",
+	],
+	[
+		"update.install_rollback_failed",
+		"The update failed, and restoring the previous files failed too. Check the server before trying again.",
+		"Aktualizacja się nie powiodła, a przywrócenie poprzednich plików też się nie udało. Sprawdź serwer przed kolejną próbą.",
+	],
+];
+
+describe("server refusals in both locales", () => {
+	afterEach(() => {
+		overwriteGetLocale(() => "en");
+	});
+
+	test.each(REFUSALS)("%s has its English message", (code, en) => {
+		overwriteGetLocale(() => "en");
+
+		expect(translateByKey(code)).toBe(en);
+	});
+
+	test.each(REFUSALS)("%s has its Polish message", (code, _en, pl) => {
+		overwriteGetLocale(() => "pl");
+
+		expect(translateByKey(code)).toBe(pl);
 	});
 });

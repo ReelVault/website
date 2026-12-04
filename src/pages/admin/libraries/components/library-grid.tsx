@@ -47,7 +47,7 @@ export function LibraryGrid({
 }) {
 	if (isLoading) {
 		return (
-			<div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<div className="grid grid-cols-1 gap-6 xl:grid-cols-2 2xl:grid-cols-3">
 				{["skel-1", "skel-2", "skel-3", "skel-4"].map((key) => (
 					<Card key={key} className="overflow-hidden">
 						<CardHeader className="flex flex-row items-center justify-between gap-4">
@@ -96,7 +96,7 @@ export function LibraryGrid({
 	}
 
 	return (
-		<div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+		<div className="grid grid-cols-1 gap-6 xl:grid-cols-2 2xl:grid-cols-3">
 			{libraries.map((lib) => (
 				<LibraryCard
 					key={lib.id}

@@ -26,7 +26,7 @@ export function DashboardAuditFeed() {
 				icon={Shield}
 				title={m.admin_audit_no_entries()}
 				description={m.admin_dashboard_new_operations_appear_here()}
-				className="min-h-0 border-0 py-10"
+				variant="inline"
 			/>
 		);
 	} else {

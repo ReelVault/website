@@ -27,7 +27,7 @@ export function DashboardWorkerQueue() {
 				icon={CheckCircle2}
 				title={m.admin_dashboard_all_jobs_done()}
 				description={m.admin_dashboard_queue_empty()}
-				className="min-h-0 border-0 py-10"
+				variant="inline"
 			/>
 		);
 	} else {

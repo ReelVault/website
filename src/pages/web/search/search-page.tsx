@@ -100,13 +100,36 @@ export default function SearchPage() {
 		content = <AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.navbar_search_no_results({ query })} />;
 	} else {
 		content = (
-			<AppEmptyState icon={Sparkles} title={m.components_search_start_typing()} description={m.components_search_min_chars_hint()} />
+			<AppEmptyState
+				variant="inline"
+				icon={Sparkles}
+				title={m.components_search_start_typing()}
+				description={m.components_search_min_chars_hint()}
+			/>
 		);
 	}
 
 	return (
-		<div className="cinema-page">
-			<PageHeader title={m.components_navbar_search_heading()} />
+		<div className="cinema-page min-h-0">
+			<PageHeader
+				title={m.components_navbar_search_heading()}
+				size="compact"
+				actions={
+					searchProvider ? (
+						<div className="flex items-center gap-2">
+							<Switch
+								id="search-page-plugin-toggle"
+								checked={pluginSearchEnabled}
+								onCheckedChange={handlePluginSearchToggle}
+								aria-label={m.components_search_plugin_toggle_label()}
+							/>
+							<Label htmlFor="search-page-plugin-toggle" tone="muted" size="xs" className="cursor-pointer">
+								{m.components_search_plugin_toggle_label()}
+							</Label>
+						</div>
+					) : undefined
+				}
+			/>
 
 			<PageToolbar>
 				<search aria-label={m.components_navbar_search_heading()} className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -122,23 +145,10 @@ export default function SearchPage() {
 						/>
 					</div>
 					<SearchTypeFilter types={types} onChange={setTypes} />
-					{searchProvider && (
-						<div className="flex items-center gap-2">
-							<Switch
-								id="search-page-plugin-toggle"
-								checked={pluginSearchEnabled}
-								onCheckedChange={handlePluginSearchToggle}
-								aria-label={m.components_search_plugin_toggle_label()}
-							/>
-							<Label htmlFor="search-page-plugin-toggle" tone="muted" size="xs" className="cursor-pointer">
-								{m.components_search_plugin_toggle_label()}
-							</Label>
-						</div>
-					)}
 				</search>
 			</PageToolbar>
 
-			<main className="cinema-canvas min-h-64 py-8" aria-busy={isBusy}>
+			<main className="cinema-canvas py-8" aria-busy={isBusy}>
 				{content}
 			</main>
 		</div>

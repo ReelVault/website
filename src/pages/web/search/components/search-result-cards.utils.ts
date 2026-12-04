@@ -6,9 +6,13 @@ export function searchResultImage(item: SearchResult): string | undefined {
 	return resolveApiAssetUrl(item.imagePath);
 }
 
-/** Cards show both pieces of card data when present, without a client-side date parser. */
+/**
+ * Cards show both pieces of card data when present, without a client-side date parser. The year is not
+ * appended when the subtitle already contains it, so a subtitle of "2024" does not read "2024 · 2024".
+ */
 export function searchResultSubtitle(item: SearchResult): string | undefined {
-	if (item.subtitle !== undefined && item.year !== undefined) return `${item.subtitle} · ${item.year}`;
+	if (item.subtitle === undefined) return item.year === undefined ? undefined : String(item.year);
+	if (item.year === undefined || item.subtitle.includes(String(item.year))) return item.subtitle;
 
-	return item.subtitle ?? (item.year === undefined ? undefined : String(item.year));
+	return `${item.subtitle} · ${item.year}`;
 }

@@ -271,6 +271,8 @@ const dynamicMessages = {
 	update_checksum_mismatch: () => m.update_checksum_mismatch(),
 	update_checksums_missing: () => m.update_checksums_missing(),
 	update_database_integrity_failed: () => m.update_database_integrity_failed(),
+	update_contract_mismatch: () => m.update_contract_mismatch(),
+	update_install_rollback_failed: () => m.update_install_rollback_failed(),
 	update_install_already_running: () => m.update_install_already_running(),
 	update_install_failed: () => m.update_install_failed(),
 	update_install_unsupported_install_type: () => m.update_install_unsupported_install_type(),
@@ -626,6 +628,14 @@ const dynamicMessages = {
 	stream_session_expired: () => m.stream_session_expired(),
 	stream_session_not_owned: () => m.stream_session_not_owned(),
 	stream_plugin_denied: (inputs) => (hasParams(inputs, ["reason"]) ? m.stream_plugin_denied({ reason: String(inputs.reason) }) : null),
+	// Quick Connect, cast and push refusals. The pages send Quick Connect codes that belong to the other flow there instead.
+	quick_connect_code_requires_authorize: () => m.quick_connect_code_requires_authorize(),
+	quick_connect_code_requires_redeem: () => m.quick_connect_code_requires_redeem(),
+	cast_disabled: () => m.cast_disabled(),
+	cast_link_expired: () => m.cast_link_expired(),
+	cast_link_invalid: () => m.cast_link_invalid(),
+	cast_link_mismatch: () => m.cast_link_mismatch(),
+	notifications_push_disabled: () => m.notifications_push_disabled(),
 } satisfies Record<string, CatalogMessage>;
 
 let messageCatalog: Map<string, CatalogMessage> | null = null;
@@ -673,7 +683,10 @@ export function translateCode(code: string | null | undefined, fallback: string,
 	return translated === code ? fallback : translated;
 }
 
-/** Best-effort human message for any thrown value; always returns something. */
+/**
+ * Best-effort human message for any thrown value; always returns something. An Error's own message is English and can
+ * carry a request address, so it is never shown: the translated fallback is.
+ */
 export function translateError(error: unknown, fallback: string): string {
 	if (error && typeof error === "object") {
 		const candidate = error as { code?: unknown; params?: unknown };
@@ -682,8 +695,6 @@ export function translateError(error: unknown, fallback: string): string {
 			if (translated !== candidate.code) return translated;
 		}
 	}
-
-	if (error instanceof Error && error.message) return error.message;
 
 	return fallback;
 }

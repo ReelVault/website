@@ -98,32 +98,36 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 	};
 
 	return (
-		<form onSubmit={handleSubmit} className="cinema-surface flex flex-col gap-6 p-5 sm:p-8">
-			<SectionHeading title={m.admin_users_playback_prefs()} />
+		<form onSubmit={handleSubmit} className="cinema-surface grid gap-x-10 gap-y-6 p-5 sm:p-8 2xl:grid-cols-2">
+			<div className="2xl:col-span-2">
+				<SectionHeading title={m.admin_users_playback_prefs()} />
+			</div>
 
 			<ProfilePreferenceFields preferences={preferences} onChange={updatePreferencesPatch} />
 
-			<SettingsFormFooter>
-				<AsyncButton
-					type="submit"
-					isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
-					pendingLabel={m.user_saving_prefs()}
-					className="min-h-11"
-				>
-					{m.admin_users_save_prefs()}
-				</AsyncButton>
-				<AsyncButton
-					type="button"
-					isPending={resetPreferences.isPending}
-					pendingLabel={m.common_restoring()}
-					onClick={() => {
-						detach(handleReset());
-					}}
-					className="min-h-11"
-				>
-					{m.admin_settings_restore_default()}
-				</AsyncButton>
-			</SettingsFormFooter>
+			<div className="2xl:col-span-2">
+				<SettingsFormFooter>
+					<AsyncButton
+						type="submit"
+						isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
+						pendingLabel={m.user_saving_prefs()}
+						className="min-h-11"
+					>
+						{m.admin_users_save_prefs()}
+					</AsyncButton>
+					<AsyncButton
+						type="button"
+						isPending={resetPreferences.isPending}
+						pendingLabel={m.common_restoring()}
+						onClick={() => {
+							detach(handleReset());
+						}}
+						className="min-h-11"
+					>
+						{m.admin_settings_restore_default()}
+					</AsyncButton>
+				</SettingsFormFooter>
+			</div>
 		</form>
 	);
 }

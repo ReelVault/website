@@ -155,6 +155,7 @@ describe("maintenance invalidation", () => {
 
 	test("update actions refresh status and history", () => {
 		expect(maintenanceInvalidationKeys("update-install")).toEqual([adminKeys.updateStatus(), adminKeys.updateHistoryAll()]);
+		expect(maintenanceInvalidationKeys("update-install-all")).toEqual([adminKeys.updateStatus(), adminKeys.updateHistoryAll()]);
 		expect(maintenanceInvalidationKeys("update-rollback")).toEqual([adminKeys.updateStatus(), adminKeys.updateHistoryAll()]);
 	});
 });

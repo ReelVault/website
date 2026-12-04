@@ -38,7 +38,7 @@ export function DashboardErrorLogs() {
 				icon={CheckCircle2}
 				title={m.admin_dashboard_no_log_errors()}
 				description={m.admin_dashboard_server_healthy()}
-				className="min-h-0 border-0 py-10"
+				variant="inline"
 			/>
 		);
 	} else {

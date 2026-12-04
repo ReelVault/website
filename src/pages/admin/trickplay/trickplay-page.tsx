@@ -56,7 +56,7 @@ export default function AdminTrickplayPage() {
 	if (artifactStats.error) {
 		artifactContent = <AppErrorState error={artifactStats.error} />;
 	} else if (artifactStats.artifacts.length === 0) {
-		artifactContent = <AppEmptyState title={m.admin_trickplay_artifacts_none()} className="min-h-0 border-0 p-0" />;
+		artifactContent = <AppEmptyState title={m.admin_trickplay_artifacts_none()} variant="inline" className="p-0" />;
 	} else {
 		artifactContent = (
 			<Table>

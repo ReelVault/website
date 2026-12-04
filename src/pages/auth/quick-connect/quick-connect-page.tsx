@@ -1,40 +1,71 @@
-import { useNavigate, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
-import { useState } from "react";
-import { useQuickConnectAuthorize, useQuickConnectRedeem } from "@/client/hooks/use-auth";
+import { useLocation, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
+import { cn } from "cn";
+import { useEffect, useState } from "react";
+import { useQuickConnectRedeem } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
-import { AuthPageShell } from "@/pages/auth/components/auth-card";
-import { QuickConnectCard } from "@/pages/auth/quick-connect/quick-connect-card";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { toastError } from "@/utils/toast-utils";
 import { QuickConnectHeader } from "./components/quick-connect-header";
 import { useQuickConnectPairing } from "./hooks/use-quick-connect-pairing";
-import { QuickConnectAuthorizeSection } from "./sections/quick-connect-authorize-section";
+import {
+	buildQuickConnectUrl,
+	forgetPairCodeFromSignIn,
+	hasQuickConnectParams,
+	QUICK_CONNECT_PATH,
+	quickConnectRefusalRoute,
+	readPairCodeFromSignIn,
+	readQuickConnectLink,
+	rememberPairCodeForSignIn,
+} from "./quick-connect-link";
+import { QuickConnectSignedIn } from "./quick-connect-signed-in";
 import { QuickConnectPairSection } from "./sections/quick-connect-pair-section";
 import { QuickConnectRedeemSection } from "./sections/quick-connect-redeem-section";
+
+type SignedOutMode = "pair" | "redeem";
 
 export default function QuickConnectPage() {
 	useSpatialNavigation();
 	const navigate = useNavigate();
 	const router = useTanStackRouter();
-	const { user, profile, isLoading: isUserLoading } = useCurrentUser();
+	const { user, isLoading: isUserLoading } = useCurrentUser();
 
-	const search = useSearch({ from: "/quick-connect" });
-	const urlCode = search.code?.trim() ?? "";
-	const urlRedeem = search.redeem?.trim() ?? "";
+	const href = useLocation({ select: (location) => location.href });
+	const origin = typeof window !== "undefined" ? window.location.origin : "";
+	// Read on mount only: the links are cleared from the URL below, so the screen keeps what it read.
+	const [incoming] = useState(() => readQuickConnectLink({ href, origin }));
+	const hasLinkParams = hasQuickConnectParams({ href, origin });
+	// A pairing code kept across a sign-in redirect. The signed-in screen takes it, and it is dropped once signed in.
+	const [keptPairCode] = useState(() => readPairCodeFromSignIn());
 
-	const authorizeMutation = useQuickConnectAuthorize();
+	// A signed-out visitor who opened a pairing link signs in first; the code is kept for the return, not put in the URL.
+	const codeForLogin = !isUserLoading && user === null ? incoming.pair : undefined;
+
+	const [mode, setMode] = useState<SignedOutMode>(incoming.voucher === undefined ? "pair" : "redeem");
 	const redeemMutation = useQuickConnectRedeem();
 
-	const [unauthMode, setUnauthMode] = useState<"pair" | "redeem">(urlRedeem ? "redeem" : "pair");
-	const [authorizedSuccess, setAuthorizedSuccess] = useState(false);
+	useEffect(() => {
+		if (codeForLogin === undefined) return;
 
-	const origin = typeof window !== "undefined" ? window.location.origin : "";
+		rememberPairCodeForSignIn(codeForLogin);
+		detach(navigate({ to: "/auth/login", search: { redirect: QUICK_CONNECT_PATH }, replace: true }));
+	}, [codeForLogin, navigate]);
 
+	useEffect(() => {
+		if (!hasLinkParams || isUserLoading || codeForLogin !== undefined) return;
+
+		detach(navigate({ to: QUICK_CONNECT_PATH, replace: true }));
+	}, [hasLinkParams, isUserLoading, codeForLogin, navigate]);
+
+	useEffect(() => {
+		if (user !== null) forgetPairCodeFromSignIn();
+	}, [user]);
+
+	const isPairMode = mode === "pair" && user === null && codeForLogin === undefined;
 	const {
 		pairCode,
 		pairExpiresAt,
@@ -42,30 +73,16 @@ export default function QuickConnectPage() {
 		isPending: isPairingPending,
 		error: pairingError,
 		startPairing,
+		retry,
 	} = useQuickConnectPairing({
-		enabled: unauthMode === "pair",
+		enabled: isPairMode,
 		isUserLoading,
-		hasUser: Boolean(user),
-		urlRedeem,
+		hasUser: user !== null,
 		onSuccess: () => {
 			detach(navigate({ to: "/auth/profiles" }));
 			detach(router.invalidate());
 		},
 	});
-
-	const handleAuthorizeScannedCode = () => {
-		if (!urlCode || authorizeMutation.isPending) return;
-
-		authorizeMutation.mutate(urlCode, {
-			onSuccess: () => {
-				setAuthorizedSuccess(true);
-				toast.success(m.auth_device_linked_success());
-			},
-			onError: (error) => {
-				toast.error(getSdkErrorMessage(error));
-			},
-		});
-	};
 
 	const handleManualRedeem = async (code: string) => {
 		try {
@@ -74,34 +91,27 @@ export default function QuickConnectPage() {
 			await navigate({ to: "/auth/profiles" });
 			await router.invalidate();
 		} catch (error) {
-			toast.error(getSdkErrorMessage(error));
+			if (quickConnectRefusalRoute(error) === "approve") {
+				// A pairing code is approved on a signed-in device: sign in first, and the kept code is taken after the return.
+				rememberPairCodeForSignIn(code);
+				await navigate({ to: "/auth/login", search: { redirect: QUICK_CONNECT_PATH } });
+
+				return;
+			}
+			toastError(m.auth_login_error(), error);
 		}
 	};
 
-	// Signed in and no scanned code: the wide two-option hub. A scanned code keeps the narrow confirm card.
-	const isSignedInHub = Boolean(user) && !urlCode;
+	const qrUrl = buildQuickConnectUrl({ origin, kind: "pair", code: pairCode });
 
-	const qrUrl = pairCode ? `${origin}/quick-connect?code=${pairCode}` : "";
+	const renderArea = () => {
+		if (codeForLogin !== undefined) return <p className="text-muted-foreground text-center text-sm">{m.common_processing()}</p>;
 
-	const renderQuickConnectArea = () => {
-		if (user && urlCode) {
-			return (
-				<QuickConnectAuthorizeSection
-					user={user}
-					profile={profile}
-					urlCode={urlCode}
-					authorizedSuccess={authorizedSuccess}
-					isPending={authorizeMutation.isPending}
-					onAuthorize={handleAuthorizeScannedCode}
-				/>
-			);
+		if (user !== null) {
+			return <QuickConnectSignedIn user={user} initialCode={incoming.pair ?? keptPairCode ?? ""} onRedeem={handleManualRedeem} />;
 		}
 
-		if (user) {
-			return <QuickConnectCard />;
-		}
-
-		if (unauthMode === "pair") {
+		if (mode === "pair") {
 			return (
 				<QuickConnectPairSection
 					pairCode={pairCode}
@@ -110,33 +120,39 @@ export default function QuickConnectPage() {
 					qrUrl={qrUrl}
 					isPending={isPairingPending}
 					error={pairingError}
+					onRetry={retry}
 					onStartPairing={startPairing}
-					onSwitchToRedeem={() => setUnauthMode("redeem")}
+					onSwitchToRedeem={() => setMode("redeem")}
 				/>
 			);
 		}
 
 		return (
 			<QuickConnectRedeemSection
-				initialCode={urlRedeem}
+				initialCode={incoming.voucher ?? ""}
 				onRedeem={handleManualRedeem}
 				isPending={redeemMutation.isPending}
 				error={redeemMutation.error}
-				onSwitchToPair={() => setUnauthMode("pair")}
+				onSwitchToPair={() => setMode("pair")}
 			/>
 		);
 	};
 
 	return (
-		<AuthPageShell
-			width={isSignedInHub ? "5xl" : "2xl"}
-			className="px-4 py-6 sm:px-6"
-			backdrop={<AuthBackdrop />}
-			topSlot={<QuickConnectHeader hasUser={Boolean(user)} wide={isSignedInHub} />}
-		>
-			<SimpleAnimation direction="up" duration={260}>
-				{renderQuickConnectArea()}
-			</SimpleAnimation>
-		</AuthPageShell>
+		<div className="bg-background relative flex min-h-svh w-full flex-col overflow-hidden px-4 py-6 sm:px-6">
+			<AuthBackdrop />
+			<QuickConnectHeader hasUser={user !== null} />
+			<main
+				className={cn(
+					"relative z-10 mx-auto flex w-full flex-1 flex-col items-center justify-center py-8",
+					user !== null ? "max-w-3xl" : "max-w-md",
+				)}
+			>
+				<h1 className="sr-only">{m.auth_device_quick_connect()}</h1>
+				<SimpleAnimation direction="up" duration={260} className="w-full">
+					{renderArea()}
+				</SimpleAnimation>
+			</main>
+		</div>
 	);
 }

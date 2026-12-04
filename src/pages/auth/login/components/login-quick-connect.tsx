@@ -4,22 +4,19 @@ import { useQuickConnectInitiate } from "@/client/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { QuickConnectPairView } from "./quick-connect-pair-view";
 import { QuickConnectRedeemForm } from "./quick-connect-redeem-form";
 
+/** The login page's quick-connect sub-steps. The pairing sub-step is a screen of its own, drawn by the login page. */
 export type QuickConnectSubStep = "redeem" | "pair";
 
-/** "quick-connect" step: redeem a code from another device or pair via QR (TV mode). */
+/** "quick-connect" step, redeem sub-step: enter a code from another device. */
 export function LoginQuickConnectStep({
 	redirectUrl,
-	subStep: qcSubStep,
-	onSubStepChange: setQcSubStep,
+	onSwitchToPair,
 	onBack,
 }: {
 	redirectUrl?: string;
-	/** Owned by the page, which also shows the sub-step in its header icon. */
-	subStep: QuickConnectSubStep;
-	onSubStepChange: (subStep: QuickConnectSubStep) => void;
+	onSwitchToPair: () => void;
 	onBack: () => void;
 }) {
 	const navigate = useNavigate();
@@ -38,15 +35,11 @@ export function LoginQuickConnectStep({
 
 	return (
 		<div className="mt-10 flex flex-col gap-6">
-			{qcSubStep === "redeem" ? (
-				<QuickConnectRedeemForm
-					onSuccess={navigateToProfiles}
-					onSwitchToPair={() => setQcSubStep("pair")}
-					isInitiatingPair={quickConnectInitiateMutation.isPending}
-				/>
-			) : (
-				<QuickConnectPairView onAuthenticated={navigateToProfiles} onSwitchToRedeem={() => setQcSubStep("redeem")} />
-			)}
+			<QuickConnectRedeemForm
+				onSuccess={navigateToProfiles}
+				onSwitchToPair={onSwitchToPair}
+				isInitiatingPair={quickConnectInitiateMutation.isPending}
+			/>
 
 			<Button tone="muted" type="button" variant="ghost" onClick={onBack}>
 				<ArrowLeft className="size-4" />

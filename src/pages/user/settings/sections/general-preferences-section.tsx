@@ -114,18 +114,21 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 	};
 
 	return (
-		<form onSubmit={handleSubmit} className="cinema-surface flex flex-col gap-6 p-5 sm:p-8">
-			<div className="flex justify-end">
-				<Button type="button" variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
-					{m.profile_copy_preferences()}
-				</Button>
+		<form onSubmit={handleSubmit} className="cinema-surface grid gap-x-10 gap-y-6 p-5 sm:p-8 2xl:grid-cols-2">
+			{/* Notification and visibility blocks span both columns; the setting sections fill them in pairs on wide screens. */}
+			<div className="flex flex-col gap-6 2xl:col-span-2">
+				<div className="flex justify-end">
+					<Button type="button" variant="outline" size="sm" onClick={() => setCopyOpen(true)}>
+						{m.profile_copy_preferences()}
+					</Button>
+				</div>
+				<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} />
+				<div id="settings-notifications">
+					<NotificationCategories profileId={profileId} />
+				</div>
+				<MutedNotificationTypes profileId={profileId} />
+				<HiddenPages profileId={profileId} />
 			</div>
-			<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} />
-			<div id="settings-notifications">
-				<NotificationCategories profileId={profileId} />
-			</div>
-			<MutedNotificationTypes profileId={profileId} />
-			<HiddenPages profileId={profileId} />
 			<SettingsCategory title={m.settings_general_title()} description={m.settings_general_hint()}>
 				<GeneralPreferencesGrid preferences={preferences} onChange={updatePreferencesPatch} />
 			</SettingsCategory>
@@ -146,16 +149,18 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 				<WebDisplayPreferences profileId={profileId} />
 			</SettingsCategory>
 
-			<SettingsFormFooter>
-				<AsyncButton
-					type="submit"
-					isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
-					pendingLabel={m.user_saving_prefs()}
-					className="min-h-11"
-				>
-					{m.admin_users_save_prefs()}
-				</AsyncButton>
-			</SettingsFormFooter>
+			<div className="2xl:col-span-2">
+				<SettingsFormFooter>
+					<AsyncButton
+						type="submit"
+						isPending={preferencesQuery.isSaving || preferencesQuery.isLoading}
+						pendingLabel={m.user_saving_prefs()}
+						className="min-h-11"
+					>
+						{m.admin_users_save_prefs()}
+					</AsyncButton>
+				</SettingsFormFooter>
+			</div>
 		</form>
 	);
 }

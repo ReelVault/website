@@ -80,70 +80,75 @@ export default function AdminUserProfilesPage() {
 	};
 
 	return (
-		<div className="flex flex-col gap-6">
-			<UserAccountHeader user={user} />
+		<div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+			{/* Account and sessions sit in a narrow pane beside the profiles on wide screens. */}
+			<div className="flex flex-col gap-6">
+				<UserAccountHeader user={user} />
 
-			<UserManagementCard
-				user={user}
-				isLoading={isUserLoading}
-				isUpdating={isUpdating}
-				isDeleting={deleteUserMutation.isPending}
-				onToggleRole={() => detach(toggleRole)}
-				onToggleBan={() => detach(toggleBan)}
-				onOpenPassword={() => detach(navigate({ to: "/admin/users/$id/password", params: { id: params.id } }))}
-				onRemoveUser={() => detach(removeUser)}
-			/>
-
-			{user && <UserSessionsSection userId={user.id} />}
-
-			{error && <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={error} onRetry={() => detach(refetch)} />}
-
-			{isLoading && (
-				<div className="flex flex-col gap-4">
-					{SKELETON_KEYS.map((key) => (
-						<Skeleton key={key} className="h-44" />
-					))}
-				</div>
-			)}
-
-			{!(isLoading || error) && profiles.length === 0 && (
-				<AppEmptyState
-					title={m.admin_users_no_profiles()}
-					description={m.admin_users_create_first_profile_hint()}
-					action={
-						<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: params.id }} />}>
-							<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
-						</Button>
-					}
+				<UserManagementCard
+					user={user}
+					isLoading={isUserLoading}
+					isUpdating={isUpdating}
+					isDeleting={deleteUserMutation.isPending}
+					onToggleRole={() => detach(toggleRole)}
+					onToggleBan={() => detach(toggleBan)}
+					onOpenPassword={() => detach(navigate({ to: "/admin/users/$id/password", params: { id: params.id } }))}
+					onRemoveUser={() => detach(removeUser)}
 				/>
-			)}
 
-			<div className="flex flex-col gap-5">
-				{profiles.length > 0 && (
-					<div className="flex flex-wrap gap-2">
-						<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: params.id }} />}>
-							<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
-						</Button>
-						<Button
-							variant="outline"
-							nativeButton={false}
-							render={<Link to="/admin/users/$id/progress-transfer" params={{ id: params.id }} />}
-						>
-							<ArrowRightLeft className="size-4" aria-hidden="true" /> {m.admin_users_transfer_progress_button()}
-						</Button>
+				{user && <UserSessionsSection userId={user.id} />}
+			</div>
+
+			<div className="flex min-w-0 flex-col gap-6">
+				{error && <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={error} onRetry={() => detach(refetch)} />}
+
+				{isLoading && (
+					<div className="flex flex-col gap-4">
+						{SKELETON_KEYS.map((key) => (
+							<Skeleton key={key} className="h-44" />
+						))}
 					</div>
 				)}
-				{profiles.map((profile) => (
-					<ProfileCard
-						key={profile.id}
-						userId={params.id}
-						profile={profile}
-						onSave={updateProfile}
-						onDelete={deleteProfile}
-						disabled={isSaving || isDeleting}
-						isSaving={isSaving}
+
+				{!(isLoading || error) && profiles.length === 0 && (
+					<AppEmptyState
+						title={m.admin_users_no_profiles()}
+						description={m.admin_users_create_first_profile_hint()}
+						action={
+							<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: params.id }} />}>
+								<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
+							</Button>
+						}
 					/>
-				))}
+				)}
+
+				<div className="flex flex-col gap-5">
+					{profiles.length > 0 && (
+						<div className="flex flex-wrap gap-2">
+							<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: params.id }} />}>
+								<Plus className="size-4" aria-hidden="true" /> {m.admin_users_create_profile()}
+							</Button>
+							<Button
+								variant="outline"
+								nativeButton={false}
+								render={<Link to="/admin/users/$id/progress-transfer" params={{ id: params.id }} />}
+							>
+								<ArrowRightLeft className="size-4" aria-hidden="true" /> {m.admin_users_transfer_progress_button()}
+							</Button>
+						</div>
+					)}
+					{profiles.map((profile) => (
+						<ProfileCard
+							key={profile.id}
+							userId={params.id}
+							profile={profile}
+							onSave={updateProfile}
+							onDelete={deleteProfile}
+							disabled={isSaving || isDeleting}
+							isSaving={isSaving}
+						/>
+					))}
+				</div>
 			</div>
 
 			<BanUserDialog

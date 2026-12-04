@@ -1,5 +1,6 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
+import { cn } from "cn";
 import { Check, RotateCcw, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -92,30 +93,36 @@ export function SettingsGroupView({
 	// Search only hides rows: every field stays mounted, so edits in hidden rows are still saved.
 	const normalizedQuery = searchQuery.trim().toLowerCase();
 	const isVisible = (item: SystemSettingItemView) => normalizedQuery === "" || matchesSettingSearch(item, normalizedQuery);
-	const hasVisibleItems = items.some((item) => isVisible(item));
+	const visibleItems = items.filter((item) => isVisible(item));
+	const hasVisibleItems = visibleItems.length > 0;
+	// An odd last visible setting spans both columns instead of standing alone in its row.
+	const spanningKey = visibleItems.length % 2 === 1 ? visibleItems.at(-1)?.key : undefined;
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex flex-col gap-3">
-				{items.map((item) => (
-					<div key={item.key} hidden={!isVisible(item)}>
-						<form.Field name={item.key}>
-							{(field) => (
-								<SettingField
-									item={item}
-									currentValue={resolveFieldValue(field.state.value, item.value)}
-									onChange={(val) => field.handleChange(val)}
-									onResetSingle={() => handleResetSingle(item)}
-									disabled={disabled}
-								/>
-							)}
-						</form.Field>
-					</div>
-				))}
-				{normalizedQuery !== "" && !hasVisibleItems && (
-					<p className="text-muted-foreground text-sm">{m.admin_settings_search_no_matches()}</p>
-				)}
+			{/* Rows split into two columns only when the panel is wide enough for a label and its control side by side. */}
+			<div className="@container">
+				<div className="grid grid-cols-1 gap-3 @5xl:grid-cols-2">
+					{items.map((item) => (
+						<div key={item.key} className={cn(item.key === spanningKey && "@5xl:col-span-2")} hidden={!isVisible(item)}>
+							<form.Field name={item.key}>
+								{(field) => (
+									<SettingField
+										item={item}
+										currentValue={resolveFieldValue(field.state.value, item.value)}
+										onChange={(val) => field.handleChange(val)}
+										onResetSingle={() => handleResetSingle(item)}
+										disabled={disabled}
+									/>
+								)}
+							</form.Field>
+						</div>
+					))}
+				</div>
 			</div>
+			{normalizedQuery !== "" && !hasVisibleItems && (
+				<p className="text-muted-foreground text-sm">{m.admin_settings_search_no_matches()}</p>
+			)}
 
 			<div className="border-border/80 mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
 				<ConfirmAction

@@ -27,29 +27,31 @@ export function ProfilePreferenceFields({ preferences, onChange }: ProfilePrefer
 			</SettingsCategory>
 
 			<SettingsCategory title={m.user_video_quality_title()}>
-				<div className="grid gap-3 sm:grid-cols-2">
-					<PreferenceSelect
-						label={m.user_hdr_playback_label()}
-						description={m.user_hdr_playback_desc()}
-						value={preferences.hdrMode}
-						onChange={(hdrMode) => onChange({ hdrMode: hdrMode === "toneMapToSdr" ? "toneMapToSdr" : "auto" })}
-						options={[
-							["auto", m.user_hdr_mode_auto()],
-							["toneMapToSdr", m.user_hdr_mode_tone_map()],
-						]}
-					/>
-					<PreferenceSelect
-						label={m.user_stream_limit_label()}
-						description={m.user_stream_limit_desc()}
-						value={String(preferences.maxStreamingBitrateKbps)}
-						onChange={(value) => onChange({ maxStreamingBitrateKbps: Number(value) })}
-						options={[
-							["0", m.user_stream_limit_unlimited()],
-							["1500", m.user_stream_limit_mbps({ mbps: "1.5" })],
-							["4000", m.user_stream_limit_mbps({ mbps: "4" })],
-							["8000", m.user_stream_limit_mbps({ mbps: "8" })],
-						]}
-					/>
+				<div className="@container">
+					<div className="grid gap-3 @md:grid-cols-2">
+						<PreferenceSelect
+							label={m.user_hdr_playback_label()}
+							description={m.user_hdr_playback_desc()}
+							value={preferences.hdrMode}
+							onChange={(hdrMode) => onChange({ hdrMode: hdrMode === "toneMapToSdr" ? "toneMapToSdr" : "auto" })}
+							options={[
+								["auto", m.user_hdr_mode_auto()],
+								["toneMapToSdr", m.user_hdr_mode_tone_map()],
+							]}
+						/>
+						<PreferenceSelect
+							label={m.user_stream_limit_label()}
+							description={m.user_stream_limit_desc()}
+							value={String(preferences.maxStreamingBitrateKbps)}
+							onChange={(value) => onChange({ maxStreamingBitrateKbps: Number(value) })}
+							options={[
+								["0", m.user_stream_limit_unlimited()],
+								["1500", m.user_stream_limit_mbps({ mbps: "1.5" })],
+								["4000", m.user_stream_limit_mbps({ mbps: "4" })],
+								["8000", m.user_stream_limit_mbps({ mbps: "8" })],
+							]}
+						/>
+					</div>
 				</div>
 			</SettingsCategory>
 

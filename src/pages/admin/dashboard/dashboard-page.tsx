@@ -68,13 +68,13 @@ export default function AdminDashboardPage() {
 				failedJobs={failedJobs}
 			/>
 
-			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
 				<DashboardServerResources stats={stats} />
 
 				<DashboardStorageBreakdown libraries={libraries} totalMediaSize={totalMediaSize} />
 			</div>
 
-			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+			<div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
 				<DashboardWorkerQueue />
 				<DashboardAuditFeed />
 				<DashboardErrorLogs />

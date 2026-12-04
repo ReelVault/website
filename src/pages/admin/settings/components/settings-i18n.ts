@@ -107,6 +107,10 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: m.admin_settings_seek_debounce_ms(),
 		description: m.admin_settings_seek_debounce_ms_description(),
 	},
+	"cast.enabled": {
+		label: m.admin_settings_label_cast_enabled(),
+		description: m.admin_settings_cast_enabled_description(),
+	},
 
 	// ==================== SCANNING & FILES ====================
 	"scanning.autoWatcherEnabled": {
@@ -373,6 +377,14 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"network.trustLocalNetworks": {
 		label: m.admin_settings_label_lan_trust(),
 		description: m.admin_settings_private_networks_description(),
+	},
+	"discovery.enabled": {
+		label: m.admin_settings_label_discovery_enabled(),
+		description: m.admin_settings_discovery_enabled_description(),
+	},
+	"discovery.port": {
+		label: m.admin_settings_label_discovery_port(),
+		description: m.admin_settings_discovery_port_description(),
 	},
 
 	// ==================== MONITORING / RESCUE ====================
@@ -800,6 +812,10 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"notifications.webhookSecretEncrypted": {
 		label: m.admin_settings_label_notifications_webhook_secret_encrypted(),
 		description: m.admin_settings_desc_notifications_webhook_secret_encrypted(),
+	},
+	"notifications.pushEnabled": {
+		label: m.admin_settings_label_push_enabled(),
+		description: m.admin_settings_push_enabled_description(),
 	},
 	"auth.registrationMode": {
 		label: m.admin_settings_label_auth_registration_mode(),

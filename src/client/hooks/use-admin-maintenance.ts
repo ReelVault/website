@@ -118,6 +118,7 @@ export function maintenanceInvalidationKeys(action: MaintenanceAction): QueryKey
 		case "database-restore":
 			return [adminKeys.backups(), adminKeys.databaseMigrations(), adminSettingsKeys.all];
 		case "update-install":
+		case "update-install-all":
 		case "update-rollback":
 			return [adminKeys.updateStatus(), adminKeys.updateHistoryAll()];
 		default:

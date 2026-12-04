@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { lazyTranslateCode, lazyTranslateError, lazyTranslateErrorIfCurrent } from "../src/utils/translate-error-lazy";
@@ -6,8 +7,8 @@ import { lazyTranslateCode, lazyTranslateError, lazyTranslateErrorIfCurrent } fr
 overwriteGetLocale(() => "en");
 
 describe("lazy error catalog", () => {
-	test("translates thrown errors after loading the catalog", async () => {
-		expect(await lazyTranslateError(new Error("boom"), "fallback")).toBe("boom");
+	test("gives a thrown error the fallback after loading the catalog, never its English message", async () => {
+		expect(await lazyTranslateError(new Error("boom"), "fallback")).toBe("fallback");
 	});
 
 	test("translates server codes and keeps the fallback for unknown ones", async () => {
@@ -25,7 +26,9 @@ describe("lazy error catalog", () => {
 		expect(await pending).toBeNull();
 	});
 
-	test("keeps the translation while the caller is still current", async () => {
-		expect(await lazyTranslateErrorIfCurrent(new Error("boom"), "fallback", () => true)).toBe("boom");
+	test("keeps the translation of a server code while the caller is still current", async () => {
+		const coded = new ReelVaultError(400, "Bad Request", { code: "plugin_load_failed" }, "/v1/plugins");
+
+		expect(await lazyTranslateErrorIfCurrent(coded, "fallback", () => true)).toBe(m.plugin_load_failed());
 	});
 });

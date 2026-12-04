@@ -95,7 +95,8 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 					<AppEmptyState
 						title={m.admin_workers_no_history()}
 						description={m.admin_worker_no_matching_ops()}
-						className="min-h-0 border-0 p-8"
+						variant="inline"
+						className="p-8"
 					/>
 				)}
 

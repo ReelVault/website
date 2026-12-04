@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useProfilePolicies } from "@/client/hooks/use-profiles";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,17 +16,20 @@ export function ProfilePolicySelect({
 	value,
 	onChange,
 	disabled = false,
+	className,
 }: {
 	id: string;
 	value: string | null;
 	onChange: (policyId: string | null) => void;
 	disabled?: boolean;
+	/** Layout of the field's box, for a caller whose column is wider than the default cap. */
+	className?: string;
 }) {
 	const { policies, isLoading } = useProfilePolicies();
 	if (isLoading || (policies.length === 0 && value === null)) return null;
 
 	return (
-		<Field className="max-w-xl gap-3">
+		<Field className={cn("max-w-xl gap-3", className)}>
 			<FieldLabel htmlFor={id}>{m.profile_policy_select_label()}</FieldLabel>
 			<Select
 				value={value ?? NO_POLICY}

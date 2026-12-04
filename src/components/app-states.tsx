@@ -58,16 +58,19 @@ export function AppEmptyState({
 	description,
 	action,
 	icon: Icon,
+	variant = "panel",
 	className,
 }: {
 	title: string;
 	description?: ReactNode;
 	action?: ReactNode;
 	icon?: StateIcon;
+	/** `inline` drops the dashed frame and the minimum height for hints that sit in the page flow. */
+	variant?: "panel" | "inline";
 	className?: string;
 }) {
 	return (
-		<Empty className={cn("min-h-48", className)}>
+		<Empty className={cn(variant === "panel" ? "min-h-48" : "min-h-0 border-0 py-10", className)}>
 			<EmptyHeader>
 				{Icon !== undefined && (
 					<EmptyMedia variant="icon">

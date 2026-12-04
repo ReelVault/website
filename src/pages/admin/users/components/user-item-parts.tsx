@@ -105,7 +105,7 @@ export function UserActions({
 				/>
 			</div>
 			<ActionReason decision={manage} />
-			<ActionReason decision={remove} />
+			{actionReason(remove) !== actionReason(manage) && <ActionReason decision={remove} />}
 		</div>
 	);
 }
