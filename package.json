@@ -9,7 +9,7 @@
 		"**/*.scss"
 	],
 	"reelvault": {
-		"minServerVersion": "1.4.0"
+		"minServerVersion": "1.5.0"
 	},
 	"scripts": {
 		"----RUN": "",

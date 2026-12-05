@@ -19,6 +19,8 @@ const { ApiContractProvider } = await import("@/components/providers/api-contrac
 overwriteGetLocale(() => "en");
 
 const UPDATE_INSTALL_URL = "/v1/admin/update/install";
+const NEWER_CONTRACT = "2.0.0";
+const CONTRACT_LINE_PATTERN = /^\d+\.\d+\.0$/;
 
 const WEB_PREVIEW: MaintenancePreviewResponse = {
 	plan: {},
@@ -67,12 +69,12 @@ afterAll(() => {
 });
 
 describe("API contract check", () => {
-	test("the page speaks the published 1.4.0 contract", () => {
-		expect(API_CONTRACT_VERSION).toBe("1.4.0");
+	test("the page speaks the contract of its minor release line", () => {
+		expect(API_CONTRACT_VERSION).toMatch(CONTRACT_LINE_PATTERN);
 	});
 
 	test("a server on the same contract is accepted without a reload or a block", async () => {
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.4.0"));
+		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(API_CONTRACT_VERSION));
 
 		const view = renderProvider();
 		await waitFor(() => expect(view.getByTestId("app").textContent).toBe("app shell"));
@@ -90,21 +92,23 @@ describe("API contract check", () => {
 	});
 
 	test("a server on a newer contract reloads once before it blocks", async () => {
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.5.0"));
+		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
 
 		const view = renderProvider();
 
-		await waitFor(() => expect(sessionStorage.getItem(reloadGuard("1.5.0"))).toBe("1"));
+		await waitFor(() => expect(sessionStorage.getItem(reloadGuard(NEWER_CONTRACT))).toBe("1"));
 		expect(view.getByTestId("app").textContent).toBe("app shell");
 	});
 
 	test("a newer server, once the reload has been tried, blocks behind one update action", async () => {
-		sessionStorage.setItem(reloadGuard("1.5.0"), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.5.0"));
+		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
+		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
 
 		const view = renderProvider();
 
-		await view.findByText("This web UI (API 1.4.0) is older than the server (API 1.5.0). Update the web UI to continue.");
+		await view.findByText(
+			`This web UI (API ${API_CONTRACT_VERSION}) is older than the server (API ${NEWER_CONTRACT}). Update the web UI to continue.`,
+		);
 		expect(view.queryByTestId("app")).toBeNull();
 		expect(view.getByRole("button", { name: "Update web UI" })).toBeDefined();
 		expect(view.getByRole("button", { name: "Try again" })).toBeDefined();
@@ -121,8 +125,8 @@ describe("API contract check", () => {
 	});
 
 	test("Update web UI previews the web install, then installs with that token", async () => {
-		sessionStorage.setItem(reloadGuard("1.5.0"), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.5.0"));
+		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
+		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
 		const preview = spyOn(reelvault.admin, "previewUpdateInstall").mockResolvedValue(WEB_PREVIEW);
 		const install = spyOn(reelvault.admin, "installUpdate").mockResolvedValue(WEB_INSTALL);
 
@@ -135,8 +139,8 @@ describe("API contract check", () => {
 	});
 
 	test("a failed web install stays on the screen as an alert", async () => {
-		sessionStorage.setItem(reloadGuard("1.5.0"), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.5.0"));
+		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
+		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
 		spyOn(reelvault.admin, "previewUpdateInstall").mockRejectedValue(
 			new ReelVaultError(409, "Conflict", { code: "update.install_already_running" }, UPDATE_INSTALL_URL),
 		);

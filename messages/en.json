@@ -135,7 +135,7 @@
 	"announcement_level_info": "Information",
 	"announcement_level_warning": "Warning",
 	"announcement_link": "Read more",
-	"whats_new_title": "What's new in 1.4.0",
+	"whats_new_title": "What's new",
 	"whats_new_description": "A few highlights from this update.",
 	"whats_new_version": "Release {version}",
 	"whats_new_highlight_filters": "Library filters now use server-counted resolution and language facets.",
