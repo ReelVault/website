@@ -78,9 +78,11 @@ export function PlayerChrome({
 	// A focused control keeps the whole chrome on screen: blurring it on auto-hide
 	// would lose the keyboard position (and leave arrow keys moving among hidden buttons).
 	const chromeVisible = controlsVisible || focusWithin;
-	const handleFocus = () => {
-		setFocusWithin(true);
+	const handleFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
 		keepControlsVisible();
+		// Only keyboard focus pins the chrome. A mouse click leaves focus on the button,
+		// which would otherwise keep the overlay on screen until the window loses focus.
+		if (event.target.matches(":focus-visible")) setFocusWithin(true);
 	};
 	const handleBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
 		if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);
