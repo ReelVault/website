@@ -1,3 +1,9 @@
+# v1.5.1
+
+### UI
+
+- **Quieter paused titles** — the paused shelf on the dashboard is a small toggle under Continue watching, lined up with the cards, instead of a full-width bar.
+
 # v1.5.0
 
 ### Features

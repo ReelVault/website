@@ -1,6 +1,7 @@
-import { Play } from "lucide-react";
+import { ChevronRight, Play } from "lucide-react";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -110,10 +111,14 @@ export default function DashboardContinueWatching() {
 			)}
 
 			{pausedItems.length > 0 && (
-				<Collapsible>
-					<CollapsibleTrigger variant="row" render={<Button variant="ghost" size="sm" />}>
-						<h2 className="cinema-section-heading">{m.web_paused_section()}</h2>
-						<span className="text-muted-foreground text-xs">{m.web_paused_count({ count: pausedItems.length })}</span>
+				<Collapsible className="flex flex-col gap-4">
+					{/* Compact disclosure, not a shelf title: it sits under the row and its left edge lines up with the cards. */}
+					<CollapsibleTrigger render={<Button variant="ghost" tone="muted" size="sm" />} className="-ml-3 self-start sm:-ml-2.5">
+						<ChevronRight className="size-4 transition-transform duration-200 group-data-panel-open/button:rotate-90" aria-hidden="true" />
+						<span className="text-foreground text-sm font-semibold">{m.web_paused_section()}</span>
+						<Badge variant="secondary" size="count">
+							{m.web_paused_count({ count: pausedItems.length })}
+						</Badge>
 					</CollapsibleTrigger>
 					<CollapsibleContent>
 						<div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 scrollbar-none gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
