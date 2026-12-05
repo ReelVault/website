@@ -81,6 +81,9 @@ function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
 	return trigger;
 }
 
+await mock.module("@/client/hooks/use-viewer", () => ({
+	useViewer: () => ({ capabilities: { downloads: true } }),
+}));
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
 
 await mockRouter();

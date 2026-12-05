@@ -1,4 +1,5 @@
 import { useParams } from "@tanstack/react-router";
+import { useLayoutEffect } from "react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
@@ -11,9 +12,21 @@ import DetailsHeader from "./sections/details-header";
 
 export default function DetailsByIdPage() {
 	const { id } = useParams({ from: "/_web/details/$id" });
+
+	// Keyed by id: opening another title mounts a fresh page, which starts at the top.
+	return <DetailsContent key={id} id={id} />;
+}
+
+function DetailsContent({ id }: { id: string }) {
 	const detailsViewQuery = useDetailsView(id);
 	const layout = useDetailsViewPreferences();
 	usePageTitle(detailsViewQuery.data?.metadata.title);
+
+	// A title page opened from a scrolled list must start at the top. Reset once per mount
+	// (the page is keyed by id), so the skeleton-to-content swap does not move it again.
+	useLayoutEffect(() => {
+		window.scrollTo(0, 0);
+	}, []);
 
 	if (detailsViewQuery.isLoading) return <DetailsPageSkeleton />;
 

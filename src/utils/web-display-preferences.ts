@@ -3,7 +3,9 @@ import { IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
 const BLUR_STORAGE_KEY = "reelvault:web:blurBackdrops";
 const WIDTH_STORAGE_KEY = "reelvault:web:imageWidthLimit";
 
-export const DEFAULT_IMAGE_WIDTH_LIMIT = 1500;
+// The largest width the server stores for backdrops (1920). A lower default caps
+// full-width backdrops below the screen width, so they look soft at 1x and 2x.
+export const DEFAULT_IMAGE_WIDTH_LIMIT = 1920;
 
 const listeners = new Set<() => void>();
 let storageBound = false;

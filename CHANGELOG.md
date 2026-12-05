@@ -8,6 +8,14 @@
 ### UI
 
 - **Quieter paused titles** — the paused shelf on the dashboard is a small toggle under Continue watching, lined up with the cards, instead of a full-width bar.
+- **Artwork page tabs and staged choices** — the Title artwork page opens with a Posters / Backdrops switch that shows the counts of each type and displays one grid at a time, preselecting the type of the slot you clicked. Clicking an image marks it as the pending poster or backdrop instead of saving it; a preview strip above the tabs shows the saved poster and backdrop, with a Not saved badge and a Reset control on each pending choice. Save changes applies the pending poster and backdrop together, and Discard clears them. Leaving the page with unsaved choices asks first. Poster cards are smaller and denser (up to 8 columns instead of 4), and backdrop cards use 16:9 with up to 4 columns.
+
+### Fixes
+
+- **Smart download section hidden while downloads are off** — a series page no longer asks the server for a smart download plan when downloads are turned off, so it no longer shows a failed section with a retry button.
+- **Sharper posters and backdrops** — when an image request named no quality, the server encoded it at quality 60, re-encoding the already-lossy stored copy (q75) a second time. Display requests now ask for quality 85. On a synthetic 1000 × 1500 poster scaled to 828 px, the mean pixel error against the stored copy fell from 3.48 to 2.33 (−33%), and the file grew from 17.4 KB to 36.5 KB.
+- **Full-width backdrops keep their resolution** — the default image quality limit was 1500 px, so backdrops were stretched on screens wider than 1500 device px, and the srcset dropped its 1920 px candidate. The default is now 1920 px (Original), the largest backdrop the server stores, and the 1920 px candidate is back. On a 1920 px-wide display at 1x, the backdrop is 1:1 instead of stretched 1.28×.
+- **Title pages open at the top** — a title page opened from a scrolled list or dashboard could start at the previous page's scroll offset. Title pages now reset to the top when mounted, and switching from one title to another mounts a fresh page at the top. List pages keep their scroll position on back navigation.
 
 # v1.5.0
 

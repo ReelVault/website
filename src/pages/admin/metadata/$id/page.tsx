@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminBackLink, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import type { ArtworkPageType } from "@/types/search-params";
 import { MetadataArtworkSection } from "./_components/metadata-artwork-section";
 import { MetadataBasicInfoSection } from "./_components/metadata-basic-info-section";
 import { MetadataEditorSkeleton } from "./_components/metadata-editor-skeleton";
@@ -70,6 +71,8 @@ function MetadataEditorContent({
 		to: "/admin/metadata/$id/identify" | "/admin/metadata/$id/merge" | "/admin/metadata/$id/split" | "/admin/metadata/$id/artwork",
 	) => detach(() => navigate({ to, params: { id: metadataId } }));
 	const openIdentifyPage = () => openPage("/admin/metadata/$id/identify");
+	const openArtworkPage = (type: ArtworkPageType) =>
+		detach(() => navigate({ to: "/admin/metadata/$id/artwork", params: { id: metadataId }, search: { type } }));
 
 	const { updateMutation, deleteMutation, refreshMutation, refreshImagesMutation, deleteImageMutation } = editor;
 	const generatePreviews = useRegenerateTrickplay();
@@ -128,7 +131,7 @@ function MetadataEditorContent({
 						metadata={metadata}
 						lockedFields={lockedFields}
 						onToggleLock={toggleFieldLock}
-						onOpenPage={() => openPage("/admin/metadata/$id/artwork")}
+						onOpenPage={openArtworkPage}
 						onRemoveImage={(imageId) => deleteImageMutation.mutateAsync(imageId)}
 						isDeletingImage={deleteImageMutation.isPending}
 					/>

@@ -11,7 +11,15 @@ import {
 import { m } from "@/paraglide/messages";
 
 /** Asks whether to leave a page with unsaved edits. `onAnswer(true)` leaves, `false` stays. */
-export function UnsavedChangesDialogContent({ open, onAnswer }: { open: boolean; onAnswer: (leave: boolean) => void }) {
+export function UnsavedChangesDialogContent({
+	open,
+	onAnswer,
+	description,
+}: {
+	open: boolean;
+	onAnswer: (leave: boolean) => void;
+	description?: string;
+}) {
 	return (
 		<AlertDialog
 			open={open}
@@ -22,7 +30,7 @@ export function UnsavedChangesDialogContent({ open, onAnswer }: { open: boolean;
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>{m.admin_settings_unsaved_changes()}</AlertDialogTitle>
-					<AlertDialogDescription>{m.admin_settings_leave_unsaved_description()}</AlertDialogDescription>
+					<AlertDialogDescription>{description ?? m.admin_settings_leave_unsaved_description()}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel onClick={() => onAnswer(false)}>{m.admin_settings_stay_here()}</AlertDialogCancel>

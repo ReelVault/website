@@ -62,6 +62,32 @@ describe("web image preferences", () => {
 		expect(requested).toBe("1000");
 	});
 
+	test("fill srcset reaches the 1920 px backdrop once per width, at display quality", () => {
+		const view = render(<ApiImage fileId="file-1" fill />);
+		const img = view.container.querySelector("img") as HTMLImageElement;
+		const candidates = (img.getAttribute("srcset") ?? "").split(", ").map((candidate) => {
+			const [url, descriptor] = candidate.split(" ");
+			return { descriptor, quality: new URL(url ?? "", "http://localhost").searchParams.get("quality") };
+		});
+
+		// DPR 2: 384 -> 828, 640 -> 1500, 1080 and wider -> 1920 (the 1500 and 1920 CSS candidates are duplicates and drop out).
+		expect(candidates.map((candidate) => candidate.descriptor)).toEqual(["828w", "1500w", "1920w"]);
+		expect(candidates.map((candidate) => candidate.quality)).toEqual(["85", "85", "85"]);
+	});
+
+	test("fill srcset at 1x offers the full ladder up to the 1920 px backdrop", () => {
+		Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
+		try {
+			const view = render(<ApiImage fileId="file-1" fill />);
+			const img = view.container.querySelector("img") as HTMLImageElement;
+			const descriptors = (img.getAttribute("srcset") ?? "").split(", ").map((candidate) => candidate.split(" ")[1]);
+
+			expect(descriptors).toEqual(["384w", "640w", "1080w", "1500w", "1920w"]);
+		} finally {
+			Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 2 });
+		}
+	});
+
 	test("blur toggle adds the token and persists across a remount", async () => {
 		const view = render(
 			<Harness>

@@ -63,7 +63,12 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	};
 }
 
-export function useMetadataArtwork(metadataId: string, type: MetadataImageOption["type"], open: boolean, onSelected: () => void) {
+/**
+ * Artwork mutations for one image type. Selecting a provider image does not notify on its own:
+ * the artwork page stages choices and its Save action awaits `selectMutation.mutateAsync`, then
+ * shows the success toast. Uploads apply immediately and call `onUploaded`.
+ */
+export function useMetadataArtwork(metadataId: string, type: MetadataImageOption["type"], open: boolean, onUploaded: () => void) {
 	const queryClient = useQueryClient();
 	const optionsQuery = useQuery({
 		queryKey: metadataKeys.imageOptions(metadataId, type),
@@ -79,8 +84,6 @@ export function useMetadataArtwork(metadataId: string, type: MetadataImageOption
 				queryClient.refetchQueries({ queryKey: metadataKeys.adminEditor(metadataId), type: "active" }),
 				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
 			]);
-			toast.success(m.toast_artwork_selected_downloaded());
-			onSelected();
 		},
 		onError: (error) => toastError(m.toast_artwork_download_failed(), error),
 	});
@@ -93,7 +96,7 @@ export function useMetadataArtwork(metadataId: string, type: MetadataImageOption
 				queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
 			]);
 			toast.success(m.toast_artwork_uploaded());
-			onSelected();
+			onUploaded();
 		},
 		onError: (error) => toastError(m.toast_artwork_upload_failed(), error),
 	});

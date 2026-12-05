@@ -21,6 +21,21 @@ export function loginSearchValidator(search: Record<string, unknown>): LoginSear
 	return search.reason === "session_expired" ? { ...redirect, reason: "session_expired" } : redirect;
 }
 
+/** Artwork kinds a metadata title can pick from on the artwork page. */
+export const ARTWORK_PAGE_TYPES = ["poster", "backdrop"] as const;
+export type ArtworkPageType = (typeof ARTWORK_PAGE_TYPES)[number];
+
+export interface ArtworkPageSearch {
+	/** Preselected tab; the slot the user clicked decides it, and the page falls back to posters without it. */
+	type?: ArtworkPageType;
+}
+
+export function artworkPageSearchValidator(search: Record<string, unknown>): ArtworkPageSearch {
+	const type = ARTWORK_PAGE_TYPES.find((candidate) => candidate === search.type);
+
+	return type === undefined ? {} : { type };
+}
+
 /** Result kinds offered by the search page filter (`episode` is returned but not filterable here). */
 export const SEARCH_FILTER_TYPES = ["movie", "tv_show", "person", "collection", "genre", "company"] as const;
 export type SearchFilterType = (typeof SEARCH_FILTER_TYPES)[number];

@@ -2,6 +2,7 @@ import { Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { useQueueSmartDownloads, useSmartDownloadPlan } from "@/client/hooks/use-downloads";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,10 @@ function parseWindow(value: string | null): number {
 export function SmartDownloadsSection({ metadataId }: { metadataId: string }) {
 	const [quality, setQuality] = useState<DownloadQuality>("720p-mobile");
 	const [limit, setLimit] = useState<number>(3);
-	const { data: plan, isLoading, isError, error, refetch } = useSmartDownloadPlan(metadataId, limit);
+	// Same reading as the other download surfaces: only an explicit `false` from the server turns downloads off.
+	const { capabilities } = useViewer();
+	const downloadsEnabled = capabilities.downloads !== false;
+	const { data: plan, isLoading, isError, error, refetch } = useSmartDownloadPlan(metadataId, limit, downloadsEnabled);
 	const queueMutation = useQueueSmartDownloads();
 
 	const start = async () => {
@@ -43,6 +47,8 @@ export function SmartDownloadsSection({ metadataId }: { metadataId: string }) {
 			// Toast is handled by the hook.
 		}
 	};
+
+	if (!downloadsEnabled) return null;
 
 	const headingId = `smart-downloads-${metadataId}`;
 	let planView: ReactNode = null;

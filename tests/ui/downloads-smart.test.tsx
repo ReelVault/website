@@ -11,16 +11,27 @@ beforeAll(() => ensureDom());
 
 let plan: SmartDownloadPlan | undefined;
 let planFailed = false;
+let serverDownloadsEnabled = true;
+/** Whether the section asked the plan query to run; the server refuses the plan while downloads are off. */
+let planQueryEnabled: boolean | undefined;
 const queueCalls: Array<{ metadataId: string; quality?: string; limit?: number }> = [];
 
+await mock.module("@/client/hooks/use-viewer", () => ({
+	useViewer: () => ({ capabilities: { downloads: serverDownloadsEnabled } }),
+}));
+
 await mock.module("@/client/hooks/use-downloads", () => ({
-	useSmartDownloadPlan: () => ({
-		data: plan,
-		isLoading: false,
-		isError: planFailed,
-		error: { code: "test_unknown_code" },
-		refetch: mock(),
-	}),
+	useSmartDownloadPlan: (_metadataId: string, _limit?: number, enabled = true) => {
+		planQueryEnabled = enabled;
+
+		return {
+			data: plan,
+			isLoading: false,
+			isError: planFailed,
+			error: { code: "test_unknown_code" },
+			refetch: mock(),
+		};
+	},
 	useQueueSmartDownloads: () => ({
 		isPending: false,
 		mutateAsync: (payload: { metadataId: string; quality?: string; limit?: number }) => {
@@ -62,6 +73,8 @@ async function renderSection() {
 beforeEach(() => {
 	plan = examplePlan();
 	planFailed = false;
+	serverDownloadsEnabled = true;
+	planQueryEnabled = undefined;
 	queueCalls.length = 0;
 });
 afterEach(() => cleanup());
@@ -79,6 +92,14 @@ describe("smart downloads section", () => {
 		expect(view.getByText("S1 · E5")).toBeTruthy();
 		expect(view.getByLabelText("Download quality")).toBeTruthy();
 		expect(view.getByLabelText("Episodes per window").textContent).toContain("3 episodes");
+	});
+
+	test("requests no smart plan and renders nothing while the server has downloads turned off", async () => {
+		serverDownloadsEnabled = false;
+		const view = await renderSection();
+
+		expect(planQueryEnabled).toBe(false);
+		expect(view.container.textContent).toBe("");
 	});
 
 	test("starts the server's plan with the selected quality and window", async () => {

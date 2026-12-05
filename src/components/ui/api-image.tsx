@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
-import { apiImageLoader, buildImageSrcSet, buildImageUrl } from "./api-image-url";
+import { apiImageLoader, buildImageSrcSet, buildImageUrl, DISPLAY_IMAGE_QUALITY } from "./api-image-url";
 import { Image } from "./image";
 
 export function ApiImage({
@@ -27,7 +27,7 @@ export function ApiImage({
 		width = 1080;
 	}
 
-	const source = fileId && buildImageUrl(fileId, { width, cacheKey });
+	const source = fileId && buildImageUrl(fileId, { width, cacheKey, quality: DISPLAY_IMAGE_QUALITY });
 	const placeholderSrc = placeholder && fileId ? buildImageUrl(fileId, { width: 32, quality: 45, cacheKey }) : undefined;
 	const srcSet = buildImageSrcSet(fileId, cacheKey, props.fill === true, width);
 

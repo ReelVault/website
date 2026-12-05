@@ -2,7 +2,17 @@ import { resolveApiPath } from "@/client/client";
 import { getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 import type { ImageLoaderProps } from "./image";
 
-const FILL_CSS_WIDTHS = [384, 640, 1080, 1500] as const;
+// Fill candidates reach the largest stored backdrop (1920 px), so a wide DPR-2
+// display is not stretched from 1500 px. The Image component's fallback list has the same top width.
+const FILL_CSS_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
+
+/**
+ * Quality for every display request. The server defaults to 60 when a request has
+ * no `quality`, and that re-encodes already-lossy stored variants (posters and
+ * backdrops are stored at q75) into visibly softer images. 85 is the highest
+ * supported value and the one the server uses for library, logo and avatar art.
+ */
+export const DISPLAY_IMAGE_QUALITY = 85;
 
 export function buildImageUrl(
 	fileId: string | null | undefined,
@@ -57,10 +67,9 @@ export function apiImageLoader({ src, width, quality }: ImageLoaderProps): strin
 		const snapped = snapImageWidth(imageWidthForDisplay(width, getDevicePixelRatio()));
 		url.searchParams.set("width", String(snapped));
 		url.searchParams.set("w", String(snapped));
-		if (quality) {
-			url.searchParams.set("quality", String(quality));
-			url.searchParams.set("q", String(quality));
-		}
+		const requestedQuality = quality ?? DISPLAY_IMAGE_QUALITY;
+		url.searchParams.set("quality", String(requestedQuality));
+		url.searchParams.set("q", String(requestedQuality));
 
 		return url.toString();
 	} catch {
@@ -79,14 +88,18 @@ export function buildImageSrcSet(
 	if (fileId) {
 		if (fill) {
 			const dpr = getDevicePixelRatio();
+			// The DPR cap can map two CSS widths to one resource width; a duplicate descriptor is dropped.
+			const resourceWidths = new Set<number>();
 			for (const cssWidth of FILL_CSS_WIDTHS) {
 				const resourceWidth = imageWidthForDisplay(cssWidth, dpr);
-				const url = buildImageUrl(fileId, { width: resourceWidth, cacheKey });
+				if (resourceWidths.has(resourceWidth)) continue;
+				resourceWidths.add(resourceWidth);
+				const url = buildImageUrl(fileId, { width: resourceWidth, cacheKey, quality: DISPLAY_IMAGE_QUALITY });
 				if (url) candidates.push(`${url} ${resourceWidth}w`);
 			}
 		} else {
 			for (const scale of [1, 2]) {
-				const url = buildImageUrl(fileId, { width: snapImageWidth(width * scale), cacheKey });
+				const url = buildImageUrl(fileId, { width: snapImageWidth(width * scale), cacheKey, quality: DISPLAY_IMAGE_QUALITY });
 				if (url) candidates.push(`${url} ${scale}x`);
 			}
 		}

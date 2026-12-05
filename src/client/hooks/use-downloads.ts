@@ -177,12 +177,15 @@ export function useSetDownloadPinned() {
 	});
 }
 
-/** Server-owned FIFO plan for a series; nothing is queued by reading it. */
-export function useSmartDownloadPlan(metadataId: string, limit?: number) {
+/**
+ * Server-owned FIFO plan for a series; nothing is queued by reading it. Callers pass `enabled: false` while the
+ * server reports downloads as off, because the plan endpoint refuses every request then.
+ */
+export function useSmartDownloadPlan(metadataId: string, limit?: number, enabled = true) {
 	return useQuery({
 		queryKey: downloadKeys.smartPlan(metadataId, limit),
 		queryFn: () => reelvault.downloads.getSmartPlan(metadataId, limit === undefined ? undefined : { limit }),
-		enabled: metadataId.length > 0,
+		enabled: enabled && metadataId.length > 0,
 		staleTime: 0,
 	});
 }

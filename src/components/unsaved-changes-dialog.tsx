@@ -8,10 +8,19 @@ const LazyUnsavedChangesDialogContent = lazy(async () => {
 	return { default: mod.UnsavedChangesDialogContent };
 });
 
-export function UnsavedChangesDialog({ open, onAnswer }: { open: boolean; onAnswer: (leave: boolean) => void }) {
+export function UnsavedChangesDialog({
+	open,
+	onAnswer,
+	description,
+}: {
+	open: boolean;
+	onAnswer: (leave: boolean) => void;
+	/** Overrides the default settings wording for pages that are not settings. */
+	description?: string;
+}) {
 	return (
 		<Suspense fallback={null}>
-			<LazyUnsavedChangesDialogContent open={open} onAnswer={onAnswer} />
+			<LazyUnsavedChangesDialogContent open={open} onAnswer={onAnswer} description={description} />
 		</Suspense>
 	);
 }
