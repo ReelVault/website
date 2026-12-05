@@ -10,7 +10,6 @@ import { ApiContractProvider } from "@/components/providers/api-contract-provide
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { RandomPickLauncher } from "@/components/random-pick/random-pick-launcher";
 import { ThemeProvider } from "@/components/theme-provider";
-import { WhatsNewDialog } from "@/components/whats-new-dialog";
 import { m } from "@/paraglide/messages";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
@@ -82,7 +81,6 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
 						<AnnouncementBanner />
-						<WhatsNewDialog />
 						{children}
 						<OfflineBanner />
 						{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
