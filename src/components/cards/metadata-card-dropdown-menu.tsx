@@ -12,8 +12,9 @@ import {
 import { m } from "@/paraglide/messages";
 import type { MetadataCardMenuState } from "./metadata-card-menu-items";
 import { type MenuParts, MetadataCardMenuSections } from "./metadata-card-menu-sections";
+import { MetadataCardPlaylistDropdownSubmenu } from "./metadata-card-playlist-dropdown-submenu";
 
-const DROPDOWN_MENU_PARTS: MenuParts = {
+const BASE_PARTS: MenuParts = {
 	Group: DropdownMenuGroup,
 	Item: DropdownMenuItem,
 	Label: DropdownMenuLabel,
@@ -21,6 +22,8 @@ const DROPDOWN_MENU_PARTS: MenuParts = {
 };
 
 export function MetadataCardDropdownMenu(state: MetadataCardMenuState) {
+	const parts: MenuParts = { ...BASE_PARTS, playlist: <MetadataCardPlaylistDropdownSubmenu metadataId={state.metadataId} /> };
+
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
@@ -31,7 +34,7 @@ export function MetadataCardDropdownMenu(state: MetadataCardMenuState) {
 				<MoreVertical className="text-foreground size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-64">
-				<MetadataCardMenuSections state={state} parts={DROPDOWN_MENU_PARTS} />
+				<MetadataCardMenuSections state={state} parts={parts} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

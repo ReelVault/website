@@ -37,7 +37,7 @@ export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpda
 			</div>
 			<PageHeader contained={false} bordered={false} className="min-w-0 flex-1" title={title} titleClassName="text-3xl sm:text-4xl">
 				{originalTitle && originalTitle.trim() !== "" && originalTitle.toLowerCase() !== title.toLowerCase() && (
-					<p className="text-muted-foreground/80 text-sm font-medium italic">{originalTitle}</p>
+					<p className="text-muted-foreground/80 mt-1 text-sm font-medium italic">{originalTitle}</p>
 				)}
 				<div className="flex flex-wrap items-center gap-2">
 					{year && year !== "N/A" && (

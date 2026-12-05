@@ -2,16 +2,23 @@
 
 ### Features
 
-- **Playlists** — a Playlists page lists the profile's playlists, with create, rename and delete. A playlist page shows its titles in order, lets you drag them into a new order or remove them, and says how many titles the profile's rating limit hides. Movies have an Add to playlist menu beside the watchlist button, and episodes have the same action in their context menu.
+- **Playlists** — a Playlists page lists the profile's playlists, with create, rename and delete. A playlist page shows its titles in order, lets you drag them into a new order or remove them, and says how many titles the profile's rating limit hides. Movies have an Add to playlist menu beside the watchlist button, and episodes and movie cards have the same action in their context menu.
 - **Chromecast casting** — a Cast button in the player sends the current playback to a Chromecast device, which streams it from the server while the player shows the device's play, pause, seek and stop controls. Stopping the cast returns to the player, paused at the device's position, and saved progress follows the device while casting. The button appears only when casting is enabled on the server and a device is reachable from a secure (HTTPS or localhost) page.
+
+- **Title card menus** — the right-click menu and the poster's more-options menu both offer Add to playlist (movies), Mark as unwatched on watched titles, and Open in new tab; the Enter hint now sits on Details, which is what Enter opens. Removing a title from the watchlist and removing a title from a playlist show an Undo action in the toast (an undone playlist title returns at the end).
+- **Confirm before resetting progress** — resetting watch progress from the details menu, an episode menu or a Continue watching menu asks first, like the button already did.
+- **Admin filters survive navigation** — the People page (search, page) and the Libraries page (search, type, sort) keep their state in the URL, so Back and refresh restore it.
+- **Marker file ID on mobile** — the marker cards in admin have a Copy file ID button, as the desktop table already did.
 
 ### UI
 
+- **Title spacing on details** — the original title sits a little lower under the title, so the two lines no longer touch.
 - **Quieter paused titles** — the paused shelf on the dashboard is a small toggle under Continue watching, lined up with the cards, instead of a full-width bar.
 - **Artwork page tabs and staged choices** — the Title artwork page opens with a Posters / Backdrops switch that shows the counts of each type and displays one grid at a time, preselecting the type of the slot you clicked. Clicking an image marks it as the pending poster or backdrop instead of saving it; a preview strip above the tabs shows the saved poster and backdrop, with a Not saved badge and a Reset control on each pending choice. Save changes applies the pending poster and backdrop together, and Discard clears them. Leaving the page with unsaved choices asks first. Poster cards are smaller and denser (up to 8 columns instead of 4), and backdrop cards use 16:9 with up to 4 columns.
 
 ### Fixes
 
+- **Library scroll position on Back** — returning to /movies or /series sometimes landed on the top or on a different row. The router restores the scroll once, so a grid that was shorter at that moment (evicted after 10 minutes, or card placeholders taller than the real cards) moved the target. The loaded pages are now kept for 30 minutes and cards reserve the height they had last time.
 - **Smart download section hidden while downloads are off** — a series page no longer asks the server for a smart download plan when downloads are turned off, so it no longer shows a failed section with a retry button.
 - **Sharper posters and backdrops** — when an image request named no quality, the server encoded it at quality 60, re-encoding the already-lossy stored copy (q75) a second time. Display requests now ask for quality 85. On a synthetic 1000 × 1500 poster scaled to 828 px, the mean pixel error against the stored copy fell from 3.48 to 2.33 (−33%), and the file grew from 17.4 KB to 36.5 KB.
 - **Full-width backdrops keep their resolution** — the default image quality limit was 1500 px, so backdrops were stretched on screens wider than 1500 device px, and the srcset dropped its 1920 px candidate. The default is now 1920 px (Original), the largest backdrop the server stores, and the 1920 px candidate is back. On a 1920 px-wide display at 1x, the backdrop is 1:1 instead of stretched 1.28×.

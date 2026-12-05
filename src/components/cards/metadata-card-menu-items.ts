@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bookmark, Check, Copy, Eye, ImageDown, Info, Pencil, Play, RefreshCw, Search } from "lucide-react";
+import { Bookmark, Check, Copy, ExternalLink, Eye, EyeOff, ImageDown, Info, Pencil, Play, RefreshCw, Search } from "lucide-react";
 import { m } from "@/paraglide/messages";
 
 export interface MetadataCardMenuState {
@@ -9,11 +9,16 @@ export interface MetadataCardMenuState {
 	isOnWatchlist?: boolean;
 	isWatchlistPending?: boolean;
 	isMarkingWatched?: boolean;
+	/** Watch status of the title: a watched title offers "Mark as unwatched" instead. */
+	isWatched?: boolean;
 	/** Server permissions from the viewer; a card has no per-item actions. */
 	canEdit?: boolean;
 	canRefresh?: boolean;
+	/** Only movies can be added to a playlist. */
+	canAddToPlaylist?: boolean;
 	onAddToWatchlist: () => void;
 	onMarkWatched?: () => void;
+	onMarkUnwatched?: () => void;
 	onCopyLink: () => void;
 	onCopyId: () => void;
 	onOpenFileDetails: () => void;
@@ -30,7 +35,7 @@ export interface MetadataCardMenuItem {
 	disabled?: boolean;
 	stopPropagation?: boolean;
 	action?: () => void;
-	link?: { to: "/player/$id" | "/details/$id" | "/admin/metadata/$id"; id: string };
+	link?: { to: "/player/$id" | "/details/$id" | "/admin/metadata/$id"; id: string; newTab?: boolean };
 	showShortcut?: boolean;
 	admin?: boolean;
 }
@@ -54,7 +59,6 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 			iconClassName: "fill-primary/20 text-primary",
 			label: m.components_metadata_card_play(),
 			link: { to: "/player/$id", id: mediaFileId },
-			showShortcut: true,
 		});
 	}
 
@@ -65,6 +69,14 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 			iconClassName: "text-muted-foreground",
 			label: m.common_details(),
 			link: { to: "/details/$id", id: state.metadataId },
+			showShortcut: true,
+		},
+		{
+			id: "details-new-tab",
+			icon: ExternalLink,
+			iconClassName: "text-muted-foreground",
+			label: m.components_open_in_new_tab(),
+			link: { to: "/details/$id", id: state.metadataId, newTab: true },
 		},
 		{
 			id: "watchlist",
@@ -76,7 +88,16 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 		},
 	);
 
-	if (state.onMarkWatched) {
+	if (state.isWatched === true && state.onMarkUnwatched) {
+		items.push({
+			id: "mark-unwatched",
+			icon: EyeOff,
+			iconClassName: "text-muted-foreground",
+			label: state.isMarkingWatched === true ? m.components_watchlist_pending() : m.components_mark_unwatched(),
+			disabled: state.isMarkingWatched === true,
+			action: state.onMarkUnwatched,
+		});
+	} else if (state.onMarkWatched) {
 		items.push({
 			id: "mark-watched",
 			icon: Check,

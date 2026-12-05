@@ -36,7 +36,9 @@ export function MarkerTable({ markers, onOpenEdit, onDelete, onCopy }: MarkerTab
 					</TableBody>
 				</Table>
 			)}
-			renderCard={(marker) => <MarkerMobileCard key={marker.id} marker={marker} onOpenEdit={onOpenEdit} onDelete={onDelete} />}
+			renderCard={(marker) => (
+				<MarkerMobileCard key={marker.id} marker={marker} onOpenEdit={onOpenEdit} onDelete={onDelete} onCopy={onCopy} />
+			)}
 		/>
 	);
 }

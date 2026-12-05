@@ -34,6 +34,7 @@ export function MetadataCardPoster({
 	isMarkingWatched,
 	onAddToWatchlist,
 	onMarkWatched,
+	onMarkUnwatched,
 	onCopyLink,
 	onCopyId,
 	onOpenFileDetails,
@@ -61,6 +62,7 @@ export function MetadataCardPoster({
 	isMarkingWatched?: boolean;
 	onAddToWatchlist: () => void;
 	onMarkWatched?: () => void;
+	onMarkUnwatched?: () => void;
 	onCopyLink: () => void;
 	onCopyId: () => void;
 	onOpenFileDetails: () => void;
@@ -165,7 +167,10 @@ export function MetadataCardPoster({
 							canEdit={canEdit}
 							canRefresh={canRefresh}
 							onAddToWatchlist={onAddToWatchlist}
+							isWatched={watchStatus.status === "watched"}
+							canAddToPlaylist={metadata.type === "movie"}
 							onMarkWatched={onMarkWatched}
+							onMarkUnwatched={onMarkUnwatched}
 							onCopyLink={onCopyLink}
 							onCopyId={onCopyId}
 							onOpenFileDetails={onOpenFileDetails}

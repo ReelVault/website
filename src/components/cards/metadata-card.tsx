@@ -97,6 +97,7 @@ export function MetadataCard({
 						isMarkingWatched={actions.isMarkingWatched}
 						onAddToWatchlist={actions.handleAddToWatchlist}
 						onMarkWatched={actions.handleMarkWatched}
+						onMarkUnwatched={actions.handleMarkUnwatched}
 						onCopyLink={actions.handleCopyLink}
 						onCopyId={actions.handleCopyId}
 						onOpenFileDetails={actions.handleOpenFileDetails}
@@ -140,8 +141,11 @@ export function MetadataCard({
 					isMarkingWatched={actions.isMarkingWatched}
 					canEdit={actions.canEdit}
 					canRefresh={actions.canRefresh}
+					canAddToPlaylist={metadata.type === "movie"}
 					onAddToWatchlist={actions.handleAddToWatchlist}
+					isWatched={actions.isWatched}
 					onMarkWatched={actions.handleMarkWatched}
+					onMarkUnwatched={actions.handleMarkUnwatched}
 					onCopyLink={actions.handleCopyLink}
 					onCopyId={actions.handleCopyId}
 					onOpenFileDetails={actions.handleOpenFileDetails}

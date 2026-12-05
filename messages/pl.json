@@ -3163,6 +3163,8 @@
 	"components_identify_title_id_label": "ID tytułu w wybranym serwisie",
 	"components_language_undefined": "Nieokreślony",
 	"components_library_label": "Biblioteka",
+	"components_mark_unwatched": "Oznacz jako nieobejrzane",
+	"components_open_in_new_tab": "Otwórz w nowej karcie",
 	"components_mark_watched": "Oznacz jako obejrzane",
 	"components_mark_watched_named": "Oznacz jako obejrzane: {title}",
 	"components_media_file_audio_tracks": "Ścieżki Audio ({audioCount})",

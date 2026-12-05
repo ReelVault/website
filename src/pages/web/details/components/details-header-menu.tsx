@@ -1,7 +1,9 @@
 import type { ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, Download, ImageDown, MoreVertical, Pencil, RefreshCw, RotateCcw, Search, Share2, Shield } from "lucide-react";
+import { useState } from "react";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -12,7 +14,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { actionDecision, actionReason, isActionAllowed } from "@/utils/action-utils";
@@ -33,16 +34,38 @@ interface DetailsHeaderMenuProps {
 }
 
 export function DetailsHeaderMenu(props: DetailsHeaderMenuProps) {
+	const { metadataId, playableMediaFileId } = props;
+	const { resetProgress } = usePlaybackMutations(metadataId);
+	// The confirm dialog lives outside the popup: selecting the item closes the menu and would unmount it.
+	const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger aria-label={m.plugins_bugs_more_options()} render={<Button variant="outline" size="icon-lg" />}>
-				<MoreVertical className="size-4" aria-hidden="true" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-64">
-				<DetailsHeaderMenuContent {...props} />
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<>
+			<DropdownMenu>
+				<DropdownMenuTrigger aria-label={m.plugins_bugs_more_options()} render={<Button variant="outline" size="icon-lg" />}>
+					<MoreVertical className="size-4" aria-hidden="true" />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start" className="w-64">
+					<DetailsHeaderMenuContent {...props} onResetTitleRequest={() => setIsResetConfirmOpen(true)} />
+				</DropdownMenuContent>
+			</DropdownMenu>
+			{playableMediaFileId && (
+				<ConfirmAction
+					open={isResetConfirmOpen}
+					onOpenChange={setIsResetConfirmOpen}
+					title={m.components_cw_reset_progress_confirm()}
+					description={m.components_cw_clear_progress_warning()}
+					confirmLabel={m.components_cw_reset_progress_button()}
+					onConfirm={() => resetProgress(playableMediaFileId, "title")}
+				/>
+			)}
+		</>
 	);
+}
+
+interface DetailsHeaderMenuContentProps extends DetailsHeaderMenuProps {
+	/** Opens the reset confirmation owned by DetailsHeaderMenu. */
+	onResetTitleRequest?: () => void;
 }
 
 /** The popup items, rendered from server actions only (also used by the action tests). */
@@ -57,8 +80,8 @@ export function DetailsHeaderMenuContent({
 	onRefreshImages,
 	onIdentifyOpen,
 	onCopyId,
-}: DetailsHeaderMenuProps) {
-	const { resetProgress } = usePlaybackMutations(metadataId);
+	onResetTitleRequest,
+}: DetailsHeaderMenuContentProps) {
 	const download = actionDecision(actions, "download");
 	const canEdit = isActionAllowed(actions, "edit");
 	const canRefresh = isActionAllowed(actions, "refresh");
@@ -73,7 +96,7 @@ export function DetailsHeaderMenuContent({
 					<span>{m.web_share()}</span>
 				</DropdownMenuItem>
 				{playableMediaFileId && (
-					<DropdownMenuItem onClick={() => detach(resetProgress(playableMediaFileId, "title"))} className="cursor-pointer">
+					<DropdownMenuItem onClick={onResetTitleRequest} className="cursor-pointer">
 						<RotateCcw className="text-muted-foreground size-4" aria-hidden="true" />
 						<span>{m.web_reset_title_progress()}</span>
 					</DropdownMenuItem>

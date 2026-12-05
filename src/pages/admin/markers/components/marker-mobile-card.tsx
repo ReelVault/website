@@ -1,6 +1,6 @@
 import type { MediaMarker } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import { Clock, Play, Trash2 } from "lucide-react";
+import { Clock, Copy, Play, Trash2 } from "lucide-react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,10 @@ interface MarkerMobileCardProps {
 	marker: MediaMarker;
 	onOpenEdit: (marker: MediaMarker) => void;
 	onDelete: (marker: MediaMarker) => void;
+	onCopy: (text: string, label: string) => void;
 }
 
-export function MarkerMobileCard({ marker, onOpenEdit, onDelete }: MarkerMobileCardProps) {
+export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: MarkerMobileCardProps) {
 	const config = TYPE_CONFIG[marker.type];
 	const isPoint = marker.type === "highlight" || marker.startSeconds === marker.endSeconds;
 
@@ -55,6 +56,15 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete }: MarkerMobileC
 						<Link to="/admin/media/$id" params={{ id: marker.mediaFileId }} className="text-primary hover:underline">
 							{m.common_truncated_id({ id: marker.mediaFileId.slice(0, 10) })}
 						</Link>
+						<Button
+							variant="ghost"
+							size="icon-sm"
+							onClick={() => onCopy(marker.mediaFileId, m.admin_media_video_id())}
+							title={m.admin_markers_copy_file_id()}
+							aria-label={m.admin_markers_copy_file_id()}
+						>
+							<Copy className="text-muted-foreground size-3" />
+						</Button>
 					</div>
 					<span>{formatDateTime(marker.createdAt)}</span>
 				</div>

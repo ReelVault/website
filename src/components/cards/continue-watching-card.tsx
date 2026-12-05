@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Check, EyeOff, Info, Pin, PinOff, Play, RotateCcw, Undo2 } from "lucide-react";
+import { useState } from "react";
 import type { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ConfirmAction } from "@/components/confirm-action";
 import { ApiImage } from "@/components/ui/api-image";
@@ -59,6 +60,8 @@ interface CardActionState {
 	isDismissing?: boolean;
 	handlers: {
 		reset: () => void;
+		/** Opens the reset confirmation for the menu item; the button path confirms through its own trigger. */
+		requestReset: () => void;
 		markWatched: () => void;
 		dismiss: () => void;
 		restore: () => void;
@@ -305,7 +308,7 @@ function CardContextMenu({ item, isBusy, showPin, showRestore, showDismiss, show
 					</ContextMenuItem>
 				)}
 				{showResetInMenu && (
-					<ContextMenuItem disabled={isBusy} onClick={handlers.reset} className="cursor-pointer">
+					<ContextMenuItem disabled={isBusy} onClick={handlers.requestReset} className="cursor-pointer">
 						<RotateCcw className="text-muted-foreground size-4" />
 						<span>{m.components_cw_reset_progress_button()}</span>
 					</ContextMenuItem>
@@ -348,8 +351,11 @@ export function ContinueWatchingCard({
 	const showMarkReset = onMarkWatched !== undefined && onReset !== undefined && !showRestore;
 	const showMarkInMenu = onMarkWatched !== undefined && !showRestore;
 	const showResetInMenu = onReset !== undefined && !showRestore;
+	// The confirm dialog lives outside the context menu popup: selecting the item closes the menu and would unmount it.
+	const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
 	const handlers = {
 		reset: () => onReset?.(item.mediaFileId),
+		requestReset: () => setIsResetConfirmOpen(true),
 		markWatched: () => onMarkWatched?.(item),
 		dismiss: () => onDismiss?.(item),
 		restore: () => onRestore?.(item),
@@ -372,16 +378,28 @@ export function ContinueWatchingCard({
 	};
 
 	return (
-		<ContextMenu>
-			<ContextMenuTrigger className="group relative block w-full">
-				{/* CONTAINER - consistent with MetadataCard: rounded-xl tile, hover frame drawn inside it (see .cinema-poster) */}
-				<div className="cinema-poster">
-					<CardPreview item={item} />
-					<CardActions {...actionState} />
-				</div>
-			</ContextMenuTrigger>
+		<>
+			<ContextMenu>
+				<ContextMenuTrigger className="group relative block w-full">
+					{/* CONTAINER - consistent with MetadataCard: rounded-xl tile, hover frame drawn inside it (see .cinema-poster) */}
+					<div className="cinema-poster">
+						<CardPreview item={item} />
+						<CardActions {...actionState} />
+					</div>
+				</ContextMenuTrigger>
 
-			<CardContextMenu {...actionState} />
-		</ContextMenu>
+				<CardContextMenu {...actionState} />
+			</ContextMenu>
+			{showResetInMenu && (
+				<ConfirmAction
+					open={isResetConfirmOpen}
+					onOpenChange={setIsResetConfirmOpen}
+					title={m.components_cw_reset_progress_confirm()}
+					description={m.components_cw_clear_progress_warning()}
+					confirmLabel={m.components_cw_reset_progress_button()}
+					onConfirm={handlers.reset}
+				/>
+			)}
+		</>
 	);
 }

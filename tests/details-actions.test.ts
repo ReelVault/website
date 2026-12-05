@@ -73,7 +73,7 @@ describe("server-owned details actions", () => {
 describe("metadata card menu permissions", () => {
 	test("a regular user sees only the self-service items, with no role-derived admin section", () => {
 		const ids = buildMetadataCardMenuItems(cardState()).map((item) => item.id);
-		expect(ids).toEqual(["details", "watchlist", "copy-link", "file-info"]);
+		expect(ids).toEqual(["details", "details-new-tab", "watchlist", "copy-link", "file-info"]);
 	});
 
 	test("metadata.edit and metadata.refresh reveal the management items", () => {
@@ -83,6 +83,14 @@ describe("metadata card menu permissions", () => {
 		expect(ids).toContain("refresh-metadata");
 		expect(ids).toContain("refresh-images");
 		expect(ids).toContain("copy-id");
+	});
+
+	test("a watched title offers mark as unwatched instead of mark as watched", () => {
+		const ids = buildMetadataCardMenuItems(cardState({ isWatched: true, onMarkWatched: () => {}, onMarkUnwatched: () => {} })).map(
+			(item) => item.id,
+		);
+		expect(ids).toContain("mark-unwatched");
+		expect(ids).not.toContain("mark-watched");
 	});
 
 	test("refresh alone does not reveal edit or identify", () => {

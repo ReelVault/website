@@ -58,7 +58,13 @@ function PosterGrid({ items, cardSize }: { items: CardMetadata[]; cardSize: Libr
 	return (
 		<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
 			{items.map((content) => (
-				<LazyRender key={content.id} minHeight={340} rootMargin="350px 0px" className="flex justify-center">
+				<LazyRender
+					key={content.id}
+					heightKey={`${cardSize}:${content.id}`}
+					minHeight={340}
+					rootMargin="350px 0px"
+					className="flex justify-center"
+				>
 					{() => <MetadataCard metadata={content} fluid size={cardSize === "large" ? "lg" : "default"} />}
 				</LazyRender>
 			))}

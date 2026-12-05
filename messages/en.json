@@ -3141,6 +3141,8 @@
 	"components_identify_title_id_label": "Title ID at the selected service",
 	"components_language_undefined": "Undefined",
 	"components_library_label": "Library",
+	"components_mark_unwatched": "Mark as unwatched",
+	"components_open_in_new_tab": "Open in new tab",
 	"components_mark_watched": "Mark as watched",
 	"components_mark_watched_named": "Mark as watched: {title}",
 	"components_media_file_audio_tracks": "Audio tracks ({audioCount})",

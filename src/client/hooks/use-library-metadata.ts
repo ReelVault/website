@@ -125,6 +125,8 @@ export function libraryMetadataInfiniteQueryOptions(
 			return lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined;
 		},
 		staleTime: 1000 * 60 * 5,
+		// Keep the loaded pages while a title is open, so back navigation restores the scroll on the full grid.
+		gcTime: 1000 * 60 * 30,
 	};
 }
 

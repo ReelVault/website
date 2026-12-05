@@ -1,5 +1,6 @@
 import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
-import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
@@ -123,17 +124,45 @@ export function useAddPlaylistItem() {
 	});
 }
 
+function invalidatePlaylistAfterItemChange(queryClient: QueryClient, playlistId: string) {
+	return Promise.all([
+		queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
+		queryClient.invalidateQueries({ queryKey: playlistKeys.items(playlistId) }),
+	]);
+}
+
 export function useRemovePlaylistItem() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
 		mutationFn: ({ playlistId, itemId }: { playlistId: string; itemId: string }) => reelvault.playlists.removeItem(playlistId, itemId),
-		onSuccess: async (_, { playlistId }) => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
-				queryClient.invalidateQueries({ queryKey: playlistKeys.items(playlistId) }),
-			]);
-			toast.success(m.toast_playlist_item_removed());
+		// The items cache still holds the row before the removal, so its title id is kept for the undo.
+		onMutate: ({ playlistId, itemId }) => {
+			const cached = queryClient.getQueryData(playlistItemsQueryOptions(playlistId).queryKey);
+
+			return { metadataId: cached?.data.find((item) => item.id === itemId)?.metadataId };
+		},
+		onSuccess: async (_, { playlistId }, context) => {
+			await invalidatePlaylistAfterItemChange(queryClient, playlistId);
+			const { metadataId } = context;
+			toast.success(m.toast_playlist_item_removed(), {
+				duration: 8000,
+				action: metadataId
+					? {
+							label: m.common_undo(),
+							onClick: () => {
+								detach(async () => {
+									try {
+										await reelvault.playlists.addItem(playlistId, { metadataId });
+										await invalidatePlaylistAfterItemChange(queryClient, playlistId);
+									} catch (error) {
+										toastError(m.toast_playlist_item_add_failed(), error);
+									}
+								});
+							},
+						}
+					: undefined,
+			});
 		},
 		onError: (error) => toastError(m.toast_playlist_item_remove_failed(), error),
 	});

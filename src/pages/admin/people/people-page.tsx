@@ -1,3 +1,4 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -14,8 +15,12 @@ import { m } from "@/paraglide/messages";
 import { PersonCard } from "./components/person-card";
 
 export default function AdminPeoplePage() {
-	const [searchQuery, setSearchQuery] = useState("");
-	const [page, setPage] = useState(1);
+	const { q, page: urlPage = 1 } = useSearch({ from: "/admin/people" });
+	const navigate = useNavigate({ from: "/admin/people" });
+	// The search input is the URL value itself — typing rewrites ?q= (replace),
+	// the query fires on the debounced copy, so Back/refresh restore everything.
+	const searchQuery = q ?? "";
+	const page = urlPage;
 	// Selection spans the pages shown while it lasts, like the admin media list.
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
@@ -60,9 +65,12 @@ export default function AdminPeoplePage() {
 		}
 	};
 
+	const setPage = (next: number) => {
+		detach(navigate({ search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }), replace: true }));
+	};
+
 	const handleSearchChange = (value: string) => {
-		setSearchQuery(value);
-		setPage(1);
+		detach(navigate({ search: (prev) => ({ ...prev, q: value || undefined, page: undefined }), replace: true }));
 	};
 
 	const handleRetry = () => {

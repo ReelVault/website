@@ -1,5 +1,5 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useCurationRuns } from "@/client/hooks/use-admin-curation";
 import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
@@ -67,10 +67,21 @@ export default function AdminLibrariesPage() {
 		refetch,
 	} = useAdminLibraries();
 
-	const [search, setSearch] = useState("");
-	const [typeFilter, setTypeFilter] = useState<LibraryTypeFilter>("all");
-	const [sort, setSort] = useState<LibrarySortOption>("name");
-	const navigate = useNavigate();
+	// Search, type and sort live in the URL so Back/refresh restore them; defaults stay out of it.
+	const { q, type, sort: sortParam } = useSearch({ from: "/admin/libraries/" });
+	const navigate = useNavigate({ from: "/admin/libraries/" });
+	const search = q ?? "";
+	const typeFilter: LibraryTypeFilter = type ?? "all";
+	const sort: LibrarySortOption = sortParam ?? "name";
+	const setSearch = (value: string) => {
+		detach(navigate({ search: (prev) => ({ ...prev, q: value || undefined }), replace: true }));
+	};
+	const setTypeFilter = (value: LibraryTypeFilter) => {
+		detach(navigate({ search: (prev) => ({ ...prev, type: value === "all" ? undefined : value }), replace: true }));
+	};
+	const setSort = (value: LibrarySortOption) => {
+		detach(navigate({ search: (prev) => ({ ...prev, sort: value === "name" ? undefined : value }), replace: true }));
+	};
 	const [ignoredAssetsLibraryId, setIgnoredAssetsLibraryId] = useState<string | null>(null);
 	const { decodeCheckMutation } = useCurationRuns();
 	const health = useLibraryHealth();

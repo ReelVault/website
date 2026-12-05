@@ -5,6 +5,7 @@ import { reelvault } from "@/client/client";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useViewer } from "@/client/hooks/use-viewer";
+import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
@@ -45,27 +46,46 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const watchlistToggle = useWatchlistToggle();
 
 	const queryClient = useQueryClient();
-	const { markAsWatched, isMarkingWatched } = usePlaybackMutations(metadata.id);
+	const { markAsWatched, unmarkWatched, isMarkingWatched, isUnmarkingWatched } = usePlaybackMutations(metadata.id);
+	const isWatched = useWatchStatus(metadata.id).status === "watched";
 	const { refreshMetadata: refreshMetadataAction, refreshImages: refreshImagesAction } = useLazyMetadataRefresh(metadata.id);
+
+	/** The file a watch-state change applies to: the cached suggestion, else one lookup. */
+	const resolveMediaFileId = async (): Promise<string | undefined> => {
+		if (suggestion?.mediaFileId) return suggestion.mediaFileId;
+
+		try {
+			const result = await queryClient.query({
+				queryKey: mePlaybackKeys.suggestions(metadata.id),
+				queryFn: () => reelvault.me.getPlaybackSuggestions(metadata.id),
+			});
+
+			return result.suggestion?.mediaFileId;
+		} catch {
+			// No cached suggestion available — the caller shows the "no video" toast.
+			return undefined;
+		}
+	};
 
 	const handleMarkWatched = (): void => {
 		// Transition consumes the async lookup + mutation without a floating chain.
 		startTransition(async () => {
-			let mediaFileId = suggestion?.mediaFileId;
-			if (!mediaFileId) {
-				try {
-					const result = await queryClient.query({
-						queryKey: mePlaybackKeys.suggestions(metadata.id),
-						queryFn: () => reelvault.me.getPlaybackSuggestions(metadata.id),
-					});
-					mediaFileId = result.suggestion?.mediaFileId;
-				} catch {
-					// No cached suggestion available — fall through to the "no video" toast.
-				}
-			}
+			const mediaFileId = await resolveMediaFileId();
 
 			if (mediaFileId) {
 				await markAsWatched({ mediaFileId });
+			} else {
+				toast.error(m.components_no_video_file_to_mark());
+			}
+		});
+	};
+
+	const handleMarkUnwatched = (): void => {
+		startTransition(async () => {
+			const mediaFileId = await resolveMediaFileId();
+
+			if (mediaFileId) {
+				await unmarkWatched(mediaFileId);
 			} else {
 				toast.error(m.components_no_video_file_to_mark());
 			}
@@ -76,7 +96,10 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		const nextState = !isOnWatchlist;
 		watchlistToggle.mutate(metadata.id, {
 			onSuccess: () =>
-				toast.success(nextState ? m.components_metadata_card_added_to_list() : m.components_metadata_card_removed_from_list()),
+				toast.success(nextState ? m.components_metadata_card_added_to_list() : m.components_metadata_card_removed_from_list(), {
+					duration: 8000,
+					action: { label: m.common_undo(), onClick: () => watchlistToggle.mutate(metadata.id) },
+				}),
 		});
 	};
 
@@ -104,8 +127,10 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		isSuggestionLoading,
 		isOnWatchlist,
 		isWatchlistPending: watchlistToggle.isPending,
-		isMarkingWatched,
+		isMarkingWatched: isMarkingWatched || isUnmarkingWatched,
+		isWatched,
 		handleMarkWatched,
+		handleMarkUnwatched,
 		handleAddToWatchlist,
 		handleCopyLink,
 		handleCopyId,

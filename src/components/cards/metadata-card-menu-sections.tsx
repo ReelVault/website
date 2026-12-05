@@ -22,6 +22,8 @@ export interface MenuParts {
 	Separator: ComponentType;
 	/** Trailing hint on items that open the title (the context menu shows "Enter"). */
 	shortcut?: ReactNode;
+	/** Extra entry rendered after the main actions (the context menu adds a playlist submenu). */
+	playlist?: ReactNode;
 }
 
 function MenuItem({ item, parts }: { item: MetadataCardMenuItem; parts: MenuParts }) {
@@ -31,7 +33,15 @@ function MenuItem({ item, parts }: { item: MetadataCardMenuItem; parts: MenuPart
 		<Item
 			disabled={item.disabled}
 			nativeButton={item.link ? false : undefined}
-			render={item.link ? <Link to={item.link.to} params={{ id: item.link.id }} /> : undefined}
+			render={
+				item.link ? (
+					<Link
+						to={item.link.to}
+						params={{ id: item.link.id }}
+						{...(item.link.newTab === true ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+					/>
+				) : undefined
+			}
 			onClick={
 				item.action
 					? (event) => {
@@ -67,6 +77,7 @@ export function MetadataCardMenuSections({ state, parts }: { state: MetadataCard
 				{mainItems.map((item) => (
 					<MenuItem key={item.id} item={item} parts={parts} />
 				))}
+				{state.canAddToPlaylist === true && parts.playlist}
 			</Group>
 			{(state.canEdit === true || state.canRefresh === true) && (
 				<>
