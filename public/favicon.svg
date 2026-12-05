@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024"><rect width="120" height="120" fill="#060606"/><path d="M18 20H42L58 68L74 20H98L70 98H46Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="82" cy="80" r="23.25" fill="#060606"/><g transform="translate(82 80) scale(.75)"><circle r="26" fill="#F0CF4C"/><path d="M10 24Q18 34 28 36Q32 36 31 33Q24 30 23.5 18Z" fill="#F0CF4C"/><g fill="#060606"><circle cy="-13" r="6.2"/><circle cx="13" r="6.2"/><circle cy="13" r="6.2"/><circle cx="-13" r="6.2"/><circle r="3.5"/></g></g></svg>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generator: Adobe Illustrator 30.7.0, SVG Export Plug-In . SVG Version: 9.03 Build 0)  -->
+<svg version="1.1" id="Warstwa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 1024 1024" style="enable-background:new 0 0 1024 1024;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#060606;}
+	.st1{fill:#FFFFFF;stroke:#FFFFFF;stroke-width:25.6;stroke-linejoin:round;stroke-miterlimit:34.1333;}
+	.st2{fill:#F0CF4C;}
+</style>
+<rect y="0" class="st0" width="1024" height="1024"/>
+<path class="st1" d="M195.23,206.39h184.35l122.9,368.7l122.9-368.7h184.35L594.65,805.52H410.3L195.23,206.39z"/>
+<circle class="st0" cx="643.59" cy="666.09" r="178.59"/>
+<g transform="translate(82 80) scale(.75)">
+	<circle class="st2" cx="748.79" cy="781.45" r="199.71"/>
+	<path class="st2" d="M815.07,945.83c57.6,31.35,111.99,41.84,163.16,31.46c18.89-7.93,22.99-17.99,12.32-30.17
+		c-39-0.29-71.57-28.26-97.72-83.93L815.07,945.83z"/>
+	<g>
+		<circle class="st0" cx="748.79" cy="681.6" r="47.62"/>
+		<circle class="st0" cx="848.65" cy="781.45" r="47.62"/>
+		<circle class="st0" cx="748.79" cy="881.31" r="47.62"/>
+		<circle class="st0" cx="648.94" cy="781.45" r="47.62"/>
+		<circle class="st0" cx="748.79" cy="781.45" r="26.88"/>
+	</g>
+</g>
+</svg>
