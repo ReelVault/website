@@ -49,6 +49,7 @@ await mock.module("@/components/ui/tooltip", () => ({
 await mock.module("@tanstack/react-router", () => ({ useNavigate: () => mock() }));
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerActions: () => ({ syncPlaybackProgress: mock(() => Promise.resolve()) }),
 	usePlayerDiagnosticsToggle: () => ({ isOpen: false, toggle: mock(), close: mock() }),
 	usePlayerInfo: () => ({ mediaFileId: "file-1", metadataId: "show-1", title: "Pilot", queue }),

@@ -27,6 +27,7 @@ await mock.module("@/client/hooks/use-episode-navigation", () => ({
 }));
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerActions: () => ({
 		syncPlaybackProgress,
 		setUserPlayIntent,

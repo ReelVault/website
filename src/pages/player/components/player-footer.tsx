@@ -1,6 +1,7 @@
 import type { SmartPlaySuggestion } from "@reelvault/sdk";
 import { cn } from "cn";
 import {
+	Cast,
 	FastForward,
 	type LucideIcon,
 	Maximize,
@@ -18,7 +19,7 @@ import { type ReactNode, useSyncExternalStore } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useSeekStep } from "../hooks/use-player-local-preferences";
-import { usePlayerActions, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
+import { usePlayerActions, usePlayerCast, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
 import { PlayerChapterControls } from "./player-chapter-controls";
@@ -116,6 +117,21 @@ function VolumeControl({
 				/>
 			</div>
 		</div>
+	);
+}
+
+/** Hidden unless the Cast sender is ready and a device is reachable. */
+function PlayerCastButton() {
+	const cast = usePlayerCast();
+	if (!cast.isAvailable) return null;
+
+	return (
+		<PlayerControlButton
+			description={m.player_cast_button()}
+			render={<button type="button" onClick={() => cast.requestCast()} aria-label={m.player_cast_button()} />}
+		>
+			<Cast className="size-5" />
+		</PlayerControlButton>
 	);
 }
 
@@ -263,6 +279,8 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 				<div className="flex items-center gap-2 sm:gap-3">
 					{children}
+
+					<PlayerCastButton />
 
 					{/* Picture-in-picture — unsupported in mobile browsers */}
 					<div className="hidden sm:block">

@@ -9,6 +9,7 @@ overwriteGetLocale(() => "en");
 const state = { fps: 23.976 as number | undefined, refreshRate: 60 as number | undefined };
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerInfo: () => ({ duration: 120, mediaFileId: "file-1", metadataId: "meta-1", fps: state.fps }),
 	usePlayerTime: () => ({ currentTime: 30, finishTime: "12:00" }),
 	usePlayerActions: () => ({ seek: mock(() => Promise.resolve()) }),

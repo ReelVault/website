@@ -3,6 +3,7 @@
 ### Features
 
 - **Playlists** — a Playlists page lists the profile's playlists, with create, rename and delete. A playlist page shows its titles in order, lets you drag them into a new order or remove them, and says how many titles the profile's rating limit hides. Movies have an Add to playlist menu beside the watchlist button, and episodes have the same action in their context menu.
+- **Chromecast casting** — a Cast button in the player sends the current playback to a Chromecast device, which streams it from the server while the player shows the device's play, pause, seek and stop controls. Stopping the cast returns to the player, paused at the device's position, and saved progress follows the device while casting. The button appears only when casting is enabled on the server and a device is reachable from a secure (HTTPS or localhost) page.
 
 ### UI
 

@@ -55,6 +55,7 @@ await mock.module("@/components/ui/tooltip", () => ({
 }));
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerInfo: () => ({ duration: 100, mediaFileId: "file-1", metadataId: "meta-1", chapters: [] }),
 	usePlayerTime: () => ({ currentTime: 10, finishTime: "12:00" }),
 	usePlayerActions: () => ({ seek: mock(() => Promise.resolve()), videoRef: { current: state.video } }),

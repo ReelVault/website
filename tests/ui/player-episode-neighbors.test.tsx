@@ -24,6 +24,7 @@ await mock.module("@/client/hooks/use-episode-navigation", () => ({
 }));
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerInfo: () => ({ mediaFileId: "file-s1e6", metadataId: "show-1", episodeId: "s1e6" }),
 	usePlayerActions: () => ({ syncPlaybackProgress, setUserPlayIntent, videoRef: { current: null } }),
 }));

@@ -5,14 +5,13 @@ import { m } from "@/paraglide/messages";
 import { usePlayerActions, usePlayerDiagnosticsToggle, usePlayerInfo, usePlayerNextEpisode } from "../player-context";
 import { PlayerControlButton } from "./player-control-button";
 
-export function PlayerHeader() {
+/** Saves progress and returns to the page the viewer came from. Shared by the header and the casting overlay. */
+export function useLeavePlayer() {
 	const navigate = useNavigate();
 	const info = usePlayerInfo();
-	const diagnosticsToggle = usePlayerDiagnosticsToggle();
-	const { currentEpisode } = usePlayerNextEpisode();
 	const actions = usePlayerActions();
 
-	const handleBack = async () => {
+	return async () => {
 		try {
 			await actions.syncPlaybackProgress(true);
 		} catch (error) {
@@ -31,6 +30,13 @@ export function PlayerHeader() {
 			window.history.back();
 		}
 	};
+}
+
+export function PlayerHeader() {
+	const info = usePlayerInfo();
+	const diagnosticsToggle = usePlayerDiagnosticsToggle();
+	const { currentEpisode } = usePlayerNextEpisode();
+	const handleBack = useLeavePlayer();
 
 	const topLabel = currentEpisode
 		? m.player_season_episode_badge({ season: currentEpisode.seasonNumber, episode: currentEpisode.episodeNumber })

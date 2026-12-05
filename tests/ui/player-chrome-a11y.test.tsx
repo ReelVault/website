@@ -28,6 +28,7 @@ await mock.module("@/plugin-host/player-bridge-state", () => ({
 await mock.module("@/plugin-host/slot-host.lazy", () => ({ PluginSlotHost: NullComponent }));
 await mock.module("@/pages/player/hooks/use-player-media-session", () => ({ usePlayerMediaSession: mock() }));
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerActions: () => ({
 		videoRef: { current: null },
 		userPlayIntentRef: { current: false },

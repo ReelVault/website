@@ -14,7 +14,9 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { useViewer } from "@/client/hooks/use-viewer";
 import { toSorted } from "@/utils/compat";
+import { usePlayerCastController } from "./hooks/use-player-cast";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
 import type {
 	CurrentEpisodeInfo,
@@ -30,6 +32,7 @@ import type {
 	SubtitleSize,
 } from "./utils/player.types";
 import { resetAudioDelayForMedia } from "./utils/player-audio-delay";
+import { isCastEnabled } from "./utils/player-cast";
 import { createPlayerTimeStore, type PlayerTimeStore } from "./utils/player-time-store";
 import type { BufferedRange } from "./utils/player-utils";
 
@@ -348,6 +351,30 @@ export function usePlayerEpisodes(): PlayerEpisodesValue {
 }
 
 // ---------------------------------------------------------------------------
+// Cast: Chromecast session for the chrome button and the casting overlay.
+// Changes only on connect/disconnect, so it does not touch the playhead slices.
+// ---------------------------------------------------------------------------
+
+export type PlayerCastPhase = "idle" | "starting" | "casting";
+
+export interface PlayerCastValue {
+	/** The button is shown: the sender is ready and a device is reachable. */
+	isAvailable: boolean;
+	phase: PlayerCastPhase;
+	deviceName: string | null;
+	requestCast: () => void;
+	stopCasting: () => void;
+	togglePlayback: () => void;
+	seekRemote: (absoluteTime: number) => void;
+}
+
+const PlayerCastContext = createPlayerContext<PlayerCastValue>("usePlayerCast");
+
+export function usePlayerCast(): PlayerCastValue {
+	return useRequiredPlayerContext(PlayerCastContext, "usePlayerCast");
+}
+
+// ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
 
 export type PendingChange = "quality" | "audio";
@@ -423,6 +450,16 @@ export function PlayerProvider({
 		timeStore,
 		videoRef,
 		volumeState,
+	});
+
+	const { capabilities } = useViewer();
+	const cast = usePlayerCastController({
+		enabled: isCastEnabled(capabilities.cast, window.isSecureContext),
+		sessionId: session.sessionId,
+		title,
+		videoRef,
+		actions: controller.actions,
+		timeStore,
 	});
 
 	const audioStreams = useMemo(() => toSorted(mediaFile.audioStreams, (left, right) => left.index - right.index), [mediaFile.audioStreams]);
@@ -513,7 +550,9 @@ export function PlayerProvider({
 										<PlayerNextEpisodeContext.Provider value={controller.nextEpisode}>
 											<PlayerMarkersContext.Provider value={controller.markers}>
 												<PlayerEpisodesContext.Provider value={episodesValue}>
-													<PlayerDiagnosticsContext.Provider value={diagnosticsValue}>{children}</PlayerDiagnosticsContext.Provider>
+													<PlayerDiagnosticsContext.Provider value={diagnosticsValue}>
+														<PlayerCastContext.Provider value={cast}>{children}</PlayerCastContext.Provider>
+													</PlayerDiagnosticsContext.Provider>
 												</PlayerEpisodesContext.Provider>
 											</PlayerMarkersContext.Provider>
 										</PlayerNextEpisodeContext.Provider>

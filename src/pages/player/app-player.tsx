@@ -6,6 +6,7 @@ import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
 import { usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+import { PlayerCastOverlay } from "./components/player-cast-overlay";
 import { PlayerChrome } from "./components/player-chrome";
 import {
 	useControlsVisibility,
@@ -25,6 +26,7 @@ import type { PendingChange } from "./player-context";
 import {
 	PlayerProvider,
 	usePlayerActions,
+	usePlayerCast,
 	usePlayerDiagnosticsToggle,
 	usePlayerInfo,
 	usePlayerNextEpisode,
@@ -130,6 +132,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const status = usePlayerStatus();
 	const volumeState = usePlayerVolume();
 	const diagnosticsToggle = usePlayerDiagnosticsToggle();
+	const cast = usePlayerCast();
 
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [shortcutsDisabled, setShortcutsDisabled] = useState(getShortcutsDisabledCookie);
@@ -215,7 +218,8 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 		playNextEpisode: nextEpisode.playNextEpisode,
 		onOpenShortcuts: () => setShortcutsOpen(true),
 		onUserActivity: () => showControls(),
-		isDisabled: shortcutsDisabled,
+		// While casting, keys would move the local video, which the TV does not follow.
+		isDisabled: shortcutsDisabled || cast.phase !== "idle",
 	});
 
 	// Media Session API — see PlayerMediaSessionBridge below. It subscribes to
@@ -270,6 +274,8 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					shortcutsDisabled={shortcutsDisabled}
 					onShortcutsDisabledChange={handleToggleShortcutsDisabled}
 				/>
+
+				{cast.phase !== "idle" && <PlayerCastOverlay />}
 			</div>
 		</PortalContainerProvider>
 	);

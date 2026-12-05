@@ -11,6 +11,7 @@ const defaultLabels: TimeLabels = { elapsed: true, remaining: false, total: true
 const state = { labels: defaultLabels };
 
 await mock.module("@/pages/player/player-context", () => ({
+	usePlayerCast: () => ({ isAvailable: false, phase: "idle" }),
 	usePlayerInfo: () => ({ duration: 3725, mediaFileId: "file-1", metadataId: "meta-1", chapters: [] }),
 	usePlayerTime: () => ({ currentTime: 65, finishTime: "14:30" }),
 	usePlayerActions: () => ({ seek: mock(() => Promise.resolve()), videoRef: { current: null } }),
