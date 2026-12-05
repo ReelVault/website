@@ -169,6 +169,15 @@ const dynamicMessages = {
 	media_file_missing: () => m.media_file_missing(),
 	media_probe_failed: () => m.media_probe_failed(),
 	media_probe_no_data: () => m.media_probe_no_data(),
+	// Playlist codes from the playlists endpoints (`playlists.*` on the wire, normalized to underscores here).
+	playlists_limit_reached: (inputs) =>
+		hasParams(inputs, ["limit"]) ? m.web_playlists_limit_reached({ limit: String(inputs.limit) }) : null,
+	playlists_item_limit_reached: (inputs) =>
+		hasParams(inputs, ["limit"]) ? m.web_playlists_item_limit_reached({ limit: String(inputs.limit) }) : null,
+	playlists_name_invalid: () => m.web_playlists_name_invalid(),
+	playlists_not_found: () => m.web_playlists_not_found(),
+	playlists_title_not_found: () => m.web_playlists_title_not_found(),
+	playlists_reorder_mismatch: () => m.web_playlists_reorder_mismatch(),
 	not_found: () => m.not_found(),
 	network_rate_limit_override_invalid: (inputs) => routeOverrideMessage(inputs),
 	plugin_load_failed: () => m.plugin_load_failed(),

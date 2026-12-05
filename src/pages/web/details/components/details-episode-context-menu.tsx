@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/context-menu";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { DetailsEpisodePlaylistSubmenu } from "./details-episode-playlist-submenu";
 import { type EpisodeVersionFile, getVersionSubtitle, getVersionTitle, handleCopyEpisodeLink, handleCopyId } from "./details-episode-utils";
 
 interface DetailsEpisodeContextMenuProps {
@@ -111,6 +112,7 @@ export function DetailsEpisodeContextMenu({
 					<Copy className="text-muted-foreground size-4" aria-hidden="true" />
 					<span>{m.common_copy_link()}</span>
 				</ContextMenuItem>
+				<DetailsEpisodePlaylistSubmenu episodeId={episodeId} />
 			</ContextMenuGroup>
 
 			{mediaFileId && (

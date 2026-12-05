@@ -13,6 +13,7 @@ import {
 	metadataKeys,
 	notificationKeys,
 	playbackSessionKeys,
+	playlistKeys,
 	profileKeys,
 	viewerKeys,
 	watchedHistoryKeys,
@@ -40,6 +41,7 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 		downloadKeys.all,
 		discoveryKeys.all,
 		playbackSessionKeys.all,
+		playlistKeys.all,
 		// `metadata` carries profile-scoped state: detailsView.userState
 		// (watchlist/rating/progress) and library queries with watched/rating filters.
 		metadataKeys.all,

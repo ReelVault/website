@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Compass, Film, Layers3, LayoutDashboard, ListVideo, Tv } from "lucide-react";
+import { Compass, Film, Layers3, LayoutDashboard, ListMusic, ListVideo, Tv } from "lucide-react";
 import { m } from "@/paraglide/messages";
 import type { OptionalPageId } from "@/utils/hidden-pages";
 
@@ -62,6 +62,14 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		href: "/watchlist",
 		icon: ListVideo,
 		routeId: "watchlist",
+	},
+	{
+		get label() {
+			return m.navbar_playlists();
+		},
+		href: "/playlists",
+		icon: ListMusic,
+		routeId: "playlists",
 	},
 	{
 		get label() {

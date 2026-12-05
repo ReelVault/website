@@ -1,5 +1,9 @@
 # v1.5.1
 
+### Features
+
+- **Playlists** — a Playlists page lists the profile's playlists, with create, rename and delete. A playlist page shows its titles in order, lets you drag them into a new order or remove them, and says how many titles the profile's rating limit hides. Movies have an Add to playlist menu beside the watchlist button, and episodes have the same action in their context menu.
+
 ### UI
 
 - **Quieter paused titles** — the paused shelf on the dashboard is a small toggle under Continue watching, lined up with the cards, instead of a full-width bar.

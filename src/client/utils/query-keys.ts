@@ -180,6 +180,13 @@ export const collectionKeys = {
 	detail: (id: string) => [...collectionKeys.all, "detail", id] as const,
 };
 
+/** Playlists belong to the active profile; the profile switch removes them with the other profile-scoped keys. */
+export const playlistKeys = {
+	all: ["playlists"] as const,
+	list: () => [...playlistKeys.all, "list"] as const,
+	items: (playlistId: string) => [...playlistKeys.all, "items", playlistId] as const,
+};
+
 export const companyKeys = {
 	all: ["companies"] as const,
 	list: () => [...companyKeys.all, "list"] as const,

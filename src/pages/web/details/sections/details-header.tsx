@@ -11,6 +11,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
+import { DetailsAddToPlaylist } from "../components/details-add-to-playlist";
 import { DetailsFactsTabs } from "../components/details-facts-tabs";
 import { DetailsHeaderDesktopTitle } from "../components/details-header-desktop-title";
 import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
@@ -98,6 +99,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						<div className="mb-8 flex flex-wrap items-center gap-3">
 							<DetailsPlayButton suggestion={view?.smartPlay} decision={actions?.play} />
 							<DetailsWatchlistButton metadataId={metadata.id} />
+							{metadata.type === "movie" && <DetailsAddToPlaylist metadataId={metadata.id} />}
 							<PluginSlotHost
 								name="details-action-bar"
 								buttonClassName="h-10"
