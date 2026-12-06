@@ -43,11 +43,11 @@ describe("poster call-out labels", () => {
 
 	test("the rank numeral is decorative and non-interactive", () => {
 		const view = render(<Top10Rank rank={7} />);
-		const numeral = view.getByText("7");
+		const numeral = view.getByText("7").closest("svg");
 
-		expect(numeral.getAttribute("aria-hidden")).toBe("true");
-		expect(numeral.className).toContain("absolute");
-		expect(numeral.className).toContain("pointer-events-none");
-		expect(numeral.closest("button, a")).toBeNull();
+		expect(numeral?.getAttribute("aria-hidden")).toBe("true");
+		expect(numeral?.getAttribute("class")).toContain("absolute");
+		expect(numeral?.getAttribute("class")).toContain("pointer-events-none");
+		expect(numeral?.closest("button, a")).toBeNull();
 	});
 });

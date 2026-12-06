@@ -3,12 +3,20 @@ import { useId, useState } from "react";
 import { isTop10Window, useTop10 } from "@/client/hooks/use-top10";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
-import { PosterRowSkeleton } from "@/components/cards/poster-row";
+import { PosterCarousel, PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Top10Rank } from "@/components/cards/top10-rank";
 import { SectionHeading } from "@/components/section-heading";
+import { CarouselItem } from "@/components/ui/carousel";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
+/**
+ * Carousel item for one Top 10 title: the cell is 1.48 poster widths (numeral room + poster), so the
+ * basis is 1.48 times the poster-shelf slot at each breakpoint, plus the item's 16px left padding.
+ */
+const TOP10_ITEM_CLASS =
+	"basis-[calc(74%_+_16px)] sm:basis-[calc(49.33%_+_16px)] md:basis-[calc(37%_+_16px)] lg:basis-[calc(29.6%_+_16px)] xl:basis-[calc(24.67%_+_16px)] 2xl:basis-[calc(18.5%_+_16px)]";
 
 /** Ranking, order and play counts all come from the server; the row only renders them. */
 export function Top10Row() {
@@ -67,28 +75,31 @@ export function Top10Row() {
 			)}
 
 			{top10Query.isSuccess && top10Query.data.items.length > 0 && (
-				// Fewer, wider cells than poster-shelf: each cell also holds the numeral beside the poster.
-				<div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+				// Each item is the numeral room plus a poster (cell = 1.48 poster widths, see top10-rank), so the
+				// posters come out close to the size of a poster-shelf card at each breakpoint.
+				<PosterCarousel>
 					{top10Query.data.items.map(({ rank, plays, metadata }) => {
 						const playLabel = m.web_top10_plays({ count: plays });
 
 						return (
-							<div key={metadata.id} className="group/rank @container relative">
-								<Top10Rank rank={rank} />
-								{/* The numeral area is 52% of the cell on mobile and 60% from sm; the poster starts there. */}
-								<div className="pl-[52cqw] sm:pl-[60cqw]">
-									<MetadataCard
-										metadata={metadata}
-										fluid
-										hideGenres
-										caption={playLabel}
-										accessibleLabel={m.web_top10_card_aria({ rank: String(rank), plays: playLabel, title: metadata.title })}
-									/>
+							<CarouselItem key={metadata.id} className={TOP10_ITEM_CLASS}>
+								<div className="group/rank @container relative">
+									<Top10Rank rank={rank} />
+									{/* The numeral room is 48 of the cell's 148 units (32.43%); the poster takes the other 100. */}
+									<div className="pl-[32.43%]">
+										<MetadataCard
+											metadata={metadata}
+											fluid
+											hideGenres
+											caption={playLabel}
+											accessibleLabel={m.web_top10_card_aria({ rank: String(rank), plays: playLabel, title: metadata.title })}
+										/>
+									</div>
 								</div>
-							</div>
+							</CarouselItem>
 						);
 					})}
-				</div>
+				</PosterCarousel>
 			)}
 		</section>
 	);

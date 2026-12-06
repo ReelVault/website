@@ -80,7 +80,11 @@ describe("Top 10 row", () => {
 		const view = render(<Top10Row />);
 
 		expect(cards.map((card) => card.metadata.id)).toEqual(["c", "a", "b"]);
-		expect(["3", "1", "2"].map((rank) => view.getByText(rank).getAttribute("aria-hidden"))).toEqual(["true", "true", "true"]);
+		expect(["3", "1", "2"].map((rank) => view.getByText(rank).closest("svg")?.getAttribute("aria-hidden"))).toEqual([
+			"true",
+			"true",
+			"true",
+		]);
 		expect(cards.every((card) => card.hideGenres === true && card.callout === undefined)).toBe(true);
 		expect(cards[0]?.accessibleLabel).toContain("rank 3");
 		expect(cards[0]?.accessibleLabel).toContain("12 plays");
