@@ -22,7 +22,7 @@ export function MetadataCard({
 	fluid = false,
 	caption,
 	callout,
-	rank,
+	hideGenres = false,
 	accessibleLabel,
 }: {
 	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
@@ -33,8 +33,8 @@ export function MetadataCard({
 	caption?: string | undefined;
 	/** Server-owned ribbon; the card does not invent labels the DTO does not expose. */
 	callout?: "top10" | undefined;
-	/** Server rank rendered over the poster (Top 10 shelves). */
-	rank?: number | undefined;
+	/** Omits the genre chips, for rows that draw their own marker beside the poster. */
+	hideGenres?: boolean | undefined;
 	/** Overrides the card trigger name, e.g. to include a rank and play count. */
 	accessibleLabel?: string | undefined;
 }) {
@@ -84,7 +84,7 @@ export function MetadataCard({
 						size={size}
 						fluid={fluid}
 						callout={callout}
-						rank={rank}
+						hideGenres={hideGenres}
 						poster={poster}
 						genres={genres}
 						isOnWatchlist={actions.isOnWatchlist}

@@ -14,7 +14,6 @@ import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
 import { PosterCallout } from "./poster-callout";
-import { Top10Rank } from "./top10-rank";
 
 export function MetadataCardPoster({
 	metadata,
@@ -23,7 +22,7 @@ export function MetadataCardPoster({
 	poster,
 	genres,
 	callout,
-	rank,
+	hideGenres = false,
 	isOnWatchlist,
 	isInteracted,
 	isSuggestionLoading,
@@ -50,8 +49,7 @@ export function MetadataCardPoster({
 	genres: NonNullable<RequireFields<MetadataWithRelation, typeof metadataCardFields>["genres"]>;
 	/** Server-supplied ranking ribbon; new-content labels are derived from the metadata fields. */
 	callout?: "top10" | undefined;
-	/** Server rank shown as a large numeral over the poster. */
-	rank?: number | undefined;
+	hideGenres?: boolean | undefined;
 	isOnWatchlist?: boolean;
 	isInteracted: boolean;
 	isSuggestionLoading: boolean;
@@ -115,7 +113,6 @@ export function MetadataCardPoster({
 				/>
 
 				<PosterCallout metadata={metadata} callout={callout} />
-				{rank !== undefined && <Top10Rank rank={rank} />}
 
 				{/* Subtle Watch Status & Quick Actions (Top Left) */}
 				<div className="absolute top-2.5 left-2.5 z-30 flex items-center gap-1.5">
@@ -150,7 +147,7 @@ export function MetadataCardPoster({
 				)}
 
 				{/* Genre Tags (Clean static badges, non-jittery) */}
-				<MetadataCardGenreBadges genres={genres} />
+				{!hideGenres && <MetadataCardGenreBadges genres={genres} />}
 
 				<div className="bg-background/40 pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
 					{overlayAction}

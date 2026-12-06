@@ -7,7 +7,7 @@ beforeAll(() => ensureDom());
 
 interface CardProps {
 	metadata: { id: string; title: string };
-	rank?: number;
+	hideGenres?: boolean;
 	callout?: string;
 	caption?: string;
 	accessibleLabel?: string;
@@ -80,8 +80,8 @@ describe("Top 10 row", () => {
 		const view = render(<Top10Row />);
 
 		expect(cards.map((card) => card.metadata.id)).toEqual(["c", "a", "b"]);
-		expect(cards.map((card) => card.rank)).toEqual([3, 1, 2]);
-		expect(cards.every((card) => card.callout === "top10")).toBe(true);
+		expect(["3", "1", "2"].map((rank) => view.getByText(rank).getAttribute("aria-hidden"))).toEqual(["true", "true", "true"]);
+		expect(cards.every((card) => card.hideGenres === true && card.callout === undefined)).toBe(true);
 		expect(cards[0]?.accessibleLabel).toContain("rank 3");
 		expect(cards[0]?.accessibleLabel).toContain("12 plays");
 		expect(view.getAllByText(PLAYS).length).toBeGreaterThan(0);

@@ -3,6 +3,9 @@
 ### UI
 
 - **Update confirmation without a typed word** — installing or rolling back a server or web UI update, and the combined server and web UI install, asks for confirmation with the release facts and a warning, and the accept button applies it. The Updates page no longer asks to type a confirmation phrase; settings and database restore still do.
+- **Continue watching card click** — clicking a card opens the title's details page. The round play button in the middle of the card starts playback, with its own label for keyboard and screen reader users, and so does the Resume item in the card's menu.
+- **Continue watching actions** — the hover icons and the context menu offer the same actions on each card. A visible card has Remove from Continue Watching, which moves the title to the paused list and shows an Undo toast; its Reset progress action is gone. A paused card has Restore to Continue Watching and Remove progress, which clears the title's progress and removes it from the paused list, so a paused title can now be removed.
+- **Top 10 numerals** — the Discover page's Top 10 row draws each rank as an outlined numeral beside its poster, with the poster overlapping the numeral's right edge, instead of a filled number over the poster's corner. Those cards show no genre chips and no TOP 10 ribbon, and the row has fewer, wider columns so two-digit ranks fit. The numerals are smaller on phones and follow the light and dark theme.
 
 ### Fixes
 
