@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_ICON_ACCEPT, libraryIconFileError } from "./library-icon-file";
-import { readAsDataUrl } from "./library-image-field";
+import { readAsDataUrl } from "./read-as-data-url";
 
 type LibraryType = LibraryWithRelations["type"];
 

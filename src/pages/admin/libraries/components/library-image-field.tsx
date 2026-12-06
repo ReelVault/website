@@ -5,6 +5,7 @@ import { AsyncButton } from "@/components/async-button";
 import { LibraryImage } from "@/components/library-image";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { readAsDataUrl } from "./read-as-data-url";
 
 /** A picked image that waits in the create form until the library exists. */
 export interface StagedLibraryImage {
@@ -115,19 +116,6 @@ export function LibraryImageField({ libraryId, name, imageId }: LibraryImageFiel
 			onRemove={imageId ? () => detach(removeLibraryImage(libraryId)) : undefined}
 		/>
 	);
-}
-
-export function readAsDataUrl(file: File): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.addEventListener("load", (event) => {
-			const result = event.target?.result;
-			if (typeof result === "string") resolve(result);
-			else reject(new Error("Image could not be read"));
-		});
-		reader.addEventListener("error", () => reject(reader.error ?? new Error("Image could not be read")));
-		reader.readAsDataURL(file);
-	});
 }
 
 interface StagedLibraryImageFieldProps {
