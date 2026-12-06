@@ -21,10 +21,11 @@ interface CardProps {
 	item: ContinueWatchingItem;
 	onDismiss?: (item: ContinueWatchingItem) => void;
 	onRestore?: (item: ContinueWatchingItem) => void;
+	onReset?: (mediaFileId: string) => void;
 	onTogglePin?: (item: ContinueWatchingItem) => void;
 }
 
-function MockCard({ item, onDismiss, onRestore, onTogglePin }: CardProps) {
+function MockCard({ item, onDismiss, onRestore, onReset, onTogglePin }: CardProps) {
 	return (
 		<div data-testid={`card-${item.mediaFileId}`}>
 			<span>{item.metadata.title}</span>
@@ -41,6 +42,7 @@ function MockCard({ item, onDismiss, onRestore, onTogglePin }: CardProps) {
 					onClick={() => onTogglePin(item)}
 				>{`${item.pinned ? "unpin" : "pin"}-${item.mediaFileId}`}</button>
 			) : null}
+			{onReset ? <button type="button" onClick={() => onReset(item.mediaFileId)}>{`remove-${item.mediaFileId}`}</button> : null}
 		</div>
 	);
 }
@@ -48,9 +50,13 @@ function MockCard({ item, onDismiss, onRestore, onTogglePin }: CardProps) {
 await mock.module("@/components/cards/continue-watching-card", () => ({ ContinueWatchingCard: MockCard }));
 
 const successToasts: string[] = [];
+const undoActions: Array<() => void> = [];
 await mock.module("@/utils/toast-facade", () => ({
 	toast: {
-		success: (message: string) => successToasts.push(message),
+		success: (message: string, options?: { action?: { onClick: () => void } }) => {
+			successToasts.push(message);
+			if (options?.action) undoActions.push(options.action.onClick);
+		},
 	},
 }));
 
@@ -82,6 +88,7 @@ const PAUSED = makeItem("b", "Paused title", "2026-11-28T10:00:00.000Z");
 let rows: ContinueWatchingItem[] = [FIRST, PAUSED];
 const requests: ContinueWatchingQuery[] = [];
 const restoreCalls: Array<[string, { position: number }]> = [];
+const resetCalls: string[] = [];
 const pinCalls: string[] = [];
 const unpinCalls: string[] = [];
 let pinFails = false;
@@ -94,6 +101,11 @@ await mockClientResource({
 		},
 		dismissContinueWatching: (metadataId: string) => {
 			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, dismissedAt: "2026-11-29T10:00:00.000Z" } : row));
+			return Promise.resolve({ success: true as const });
+		},
+		resetPlaybackProgress: (mediaFileId: string) => {
+			resetCalls.push(mediaFileId);
+			rows = rows.filter((row) => row.mediaFileId !== mediaFileId);
 			return Promise.resolve({ success: true as const });
 		},
 		updatePlaybackProgress: (mediaFileId: string, body: { position: number }) => {
@@ -139,6 +151,8 @@ beforeEach(() => {
 	rows = [FIRST, PAUSED];
 	requests.length = 0;
 	restoreCalls.length = 0;
+	resetCalls.length = 0;
+	undoActions.length = 0;
 	pinCalls.length = 0;
 	unpinCalls.length = 0;
 	pinFails = false;
@@ -205,6 +219,34 @@ describe("continue watching paused section", () => {
 		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
 		expect(requests.length).toBeGreaterThan(requestCount);
 		expect(successToasts).toContain(m.toast_me_playback_restored());
+	});
+
+	test("the dismiss toast offers Undo, which restores the title", async () => {
+		const view = renderDashboard();
+		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
+
+		fireEvent.click(view.getByTestId("card-file-a").querySelector("button") as HTMLButtonElement);
+
+		await waitFor(() => expect(undoActions).toHaveLength(1));
+		expect(successToasts).toContain(m.toast_me_playback_dismissed());
+		undoActions[0]?.();
+
+		await waitFor(() => expect(restoreCalls).toEqual([["file-a", { position: 30 }]]));
+		await waitFor(() => expect(view.queryByText(m.web_paused_count({ count: 2 }))).toBeNull());
+	});
+
+	test("removing progress from the last paused title clears the server row and hides the Paused section", async () => {
+		const view = renderDashboard();
+		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
+
+		fireEvent.click(view.getByText(m.web_paused_section()));
+		await waitFor(() => expect(pausedContent(view).textContent).toContain("Paused title"));
+
+		fireEvent.click(view.getByText("remove-file-b"));
+
+		await waitFor(() => expect(resetCalls).toEqual(["file-b"]));
+		await waitFor(() => expect(view.queryByText(m.web_paused_section())).toBeNull());
+		expect(view.getByTestId("card-file-a")).toBeTruthy();
 	});
 
 	test("pin and unpin work from visible and paused cards and refetch the row", async () => {

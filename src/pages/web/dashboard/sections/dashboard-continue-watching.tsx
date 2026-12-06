@@ -87,10 +87,6 @@ export default function DashboardContinueWatching() {
 							>
 								<ContinueWatchingCard
 									item={item}
-									isResetting={resettingMediaFileId === item.mediaFileId}
-									onReset={(mediaFileId) => {
-										detach(resetProgress(mediaFileId));
-									}}
 									isDismissing={dismissingMetadataId === item.metadata.id}
 									onDismiss={(dismissedItem) => {
 										detach(dismiss(dismissedItem));
@@ -129,9 +125,17 @@ export default function DashboardContinueWatching() {
 								>
 									<ContinueWatchingCard
 										item={item}
+										isResetting={resettingMediaFileId === item.mediaFileId}
+										onReset={(mediaFileId) => {
+											detach(resetProgress(mediaFileId));
+										}}
 										isRestoring={restoringMediaFileId === item.mediaFileId}
 										onRestore={(pausedItem) => {
 											detach(restore(pausedItem));
+										}}
+										isMarkingWatched={markingMediaFileId === item.mediaFileId}
+										onMarkWatched={(watchItem) => {
+											detach(markAsWatched(watchItem));
 										}}
 										isPinning={pinningMetadataId === item.metadata.id}
 										onTogglePin={(pinItem) => {

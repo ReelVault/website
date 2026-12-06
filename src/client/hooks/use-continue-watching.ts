@@ -46,16 +46,6 @@ export function useContinueWatching() {
 		onError: (error) => toastError(m.toast_me_playback_reset_progress_failed(), error),
 	});
 
-	const dismissMutation = useMutation({
-		mutationFn: (item: ContinueWatchingItem) => reelvault.me.dismissContinueWatching(item.metadata.id),
-		onSuccess: async () => {
-			// The dismissed row stays in the same response with a `dismissedAt` stamp.
-			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
-			toast.success(m.toast_me_playback_dismissed());
-		},
-		onError: (error) => toastError(m.toast_me_playback_dismiss_failed(), error),
-	});
-
 	// Writing progress after the dismissal is the server's existing way to bring
 	// a dismissed title back (the new timestamp outranks the dismissal stamp).
 	const restoreMutation = useMutation({
@@ -65,6 +55,19 @@ export function useContinueWatching() {
 			toast.success(m.toast_me_playback_restored());
 		},
 		onError: (error) => toastError(m.toast_me_playback_restore_failed(), error),
+	});
+
+	const dismissMutation = useMutation({
+		mutationFn: (item: ContinueWatchingItem) => reelvault.me.dismissContinueWatching(item.metadata.id),
+		onSuccess: async (_, item) => {
+			// The dismissed row stays in the same response with a `dismissedAt` stamp.
+			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
+			toast.success(m.toast_me_playback_dismissed(), {
+				duration: 8000,
+				action: { label: m.common_undo(), onClick: () => restoreMutation.mutate(item) },
+			});
+		},
+		onError: (error) => toastError(m.toast_me_playback_dismiss_failed(), error),
 	});
 
 	const pinMutation = useMutation({
