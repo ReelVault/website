@@ -180,7 +180,9 @@ export function stringifySearchParams(search: Record<string, unknown>): string {
 function stringifySearchValue(value: unknown): string {
 	if (typeof value === "object") return JSON.stringify(value);
 
-	if (typeof value === "string") return value;
+	// A string that already looks JSON-quoted would be decoded on the way back,
+	// so encode it once more: `"matrix"` must survive as `"matrix"`, not `matrix`.
+	if (typeof value === "string") return value.startsWith('"') && value.endsWith('"') ? JSON.stringify(value) : value;
 
 	if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return String(value);
 

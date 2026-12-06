@@ -1,18 +1,22 @@
 import { describe, expect, it } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { getYearFromDate } from "@/utils/date-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
 import {
 	formatCountdown,
 	formatDate,
 	formatDateTime,
+	formatFullDateTime,
 	formatNumber,
 	formatRating,
 	formatTimeAgo,
 	formatTimestamp,
+	formatWeekday,
 	shortDateFormatter,
 	shortTimeFormatter,
 } from "@/utils/format-utils";
+import { checkProperty, custom } from "./helpers/property.helper";
 
 // The assertions below expect English formatting; without this pin the
 // preferred-language strategy picks the shell locale (pl-PL → "1,5 KB").
@@ -115,4 +119,90 @@ describe("locale-aware formatters", () => {
 		expect(formatTimeAgo(Date.now() - 24 * 60 * 60 * 1000)).toBe("Yesterday");
 		expect(formatTimeAgo(Date.now() - 5 * 24 * 60 * 60 * 1000)).toBe("5 days ago");
 	});
+});
+
+const DATEISH_VALUES: Array<Date | string | number | null | undefined> = [
+	null,
+	undefined,
+	new Date(Number.NaN),
+	"not-a-date",
+	"",
+	"2026-13-45",
+	"yesterday",
+	Number.NaN,
+	Number.POSITIVE_INFINITY,
+	Number.NEGATIVE_INFINITY,
+	-1,
+	0,
+	1_700_000_000_000,
+	new Date(1_700_000_000_000),
+	"2026-01-02T03:04:05.000Z",
+	"2026-01-02",
+	8_639_999_999_999,
+];
+
+function parsesToDate(value: Date | string | number): boolean {
+	return !Number.isNaN(value instanceof Date ? value.getTime() : new Date(value).getTime());
+}
+
+function outcomeOf(formatted: string): "invalid" | "valid" {
+	return formatted === "—" ? "invalid" : "valid";
+}
+
+it("a date formatter never throws and answers the em dash exactly for an unparsable date", () => {
+	checkProperty(
+		custom((random) => DATEISH_VALUES[Math.floor(random() * DATEISH_VALUES.length)]),
+		(value) => {
+			const expected = value === null || value === undefined || !parsesToDate(value) ? "invalid" : "valid";
+
+			expect(outcomeOf(formatDate(value))).toBe(expected);
+			expect(outcomeOf(formatDateTime(value))).toBe(expected);
+			expect(outcomeOf(formatFullDateTime(value))).toBe(expected);
+			expect(outcomeOf(formatWeekday(value))).toBe(expected);
+			expect(outcomeOf(formatTimeAgo(value))).toBe(expected);
+		},
+		{ runs: 500, seed: 0x44415445 },
+	);
+});
+
+it("a short date or time formatter never throws on an invalid Date or number", () => {
+	const NUMERIC_VALUES: Array<Date | number | undefined> = [
+		undefined,
+		new Date(Number.NaN),
+		Number.NaN,
+		Number.POSITIVE_INFINITY,
+		-1,
+		0,
+		1_700_000_000_000,
+		new Date(1_700_000_000_000),
+	];
+
+	checkProperty(
+		custom((random) => NUMERIC_VALUES[Math.floor(random() * NUMERIC_VALUES.length)]),
+		(value) => {
+			const parses = value === undefined || (value instanceof Date ? !Number.isNaN(value.getTime()) : Number.isFinite(value));
+			const expected = parses ? "valid" : "invalid";
+
+			expect(outcomeOf(shortTimeFormatter.format(value))).toBe(expected);
+			expect(outcomeOf(shortDateFormatter.format(value))).toBe(expected);
+			expect(shortTimeFormatter.formatToParts(value).length).toBeGreaterThan(0);
+			expect(shortDateFormatter.formatToParts(value).length).toBeGreaterThan(0);
+		},
+		{ runs: 300, seed: 0x54494d45 },
+	);
+});
+
+it("a year is read only from a date string that parses", () => {
+	const STRINGS = ["", "2026-01-02", "not-a-date", "2026-13-45", "1970-01-01T00:00:00Z", "yesterday"];
+
+	checkProperty(
+		custom((random) => STRINGS[Math.floor(random() * STRINGS.length)]),
+		(value) => {
+			const parsed = new Date(value ?? "");
+			const expected = value === undefined || value === "" || Number.isNaN(parsed.getTime()) ? "N/A" : parsed.getFullYear();
+
+			expect(getYearFromDate(value)).toBe(expected);
+		},
+		{ runs: 100, seed: 0x59454152 },
+	);
 });

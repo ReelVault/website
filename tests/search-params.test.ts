@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { coerceSearchBoolean, parseSearchParams, searchPageSearchValidator, stringifySearchParams } from "@/types/search-params";
+import { seededRandom } from "./helpers/property.helper";
 
 describe("search param serialization", () => {
 	it("keeps plain string values unquoted", () => {
@@ -37,4 +38,50 @@ describe("search param serialization", () => {
 		expect(searchPageSearchValidator({ q: 5 })).toEqual({});
 		expect(searchPageSearchValidator({ q: ["matrix"] })).toEqual({});
 	});
+});
+
+it("round-trips every string and repeated value the router can serialize", () => {
+	const random = seededRandom(0x5ea4c4);
+	const characters = [
+		"a",
+		"b",
+		" ",
+		'"',
+		"'",
+		"{",
+		"}",
+		"[",
+		"]",
+		":",
+		",",
+		"&",
+		"=",
+		"%",
+		"+",
+		"\\",
+		"é",
+		"😀",
+		"0",
+		"1",
+		"-",
+		"_",
+		".",
+		"~",
+		"?",
+		"/",
+		"#",
+		";",
+	];
+	const text = () =>
+		Array.from({ length: 1 + Math.floor(random() * 8) }, () => characters[Math.floor(random() * characters.length)]).join("");
+
+	for (let run = 0; run < 300; run++) {
+		const input: Record<string, unknown> = {};
+		for (let field = 0; field < 1 + Math.floor(random() * 3); field++) {
+			const key = `k${Math.floor(random() * 4)}`;
+			input[key] = random() < 0.3 ? Array.from({ length: 2 + Math.floor(random() * 3) }, text) : text();
+		}
+
+		expect(parseSearchParams(stringifySearchParams(input))).toEqual(input);
+	}
 });

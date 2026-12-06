@@ -22,6 +22,8 @@
 
 - **False "Web UI newer" notice** — the Updates page could report that the web UI was newer than the server while both spoke the same contract. The web build wrote only its release version (1.5.1) to `version.json`, and the server compared that with the contract it speaks (1.5.0). The build now writes the contract of its release line (1.5.0). A web UI installed before this fix keeps showing the notice until it is updated.
 
+- **A quoted search survives the URL** — a value that starts and ends with a double quote (a search for `"matrix"`) was read back without its quotes, because the URL serializer decodes the older JSON-quoted form. Such a value is now encoded once more, so every string the router writes round-trips.
+
 # v1.5.1
 
 ### Features
