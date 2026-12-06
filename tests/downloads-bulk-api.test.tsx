@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { ensureDom, unregisterDom } from "./ui/register-dom";
+import { ensureDom, registerDomSuite } from "./ui/register-dom";
 import { mockClientResource } from "./ui/test-harness";
 
 /** Bulk actions use one bounded server request; only a missing route falls back to per-item calls. */
@@ -60,9 +60,8 @@ afterEach(() => {
 	queryClient.clear();
 	cleanup();
 });
-afterAll(() => {
+registerDomSuite(() => {
 	mock.restore();
-	unregisterDom();
 });
 
 describe("bulk download action", () => {

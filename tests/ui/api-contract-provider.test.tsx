@@ -1,7 +1,7 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { AdminUpdateInstallResponse, HealthStatus, MaintenancePreviewResponse } from "@reelvault/sdk";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "./register-dom";
+import { ensureDom, registerDomSuite } from "./register-dom";
 
 /**
  * The page and the server speak one API contract. A page newer than the server keeps working. A server newer than the
@@ -64,9 +64,7 @@ afterEach(() => {
 	mock.restore();
 });
 
-afterAll(() => {
-	unregisterDom();
-});
+registerDomSuite();
 
 describe("API contract check", () => {
 	test("the page speaks the contract of its minor release line", () => {
