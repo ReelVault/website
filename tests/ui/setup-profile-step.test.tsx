@@ -17,7 +17,15 @@ await mock.module("@tanstack/react-router", () => ({ ...router }));
 const setupStatusModule = await import("@/client/hooks/use-setup-status");
 await mock.module("@/client/hooks/use-setup-status", () => ({
 	...setupStatusModule,
-	useIsSetupRequired: () => ({ isLoading: false, isError: false, isRequired: true, tokenRequired: false, refetch: () => undefined }),
+	useIsSetupRequired: () => ({
+		isLoading: false,
+		isError: false,
+		isRequired: true,
+		tokenRequired: false,
+		lanAddresses: [],
+		discoveryEnabled: false,
+		refetch: () => undefined,
+	}),
 }));
 
 const setupModule = await import("@/client/hooks/use-setup");

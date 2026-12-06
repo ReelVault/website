@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { SetupLanAccess } from "./components/setup-lan-access";
 import { SetupProgress } from "./components/setup-progress";
 import { SetupStepSuccess } from "./components/setup-step-success";
 import { SetupGate } from "./setup-gate";
@@ -38,7 +39,15 @@ export default function SetupPage() {
 	const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof SetupForm, string>>>({});
 	const [profileCreated, setProfileCreated] = useState(false);
 	const profileSubmittingRef = useRef(false);
-	const { isLoading: statusLoading, isError: statusError, isRequired, tokenRequired, refetch } = useIsSetupRequired();
+	const {
+		isLoading: statusLoading,
+		isError: statusError,
+		isRequired,
+		tokenRequired,
+		lanAddresses,
+		discoveryEnabled,
+		refetch,
+	} = useIsSetupRequired();
 	const setupMutation = useCreateAdmin();
 	const profileMutation = useCreateProfile();
 	const updateProfileMutation = useUpdateProfile();
@@ -219,6 +228,8 @@ export default function SetupPage() {
 							<h1 className="text-3xl font-semibold tracking-tight">{m.setup_configure_reelvault()}</h1>
 							<p className="text-muted-foreground text-sm">{m.setup_steps_desc()}</p>
 						</header>
+
+						{lanAddresses.length > 0 && <SetupLanAccess addresses={lanAddresses} discoveryEnabled={discoveryEnabled} />}
 
 						<SetupProgress labels={stepOrder.map((id) => SETUP_STEP_LABELS[id]())} current={stepIndex} isSuccess={isFinished} />
 

@@ -23,6 +23,9 @@ export function useIsSetupRequired() {
 		// Defaults to false so a default home server (token mode off) never sees
 		// the token step, even during the initial fetch.
 		tokenRequired: status.data?.tokenRequired ?? false,
+		// Present only while setup is required and no public URL is set; empty otherwise.
+		lanAddresses: status.data?.lanAddresses ?? [],
+		discoveryEnabled: status.data?.discoveryEnabled ?? false,
 		isReady: status.data?.required === false,
 		refetch: status.refetch,
 	};
