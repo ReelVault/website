@@ -84,6 +84,7 @@ export function UpdatePreviewDialog({
 			expiresAt={pending?.preview.expiresAt}
 			applyLabel={pending?.action === "rollback" ? m.admin_updates_rollback() : m.admin_updates_install({ version: facts.version ?? "" })}
 			onApply={onApply}
+			requireTypedPhrase={false}
 		/>
 	);
 }

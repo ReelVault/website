@@ -28,7 +28,7 @@ function installAllFacts(pending: PendingInstallAll) {
 	];
 }
 
-/** Confirms a combined install: both components, one typed confirmation, one token. */
+/** Confirms a combined install: both components, one confirmation, one token. */
 export function InstallAllPreviewDialog({ pending, onOpenChange, onApply }: InstallAllPreviewDialogProps) {
 	const activeStreams = pending?.preview.plan.activeStreams ?? 0;
 
@@ -51,6 +51,7 @@ export function InstallAllPreviewDialog({ pending, onOpenChange, onApply }: Inst
 			expiresAt={pending?.preview.expiresAt}
 			applyLabel={m.admin_updates_install_all_apply()}
 			onApply={onApply}
+			requireTypedPhrase={false}
 		/>
 	);
 }

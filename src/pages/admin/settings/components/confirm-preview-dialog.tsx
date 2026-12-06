@@ -45,6 +45,8 @@ export interface MaintenanceConfirmationProps {
 	disabled?: boolean;
 	applyLabel?: string;
 	className?: string;
+	/** Off for flows whose server token is the whole confirmation (the updates flow); the typed phrase is on by default. */
+	requireTypedPhrase?: boolean;
 }
 
 // Module scope keeps the try/finally out of the compiled component graph.
@@ -58,13 +60,21 @@ async function applyConfirmation(onApply: MaintenanceConfirmationProps["onApply"
 
 /**
  * The apply gate shared by every destructive preview. Without a server-issued
- * token, or without the exact typed phrase, the apply button stays disabled.
+ * token, or (when the phrase is required) without the exact typed phrase, the
+ * apply button stays disabled.
  */
-export function MaintenanceConfirmation({ confirmToken, onApply, disabled = false, applyLabel, className }: MaintenanceConfirmationProps) {
+export function MaintenanceConfirmation({
+	confirmToken,
+	onApply,
+	disabled = false,
+	applyLabel,
+	className,
+	requireTypedPhrase = true,
+}: MaintenanceConfirmationProps) {
 	const phrase = m.maintenance_confirm_phrase();
 	const [typed, setTyped] = useState("");
 	const [pending, setPending] = useState(false);
-	const ready = isConfirmationReady(confirmToken, typed, phrase);
+	const ready = requireTypedPhrase ? isConfirmationReady(confirmToken, typed, phrase) : Boolean(confirmToken);
 
 	const handleApply = () => {
 		if (!ready || confirmToken === undefined || pending) return;
@@ -79,16 +89,20 @@ export function MaintenanceConfirmation({ confirmToken, onApply, disabled = fals
 
 	return (
 		<div className={className}>
-			<Label htmlFor="maintenance-confirm-phrase">{m.maintenance_confirm_label({ phrase })}</Label>
-			<Input
-				id="maintenance-confirm-phrase"
-				value={typed}
-				onChange={(event) => setTyped(event.target.value)}
-				placeholder={m.maintenance_confirm_placeholder({ phrase })}
-				autoComplete="off"
-				disabled={pending || confirmToken === undefined}
-				className="mt-1.5"
-			/>
+			{requireTypedPhrase && (
+				<>
+					<Label htmlFor="maintenance-confirm-phrase">{m.maintenance_confirm_label({ phrase })}</Label>
+					<Input
+						id="maintenance-confirm-phrase"
+						value={typed}
+						onChange={(event) => setTyped(event.target.value)}
+						placeholder={m.maintenance_confirm_placeholder({ phrase })}
+						autoComplete="off"
+						disabled={pending || confirmToken === undefined}
+						className="mt-1.5"
+					/>
+				</>
+			)}
 			{confirmToken === undefined && (
 				<p className="text-destructive mt-1.5 flex items-center gap-1.5 text-xs" role="alert">
 					<AlertTriangle className="size-3.5" aria-hidden="true" />
@@ -165,9 +179,10 @@ export interface ConfirmPreviewDialogProps {
 	expiresAt?: string;
 	applyLabel?: string;
 	onApply: (confirmToken: string) => Promise<unknown>;
+	requireTypedPhrase?: boolean;
 }
 
-/** Reusable read-only preview with an explicit, typed apply gate. */
+/** Reusable read-only preview with an explicit apply gate: a typed phrase by default, the server token alone when opted out. */
 export function ConfirmPreviewDialog({
 	open,
 	onOpenChange,
@@ -181,6 +196,7 @@ export function ConfirmPreviewDialog({
 	expiresAt,
 	applyLabel,
 	onApply,
+	requireTypedPhrase,
 }: ConfirmPreviewDialogProps) {
 	const hasOverview = summary !== undefined || (notice !== null && notice !== undefined) || (facts?.length ?? 0) > 0;
 
@@ -225,7 +241,13 @@ export function ConfirmPreviewDialog({
 					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
 						{m.common_cancel()}
 					</Button>
-					<MaintenanceConfirmation className="w-full sm:w-72" confirmToken={confirmToken} applyLabel={applyLabel} onApply={onApply} />
+					<MaintenanceConfirmation
+						className="w-full sm:w-72"
+						confirmToken={confirmToken}
+						applyLabel={applyLabel}
+						onApply={onApply}
+						requireTypedPhrase={requireTypedPhrase}
+					/>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
