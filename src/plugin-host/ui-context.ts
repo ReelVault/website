@@ -8,40 +8,22 @@ import { useTheme } from "next-themes";
 import { getReelVaultApiUrl } from "@/client/client";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { getAppLocale } from "@/utils/locale";
+import { readBrowserName, readOsName } from "@/utils/user-agent-utils";
 import { usePlayerBridgeState } from "./player-bridge-state";
-
-const BROWSER_TOKENS: ReadonlyArray<readonly [token: string, name: string]> = [
-	["Edg/", "Edge"],
-	["OPR/", "Opera"],
-	["Firefox/", "Firefox"],
-	["Chrome/", "Chrome"],
-	["Safari/", "Safari"],
-];
-
-const OS_TOKENS: ReadonlyArray<readonly [token: string, name: string]> = [
-	["Windows", "Windows"],
-	["Android", "Android"],
-	["iPhone", "iOS"],
-	["iPad", "iOS"],
-	["Mac OS X", "macOS"],
-	["Linux", "Linux"],
-];
-
-function matchToken(userAgent: string, tokens: ReadonlyArray<readonly [string, string]>): string | undefined {
-	return tokens.find(([token]) => userAgent.includes(token))?.[1];
-}
 
 function readDeviceContext(): PluginUiDeviceContext {
 	if (typeof navigator === "undefined") return {};
 
 	const userAgent = navigator.userAgent;
+	const browser = readBrowserName(userAgent);
+	const os = readOsName(userAgent);
 
 	return {
 		userAgent,
 		language: navigator.language,
 		...(typeof window !== "undefined" ? { screenResolution: `${window.screen.width}x${window.screen.height}` } : {}),
-		...(matchToken(userAgent, BROWSER_TOKENS) ? { browser: matchToken(userAgent, BROWSER_TOKENS) } : {}),
-		...(matchToken(userAgent, OS_TOKENS) ? { os: matchToken(userAgent, OS_TOKENS) } : {}),
+		...(browser ? { browser } : {}),
+		...(os ? { os } : {}),
 	};
 }
 

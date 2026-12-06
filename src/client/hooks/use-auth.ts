@@ -94,6 +94,14 @@ export function useQuickConnectAuthorize() {
 	});
 }
 
+/** Reads who started a pending code, before it is authorized. It changes nothing on the server, so nothing is invalidated. */
+export function useQuickConnectRequest() {
+	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- read-only lookup, nothing to invalidate
+	return useMutation({
+		mutationFn: (code: string) => reelvault.auth.getQuickConnectRequest(code),
+	});
+}
+
 export function useQuickConnectGenerate() {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- generates voucher code
 	return useMutation({

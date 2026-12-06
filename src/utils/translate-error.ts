@@ -640,6 +640,7 @@ const dynamicMessages = {
 	// Quick Connect, cast and push refusals. The pages send Quick Connect codes that belong to the other flow there instead.
 	quick_connect_code_requires_authorize: () => m.quick_connect_code_requires_authorize(),
 	quick_connect_code_requires_redeem: () => m.quick_connect_code_requires_redeem(),
+	quick_connect_network_mismatch: () => m.quick_connect_network_mismatch(),
 	cast_disabled: () => m.cast_disabled(),
 	cast_link_expired: () => m.cast_link_expired(),
 	cast_link_invalid: () => m.cast_link_invalid(),

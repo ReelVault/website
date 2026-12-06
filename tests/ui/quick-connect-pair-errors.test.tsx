@@ -54,10 +54,10 @@ function renderScreen() {
 }
 
 /** The first status check fails with `status`; the checks after it report that the device is still waiting. */
-async function expectErrorThenRetry(status: number, statusText: string, errorText: string) {
+async function expectErrorThenRetry(status: number, statusText: string, errorText: string, data: Record<string, string> = {}) {
 	spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB1C-CD2X", secret: `secret-${status}`, expiresIn: 60 });
 	const check = spyOn(reelvault.auth, "quickConnectCheck")
-		.mockRejectedValueOnce(new ReelVaultError(status, statusText, {}, CHECK_URL))
+		.mockRejectedValueOnce(new ReelVaultError(status, statusText, data, CHECK_URL))
 		.mockResolvedValue({ authenticated: false });
 	const view = renderScreen();
 
@@ -85,5 +85,14 @@ describe("quick-connect pairing status errors", () => {
 
 	test("a 403 on the status check shows the error and a retry, not the waiting line", async () => {
 		await expectErrorThenRetry(403, "Forbidden", "Access denied.");
+	}, 10_000);
+
+	test("a network mismatch on the status check says the device must be on the same network", async () => {
+		await expectErrorThenRetry(
+			403,
+			"Forbidden",
+			"This device must be on the same network as the one that started the request. Connect to that network and try again.",
+			{ code: "quick_connect.network_mismatch" },
+		);
 	}, 10_000);
 });
