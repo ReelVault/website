@@ -14,6 +14,8 @@
 - **Continue watching actions** — the hover icons and the context menu offer the same actions on each card. A visible card has Remove from Continue Watching, which moves the title to the paused list and shows an Undo toast; its Reset progress action is gone. A paused card has Restore to Continue Watching and Remove progress, which clears the title's progress and removes it from the paused list, so a paused title can now be removed.
 - **Top 10 numerals** — the Discover page's Top 10 row draws each rank as an outlined numeral beside its poster, with the poster overlapping the numeral's right edge, instead of a filled number over the poster's corner. Those cards show no genre chips and no TOP 10 ribbon, and the row has fewer, wider columns so two-digit ranks fit. The numerals are smaller on phones and follow the light and dark theme.
 
+- **Remote access shows one deployment tier** — the remote-access section of the admin settings names the setup that matches the current public address: Quick (one PC on the local network, plain HTTP), Home HTTPS (HTTPS on a local name) or Remote (a domain with WireGuard). It lists only that tier's checks.
+
 ### Fixes
 
 - **False "Web UI newer" notice** — the Updates page could report that the web UI was newer than the server while both spoke the same contract. The web build wrote only its release version (1.5.1) to `version.json`, and the server compared that with the contract it speaks (1.5.0). The build now writes the contract of its release line (1.5.0). A web UI installed before this fix keeps showing the notice until it is updated.

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { RemoteAccessDiagnostics } from "@reelvault/sdk/common";
+import type { RemoteAccessCheck, RemoteAccessDiagnostics } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -120,6 +120,21 @@ describe("remote access card", () => {
 
 			await waitFor(() => expect(writeText).toHaveBeenCalledWith(text));
 		}
+	});
+
+	test("shows the tier the server names above its checks, without the tier marker as a row", async () => {
+		const quickChecks: RemoteAccessCheck[] = [
+			{ id: "deployment-tier", ok: null, code: "remote_access.deployment_tier", params: { tier: "quick" } },
+			{ id: "bind-host", ok: null, code: "remote_access.bind_external", params: { bindHost: "0.0.0.0" } },
+		];
+		nextDiagnostics = () => Promise.resolve({ ...diagnostics, publicUrl: null, checks: quickChecks });
+		const view = renderCard();
+
+		await waitFor(() => expect(view.getByText(m.remote_access_tier_quick_title())).toBeTruthy());
+		expect(view.getByText(m.remote_access_tier_quick_description())).toBeTruthy();
+		expect(view.getByText("The server listens on 0.0.0.0.")).toBeTruthy();
+		expect(view.queryByText(m.remote_access_tier_remote_title())).toBeNull();
+		expect(view.container.textContent).not.toContain("remote_access.deployment_tier");
 	});
 
 	test("refresh asks the server again and displays the new public URL", async () => {

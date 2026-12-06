@@ -54,6 +54,37 @@ function CheckRow({ check }: { check: RemoteAccessCheck }) {
 	);
 }
 
+/** The server's check that names the deployment tier. It is not a row: the card shows the tier's copy instead. */
+const DEPLOYMENT_TIER_CHECK_ID = "deployment-tier";
+
+type DeploymentTier = "quick" | "home_https" | "remote";
+
+function parseTier(value: unknown): DeploymentTier | undefined {
+	if (value === "quick" || value === "home_https" || value === "remote") return value;
+
+	return undefined;
+}
+
+function TierSummary({ tier }: { tier: DeploymentTier }) {
+	const copy = tierCopy(tier);
+
+	return (
+		<div className="border-border/60 space-y-1 border-b pb-3">
+			<p className="text-foreground text-sm font-medium">{copy.title}</p>
+			<p className="text-muted-foreground text-xs">{copy.description}</p>
+		</div>
+	);
+}
+
+function tierCopy(tier: DeploymentTier): { title: string; description: string } {
+	if (tier === "quick") return { title: m.remote_access_tier_quick_title(), description: m.remote_access_tier_quick_description() };
+	if (tier === "home_https") {
+		return { title: m.remote_access_tier_home_https_title(), description: m.remote_access_tier_home_https_description() };
+	}
+
+	return { title: m.remote_access_tier_remote_title(), description: m.remote_access_tier_remote_description() };
+}
+
 function SnippetPanel({ label, text }: { label: string; text: string }) {
 	return (
 		<div className="space-y-2 pt-3">
@@ -98,8 +129,10 @@ export function RemoteAccessCard() {
 	}
 
 	const { checks, generated, publicUrl, bindHost } = diagnosticsQuery.data;
+	const tier = parseTier(checks.find((check) => check.id === DEPLOYMENT_TIER_CHECK_ID)?.params?.tier);
+	const rows = checks.filter((check) => check.id !== DEPLOYMENT_TIER_CHECK_ID);
 
-	if (checks.length === 0) {
+	if (rows.length === 0) {
 		return (
 			<AppEmptyState title={m.admin_settings_remote_no_checks()} description={m.admin_settings_remote_no_checks_hint()} icon={Globe} />
 		);
@@ -122,8 +155,10 @@ export function RemoteAccessCard() {
 				</Button>
 			</div>
 
+			{tier && <TierSummary tier={tier} />}
+
 			<ul className="space-y-2">
-				{checks.map((check) => (
+				{rows.map((check) => (
 					<CheckRow key={check.id} check={check} />
 				))}
 			</ul>
