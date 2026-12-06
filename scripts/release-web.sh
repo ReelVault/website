@@ -6,14 +6,15 @@
 # release.json compatibility manifest. Upload everything to a GitHub release
 # of ReelVault/website — the server's update check reads it from there.
 #
+# release.json names the oldest server the UI runs with: the server of the same
+# minor line (web release 1.5.1 needs server 1.5.0). It is derived from the
+# version, the same rule that sets the API contract (scripts/check-release-alignment.ts),
+# so the manifest and the contract cannot disagree.
+#
 # Usage:
 #   ./scripts/release-web.sh <version> [options]
 #
 # Options:
-#   --min-server-version <v>   Oldest compatible server version, written into
-#                              release.json (the admin panel blocks the install
-#                              when the running server is older). Defaults to
-#                              "reelvault.minServerVersion" in package.json.
 #   --out <dir>                Output directory (default: dist/release).
 #                              Relative paths are resolved from the current
 #                              working directory.
@@ -22,7 +23,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="$ROOT/dist/release"
-MIN_SERVER_VERSION=""
 
 SEMVER_REGEX='^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$'
 
@@ -38,11 +38,6 @@ die() {
 VERSION=""
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--min-server-version)
-			[ $# -ge 2 ] || die "--min-server-version needs a value"
-			MIN_SERVER_VERSION="${2#v}"
-			shift 2
-			;;
 		--out)
 			[ $# -ge 2 ] || die "--out needs a value"
 			OUT_DIR="$2"
@@ -76,21 +71,10 @@ for tool in bun unzip sha256sum jq; do
 	command -v "$tool" >/dev/null || die "missing required tool: $tool"
 done
 
-# Fall back to the value declared next to the code that needs it.
-if [ -z "$MIN_SERVER_VERSION" ]; then
-	MIN_SERVER_VERSION="$(jq -r '.reelvault.minServerVersion // empty' "$ROOT/package.json")"
-	MIN_SERVER_VERSION="${MIN_SERVER_VERSION#v}"
-fi
-
-if [ -n "$MIN_SERVER_VERSION" ]; then
-	[[ "$MIN_SERVER_VERSION" =~ $SEMVER_REGEX ]] || die "minServerVersion must look like 1.0.0 (got '$MIN_SERVER_VERSION')"
-else
-	if [ -n "${GITHUB_ACTIONS:-}" ]; then
-		echo "::warning::no reelvault.minServerVersion in package.json — release.json will be skipped"
-	else
-		echo "warning: no reelvault.minServerVersion in package.json — release.json will be skipped" >&2
-	fi
-fi
+# The oldest server is the API contract of this release's minor line: X.Y.0.
+# It is derived, never declared, so release.json cannot drift from the contract.
+IFS=. read -r RELEASE_MAJOR RELEASE_MINOR _ <<<"$VERSION_NO_V"
+MIN_SERVER_VERSION="${RELEASE_MAJOR}.${RELEASE_MINOR}.0"
 
 # Absolute path without creating it: `vite build` empties dist/ (and the
 # default output directory lives inside it), so it is created after the build.
@@ -115,9 +99,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 echo "==> ReelVault Web ${VERSION_NO_V}"
 echo "    output: ${OUT_DIR}"
-if [ -n "$MIN_SERVER_VERSION" ]; then
-	echo "    min server: ${MIN_SERVER_VERSION}"
-fi
+echo "    min server: ${MIN_SERVER_VERSION}"
 
 echo "==> Building web client"
 ( cd "$ROOT" && bun install --frozen-lockfile --no-progress )
@@ -150,27 +132,17 @@ ZIP_DIR "$ASSET" "$STAGE"
 unzip -tq "$ASSET" >/dev/null || die "created zip failed the integrity check"
 echo "    -> $(basename "$ASSET")"
 
-if [ -n "$MIN_SERVER_VERSION" ]; then
-	printf '{ "minServerVersion": "%s" }\n' "$MIN_SERVER_VERSION" >"$OUT_DIR/release.json"
-	echo "    -> release.json (minServerVersion: ${MIN_SERVER_VERSION})"
-fi
+printf '{ "minServerVersion": "%s" }\n' "$MIN_SERVER_VERSION" >"$OUT_DIR/release.json"
+echo "    -> release.json (minServerVersion: ${MIN_SERVER_VERSION})"
 
 echo "==> Checksums"
 # Bare file names (no './'): the server's checksumForFile matches them exactly.
-if [ -f "$OUT_DIR/release.json" ]; then
-	( cd "$OUT_DIR" && sha256sum "reelvault-web-${VERSION_NO_V}.zip" release.json >SHA256SUMS.txt )
-else
-	( cd "$OUT_DIR" && sha256sum "reelvault-web-${VERSION_NO_V}.zip" >SHA256SUMS.txt )
-fi
+( cd "$OUT_DIR" && sha256sum "reelvault-web-${VERSION_NO_V}.zip" release.json >SHA256SUMS.txt )
 
 echo
 echo "Done. Web release assets are in ${OUT_DIR}:"
 ls -1 "$OUT_DIR"
 echo
 
-EXTRA=""
-if [ -f "$OUT_DIR/release.json" ]; then
-	EXTRA=" \"$OUT_DIR/release.json\""
-fi
 echo "Upload the files to a GitHub release of ReelVault/website, e.g.:"
-echo "  gh release create v${VERSION_NO_V} --repo ReelVault/website --title \"ReelVault Web v${VERSION_NO_V}\" --generate-notes \"${OUT_DIR}/reelvault-web-${VERSION_NO_V}.zip\" \"${OUT_DIR}/SHA256SUMS.txt\"${EXTRA}"
+echo "  gh release create v${VERSION_NO_V} --repo ReelVault/website --title \"ReelVault Web v${VERSION_NO_V}\" --generate-notes \"${OUT_DIR}/reelvault-web-${VERSION_NO_V}.zip\" \"${OUT_DIR}/SHA256SUMS.txt\" \"${OUT_DIR}/release.json\""

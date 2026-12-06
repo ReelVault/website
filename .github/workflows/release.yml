@@ -15,9 +15,6 @@ on:
       version:
         description: "Release version (defaults to package.json)"
         required: false
-      min_server_version:
-        description: "Oldest compatible server version (optional, e.g. 1.1.0)"
-        required: false
 
 concurrency:
   group: ${{ github.workflow }}
@@ -148,25 +145,20 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # Refuses the release when the package version, the API contract, the SDK pin or
+      # the build-time apiContractVersion disagree with the version. Runs before the build.
+      - name: Check version alignment
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: bun scripts/check-release-alignment.ts "$VERSION"
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       - name: Build release artifacts
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          INPUT_MIN_SERVER_VERSION: ${{ github.event.inputs.min_server_version }}
-        run: |
-          set -euo pipefail
-          min_server="${INPUT_MIN_SERVER_VERSION#v}"
-          if [ -n "$min_server" ] && ! [[ "$min_server" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
-            echo "::error::invalid min_server_version: $min_server"
-            exit 1
-          fi
-          args=( "$VERSION" )
-          if [ -n "$min_server" ]; then
-            args+=( --min-server-version "$min_server" )
-          fi
-          ./scripts/release-web.sh "${args[@]}"
+        run: ./scripts/release-web.sh "$VERSION"
 
       - name: Publish GitHub release
         env:
@@ -174,10 +166,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
-          assets=( dist/release/reelvault-web-*.zip dist/release/SHA256SUMS.txt )
-          if [ -f dist/release/release.json ]; then
-            assets+=( dist/release/release.json )
-          fi
+          assets=( dist/release/reelvault-web-*.zip dist/release/SHA256SUMS.txt dist/release/release.json )
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "v$VERSION" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
           else
