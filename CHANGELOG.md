@@ -1,3 +1,13 @@
+# v1.6.0
+
+### UI
+
+- **Update confirmation without a typed word** — installing or rolling back a server or web UI update, and the combined server and web UI install, asks for confirmation with the release facts and a warning, and the accept button applies it. The Updates page no longer asks to type a confirmation phrase; settings and database restore still do.
+
+### Fixes
+
+- **False "Web UI newer" notice** — the Updates page could report that the web UI was newer than the server while both spoke the same contract. The web build wrote only its release version (1.5.1) to `version.json`, and the server compared that with the contract it speaks (1.5.0). The build now writes the contract of its release line (1.5.0). A web UI installed before this fix keeps showing the notice until it is updated.
+
 # v1.5.1
 
 ### Features

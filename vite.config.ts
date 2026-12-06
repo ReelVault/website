@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
+import { webVersionFileFor } from "./scripts/web-version-file";
 
 /**
  * Writes the web client version into the build output. The server reads this
@@ -25,7 +26,10 @@ function webVersionPlugin(): Plugin {
 		name: "reelvault-web-version",
 		apply: "build",
 		closeBundle() {
-			writeFileSync(new URL("./dist/version.json", import.meta.url), JSON.stringify({ version }));
+			writeFileSync(
+				new URL("./dist/version.json", import.meta.url),
+				JSON.stringify(webVersionFileFor(version, process.env.VITE_API_CONTRACT_VERSION)),
+			);
 		},
 	};
 }
