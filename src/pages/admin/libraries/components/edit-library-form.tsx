@@ -6,6 +6,7 @@ import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
+import { iconUpdate } from "@/components/library-icon-catalog";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";
+import { EditLibraryIconField } from "./library-icon-picker";
 import { LibraryImageField } from "./library-image-field";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
@@ -38,6 +40,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 
 	const [name, setName] = useState(library.name);
 	const [type, setType] = useState<LibraryWithRelations["type"]>(library.type);
+	const [icon, setIcon] = useState<string | null>(library.icon);
 	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
 	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
 	const [trickplayStorageMode, setTrickplayStorageMode] = useState<TrickplayStorageMode | null>(library.trickplayStorageMode ?? null);
@@ -105,6 +108,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 					data: {
 						name: name.trim(),
 						type,
+						...iconUpdate(icon, library.icon),
 						sidecarFlavor,
 						metadataLanguage,
 						trickplayStorageMode,
@@ -157,6 +161,12 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 								placeholder={libraryNamePlaceholder(type)}
 							/>
 							{showValidation && !hasName && <FieldError>{m.admin_libraries_form_name_required()}</FieldError>}
+						</div>
+
+						<div className="flex flex-col gap-1.5">
+							<Label>{m.admin_libraries_icon_label()}</Label>
+							<EditLibraryIconField libraryId={library.id} type={type} icon={icon} onIconChange={setIcon} />
+							<p className="text-muted-foreground text-xs leading-relaxed">{m.admin_libraries_icon_hint()}</p>
 						</div>
 					</AdminFormSection>
 

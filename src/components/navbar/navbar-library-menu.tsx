@@ -1,6 +1,9 @@
+import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link, useLocation } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
+import { LibraryIcon } from "@/components/library-icon";
 import { LibraryImage } from "@/components/library-image";
 import {
 	NavigationMenu,
@@ -45,6 +48,35 @@ const QUICK_ACCESS = [
 	},
 ] as const;
 
+/** The library's uploaded artwork when it has one; otherwise its icon. */
+function LibraryMark({
+	library,
+	tileClassName,
+	iconClassName,
+	width,
+}: {
+	library: Pick<LibraryWithRelations, "id" | "name" | "imageId" | "type" | "icon">;
+	tileClassName: string;
+	iconClassName: string;
+	width: number;
+}) {
+	if (library.imageId) {
+		return <LibraryImage name={library.name} imageId={library.imageId} className={tileClassName} width={width} />;
+	}
+
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"bg-muted/40 border-border text-primary flex shrink-0 items-center justify-center overflow-hidden border",
+				tileClassName,
+			)}
+		>
+			<LibraryIcon library={library} className={iconClassName} />
+		</span>
+	);
+}
+
 /**
  * Hover panel of one catalog entry: that type's libraries on the left, and on the right
  * filter shortcuts into the open library (or the first one). Mounts only while open, so the query is lazy.
@@ -79,7 +111,7 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 									<NavigationMenuLink
 										render={<Link to={detailTo} params={{ id: library.id }} aria-current={isOpen ? "page" : undefined} />}
 									>
-										<LibraryImage name={library.name} imageId={library.imageId} className="size-10 rounded-lg text-sm" width={96} />
+										<LibraryMark library={library} tileClassName="size-10 rounded-lg" iconClassName="size-5" width={96} />
 										<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
 										{isOpen && <span className="text-primary text-xs font-semibold">{m.web_nav_library_open()}</span>}
 									</NavigationMenuLink>
@@ -175,7 +207,7 @@ export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; 
 						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm"
 						activeProps={{ className: "text-primary font-medium" }}
 					>
-						<LibraryImage name={library.name} imageId={library.imageId} className="size-6 rounded-md text-xs" width={48} />
+						<LibraryMark library={library} tileClassName="size-6 rounded-md" iconClassName="size-3.5" width={48} />
 						{library.name}
 					</Link>
 				</li>

@@ -17,6 +17,7 @@ import { m } from "@/paraglide/messages";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";
+import { type StagedLibraryIcon, StagedLibraryIconField } from "./library-icon-picker";
 import { type StagedLibraryImage, StagedLibraryImageField } from "./library-image-field";
 import { LibraryPathsSection } from "./library-paths-section";
 import { LibraryTypeSelector } from "./library-type-selector";
@@ -32,8 +33,9 @@ interface CreateLibraryFormProps {
 
 /** The route supplies the shared page header; the form only owns fields and actions. */
 export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
-	const { createLibrary, isCreating, uploadLibraryImage, isUploadingLibraryImage } = useAdminLibraries();
-	const isSubmitting = isCreating || isUploadingLibraryImage;
+	const { createLibrary, isCreating, uploadLibraryImage, isUploadingLibraryImage, uploadLibraryIcon, isUploadingLibraryIcon } =
+		useAdminLibraries();
+	const isSubmitting = isCreating || isUploadingLibraryImage || isUploadingLibraryIcon;
 	const [submitError, setSubmitError] = useState<string>();
 	const [showValidation, setShowValidation] = useState(false);
 
@@ -41,12 +43,14 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 		defaultValues: {
 			name: "",
 			type: "movies" as LibraryWithRelations["type"],
+			icon: null as string | null,
 			sidecarFlavor: "reelvault" as SidecarFlavor,
 			metadataLanguage: null as string | null,
 			trickplayStorageMode: null as TrickplayStorageMode | null,
 			trickplayAutoOnRefresh: null as boolean | null,
 			subtitleStorageMode: null as TrickplayStorageMode | null,
 			image: null as StagedLibraryImage | null,
+			stagedIcon: null as StagedLibraryIcon | null,
 			paths: [createPathField()] as PathField[],
 		},
 		onSubmit: async ({ value }) => {
@@ -75,6 +79,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 				const created = await createLibrary({
 					name: value.name.trim(),
 					type: value.type,
+					icon: value.icon,
 					sidecarFlavor: value.sidecarFlavor,
 					metadataLanguage: value.metadataLanguage,
 					trickplayStorageMode: value.trickplayStorageMode,
@@ -95,6 +100,13 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 			if (value.image) {
 				try {
 					await uploadLibraryImage({ libraryId, file: value.image.file });
+				} catch {
+					// Reported by the upload mutation's toast; the library is saved, so the form still closes.
+				}
+			}
+			if (value.stagedIcon) {
+				try {
+					await uploadLibraryIcon({ libraryId, file: value.stagedIcon.file });
 				} catch {
 					// Reported by the upload mutation's toast; the library is saved, so the form still closes.
 				}
@@ -138,6 +150,31 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 								</div>
 							)}
 						</form.Field>
+
+						<form.Subscribe selector={(state) => state.values.type}>
+							{(type) => (
+								<form.Field name="icon">
+									{(iconField) => (
+										<div className="flex flex-col gap-1.5">
+											<Label>{m.admin_libraries_icon_label()}</Label>
+											<form.Field name="stagedIcon">
+												{(stagedField) => (
+													<StagedLibraryIconField
+														type={type}
+														icon={iconField.state.value}
+														staged={stagedField.state.value}
+														disabled={isSubmitting}
+														onIconChange={(next) => iconField.handleChange(next)}
+														onStagedChange={(next) => stagedField.handleChange(next)}
+													/>
+												)}
+											</form.Field>
+											<p className="text-muted-foreground text-xs leading-relaxed">{m.admin_libraries_icon_hint()}</p>
+										</div>
+									)}
+								</form.Field>
+							)}
+						</form.Subscribe>
 					</AdminFormSection>
 
 					<AdminFormSection title={m.admin_libraries_form_image_title()} icon={ImageIcon}>

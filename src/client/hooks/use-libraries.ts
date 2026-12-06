@@ -20,11 +20,11 @@ export function useLibraryData(id: string, type: MetadataType) {
 
 	const libraryQuery = useQuery({
 		...libraryDetailQueryOptions(id),
-		initialData: (): { id: string; name: string; type: "movies" | "tv_shows"; imageId: string | null } | undefined => {
+		initialData: (): { id: string; name: string; type: "movies" | "tv_shows"; imageId: string | null; icon: string | null } | undefined => {
 			const cachedLibs = queryClient.getQueryData(librariesQueryOptions(libraryType).queryKey);
 			const found = cachedLibs?.data.find((lib) => lib.id === id);
 
-			return found ? { id: found.id, type: libraryType, name: found.name, imageId: found.imageId } : undefined;
+			return found ? { id: found.id, type: libraryType, name: found.name, imageId: found.imageId, icon: found.icon } : undefined;
 		},
 		initialDataUpdatedAt: () => queryClient.getQueryState(librariesQueryOptions(libraryType).queryKey)?.dataUpdatedAt,
 	});
@@ -180,7 +180,7 @@ export function useAdminLibraries() {
 			toastError(m.toast_library_update_error(), error);
 		},
 	});
-	/** The image changes the library rows shown in the navigation and admin list, not its scans or health. */
+	/** The image and icon change the library rows shown in the navigation and admin list, not its scans or health. */
 	const invalidateLibraryImages = async (libraryId: string) => {
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: libraryKeys.admin() }),
@@ -211,6 +211,28 @@ export function useAdminLibraries() {
 			toastError(m.toast_library_image_remove_error(), error);
 		},
 	});
+	const uploadIconMutation = useMutation({
+		mutationFn: ({ libraryId, file }: { libraryId: string; file: File }) => reelvault.libraries.uploadLibraryIcon(libraryId, file),
+		onSuccess: async (_, { libraryId }) => {
+			await invalidateLibraryImages(libraryId);
+			toast.success(m.toast_library_icon_updated());
+		},
+		onError: (error) => {
+			console.error("Failed to upload library icon", error);
+			toastError(m.toast_library_icon_update_error(), error);
+		},
+	});
+	const removeIconMutation = useMutation({
+		mutationFn: (libraryId: string) => reelvault.libraries.deleteLibraryIcon(libraryId),
+		onSuccess: async (_, libraryId) => {
+			await invalidateLibraryImages(libraryId);
+			toast.success(m.toast_library_icon_removed());
+		},
+		onError: (error) => {
+			console.error("Failed to remove library icon", error);
+			toastError(m.toast_library_icon_remove_error(), error);
+		},
+	});
 
 	return {
 		libraries: librariesQuery.data?.data ?? [],
@@ -235,6 +257,10 @@ export function useAdminLibraries() {
 		isUploadingLibraryImage: uploadImageMutation.isPending,
 		removeLibraryImage: removeImageMutation.mutateAsync,
 		isRemovingLibraryImage: removeImageMutation.isPending,
+		uploadLibraryIcon: uploadIconMutation.mutateAsync,
+		isUploadingLibraryIcon: uploadIconMutation.isPending,
+		removeLibraryIcon: removeIconMutation.mutateAsync,
+		isRemovingLibraryIcon: removeIconMutation.isPending,
 		// Every in-flight request, not only the latest call: two libraries scanned
 		// back to back both keep their spinner until their own request settles.
 		deletingIds: usePendingIds(LIBRARY_DELETE_KEY, libraryIdOf),

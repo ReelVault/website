@@ -46,6 +46,7 @@ function library(): LibraryWithRelations {
 		name: "Films",
 		type: "movies",
 		imageId: null,
+		icon: null,
 		sidecarFlavor: "reelvault",
 		metadataLanguage: null,
 		metadataStorageMode: "database",

@@ -1,21 +1,9 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-	AlertTriangle,
-	Clapperboard,
-	Copy,
-	FileVideo,
-	FileWarning,
-	MoreVertical,
-	Pencil,
-	RefreshCw,
-	ScanSearch,
-	Trash2,
-	Tv,
-	Video,
-} from "lucide-react";
+import { AlertTriangle, Copy, FileVideo, FileWarning, MoreVertical, Pencil, RefreshCw, ScanSearch, Trash2 } from "lucide-react";
 import { CopyIcon } from "@/components/copy-icon";
+import { LibraryIcon } from "@/components/library-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CardHeader } from "@/components/ui/card";
@@ -42,13 +30,6 @@ interface LibraryCardHeaderProps {
 	onCheckErrors: (libraryId: string) => void;
 	onShowIgnoredAssets: (libraryId: string) => void;
 	onShowScanFindings: (libraryId: string) => void;
-}
-
-function typeIcon(type: LibraryWithRelations["type"]) {
-	if (type === "movies") return <Clapperboard className="size-5" />;
-	if (type === "local_videos") return <Video className="size-5" />;
-
-	return <Tv className="size-5" />;
 }
 
 function typeBadgeVariant(type: LibraryWithRelations["type"]) {
@@ -84,7 +65,7 @@ export function LibraryCardHeader({
 							: "border-secondary-foreground/20 bg-secondary/20 text-secondary-foreground",
 					)}
 				>
-					{typeIcon(lib.type)}
+					<LibraryIcon library={lib} className="size-5" />
 				</div>
 
 				<div className="min-w-0">

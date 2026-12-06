@@ -117,7 +117,7 @@ export function LibraryImageField({ libraryId, name, imageId }: LibraryImageFiel
 	);
 }
 
-function readAsDataUrl(file: File): Promise<string> {
+export function readAsDataUrl(file: File): Promise<string> {
 	return new Promise((resolve, reject) => {
 		const reader = new FileReader();
 		reader.addEventListener("load", (event) => {
