@@ -1,3 +1,4 @@
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
 import { type QueryClient, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { detach } from "@/lib/detach";
@@ -106,6 +107,11 @@ export function useDeletePlaylist() {
 	});
 }
 
+/** The server answers 409 `playlists.item_duplicate` when the playlist already holds the title. */
+function isDuplicateItemError(error: unknown): boolean {
+	return error instanceof ReelVaultError && error.code === "playlists.item_duplicate";
+}
+
 export function useAddPlaylistItem() {
 	const queryClient = useQueryClient();
 
@@ -120,7 +126,15 @@ export function useAddPlaylistItem() {
 			toast.success(m.toast_playlist_item_added({ name: playlistName }));
 		},
 		// The server's limit message reaches the toast through the error code (409 playlists.item_limit_reached).
-		onError: (error) => toastError(m.toast_playlist_item_add_failed(), error),
+		onError: (error) => {
+			if (isDuplicateItemError(error)) {
+				toast.info(m.toast_playlist_item_duplicate());
+
+				return;
+			}
+
+			toastError(m.toast_playlist_item_add_failed(), error);
+		},
 	});
 }
 

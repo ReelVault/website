@@ -355,6 +355,10 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: m.admin_settings_allow_registration(),
 		description: m.admin_settings_registration_description(),
 	},
+	"auth.pluginRoleClaims": {
+		label: m.admin_settings_plugin_role_claims_label(),
+		description: m.admin_settings_plugin_role_claims_description(),
+	},
 	"system.database.operationRetentionDays": {
 		label: m.admin_settings_worker_history_days(),
 		description: m.admin_settings_job_history_days(),
@@ -368,6 +372,10 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"network.allowedOrigins": {
 		label: m.admin_settings_allowed_urls_description(),
 		description: m.admin_settings_allowed_urls_description(),
+	},
+	"network.allowedHosts": {
+		label: m.admin_settings_allowed_hosts_label(),
+		description: m.admin_settings_allowed_hosts_description(),
 	},
 	"network.trustLocalNetworks": {
 		label: m.admin_settings_label_lan_trust(),

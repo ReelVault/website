@@ -1,7 +1,14 @@
 # v1.6.0
 
+### Features
+
+- **Library icons** — the admin library form has an Icon field. Choose one of about 120 built-in icons, searchable by name and by keyword, or upload your own PNG, WebP, JPEG or SVG up to 256 KB; a new library takes its uploaded icon once it is saved. Without a choice a library uses the default icon for its type. The icon appears in the admin library list and, for libraries without artwork, in the navigation menu.
+- **Quick connect shows the device before it is authorized** — the page reads the device that started a code and shows its browser and operating system (the full user agent is in a tooltip), its network address and when it started. Approving the code then needs a separate confirmation, "Yes, it's my device — sign in". A code the server no longer knows shows the invalid code message, and a pairing screen whose status check comes from another network than the one that started it says the device must be on the same network.
+- **Host names and plugin role settings** — the admin settings show `network.allowedHosts`, a comma-separated list of host names the server answers to (empty keeps the host check off), and `auth.pluginRoleClaims`, which lets a plugin sign-in grant the administrator role only when it is turned on. The local network trust setting now says it is off by default.
+
 ### UI
 
+- **Duplicate playlist title notice** — adding a title a playlist already holds shows "This title is already on this playlist." as an info toast instead of the generic add error.
 - **Update confirmation without a typed word** — installing or rolling back a server or web UI update, and the combined server and web UI install, asks for confirmation with the release facts and a warning, and the accept button applies it. The Updates page no longer asks to type a confirmation phrase; settings and database restore still do.
 - **Continue watching card click** — clicking a card opens the title's details page. The round play button in the middle of the card starts playback, with its own label for keyboard and screen reader users, and so does the Resume item in the card's menu.
 - **Continue watching actions** — the hover icons and the context menu offer the same actions on each card. A visible card has Remove from Continue Watching, which moves the title to the paused list and shows an Undo toast; its Reset progress action is gone. A paused card has Restore to Continue Watching and Remove progress, which clears the title's progress and removes it from the paused list, so a paused title can now be removed.

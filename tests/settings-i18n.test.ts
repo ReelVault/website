@@ -23,3 +23,23 @@ describe("labels for the cast, discovery and push settings", () => {
 		);
 	});
 });
+
+describe("labels for the host allow-list, plugin role claims and local network trust", () => {
+	test("network.allowedHosts is labelled as a host name list", () => {
+		expect(getSettingLabel("network.allowedHosts")).toBe("Allowed host names");
+		expect(getSettingDescription("network.allowedHosts")).toBe(
+			"Host names the server answers to, besides localhost, IP addresses and the public URL. Separate them with commas. Leave empty to turn the host check off.",
+		);
+	});
+
+	test("auth.pluginRoleClaims says a plugin can only grant the administrator role when it is on", () => {
+		expect(getSettingLabel("auth.pluginRoleClaims")).toBe("Plugin sign-in can grant the administrator role");
+		expect(getSettingDescription("auth.pluginRoleClaims")).toBe(
+			"Off ignores the role a plugin identity provider sends. On lets it promote an existing account to administrator. Turn it on only for providers you trust.",
+		);
+	});
+
+	test("network.trustLocalNetworks describes the off default", () => {
+		expect(getSettingDescription("network.trustLocalNetworks")).toStartWith("Off by default.");
+	});
+});
