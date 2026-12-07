@@ -1,4 +1,5 @@
 import { IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
+import { createStorageChannel } from "./storage-preferences";
 
 const BLUR_STORAGE_KEY = "reelvault:web:blurBackdrops";
 const WIDTH_STORAGE_KEY = "reelvault:web:imageWidthLimit";
@@ -7,66 +8,42 @@ const WIDTH_STORAGE_KEY = "reelvault:web:imageWidthLimit";
 // full-width backdrops below the screen width, so they look soft at 1x and 2x.
 export const DEFAULT_IMAGE_WIDTH_LIMIT = 1920;
 
-const listeners = new Set<() => void>();
-let storageBound = false;
-
-function readStored(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function writeStored(key: string, value: string): void {
-	try {
-		localStorage.setItem(key, value);
-	} catch {
-		// Browser storage is best-effort (private mode / disabled storage).
-	}
-}
-
-function emit(): void {
-	for (const listener of listeners) listener();
-}
-
-function bindStorageEvents(): void {
-	if (storageBound || typeof window === "undefined") return;
-	storageBound = true;
-	window.addEventListener("storage", (event) => {
-		if (event.key === BLUR_STORAGE_KEY || event.key === WIDTH_STORAGE_KEY) emit();
-	});
-}
+const channel = createStorageChannel((key) => key === BLUR_STORAGE_KEY || key === WIDTH_STORAGE_KEY);
 
 export function subscribeWebDisplayPreferences(listener: () => void): () => void {
-	listeners.add(listener);
-	bindStorageEvents();
-
-	return () => {
-		listeners.delete(listener);
-	};
+	return channel.subscribe(listener);
 }
 
 /** No server preference exists for these display-only choices, so they stay local. */
 export function getBackdropBlur(): boolean {
-	return readStored(BLUR_STORAGE_KEY) === "true";
+	return channel.read(BLUR_STORAGE_KEY) === "true";
 }
 
 export function setBackdropBlur(enabled: boolean): void {
-	writeStored(BLUR_STORAGE_KEY, String(enabled));
-	emit();
+	channel.write(BLUR_STORAGE_KEY, String(enabled));
+	channel.emit();
 }
 
-export function getImageWidthLimit(): number {
-	const stored = Number.parseInt(readStored(WIDTH_STORAGE_KEY) ?? "", 10);
+let cachedWidthRaw: string | null | undefined;
+let cachedWidthLimit = DEFAULT_IMAGE_WIDTH_LIMIT;
 
-	return IMAGE_SUPPORTED_WIDTHS.find((width) => width === stored) ?? DEFAULT_IMAGE_WIDTH_LIMIT;
+export function getImageWidthLimit(): number {
+	const raw = channel.read(WIDTH_STORAGE_KEY);
+	// snapImageWidth asks for this several times per rendered image; the stored
+	// string is the cache key, so any change (setter or another tab) is seen.
+	if (raw === cachedWidthRaw) return cachedWidthLimit;
+
+	cachedWidthRaw = raw;
+	const stored = Number.parseInt(raw ?? "", 10);
+	cachedWidthLimit = IMAGE_SUPPORTED_WIDTHS.find((width) => width === stored) ?? DEFAULT_IMAGE_WIDTH_LIMIT;
+
+	return cachedWidthLimit;
 }
 
 export function setImageWidthLimit(width: number): void {
 	const supported = IMAGE_SUPPORTED_WIDTHS.find((candidate) => candidate === width);
 	if (supported === undefined) return;
 
-	writeStored(WIDTH_STORAGE_KEY, String(supported));
-	emit();
+	channel.write(WIDTH_STORAGE_KEY, String(supported));
+	channel.emit();
 }

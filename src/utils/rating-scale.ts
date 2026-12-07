@@ -1,3 +1,5 @@
+import { createStorageChannel } from "./storage-preferences";
+
 export const RATING_SCALES = ["like", "five", "ten"] as const;
 export type RatingScale = (typeof RATING_SCALES)[number];
 
@@ -5,37 +7,7 @@ export const DEFAULT_RATING_SCALE: RatingScale = "like";
 
 const STORAGE_PREFIX = "reelvault:web:ratingScale:";
 
-const listeners = new Set<() => void>();
-let storageBound = false;
-
-function readStored(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function writeStored(key: string, value: string | null): void {
-	try {
-		if (value === null) localStorage.removeItem(key);
-		else localStorage.setItem(key, value);
-	} catch {
-		// Private browsing can block storage; the in-memory preference still applies this session.
-	}
-}
-
-function emit(): void {
-	for (const listener of listeners) listener();
-}
-
-function bindStorageEvents(): void {
-	if (storageBound || typeof window === "undefined") return;
-	storageBound = true;
-	window.addEventListener("storage", (event) => {
-		if (event.key?.startsWith(STORAGE_PREFIX)) emit();
-	});
-}
+const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 export function parseRatingScale(raw: string | null | undefined): RatingScale {
 	return RATING_SCALES.find((scale) => scale === raw) ?? DEFAULT_RATING_SCALE;
@@ -43,12 +15,12 @@ export function parseRatingScale(raw: string | null | undefined): RatingScale {
 
 /** A display-only per-profile choice: the server profile has no rating-scale field. */
 export function getRatingScale(profileId: string): RatingScale {
-	return parseRatingScale(readStored(`${STORAGE_PREFIX}${profileId}`));
+	return parseRatingScale(channel.read(`${STORAGE_PREFIX}${profileId}`));
 }
 
 export function setRatingScale(profileId: string, scale: RatingScale): void {
-	writeStored(`${STORAGE_PREFIX}${profileId}`, scale === DEFAULT_RATING_SCALE ? null : scale);
-	emit();
+	channel.write(`${STORAGE_PREFIX}${profileId}`, scale === DEFAULT_RATING_SCALE ? null : scale);
+	channel.emit();
 }
 
 export function resetRatingScale(profileId: string): void {
@@ -56,12 +28,7 @@ export function resetRatingScale(profileId: string): void {
 }
 
 export function subscribeRatingScale(listener: () => void): () => void {
-	listeners.add(listener);
-	bindStorageEvents();
-
-	return () => {
-		listeners.delete(listener);
-	};
+	return channel.subscribe(listener);
 }
 
 /** Server bucket thresholds for an exact 0–10 value (mirrors the rating service). */

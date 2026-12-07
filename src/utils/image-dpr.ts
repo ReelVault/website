@@ -22,10 +22,15 @@ export function imageWidthForDpr(cssWidth: number, dpr: number, limit: number = 
 /** Reuse the server-supported widths; never request a size the image route rejects. */
 export function snapImageWidth(targetWidth: number, limit: number = getImageWidthLimit()): number {
 	const rounded = Math.round(targetWidth);
-	const candidates = IMAGE_SUPPORTED_WIDTHS.filter((width) => width <= limit);
-	const maxWidth = candidates[candidates.length - 1] ?? IMAGE_SUPPORTED_WIDTHS[0];
+	let maxWidth: number = IMAGE_SUPPORTED_WIDTHS[0];
 
-	return candidates.find((width) => width >= rounded) ?? maxWidth;
+	for (const width of IMAGE_SUPPORTED_WIDTHS) {
+		if (width > limit) break;
+		maxWidth = width;
+		if (width >= rounded) return width;
+	}
+
+	return maxWidth;
 }
 
 export function imageWidthForDisplay(cssWidth: number, dpr: number, limit: number = getImageWidthLimit()): number {

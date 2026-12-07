@@ -24,6 +24,12 @@
 
 - **A quoted search survives the URL** — a value that starts and ends with a double quote (a search for `"matrix"`) was read back without its quotes, because the URL serializer decodes the older JSON-quoted form. Such a value is now encoded once more, so every string the router writes round-trips.
 
+### Performance
+
+- **Smaller font payload** — Poppins is served as woff2 only, and only the latin and latin-ext subsets the UI renders (English and Polish). The build ships 12 font files totalling 78 KB instead of 36 files totalling 717 KB, and the stylesheet drops 2.9 KB. Every browser the es2022 build supports reads woff2, so a modern client requests the same glyphs as before.
+- **Type-check cache out of the deployable build** — `tsc` wrote its 2.3 MB incremental cache to `dist/tsconfig.tsbuildinfo`, which every deploy carried as a dead file. It now lives under `node_modules/.cache`, taking 2.3 MB off the build output.
+- **Cheaper image URLs** — a poster's source, placeholder and srcset are built without parsing a `URL`, the API base is resolved once per srcset instead of once per candidate, and the per-profile width limit is cached by its stored value. Building one poster URL runs 1.32M ops/s instead of 843k (+56%) and a fill srcset 315k instead of 133k (2.4×) on Bun 1.4.5.
+
 # v1.5.1
 
 ### Features

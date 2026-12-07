@@ -1,4 +1,5 @@
 import type { MetadataType } from "@reelvault/sdk";
+import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
 
 export const LIBRARY_VIEW_MODES = ["grid", "list"] as const;
 export const LIBRARY_CARD_SIZES = ["compact", "normal", "large"] as const;
@@ -33,8 +34,7 @@ export const DEFAULT_LIBRARY_VIEW_PREFERENCES: LibraryViewPreferences = {
 
 const STORAGE_PREFIX = "reelvault:web:libraryView:";
 
-const listeners = new Set<() => void>();
-let storageBound = false;
+const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 const VIEW_MODE_SET: ReadonlySet<string> = new Set(LIBRARY_VIEW_MODES);
 const CARD_SIZE_SET: ReadonlySet<string> = new Set(LIBRARY_CARD_SIZES);
@@ -47,35 +47,6 @@ const isCardSize = (value: unknown): value is LibraryCardSize => typeof value ==
 const isSortBy = (value: unknown): value is LibrarySortBy => typeof value === "string" && SORT_BY_SET.has(value);
 const isSortOrder = (value: unknown): value is LibrarySortOrder => typeof value === "string" && SORT_ORDER_SET.has(value);
 const isDefaultType = (value: unknown): value is LibraryDefaultType => typeof value === "string" && TYPE_SET.has(value);
-
-function readStored(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function writeStored(key: string, value: string | null): void {
-	try {
-		if (value === null) localStorage.removeItem(key);
-		else localStorage.setItem(key, value);
-	} catch {
-		// Browser storage is best-effort (private mode / disabled storage).
-	}
-}
-
-function emit(): void {
-	for (const listener of listeners) listener();
-}
-
-function bindStorageEvents(): void {
-	if (storageBound || typeof window === "undefined") return;
-	storageBound = true;
-	window.addEventListener("storage", (event) => {
-		if (event.key?.startsWith(STORAGE_PREFIX)) emit();
-	});
-}
 
 /** Stale or hand-edited values fall back field by field to the defaults. */
 export function parseLibraryViewPreferences(raw: string | null | undefined): LibraryViewPreferences {
@@ -130,24 +101,16 @@ export function isDefaultLibraryViewPreferences(preferences: LibraryViewPreferen
 }
 
 /** Display-only choices: the server has no profile field for layout or library defaults. */
-const libraryViewSnapshotCache = new Map<string, { raw: string | null; value: LibraryViewPreferences }>();
+const readLibraryViewPreferences = createSnapshotReader(channel.read, parseLibraryViewPreferences);
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getLibraryViewPreferences(profileId: string): LibraryViewPreferences {
-	const key = `${STORAGE_PREFIX}${profileId}`;
-	const raw = readStored(key);
-	const cached = libraryViewSnapshotCache.get(key);
-	if (cached?.raw === raw) return cached.value;
-
-	const value = parseLibraryViewPreferences(raw);
-	libraryViewSnapshotCache.set(key, { raw, value });
-
-	return value;
+	return readLibraryViewPreferences(`${STORAGE_PREFIX}${profileId}`);
 }
 
 export function setLibraryViewPreferences(profileId: string, preferences: LibraryViewPreferences): void {
-	writeStored(`${STORAGE_PREFIX}${profileId}`, serializeLibraryViewPreferences(preferences));
-	emit();
+	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeLibraryViewPreferences(preferences));
+	channel.emit();
 }
 
 /** Remember the sorting chosen in a library as the profile's next default. */
@@ -158,17 +121,12 @@ export function setLibraryViewSort(profileId: string, patch: Partial<Pick<Librar
 }
 
 export function resetLibraryViewPreferences(profileId: string): void {
-	writeStored(`${STORAGE_PREFIX}${profileId}`, null);
-	emit();
+	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
+	channel.emit();
 }
 
 export function subscribeLibraryViewPreferences(listener: () => void): () => void {
-	listeners.add(listener);
-	bindStorageEvents();
-
-	return () => {
-		listeners.delete(listener);
-	};
+	return channel.subscribe(listener);
 }
 
 /** The default type only applies when the library being opened is of that type. */

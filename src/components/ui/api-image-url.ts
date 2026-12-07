@@ -14,6 +14,58 @@ const FILL_CSS_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
  */
 export const DISPLAY_IMAGE_QUALITY = 85;
 
+const ABSOLUTE_URL_REGEX = /^[a-z][a-z\d+.-]*:/i;
+
+/** Absolute base for an image path, falling back to the page origin when the API base is relative. */
+function imageUrlBase(imagePath: string): string {
+	const pageOrigin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
+	try {
+		const resolved = resolveApiPath(imagePath);
+		if (ABSOLUTE_URL_REGEX.test(resolved)) return resolved;
+	} catch {
+		// An invalid base must not break rendering; use the page origin.
+	}
+
+	return `${pageOrigin}${imagePath}`;
+}
+
+function imageUrlWithBase(
+	base: string,
+	options?: {
+		width?: number;
+		height?: number;
+		quality?: number;
+		cacheKey?: string | number | Date | null;
+	},
+): string {
+	const params = new URLSearchParams();
+
+	if (options?.cacheKey != null) {
+		params.set("v", String(options.cacheKey));
+	}
+
+	if (options?.width) {
+		const snappedWidth = snapImageWidth(options.width);
+		params.set("width", String(snappedWidth));
+		params.set("w", String(snappedWidth));
+	}
+
+	if (options?.height) {
+		const snappedHeight = snapImageWidth(options.height);
+		params.set("height", String(snappedHeight));
+	}
+
+	if (options?.quality) {
+		const quality = snapImageQuality(options.quality);
+		params.set("quality", String(quality));
+		params.set("q", String(quality));
+	}
+
+	const search = params.toString();
+
+	return search.length === 0 ? base : `${base}?${search}`;
+}
+
 export function buildImageUrl(
 	fileId: string | null | undefined,
 	options?: {
@@ -25,38 +77,7 @@ export function buildImageUrl(
 ): string | null {
 	if (!fileId) return null;
 
-	const imagePath = `/v1/images/${encodeURIComponent(fileId)}`;
-	const pageOrigin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
-	let url: URL;
-	try {
-		url = new URL(resolveApiPath(imagePath));
-	} catch {
-		// An invalid base must not break rendering; use the page origin.
-		url = new URL(imagePath, pageOrigin);
-	}
-
-	if (options?.cacheKey != null) {
-		url.searchParams.set("v", String(options.cacheKey));
-	}
-
-	if (options?.width) {
-		const snappedWidth = snapImageWidth(options.width);
-		url.searchParams.set("width", String(snappedWidth));
-		url.searchParams.set("w", String(snappedWidth));
-	}
-
-	if (options?.height) {
-		const snappedHeight = snapImageWidth(options.height);
-		url.searchParams.set("height", String(snappedHeight));
-	}
-
-	if (options?.quality) {
-		const quality = snapImageQuality(options.quality);
-		url.searchParams.set("quality", String(quality));
-		url.searchParams.set("q", String(quality));
-	}
-
-	return url.toString();
+	return imageUrlWithBase(imageUrlBase(`/v1/images/${encodeURIComponent(fileId)}`), options);
 }
 
 export function apiImageLoader({ src, width, quality }: ImageLoaderProps): string {
@@ -86,6 +107,7 @@ export function buildImageSrcSet(
 ): string | undefined {
 	const candidates: string[] = [];
 	if (fileId) {
+		const base = imageUrlBase(`/v1/images/${encodeURIComponent(fileId)}`);
 		if (fill) {
 			const dpr = getDevicePixelRatio();
 			// The DPR cap can map two CSS widths to one resource width; a duplicate descriptor is dropped.
@@ -94,13 +116,13 @@ export function buildImageSrcSet(
 				const resourceWidth = imageWidthForDisplay(cssWidth, dpr);
 				if (resourceWidths.has(resourceWidth)) continue;
 				resourceWidths.add(resourceWidth);
-				const url = buildImageUrl(fileId, { width: resourceWidth, cacheKey, quality: DISPLAY_IMAGE_QUALITY });
-				if (url) candidates.push(`${url} ${resourceWidth}w`);
+				const url = imageUrlWithBase(base, { width: resourceWidth, cacheKey, quality: DISPLAY_IMAGE_QUALITY });
+				candidates.push(`${url} ${resourceWidth}w`);
 			}
 		} else {
 			for (const scale of [1, 2]) {
-				const url = buildImageUrl(fileId, { width: snapImageWidth(width * scale), cacheKey, quality: DISPLAY_IMAGE_QUALITY });
-				if (url) candidates.push(`${url} ${scale}x`);
+				const url = imageUrlWithBase(base, { width: snapImageWidth(width * scale), cacheKey, quality: DISPLAY_IMAGE_QUALITY });
+				candidates.push(`${url} ${scale}x`);
 			}
 		}
 	}

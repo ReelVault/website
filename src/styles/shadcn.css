@@ -9,7 +9,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-	/* One typeface, Poppins, for body text and headings. Self-hosted via @fontsource (see globals.css). */
+	/* One typeface, Poppins, for body text and headings. Self-hosted in src/assets/fonts (see globals.css). */
 	--font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
 	--font-heading: "Poppins", ui-sans-serif, system-ui, sans-serif;
 	/* Cue text may be Arabic, Hebrew or CJK — keep the UI font first, add script fallbacks only where needed. */

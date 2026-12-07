@@ -1,3 +1,5 @@
+import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
+
 export const DASHBOARD_ROW_IDS = ["continueWatching", "recommendations", "popular", "lastAdded"] as const;
 
 export type DashboardRowId = (typeof DASHBOARD_ROW_IDS)[number];
@@ -14,40 +16,10 @@ export const DEFAULT_DASHBOARD_ROW_PREFERENCES: DashboardRowPreferences = {
 
 const STORAGE_PREFIX = "reelvault:web:dashboardRows:";
 
-const listeners = new Set<() => void>();
-let storageBound = false;
+const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 const ROW_ID_SET: ReadonlySet<string> = new Set(DASHBOARD_ROW_IDS);
 const isRowId = (value: unknown): value is DashboardRowId => typeof value === "string" && ROW_ID_SET.has(value);
-
-function readStored(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function writeStored(key: string, value: string | null): void {
-	try {
-		if (value === null) localStorage.removeItem(key);
-		else localStorage.setItem(key, value);
-	} catch {
-		// Browser storage is best-effort (private mode / disabled storage).
-	}
-}
-
-function emit(): void {
-	for (const listener of listeners) listener();
-}
-
-function bindStorageEvents(): void {
-	if (storageBound || typeof window === "undefined") return;
-	storageBound = true;
-	window.addEventListener("storage", (event) => {
-		if (event.key?.startsWith(STORAGE_PREFIX)) emit();
-	});
-}
 
 /** Unknown ids are dropped; a missing row keeps its default position. */
 export function parseDashboardRowPreferences(raw: string | null | undefined): DashboardRowPreferences {
@@ -102,36 +74,23 @@ export function moveDashboardRow(preferences: DashboardRowPreferences, id: Dashb
 }
 
 /** Row layout is a display choice: the server has no profile field for it. */
-const dashboardRowSnapshotCache = new Map<string, { raw: string | null; value: DashboardRowPreferences }>();
+const readDashboardRowPreferences = createSnapshotReader(channel.read, parseDashboardRowPreferences);
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getDashboardRowPreferences(profileId: string): DashboardRowPreferences {
-	const key = `${STORAGE_PREFIX}${profileId}`;
-	const raw = readStored(key);
-	const cached = dashboardRowSnapshotCache.get(key);
-	if (cached?.raw === raw) return cached.value;
-
-	const value = parseDashboardRowPreferences(raw);
-	dashboardRowSnapshotCache.set(key, { raw, value });
-
-	return value;
+	return readDashboardRowPreferences(`${STORAGE_PREFIX}${profileId}`);
 }
 
 export function setDashboardRowPreferences(profileId: string, preferences: DashboardRowPreferences): void {
-	writeStored(`${STORAGE_PREFIX}${profileId}`, serializeDashboardRowPreferences(preferences));
-	emit();
+	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeDashboardRowPreferences(preferences));
+	channel.emit();
 }
 
 export function resetDashboardRowPreferences(profileId: string): void {
-	writeStored(`${STORAGE_PREFIX}${profileId}`, null);
-	emit();
+	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
+	channel.emit();
 }
 
 export function subscribeDashboardRowPreferences(listener: () => void): () => void {
-	listeners.add(listener);
-	bindStorageEvents();
-
-	return () => {
-		listeners.delete(listener);
-	};
+	return channel.subscribe(listener);
 }
