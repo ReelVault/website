@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { ApiImage } from "@/components/ui/api-image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
@@ -15,6 +16,7 @@ const COMPANY_SKELETONS = ["one", "two", "three", "four", "five", "six", "seven"
 export default function CompaniesPage() {
 	const { data, isLoading, isError, refetch } = useCompanies();
 	const companies = data?.data ?? [];
+	usePageTitle(m.web_studios_and_companies());
 
 	return (
 		<div className="cinema-page">

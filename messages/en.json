@@ -5455,6 +5455,7 @@
 	"images_format_unrecognized": "The image format could not be recognized.",
 	"images_optimized_invalid": "The optimized image is invalid.",
 	"images_unsupported_format": "This image format is not supported.",
+	"images_unreadable": "This image could not be read. It may be damaged or larger than the server can process.",
 	"image_write_failed": "The image could not be written to disk.",
 	"images_processing_kind_unknown": "The image processing kind is unknown.",
 	"notifications_create_failed": "The notification could not be created.",

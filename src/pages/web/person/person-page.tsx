@@ -1,6 +1,7 @@
 import { usePersonData } from "@/client/hooks/use-person-data";
 import { AppErrorState } from "@/components/app-states";
 import { SectionHeading } from "@/components/section-heading";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PersonFilmographyList } from "./components/person-filmography-list";
@@ -11,6 +12,7 @@ import { PersonStats } from "./components/person-stats";
 
 export default function PersonByIdPage({ id = "" }: { id?: string }) {
 	const { personData, personMetadataList, isLoading, error, refetch } = usePersonData(id);
+	usePageTitle(personData?.name);
 
 	if (isLoading) return <PersonPageSkeleton />;
 

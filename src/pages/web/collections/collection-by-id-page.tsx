@@ -5,6 +5,7 @@ import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { CollectionByIdSkeleton } from "./components/collection-by-id-skeleton";
@@ -40,6 +41,7 @@ const COLLECTION_SORT: Record<
 export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	const collectionDetailsQuery = useCollectionDetails(id);
 	const collection = collectionDetailsQuery.data;
+	usePageTitle(collection?.name);
 	const sortMode = collection?.sortMode ?? "release_date";
 	const sortConfig = COLLECTION_SORT[sortMode];
 	const collectionQuery = useMetadataCollection(id, { sortBy: sortConfig.sortBy, sortOrder: sortConfig.sortOrder });

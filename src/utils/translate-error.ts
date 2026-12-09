@@ -591,6 +591,7 @@ const dynamicMessages = {
 	images_format_unrecognized: () => m.images_format_unrecognized(),
 	images_optimized_invalid: () => m.images_optimized_invalid(),
 	images_unsupported_format: () => m.images_unsupported_format(),
+	images_unreadable: () => m.images_unreadable(),
 	image_write_failed: () => m.image_write_failed(),
 	images_processing_kind_unknown: () => m.images_processing_kind_unknown(),
 	notifications_create_failed: () => m.notifications_create_failed(),

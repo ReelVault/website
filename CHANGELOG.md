@@ -25,6 +25,9 @@
 - **False "Web UI newer" notice** — the Updates page could report that the web UI was newer than the server while both spoke the same contract. The web build wrote only its release version (1.5.1) to `version.json`, and the server compared that with the contract it speaks (1.5.0). The build now writes the contract of its release line (1.5.0). A web UI installed before this fix keeps showing the notice until it is updated.
 
 - **A quoted search survives the URL** — a value that starts and ends with a double quote (a search for `"matrix"`) was read back without its quotes, because the URL serializer decodes the older JSON-quoted form. Such a value is now encoded once more, so every string the router writes round-trips.
+- **The player stops a reconnect loop** — when a stream kept failing, the player created and dropped sessions in a loop until the server answered 429. It now allows three automatic recoveries a minute, then shows the error with a Resume button; playback past three seconds resets the count, and Resume always tries again.
+- **Admin tab title and breadcrumb on Derivatives and Curation** — both pages showed "Dashboard" in the browser tab and the breadcrumb. They now show their own names.
+- **Tab titles on studio, genre, keyword, collection and person pages** — these pages left the browser tab titled only "ReelVault". The tab now shows the studio, genre, keyword, collection or person name, and "Studios & companies" on the studio list.
 
 ### Performance
 

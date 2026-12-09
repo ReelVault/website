@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { SimplePagination } from "@/components/simple-pagination";
 import { ApiImage } from "@/components/ui/api-image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
 
 const TITLE_SKELETONS = ["one", "two", "three", "four", "five", "six"] as const;
@@ -73,6 +74,7 @@ export function TaxonomyPage({
 	metadataErrorMessage,
 }: TaxonomyPageProps) {
 	const item = taxonomyQuery.data;
+	usePageTitle(item?.name);
 
 	return (
 		<div className="cinema-page">

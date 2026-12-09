@@ -5510,6 +5510,7 @@
 	"images_format_unrecognized": "Nie udało się rozpoznać formatu obrazu.",
 	"images_optimized_invalid": "Zoptymalizowany obraz jest nieprawidłowy.",
 	"images_unsupported_format": "Ten format obrazu nie jest obsługiwany.",
+	"images_unreadable": "Nie udało się odczytać tego obrazu. Może być uszkodzony albo większy, niż serwer potrafi przetworzyć.",
 	"image_write_failed": "Nie udało się zapisać obrazu na dysku.",
 	"images_processing_kind_unknown": "Nieznany rodzaj przetwarzania obrazu.",
 	"notifications_create_failed": "Nie udało się utworzyć powiadomienia.",
