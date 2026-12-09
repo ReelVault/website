@@ -87,7 +87,7 @@ describe("remote access card", () => {
 		expect(view.getAllByText(m.remote_access_status_ok())).toHaveLength(2);
 		expect(view.getAllByText(m.remote_access_status_warn())).toHaveLength(2);
 		expect(view.getByText(m.remote_access_status_fail())).toBeTruthy();
-		expect(view.getByText("HTTPS is enabled — the connection is encrypted, so login and passwords are protected.")).toBeTruthy();
+		expect(view.getByText("HTTPS is enabled: the connection is encrypted, so logins and passwords are protected.")).toBeTruthy();
 		expect(
 			view.getByText(
 				"Behind a reverse proxy, set APP_TRUSTED_PROXY_COUNT=1; otherwise the rate limiter sees proxy addresses, not clients.",

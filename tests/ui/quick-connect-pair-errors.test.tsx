@@ -80,7 +80,7 @@ afterEach(() => {
 
 describe("quick-connect pairing status errors", () => {
 	test("a 429 on the status check shows the error and a retry, not the waiting line", async () => {
-		await expectErrorThenRetry(429, "Too Many Requests", "Too many requests. Please try again later.");
+		await expectErrorThenRetry(429, "Too Many Requests", "Too many requests. Try again later.");
 	}, 10_000);
 
 	test("a 403 on the status check shows the error and a retry, not the waiting line", async () => {

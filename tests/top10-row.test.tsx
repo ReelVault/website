@@ -117,7 +117,7 @@ describe("Top 10 row", () => {
 			await Promise.resolve();
 		});
 
-		expect(view.getByText("Couldn't load the Top 10 ranking")).not.toBeNull();
+		expect(view.getByText("Could not load the Top 10 ranking")).not.toBeNull();
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		expect(retries).toBe(1);
 	});

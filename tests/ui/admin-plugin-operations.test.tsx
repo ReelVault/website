@@ -112,7 +112,7 @@ describe("plugin operations panel", () => {
 		const button = view.getByRole("button", { name: "Reset circuits" }) as HTMLButtonElement;
 
 		expect(button.disabled).toBe(true);
-		expect(button.title).toBe("You do not have permission to perform this action.");
+		expect(button.title).toBe("You don't have permission to do this.");
 	});
 
 	test("shows an empty state when nothing has been tracked", () => {
@@ -130,7 +130,7 @@ describe("plugin operations panel", () => {
 		state.statsQuery = { isLoading: false, isError: true, error: new Error("offline"), refetch: () => Promise.resolve() };
 		const view = render(<PluginOperationsPanel pluginId={PLUGIN_ID} />);
 
-		expect(view.getByText("Failed to load operation counters")).toBeTruthy();
+		expect(view.getByText("Could not load operation counters")).toBeTruthy();
 		expect(view.getByRole("button", { name: RETRY_BUTTON })).toBeTruthy();
 	});
 });

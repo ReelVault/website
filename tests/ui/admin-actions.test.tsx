@@ -295,7 +295,7 @@ describe("admin download actions", () => {
 		const view = render(<AdminDownloadsPageComponent />);
 
 		expect((view.getByRole("button", { name: "Delete file" }) as HTMLButtonElement).disabled).toBe(true);
-		expect(view.getByText("You do not have permission to perform this action.")).toBeTruthy();
+		expect(view.getByText("You don't have permission to do this.")).toBeTruthy();
 		expect(view.getByText("This download cannot be retried. Start a new download instead.")).toBeTruthy();
 	});
 });

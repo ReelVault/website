@@ -82,7 +82,7 @@ describe("admin create-user form", () => {
 		fillForm(view);
 		fireEvent.click(view.getByRole("button", { name: "Create account" }));
 
-		await waitFor(() => expect(view.getByText("Failed to create the account.")).toBeTruthy());
+		await waitFor(() => expect(view.getByText("Could not create the account.")).toBeTruthy());
 		expect((view.getByLabelText("Name") as HTMLInputElement).value).toBe("Ada Lovelace");
 	});
 });

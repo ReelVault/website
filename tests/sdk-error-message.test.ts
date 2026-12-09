@@ -20,7 +20,7 @@ describe("SDK failures on the screen", () => {
 	test("a network failure says the server could not be reached, in English", () => {
 		overwriteGetLocale(() => "en");
 
-		expect(getSdkErrorMessage(NETWORK_FAILURE)).toBe("We could not reach the server. Check your connection and try again.");
+		expect(getSdkErrorMessage(NETWORK_FAILURE)).toBe("Could not reach the server. Check your connection and try again.");
 	});
 
 	test("a network failure says the same in Polish, never the SDK's English text", () => {

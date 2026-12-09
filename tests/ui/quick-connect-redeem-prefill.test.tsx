@@ -16,7 +16,7 @@ const { QuickConnectRedeemForm } = await import("@/pages/auth/quick-connect/comp
 
 overwriteGetLocale(() => "en");
 
-const SIGN_IN_BUTTON = "Log in with code";
+const SIGN_IN_BUTTON = "Sign in with code";
 
 function renderRedeemForm(initialCode: string) {
 	return render(

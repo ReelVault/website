@@ -33,7 +33,7 @@ overwriteGetLocale(() => "en");
 
 const CHECK_URL = "/v1/auth/quick-connect/check";
 const WAITING_TEXT = "Waiting for authorization…";
-const RATE_LIMITED_TEXT = "Too many requests. Please try again later.";
+const RATE_LIMITED_TEXT = "Too many requests. Try again later.";
 
 function renderView() {
 	return render(

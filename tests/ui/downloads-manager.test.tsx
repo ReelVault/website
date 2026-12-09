@@ -88,7 +88,7 @@ await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockCon
 
 await mockRouter();
 
-const EMPTY_LIST_HINT = /No files have been queued for download yet/;
+const EMPTY_LIST_HINT = /No downloads queued yet/;
 
 const { default: DownloadsPage } = await import("@/pages/user/downloads/downloads-page");
 
@@ -203,7 +203,7 @@ describe("downloads manager", () => {
 		failedList = true;
 		const view = await renderPage();
 
-		expect(view.getByText("Failed to fetch the download task list.")).toBeTruthy();
+		expect(view.getByText("Could not fetch the download task list.")).toBeTruthy();
 		expect(view.getByRole("button", { name: "Retry" })).toBeTruthy();
 	});
 });

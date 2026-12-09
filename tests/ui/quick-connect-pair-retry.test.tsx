@@ -23,7 +23,7 @@ const { m } = await import("@/paraglide/messages");
 overwriteGetLocale(() => "en");
 
 const CHECK_URL = "/v1/auth/quick-connect/check";
-const RATE_LIMITED_TEXT = "Too many requests. Please try again later.";
+const RATE_LIMITED_TEXT = "Too many requests. Try again later.";
 
 /** The pairing wiring of the sign-in screen, without its router. */
 function PairingScreen({ onSuccess }: { onSuccess: () => void }) {

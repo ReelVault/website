@@ -15,7 +15,7 @@
 
 </div>
 
-This is the web app for [ReelVault](https://github.com/ReelVault/reelvault). It's what you and your family see in the browser: the library you browse, the player you watch in, and the admin panel where you set things up.
+This is the web app for [ReelVault](https://github.com/ReelVault/reelvault). It's what you and your family see in the browser: the library, the player and the admin panel.
 
 <table>
 <tr>
@@ -32,12 +32,12 @@ This is the web app for [ReelVault](https://github.com/ReelVault/reelvault). It'
 | ▶ **A player that remembers**          | Resume, subtitles, audio tracks, skip buttons, a sleep timer and playback stats. Start on the TV, finish on your phone — your progress is tied to your profile. |
 | 👤 **A space that's yours**            | Watchlist, downloads, notifications and settings belong to your profile, so nobody else's choices get in your way.                                              |
 | ⚙️ **Admin tools, too**                | Manage libraries, users, plugins, background jobs, streaming and diagnostics from the same app.                                                                 |
-| 📱 **Made for phones, too**            | The layout adapts to phones and tablets, with dialogs that slide up from the bottom and buttons big enough for a thumb.                                         |
+| 📱 **Made for phones, too**            | The layout adapts to phones and tablets, with bottom-sheet dialogs and thumb-sized buttons.                                                                     |
 | 🌍 **Available in your language**      | English is the base, with more locales available. Audio and subtitle languages are set separately from the interface language.                                  |
 
 ## Development
 
-This part is for people working on the web app. If you're just looking for the user guide, see [Web app](https://reelvault.org/guide/website).
+This part is for people working on the web app. For the user guide, see [Web app](https://reelvault.org/guide/website).
 
 ### Stack
 
@@ -58,7 +58,7 @@ The build targets **ES2022**. Supported minimums:
 | Safari / iOS Safari            | 17                                                    |
 | Android TV / Google TV WebView | 120 (Android TV 11+ with current Play system updates) |
 
-Older TV WebViews are not supported. ES2023 built-ins (`toSorted`, `toReversed`, `findLast`, `Object.hasOwn`) are only used through the small fallbacks in `src/utils/compat.ts` — no polyfill dependency. `Intl.Segmenter` is optional: without it, language-name capitalization uses a grapheme-safe fallback.
+Older TV WebViews are not supported. ES2023 built-ins (`toSorted`, `toReversed`, `findLast`, `Object.hasOwn`) go through the small fallbacks in `src/utils/compat.ts`, with no polyfill dependency. `Intl.Segmenter` is optional: without it, language-name capitalization uses a grapheme-safe fallback.
 
 ### What you need
 
@@ -104,7 +104,7 @@ These are project scripts — run them with `bun run` from the repository root:
 
 Copy `.env.example` to `.env`:
 
-- `VITE_REELVAULT_API_URL`: the address of the server your frontend talks to. It must be an **absolute** URL; an optional path prefix is preserved for API calls and image URLs (e.g. `https://tv.lan/reelvault` serves both at `https://tv.lan/reelvault/v1/...`). A relative value such as `/api` is rejected with a clear error — proxy paths are not accepted as an API base. In development, Vite still proxies `/v1` and `/api`, so you can usually leave the variable empty. On your LAN, the browser finds the server on the same machine automatically.
+- `VITE_REELVAULT_API_URL`: the address of the server your frontend talks to. It must be an **absolute** URL; an optional path prefix is preserved for API calls and image URLs (e.g. `https://tv.lan/reelvault` serves both at `https://tv.lan/reelvault/v1/...`). A relative value such as `/api` is rejected: proxy paths are not a valid API base. In development, Vite still proxies `/v1` and `/api`, so you can usually leave the variable empty. On your LAN, the browser finds the server on the same machine automatically.
 - `REELVAULT_API_URL`: used only by `server.ts`, the production proxy.
 
 ### Adding a language
@@ -136,7 +136,7 @@ When the API changes, rebuild the SDK and refresh your local copy. [AGENTS.md](A
 
 - `ci.yml`: type-check, lint, Knip and tests. Also called by the release workflow as a fallback gate when the commit has no CI result.
 - `react-doctor.yml`: advisory React scan on PRs and pushes to `main`.
-- `release.yml`: builds the web artifacts for a `v*` tag after the CI gate passes — it reuses the commit's existing CI result and only runs the checks itself when there is none — and publishes the GitHub release.
+- `release.yml`: builds and publishes the web artifacts for a `v*` tag. It reuses the commit's existing CI result and runs the checks itself only when there is none.
 
 Contributions are welcome — see [CONTRIBUTING.md](https://github.com/ReelVault/.github/blob/main/CONTRIBUTING.md).
 

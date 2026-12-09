@@ -61,7 +61,7 @@ describe("transcode finished notice", () => {
 		view.rerender(<Probe data={{ ...finished }} />);
 
 		expect(notices).toHaveBeenCalledTimes(1);
-		expect(notices).toHaveBeenCalledWith("Preparation finished successfully");
+		expect(notices).toHaveBeenCalledWith("Preparation finished");
 	});
 
 	test("a title that was already finished when the player opened stays silent", () => {

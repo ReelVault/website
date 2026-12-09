@@ -168,7 +168,7 @@ describe("upcoming page", () => {
 
 		state = { ...baseState(), groups: [], query: { isLoading: false, isError: true, error: new Error("boom"), refetch } };
 		view = renderPage();
-		await waitFor(() => expect(within(view.baseElement).getByText("Failed to load upcoming titles.")).not.toBeNull());
+		await waitFor(() => expect(within(view.baseElement).getByText("Could not load upcoming titles.")).not.toBeNull());
 		fireEvent.click(within(view.baseElement).getByRole("button", { name: "Try again" }));
 		expect(refetch).toHaveBeenCalled();
 	});

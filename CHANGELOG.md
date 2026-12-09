@@ -18,6 +18,8 @@
 - **Remote access shows one deployment tier** — the remote-access section of the admin settings names the setup that matches the current public address: Quick (one PC on the local network, plain HTTP), Home HTTPS (HTTPS on a local name) or Remote (a domain with WireGuard). It lists only that tier's checks.
 - **First-run screen lists the server's addresses** — while setup is required and no public URL is set, the setup screen shows a "Connect from other devices" box with the server's address on each local network, including its port, each with a copy button. It also says whether apps on the network can find the server automatically.
 
+- **Clearer interface copy** — a pass over the English strings: shorter sentences, direct wording, one term for signing in and one phrasing for errors. Keys and other languages are unchanged.
+
 ### Fixes
 
 - **False "Web UI newer" notice** — the Updates page could report that the web UI was newer than the server while both spoke the same contract. The web build wrote only its release version (1.5.1) to `version.json`, and the server compared that with the contract it speaks (1.5.0). The build now writes the contract of its release line (1.5.0). A web UI installed before this fix keeps showing the notice until it is updated.

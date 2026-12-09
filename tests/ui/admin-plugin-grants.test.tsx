@@ -106,7 +106,7 @@ describe("plugin grant panel", () => {
 		const view = render(<PluginGrantPanel pluginId={baseGrant.pluginId} />);
 		const revoke = view.getByRole("button", { name: "Revoke consent" }) as HTMLButtonElement;
 		expect(revoke.disabled).toBe(true);
-		expect(revoke.title).toBe("The plugin has not been granted consent.");
+		expect(revoke.title).toBe("The plugin has no consent yet.");
 
 		fireEvent.click(await view.findByRole("button", { name: "Approve" }));
 		const dialog = await screen.findByRole("alertdialog");
@@ -143,7 +143,7 @@ describe("plugin grant panel", () => {
 		expect(view.getByText(APPROVED_BY)).toBeTruthy();
 		const approve = view.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
 		expect(approve.disabled).toBe(true);
-		expect(approve.title).toBe("You do not have permission to perform this action.");
+		expect(approve.title).toBe("You don't have permission to do this.");
 
 		fireEvent.click(await view.findByRole("button", { name: "Revoke consent" }));
 		const dialog = await screen.findByRole("alertdialog");
