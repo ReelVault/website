@@ -160,7 +160,7 @@ export interface PlayerActionsValue {
 	setVolume: (volume: number) => void;
 	setMuted: (muted: boolean) => void;
 	setPlaybackRate: (rate: number) => void;
-	reconnectAfterSessionExpiry: () => Promise<void>;
+	reconnectAfterSessionExpiry: (options?: { manual?: boolean }) => Promise<void>;
 	handleSessionTerminated: (reason?: string) => void;
 }
 

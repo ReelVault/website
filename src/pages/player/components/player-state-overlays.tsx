@@ -67,7 +67,7 @@ export function PlayerErrorOverlay() {
 						variant="outline"
 						onClick={() => {
 							actions.setPlayerError(false);
-							detach(() => actions.reconnectAfterSessionExpiry());
+							detach(() => actions.reconnectAfterSessionExpiry({ manual: true }));
 						}}
 					>
 						<RotateCw className="size-4" aria-hidden="true" />

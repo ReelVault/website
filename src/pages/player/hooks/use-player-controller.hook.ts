@@ -72,6 +72,9 @@ export interface PlayerVolumeState {
 
 const HEARTBEAT_INTERVAL_MS = 10_000;
 const MIN_HEARTBEAT_INTERVAL_MS = 5_000;
+const RECOVERY_WINDOW_MS = 60_000;
+const MAX_AUTOMATIC_RECOVERIES = 3;
+const RECOVERY_RESET_PLAYBACK_SECONDS = 3;
 const DIAGNOSTICS_POLL_INTERVAL_MS = 2500;
 // One departure (tab close, navigate away, unmount) can fire visibilitychange,
 // pagehide, beforeunload AND the effect cleanup — collapse those saves into one.
@@ -404,6 +407,7 @@ export function usePlayerController({
 	const hasAppliedInitialResumeRef = useRef(false);
 	const lastPositionBeforeConfigChangeRef = useRef(0);
 	const isRecoveringSessionRef = useRef(false);
+	const recoveryTimestampsRef = useRef<number[]>([]);
 	const isTerminatedRef = useRef(false);
 	const isMountedRef = useRef(true);
 	// Last explicit user play/pause decision (default: autoplay on open). Every
@@ -866,45 +870,62 @@ export function usePlayerController({
 		setPlayerErrorState(true);
 	}, []);
 
-	const reconnectAfterSessionExpiry = useCallback(async () => {
-		if (!isMountedRef.current || isRecoveringSessionRef.current || isTerminatedRef.current) return;
+	const reconnectAfterSessionExpiry = useCallback(
+		async (options?: { manual?: boolean }) => {
+			if (!isMountedRef.current || isRecoveringSessionRef.current || isTerminatedRef.current) return;
 
-		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+			if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
 
-		isRecoveringSessionRef.current = true;
-		try {
-			let currentPos = currentTimeRef.current;
-			if (currentPos <= 0) {
-				currentPos = lastPositionBeforeConfigChangeRef.current > 0 ? lastPositionBeforeConfigChangeRef.current : initialPositionRef.current;
-			}
+			// A fresh session cannot fix a stream the browser cannot decode: automatic recovery
+			// used to loop (create session, fail, release, create...) until the server answered
+			// 429. After a few attempts in a short window, stop and let the user retry by hand.
+			const now = Date.now();
+			const recent = recoveryTimestampsRef.current.filter((at) => now - at < RECOVERY_WINDOW_MS);
+			if (options?.manual) recoveryTimestampsRef.current = [];
+			else if (recent.length >= MAX_AUTOMATIC_RECOVERIES) {
+				recoveryTimestampsRef.current = recent;
+				surfaceRecoveryFailure();
 
-			if (currentPos > 0) {
-				lastPositionBeforeConfigChangeRef.current = currentPos;
-				try {
-					await savePlaybackProgress(mediaFileId, currentPos, {
-						audioStreamIndex: settingsRef.current.audioStreamIndex,
-						subtitleId: selectedSubtitleIdRef.current ?? null,
-						audioLanguage: audioLanguageRef.current,
-						subtitleLanguage: subtitleLanguageRef.current,
-					});
-				} catch {
-					// Ignore network errors when saving before reconnect
+				return;
+			} else recoveryTimestampsRef.current = [...recent, now];
+
+			isRecoveringSessionRef.current = true;
+			try {
+				let currentPos = currentTimeRef.current;
+				if (currentPos <= 0) {
+					currentPos =
+						lastPositionBeforeConfigChangeRef.current > 0 ? lastPositionBeforeConfigChangeRef.current : initialPositionRef.current;
+				}
+
+				if (currentPos > 0) {
+					lastPositionBeforeConfigChangeRef.current = currentPos;
+					try {
+						await savePlaybackProgress(mediaFileId, currentPos, {
+							audioStreamIndex: settingsRef.current.audioStreamIndex,
+							subtitleId: selectedSubtitleIdRef.current ?? null,
+							audioLanguage: audioLanguageRef.current,
+							subtitleLanguage: subtitleLanguageRef.current,
+						});
+					} catch {
+						// Ignore network errors when saving before reconnect
+					}
+				}
+
+				hasStartedInitialResumeRef.current = false;
+				await onSessionExpiredRef.current();
+			} catch (err) {
+				const error = toPlaybackError(err);
+				if (isForbiddenPlaybackError(error)) {
+					handleSessionTerminated(error.message);
+				} else {
+					surfaceRecoveryFailure();
 				}
 			}
 
-			hasStartedInitialResumeRef.current = false;
-			await onSessionExpiredRef.current();
-		} catch (err) {
-			const error = toPlaybackError(err);
-			if (isForbiddenPlaybackError(error)) {
-				handleSessionTerminated(error.message);
-			} else {
-				surfaceRecoveryFailure();
-			}
-		}
-
-		isRecoveringSessionRef.current = false;
-	}, [handleSessionTerminated, mediaFileId, surfaceRecoveryFailure]);
+			isRecoveringSessionRef.current = false;
+		},
+		[handleSessionTerminated, mediaFileId, surfaceRecoveryFailure],
+	);
 
 	// -------------------------------------------------------------------------
 	// Time update — rAF-batched to avoid flooding React with every frame
@@ -919,6 +940,8 @@ export function usePlayerController({
 		const absoluteTime = streamStartTimeRef.current + safeVideoTime;
 		currentTimeRef.current = absoluteTime;
 		pendingTimeRef.current = absoluteTime;
+		// Playback that actually moves is not a recovery loop; a flaky link may recover many times over a long film.
+		if (safeVideoTime >= RECOVERY_RESET_PLAYBACK_SECONDS && recoveryTimestampsRef.current.length > 0) recoveryTimestampsRef.current = [];
 		if (!rafIdRef.current) {
 			rafIdRef.current = requestAnimationFrame(() => {
 				rafIdRef.current = 0;
