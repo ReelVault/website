@@ -228,7 +228,8 @@ describe("plugin repositories page", () => {
 
 	test("remove still goes through a confirmation dialog", async () => {
 		const view = render(<PluginRepositoriesPage />);
-		fireEvent.click(view.getByRole("button", { name: "Remove repository" }));
+		// The confirmation is a lazy chunk: the trigger renders once it has loaded.
+		fireEvent.click(await view.findByRole("button", { name: "Remove repository" }));
 
 		const dialog = await screen.findByRole("alertdialog");
 		await act(async () => {
