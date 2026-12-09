@@ -5,6 +5,8 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  # The merge queue runs the full suite before anything reaches main.
+  merge_group:
   # The release workflow runs this as a fallback when the commit has no CI result.
   workflow_call:
 
@@ -19,10 +21,10 @@ env:
   LEFTHOOK: "0" # skip git hooks installed by the `prepare` script
 
 jobs:
-  quality:
+  checks:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -33,11 +35,11 @@ jobs:
             command: bun run lint:ci
           - name: Dead code
             command: bun run deadcode
-          - name: Tests
-            command: bun test --parallel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
@@ -64,16 +66,126 @@ jobs:
       - name: ${{ matrix.name }}
         run: ${{ matrix.command }}
 
+  # Eight shards, filled by the per-file times main records on every full run. Each shard gets
+  # its own workers (one per core) and runs in a fresh global per file, so one file cannot leak
+  # into the next.
+  tests:
+    name: Tests (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache Bun packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate route tree and i18n runtime
+        run: bun run generate-routes && bun run i18n
+
+      # PRs restore the latest timings main saved; main restores its own previous run and
+      # rewrites them below.
+      - name: Restore test timings
+        uses: actions/cache/restore@v6
+        with:
+          path: test-timings.json
+          key: test-timings-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: test-timings-
+
+      - name: Shard tests
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          set -euo pipefail
+          if [ -f test-timings.json ]; then cp test-timings.json shard-timings.json; else printf '{"version":1,"files":{}}\n' > shard-timings.json; fi
+          start=$(date +%s)
+          bun test --parallel --shard="$SHARD/$SHARDS" --timings=shard-timings.json --update-timings
+          elapsed=$(( $(date +%s) - start ))
+          if [ "$elapsed" -gt 30 ]; then
+            echo "::error::This test shard took ${elapsed}s, over the 30s budget. Split the slowest file or buy cores."
+            exit 1
+          fi
+
+      - name: Upload shard timings
+        uses: actions/upload-artifact@v4
+        with:
+          name: timings-shard-${{ matrix.shard }}
+          path: shard-timings.json
+          retention-days: 1
+
+  # Folds the shard timings into the file PRs restore, and proves the shards together ran every
+  # test file and nothing else: a shard that silently skipped work fails here instead of making
+  # the next run look faster.
+  test-timings:
+    name: Test timings
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Download shard timings
+        uses: actions/download-artifact@v4
+        with:
+          pattern: timings-shard-*
+          path: timings
+
+      - name: Merge and verify shard timings
+        run: |
+          set -euo pipefail
+          bun scripts/ci/test-timings.ts merge test-timings.json timings/*/shard-timings.json
+          bun scripts/ci/test-timings.ts verify test-timings.json
+
+      - name: Save test timings
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: test-timings.json
+          key: test-timings-${{ github.sha }}-${{ github.run_id }}
+
   # Keeps the original required-check name green only when every parallel check
   # passed, so branch protection rules referencing it keep working.
   quality-gate:
     name: Code quality and tests
-    needs: quality
+    needs: [checks, tests, test-timings]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Verify all quality checks passed
         env:
-          QUALITY_RESULT: ${{ needs.quality.result }}
-        run: test "$QUALITY_RESULT" = "success"
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+          TIMINGS_RESULT: ${{ needs.test-timings.result }}
+        run: |
+          set -euo pipefail
+          test "$CHECKS_RESULT" = "success"
+          test "$TESTS_RESULT" = "success"
+          test "$TIMINGS_RESULT" = "success"
