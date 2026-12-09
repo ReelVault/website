@@ -111,7 +111,8 @@ describe("subtitle detail page", () => {
 
 	test("deleting still requires a confirmation", async () => {
 		const view = render(<SubtitleDetailPage />);
-		fireEvent.click(view.getByRole("button", { name: "Delete" }));
+		// The confirm trigger is a lazy chunk, so wait for it to render.
+		fireEvent.click(await view.findByRole("button", { name: "Delete" }));
 
 		const dialog = await view.findByRole("alertdialog");
 		await act(async () => {
