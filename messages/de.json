@@ -22,17 +22,12 @@
 	"admin_analytics_heading": "Server-Analysen",
 	"admin_analytics_item_play_count": [
 		{
-			"declarations": [
-				"input watchCount",
-				"local cat = watchCount: plural"
-			],
+			"declarations": ["input watchCount", "local cat = watchCount: plural"],
 			"match": {
 				"cat=one": "{watchCount} Wiedergabe",
 				"cat=other": "{watchCount} Wiedergaben"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_analytics_last_session": "Letzte Sitzung",
@@ -1276,17 +1271,12 @@
 	"admin_metadata_lock_field": "Feld {field} sperren",
 	"admin_metadata_locked_fields_total": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} gesperrtes Feld",
 				"cat=other": "{count} gesperrte Felder"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_metadata_low_match": "Geringe Treffersicherheit",
@@ -1355,17 +1345,12 @@
 	"admin_metadata_rating_source_profile": "Profil der Bewertungsquelle",
 	"admin_metadata_rating_sources_total": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Bewertungsquelle",
 				"cat=other": "{count} Bewertungsquellen"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_metadata_ratings_section": "Bewertungen und Bewertungsseiten",
@@ -2734,47 +2719,32 @@
 	"admin_worker_trigger_daily_at": "Täglich um {time}",
 	"admin_worker_trigger_days_interval": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "Alle 24 Stunden (1 Tag)",
 				"cat=other": "Alle {count} Tage"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_worker_trigger_hours_interval": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "Jede Stunde",
 				"cat=other": "Alle {count} Stunden"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_worker_trigger_minutes_interval": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "Jede Minute",
 				"cat=other": "Alle {count} Minuten"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_worker_trigger_startup_desc": "Beim Start der Anwendung / des Servers",
@@ -3128,17 +3098,12 @@
 	"common_file_size_not_available": "Größe nicht verfügbar",
 	"common_files_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Datei",
 				"cat=other": "{count} Dateien"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"common_finish": "Fertigstellen",
@@ -3152,17 +3117,12 @@
 	"common_ip_address_label": "IP-Adresse",
 	"common_items_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Eintrag",
 				"cat=other": "{count} Einträge"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"common_just_new": "Gerade eben",
@@ -3198,17 +3158,12 @@
 	"common_provider_id": "Anbieter-ID",
 	"common_providers_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Anbieter",
 				"cat=other": "{count} Anbieter"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"common_providers_label": "Anbieter:",
@@ -3233,17 +3188,12 @@
 	"common_searching": "Suche läuft…",
 	"common_seasons_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Staffel",
 				"cat=other": "{count} Staffeln"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"common_select_age": "Altersfreigabe auswählen",
@@ -3269,17 +3219,12 @@
 	"common_theme_system": "System",
 	"common_titles_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Titel",
 				"cat=other": "{count} Titel"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"common_toggle_sidebar": "Seitenleiste umschalten",
@@ -3536,17 +3481,12 @@
 	"details_series_up_next": "Als Nächstes",
 	"details_versions_count": [
 		{
-			"declarations": [
-				"input fileCount",
-				"local cat = fileCount: plural"
-			],
+			"declarations": ["input fileCount", "local cat = fileCount: plural"],
 			"match": {
 				"cat=one": "{fileCount} Version",
 				"cat=other": "{fileCount} Versionen"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"downloads_disabled": "Downloads sind auf diesem Server deaktiviert.",
@@ -3648,98 +3588,65 @@
 	"notification_library_changed": "In {libraryTitle} geändert",
 	"notification_library_changes_body": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural",
-				"input sample"
-			],
+			"declarations": ["input count", "local cat = count: plural", "input sample"],
 			"match": {
 				"cat=one": "1 Änderung erkannt: {sample}",
 				"cat=other": "{count} Änderungen erkannt: {sample}"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_library_changes_body_no_sample": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "1 Änderung erkannt",
 				"cat=other": "{count} Änderungen erkannt"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_library_changes_title": "Änderungen in {libraryTitle}",
 	"notification_new_episode": "Neue Episode: {showTitle}",
 	"notification_new_episode_digest_body": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural",
-				"input sample"
-			],
+			"declarations": ["input count", "local cat = count: plural", "input sample"],
 			"match": {
 				"cat=one": "1 neue Episode: {sample}",
 				"cat=other": "{count} neue Episoden: {sample}"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_new_episode_digest_body_no_sample": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "1 neue Episode",
 				"cat=other": "{count} neue Episoden"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_new_episode_digest_title": "Neue Episoden: {showTitle}",
 	"notification_summary_body": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural",
-				"input sample"
-			],
+			"declarations": ["input count", "local cat = count: plural", "input sample"],
 			"match": {
 				"cat=one": "1 Benachrichtigung: {sample}",
 				"cat=other": "{count} Benachrichtigungen: {sample}"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_summary_body_no_sample": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "1 Benachrichtigung",
 				"cat=other": "{count} Benachrichtigungen"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"notification_summary_title": "Benachrichtigungsübersicht",
@@ -3792,18 +3699,12 @@
 	"player_buffer_network": "Puffer & Netzwerk",
 	"player_buffer_segments_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural",
-				"input duration"
-			],
+			"declarations": ["input count", "local cat = count: plural", "input duration"],
 			"match": {
 				"cat=one": "{count} Segment à {duration} s",
 				"cat=other": "{count} Segmente à {duration} s"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"player_buffered_seconds": "{seconds} s",
@@ -4824,49 +4725,34 @@
 	"user_top_actor_minutes": "{productions} Min. geschaut",
 	"user_top_movie_play_count": [
 		{
-			"declarations": [
-				"input watchCount",
-				"local cat = watchCount: plural"
-			],
+			"declarations": ["input watchCount", "local cat = watchCount: plural"],
 			"match": {
 				"cat=one": "({watchCount} Wiedergabe)",
 				"cat=other": "({watchCount} Wiedergaben)"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"user_top_show_episode_count": [
 		{
-			"declarations": [
-				"input episodeCount",
-				"local cat = episodeCount: plural"
-			],
+			"declarations": ["input episodeCount", "local cat = episodeCount: plural"],
 			"match": {
 				"cat=one": "({episodeCount} Episode)",
 				"cat=other": "({episodeCount} Episoden)"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"user_top_titles_ranking": "Die Titel, mit denen du die meiste Zeit verbracht hast.",
 	"user_total_days": "{count} Tage",
 	"user_total_days_watched": [
 		{
-			"declarations": [
-				"input totalDays",
-				"local cat = totalDays: plural"
-			],
+			"declarations": ["input totalDays", "local cat = totalDays: plural"],
 			"match": {
 				"cat=one": "{totalDays} Tag Schauen",
 				"cat=other": "{totalDays} Tage Schauen"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"user_total_plays": "Wiedergaben",
@@ -4995,17 +4881,12 @@
 	"web_playlists_heading": "Playlists",
 	"web_playlists_hidden_titles": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Titel durch dein Altersfreigabe-Limit ausgeblendet",
 				"cat=other": "{count} Titel durch dein Altersfreigabe-Limit ausgeblendet"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_playlists_item_limit_reached": "Eine Playlist kann höchstens {limit} Titel enthalten. Entferne einige, um weitere hinzuzufügen.",
@@ -5176,17 +5057,12 @@
 	"web_person_profile_watermark": "PROFIL",
 	"web_person_titles_with_person": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Titel mit dieser Person",
 				"cat=other": "{count} Titel mit dieser Person"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_play_episode": "Diese Episode abspielen",
@@ -5207,17 +5083,12 @@
 	"web_rating_source_link_aria": "Bewertung von {source} öffnen",
 	"web_rating_source_votes": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Stimme",
 				"cat=other": "{count} Stimmen"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_really_like_it": "Ich liebe es",
@@ -5276,17 +5147,12 @@
 	"web_suggestions_problem": "Die vorgeschlagenen Filme und Serien konnten nicht geladen werden.",
 	"web_taxonomy_items_in_catalog": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Eintrag im Katalog",
 				"cat=other": "{count} Einträge im Katalog"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_title_history_add": "Ansicht hinzufügen",
@@ -5328,17 +5194,12 @@
 	"web_top10_month": "Monat",
 	"web_top10_plays": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Wiedergabe",
 				"cat=other": "{count} Wiedergaben"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_top10_title": "Top 10 auf diesem Server",
@@ -5378,17 +5239,12 @@
 	"web_watchlist_tip_label": "Tipp:",
 	"web_watchlist_tip_queue": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "Du hast {count} Eintrag auf deiner Merkliste. Vielleicht heute etwas schauen?",
 				"cat=other": "Du hast {count} Einträge auf deiner Merkliste. Vielleicht heute etwas schauen?"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"web_whole_library": "Ganze Bibliothek",
@@ -6296,47 +6152,32 @@
 	"admin_profile_policies_delete_title": "Richtlinie {name} löschen?",
 	"admin_profile_policies_profile_count": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Profil",
 				"cat=other": "{count} Profile"
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_profile_policies_deleted": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "Richtlinie gelöscht. {count} Profil ist jetzt uneingeschränkt.",
 				"cat=other": "Richtlinie gelöscht. {count} Profile sind jetzt uneingeschränkt."
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_profile_policies_delete_description": [
 		{
-			"declarations": [
-				"input count",
-				"local cat = count: plural"
-			],
+			"declarations": ["input count", "local cat = count: plural"],
 			"match": {
 				"cat=one": "{count} Profil nutzt diese Richtlinie und wird uneingeschränkt.",
 				"cat=other": "{count} Profile nutzen diese Richtlinie und werden uneingeschränkt."
 			},
-			"selectors": [
-				"cat"
-			]
+			"selectors": ["cat"]
 		}
 	],
 	"admin_plugins_capability_profile_policy": "Fügt Profilrichtlinien eigene Regeln hinzu und liest die effektiven Regeln eines Profils.",
