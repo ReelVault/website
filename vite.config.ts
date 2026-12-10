@@ -7,7 +7,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
-import { webVersionFileFor } from "./scripts/web-version-file";
+import { webVersionFileFor } from "./scripts/web-version-file.ts";
 
 /**
  * Writes the web client version into the build output. The server reads this

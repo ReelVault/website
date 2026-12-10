@@ -10,6 +10,7 @@
 		/* --- MODULES & RESOLUTION --- */
 		"module": "preserve",
 		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
 		"moduleDetection": "force",
 		"resolveJsonModule": true,
 		"paths": {
