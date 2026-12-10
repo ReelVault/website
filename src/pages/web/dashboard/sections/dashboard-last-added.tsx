@@ -1,9 +1,9 @@
 import type { MetadataType } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Broccoli } from "lucide-react";
-import { useInView } from "react-intersection-observer";
 import { useMetadataRecentlyAdded } from "@/client/hooks/use-metadata-queries";
 import { Button } from "@/components/ui/button";
+import { useInView } from "@/hooks/use-in-view";
 import { m } from "@/paraglide/messages";
 import { DashboardCarousel } from "../components/dashboard-carousel";
 import DashboardSectionTitle from "../components/dashboard-section-title";

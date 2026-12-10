@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { type CSSProperties, type HTMLAttributes, type ReactNode, useEffect, useState } from "react";
-import { useInView } from "react-intersection-observer";
+import { useInView } from "@/hooks/use-in-view";
 
 import "@/styles/simple-animation.css";
 

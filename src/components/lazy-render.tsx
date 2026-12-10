@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
-import { useInView } from "react-intersection-observer";
+import { useInView } from "@/hooks/use-in-view";
 
 // Heights of rendered wrappers, by caller key. A remounted list (back navigation) reserves the real
 // height instead of the estimate, so the router's one-shot scroll restore lands on the same row.

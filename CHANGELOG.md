@@ -36,6 +36,7 @@
 - **Smaller font payload** — Poppins is served as woff2 only, and only the latin and latin-ext subsets the UI renders (English and Polish). The build ships 12 font files totalling 78 KB instead of 36 files totalling 717 KB, and the stylesheet drops 2.9 KB. Every browser the es2022 build supports reads woff2, so a modern client requests the same glyphs as before.
 - **Type-check cache out of the deployable build** — `tsc` wrote its 2.3 MB incremental cache to `dist/tsconfig.tsbuildinfo`, which every deploy carried as a dead file. It now lives under `node_modules/.cache`, taking 2.3 MB off the build output.
 - **Cheaper image URLs** — a poster's source, placeholder and srcset are built without parsing a `URL`, the API base is resolved once per srcset instead of once per candidate, and the per-profile width limit is cached by its stored value. Building one poster URL runs 1.32M ops/s instead of 843k (+56%) and a fill srcset 315k instead of 133k (2.4×) on Bun 1.4.5.
+- **Lighter runtime dependencies** — `next-themes` is replaced by a small in-repo theme provider (localStorage + matchMedia + the class on `<html>`), `react-intersection-observer` by a native `IntersectionObserver` hook, and `qrcode.react` by `uqr`; the QR component renders the same module grid. The production build drops from 7,871,988 to 7,864,231 bytes of JavaScript (−7,757 bytes, −0.10%) with the same 745 chunks, and the eager preload set stays at 17 chunks (577,168 bytes) in `dist/index.html`.
 
 # v1.5.1
 

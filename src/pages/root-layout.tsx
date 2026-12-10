@@ -86,7 +86,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 						{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
 						<CommandPaletteLauncher />
 						<RandomPickLauncher />
-						{/* Inside ThemeProvider: sonner's theme="system" reads next-themes from context. */}
+						{/* sonner's theme="system" follows the OS colour scheme through matchMedia. */}
 						<Suspense fallback={null}>
 							<Toaster
 								theme="system"

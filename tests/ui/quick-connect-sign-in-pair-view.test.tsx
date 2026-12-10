@@ -11,17 +11,20 @@ import { ensureDom, registerDomSuite } from "./register-dom";
 ensureDom();
 registerDomSuite();
 
-// The QR library draws modules that a test cannot read. The stand-in renders the link it encodes, and the role and label
-// it is given. The library is mocked, not the QR component, so the component's own wiring stays under test.
-function QRCodeStandIn({ value, role, "aria-label": label }: { value: string; role?: string; "aria-label"?: string }) {
-	return (
-		<svg data-testid="qr-value" role={role} aria-label={label}>
-			<title>{value}</title>
-		</svg>
-	);
-}
-
-await mock.module("qrcode.react", () => ({ QRCodeSVG: QRCodeStandIn }));
+// A rendered QR is a grid of modules that a test cannot read back. The encoder is wrapped instead: the value it is
+// asked to encode is recorded, the real encoder still draws it, so the QR component's own wiring stays under test.
+const encodedValues: string[] = [];
+const uqrModule = await import("uqr");
+// Captured before the mock: the mocked namespace resolves `encode` to the wrapper below, so calling it through the
+// namespace would recurse into itself without bound.
+const realEncode = uqrModule.encode;
+await mock.module("uqr", () => ({
+	...uqrModule,
+	encode: (value: string, options?: Parameters<typeof uqrModule.encode>[1]) => {
+		encodedValues.push(value);
+		return realEncode(value, options);
+	},
+}));
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
@@ -71,6 +74,6 @@ describe("sign-in pairing screen", () => {
 		const view = renderView();
 
 		await view.findByText("AB2C-9FGH");
-		expect(view.getByTestId("qr-value").textContent).toBe(`${window.location.origin}/quick-connect#code=AB2C-9FGH`);
+		expect(encodedValues.at(-1)).toBe(`${window.location.origin}/quick-connect#code=AB2C-9FGH`);
 	});
 });

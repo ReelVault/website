@@ -1,7 +1,7 @@
 import { Copy, QrCode } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
 import type React from "react";
 import { useState } from "react";
+import { QrSvg } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,7 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 				</div>
 
 				<div className="rounded-xl bg-white p-3">
-					<QRCodeSVG value={totpUri} size={176} marginSize={0} />
+					<QrSvg value={totpUri} size={176} marginSize={0} label={m.user_scan_qr()} />
 				</div>
 
 				{setupSecret && (

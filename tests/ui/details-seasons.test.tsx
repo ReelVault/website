@@ -64,7 +64,7 @@ await mock.module("@/client/hooks/use-metadata-queries", () => ({
 await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: { id: "profile-1" } }) }));
 await mock.module("@/components/lazy-dialogs", () => ({ LazySeasonDownloadDialog: MockLazySeasonDownloadDialog }));
 await mock.module("@/components/ui/scroll-area", () => ({ ScrollArea: MockScrollArea, ScrollBar: MockScrollBar }));
-await mock.module("react-intersection-observer", () => ({ useInView: () => ({ ref: () => undefined, inView: true }) }));
+await mock.module("@/hooks/use-in-view", () => ({ useInView: () => ({ ref: () => undefined, inView: true }) }));
 await mock.module("@/pages/web/details/components/details-episodes", () => ({ DetailsEpisodes: MockDetailsEpisodes }));
 
 const { DetailsSeasons } = await import("@/pages/web/details/sections/details-seasons");

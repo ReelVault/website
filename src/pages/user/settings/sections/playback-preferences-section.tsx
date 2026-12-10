@@ -1,10 +1,10 @@
-import { useTheme } from "next-themes";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useProfilePreferences, useResetProfilePreferences } from "@/client/hooks/use-profiles";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePreferenceFields } from "@/components/profile-preferences/profile-preference-fields";
 import { SectionHeading } from "@/components/section-heading";
+import { useTheme } from "@/components/theme-provider";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { diffPreferences, EMPTY_PREFERENCES, type ProfilePreferencesState, toPreferencesState } from "@/types/profile-preferences";

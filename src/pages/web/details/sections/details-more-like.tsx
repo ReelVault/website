@@ -1,7 +1,7 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
-import { useInView } from "react-intersection-observer";
 import { useMetadataSimilarByActor } from "@/client/hooks/use-metadata-queries";
 import { defineFields } from "@/client/utils/fields";
+import { useInView } from "@/hooks/use-in-view";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { DetailsRail } from "../components/details-rail";

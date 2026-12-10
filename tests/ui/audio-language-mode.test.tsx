@@ -21,8 +21,6 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 	useProfilePreferences: () => ({ preferences: undefined, updatePreferences, isSaving: false, isLoading: false }),
 	useResetProfilePreferences: () => ({ mutateAsync: () => Promise.resolve(PREFERENCES), isPending: false }),
 }));
-const themesModule = await import("next-themes");
-await mock.module("next-themes", () => ({ ...themesModule, useTheme: () => ({ setTheme: () => undefined, theme: "system" }) }));
 const { PlaybackPreferencesSection } = await import("@/pages/user/settings/sections/playback-preferences-section");
 
 afterEach(() => {

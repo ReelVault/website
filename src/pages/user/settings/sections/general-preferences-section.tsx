@@ -1,4 +1,3 @@
-import { useTheme } from "next-themes";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
@@ -11,6 +10,7 @@ import { RatingScalePreference } from "@/components/profile-preferences/rating-s
 import { SettingsCategory } from "@/components/profile-preferences/settings-category";
 import { SpoilerFreePreference } from "@/components/profile-preferences/spoiler-free-preference";
 import { WebDisplayPreferences } from "@/components/profile-preferences/web-display-preferences";
+import { useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";

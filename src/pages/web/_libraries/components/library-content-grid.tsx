@@ -1,13 +1,13 @@
 import type { CatalogGroup, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { RefreshCw, Search } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
-import { useInView } from "react-intersection-observer";
 import type { metadataCardFields } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useInView } from "@/hooks/use-in-view";
 import { m } from "@/paraglide/messages";
 import { libraryGroupSections } from "@/utils/library-grouping";
 import type { LibraryCardSize, LibraryViewMode } from "@/utils/library-view-preferences";
