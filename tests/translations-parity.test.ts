@@ -21,28 +21,29 @@ function readCatalogue(locale: string): Record<string, unknown> {
 	return parsed;
 }
 
+const LOCALES = ["pl", "es", "de", "fr", "pt", "it"];
 const en = readCatalogue("en");
-const pl = readCatalogue("pl");
+const catalogues = LOCALES.map((locale) => [locale, readCatalogue(locale)] as const);
 
 const placeholders = (value: unknown): string[] =>
 	[...new Set([...JSON.stringify(value).matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? ""))].toSorted();
 
-describe("translation catalogues", () => {
-	test("both locales define exactly the same keys", () => {
-		expect(Object.keys(en).filter((key) => !(key in pl))).toEqual([]);
-		expect(Object.keys(pl).filter((key) => !(key in en))).toEqual([]);
+describe.each(catalogues)("translation catalogue %s", (_locale, catalogue) => {
+	test("defines exactly the same keys as English", () => {
+		expect(Object.keys(en).filter((key) => !(key in catalogue))).toEqual([]);
+		expect(Object.keys(catalogue).filter((key) => !(key in en))).toEqual([]);
 	});
 
-	test("every key has the same placeholders in English and Polish", () => {
-		const mismatches = Object.keys(en).filter((key) => JSON.stringify(placeholders(en[key])) !== JSON.stringify(placeholders(pl[key])));
+	test("every key has the same placeholders as English", () => {
+		const mismatches = Object.keys(en).filter(
+			(key) => JSON.stringify(placeholders(en[key])) !== JSON.stringify(placeholders(catalogue[key])),
+		);
 
 		expect(mismatches).toEqual([]);
 	});
 
 	test("no message is empty", () => {
-		const offenders = [...Object.entries(en), ...Object.entries(pl)].filter(
-			([, value]) => typeof value === "string" && value.trim() === "",
-		);
+		const offenders = Object.entries(catalogue).filter(([, value]) => typeof value === "string" && value.trim() === "");
 
 		expect(offenders).toEqual([]);
 	});

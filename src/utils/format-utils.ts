@@ -5,8 +5,17 @@ const numberFormatters = new Map<string, Intl.NumberFormat>();
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 const relativeTimeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
-export function getLocaleTag(locale: string = getAppLocale()): "pl-PL" | "en-US" {
-	return locale === "pl" ? "pl-PL" : "en-US";
+const LOCALE_TAGS = {
+	pl: "pl-PL",
+	es: "es-ES",
+	de: "de-DE",
+	fr: "fr-FR",
+	pt: "pt-BR",
+	it: "it-IT",
+} as const;
+
+export function getLocaleTag(locale: string = getAppLocale()): string {
+	return LOCALE_TAGS[locale as keyof typeof LOCALE_TAGS] ?? "en-US";
 }
 
 export function getNumberFormatter(options?: Intl.NumberFormatOptions, locale: string = getAppLocale()): Intl.NumberFormat {

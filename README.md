@@ -109,7 +109,7 @@ Copy `.env.example` to `.env`:
 
 ### Adding a language
 
-English is the base language. To add one, for example German (`de`):
+English is the base language. Polish, Spanish, German, French, Brazilian Portuguese and Italian are already translated. To add another one, for example German (`de`):
 
 1. Add `de` to `locales` in `project.inlang/settings.json`.
 2. Create `messages/de.json` with the same keys as `messages/en.json`, translated.

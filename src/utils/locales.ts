@@ -1,4 +1,4 @@
-import { type FlagComponent, PL, US } from "country-flag-icons/react/3x2";
+import { BR, DE, ES, type FlagComponent, FR, IT, PL, US } from "country-flag-icons/react/3x2";
 import type { Locale } from "@/paraglide/runtime";
 import { locales } from "@/paraglide/runtime";
 import { toSorted } from "./compat";
@@ -32,6 +32,11 @@ export interface SupportedLocale {
 const LOCALE_META: Record<Locale, Omit<SupportedLocale, "code">> = {
 	en: { label: "English", icon: US },
 	pl: { label: "Polski", icon: PL },
+	es: { label: "Español", icon: ES },
+	de: { label: "Deutsch", icon: DE },
+	fr: { label: "Français", icon: FR },
+	pt: { label: "Português", icon: BR },
+	it: { label: "Italiano", icon: IT },
 };
 
 /** UI languages, in Paraglide's configured order. */
