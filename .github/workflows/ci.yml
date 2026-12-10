@@ -9,6 +9,10 @@ on:
   merge_group:
   # The release workflow runs this as a fallback when the commit has no CI result.
   workflow_call:
+  # Nightly random order run, to flush out files that depend on each other's leftovers.
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,20 +25,12 @@ env:
   LEFTHOOK: "0" # skip git hooks installed by the `prepare` script
 
 jobs:
+  # One machine for every small check. They run side by side and the step lists
+  # every failure, so a broken PR reports all of them in one run.
   checks:
-    name: ${{ matrix.name }}
+    name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Type check
-            command: bun run check-types
-          - name: Lint
-            command: bun run lint:ci
-          - name: Dead code
-            command: bun run deadcode
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -46,29 +42,41 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Cache Bun packages
+      - name: Cache node_modules
         uses: actions/cache@v6
         with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node_modules-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-node_modules-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
       # `src/paraglide` and the route tree are gitignored, and type-aware lint,
-      # Knip and the tests all resolve imports from them. The type check runs
-      # `check-types`, which generates both itself, so it skips this step.
+      # Knip and the tests all resolve imports from them.
       - name: Generate route tree and i18n runtime
-        if: matrix.name != 'Type check'
         run: bun run generate-routes && bun run i18n
 
-      - name: ${{ matrix.name }}
-        run: ${{ matrix.command }}
+      # Lint, types and dead code start together; every failure is printed.
+      - name: Lint, types and dead code
+        run: |
+          set -uo pipefail
+          status=0
+          bun run lint:ci > lint.log 2>&1 & p1=$!
+          bun run check-types > types.log 2>&1 & p2=$!
+          bun run deadcode > deadcode.log 2>&1 & p3=$!
+          for p in "$p1" "$p2" "$p3"; do wait "$p" || status=1; done
+          for f in lint types deadcode; do
+            echo "━━ $f ━━"
+            cat "$f.log"
+          done
+          exit "$status"
 
-  # Eight shards, filled by the per-file times main records on every full run. Each shard gets
-  # its own workers (one per core) and runs in a fresh global per file, so one file cannot leak
-  # into the next.
+  # Eight shards, filled by the per-file times main records on every full run. The
+  # whole suite takes 19s on a 16-core machine; a 4-core runner is 4x slower, so
+  # fewer shards would push one shard over the 30s budget (real runs: 13s p50 at
+  # eight). Buying more cores per runner is what would let the shard count drop.
+  # Each shard runs in a fresh global per file.
   tests:
     name: Tests (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -81,6 +89,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          # A blobless clone skips the file contents of history.
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Bun
@@ -88,12 +98,12 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Cache Bun packages
+      - name: Cache node_modules
         uses: actions/cache@v6
         with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
-          restore-keys: ${{ runner.os }}-bun-
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node_modules-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-node_modules-
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -189,3 +199,38 @@ jobs:
           test "$CHECKS_RESULT" = "success"
           test "$TESTS_RESULT" = "success"
           test "$TIMINGS_RESULT" = "success"
+
+  # Nightly, and on demand, the suite runs again in random order: the sharded run
+  # is ordered by recorded time, and random order is what flushes out a file that
+  # depends on another file's leftovers.
+  randomized:
+    name: Randomized suite
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node_modules-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-node_modules-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate route tree and i18n runtime
+        run: bun run generate-routes && bun run i18n
+
+      - name: Run the suite in random order
+        run: bun test --parallel --randomize
