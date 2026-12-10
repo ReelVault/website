@@ -2,7 +2,7 @@ import type { Notification } from "@reelvault/sdk";
 import type { LucideIcon } from "lucide-react";
 import { CheckCircle2, CircleAlert, Info, Library, Settings, Tv } from "lucide-react";
 import { m } from "@/paraglide/messages";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCoreKey } from "@/utils/translate-core";
 
 /** Converts an unknown JSON field to display text, tolerating only primitives. */
 function fieldToText(value: unknown) {
@@ -180,7 +180,7 @@ export function getNotificationText(notification: Notification): { title: string
  */
 function resourceAlertText(notification: Notification): string | null {
 	const percent = Number(notification.data.percent);
-	const translated = translateByKey(notification.title, { percent: Number.isFinite(percent) ? Math.round(percent) : "" });
+	const translated = translateCoreKey(notification.title, { percent: Number.isFinite(percent) ? Math.round(percent) : "" });
 
 	return translated === notification.title ? null : translated;
 }

@@ -1,11 +1,14 @@
 import type { PluginSlotName, PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 import { lazy, Suspense } from "react";
+import { usePluginSlots } from "@/client/hooks/use-plugin-ui";
 
 /**
  * Lazy facade over the slot host: the real renderer pulls dropdown-menu and
  * sidebar primitives (the whole @base-ui core), which must stay out of the
  * eager shell. Slots render nothing without plugin contributions, so a null
- * fallback is indistinguishable from the empty state.
+ * fallback is indistinguishable from the empty state. The facade reads the
+ * manifest itself and loads the renderer only for a slot that has a
+ * contribution: most installs have none, and for them the chunk is dead weight.
  */
 async function loadSlotHost() {
 	const module = await import("./slot-host");
@@ -24,6 +27,9 @@ export function PluginSlotHost(props: {
 	params?: Record<string, string>;
 	excludePaths?: string[];
 }) {
+	const { contributions } = usePluginSlots(props.name);
+	if (contributions.length === 0) return null;
+
 	return (
 		<Suspense fallback={null}>
 			<LazyPluginSlotHost {...props} />

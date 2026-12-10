@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+import { coreMessages } from "./translate-core";
 import { type CatalogMessage, hasParams, liveActivityMessages, type MessageParams } from "./translate-live-activity";
 
 export type { MessageParams } from "./translate-live-activity";
@@ -29,6 +30,7 @@ function routeOverrideMessage(inputs: MessageParams | undefined): string | null 
  */
 const dynamicMessages = {
 	...liveActivityMessages,
+	...coreMessages,
 	// Announcement validation codes returned by POST/PUT /admin/announcement.
 	announcement_invalid_link: () => m.announcement_invalid_link(),
 	announcement_invalid_level: () => m.announcement_invalid_level(),
@@ -54,18 +56,6 @@ const dynamicMessages = {
 	metadata_split_foreign_metadata: () => m.metadata_split_foreign_metadata(),
 	metadata_split_no_files: () => m.metadata_split_no_files(),
 	metadata_split_no_op: () => m.metadata_split_no_op(),
-	// Server-owned action reasons on admin DTOs (`actions.<name>.reason`).
-	permission_denied: () => m.admin_action_permission_denied(),
-	user_self: () => m.admin_action_user_self(),
-	user_last_admin: () => m.admin_action_user_last_admin(),
-	plugin_pinned: () => m.admin_action_plugin_pinned(),
-	plugin_disabled: () => m.admin_action_plugin_disabled(),
-	plugin_incompatible: () => m.admin_action_plugin_incompatible(),
-	update_active_streams: () => m.admin_action_update_active_streams(),
-	update_no_update: () => m.admin_action_update_no_update(),
-	update_cancel_unavailable: () => m.admin_action_update_cancel_unavailable(),
-	download_cancel_unavailable: () => m.admin_action_download_cancel_unavailable(),
-	download_not_retryable: () => m.admin_action_download_not_retryable(),
 	admin_settings_invalid_value: (inputs) =>
 		hasParams(inputs, ["key", "min", "max"])
 			? m.admin_settings_invalid_value({ key: String(inputs.key), min: String(inputs.min), max: String(inputs.max) })
@@ -76,10 +66,6 @@ const dynamicMessages = {
 	playback_subtitle_delay_out_of_range: (inputs) =>
 		hasParams(inputs, ["min", "max"]) ? m.playback_subtitle_delay_out_of_range({ min: String(inputs.min), max: String(inputs.max) }) : null,
 	playback_subtitle_delay_id_required: () => m.playback_subtitle_delay_id_required(),
-	// Server-owned action decisions reuse these codes; see resource-actions.service.ts.
-	play_no_files: () => m.admin_media_no_files(),
-	play_unavailable: () => m.media_file_disabled(),
-	play_profile_required: () => m.auth_required(),
 	auth_invalid_credentials: () => m.auth_invalid_credentials(),
 	auth_invalid_current_password: () => m.auth_invalid_current_password(),
 	auth_invalid_email: () => m.auth_invalid_email(),
@@ -134,10 +120,6 @@ const dynamicMessages = {
 	download_source_not_mp4: () => m.download_source_not_mp4(),
 	download_storage_limit: () => m.download_storage_limit(),
 	downloads_disabled: () => m.downloads_disabled(),
-	download_disabled: () => m.downloads_disabled(),
-	download_no_files: () => m.admin_media_no_files(),
-	download_unavailable: () => m.download_media_missing(),
-	download_profile_required: () => m.auth_required(),
 	downloads_duration_unknown: () => m.downloads_duration_unknown(),
 	downloads_in_progress: () => m.downloads_in_progress(),
 	downloads_media_file_required: () => m.downloads_media_file_required(),
@@ -228,12 +210,6 @@ const dynamicMessages = {
 	remote_access_trusted_proxy_set: (inputs) =>
 		hasParams(inputs, ["count"]) ? m.remote_access_trusted_proxy_set({ count: String(inputs.count) }) : null,
 	request_timeout: () => m.request_timeout(),
-	system_disk_low: (inputs) =>
-		hasParams(inputs, ["percent"]) ? m.notification_resource_disk_low({ percent: String(inputs.percent) }) : null,
-	system_memory_critical: (inputs) =>
-		hasParams(inputs, ["percent"]) ? m.notification_resource_memory_critical({ percent: String(inputs.percent) }) : null,
-	system_memory_high: (inputs) =>
-		hasParams(inputs, ["percent"]) ? m.notification_resource_memory_high({ percent: String(inputs.percent) }) : null,
 	scan_reason_no_metadata_match: () => m.scan_reason_no_metadata_match(),
 	scan_reason_probe_failed: () => m.scan_reason_probe_failed(),
 	scan_reason_recognition_failed: () => m.scan_reason_recognition_failed(),

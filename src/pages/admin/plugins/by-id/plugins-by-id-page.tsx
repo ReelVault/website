@@ -2,7 +2,7 @@ import type { PluginConfigExport } from "@reelvault/sdk";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
-import { type ChangeEvent, lazy, Suspense, useRef, useState } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { useAdminPluginConfig } from "@/client/hooks/use-admin-plugin-config";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -17,6 +17,7 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { PluginContributionsPanel } from "../components/plugin-contributions-panel";
@@ -25,12 +26,6 @@ import { PluginOperationsPanel } from "../components/plugin-operations-panel";
 import { PluginEmptyConfig } from "./components/plugin-empty-config";
 import { PluginFieldRenderer } from "./components/plugin-field-renderer";
 import { PluginUiSwitches } from "./components/plugin-ui-switches";
-
-const LazyPluginTabHost = lazy(async () => {
-	const mod = await import("@/plugin-host/tab-host");
-
-	return { default: mod.PluginTabHost };
-});
 
 /** A file this page may import: the export format, version 1, with its values object. */
 function isPluginConfigExport(value: unknown): value is PluginConfigExport {
@@ -362,9 +357,7 @@ export default function AdminPluginSettingsPage() {
 			<PluginUiSwitches pluginId={pluginId} />
 
 			{/* PLUGIN TABS (host admin-plugin) — renders nothing when there is no contribution */}
-			<Suspense fallback={null}>
-				<LazyPluginTabHost host="admin-plugin" params={{ pluginId }} />
-			</Suspense>
+			<PluginTabHost host="admin-plugin" params={{ pluginId }} />
 		</div>
 	);
 }

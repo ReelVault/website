@@ -1,5 +1,5 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
-import { translateByKey } from "./translate-error";
+import { translateCoreKey } from "./translate-core";
 
 /** The actions the details and file views can render from server-owned policy. */
 export type DetailsActionName = "play" | "download" | "edit" | "delete" | "refresh" | "identify" | "manage";
@@ -15,5 +15,5 @@ export function isActionAllowed(actions: ResourceActions | undefined, action: De
 
 /** The server sends stable reason codes, not human-readable messages. */
 export function actionReason(decision: ActionDecision | undefined): string | undefined {
-	return decision?.reason === undefined ? undefined : translateByKey(decision.reason);
+	return decision?.reason === undefined ? undefined : translateCoreKey(decision.reason);
 }

@@ -15,7 +15,6 @@ import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatAudioChannels, formatBitrate } from "@/utils/format-utils";
-import { translateByKey } from "@/utils/translate-error";
 import { formatLanguage } from "./media-file-utils";
 
 interface MediaFileCardProps {
@@ -89,7 +88,7 @@ function MediaFileHeader({
 							variant="outline"
 							size="sm"
 							disabled={!downloadsEnabled}
-							title={downloadsEnabled ? m.components_offline_download_title() : translateByKey("download.disabled")}
+							title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
 							onClick={onOpenDownloadDialog}
 						>
 							<Download className="text-primary size-3.5" />

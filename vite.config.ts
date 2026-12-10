@@ -42,6 +42,9 @@ const COMPRESSIBLE_ASSETS = /\.(js|mjs|css|html|svg|json|txt|vtt)$/;
 // .br/.gz siblings are never read — skip compressing it.
 const INDEX_HTML_ASSET = /index\.html$/;
 
+// Style modules must stay in files of their own: Vite's CSS plugin emits a module's CSS from every chunk that lists it.
+const STYLE_MODULE = /\.(css|scss)(\?|$)/;
+
 // Service-worker routing patterns (top-level so Biome's useTopLevelRegex is happy).
 const PWA_ASSET_URL_PATTERN = /\/assets\//;
 
@@ -221,9 +224,17 @@ export default defineConfig(({ mode }) => {
 				polyfill: false,
 			},
 			rolldownOptions: {
+				// Required by `experimentalInlineCommonChunks` below.
+				preserveEntrySignatures: false,
 				output: {
 					codeSplitting: {
 						groups: CHUNK_GROUPS,
+						// Automatic chunking turns every module shared by two lazy pages into its own
+						// file: a message key, an icon, an input. A page then needed 85-210 requests,
+						// most of them under 1.5 KB, which is slow on a high-latency link. Shared
+						// chunks under 8 KB of source are copied into the pages that use them instead,
+						// so a page fetches about a third of the files for about the same bytes.
+						experimentalInlineCommonChunks: { maxSize: 8000, exclude: STYLE_MODULE },
 					},
 				},
 			},

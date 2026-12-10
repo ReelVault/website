@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import type { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import type { useDetailsView } from "@/client/hooks/use-metadata-queries";
 import { LazyRender } from "@/components/lazy-render";
+import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
 
 type Metadata = NonNullable<ReturnType<typeof useDetailsView>["data"]>["metadata"];
@@ -49,11 +50,6 @@ const LazyDetailsSimilarByActor = lazy(async () => {
 	const mod = await import("./sections/details-more-like");
 
 	return { default: mod.DetailsSimilarByActor };
-});
-const LazyPluginTabHost = lazy(async () => {
-	const mod = await import("@/plugin-host/tab-host");
-
-	return { default: mod.PluginTabHost };
 });
 
 function leadingActors(cast: Cast): Cast {
@@ -154,9 +150,7 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 				))}
 
 			{/* PLUGIN TABS (host details) — renders nothing when there is no contribution */}
-			<Suspense fallback={null}>
-				<LazyPluginTabHost host="details" params={{ metadataId: id }} />
-			</Suspense>
+			<PluginTabHost host="details" params={{ metadataId: id }} />
 		</div>
 	);
 }
