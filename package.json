@@ -24,7 +24,7 @@
 		"lint:biome": "biome check --write",
 		"lint:oxlint": "oxlint --type-aware",
 		"deadcode": "knip-bun --config ./knip.json",
-		"check-types": "bun run generate-routes && bun run i18n && tsc --noEmit --pretty",
+		"check-types": "bun run generate-routes && bun run i18n && bun check",
 		"test": "bun test --isolate",
 		"----MISC": "",
 		"prepare": "lefthook install",
