@@ -80,8 +80,6 @@ await mock.module("@/pages/player/hooks/use-player-trickplay", () => ({
 	useTrickplayPrefetch: () => ({ prefetch: state.prefetch, cancel: mock() }),
 }));
 
-await mock.module("@/pages/player/hooks/use-display-refresh-rate", () => ({ useDisplayRefreshRate: () => undefined }));
-
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { PlayerProgressBar } = await import("@/pages/player/components/player-progress-bar");
 

@@ -18,6 +18,8 @@
 - **Remote access shows one deployment tier** — the remote-access section of the admin settings names the setup that matches the current public address: Quick (one PC on the local network, plain HTTP), Home HTTPS (HTTPS on a local name) or Remote (a domain with WireGuard). It lists only that tier's checks.
 - **First-run screen lists the server's addresses** — while setup is required and no public URL is set, the setup screen shows a "Connect from other devices" box with the server's address on each local network, including its port, each with a copy button. It also says whether apps on the network can find the server automatically.
 
+- **No frame rate badge on the playbar** — the player's progress bar no longer shows the source frame rate (for example "23.976 fps") or the "may judder" warning, which appeared on most films on a 60 Hz display and read like a performance problem. The frame rate is still listed under the video source in the playback diagnostics panel. The player no longer samples the display refresh rate.
+
 - **Clearer interface copy** — a pass over the English strings: shorter sentences, direct wording, one term for signing in and one phrasing for errors. Keys and other languages are unchanged.
 
 ### Fixes

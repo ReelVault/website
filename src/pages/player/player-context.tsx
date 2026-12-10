@@ -271,8 +271,6 @@ interface PlayerInfoValue {
 	sessionId: string;
 	title: string;
 	duration: number;
-	/** Source fps parsed from the playback view's media data, when it carries one. */
-	fps?: number;
 	playbackConfigKey: string;
 	playlistRevision: number;
 	mode: SessionQueueResponse["mode"];
@@ -386,7 +384,6 @@ export function PlayerProvider({
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
-	mediaFps,
 	settings,
 	settingsActions,
 	pendingChange,
@@ -401,7 +398,6 @@ export function PlayerProvider({
 	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
-	mediaFps?: number;
 	settings: PlaybackSettings;
 	settingsActions: PlaybackSettingsActions;
 	pendingChange: PendingChange | null;
@@ -493,7 +489,6 @@ export function PlayerProvider({
 			sessionId: session.sessionId,
 			title,
 			duration: mediaFile.duration ?? 0,
-			fps: mediaFps,
 			playbackConfigKey,
 			playlistRevision: controller.playlistRevision,
 			mode: session.mode,
@@ -509,7 +504,6 @@ export function PlayerProvider({
 			session.queue,
 			title,
 			mediaFile.duration,
-			mediaFps,
 			playbackConfigKey,
 			controller.playlistRevision,
 		],

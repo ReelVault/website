@@ -91,7 +91,6 @@ export function AppPlayer({
 			session={session}
 			resumePositionSeconds={resumePositionSeconds}
 			onSessionExpired={onSessionExpired}
-			mediaFps={mediaFps}
 			settings={settings}
 			settingsActions={settingsActions}
 			pendingChange={pendingChange}

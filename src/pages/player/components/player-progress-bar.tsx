@@ -2,12 +2,10 @@ import { cn } from "cn";
 import { Fragment, useRef, useState } from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { useDisplayRefreshRate } from "../hooks/use-display-refresh-rate";
 import { usePreviewMode, useSeekStep, useTimeLabels } from "../hooks/use-player-local-preferences";
 import { type TrickplayFrame, usePlayerTrickplay, useTrickplayPrefetch } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
 import { activeChapterIndex } from "../utils/player-chapters";
-import { formatFps, mayJudder } from "../utils/player-fps";
 import type { SeekStep } from "../utils/player-preferences.storage";
 import { type PreviewMode, previewFrameKey, shouldUpdatePreview } from "../utils/player-preview";
 import { resolveSeekTarget } from "../utils/player-seek-step";
@@ -174,15 +172,11 @@ function markerColor(segment: MarkerLike): { bg: string; title: string } {
 function TimeLabelsHeader({
 	leftLabels,
 	endLabel,
-	fps,
-	refreshRate,
 	activeChapterTitle,
 	hasActiveChapter,
 }: {
 	leftLabels: TimeLabelSegment[];
 	endLabel: TimeLabelSegment | undefined;
-	fps: number | undefined;
-	refreshRate: number | undefined;
 	activeChapterTitle: string;
 	hasActiveChapter: boolean;
 }) {
@@ -209,14 +203,6 @@ function TimeLabelsHeader({
 				)}
 			</div>
 			<div className="flex items-center gap-2">
-				{fps !== undefined && (
-					<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1" title={m.player_fps_hint()}>
-						<span className="text-primary font-mono text-sm font-bold">{m.player_fps_label({ fps: formatFps(fps) })}</span>
-						{mayJudder(fps, refreshRate) && (
-							<span className="text-warning text-[10px] font-bold tracking-wider uppercase">{m.player_judder_hint()}</span>
-						)}
-					</div>
-				)}
 				{endLabel && (
 					<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
 						<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
@@ -444,9 +430,8 @@ function MarkerSegments({ markers, safeDuration }: { markers: MarkerLike[]; safe
 
 export function PlayerProgressBar() {
 	const seekStep = useSeekStep();
-	const refreshRate = useDisplayRefreshRate();
 	const info = usePlayerInfo();
-	const { duration, mediaFileId, fps } = info;
+	const { duration, mediaFileId } = info;
 	// The server omits `chapters` when a file has none (the SDK type predates it).
 	const chapters = info.chapters ?? [];
 	const { currentTime, finishTime } = usePlayerTime();
@@ -554,8 +539,6 @@ export function PlayerProgressBar() {
 			<TimeLabelsHeader
 				leftLabels={leftLabels}
 				endLabel={endLabel}
-				fps={fps}
-				refreshRate={refreshRate}
 				activeChapterTitle={activeChapterTitle}
 				hasActiveChapter={Boolean(activeChapter)}
 			/>
