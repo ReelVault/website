@@ -3,6 +3,7 @@
 	"entry": ["src/routes/**", "tests/**/*.test.ts", "scripts/**/*.ts"],
 	"project": ["src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "tests/**/*.ts", "src/**/*.css"],
 	"ignoreExportsUsedInFile": true,
+	"ignoreBinaries": ["check"],
 	"rules": {
 		"exports": "off",
 		"types": "off",
