@@ -74,6 +74,12 @@ describe("checkWebAlignment", () => {
 		expect(await checkWebAlignment(root, "1.5.1")).toEqual([]);
 	});
 
+	test("passes when the SDK pin is a patch ahead on the release line", async () => {
+		const root = await fixture({ version: "1.6.0", sdk: "^1.6.1" });
+
+		expect(await checkWebAlignment(root, "1.6.0")).toEqual([]);
+	});
+
 	test("fails when the runtime contract is pinned to a value off the release line", async () => {
 		const root = await fixture({
 			version: "1.5.1",

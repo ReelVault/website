@@ -8,7 +8,9 @@
  * - package.json `version` is X.Y.Z;
  * - the runtime contract (src/components/providers/api-contract.utils.ts) is X.Y.0;
  * - the build-time `apiContractVersion` (scripts/web-version-file.ts, written into dist/version.json) is X.Y.0;
- * - the @reelvault/sdk dependency is `^X.Y.0`.
+ * - the @reelvault/sdk dependency is `^X.Y.<patch>` — any patch on the
+ *   release's minor line, since SDK patch releases are fixes that do not
+ *   move the `X.Y.0` contract.
  *
  * A `VITE_API_CONTRACT_VERSION` in the environment overrides the contract for
  * the build, so the check reads it the same way the build does.
@@ -22,6 +24,7 @@ import { webVersionFileFor } from "./web-version-file";
 const SDK_PACKAGE = "@reelvault/sdk";
 const RELEASE_PATTERN = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
 const LEADING_V_PATTERN = /^v/;
+const SDK_PIN_PATTERN = /^\^(\d+)\.(\d+)\.\d+$/;
 
 export interface AlignmentProblem {
 	check: string;
@@ -41,6 +44,22 @@ export function contractForRelease(release: string): string | null {
 	if (major === undefined || minor === undefined) return null;
 
 	return `${major}.${minor}.0`;
+}
+
+/** The accepted SDK pin shape for a contract: `^X.Y.x`, i.e. any patch on the contract's minor line. */
+function sdkPinLine(contract: string): string {
+	const [major = "0", minor = "0"] = contract.split(".");
+
+	return `^${major}.${minor}.x`;
+}
+
+/** Whether the SDK pin is a caret pin on the contract's minor line, at any patch. */
+function isSdkPinAligned(sdk: unknown, contract: string): boolean {
+	const match = typeof sdk === "string" ? SDK_PIN_PATTERN.exec(sdk) : null;
+	const major = match?.[1];
+	const minor = match?.[2];
+
+	return major !== undefined && minor !== undefined && `${major}.${minor}.0` === contract;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -74,7 +93,6 @@ export async function checkWebAlignment(root: string, release: string): Promise<
 	if (contract === null) return [{ check: "release", message: `"${release}" is not a release version (X.Y.Z)` }];
 
 	const problems: AlignmentProblem[] = [];
-	const expectedSdk = `^${contract}`;
 
 	try {
 		const manifest = await readPackageManifest(root);
@@ -86,10 +104,10 @@ export async function checkWebAlignment(root: string, release: string): Promise<
 		}
 
 		const sdk = manifest.dependencies?.[SDK_PACKAGE];
-		if (sdk !== expectedSdk) {
+		if (!isSdkPinAligned(sdk, contract)) {
 			problems.push({
 				check: "sdk pin",
-				message: `${SDK_PACKAGE} is ${describeValue(sdk)} in package.json, release ${release} needs ${expectedSdk}`,
+				message: `${SDK_PACKAGE} is ${describeValue(sdk)} in package.json, release ${release} needs ${sdkPinLine(contract)}`,
 			});
 		}
 	} catch (error) {
@@ -193,7 +211,7 @@ async function main(): Promise<0 | 1 | 2> {
 		return 1;
 	}
 
-	console.log(`release alignment OK: ${parsed.release} -> API contract ${contract}, ${SDK_PACKAGE} ^${contract}`);
+	console.log(`release alignment OK: ${parsed.release} -> API contract ${contract}, ${SDK_PACKAGE} ${sdkPinLine(contract)}`);
 	return 0;
 }
 
