@@ -128,8 +128,8 @@ describe("ReelVaultClient wiring", () => {
 		expect(withPlaybackProgressKeepalive(url, { method: "DELETE" }).options.keepalive).toBe(true);
 	});
 
-	test("leaves the close-all release and other DELETE requests alone", () => {
-		const closeAll = withPlaybackProgressKeepalive("https://api.example.com/v1/playback-sessions/mine", { method: "DELETE" });
+	test("leaves the close-all release and other requests alone", () => {
+		const closeAll = withPlaybackProgressKeepalive("https://api.example.com/v1/me/playback-sessions/bulk-delete", { method: "POST" });
 		const other = withPlaybackProgressKeepalive("https://api.example.com/v1/watchlist/42", { method: "DELETE" });
 
 		expect(closeAll.options.keepalive).toBeUndefined();
