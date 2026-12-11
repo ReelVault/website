@@ -45,12 +45,13 @@ describe("database restore preview", () => {
 		expect(requests).toHaveLength(2);
 		expect(requests[0]).toEqual({
 			method: "POST",
-			body: JSON.stringify({ fileName: "backup.sqlite", pathRemap: [{ from: "/old", to: "/new" }] }),
+			body: JSON.stringify({ fileName: "backup.sqlite", pathRemap: [{ from: "/old", to: "/new" }], dryRun: true }),
 		});
 		expect(JSON.parse(requests[1]?.body ?? "")).toEqual({
 			fileName: "backup.sqlite",
 			force: true,
 			pathRemap: [{ from: "/old", to: "/new" }],
+			dryRun: false,
 		});
 	});
 
