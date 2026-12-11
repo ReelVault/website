@@ -30,7 +30,7 @@ function windowLabel(hours: number): string {
 }
 
 function openResourceExport(format: "csv" | "json", hours: number) {
-	const url = `${getReelVaultApiUrl()}/v1/admin/resources/export?format=${format}&hours=${hours}`;
+	const url = `${getReelVaultApiUrl()}/v1/admin/system/resources/export?format=${format}&hours=${hours}`;
 	window.open(url, "_blank", "noopener,noreferrer");
 }
 

@@ -50,9 +50,9 @@ describe("offsite backup targets", () => {
 		expect(ran.fileName).toBe("backup.sqlite");
 		expect(requests).toHaveLength(2);
 		expect(requests[0]?.method).toBe("POST");
-		expect(requests[0]?.url).toContain("/admin/backups/targets/offsite-1/test");
+		expect(requests[0]?.url).toContain("/admin/backup-targets/offsite-1/test");
 		expect(requests[1]?.method).toBe("POST");
-		expect(requests[1]?.url).toContain("/admin/backups/targets/offsite-1/run");
+		expect(requests[1]?.url).toContain("/admin/backup-targets/offsite-1/run");
 	});
 
 	test("accepts complete local, S3 and SFTP settings JSON", () => {

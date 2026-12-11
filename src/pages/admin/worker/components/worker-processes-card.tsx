@@ -29,7 +29,7 @@ const PURPOSE_BADGE_VARIANT: Record<AdminProcessPurpose, BadgeVariant> = {
 /**
  * Live view of every child process the server has spawned (ffmpeg streaming and
  * background jobs, ffprobe probes, capability diagnostics) — data from
- * GET /admin/processes, polled while the tab is open.
+ * GET /admin/system/processes, polled while the tab is open.
  */
 export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 	const [expanded, setExpanded] = useState(false);
