@@ -1,11 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { BootstrapResponse } from "@reelvault/sdk";
+import type { Viewer } from "@/client/hooks/use-viewer";
 
-// Signed-out bootstrap per the SDK `BootstrapResponse` schema: setup is done
+// Signed-out viewer, served as the separate server, setup and announcement resources: setup is done
 // (`next` is not "setup") and there is no session.
 const LOGIN_PATH_REGEX = /\/auth\/login$/;
 
-const SIGNED_OUT_BOOTSTRAP: BootstrapResponse = {
+const SIGNED_OUT_BOOTSTRAP: Viewer = {
 	server: {
 		version: "1.6.1",
 		apiContractVersion: "1.6.0",
@@ -43,12 +43,25 @@ async function mockApi(page: Page, bootstrap: { body: unknown; status: number })
 
 		const { pathname } = new URL(request.url());
 
-		if (pathname === "/v1/bootstrap") {
+		const parts: Record<string, unknown> = { "/v1/server": SIGNED_OUT_BOOTSTRAP.server, "/v1/setup": SIGNED_OUT_BOOTSTRAP.setup };
+
+		if (pathname in parts) {
 			await route.fulfill({
-				body: JSON.stringify(bootstrap.body),
+				body: JSON.stringify(bootstrap.status === 200 ? parts[pathname] : bootstrap.body),
 				contentType: "application/json",
 				headers,
 				status: bootstrap.status,
+			});
+
+			return;
+		}
+
+		if (pathname === "/v1/announcement") {
+			await route.fulfill({
+				body: JSON.stringify({ code: "announcement.not_found", message: "No announcement is published" }),
+				contentType: "application/json",
+				headers,
+				status: 404,
 			});
 
 			return;
@@ -100,7 +113,7 @@ async function mockApi(page: Page, bootstrap: { body: unknown; status: number })
 }
 
 test("shows the login screen for a signed-out bootstrap", async ({ page }) => {
-	await mockApi(page, { body: SIGNED_OUT_BOOTSTRAP, status: 200 });
+	await mockApi(page, { body: null, status: 200 });
 
 	await page.goto("/");
 

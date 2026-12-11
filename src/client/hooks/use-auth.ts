@@ -23,7 +23,7 @@ function useInvalidateSession() {
 	return () =>
 		Promise.all([
 			queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-			queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 		]);
 }
 

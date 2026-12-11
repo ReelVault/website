@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { Announcement, BootstrapResponse } from "@reelvault/sdk";
+import type { Announcement } from "@reelvault/sdk";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -12,7 +13,7 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
-let currentViewer: BootstrapResponse | null = null;
+let currentViewer: Viewer | null = null;
 
 // Other UI tests mock these modules too; re-installing them before each test
 // keeps this file's viewer and Link isolated from those partial mocks.

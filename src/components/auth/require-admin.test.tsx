@@ -1,7 +1,9 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import type { BootstrapResponse, Permission } from "@reelvault/sdk";
+import type { Permission, ServerInfo } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /**
  * The admin guard must follow the server's `admin.access` permission. A role
@@ -32,9 +34,7 @@ await mock.module("@/components/loading-screen", () => ({
 
 const { RequireAdmin } = await import("@/components/auth/require-admin");
 
-const originalGet = reelvault.bootstrap.get.bind(reelvault.bootstrap);
-
-function bootstrapFor(role: string, permissions: Permission[]): BootstrapResponse {
+function bootstrapFor(role: string, permissions: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -43,7 +43,7 @@ function bootstrapFor(role: string, permissions: Permission[]): BootstrapRespons
 			status: "ok",
 			capabilities: { trickplay: true, downloads: true },
 		},
-		setup: { required: false, tokenRequired: false, next: "/dashboard" },
+		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
 			user: {
 				id: "user-1",
@@ -82,13 +82,13 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.bootstrap.get = originalGet;
+	restoreViewerStub();
 	unregisterDom();
 });
 
 describe("RequireAdmin", () => {
 	test("renders the guarded content and stays put for a server-granted admin", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFor("user", ["admin.access"]));
+		stubViewer(bootstrapFor("user", ["admin.access"]));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("admin content"));
@@ -97,7 +97,7 @@ describe("RequireAdmin", () => {
 	});
 
 	test("redirects a regular user to the dashboard without rendering the guarded content", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFor("user", ["playback.play"]));
+		stubViewer(bootstrapFor("user", ["playback.play"]));
 
 		const view = renderGuard();
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
@@ -106,7 +106,7 @@ describe("RequireAdmin", () => {
 	});
 
 	test("an admin role without the permission is redirected too", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFor("admin", ["playback.play"]));
+		stubViewer(bootstrapFor("admin", ["playback.play"]));
 
 		const view = renderGuard();
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
@@ -115,8 +115,8 @@ describe("RequireAdmin", () => {
 	});
 
 	test("shows the loading state and does not redirect while bootstrap is pending", () => {
-		reelvault.bootstrap.get = () =>
-			new Promise<BootstrapResponse>(() => {
+		reelvault.server.get = () =>
+			new Promise<ServerInfo>(() => {
 				/* deliberately pending */
 			});
 

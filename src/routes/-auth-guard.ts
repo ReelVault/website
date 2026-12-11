@@ -1,5 +1,5 @@
-import type { BootstrapResponse } from "@reelvault/sdk";
 import { isRedirect, redirect } from "@tanstack/react-router";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { viewerQueryOptions } from "@/client/hooks/use-viewer";
 import { authErrorKind } from "@/utils/auth-error-state";
 import type { RouterContext } from "./__root";
@@ -13,7 +13,7 @@ import type { RouterContext } from "./__root";
  */
 export async function ensureAuthenticated(context: RouterContext): Promise<void> {
 	try {
-		const viewer: BootstrapResponse = await context.queryClient.query(viewerQueryOptions());
+		const viewer: Viewer = await context.queryClient.query(viewerQueryOptions());
 		const session = viewer.session;
 
 		if (!session?.user) {

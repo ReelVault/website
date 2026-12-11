@@ -1,11 +1,12 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import type { BootstrapResponse } from "@reelvault/sdk";
+import type { ServerInfo } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { restoreViewerStub, stubViewer, stubViewerFailure } from "@/test-utils/viewer-stub";
 
 /** The live auth guard reads the viewer bootstrap, not a separate /me request. */
 
@@ -46,8 +47,6 @@ await mock.module("@/components/app-states", () => ({
 
 const { RequireAuth } = await import("@/components/auth/require-auth");
 
-const originalGet = reelvault.bootstrap.get.bind(reelvault.bootstrap);
-
 function renderGuard(requireProfile = true) {
 	return render(
 		<QueryClientProvider client={new QueryClient()}>
@@ -64,13 +63,13 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.bootstrap.get = originalGet;
+	restoreViewerStub();
 	unregisterDom();
 });
 
 describe("RequireAuth", () => {
 	test("renders children for a session with a profile", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFixture());
+		stubViewer(bootstrapFixture());
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));
@@ -79,7 +78,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("sends a signed-out visitor to login", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFixture({ session: null }));
+		stubViewer(bootstrapFixture({ session: null }));
 
 		const view = renderGuard();
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", replace: true }));
@@ -88,7 +87,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("sends a session without a profile to profile selection", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFixture({ session: { ...SESSION, profile: null } }));
+		stubViewer(bootstrapFixture({ session: { ...SESSION, profile: null } }));
 
 		const view = renderGuard();
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/profiles", replace: true }));
@@ -97,7 +96,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("keeps a network failure visible with a retry instead of redirecting", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new Error("offline"));
+		stubViewerFailure(new Error("offline"));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("network-error")).toBeTruthy(), { timeout: 4000 });
@@ -108,7 +107,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("never shows a password form when the server is unreachable", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new Error("offline"));
+		stubViewerFailure(new Error("offline"));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("network-error")).toBeTruthy(), { timeout: 4000 });
@@ -119,7 +118,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("sends an expired session to login with a translated reason", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(401, "Unauthorized", null, "/v1/bootstrap"));
+		stubViewerFailure(new ReelVaultError(401, "Unauthorized", null, "/v1/server"));
 
 		const view = renderGuard();
 		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", search: { reason: "session_expired" }, replace: true }));
@@ -129,7 +128,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("shows a no-access screen with a back action on a settled 403", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(403, "Forbidden", null, "/v1/bootstrap"));
+		stubViewerFailure(new ReelVaultError(403, "Forbidden", null, "/v1/server"));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByText(m.auth_no_access_title())).toBeTruthy(), { timeout: 4000 });
@@ -140,8 +139,8 @@ describe("RequireAuth", () => {
 	});
 
 	test("shows the loading state while bootstrap is pending", () => {
-		reelvault.bootstrap.get = () =>
-			new Promise<BootstrapResponse>(() => {
+		reelvault.server.get = () =>
+			new Promise<ServerInfo>(() => {
 				/* deliberately pending */
 			});
 

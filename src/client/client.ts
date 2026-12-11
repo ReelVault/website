@@ -259,6 +259,6 @@ async function handleUnauthorized(requestUrl: string): Promise<void> {
 	}
 
 	queryClient.removeQueries({ queryKey: authKeys.me() });
-	queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
+	queryClient.removeQueries({ queryKey: viewerKeys.viewer() });
 	window.location.assign("/auth/login");
 }

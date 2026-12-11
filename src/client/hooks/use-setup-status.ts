@@ -1,6 +1,6 @@
 import { useViewer } from "./use-viewer";
 
-/** Setup state is part of bootstrap — never a second status request. */
+/** Setup state is part of the viewer entry — never a second status request. */
 export function useSetupStatus() {
 	const { setup, isLoading, isError, error, refetch } = useViewer();
 

@@ -34,7 +34,7 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 	resetWatchlistBatch();
 	for (const key of [
 		["me"],
-		viewerKeys.bootstrap(),
+		viewerKeys.viewer(),
 		watchlistKeys.all,
 		notificationKeys.all,
 		watchedHistoryKeys.all,
@@ -95,7 +95,7 @@ export function useSwitchProfile() {
 			resetProfileScopedQueries(queryClient);
 			await Promise.all([
 				queryClient.refetchQueries({ queryKey: authKeys.me() }),
-				queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+				queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 			]);
 		},
 	});
@@ -104,7 +104,7 @@ export function useSwitchProfile() {
 const invalidateProfiles = (queryClient: ReturnType<typeof useQueryClient>) =>
 	Promise.all([
 		queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-		queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+		queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 		queryClient.invalidateQueries({ queryKey: profileKeys.all }),
 	]);
 

@@ -6,11 +6,10 @@ import { reelvault } from "@/client/client";
 import { viewerKeys } from "@/client/utils/query-keys";
 import { ensureSetupComplete } from "@/routes/__root";
 import { bootstrapFixture } from "@/test-utils/bootstrap-fixture";
-
-const originalGet = reelvault.bootstrap.get.bind(reelvault.bootstrap);
+import { restoreViewerStub, stubViewer, stubViewerFailure } from "@/test-utils/viewer-stub";
 
 afterAll(() => {
-	reelvault.bootstrap.get = originalGet;
+	restoreViewerStub();
 });
 
 async function guardOutcome(queryClient: QueryClient): Promise<string | null> {
@@ -26,47 +25,47 @@ async function guardOutcome(queryClient: QueryClient): Promise<string | null> {
 }
 
 describe("root setup guard", () => {
-	it("redirects to /setup when bootstrap's next step is setup", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFixture({ setup: { required: true, tokenRequired: false, next: "setup" } }));
+	it("redirects to /setup when the server's next step is setup", async () => {
+		stubViewer(bootstrapFixture({ setup: { required: true, tokenRequired: false, next: "setup" } }));
 
 		expect(await guardOutcome(new QueryClient())).toBe("/setup");
 	});
 
 	it("does not block public or auth routes when setup is complete", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFixture({ setup: { required: false, tokenRequired: false, next: "login" } }));
+		stubViewer(bootstrapFixture({ setup: { required: false, tokenRequired: false, next: "login" } }));
 
 		expect(await guardOutcome(new QueryClient())).toBeNull();
 	});
 
-	it("resolves bootstrap from the shared viewer cache", async () => {
+	it("resolves the viewer from the shared viewer cache", async () => {
 		let calls = 0;
-		reelvault.bootstrap.get = () => {
+		reelvault.server.get = () => {
 			calls += 1;
 
-			return Promise.resolve(bootstrapFixture());
+			return Promise.resolve(bootstrapFixture().server);
 		};
 		const queryClient = new QueryClient();
-		queryClient.setQueryData(viewerKeys.bootstrap(), bootstrapFixture({ setup: { required: false, tokenRequired: true, next: "app" } }));
+		queryClient.setQueryData(viewerKeys.viewer(), bootstrapFixture({ setup: { required: false, tokenRequired: true, next: "app" } }));
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 		expect(calls).toBe(0);
 	});
 
-	it("lets the shell render when bootstrap is unreachable (X95)", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new Error("offline"));
+	it("lets the shell render when the server is unreachable (X95)", async () => {
+		stubViewerFailure(new Error("offline"));
 		const queryClient = new QueryClient();
-		queryClient.setQueryDefaults(viewerKeys.bootstrap(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.viewer(), { retry: false });
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 		// The failed fetch is cached on the shared viewer entry, so the live
 		// RequireAuth/OfflineBanner states can surface it instead of a blank screen.
-		expect(queryClient.getQueryState(viewerKeys.bootstrap())?.status).toBe("error");
+		expect(queryClient.getQueryState(viewerKeys.viewer())?.status).toBe("error");
 	});
 
-	it("does not redirect on a 5xx bootstrap response", async () => {
-		reelvault.bootstrap.get = () => Promise.reject(new ReelVaultError(503, "Service Unavailable", null, "/v1/bootstrap"));
+	it("does not redirect on a 5xx server response", async () => {
+		stubViewerFailure(new ReelVaultError(503, "Service Unavailable", null, "/v1/server"));
 		const queryClient = new QueryClient();
-		queryClient.setQueryDefaults(viewerKeys.bootstrap(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.viewer(), { retry: false });
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 	});

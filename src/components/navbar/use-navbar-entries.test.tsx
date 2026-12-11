@@ -1,18 +1,18 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { BootstrapResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { profileKeys } from "@/client/utils/query-keys";
 import { ADMIN_NAVIGATION, bootstrapFixture, PREFERENCES, SESSION, USER_NAVIGATION } from "@/test-utils/bootstrap-fixture";
 import { currentProfileState } from "@/test-utils/current-profile-state";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /** Menu visibility comes from the server's viewer, never from `user.role`. */
 
 ensureDom();
 
 const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
-const { reelvault } = await import("@/client/client");
 
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
@@ -49,15 +49,14 @@ const { useViewer } = await import("@/client/hooks/use-viewer");
 const { useNavbarEntries } = await import("@/components/navbar/use-navbar-entries");
 const { useProfileMenu } = await import("@/components/navbar/use-profile-menu");
 
-const originalGet = reelvault.bootstrap.get.bind(reelvault.bootstrap);
 let queryClient: QueryClient;
 
 function wrapper({ children }: { children: ReactNode }) {
 	return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-function setViewer(viewer: BootstrapResponse) {
-	reelvault.bootstrap.get = () => Promise.resolve(viewer);
+function setViewer(viewer: Viewer) {
+	stubViewer(viewer);
 }
 
 async function settleViewer() {
@@ -77,7 +76,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.bootstrap.get = originalGet;
+	restoreViewerStub();
 });
 registerDomSuite();
 

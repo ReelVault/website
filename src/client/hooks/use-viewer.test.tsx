@@ -1,9 +1,11 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { BootstrapResponse, Permission } from "@reelvault/sdk";
+import type { Permission } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /**
  * The viewer is the only authorization source: permissions come from the server
@@ -15,13 +17,10 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 ensureDom();
 
 const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
-const { reelvault } = await import("@/client/client");
 const { viewerQueryOptions, useViewer } = await import("@/client/hooks/use-viewer");
 const { authKeys, viewerKeys } = await import("@/client/utils/query-keys");
 
-const originalGet = reelvault.bootstrap.get.bind(reelvault.bootstrap);
-
-function bootstrapFor(role: string, permissions: Permission[], capabilities: Record<string, boolean> = {}): BootstrapResponse {
+function bootstrapFor(role: string, permissions: Permission[], capabilities: Record<string, boolean> = {}): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -30,7 +29,7 @@ function bootstrapFor(role: string, permissions: Permission[], capabilities: Rec
 			status: "ok",
 			capabilities: { trickplay: true, downloads: true },
 		},
-		setup: { required: false, tokenRequired: false, next: "/dashboard" },
+		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
 			user: {
 				id: "user-1",
@@ -58,7 +57,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function rejection(status: number) {
-	return new ReelVaultError(status, "rejected", {}, "/v1/bootstrap");
+	return new ReelVaultError(status, "rejected", {}, "/v1/server");
 }
 
 afterEach(() => {
@@ -66,13 +65,13 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.bootstrap.get = originalGet;
+	restoreViewerStub();
 	unregisterDom();
 });
 
 describe("viewer query options", () => {
 	test("uses the viewer key factory, distinct from the /me cache entry", () => {
-		expect(viewerQueryOptions().queryKey).toEqual(viewerKeys.bootstrap());
+		expect(viewerQueryOptions().queryKey).toEqual(viewerKeys.viewer());
 		expect(viewerQueryOptions().queryKey).not.toEqual(authKeys.me());
 	});
 
@@ -90,7 +89,7 @@ describe("viewer query options", () => {
 describe("useViewer", () => {
 	test("reads permissions, capabilities and navigation from the bootstrap payload", async () => {
 		const payload = bootstrapFor("user", ["playback.play", "watchlist.manage.own"], { downloads: true });
-		reelvault.bootstrap.get = () => Promise.resolve(payload);
+		stubViewer(payload);
 
 		const { result } = renderHook(() => useViewer(), { wrapper });
 		await waitFor(() => expect(result.current.viewer).not.toBeNull());
@@ -106,7 +105,7 @@ describe("useViewer", () => {
 	});
 
 	test("a user role with the server permission is an admin", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFor("user", ["admin.access"]));
+		stubViewer(bootstrapFor("user", ["admin.access"]));
 
 		const { result } = renderHook(() => useViewer(), { wrapper });
 		await waitFor(() => expect(result.current.isAdmin).toBe(true));
@@ -115,7 +114,7 @@ describe("useViewer", () => {
 	});
 
 	test("an admin role without the server permission is not an admin", async () => {
-		reelvault.bootstrap.get = () => Promise.resolve(bootstrapFor("admin", ["playback.play"]));
+		stubViewer(bootstrapFor("admin", ["playback.play"]));
 
 		const { result } = renderHook(() => useViewer(), { wrapper });
 		await waitFor(() => expect(result.current.viewer).not.toBeNull());

@@ -113,7 +113,7 @@ export default function SetupPage() {
 			// The sign-up response set the admin session cookie; drop any stale
 			// "signed out" cache entry so the /dashboard auth guard refetches.
 			queryClient.removeQueries({ queryKey: authKeys.me() });
-			queryClient.removeQueries({ queryKey: viewerKeys.bootstrap() });
+			queryClient.removeQueries({ queryKey: viewerKeys.viewer() });
 			advance(stepIndex + 1);
 
 			return;

@@ -1,6 +1,6 @@
-import type { BootstrapResponse } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { viewerQueryOptions } from "@/client/hooks/use-viewer";
 import { TanStackDevtools } from "@/components/dev/tanstack-devtools";
 import { NotFoundScreen } from "@/components/router/not-found-screen";
@@ -19,10 +19,10 @@ export interface RouterContext {
  * browser could hide a first run that happened in another tab or session.
  */
 export async function ensureSetupComplete(queryClient: QueryClient): Promise<void> {
-	let viewer: BootstrapResponse;
+	let viewer: Viewer;
 
 	try {
-		viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "bootstrap");
+		viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "viewer");
 	} catch {
 		// No authoritative answer: offline, a timeout or a failed request must not
 		// block the shell. The failed query stays in the shared cache so

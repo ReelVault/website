@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { BootstrapResponse, Permission } from "@reelvault/sdk";
+import type { Permission } from "@reelvault/sdk";
 import type { ReactNode } from "react";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import type AdminMetadataPageType from "@/pages/admin/metadata/metadata-page";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -107,7 +108,7 @@ afterAll(() => {
 	unregisterDom();
 });
 
-function bootstrapFor(granted: Permission[]): BootstrapResponse {
+function bootstrapFor(granted: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -116,7 +117,7 @@ function bootstrapFor(granted: Permission[]): BootstrapResponse {
 			status: "ok",
 			capabilities: { trickplay: true, downloads: true },
 		},
-		setup: { required: false, tokenRequired: false, next: "/dashboard" },
+		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
 			user: {
 				id: "viewer-1",
@@ -141,7 +142,7 @@ function bootstrapFor(granted: Permission[]): BootstrapResponse {
 
 function renderWithViewer(content: ReactNode) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	client.setQueryData(viewerKeys.bootstrap(), bootstrapFor(permissions));
+	client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
 
 	return render(<QueryClientProvider client={client}>{content}</QueryClientProvider>);
 }

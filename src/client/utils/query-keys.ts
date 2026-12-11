@@ -136,7 +136,7 @@ export const authKeys = {
 
 export const viewerKeys = {
 	all: ["viewer"] as const,
-	bootstrap: () => [...viewerKeys.all, "bootstrap"] as const,
+	viewer: () => [...viewerKeys.all, "viewer"] as const,
 };
 
 /** Server page of the active profile's ratings (`GET /me/ratings`). */

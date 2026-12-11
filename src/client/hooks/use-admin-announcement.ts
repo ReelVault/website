@@ -19,7 +19,7 @@ export function useAdminAnnouncement() {
 	const refresh = async () => {
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: adminKeys.announcement() }),
-			queryClient.invalidateQueries({ queryKey: viewerKeys.bootstrap() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 		]);
 	};
 

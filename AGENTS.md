@@ -128,7 +128,7 @@ model, not the cast.
 The server owns permissions, capabilities, state and actions; the website renders
 them. See the `rv-frontend-data-only` skill.
 
-- Authorization/navigation from the viewer provider (`/bootstrap` + `/me`:
+- Authorization/navigation from the viewer provider (`/server`, `/setup`, `/announcement` + `/me`, `/me/permissions`, `/me/navigation`:
   `permissions`, `capabilities`, `navigation`, preferences). No `role === "admin"`
   checks outside the viewer, no local permission rules.
 - Render server `state` and `actions` (`allowed`, `reason?`); disable/explain from

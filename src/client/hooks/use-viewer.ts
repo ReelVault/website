@@ -1,18 +1,76 @@
-import type { BootstrapResponse, Permission } from "@reelvault/sdk";
+import type {
+	Announcement,
+	AuthProfile,
+	AuthUser,
+	MeNavigation,
+	MePermissions,
+	Permission,
+	ProfilePreferences,
+	ServerInfo,
+	SetupState,
+} from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { viewerKeys } from "../utils/query-keys";
 
+/** The signed-in principal as the shell uses it: who, which profile and what the server allows. */
+export interface ViewerSession extends MePermissions {
+	user: AuthUser;
+	profile: AuthProfile | null;
+}
+
+/** What the shell needs before it renders, composed here from the server's separate resources. */
+export interface Viewer {
+	server: ServerInfo;
+	setup: SetupState;
+	session: ViewerSession | null;
+	navigation: MeNavigation;
+	preferences: { effective: ProfilePreferences } | null;
+	announcement?: Announcement | null;
+}
+
+const ANONYMOUS_NAVIGATION: MeNavigation = { admin: [], user: [], hidden: [], pluginPages: [] };
+
+/**
+ * Reads the server, setup state and announcement in parallel (all public), then,
+ * only when a session exists, the caller's identity, permissions, navigation and
+ * the active profile's preferences in parallel.
+ */
+async function loadViewer(): Promise<Viewer> {
+	const [server, setup, announcement] = await Promise.all([
+		reelvault.server.get({ include: ["capabilities"] }),
+		reelvault.setup.get(),
+		reelvault.announcement.get(),
+	]);
+
+	if (setup.next === "setup" || setup.next === "login") {
+		return { server, setup, session: null, navigation: ANONYMOUS_NAVIGATION, preferences: null, announcement };
+	}
+
+	const [me, access, navigation] = await Promise.all([reelvault.me.get(), reelvault.me.getPermissions(), reelvault.me.getNavigation()]);
+	const profile = me.profile;
+	const effective = profile ? await reelvault.profiles.getPreferences(profile.id) : null;
+
+	return {
+		server,
+		setup,
+		session: me.user ? { user: me.user, profile, ...access } : null,
+		navigation,
+		preferences: effective ? { effective } : null,
+		announcement,
+	};
+}
+
 /**
  * Shared query options so router guards and other non-hook callers resolve the
- * exact same bootstrap entry as `useViewer`.
+ * exact same viewer entry as `useViewer`.
  */
 export const viewerQueryOptions = () => ({
-	queryKey: viewerKeys.bootstrap(),
-	queryFn: async (): Promise<BootstrapResponse> => await reelvault.bootstrap.get(),
+	queryKey: viewerKeys.viewer(),
+	queryFn: loadViewer,
 	staleTime: 300_000,
-	// Bootstrap is public, so 401/403/404 is a settled answer, not a transient
+	// A 401/403/404 is a settled answer, not a transient
 	// failure. The SDK already retries network errors once; one retry here keeps
 	// the total bounded.
 	retry: (failureCount: number, error: unknown): boolean => {
@@ -24,7 +82,7 @@ export const viewerQueryOptions = () => ({
 
 /**
  * The single source of viewer authorization: permissions and capabilities come
- * from the server bootstrap, never from a client-side role guess.
+ * from the server, never from a client-side role guess.
  */
 export function useViewer() {
 	const query = useQuery(viewerQueryOptions());

@@ -1,4 +1,5 @@
-import type { BootstrapResponse, ProfilePreferences } from "@reelvault/sdk";
+import type { ProfilePreferences } from "@reelvault/sdk";
+import type { Viewer } from "@/client/hooks/use-viewer";
 
 export const PREFERENCES: ProfilePreferences = {
 	language: "en",
@@ -55,10 +56,10 @@ export const SESSION = {
 	permissions: [],
 	capabilities: {},
 	profileSelectionRequired: false,
-} satisfies NonNullable<BootstrapResponse["session"]>;
+} satisfies NonNullable<Viewer["session"]>;
 
 /** Public bootstrap payload used by guard, setup and navigation tests. */
-export function bootstrapFixture(overrides: Partial<BootstrapResponse> = {}): BootstrapResponse {
+export function bootstrapFixture(overrides: Partial<Viewer> = {}): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -75,7 +76,7 @@ export function bootstrapFixture(overrides: Partial<BootstrapResponse> = {}): Bo
 	};
 }
 
-export const USER_NAVIGATION: BootstrapResponse["navigation"] = {
+export const USER_NAVIGATION: Viewer["navigation"] = {
 	admin: [],
 	user: ["home", "library", "search", "history", "collections", "player", "settings", "watchlist"],
 	hidden: [
@@ -94,7 +95,7 @@ export const USER_NAVIGATION: BootstrapResponse["navigation"] = {
 	pluginPages: [],
 };
 
-export const ADMIN_NAVIGATION: BootstrapResponse["navigation"] = {
+export const ADMIN_NAVIGATION: Viewer["navigation"] = {
 	admin: [
 		"admin.dashboard",
 		"admin.libraries",

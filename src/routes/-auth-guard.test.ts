@@ -1,16 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import type { BootstrapResponse } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { viewerKeys } from "@/client/utils/query-keys";
 import { ensureAuthenticated } from "@/routes/-auth-guard";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { loginSearchValidator } from "@/types/search-params";
 
-function clientWithViewer(viewer: BootstrapResponse): QueryClient {
+function clientWithViewer(viewer: Viewer): QueryClient {
 	const queryClient = new QueryClient();
-	queryClient.setQueryData(viewerKeys.bootstrap(), viewer);
+	queryClient.setQueryData(viewerKeys.viewer(), viewer);
 
 	return queryClient;
 }
