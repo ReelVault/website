@@ -74,15 +74,15 @@ const body: ProgressTransferBody = {
 };
 
 describe("admin progress transfer", () => {
-	test("preview sends the exact server body to the preview endpoint", async () => {
+	test("preview sends the exact server body as a dry run", async () => {
 		const result = await reelvault.admin.previewProgressTransfer("user-7", body);
 
 		expect(result.counts).toEqual(counts);
 		expect(result.dryRun).toBe(true);
 		expect(requests).toHaveLength(1);
 		expect(requests[0]?.method).toBe("POST");
-		expect(requests[0]?.url).toContain("/admin/users/user-7/profiles/progress-transfer/preview");
-		expect(JSON.parse(requests[0]?.body ?? "")).toEqual(body);
+		expect(requests[0]?.url).toContain("/admin/users/user-7/profiles/progress-transfer");
+		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ ...body, dryRun: true });
 	});
 
 	test("confirm sends the same body to the write endpoint", async () => {
@@ -90,7 +90,6 @@ describe("admin progress transfer", () => {
 		await reelvault.admin.transferProgress("user-7", move);
 
 		expect(requests[0]?.url).toContain("/admin/users/user-7/profiles/progress-transfer");
-		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual(move);
 	});
 
