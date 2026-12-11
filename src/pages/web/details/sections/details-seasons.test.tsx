@@ -1,0 +1,239 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { SeasonWithEpisodes } from "@reelvault/sdk";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
+/** A show with one regular season has no season level to pick: episodes render directly. */
+
+let currentSeasons: SeasonWithEpisodes[] = [];
+let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
+
+beforeAll(() => ensureDom());
+beforeEach(() => ensureDom());
+
+// Other UI test files share these globals and remove them in their own teardown,
+// so this file owns a storage object that survives their unregisterDom calls.
+const originalLocalStorage: unknown = Reflect.get(globalThis, "localStorage");
+const storageValues = new Map<string, string>();
+const testStorage = {
+	getItem: (key: string) => storageValues.get(key) ?? null,
+	setItem: (key: string, value: string) => {
+		storageValues.set(key, value);
+	},
+};
+beforeEach(() => {
+	Object.defineProperty(globalThis, "localStorage", { value: testStorage, configurable: true, writable: true });
+	currentProgress = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
+	currentSeasons = [];
+});
+
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
+const { overwriteGetLocale } = await import("@/paraglide/runtime");
+
+overwriteGetLocale(() => "en");
+
+const SEASON_TWO_NAME = /Season 2/;
+const SEASON_ONE_WATCHED = /Season 1: 1 of 1 episodes watched/;
+const SEASON_TWO_WATCHED = /Season 2: 1 of 2 episodes watched/;
+const FLAT_SEASON_WATCHED = /Season 1: 2 of 2 episodes watched/;
+const MockLazySeasonDownloadDialog = () => null;
+const MockScrollArea = ({ children }: { children: ReactNode }) => <div>{children}</div>;
+const MockScrollBar = () => null;
+const MockDetailsEpisodes = ({ episodes }: { episodes: Array<{ id: string; title?: string | null }> }) => (
+	<div data-testid="episodes">
+		{episodes.map((episode) => (
+			<span key={episode.id}>{episode.title ?? episode.id}</span>
+		))}
+	</div>
+);
+
+await mock.module("@/client/hooks/use-metadata-queries", () => ({
+	useDetailsView: () => ({
+		data: {
+			seasons: currentSeasons,
+			userState: { progress: currentProgress },
+			actions: { download: { allowed: true } },
+		},
+		isPending: false,
+		isError: false,
+		error: null,
+		refetch: () => undefined,
+	}),
+}));
+await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: { id: "profile-1" } }) }));
+await mock.module("@/components/lazy-dialogs", () => ({ LazySeasonDownloadDialog: MockLazySeasonDownloadDialog }));
+await mock.module("@/components/ui/scroll-area", () => ({ ScrollArea: MockScrollArea, ScrollBar: MockScrollBar }));
+await mock.module("@/hooks/use-in-view", () => ({ useInView: () => ({ ref: () => undefined, inView: true }) }));
+await mock.module("@/pages/web/details/components/details-episodes", () => ({ DetailsEpisodes: MockDetailsEpisodes }));
+
+const { DetailsSeasons } = await import("@/pages/web/details/sections/details-seasons");
+
+/** The season-level watched action uses React Query, so the fixture needs a provider. */
+function renderSeasons(metadataId: string) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+	return render(
+		<QueryClientProvider client={client}>
+			<DetailsSeasons metadataId={metadataId} />
+		</QueryClientProvider>,
+	);
+}
+
+function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["mediaFiles"] {
+	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+
+	return [
+		{
+			id: `${episodeId}-file`,
+			createdAt,
+			updatedAt: createdAt,
+			bitRate: null,
+			duration: 600,
+			edition: null,
+			episodeId,
+			fileName: `${episodeId}.mkv`,
+			filePath: `/media/${episodeId}.mkv`,
+			formatName: null,
+			isDefault: true,
+			isEnabled: true,
+			libraryId: "library-1",
+			metadataId: "title-1",
+			movieId: null,
+			qualityTag: null,
+			size: 1000,
+			source: null,
+			sourceMtimeMs: null,
+		},
+	];
+}
+
+function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonWithEpisodes {
+	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+
+	return {
+		id,
+		metadataId: "title-1",
+		seasonNumber,
+		name: null,
+		overview: null,
+		airDate: null,
+		imageId: null,
+		stableKey: `season:${seasonNumber}`,
+		status: null,
+		createdAt,
+		updatedAt: createdAt,
+		episodes: titles.map((title, index) => ({
+			id: `${id}-e${index + 1}`,
+			seasonId: id,
+			episodeNumber: index + 1,
+			absoluteNumber: null,
+			episodeType: seasonNumber === 0 ? "special" : "regular",
+			title,
+			overview: null,
+			airDate: null,
+			imageId: null,
+			stableKey: `${id}-e${index + 1}`,
+			createdAt,
+			updatedAt: createdAt,
+			mediaFiles: filesFor(`${id}-e${index + 1}`),
+		})),
+	};
+}
+
+function headings(container: HTMLElement): Array<string | null> {
+	return Array.from(container.querySelectorAll("h2"), (node) => node.textContent);
+}
+
+function episodeLists(container: HTMLElement): Array<string | null> {
+	return Array.from(container.querySelectorAll('[data-testid="episodes"]'), (node) => node.textContent);
+}
+
+afterEach(() => {
+	cleanup();
+});
+
+registerDomSuite(() => {
+	mock.restore();
+	if (originalLocalStorage === undefined) Reflect.deleteProperty(globalThis, "localStorage");
+	else Object.defineProperty(globalThis, "localStorage", { value: originalLocalStorage, configurable: true, writable: true });
+});
+
+describe("details seasons", () => {
+	test("one regular season renders its episodes directly under Episodes", () => {
+		currentSeasons = [makeSeason("s1", 1, ["Pilot", "The second"])];
+
+		const view = renderSeasons("title-flat");
+
+		expect(headings(view.container)).toEqual(["Episodes"]);
+		expect(view.container.textContent).not.toContain("Seasons & episodes");
+		expect(view.container.textContent).not.toContain("Season 1");
+		expect(episodeLists(view.container)).toEqual(["PilotThe second"]);
+	});
+
+	test("two seasons keep the season selector and only show the picked season", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1"])];
+
+		const view = renderSeasons("title-multi");
+
+		expect(headings(view.container)).toEqual(["Seasons & episodes"]);
+		expect(view.container.textContent).toContain("Season 1");
+		expect(view.container.textContent).toContain("Season 2");
+		expect(episodeLists(view.container)).toEqual(["S1E1"]);
+
+		fireEvent.click(view.getByRole("button", { name: SEASON_TWO_NAME }));
+
+		expect(episodeLists(view.container)).toEqual(["S2E1"]);
+	});
+
+	test("specials stay in a separate section next to the flat regular season", () => {
+		currentSeasons = [makeSeason("s1", 1, ["Regular"]), makeSeason("s0", 0, ["Special"])];
+
+		const view = renderSeasons("title-specials");
+
+		expect(headings(view.container)).toEqual(["Episodes", "Specials"]);
+		expect(view.container.textContent).not.toContain("Season 1");
+		expect(view.container.textContent).not.toContain("Special episodes");
+		expect(episodeLists(view.container)).toEqual(["Regular", "Special"]);
+	});
+
+	test("the flat layout shows watched progress and a check near the Episodes heading", () => {
+		currentSeasons = [makeSeason("s1", 1, ["Pilot", "Second"])];
+		currentProgress = {
+			totalEpisodes: 2,
+			completedEpisodes: 2,
+			episodes: {},
+			fileProgress: { "s1-e1-file": { status: "watched" }, "s1-e2-file": { status: "watched" } },
+		};
+
+		const view = renderSeasons("title-watched");
+
+		const status = view.getByRole("img", { name: FLAT_SEASON_WATCHED });
+		expect(status.textContent).toContain("2/2");
+		expect(status.querySelector("svg")).not.toBeNull();
+	});
+
+	test("season buttons keep both labels and show their own progress", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1", "S2E2"])];
+		currentProgress = {
+			totalEpisodes: 3,
+			completedEpisodes: 2,
+			episodes: {},
+			fileProgress: { "s1-e1-file": { status: "watched" }, "s2-e1-file": { status: "watched" } },
+		};
+
+		const view = renderSeasons("title-multi-watched");
+
+		const first = view.getByRole("button", { name: SEASON_ONE_WATCHED });
+		expect(first.textContent).toContain("Season 1");
+		expect(first.textContent).toContain("S1");
+		expect(first.textContent).toContain("1/1");
+		expect(first.querySelector("svg")).not.toBeNull();
+
+		const second = view.getByRole("button", { name: SEASON_TWO_WATCHED });
+		expect(second.textContent).toContain("Season 2");
+		expect(second.textContent).toContain("S2");
+		expect(second.textContent).toContain("1/2");
+		expect(second.querySelector("svg")).toBeNull();
+	});
+});

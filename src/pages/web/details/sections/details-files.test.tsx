@@ -1,0 +1,91 @@
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { MediaFile } from "@reelvault/sdk";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { mockRouter } from "@/test-utils/test-harness";
+
+/** Identical files from two roots collapse into one row with a copies badge. */
+
+const PLAY_LINK = /Play/;
+
+overwriteGetLocale(() => "en");
+beforeAll(() => ensureDom());
+
+await mockRouter();
+
+let files: MediaFile[] = [];
+await mock.module("@/client/hooks/use-metadata-queries", () => ({
+	useDetailsView: () => ({
+		data: { mediaFiles: files, userState: { progress: null }, actions: {} },
+		error: null,
+		refetch: () => undefined,
+	}),
+}));
+await mock.module("@/client/hooks/use-viewer", () => ({ useViewer: () => ({ hasPermission: () => false }) }));
+await mock.module("@/client/hooks/use-media", () => ({
+	useRefreshMediaFile: () => ({ refreshMediaFile: () => undefined, refreshingMediaFileId: null }),
+}));
+
+const { cleanup, render } = await import("@testing-library/react");
+const { DetailsFiles } = await import("@/pages/web/details/sections/details-files");
+
+function makeFile(id: string, filePath: string, fileName = "movie.mkv"): MediaFile {
+	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+
+	return {
+		id,
+		createdAt,
+		updatedAt: createdAt,
+		bitRate: 4000,
+		duration: 3600,
+		edition: "Remux",
+		episodeId: null,
+		fileName,
+		filePath,
+		formatName: "matroska",
+		isDefault: false,
+		isEnabled: true,
+		libraryId: "library-1",
+		metadataId: "title-1",
+		movieId: null,
+		qualityTag: null,
+		size: 5_000_000_000,
+		source: null,
+		sourceMtimeMs: null,
+	};
+}
+
+afterEach(() => cleanup());
+registerDomSuite(() => {
+	mock.restore();
+});
+
+describe("duplicate video versions", () => {
+	test("copies with the same name and size get a badge and distinct parent folders", () => {
+		files = [
+			makeFile("file-a", "/media/primary/Anthology/movie.mkv"),
+			makeFile("file-b", "/media/backup/Anthology/movie.mkv"),
+			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv"),
+		];
+
+		const view = render(<DetailsFiles metadataId="title-1" />);
+
+		expect(view.getAllByText("2 copies")).toHaveLength(1);
+		expect(view.getAllByText("Folder: /media/primary/Anthology")).toHaveLength(1);
+		expect(view.getAllByText("Folder: /media/primary/Extras")).toHaveLength(1);
+		expect(view.queryByText("Folder: /media/backup/Anthology")).toBeNull();
+		expect(view.queryByText("2 copies", { selector: "h3" })).toBeNull();
+		expect(view.getAllByRole("link", { name: PLAY_LINK }).map((link) => link.getAttribute("href"))).toEqual([
+			"/player/file-a",
+			"/player/file-c",
+		]);
+	});
+
+	test("a single version keeps no copies badge", () => {
+		files = [makeFile("file-a", "/media/primary/Anthology/movie.mkv")];
+
+		const view = render(<DetailsFiles metadataId="title-1" />);
+
+		expect(view.container.textContent).toBe("");
+	});
+});

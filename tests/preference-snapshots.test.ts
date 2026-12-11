@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { ensureDom } from "@/test-utils/register-dom";
 import { getDashboardRowPreferences, setDashboardRowPreferences } from "@/utils/dashboard-row-preferences";
 import { getDetailsViewPreferences, setDetailsViewPreferences } from "@/utils/details-view-preferences";
 import { getLibraryOrder, setLibraryOrder } from "@/utils/library-order-preferences";
 import { getLibraryViewPreferences, setLibraryViewPreferences } from "@/utils/library-view-preferences";
-import { ensureDom } from "./ui/register-dom";
 
 /** useSyncExternalStore requires the same parsed object for an unchanged stored value. */
 

@@ -20,7 +20,7 @@ A dialog is reserved for a **short confirmation or acceptance**:
 - restore/apply/overwrite confirmation,
 - stream-block acknowledgement.
 
-A dialog must not contain a whole create/edit form, a gallery, a picker with search results, a multi-section editor or a multi-step preview. Those belong on a page or an inline full-width panel. `tests/ui/admin-dialog-policy.test.ts` enforces the allowlist.
+A dialog must not contain a whole create/edit form, a gallery, a picker with search results, a multi-section editor or a multi-step preview. Those belong on a page or an inline full-width panel.
 
 ## Shared primitives
 

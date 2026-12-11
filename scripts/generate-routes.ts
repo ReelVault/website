@@ -16,4 +16,4 @@ import { Generator, getConfig } from "@tanstack/router-generator";
 
 const root = path.resolve(import.meta.dir, "..");
 
-await new Generator({ config: getConfig({}, root), root }).run();
+await new Generator({ config: getConfig({ routeFileIgnorePattern: "\\.test\\.(ts|tsx)$" }, root), root }).run();

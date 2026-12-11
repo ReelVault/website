@@ -1,0 +1,143 @@
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { AdminUpdateStatus } from "@reelvault/sdk";
+import type { ReactNode } from "react";
+import type AdminUpdatesPageType from "@/pages/admin/updates/updates-page";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
+/**
+ * Admin controls follow the action decisions on the server DTO. A viewer's role
+ * never decides what a button does: `allowed` disables it and `reason` explains
+ * why. These tests render the real controls with allowed and refused decisions.
+ * Mocks are installed in `beforeAll` so other UI test files' module stubs cannot
+ * leak into the components under test.
+ */
+
+ensureDom();
+
+const { cleanup, render } = await import("@testing-library/react");
+
+overwriteGetLocale(() => "en");
+
+const noop = () => Promise.resolve();
+const noopVoid = () => undefined;
+
+function TestLink({ children, className }: { children: ReactNode; className?: string }) {
+	return <span className={className}>{children}</span>;
+}
+
+let updateStatusFixture: AdminUpdateStatus;
+let AdminUpdatesPageComponent: typeof AdminUpdatesPageType;
+
+beforeAll(async () => {
+	const router = await import("@tanstack/react-router");
+	await mock.module("@tanstack/react-router", () => ({
+		...router,
+		Link: TestLink,
+		useNavigate: () => () => Promise.resolve(),
+		useSearch: () => ({}),
+	}));
+
+	const updateHooks = await import("@/client/hooks/use-admin-update");
+	await mock.module("@/client/hooks/use-admin-update", () => ({
+		...updateHooks,
+		useAdminUpdate: () => ({
+			status: updateStatusFixture,
+			statusQuery: { refetch: noop, isRefetching: false },
+			checkNow: noop,
+			isChecking: false,
+			install: noop,
+			isInstalling: false,
+			rollback: noop,
+			isRollingBack: false,
+			cancel: noop,
+			isCancelling: false,
+			streamBlock: null,
+			confirmStreamBlock: noopVoid,
+			dismissStreamBlock: noopVoid,
+		}),
+		useAdminUpdateHistory: () => ({
+			data: { data: [], totalPages: 0 },
+			isLoading: false,
+			isFetching: false,
+			error: null,
+			refetch: noop,
+		}),
+	}));
+
+	await mock.module("@/client/hooks/use-admin-install-all", () => ({
+		useAdminInstallAll: () => ({
+			pending: null,
+			isPreviewing: false,
+			isInstalling: false,
+			streamBlock: null,
+			preview: noopVoid,
+			install: noop,
+			dismissPending: noopVoid,
+			confirmStreamBlock: noopVoid,
+			dismissStreamBlock: noopVoid,
+		}),
+	}));
+
+	({ default: AdminUpdatesPageComponent } = await import("@/pages/admin/updates/updates-page"));
+});
+
+afterEach(cleanup);
+afterAll(() => {
+	mock.restore();
+	unregisterDom();
+});
+
+function updateStatus(actions: NonNullable<AdminUpdateStatus["actions"]>, job: AdminUpdateStatus["job"] = null): AdminUpdateStatus {
+	return {
+		serverVersion: "1.3.9",
+		webVersion: "1.3.9",
+		serverLatest: null,
+		webLatest: null,
+		serverUpdateAvailable: false,
+		webUpdateAvailable: false,
+		serverRollbackAvailable: false,
+		webRollbackAvailable: false,
+		installType: "archive",
+		flavor: "default",
+		environment: { container: null, rootless: false, systemd: null },
+		job,
+		serverLastErrorCode: null,
+		webLastErrorCode: null,
+		lastCheckedAt: null,
+		webRequiresServerUpdate: false,
+		actions,
+	};
+}
+
+describe("update actions", () => {
+	test("active streams, missing updates and an unavailable cancel explain the disabled controls", () => {
+		updateStatusFixture = updateStatus({
+			install: { allowed: false, reason: "update.active_streams" },
+			rollback: { allowed: false, reason: "update.no_update" },
+			cancel: { allowed: false, reason: "update.cancel_unavailable" },
+		});
+		const view = render(<AdminUpdatesPageComponent />);
+
+		expect(view.getAllByText("Wait for active streams to finish before changing the version.").length).toBeGreaterThan(0);
+		expect(view.getAllByText("No update or rollback is available for this installation.").length).toBeGreaterThan(0);
+		expect(view.getAllByText("No update is running that can be cancelled.").length).toBeGreaterThan(0);
+	});
+
+	test("an allowed install and cancel are enabled without a local state check", () => {
+		updateStatusFixture = updateStatus(
+			{
+				install: { allowed: true },
+				rollback: { allowed: true },
+				cancel: { allowed: true },
+			},
+			{ target: "server", state: "downloading", progressPercent: 10, message: null, startedAt: "2026-01-01T00:00:00.000Z" },
+		);
+		const view = render(<AdminUpdatesPageComponent />);
+
+		const install = view.getAllByRole("button", { name: "Release information unavailable" })[0] as HTMLButtonElement;
+		expect(install.disabled).toBe(false);
+		expect((view.getByRole("button", { name: "Cancel update" }) as HTMLButtonElement).disabled).toBe(false);
+		expect(view.queryByText("No update is running that can be cancelled.")).toBeNull();
+	});
+});

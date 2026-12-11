@@ -1,0 +1,86 @@
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { ResourceActions } from "@reelvault/sdk";
+import { cleanup, render } from "@testing-library/react";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { mockRouter } from "@/test-utils/test-harness";
+
+/** Details actions are rendered from the server decision, never from the user's role. */
+
+overwriteGetLocale(() => "en");
+beforeAll(() => ensureDom());
+
+function MockPluginSlotHost() {
+	return null;
+}
+
+await mockRouter();
+await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackMutations: () => ({ resetProgress: mock() }) }));
+await mock.module("@/plugin-host/slot-host.lazy", () => ({ PluginSlotHost: MockPluginSlotHost }));
+
+const { DetailsHeaderMenuContent } = await import("@/pages/web/details/components/details-header-menu");
+
+const ADMIN_ACTIONS: ResourceActions = {
+	play: { allowed: true },
+	download: { allowed: true },
+	edit: { allowed: true },
+	delete: { allowed: true },
+	refresh: { allowed: true },
+	identify: { allowed: true },
+	manage: { allowed: true },
+};
+
+const REGULAR_USER_ACTIONS: ResourceActions = {
+	play: { allowed: false, reason: "play.no_files" },
+	download: { allowed: false, reason: "download.disabled" },
+	edit: { allowed: false, reason: "permission.denied" },
+	delete: { allowed: false, reason: "permission.denied" },
+	refresh: { allowed: false, reason: "permission.denied" },
+	identify: { allowed: false, reason: "permission.denied" },
+	manage: { allowed: false, reason: "permission.denied" },
+};
+
+function renderMenu(actions: ResourceActions) {
+	return render(
+		<DropdownMenu>
+			<DetailsHeaderMenuContent
+				metadataId="title-1"
+				playableMediaFileId="file-1"
+				actions={actions}
+				onCopyLink={() => undefined}
+				onDownloadOpen={() => undefined}
+				onRefreshMetadata={() => undefined}
+				onRefreshImages={() => undefined}
+				onIdentifyOpen={() => undefined}
+				onCopyId={() => undefined}
+			/>
+		</DropdownMenu>,
+	);
+}
+
+afterEach(() => cleanup());
+afterAll(() => {
+	mock.restore();
+	unregisterDom();
+});
+
+describe("details header menu", () => {
+	test("admin actions show the edit link and an enabled download item", () => {
+		const view = renderMenu(ADMIN_ACTIONS);
+		expect(view.container.textContent).toContain("Administrator tools");
+
+		expect(view.container.querySelector('a[href="/admin/metadata/title-1"]')).not.toBeNull();
+		expect(view.container.textContent).toContain("Edit");
+		expect(view.container.querySelector('[title="Download video for offline use"][data-disabled]')).toBeNull();
+	});
+
+	test("a regular user has no admin tools and sees download disabled with its reason", () => {
+		const view = renderMenu(REGULAR_USER_ACTIONS);
+		expect(view.container.textContent).toContain("Download video offline");
+
+		expect(view.container.textContent).not.toContain("Administrator tools");
+		expect(view.container.textContent).not.toContain("Edit");
+		expect(view.container.querySelector('[title="Downloads are turned off on this server."][data-disabled]')).not.toBeNull();
+	});
+});

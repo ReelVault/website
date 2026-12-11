@@ -206,6 +206,8 @@ export default defineConfig(({ mode }) => {
 			tanstackRouter({
 				routesDirectory: "./src/routes",
 				generatedRouteTree: "./src/routeTree.gen.ts",
+				// Colocated route tests must never become routes.
+				routeFileIgnorePattern: "\\.test\\.(ts|tsx)$",
 			}),
 			deferServiceWorkerRegistration(),
 		],

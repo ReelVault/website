@@ -218,10 +218,17 @@ output across call sites — verify equivalence before merging.
 
 ## Testing
 
-- Tests in `tests/`, named after the subject. Formatter and query-key tests are an
-  output contract — must pass unmodified; if one must change, you changed output: justify it.
+- Tests live next to their subject: `src/<area>/<module>.test.ts(x)` beside
+  `<module>.ts(x)`, named after it. A file spanning several modules is split when
+  touched. Shared harnesses and fixtures live in `src/test-utils/`; only
+  `*.test.*` files may import them.
+- Repo-wide guard/meta tests stay together in `tests/guards/`.
+  `tests/preference-snapshots.test.ts` stays central: it pins a cross-module
+  identity contract with no single subject.
+- Formatter and query-key tests are an output contract — must pass unmodified;
+  if one must change, you changed output: justify it.
 - A behavior change adds/updates the test that observes it (`rg` the module name
-  in `tests/` to find the owning file). Docs-only changes get no new test.
+  in `src/` to find the owning file). Docs-only changes get no new test.
 
 ## Refactors
 

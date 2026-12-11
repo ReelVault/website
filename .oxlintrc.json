@@ -219,7 +219,7 @@
 			// Test doubles: `as unknown as` casts stand in for DOM globals and partial fixtures, where a full typed fake
 			// would be larger than the code under test. Literal English labels are fixture content the tests assert on,
 			// not UI copy for the catalogue. An explicit `undefined` argument exercises the nullable-parameter branch.
-			"files": ["tests/**"],
+			"files": ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-utils/**", "scripts/**/*.test.ts"],
 			"rules": {
 				"typescript/no-unsafe-type-assertion": "off",
 				"react/jsx-no-literals": "off",

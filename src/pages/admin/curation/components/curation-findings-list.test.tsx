@@ -1,0 +1,70 @@
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { cleanup, render } from "@testing-library/react";
+import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
+/** Server-side filter params, selection payloads, dry-run output and stable curation codes. */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+afterAll(() => {
+	unregisterDom();
+});
+
+afterEach(cleanup);
+
+const finding = {
+	libraryId: "lib-1",
+	filePath: "/media/Show S01E01.mkv",
+	fileName: "Show S01E01.mkv",
+	source: "scan" as const,
+	reason: "no_metadata_match" as const,
+	status: "active" as const,
+	blocked: false,
+	mediaFileId: null,
+	suspect: null,
+	decodeErrors: null,
+};
+
+describe("curation bulk actions", () => {
+	test("a finding's checkbox reflects the current selection", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[finding]}
+				selected={new Set(["scan:/media/Show S01E01.mkv"])}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		const box = view.getByRole("checkbox", { name: "Select Show S01E01.mkv" }) as HTMLInputElement;
+		expect(box.checked).toBe(true);
+		view.unmount();
+	});
+
+	test("a decode finding shows its source and FFmpeg's messages", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[
+					{
+						...finding,
+						source: "decode",
+						reason: "decode_errors",
+						mediaFileId: "file-1",
+						decodeErrors: "[h264 @ 0x1] error while decoding MB 3 4",
+					},
+				]}
+				selected={new Set()}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("Decode check")).toBeTruthy();
+		expect(view.getByText("FFmpeg reported decode errors")).toBeTruthy();
+		expect(view.getByText("[h264 @ 0x1] error while decoding MB 3 4")).toBeTruthy();
+		view.unmount();
+	});
+});
