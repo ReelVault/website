@@ -1,5 +1,5 @@
-import { ReelVaultError } from "@reelvault/sdk/client";
-import { useAdminDashboardView } from "@/client/hooks/use-admin-dashboard-view";
+import { useAdminStats } from "@/client/hooks/use-admin-stats";
+import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -12,41 +12,25 @@ import { DashboardStorageBreakdown } from "./components/dashboard-storage-breakd
 import { DashboardWorkerQueue } from "./components/dashboard-worker-queue";
 
 export default function AdminDashboardPage() {
-	// ONE composite request; its response seeds the individual hook caches
-	// below before they mount, so the child sections issue no fetches of their
-	// own on a warm composite.
-	const dashboardViewQuery = useAdminDashboardView();
-	const stats = dashboardViewQuery.data?.stats;
-	// The composite already carries the libraries the header and storage card
-	// render; a separate /libraries list would fetch the same rows twice.
-	const libraries = dashboardViewQuery.data?.libraries ?? [];
+	const statsQuery = useAdminStats();
+	const librariesQuery = useAdminLibraries();
+	const stats = statsQuery.data;
+	const libraries = librariesQuery.libraries;
 
-	// Server <= 1.1 has no dashboard-view route (404) — the composite requires
-	// a matching 1.2 server; the rest of the admin panel keeps working.
-	if (dashboardViewQuery.isError) {
-		const error = dashboardViewQuery.error;
-		const isServerTooOld = error instanceof ReelVaultError && error.status === 404;
-
+	const error = statsQuery.error ?? librariesQuery.error;
+	if (error) {
 		return (
 			<div className="flex flex-col gap-6">
-				{isServerTooOld ? (
-					<AppErrorState
-						title={m.admin_dashboard_server_too_old()}
-						description={m.user_check_server_connection()}
-						onRetry={() => detach(dashboardViewQuery.refetch())}
-					/>
-				) : (
-					<AppErrorState
-						title={m.admin_dashboard_failed_to_fetch_data()}
-						error={error}
-						onRetry={() => detach(dashboardViewQuery.refetch())}
-					/>
-				)}
+				<AppErrorState
+					title={m.admin_dashboard_failed_to_fetch_data()}
+					error={error}
+					onRetry={() => detach(Promise.all([statsQuery.refetch(), librariesQuery.refetch()]))}
+				/>
 			</div>
 		);
 	}
 
-	if (dashboardViewQuery.isPending) {
+	if (statsQuery.isPending || librariesQuery.isLoading) {
 		return <AppLoadingState className="min-h-[32rem]" />;
 	}
 

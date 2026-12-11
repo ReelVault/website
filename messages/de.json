@@ -5265,7 +5265,6 @@
 	"wrapped_title_year": "Wrapped {year}",
 	"wrapped_titles_and_sessions": "{titles} Titel • {sessions} Sitzungen",
 	"year_mismatch": "Jahresabweichung: Die Datei nennt {recognizedYear}, die Metadaten nennen {assignedYear} ({diff} Jahre Unterschied).",
-	"admin_dashboard_server_too_old": "Dieser Bildschirm benötigt ReelVault Server 1.2.0 oder neuer. Aktualisiere den Server und versuche es erneut.",
 	"notifications_title_worker_failed": "Job fehlgeschlagen",
 	"notifications_title_update_failed": "Update fehlgeschlagen",
 	"notification_worker_failed": "Ein Hintergrundjob ist fehlgeschlagen: {workerId}",

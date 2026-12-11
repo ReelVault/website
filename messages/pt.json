@@ -5293,7 +5293,6 @@
 	"wrapped_title_year": "Wrapped {year}",
 	"wrapped_titles_and_sessions": "{titles} títulos • {sessions} sessões",
 	"year_mismatch": "Ano divergente: o arquivo indica {recognizedYear}, os metadados indicam {assignedYear} ({diff} anos de diferença).",
-	"admin_dashboard_server_too_old": "Esta tela precisa do ReelVault Server 1.2.0 ou mais recente. Atualize o servidor e tente novamente.",
 	"notifications_title_worker_failed": "Tarefa com falha",
 	"notifications_title_update_failed": "Falha na atualização",
 	"notification_worker_failed": "Uma tarefa em segundo plano falhou: {workerId}",

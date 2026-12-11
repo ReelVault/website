@@ -5293,7 +5293,6 @@
 	"wrapped_title_year": "Wrapped {year}",
 	"wrapped_titles_and_sessions": "{titles} titres • {sessions} sessions",
 	"year_mismatch": "Année non concordante : le fichier indique {recognizedYear}, les métadonnées indiquent {assignedYear} ({diff} ans d'écart).",
-	"admin_dashboard_server_too_old": "Cet écran nécessite ReelVault Server 1.2.0 ou une version plus récente. Mettez le serveur à jour, puis réessayez.",
 	"notifications_title_worker_failed": "Tâche en échec",
 	"notifications_title_update_failed": "Échec de la mise à jour",
 	"notification_worker_failed": "Une tâche en arrière-plan a échoué : {workerId}",

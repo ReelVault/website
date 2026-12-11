@@ -18,7 +18,7 @@ interface DatabaseBackupCardProps {
 
 /** Opens the backup as a file download through the API, so the browser keeps the admin session. */
 function downloadUrl(fileName: string): string {
-	return `${getReelVaultApiUrl()}/v1/admin/database/backups/${encodeURIComponent(fileName)}/download`;
+	return `${getReelVaultApiUrl()}/v1/admin/database/backups/${encodeURIComponent(fileName)}`;
 }
 
 export function DatabaseBackupCard({ backup, isPending, onDelete, onPreview, restorePending }: DatabaseBackupCardProps) {
