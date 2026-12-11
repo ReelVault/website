@@ -8,7 +8,7 @@ import { notificationKeys } from "../utils/query-keys";
 export const notificationsQueryOptions = (unreadOnly = false) =>
 	queryOptions({
 		queryKey: notificationKeys.list(unreadOnly),
-		queryFn: () => reelvault.notifications.getAll({ unreadOnly }),
+		queryFn: async () => (await reelvault.notifications.getPage({ page: 1, limit: 50, unreadOnly })).data,
 		staleTime: 1000 * 60 * 5,
 	});
 
