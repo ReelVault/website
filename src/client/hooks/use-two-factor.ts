@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
-import { useVerifyTotp } from "./use-auth";
+import { useInvalidateSession } from "./use-auth";
 
 export interface TwoFactorEnableResult {
 	totpURI: string;
@@ -14,16 +14,19 @@ export function useTwoFactor() {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- returns temporary setup secret before verification
 	const enableMutation = useMutation({
 		mutationFn: async ({ password }: { password: string }): Promise<TwoFactorEnableResult> => {
-			return await reelvault.auth.enableTwoFactor(password);
+			return await reelvault.me.startTwoFactor(password);
 		},
 	});
 
-	const verifyTotp = useVerifyTotp();
-	const verifyMutation = { ...verifyTotp, mutateAsync: ({ code }: { code: string }) => verifyTotp.mutateAsync(code) };
+	const invalidateSession = useInvalidateSession();
+	const verifyMutation = useMutation({
+		mutationFn: async ({ code }: { code: string }) => await reelvault.me.confirmTwoFactor({ code }),
+		onSuccess: invalidateSession,
+	});
 
 	const disableMutation = useMutation({
 		mutationFn: async ({ password }: { password: string }) => {
-			return await reelvault.auth.disableTwoFactor(password);
+			return await reelvault.me.disableTwoFactor(password);
 		},
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
@@ -32,7 +35,7 @@ export function useTwoFactor() {
 
 	const generateBackupCodesMutation = useMutation({
 		mutationFn: async ({ password }: { password: string }): Promise<{ backupCodes: string[] }> => {
-			return await reelvault.auth.generateBackupCodes(password);
+			return await reelvault.me.regenerateBackupCodes(password);
 		},
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: authKeys.backupCodesStatus() });
@@ -51,7 +54,7 @@ export function useTwoFactor() {
 export function useBackupCodesStatus(enabled: boolean) {
 	return useQuery({
 		queryKey: authKeys.backupCodesStatus(),
-		queryFn: () => reelvault.auth.getBackupCodesStatus(),
+		queryFn: () => reelvault.me.getTwoFactor(),
 		enabled,
 		staleTime: 30_000,
 	});

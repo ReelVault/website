@@ -7,7 +7,7 @@ export function useChangePassword() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (body: ChangePasswordRequest) => reelvault.auth.changePassword(body),
+		mutationFn: (body: ChangePasswordRequest) => reelvault.me.changePassword(body),
 		// The server rotates the session token (other sessions are revoked), so refresh the session state.
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: authKeys.me() });

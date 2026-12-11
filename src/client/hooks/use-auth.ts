@@ -17,7 +17,7 @@ function clearSessionCookies(): void {
 }
 
 /** Session state and the viewer bootstrap are the two caches an auth change must refresh. */
-function useInvalidateSession() {
+export function useInvalidateSession() {
 	const queryClient = useQueryClient();
 
 	return () =>
@@ -40,7 +40,7 @@ export function useVerifyTotp() {
 	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
-		mutationFn: (code: string) => reelvault.auth.verifyTotp(code),
+		mutationFn: (code: string) => reelvault.auth.verifyTwoFactor({ method: "totp", code }),
 		onSuccess: invalidateSession,
 	});
 }
@@ -49,7 +49,7 @@ export function useVerifyBackupCode() {
 	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
-		mutationFn: (code: string) => reelvault.auth.verifyBackupCode(code),
+		mutationFn: (code: string) => reelvault.auth.verifyTwoFactor({ method: "backupCode", code }),
 		onSuccess: invalidateSession,
 	});
 }

@@ -8,7 +8,7 @@ import { authKeys } from "../utils/query-keys";
 export const sessionsQueryOptions = () =>
 	queryOptions({
 		queryKey: authKeys.sessions(),
-		queryFn: () => reelvault.auth.listSessions(),
+		queryFn: () => reelvault.me.listSessions(),
 		staleTime: 60_000,
 	});
 
@@ -17,7 +17,7 @@ export function useSessions() {
 	const sessionsQuery = useQuery(sessionsQueryOptions());
 	const invalidate = () => queryClient.invalidateQueries({ queryKey: authKeys.sessions() });
 	const revokeMutation = useMutation({
-		mutationFn: (id: string) => reelvault.auth.revokeSession(id),
+		mutationFn: (id: string) => reelvault.me.revokeSession(id),
 		onError: (error) => {
 			toastError(m.toast_device_logout_failed(), error, m.toast_plugins_unexpected_error());
 		},
@@ -27,7 +27,7 @@ export function useSessions() {
 		},
 	});
 	const revokeOthersMutation = useMutation({
-		mutationFn: () => reelvault.auth.revokeOtherSessions(),
+		mutationFn: () => reelvault.me.revokeOtherSessions(),
 		onError: (error) => {
 			toastError(m.user_logout_rest_failed(), error, m.toast_plugins_unexpected_error());
 		},

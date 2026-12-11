@@ -48,9 +48,9 @@ export function TwoFactorSection({ twoFactorEnabled }: { twoFactorEnabled: boole
 
 				{twoFactorEnabled && backupCodesStatus.data && (
 					<p className="text-muted-foreground -mt-2 text-xs">
-						{backupCodesStatus.data.remaining === null
+						{backupCodesStatus.data.backupCodesRemaining === null
 							? m.user_backup_codes_unreadable()
-							: m.user_backup_codes_remaining({ count: backupCodesStatus.data.remaining })}
+							: m.user_backup_codes_remaining({ count: backupCodesStatus.data.backupCodesRemaining })}
 					</p>
 				)}
 				<div className="flex flex-wrap gap-2">
