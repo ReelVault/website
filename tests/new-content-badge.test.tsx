@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { hasNewContent, newContentKind } from "@/utils/new-content-badge";
 import { ensureDom, registerDomSuite } from "./ui/register-dom";
@@ -27,6 +27,8 @@ describe("optional new-content field", () => {
 	});
 
 	test("series get a New season ribbon and movies get Recently added", () => {
+		// PosterCallout resolves the 14-day window against the real clock; pin it to NOW so the fixture does not age out.
+		const now = spyOn(Date, "now").mockReturnValue(NOW);
 		const show = render(<PosterCallout metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
 		expect(show.getByText("New season")).not.toBeNull();
 		expect(show.getByText("New content in Series")).not.toBeNull();
@@ -37,6 +39,7 @@ describe("optional new-content field", () => {
 		const movie = render(<PosterCallout metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
 		expect(movie.getByText("Recently added")).not.toBeNull();
 		expect(movie.getByText("New content in Film")).not.toBeNull();
+		now.mockRestore();
 	});
 
 	test("cards without the field render no ribbon", () => {
