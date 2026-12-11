@@ -71,6 +71,10 @@ out/
 coverage
 .nyc_output
 jest-cache
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
 # ==================== #
 # GIT HOOKS
