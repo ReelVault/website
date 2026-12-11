@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Account security uses the `/me` routes** — sessions, password change and two-factor setup call the new account routes, and the sign-in two-factor step sends one `verify` request with the chosen method.
 - **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions`, `/me/navigation` and the profile preferences, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
 
 # v1.6.1
