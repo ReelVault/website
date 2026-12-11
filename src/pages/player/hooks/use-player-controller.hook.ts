@@ -1122,43 +1122,60 @@ export function usePlayerController({
 	// Heartbeat & teardown
 	// -------------------------------------------------------------------------
 
-	useInterval({
-		callback: () => {
-			if (!isMountedRef.current || isTerminatedRef.current || heartbeatInFlightRef.current || isRecoveringSessionRef.current) return;
+	const sendHeartbeat = () => {
+		if (!isMountedRef.current || isTerminatedRef.current || heartbeatInFlightRef.current || isRecoveringSessionRef.current) return;
 
-			if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
 
-			// One request for liveness + piggy-backed progress — the server persists
-			// the position (and subtitle/audio selection) with the heartbeat. The
-			// in-flight guard matters because the SDK timeout is longer than this
-			// interval, so a slow link would otherwise stack overlapping requests.
-			heartbeatInFlightRef.current = true;
-			detach(async () => {
-				try {
-					await reelvault.playbackSessions.keepAlive(sessionId, {
-						position: currentTimeRef.current,
-						subtitleId: selectedSubtitleIdRef.current ?? null,
-						audioStreamIndex: settingsRef.current.audioStreamIndex,
-						duration: mediaFile.duration ?? null,
-						isPaused,
-					});
-					heartbeatInFlightRef.current = false;
-				} catch (err: unknown) {
-					heartbeatInFlightRef.current = false;
-					if (!isMountedRef.current) return;
+		// One request for liveness + piggy-backed progress — the server persists
+		// the position (and subtitle/audio selection) with the heartbeat. The
+		// in-flight guard matters because the SDK timeout is longer than this
+		// interval, so a slow link would otherwise stack overlapping requests.
+		heartbeatInFlightRef.current = true;
+		detach(async () => {
+			try {
+				await reelvault.playbackSessions.keepAlive(sessionId, {
+					position: currentTimeRef.current,
+					subtitleId: selectedSubtitleIdRef.current ?? null,
+					audioStreamIndex: settingsRef.current.audioStreamIndex,
+					duration: mediaFile.duration ?? null,
+					isPaused,
+				});
+				heartbeatInFlightRef.current = false;
+			} catch (err: unknown) {
+				heartbeatInFlightRef.current = false;
+				if (!isMountedRef.current) return;
 
-					const error = toPlaybackError(err);
-					if (isForbiddenPlaybackError(error)) {
-						handleSessionTerminated(error.message);
+				const error = toPlaybackError(err);
+				if (isForbiddenPlaybackError(error)) {
+					handleSessionTerminated(error.message);
 
-						return;
-					}
-
-					console.warn("Heartbeat keepAlive failed, reconnecting...", err);
-					detach(reconnectAfterSessionExpiry);
+					return;
 				}
-			});
-		},
+
+				console.warn("Heartbeat keepAlive failed, reconnecting...", err);
+				detach(reconnectAfterSessionExpiry);
+			}
+		});
+	};
+
+	const sendHeartbeatRef = useRef(sendHeartbeat);
+	useEffect(() => {
+		sendHeartbeatRef.current = sendHeartbeat;
+	});
+
+	// The heartbeat is the only channel that publishes pause/position to remote
+	// controls; waiting for the next 10 s tick made remote play/pause feel broken.
+	const previousIsPausedRef = useRef(isPaused);
+	useEffect(() => {
+		if (previousIsPausedRef.current === isPaused) return;
+
+		previousIsPausedRef.current = isPaused;
+		sendHeartbeatRef.current();
+	}, [isPaused]);
+
+	useInterval({
+		callback: sendHeartbeat,
 		// A malformed/legacy server value must not turn into a tight loop.
 		delay: Math.max(MIN_HEARTBEAT_INTERVAL_MS, session.heartbeatIntervalMs ?? HEARTBEAT_INTERVAL_MS),
 	});
@@ -1441,10 +1458,16 @@ export function usePlayerController({
 				case "seek":
 					if (typeof cmd.position === "number") {
 						const targetPosition = cmd.position;
-						detach(() => seek(targetPosition));
+						detach(async () => {
+							await seek(targetPosition);
+							sendHeartbeatRef.current();
+						});
 					} else if (typeof cmd.relative === "number") {
 						const targetTime = Math.max(0, currentTimeRef.current + cmd.relative);
-						detach(() => seek(targetTime));
+						detach(async () => {
+							await seek(targetTime);
+							sendHeartbeatRef.current();
+						});
 					}
 
 					break;

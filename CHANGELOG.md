@@ -1,3 +1,9 @@
+# v1.6.1
+
+### Fixes
+
+- **Remote play, pause and seek show up right away** — the player sends a heartbeat as soon as it pauses, resumes or finishes a remote seek, instead of waiting for the next 10-second tick, so remote controls (the web remote and the mobile app) reflect the new state within about a second.
+
 # v1.6.0
 
 ### Features
