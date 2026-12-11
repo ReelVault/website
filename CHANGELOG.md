@@ -1,3 +1,9 @@
+# v1.7.0
+
+### Features
+
+- **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions`, `/me/navigation` and the profile preferences, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
+
 # v1.6.1
 
 ### Fixes
