@@ -102,7 +102,7 @@ describe("curation bulk actions", () => {
 		await reelvault.admin.matchCurationFindings(buildMatchBody("lib-1", "meta-1", selectedPaths([finding]), true));
 
 		expect(requests[0]?.method).toBe("POST");
-		expect(requests[0]?.url).toContain("/admin/curation/findings/match");
+		expect(requests[0]?.url).toContain("/admin/curation/findings/bulk-match");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
 			libraryId: "lib-1",
 			metadataId: "meta-1",
@@ -149,7 +149,7 @@ describe("curation bulk actions", () => {
 		await reelvault.admin.ignoreCurationFindings(buildIgnoreBody("lib-1", "decode", [finding.filePath], true));
 
 		expect(requests[0]?.method).toBe("POST");
-		expect(requests[0]?.url).toContain("/admin/curation/findings/ignore");
+		expect(requests[0]?.url).toContain("/admin/curation/findings/bulk-ignore");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
 			libraryId: "lib-1",
 			source: "decode",
