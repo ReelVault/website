@@ -125,7 +125,11 @@ export function useCreateProfile() {
 export function useProfilePinStatus(profileId: string) {
 	return useQuery({
 		queryKey: profileKeys.pinStatus(profileId),
-		queryFn: () => reelvault.profiles.getPinStatus(profileId),
+		queryFn: async () => {
+			const { hasPin } = await reelvault.profiles.getById(profileId, { fields: "hasPin" });
+
+			return { hasPin };
+		},
 		staleTime: 30_000,
 	});
 }

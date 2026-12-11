@@ -282,7 +282,7 @@ describe("profile picker", () => {
 
 	test("a switch_locked refusal asks for the target PIN", async () => {
 		profiles = [ANNA_WITH_PIN];
-		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.switch_locked" }, "/v1/profiles/switch"));
+		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.switch_locked" }, "/v1/me/sessions/current"));
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
@@ -293,7 +293,7 @@ describe("profile picker", () => {
 
 	test("a pin_required refusal shows a translated message", async () => {
 		profiles = [ANNA];
-		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.pin_required" }, "/v1/profiles/switch"));
+		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.pin_required" }, "/v1/me/sessions/current"));
 
 		const view = renderPicker();
 		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
