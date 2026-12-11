@@ -48,6 +48,26 @@ const TV_ARROW_DIRECTIONS: Partial<Record<string, SpatialDirection>> = {
 	ArrowRight: "right",
 };
 
+/** Keys that keep acting while held (seek, volume, speed, frame step, subtitle delay); every other shortcut fires once per press. */
+const REPEATABLE_KEYS = new Set([
+	"ArrowLeft",
+	"ArrowRight",
+	"ArrowUp",
+	"ArrowDown",
+	"j",
+	"J",
+	"l",
+	"L",
+	",",
+	".",
+	"<",
+	">",
+	"g",
+	"G",
+	"h",
+	"H",
+]);
+
 function focusFirstPlayerControl(): void {
 	document.querySelector<HTMLElement>("[data-player-chrome] button:not(:disabled)")?.focus();
 }
@@ -168,6 +188,14 @@ export function usePlayerShortcuts({
 			const { actions: controller } = stateRef.current;
 			const video = controller.videoRef.current;
 			if (!video) return;
+
+			// A held key repeats keydown: a held Space, K, F, M or C would flip playback, fullscreen, mute or
+			// subtitles back and forth many times a second.
+			if (e.repeat && !REPEATABLE_KEYS.has(e.key)) {
+				if (e.key === " ") e.preventDefault();
+
+				return;
+			}
 
 			const {
 				duration: mediaDuration,

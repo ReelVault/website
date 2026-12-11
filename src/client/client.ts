@@ -150,14 +150,18 @@ export function resolveApiAssetUrl(url: string | null | undefined): string | und
 	}
 }
 
+const PLAYBACK_SESSION_PATH_REGEX = /\/playback-sessions\/(?!mine$)[^/]+$/;
+
 /**
- * Keeps the final playback-position write alive while the page is torn down.
- * The player sends it on pagehide/beforeunload, where a plain fetch can be cancelled
- * before it reaches the server. Only PUTs to /me/media-files/<id>/playback-progress
- * are affected; every other request is returned unchanged.
+ * Keeps the final playback writes alive while the page is torn down.
+ * The player sends the position save and the session release on pagehide/beforeunload,
+ * where a plain fetch can be cancelled before it reaches the server. Only
+ * PUT /me/media-files/<id>/playback-progress and DELETE /playback-sessions/<id> are
+ * affected; every other request is returned unchanged.
  */
 export function withPlaybackProgressKeepalive(url: string, options: RequestInit): { url: string; options: RequestInit } {
-	if (options.method?.toUpperCase() !== "PUT") return { url, options };
+	const method = options.method?.toUpperCase();
+	if (method !== "PUT" && method !== "DELETE") return { url, options };
 
 	let pathname: string;
 	try {
@@ -166,9 +170,9 @@ export function withPlaybackProgressKeepalive(url: string, options: RequestInit)
 		pathname = url;
 	}
 
-	if (!(pathname.endsWith("/playback-progress") && pathname.includes("/me/media-files/"))) {
-		return { url, options };
-	}
+	const isProgressWrite = method === "PUT" && pathname.endsWith("/playback-progress") && pathname.includes("/me/media-files/");
+	const isSessionRelease = method === "DELETE" && PLAYBACK_SESSION_PATH_REGEX.test(pathname);
+	if (!(isProgressWrite || isSessionRelease)) return { url, options };
 
 	return { url, options: { ...options, keepalive: true } };
 }

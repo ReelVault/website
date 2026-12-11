@@ -112,4 +112,18 @@ describe("ReelVaultClient wiring", () => {
 			globalThis.fetch = originalFetch;
 		}
 	});
+
+	test("sets keepalive on a session release", () => {
+		const url = "https://api.example.com/v1/playback-sessions/3f2a9c10";
+
+		expect(withPlaybackProgressKeepalive(url, { method: "DELETE" }).options.keepalive).toBe(true);
+	});
+
+	test("leaves the close-all release and other DELETE requests alone", () => {
+		const closeAll = withPlaybackProgressKeepalive("https://api.example.com/v1/playback-sessions/mine", { method: "DELETE" });
+		const other = withPlaybackProgressKeepalive("https://api.example.com/v1/watchlist/42", { method: "DELETE" });
+
+		expect(closeAll.options.keepalive).toBeUndefined();
+		expect(other.options.keepalive).toBeUndefined();
+	});
 });

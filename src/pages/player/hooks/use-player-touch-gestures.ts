@@ -9,7 +9,8 @@ import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
  * - double-tap on the left/right third → seek ∓10 s,
  * - long-press (≥500 ms) → temporary 2× speed, restored on release,
  * - vertical swipe starting on the left edge → volume,
- * - single tap (after a 300 ms disambiguation window) → onSingleTap
+ * - single tap (after a 300 ms disambiguation window) → onSingleTap; a press held for the
+ *   long-press time is never a tap, so releasing a 2× boost does not toggle the controls
  *   (controls show/hide, unchanged behaviour).
  *
  * All state lives in refs — a running gesture never re-renders the player; the
@@ -54,6 +55,7 @@ export function usePlayerTouchGestures({ onSingleTap, volume }: UsePlayerTouchGe
 		startX: 0,
 		startY: 0,
 		startVolume: 0,
+		startedAt: 0,
 		moved: false,
 		volumeMode: false,
 		boosting: false,
@@ -121,6 +123,7 @@ export function usePlayerTouchGestures({ onSingleTap, volume }: UsePlayerTouchGe
 		g.active = true;
 		g.startX = event.clientX;
 		g.startY = event.clientY;
+		g.startedAt = performance.now();
 		g.moved = false;
 		g.volumeMode = false;
 		g.startVolume = volume;
@@ -194,6 +197,9 @@ export function usePlayerTouchGestures({ onSingleTap, volume }: UsePlayerTouchGe
 		g.volumeMode = false;
 		g.moved = false;
 		if (wasVolumeMode || wasMoved) return;
+
+		// A press that lasted as long as the boost threshold is a hold, not a tap.
+		if (performance.now() - g.startedAt >= LONG_PRESS_MS) return;
 
 		const surface = event.currentTarget;
 		const relativeX = (event.clientX - surface.getBoundingClientRect().left) / surface.clientWidth;

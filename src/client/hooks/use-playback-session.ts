@@ -129,6 +129,21 @@ export function usePlaybackSession(
 		});
 	}, [configurationKey, request, create]);
 
+	// Closing the tab never unmounts the page, so the unmount cleanup below does not run and the
+	// session would keep its stream slot until the inactivity timeout. A page that only goes into
+	// the back/forward cache (`persisted`) is not leaving for good and keeps its session.
+	useEffect(() => {
+		const handlePageHide = (event: PageTransitionEvent) => {
+			if (event.persisted) return;
+
+			const sessionId = activeSessionIdRef.current;
+			if (sessionId) releaseSession(sessionId);
+		};
+		window.addEventListener("pagehide", handlePageHide);
+
+		return () => window.removeEventListener("pagehide", handlePageHide);
+	}, [releaseSession]);
+
 	useEffect(() => {
 		isMountedRef.current = true;
 

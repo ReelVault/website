@@ -397,48 +397,59 @@ export function useNativeVideoEvents({
 	}, [actionsRef, statusRef, mediaRecoveryAttemptsRef, wasPlayingBeforeReloadRef]);
 }
 
-/** Controls auto-hide: state, throttled mouse activity and the plain show/hide handlers. */
+const CONTROLS_HIDE_DELAY_MS = 3000;
+
+/**
+ * Controls auto-hide. The hide timer is derived from state, not armed by the handlers:
+ * a handler reads the `isPaused` of the render it ran in, so a click that resumed
+ * playback armed no timer and left the overlay up until the next mouse move.
+ */
 export function useControlsVisibility(isPaused: boolean, shortcutsOpen: boolean, diagnosticsOpen: boolean) {
 	const [controlsVisible, setControlsVisible] = useState(false);
-	const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const [pinned, setPinned] = useState(false);
+	// When the controls should hide; null means "one cooldown from when the timer is armed".
+	const [hideAt, setHideAt] = useState<number | null>(null);
+	const [wasPaused, setWasPaused] = useState(isPaused);
 	const lastControlsActivityAtRef = useRef(0);
 
+	// Playback starting or resuming shows the controls for one cooldown, then they hide on their own.
+	if (wasPaused !== isPaused) {
+		setWasPaused(isPaused);
+		if (!isPaused) {
+			setControlsVisible(true);
+			setPinned(false);
+			setHideAt(null);
+		}
+	}
+
+	const holdOpen = isPaused || shortcutsOpen || diagnosticsOpen || pinned;
+
 	useEffect(() => {
-		return () => {
-			if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-		};
-	}, []);
+		if (!controlsVisible || holdOpen) return noopCleanup;
+
+		const delay = hideAt === null ? CONTROLS_HIDE_DELAY_MS : Math.max(0, hideAt - Date.now());
+		const timer = setTimeout(() => setControlsVisible(false), delay);
+
+		return () => clearTimeout(timer);
+	}, [controlsVisible, holdOpen, hideAt]);
 
 	const effectiveControlsVisible = controlsVisible || isPaused || shortcutsOpen || diagnosticsOpen;
 
-	const clearHideTimer = () => {
-		if (hideTimerRef.current) {
-			clearTimeout(hideTimerRef.current);
-			hideTimerRef.current = null;
-		}
-	};
-
 	const showControls = () => {
 		setControlsVisible(true);
-		clearHideTimer();
-		if (!isPaused) {
-			hideTimerRef.current = setTimeout(() => setControlsVisible(false), 3000);
-		}
+		setPinned(false);
+		setHideAt(Date.now() + CONTROLS_HIDE_DELAY_MS);
 	};
 
+	// A paused player keeps its controls through `effectiveControlsVisible`, so this can be unconditional.
 	const hideControls = () => {
-		if (!(isPaused || shortcutsOpen || diagnosticsOpen)) {
-			clearHideTimer();
-			setControlsVisible(false);
-		}
-	};
-
-	const keepControlsVisible = () => clearHideTimer();
-
-	const forceHide = () => {
-		clearHideTimer();
+		setPinned(false);
 		setControlsVisible(false);
 	};
+
+	const keepControlsVisible = () => setPinned(true);
+
+	const forceHide = hideControls;
 
 	// Pointer-move fires 100+ times/s; re-arming the hide timer on every event is
 	// pure churn. Throttle the timer reset while keeping the first move instant.
