@@ -47,7 +47,7 @@ export function useUserRatingMutations(metadataId: string) {
 
 	const rateMutation = useMutation({
 		mutationFn: (selection: UserRatingSelection) =>
-			reelvault.me.rate({ metadataId, rating: selection.rating, ratingValue: selection.ratingValue }),
+			reelvault.me.rate(metadataId, { rating: selection.rating, ratingValue: selection.ratingValue }),
 		onMutate: (selection) => patchRating(selection.rating, selection.ratingValue),
 		onSuccess: async () => {
 			await invalidate();
