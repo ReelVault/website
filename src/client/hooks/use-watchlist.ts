@@ -170,14 +170,21 @@ export function useIsOnWatchlist(metadataId: string) {
 	};
 }
 
+/** The title and the state it is in now; the server is told the state to reach, not asked to flip. */
+interface WatchlistChange {
+	metadataId: string;
+	inWatchlist: boolean;
+}
+
 export function useWatchlistToggle() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (metadataId: string) => reelvault.me.toggleWatchlist(metadataId),
+		mutationFn: ({ metadataId, inWatchlist }: WatchlistChange) =>
+			inWatchlist ? reelvault.me.removeFromWatchlist(metadataId) : reelvault.me.addToWatchlist(metadataId),
 		// Optimistic flip: the card heart reacts instantly; the server response is
 		// the source of truth and a failure rolls the flip back (with a toast).
-		onMutate: async (metadataId) => {
+		onMutate: async ({ metadataId }) => {
 			await queryClient.cancelQueries({ queryKey: watchlistKeys.status(metadataId) });
 
 			const previous = queryClient.getQueryData<{ inWatchlist: boolean }>(watchlistKeys.status(metadataId));
@@ -190,7 +197,7 @@ export function useWatchlistToggle() {
 
 			return { previous };
 		},
-		onSuccess: async (_, metadataId) => {
+		onSuccess: async (_, { metadataId }) => {
 			await Promise.all([
 				// Every filtered/sorted page and both type counts may contain the toggled title.
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.itemsAll() }),
@@ -199,14 +206,14 @@ export function useWatchlistToggle() {
 				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
 			]);
 		},
-		onError: (error, metadataId, context) => {
+		onError: (error, { metadataId }, context) => {
 			if (context?.previous) {
 				queryClient.setQueryData(watchlistKeys.status(metadataId), context.previous);
 			}
 
 			toastError(m.components_metadata_card_list_update_failed(), error);
 		},
-		onSettled: async (_, __, metadataId) => {
+		onSettled: async (_, __, { metadataId }) => {
 			// The server response wins over the optimistic flip either way.
 			await queryClient.invalidateQueries({ queryKey: watchlistKeys.status(metadataId) });
 		},

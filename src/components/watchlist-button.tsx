@@ -29,7 +29,7 @@ export function WatchlistButton({
 	const handleClick = () => {
 		detach(
 			(async () => {
-				await watchlistToggle.mutateAsync(metadataId);
+				await watchlistToggle.mutateAsync({ metadataId, inWatchlist: isOnWatchlist });
 				toast.success(isOnWatchlist ? m.components_metadata_card_removed_from_list() : m.components_metadata_card_added_to_list());
 			})(),
 		);

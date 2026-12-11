@@ -94,13 +94,16 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 
 	const handleAddToWatchlist = (): void => {
 		const nextState = !isOnWatchlist;
-		watchlistToggle.mutate(metadata.id, {
-			onSuccess: () =>
-				toast.success(nextState ? m.components_metadata_card_added_to_list() : m.components_metadata_card_removed_from_list(), {
-					duration: 8000,
-					action: { label: m.common_undo(), onClick: () => watchlistToggle.mutate(metadata.id) },
-				}),
-		});
+		watchlistToggle.mutate(
+			{ metadataId: metadata.id, inWatchlist: isOnWatchlist },
+			{
+				onSuccess: () =>
+					toast.success(nextState ? m.components_metadata_card_added_to_list() : m.components_metadata_card_removed_from_list(), {
+						duration: 8000,
+						action: { label: m.common_undo(), onClick: () => watchlistToggle.mutate({ metadataId: metadata.id, inWatchlist: nextState }) },
+					}),
+			},
+		);
 	};
 
 	const handleCopyLink = () => copyTitleLink(metadata.id);
