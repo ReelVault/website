@@ -40,7 +40,7 @@ const handleDownloadFile = (event: MouseEvent<HTMLElement>) => {
 	const fileId = event.currentTarget.dataset.fileId;
 	if (!fileId) return;
 
-	const url = `${getReelVaultApiUrl()}/v1/admin/logs/download?fileId=${encodeURIComponent(fileId)}`;
+	const url = `${getReelVaultApiUrl()}/v1/admin/log-files/${encodeURIComponent(fileId)}`;
 	window.open(url, "_blank", "noopener,noreferrer");
 };
 

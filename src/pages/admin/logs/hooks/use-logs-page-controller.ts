@@ -8,7 +8,7 @@ import { toIsoDateTime } from "@/utils/date-utils";
 import { isFfmpegLog, isServerLog } from "../components/log-file-utils";
 
 function openLogsBundle() {
-	const url = `${getReelVaultApiUrl()}/v1/admin/logs/bundle`;
+	const url = `${getReelVaultApiUrl()}/v1/admin/log-files/bundle`;
 	window.open(url, "_blank", "noopener,noreferrer");
 }
 
@@ -73,8 +73,8 @@ export function useLogsPageController() {
 	const handleDownload = () => {
 		const apiUrl = getReelVaultApiUrl();
 		const url = effectiveFileId
-			? `${apiUrl}/v1/admin/logs/download?fileId=${encodeURIComponent(effectiveFileId)}`
-			: `${apiUrl}/v1/admin/logs/download`;
+			? `${apiUrl}/v1/admin/log-files/${encodeURIComponent(effectiveFileId)}`
+			: `${apiUrl}/v1/admin/log-files/current`;
 		window.open(url, "_blank", "noopener,noreferrer");
 	};
 
