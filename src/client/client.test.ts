@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { getReelVaultApiUrl, normalizeApiBaseUrl, reelvault, resolveApiAssetUrl, withPlaybackProgressKeepalive } from "@/client/client";
 import { buildImageUrl } from "@/components/ui/api-image-url";
 
-const PROGRESS_URL = "https://api.example.com/v1/me/media-files/42/playback-progress";
+const PROGRESS_URL = "https://api.example.com/v1/me/playback-progress/42";
 const ABSOLUTE_URL_ERROR = /VITE_REELVAULT_API_URL must be an absolute URL/;
 
 function urlOf(input: RequestInfo | URL): string {
@@ -25,13 +25,13 @@ describe("withPlaybackProgressKeepalive", () => {
 	});
 
 	test("sets keepalive on a relative progress URL", () => {
-		const result = withPlaybackProgressKeepalive("/v1/me/media-files/42/playback-progress", { method: "PUT" });
+		const result = withPlaybackProgressKeepalive("/v1/me/playback-progress/42", { method: "PUT" });
 
 		expect(result.options.keepalive).toBe(true);
 	});
 
 	test("sets keepalive without a /v1 prefix", () => {
-		const result = withPlaybackProgressKeepalive("http://localhost:3030/me/media-files/42/playback-progress", {
+		const result = withPlaybackProgressKeepalive("http://localhost:3030/me/playback-progress/42", {
 			method: "PUT",
 		});
 
@@ -111,10 +111,10 @@ describe("ReelVaultClient wiring", () => {
 			await reelvault.me.setWatchStateBulk({ mediaFileIds: ["file-1"], watched: true });
 
 			expect(calls).toHaveLength(2);
-			expect(calls[0]?.url.endsWith("/v1/me/media-files/file-42/playback-progress")).toBe(true);
+			expect(calls[0]?.url.endsWith("/v1/me/playback-progress/file-42")).toBe(true);
 			expect(calls[0]?.init?.method).toBe("PUT");
 			expect(calls[0]?.init?.keepalive).toBe(true);
-			expect(calls[1]?.url.endsWith("/v1/me/watch-state/bulk")).toBe(true);
+			expect(calls[1]?.url.endsWith("/v1/me/watched-history/bulk-create")).toBe(true);
 			expect(calls[1]?.init?.method).toBe("POST");
 			expect(calls[1]?.init?.keepalive).toBeUndefined();
 		} finally {
@@ -266,7 +266,7 @@ describe("api-base-url", () => {
 			try {
 				expect(getReelVaultApiUrl()).toBe("https://tv.example/api");
 				await reelvault.me.updatePlaybackProgress("file-42", { position: 12 });
-				expect(urls[0]).toBe("https://tv.example/api/v1/me/media-files/file-42/playback-progress");
+				expect(urls[0]).toBe("https://tv.example/api/v1/me/playback-progress/file-42");
 			} finally {
 				globalThis.fetch = originalFetch;
 			}

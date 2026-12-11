@@ -156,7 +156,7 @@ const PLAYBACK_SESSION_PATH_REGEX = /\/playback-sessions\/(?!mine$)[^/]+$/;
  * Keeps the final playback writes alive while the page is torn down.
  * The player sends the position save and the session release on pagehide/beforeunload,
  * where a plain fetch can be cancelled before it reaches the server. Only
- * PUT /me/media-files/<id>/playback-progress and DELETE /playback-sessions/<id> are
+ * PUT /me/playback-progress/<mediaFileId> and DELETE /playback-sessions/<id> are
  * affected; every other request is returned unchanged.
  */
 export function withPlaybackProgressKeepalive(url: string, options: RequestInit): { url: string; options: RequestInit } {
@@ -170,7 +170,7 @@ export function withPlaybackProgressKeepalive(url: string, options: RequestInit)
 		pathname = url;
 	}
 
-	const isProgressWrite = method === "PUT" && pathname.endsWith("/playback-progress") && pathname.includes("/me/media-files/");
+	const isProgressWrite = method === "PUT" && pathname.includes("/me/playback-progress/");
 	const isSessionRelease = method === "DELETE" && PLAYBACK_SESSION_PATH_REGEX.test(pathname);
 	if (!(isProgressWrite || isSessionRelease)) return { url, options };
 
