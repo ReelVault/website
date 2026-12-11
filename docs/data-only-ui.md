@@ -76,7 +76,7 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 - Local-only UI state such as open dialogs, hover/interaction flags and transient input values —
   as long as it never becomes an authorization, state or policy decision.
 - Anything that needs a new server fact goes back to the server contract (`S`/`C`), not a component
-  workaround. The S/W/C decision tree is in `../../START-HERE.md`.
+  workaround. Cross-repo rules are in `../../AGENTS.md`.
 
 ## DoD for a data-only change
 
