@@ -9,7 +9,7 @@ import { mockClientResource } from "@/test-utils/test-harness";
 
 /**
  * The browser only wraps the server's bytes in a Blob. Filters, formats, counts and the filename
- * all come from `/me/history/export`; nothing in the UI parses or builds the export itself.
+ * all come from `/me/watched-history/export`; nothing in the UI parses or builds the export itself.
  */
 
 ensureDom();
