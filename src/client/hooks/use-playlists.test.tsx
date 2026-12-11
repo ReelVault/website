@@ -21,7 +21,7 @@ const { toast } = await import("@/utils/toast-facade");
 
 overwriteGetLocale(() => "en");
 
-const ADD_URL = "/v1/playlists/playlist-1/items";
+const ADD_URL = "/v1/me/playlists/playlist-1/items";
 
 /** One add button, the way the playlist menus call the mutation. */
 function AddButton() {
