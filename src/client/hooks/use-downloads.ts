@@ -195,7 +195,7 @@ export function useQueueSmartDownloads() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async (payload: SmartDownloadBody) => await reelvault.downloads.queueSmart(payload),
+		mutationFn: async (payload: Omit<SmartDownloadBody, "scope" | "dryRun">) => await reelvault.downloads.queueSmart(payload),
 		onSuccess: async ({ results }) => {
 			toast.success(m.toast_downloads_smart_queued({ count: results.filter((result) => result.ok).length }));
 			await Promise.all([
