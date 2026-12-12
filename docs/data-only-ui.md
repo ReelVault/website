@@ -6,22 +6,21 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 `../../reelvault/docs/query-contract.md`. House rules are in `../AGENTS.md` and the
 `rv-frontend-data-only` skill.
 
-## Viewer and bootstrap
+## Viewer
 
-- `useViewer()` (`src/client/hooks/use-viewer.ts`) is the single authorization source. It reads
-  `reelvault.bootstrap.get()` through `viewerQueryOptions()` and the `viewerKeys.bootstrap()` key
-  factory, with a bounded retry. The same options are shared with router guards outside hooks.
-- The public `/v1/bootstrap` payload supplies `server` (version, `apiContractVersion`,
-  `minWebVersion`, status, capabilities), `setup` (required, tokenRequired, `next`), `session`
-  (public user/profile, `permissions`, `capabilities`, `profileSelectionRequired`), `navigation`
-  (route ids in `admin`/`user`/`hidden`/`pluginPages`) and effective `preferences`. Anonymous
-  requests get `session: null`.
+- `useViewer()` (`src/client/hooks/use-viewer.ts`) is the single authorization source. It loads the
+  viewer through `viewerQueryOptions()` and the `viewerKeys.viewer()` key factory, with a bounded
+  retry. The same options are shared with router guards outside hooks.
+- The viewer is composed from separate resources (there is no bootstrap route since 1.7): the public
+  `GET /server` (`include=capabilities`), `GET /setup` and `GET /announcement` are read first; when
+  setup is complete and a session may exist, `GET /me`, `GET /me/permissions`, `GET /me/navigation`
+  and `GET /me/profiles/:id/preferences` follow. Anonymous callers get `session: null`.
 - Guards, nav and page visibility read `session.permissions` (via `hasPermission`) and
   `navigation`; route ids are mapped to local paths by the shell. See `src/utils/viewer-navigation.ts`.
   `isAdminUser()` in `src/components/auth/admin-access.ts` is a legacy helper for callers that
   already hold a user object — new code must use `hasPermission("admin.access")`.
 - Capability checks come from `session.capabilities` / `server.capabilities`, never from a feature
-  flag guessed in the browser. If a screen needs a fact that bootstrap or `/me` does not send, that
+  flag guessed in the browser. If a screen needs a fact that `/server`, `/setup` or `/me` does not send, that
   is a server contract change, not a local patch.
 
 ## Actions and state
@@ -56,7 +55,7 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
   `data.length` vs `limit`. `page` + `cursor` is a server-side validation error — never send both.
 - Facets are requested by name (`facets`, at most 10) and returned as typed counts with an
   `exhaustive` flag; a facet excludes its own filter. Render the counts the server sends. Values
-  for filter controls come from `GET /catalog/filter-options` (global counts, cached by the server
+  for filter controls come from `GET /metadata/filter-options` (global counts, cached by the server
   and invalidated after a scan), not from a full catalog fetch. See `useUniversalSearch()` and
   `src/pages/web/_libraries/components/library-toolbar.tsx`.
 - Use `fields`/`include` to request what a view needs; a projection lists every field the component
