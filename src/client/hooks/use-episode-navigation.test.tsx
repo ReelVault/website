@@ -13,7 +13,7 @@ beforeAll(() => ensureDom());
 afterAll(() => unregisterDom());
 overwriteGetLocale(() => "en");
 
-const calls: Array<[string, string]> = [];
+const calls: string[] = [];
 const progressCalls: string[] = [];
 const response: SeriesProgress = {
 	metadataId: "show-1",
@@ -41,12 +41,12 @@ const response: SeriesProgress = {
 };
 
 await mockClientResource({
-	metadata: {
-		getEpisodeNeighbors: (metadataId: string, episodeId: string) => {
-			calls.push([metadataId, episodeId]);
+	episodes: {
+		getNeighbors: (episodeId: string) => {
+			calls.push(episodeId);
 
 			return Promise.resolve({
-				metadataId,
+				metadataId: "show-1",
 				episodeId,
 				previous: null,
 				next: {
@@ -60,7 +60,9 @@ await mockClientResource({
 				},
 			});
 		},
-		getProgress: (metadataId: string) => {
+	},
+	me: {
+		getSeriesProgress: (metadataId: string) => {
 			progressCalls.push(metadataId);
 
 			return Promise.resolve(response);
@@ -86,7 +88,7 @@ describe("episode neighbors", () => {
 
 		await waitFor(() => expect(result.current.data).toBeDefined());
 
-		expect(calls).toEqual([["show-1", "s1e6"]]);
+		expect(calls).toEqual(["s1e6"]);
 		expect(result.current.data?.previous).toBeNull();
 		expect(result.current.data?.next).toMatchObject({ episodeId: "s2e1", seasonNumber: 2, episodeNumber: 1, resumePositionSeconds: 30 });
 	});

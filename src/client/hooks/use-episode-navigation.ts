@@ -15,7 +15,7 @@ export function useUpNext(metadataId: string, limit: number, options?: { enabled
 export function useEpisodeNeighbors(metadataId: string, episodeId: string | null | undefined, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: episodeKeys.neighbors(metadataId, episodeId ?? ""),
-		queryFn: () => reelvault.metadata.getEpisodeNeighbors(metadataId, episodeId ?? ""),
+		queryFn: () => reelvault.episodes.getNeighbors(episodeId ?? ""),
 		staleTime: 30_000,
 		enabled: (options?.enabled ?? true) && metadataId.trim().length > 0 && Boolean(episodeId),
 	});
@@ -24,7 +24,7 @@ export function useEpisodeNeighbors(metadataId: string, episodeId: string | null
 export function useSeriesProgress(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: episodeKeys.seriesProgress(metadataId),
-		queryFn: () => reelvault.metadata.getProgress(metadataId),
+		queryFn: () => reelvault.me.getSeriesProgress(metadataId),
 		staleTime: 30_000,
 		enabled: (options?.enabled ?? true) && metadataId.trim().length > 0,
 	});
