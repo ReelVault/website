@@ -23,26 +23,24 @@ const addBodies: AddTitleHistoryEntry[] = [];
 const deletedIds: string[] = [];
 const toastErrors: Array<{ message: string; error: unknown }> = [];
 let historyResult: HistoryResult["result"];
-let addResult: () => Promise<{ success: true }>;
-let deleteResult: () => Promise<{ success: true }>;
+let addResult: () => Promise<void>;
+let deleteResult: () => Promise<void>;
 let currentSeasons: SeasonWithEpisodes[] = [];
 
 await mockClientResource({
-	metadata: {
-		getHistory: (metadataId: string, query?: TitleHistoryQuery) => {
+	me: {
+		getTitleHistory: (metadataId: string, query?: TitleHistoryQuery) => {
 			expect(metadataId).toBe("title-1");
 			historyQueries.push(query);
 
 			return historyResult();
 		},
-		addHistory: (metadataId: string, body: AddTitleHistoryEntry) => {
+		addTitleViewing: (metadataId: string, body: AddTitleHistoryEntry) => {
 			expect(metadataId).toBe("title-1");
 			addBodies.push(body);
 
 			return addResult();
 		},
-	},
-	me: {
 		deleteWatchedHistoryEntry: (historyId: string) => {
 			deletedIds.push(historyId);
 
@@ -234,8 +232,8 @@ beforeEach(() => {
 	currentSeasons = [];
 	selectOnValueChange = undefined;
 	historyResult = () => Promise.resolve(page([], false, 0));
-	addResult = () => Promise.resolve({ success: true });
-	deleteResult = () => Promise.resolve({ success: true });
+	addResult = () => Promise.resolve();
+	deleteResult = () => Promise.resolve();
 });
 
 afterEach(() => {

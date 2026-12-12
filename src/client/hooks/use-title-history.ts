@@ -12,7 +12,7 @@ export function titleHistoryInfiniteQueryOptions(metadataId: string) {
 	return {
 		queryKey: titleHistoryKeys.forTitle(metadataId),
 		queryFn: ({ pageParam }: { pageParam: number }): Promise<TitleHistoryResponse> =>
-			reelvault.metadata.getHistory(metadataId, {
+			reelvault.me.getTitleHistory(metadataId, {
 				page: pageParam,
 				limit: HISTORY_PAGE_LIMIT,
 				includeEpisodes: true,
@@ -41,7 +41,7 @@ export function useAddTitleHistory(metadataId: string) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (body: AddTitleHistoryEntry) => reelvault.metadata.addHistory(metadataId, body),
+		mutationFn: (body: AddTitleHistoryEntry) => reelvault.me.addTitleViewing(metadataId, body),
 		onSuccess: async () => {
 			await invalidateTitleState(queryClient, metadataId);
 		},
