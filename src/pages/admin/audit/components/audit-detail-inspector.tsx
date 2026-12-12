@@ -1,6 +1,6 @@
+import type { AdminAuditPage } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { reelvault } from "@/client/client";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFullDateTime, formatTimeAgo } from "@/utils/format-utils";
 import { auditResourceTypeLabel } from "../audit-entry-label";
 
-export type AuditEntryItem = NonNullable<Awaited<ReturnType<typeof reelvault.admin.getAudit>>["data"]>[number];
+export type AuditEntryItem = AdminAuditPage["data"][number];
 
 function AuditField({ label, children }: { label: string; children: ReactNode }) {
 	return (
