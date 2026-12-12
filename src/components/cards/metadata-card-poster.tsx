@@ -1,4 +1,4 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { MetadataState, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
@@ -41,7 +41,8 @@ export function MetadataCardPoster({
 	onRefreshMetadata,
 	onRefreshImages,
 }: {
-	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
+	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> &
+		OptionalNewContentFields & { state?: MetadataState | undefined };
 	size?: "default" | "lg";
 	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
 	fluid?: boolean;
@@ -75,7 +76,7 @@ export function MetadataCardPoster({
 		imageSizes = "(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 300px";
 	}
 
-	const watchStatus = useWatchStatus(metadata.id);
+	const watchStatus = useWatchStatus(metadata.id, metadata.state);
 
 	let overlayAction: ReactNode = null;
 	if (suggestion?.mediaFileId) {

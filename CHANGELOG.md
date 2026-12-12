@@ -8,6 +8,10 @@
 - **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions`, `/me/navigation` and the profile preferences, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
 - **Local videos in the navigation** — a "Local videos" entry sits in the top menu next to Movies and Series once the server has a local videos library. It opens the first library, its hover panel lists every local videos library with the same quick filters, and each library has its own page at `/local-videos/<id>` with the usual search, filters, sorting and library switcher. The entry stays hidden while there is no such library.
 
+### Fixes
+
+- **A profile switch clears every profile-scoped cache** — title history, episode progress/up-next and search results now reset together with the rest, so a switched profile cannot read the previous profile's data; the watch-status batch resets too. Pinned by a mutation-checked test.
+
 ### Performance
 
 - **A playlist page loads in one request** — the playlist page asked for the items and then the cards of its titles in batches of 100; it now reads both in one request. For a playlist of 250 titles that is 4 requests → 1.
@@ -37,6 +41,8 @@
 - **Navigating loads the page chunk before the guards finish** — an in-app navigation now preloads the matched route chunk while the viewer guards run (with guards delayed 300 ms each, chunk start moved from +615 ms after setup to −9 ms before it). Guards still gate the commit, redirect waste is bounded to the small index wrappers once per session, and with no delays the arm is within noise.
 - **Shell links preload on intent, not on every mouse sweep** — the navbar, mobile sheet, profile menu, search group and the admin/user sidebars use the same 250 ms preload delay as cards: a 120 ms-per-link sweep now fetches 0 scripts (was 13 scripts / 132 KB on web and 33 / 713 KB in admin), a deliberate hover still preloads, and touch keeps its instant preload.
 - **Search and admin lists rewrite the URL once per burst** — `/search`, admin users and admin people keep the input in local state and navigate on the debounce: a 30-character burst commits 30 → 1 router transactions with identical API requests, and the URL can lag the input by at most 500 ms.
+- **Cards and portals hold less memory** — card state now seeds only the cards that actually mount (grid query entries 121 → 77, heap 13.68 → 13.64 MB, requests unchanged, 100/100 badges correct), portals share one `fullscreenchange` listener (a 400-card grid drops from 3,038 to 2,232 listeners, −806), and the LazyRender height cache is capped at 1,024 entries.
+- **Filter combinations stop multiplying cache entries** — the library keeps the current and previous filter combination instead of every settled slider or typing step: library entries 8 → 3 and facet entries 7 → 2 in a typing session, with identical request counts and back navigation still instant.
 
 # v1.6.1
 

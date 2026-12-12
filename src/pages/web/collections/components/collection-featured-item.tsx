@@ -1,3 +1,4 @@
+import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
@@ -18,7 +19,9 @@ interface CollectionFeaturedItemProps {
 
 /** The first title of the collection: a large card with its overview, so the page opens on one clear choice. */
 export function CollectionFeaturedItem({ movie }: CollectionFeaturedItemProps) {
-	const watchStatus = useWatchStatus(movie.id);
+	// The collection feed requests `include=state`, so the row carries the profile state the hook seeds from.
+	const movieWithState: CollectionMetadataItem & { state?: MetadataState | undefined } = movie;
+	const watchStatus = useWatchStatus(movie.id, movieWithState.state);
 	const watched = isTitleWatched({ status: watchStatus.status });
 
 	return (

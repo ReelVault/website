@@ -10,11 +10,14 @@ import {
 	authKeys,
 	discoveryKeys,
 	downloadKeys,
+	episodeKeys,
 	metadataKeys,
 	notificationKeys,
 	playbackSessionKeys,
 	playlistKeys,
 	profileKeys,
+	searchKeys,
+	titleHistoryKeys,
 	viewerKeys,
 	watchedHistoryKeys,
 	watchlistKeys,
@@ -28,7 +31,8 @@ import { resetWatchlistBatch } from "./use-watchlist";
  * history, watchlist, notifications, downloads, discover, metadata user state).
  * Drop those roots; mounted queries refetch immediately with the new
  * `current_profile_id` cookie. `["me"]` also covers `["me","playback"]`;
- * the playback-session root is reset separately below.
+ * the playback-session root is reset separately below. `resetWatchlistBatch`
+ * also clears the shared metadata-state batch the card hooks queue into.
  */
 function resetProfileScopedQueries(queryClient: QueryClient): void {
 	resetWatchlistBatch();
@@ -42,6 +46,12 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 		discoveryKeys.all,
 		playbackSessionKeys.all,
 		playlistKeys.all,
+		titleHistoryKeys.all,
+		searchKeys.all,
+		// `episodes` mixes catalog rows (bySeason/byMetadata/neighbors) with the
+		// `/me` series progress and up-next lists, so the whole root goes — the
+		// same trade the `metadata` root below already makes for userState.
+		episodeKeys.all,
 		// `metadata` carries profile-scoped state: detailsView.userState
 		// (watchlist/rating/progress) and library queries with watched/rating filters.
 		metadataKeys.all,

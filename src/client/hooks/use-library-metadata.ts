@@ -9,12 +9,12 @@ import type {
 	PaginatedResponse,
 	RequireFields,
 } from "@reelvault/sdk";
-import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
-import { seedMetadataStates } from "./metadata-state";
+import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
 /** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. Rows carry the profile `state` (`include=state`). */
 export type LibraryMetadataResponse = PaginatedResponse<
@@ -114,7 +114,7 @@ export function libraryMetadataInfiniteQueryOptions(
 
 	return {
 		queryKey: metadataKeys.library(libraryId, type, limit, filters),
-		queryFn: async ({ client, pageParam }: { client: QueryClient; pageParam: LibraryPageParam }) => {
+		queryFn: async ({ pageParam }: { pageParam: LibraryPageParam }) => {
 			const page = cursorPaging
 				? await reelvault.metadata.getAll(
 						buildLibraryRequestParams(libraryId, type, 1, limit, filters, typeof pageParam === "string" ? pageParam : undefined),
@@ -122,7 +122,6 @@ export function libraryMetadataInfiniteQueryOptions(
 				: await reelvault.metadata.getAll(
 						buildLibraryRequestParams(libraryId, type, typeof pageParam === "number" ? pageParam : 1, limit, filters),
 					);
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -139,7 +138,12 @@ export function libraryMetadataInfiniteQueryOptions(
 }
 
 export function useLibraryMetadataInfinite(libraryId: string, type: MetadataType, options: UseLibraryMetadataInfiniteOptions = {}) {
-	return useInfiniteQuery(libraryMetadataInfiniteQueryOptions(libraryId, type, options));
+	const queryOptions = libraryMetadataInfiniteQueryOptions(libraryId, type, options);
+	// Each settled filter/sort step supersedes the previous combination's entry (30-min gc
+	// would otherwise retain every intermediate step); the current one keeps its gc for back-nav.
+	usePruneSupersededQuery(queryOptions.queryKey);
+
+	return useInfiniteQuery(queryOptions);
 }
 
 /** Whole-result count from one server page — the bell shortcut never scans a loaded list. */

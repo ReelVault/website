@@ -10,7 +10,6 @@ import {
 	metadataInfoFields,
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
-import { seedMetadataStates, seedMetadataStatesForIds } from "./metadata-state";
 
 export function useMetadata(metadataId: string) {
 	return useQuery({
@@ -77,18 +76,8 @@ export function useDetailsFilesView(id: string) {
 export function useMetadataRelated(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.related(metadataId),
-		// `getSimilar` carries no `state` yet, so queue its ids in the shared state batch
-		// and seed the per-card caches (see metadata-state.ts).
-		queryFn: async ({ client }) => {
-			const page = await reelvault.metadata.getSimilar(metadataId, { fields: metadataCardFields });
-
-			seedMetadataStatesForIds(
-				client,
-				page.data.map((item) => item.id),
-			);
-
-			return page;
-		},
+		// `getSimilar` carries no `state` yet; mounted cards join the shared state batch themselves.
+		queryFn: () => reelvault.metadata.getSimilar(metadataId, { fields: metadataCardFields }),
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -97,7 +86,7 @@ export function useMetadataRelated(metadataId: string, options?: { enabled?: boo
 export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.similarByActor(actorId),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			if (!actorId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
 
 			const page = await reelvault.metadata.getAll({
@@ -107,7 +96,6 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 				sortBy: "castOrder",
 				sortOrder: "asc",
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -125,7 +113,7 @@ export const metadataCollectionQueryOptions = (
 
 	return queryOptions({
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				collectionIds: collectionId,
 				fields: metadataInfoFields,
@@ -133,7 +121,6 @@ export const metadataCollectionQueryOptions = (
 				sortBy,
 				sortOrder,
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -156,7 +143,7 @@ export function useMetadataCollection(
 export const metadataPersonQueryOptions = (personId: string) =>
 	queryOptions({
 		queryKey: metadataKeys.person(personId),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				personIds: personId,
 				fields: metadataCardFields,
@@ -165,7 +152,6 @@ export const metadataPersonQueryOptions = (personId: string) =>
 				sortOrder: "desc",
 				limit: 100,
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -180,7 +166,7 @@ export function useMetadataPerson(personId: string) {
 export const metadataPopularQueryOptions = (limit = 10) =>
 	queryOptions({
 		queryKey: metadataKeys.popular(limit),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: metadataInfoFields,
 				include: "state",
@@ -188,7 +174,6 @@ export const metadataPopularQueryOptions = (limit = 10) =>
 				sortOrder: "desc",
 				limit,
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -202,7 +187,7 @@ export function useMetadataPopular(limit = 10) {
 export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.recentlyAdded(limit, type),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: discoverCardFields,
 				include: "state",
@@ -213,7 +198,6 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 				limit,
 				type,
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},
@@ -229,14 +213,13 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 export function useMetadataCards(ids: readonly string[]) {
 	return useQuery({
 		queryKey: metadataKeys.cards(ids),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				metadataIds: ids.join(","),
 				fields: metadataCardFields,
 				include: "state",
 				limit: ids.length,
 			});
-			seedMetadataStates(client, page.data);
 
 			return page;
 		},

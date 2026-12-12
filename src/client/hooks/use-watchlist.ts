@@ -1,4 +1,4 @@
-import type { HydratedWatchlistItem, WatchlistSorting } from "@reelvault/sdk";
+import type { HydratedWatchlistItem, MetadataState, WatchlistSorting } from "@reelvault/sdk";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import type { WatchlistPageSearch, WatchlistSort } from "@/types/search-params";
@@ -103,9 +103,10 @@ export function resetWatchlistBatch(): void {
 	resetMetadataStateBatch();
 }
 
-export function useIsOnWatchlist(metadataId: string) {
+export function useIsOnWatchlist(metadataId: string, state?: MetadataState) {
 	// Server-owned boolean (GET /metadata?include=state batch / GET /me/watchlist/:id) —
 	// fetching the whole watchlist and matching client-side misses items beyond the page limit.
+	// `state` seeds the first mount from the row the card already carries, like useWatchStatus.
 	const query = useQuery({
 		queryKey: watchlistKeys.status(metadataId),
 		queryFn: async () => {
@@ -113,6 +114,7 @@ export function useIsOnWatchlist(metadataId: string) {
 
 			return { inWatchlist: states.get(metadataId)?.inWatchlist ?? false };
 		},
+		initialData: state ? { inWatchlist: state.inWatchlist } : undefined,
 		enabled: Boolean(metadataId),
 		staleTime: 30_000,
 		select: (response) => response.inWatchlist,

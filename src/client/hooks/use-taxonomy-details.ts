@@ -2,7 +2,6 @@ import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query"
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, keywordKeys } from "../utils/query-keys";
-import { seedMetadataStates } from "./metadata-state";
 
 const taxonomyListFields = "id,name" as const;
 
@@ -26,12 +25,10 @@ export function useTaxonomyDetails(kind: TaxonomyDetailsKind, id: string, page =
 	const metadataQuery = useQuery({
 		queryKey: kind === "genre" ? genreKeys.metadata(id, { page, limit }) : keywordKeys.metadata(id, { page, limit }),
 		placeholderData: keepPreviousData,
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const filter = kind === "genre" ? { genreIds: id } : { keywordIds: id };
-			const response = await reelvault.metadata.getAll({ ...filter, fields: metadataCardFields, include: "state", page, limit });
-			seedMetadataStates(client, response.data);
 
-			return response;
+			return await reelvault.metadata.getAll({ ...filter, fields: metadataCardFields, include: "state", page, limit });
 		},
 		staleTime: 600_000,
 		enabled: Boolean(id),

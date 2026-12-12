@@ -8,7 +8,6 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { playlistKeys } from "../utils/query-keys";
-import { seedMetadataStates } from "./metadata-state";
 
 export const playlistsQueryOptions = queryOptions({
 	queryKey: playlistKeys.list(),
@@ -27,19 +26,12 @@ export function playlistItemsQueryOptions(playlistId: string) {
 	return queryOptions({
 		queryKey: playlistKeys.items(playlistId),
 		// Reordering names every visible item, so the detail page reads the whole list, with each title's card, in one request.
-		queryFn: async ({ client }: { client: QueryClient }) => {
-			const page = await reelvault.playlists.listItems(playlistId, {
+		queryFn: () =>
+			reelvault.playlists.listItems(playlistId, {
 				limit: MAX_PLAYLIST_ITEMS,
 				include: "metadata,state",
 				fields: metadataCardFields,
-			});
-			seedMetadataStates(
-				client,
-				page.data.flatMap((item) => (item.metadata?.id === undefined ? [] : [{ id: item.metadata.id, state: item.metadata.state }])),
-			);
-
-			return page;
-		},
+			}),
 		enabled: Boolean(playlistId),
 		staleTime: 1000 * 60,
 	});

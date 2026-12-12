@@ -220,3 +220,43 @@ describe("library-grouping", () => {
 		});
 	});
 });
+
+describe("library filter combination pruning", () => {
+	test("keeps the current and previous combinations, drops older ones as they fall out", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function pruneWrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const filtersA = { ...DEFAULT_LIBRARY_FILTERS };
+		const filtersB = { ...DEFAULT_LIBRARY_FILTERS, sortBy: "createdAt" as const };
+		const filtersC = { ...DEFAULT_LIBRARY_FILTERS, sortOrder: "desc" as const };
+		const keyA = metadataKeys.library("library-prune", "movie", LIMIT, filtersA);
+		const keyB = metadataKeys.library("library-prune", "movie", LIMIT, filtersB);
+		const keyC = metadataKeys.library("library-prune", "movie", LIMIT, filtersC);
+
+		const { result, rerender } = renderHook(
+			(filters: typeof filtersA | typeof filtersB | typeof filtersC) =>
+				useLibraryMetadataInfinite("library-prune", "movie", { limit: LIMIT, filters }),
+			{ wrapper: pruneWrapper, initialProps: filtersA },
+		);
+
+		await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+		expect(client.getQueryCache().find({ queryKey: keyA, exact: true })).toBeDefined();
+
+		rerender(filtersB);
+
+		await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+		// One step back is still resident.
+		expect(client.getQueryCache().find({ queryKey: keyA, exact: true })).toBeDefined();
+		expect(client.getQueryCache().find({ queryKey: keyB, exact: true })).toBeDefined();
+
+		rerender(filtersC);
+
+		await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+		await waitFor(() => expect(client.getQueryCache().find({ queryKey: keyA, exact: true })).toBeUndefined());
+		expect(client.getQueryCache().find({ queryKey: keyB, exact: true })).toBeDefined();
+		expect(client.getQueryCache().find({ queryKey: keyC, exact: true })).toBeDefined();
+	});
+});

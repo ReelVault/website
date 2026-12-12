@@ -2,7 +2,6 @@ import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery,
 import { reelvault } from "../client";
 import { companyListFields, metadataCardFields } from "../utils/fields";
 import { companyKeys } from "../utils/query-keys";
-import { seedMetadataStates } from "./metadata-state";
 
 const COMPANIES_PAGE_SIZE = 100;
 
@@ -40,9 +39,8 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 	});
 	const metadataQuery = useQuery({
 		queryKey: companyKeys.metadata(id, { page, limit }),
-		queryFn: async ({ client }) => {
+		queryFn: async () => {
 			const response = await reelvault.metadata.getAll({ companyIds: id, fields: metadataCardFields, include: "state", page, limit });
-			seedMetadataStates(client, response.data);
 
 			return response;
 		},

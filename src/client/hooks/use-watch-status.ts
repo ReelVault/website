@@ -11,16 +11,22 @@ type WatchStatusEntry = Pick<MetadataState, "status" | "progressPercent">;
 
 const UNWATCHED: WatchStatusEntry = { status: "unwatched", progressPercent: null };
 
-/** Watched / in-progress / unwatched state of one title for the active profile. */
-export function useWatchStatus(metadataId: string) {
+/**
+ * Watched / in-progress / unwatched state of one title for the active profile.
+ * `state` seeds the first mount from the row the card already carries
+ * (`include=state`); it never replaces the query — invalidations and toggles
+ * still refetch through the shared batch above.
+ */
+export function useWatchStatus(metadataId: string, state?: MetadataState) {
 	const query = useQuery({
 		queryKey: mePlaybackKeys.watchStatus(metadataId),
 		queryFn: async () => {
 			const states = await scheduleMetadataStates(metadataId);
-			const state = states.get(metadataId);
+			const fetched = states.get(metadataId);
 
-			return state ? { status: state.status, progressPercent: state.progressPercent } : UNWATCHED;
+			return fetched ? { status: fetched.status, progressPercent: fetched.progressPercent } : UNWATCHED;
 		},
+		initialData: state ? { status: state.status, progressPercent: state.progressPercent } : undefined,
 		enabled: Boolean(metadataId),
 		staleTime: 30_000,
 	});

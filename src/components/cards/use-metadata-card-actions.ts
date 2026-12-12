@@ -1,3 +1,4 @@
+import type { MetadataState } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { startTransition, useState } from "react";
@@ -16,6 +17,8 @@ import { toast } from "@/utils/toast-facade";
 interface MetadataCardTarget {
 	id: string;
 	title: string;
+	/** Row-carried profile state (`include=state` feeds), used to seed the first mount. */
+	state?: MetadataState | undefined;
 }
 
 /** Copies the public details link of a title. */
@@ -42,12 +45,12 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		enabled: isInteracted,
 	});
 	const suggestion = streamData?.suggestion;
-	const { isOnWatchlist } = useIsOnWatchlist(metadata.id);
+	const { isOnWatchlist } = useIsOnWatchlist(metadata.id, metadata.state);
 	const watchlistToggle = useWatchlistToggle();
 
 	const queryClient = useQueryClient();
 	const { markAsWatched, unmarkWatched, isMarkingWatched, isUnmarkingWatched } = usePlaybackMutations(metadata.id);
-	const isWatched = useWatchStatus(metadata.id).status === "watched";
+	const isWatched = useWatchStatus(metadata.id, metadata.state).status === "watched";
 	const { refreshMetadata: refreshMetadataAction, refreshImages: refreshImagesAction } = useLazyMetadataRefresh(metadata.id);
 
 	/** The file a watch-state change applies to: the cached suggestion, else one lookup. */

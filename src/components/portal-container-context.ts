@@ -3,6 +3,16 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 
 export const PortalContainerContext = createContext<HTMLElement | null>(null);
 
+// One document listener fanned out to every subscriber: each portal instance
+// (several per poster card) used to register its own `fullscreenchange`
+// listener, so a long grid retained thousands of them.
+const fullscreenListeners = new Set<() => void>();
+let fullscreenBound = false;
+
+function handleFullscreenChange(): void {
+	for (const listener of fullscreenListeners) listener();
+}
+
 function subscribeFullscreen(callback: () => void) {
 	if (typeof document === "undefined") {
 		return () => {
@@ -10,9 +20,19 @@ function subscribeFullscreen(callback: () => void) {
 		};
 	}
 
-	document.addEventListener("fullscreenchange", callback);
+	fullscreenListeners.add(callback);
+	if (!fullscreenBound) {
+		fullscreenBound = true;
+		document.addEventListener("fullscreenchange", handleFullscreenChange);
+	}
 
-	return () => document.removeEventListener("fullscreenchange", callback);
+	return () => {
+		fullscreenListeners.delete(callback);
+		if (fullscreenListeners.size === 0 && fullscreenBound) {
+			fullscreenBound = false;
+			document.removeEventListener("fullscreenchange", handleFullscreenChange);
+		}
+	};
 }
 
 function getFullscreenSnapshot(): HTMLElement | null {

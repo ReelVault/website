@@ -32,8 +32,14 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 	});
 }) as typeof reelvault.metadata.getAll;
 
-function Card({ metadataId }: { metadataId: string }) {
-	const { status, progressPercent } = useWatchStatus(metadataId);
+function Card({
+	metadataId,
+	state,
+}: {
+	metadataId: string;
+	state?: { inWatchlist: boolean; status: "unwatched" | "in_progress" | "watched"; progressPercent: number | null };
+}) {
+	const { status, progressPercent } = useWatchStatus(metadataId, state);
 
 	return <li data-testid={metadataId}>{`${status}:${progressPercent ?? "none"}`}</li>;
 }
@@ -67,5 +73,19 @@ describe("poster watch status", () => {
 		expect(requests).toEqual([TITLE_IDS]);
 		expect(view.getByTestId("title-1").textContent).toBe("in_progress:40");
 		expect(view.getByTestId("title-2").textContent).toBe("unwatched:none");
+	});
+
+	test("a row-carried state seeds the first mount without any request", async () => {
+		const view = render(
+			<QueryClientProvider client={new QueryClient()}>
+				<ul>
+					<Card metadataId="title-0" state={{ inWatchlist: false, status: "watched", progressPercent: null }} />
+				</ul>
+			</QueryClientProvider>,
+		);
+
+		await waitFor(() => expect(view.getByTestId("title-0").textContent).toBe("watched:none"));
+
+		expect(requests).toEqual([]);
 	});
 });

@@ -1,9 +1,8 @@
 import type { RecommendationReason } from "@reelvault/sdk";
-import { type QueryClient, queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { type DiscoverCardMetadata, type DiscoverMetadata, discoverCardFields, discoverHeroFields } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
-import { seedMetadataStatesForIds } from "./metadata-state";
 
 const SHELF_LIMIT = 12;
 const HERO_SLIDES = 5;
@@ -53,18 +52,8 @@ const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
 export const discoveryShelfQueryOptions = (shelf: DiscoverShelf) =>
 	queryOptions({
 		queryKey: discoveryKeys.shelf(shelf),
-		// The discover contract carries no `state` yet, so the shelf queues its ids in the
-		// shared state batch and seeds the per-card caches (see metadata-state.ts).
-		queryFn: async ({ client }) => {
-			const result = await SHELF_FETCHERS[shelf]();
-
-			seedMetadataStatesForIds(
-				client,
-				result.items.map((item) => item.id),
-			);
-
-			return result;
-		},
+		// The discover contract carries no `state` yet; mounted cards join the shared state batch themselves.
+		queryFn: () => SHELF_FETCHERS[shelf](),
 		staleTime: STALE_MS,
 	});
 
@@ -76,23 +65,17 @@ export function useDiscoveryShelf(shelf: DiscoverShelf, options?: { enabled?: bo
  * The few slides of the dashboard hero: the top recommendations, or the trending titles while the profile has
  * none. Only these slides carry the overview, so the shelves stay light.
  */
-async function fetchHeroSlides(client: QueryClient): Promise<DiscoverMetadata[]> {
+async function fetchHeroSlides(): Promise<DiscoverMetadata[]> {
 	const list = { limit: HERO_SLIDES, fields: discoverHeroFields } as const;
 	const recommended = await reelvault.discover.listRecommendations(list);
-	const slides = recommended.data.length > 0 ? recommended.data : (await reelvault.discover.listTrending(list)).data;
 
-	seedMetadataStatesForIds(
-		client,
-		slides.map((slide) => slide.id),
-	);
-
-	return slides;
+	return recommended.data.length > 0 ? recommended.data : (await reelvault.discover.listTrending(list)).data;
 }
 
 export const discoveryHeroQueryOptions = () =>
 	queryOptions({
 		queryKey: discoveryKeys.hero(),
-		queryFn: async ({ client }) => await fetchHeroSlides(client),
+		queryFn: () => fetchHeroSlides(),
 		staleTime: STALE_MS,
 	});
 
