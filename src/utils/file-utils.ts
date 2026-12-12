@@ -1,6 +1,7 @@
-import { formatNumber } from "@/utils/format-utils";
+import { formatNumber, internFormatterOptions } from "@/utils/format-utils";
 
 const FILE_SIZES = ["Bytes", "KB", "MB", "GB", "TB"] as const;
+const SIZE_FRACTION_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({ maximumFractionDigits: 2 });
 const LOG_1024 = Math.log(1024);
 
 const WINDOWS_SEPARATOR = /\\/g;
@@ -20,5 +21,5 @@ export function formatFileSize(bytes: number): string {
 	const i = Math.min(Math.floor(Math.log(bytes) / LOG_1024), FILE_SIZES.length - 1);
 	const unit = FILE_SIZES[i] ?? "Bytes";
 
-	return `${formatNumber(bytes / 1024 ** i, { maximumFractionDigits: 2 })} ${unit}`;
+	return `${formatNumber(bytes / 1024 ** i, SIZE_FRACTION_OPTIONS)} ${unit}`;
 }

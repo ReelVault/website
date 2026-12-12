@@ -10,7 +10,7 @@ import { SidebarContent, SidebarHeader, SidebarInput, SidebarSeparator } from "@
 import { m } from "@/paraglide/messages";
 import { findLast } from "@/utils/compat";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
-import { staticMenuGroups } from "./admin-sidebar-constants";
+import { getStaticMenuGroups, type MenuGroup } from "./admin-sidebar-constants";
 import { AdminSidebarGroup } from "./admin-sidebar-group";
 import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";
 
@@ -35,12 +35,13 @@ export function AdminSidebarBody() {
 	const { contributions: pluginSidebarLinks } = usePluginSlots("admin-sidebar-plugin-section");
 	const q = searchQuery.toLowerCase().trim();
 
-	const permittedGroups = staticMenuGroups
+	const allStaticMenuGroups = getStaticMenuGroups();
+	const permittedGroups = allStaticMenuGroups
 		.map((group) => ({ ...group, items: group.items.filter((item) => isNavigationEntryVisible(navigation, "admin", item.routeId)) }))
 		.filter((group) => group.items.length > 0);
 	const filteredStaticGroups = !q
 		? permittedGroups
-		: permittedGroups.reduce<typeof staticMenuGroups>((acc, group) => {
+		: permittedGroups.reduce<MenuGroup[]>((acc, group) => {
 				const items = group.items.filter((i) => i.name.toLowerCase().includes(q) || i.href.toLowerCase().includes(q));
 				if (items.length > 0) {
 					acc.push({ ...group, items });
@@ -62,10 +63,10 @@ export function AdminSidebarBody() {
 
 	// Plugins sit after "operations"; while a search hides that group they follow the
 	// nearest visible group before it, or lead the list, so a plugin match always shows.
-	const operationsIndex = staticMenuGroups.findIndex((group) => group.id === "operations");
+	const operationsIndex = allStaticMenuGroups.findIndex((group) => group.id === "operations");
 	const pluginsAnchorId = findLast(
 		filteredStaticGroups,
-		(group) => staticMenuGroups.findIndex((candidate) => candidate.id === group.id) <= operationsIndex,
+		(group) => allStaticMenuGroups.findIndex((candidate) => candidate.id === group.id) <= operationsIndex,
 	)?.id;
 	const pluginsSection = showPluginsSection ? (
 		<>

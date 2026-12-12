@@ -17,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { staticMenuGroups } from "@/pages/admin/_components/sidebar/admin-sidebar-constants";
+import { getStaticMenuGroups } from "@/pages/admin/_components/sidebar/admin-sidebar-constants";
 import { AdminSidebar } from "@/pages/admin/admin-sidebar";
 import { m } from "@/paraglide/messages";
 
@@ -94,7 +94,11 @@ const ADMIN_RESOURCE_ROUTES: Record<AdminResource, "/admin" | `/admin/${Resource
 };
 
 /** Breadcrumb and document-title labels come from the sidebar so the two never drift. */
-const sidebarItemLabels = new Map(staticMenuGroups.flatMap((group) => group.items).map((item) => [item.href, item.name] as const));
+const sidebarItemLabels = new Map(
+	getStaticMenuGroups()
+		.flatMap((group) => group.items)
+		.map((item) => [item.href, item.name] as const),
+);
 const resourceLabels: Record<string, string> = {
 	...Object.fromEntries(RESOURCE_KEYS.map((key) => [key, sidebarItemLabels.get(`/admin/${key}`) ?? key])),
 	dashboard: m.admin_nav_dashboard(),

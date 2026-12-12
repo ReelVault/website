@@ -43,6 +43,9 @@
 - **Search and admin lists rewrite the URL once per burst** — `/search`, admin users and admin people keep the input in local state and navigate on the debounce: a 30-character burst commits 30 → 1 router transactions with identical API requests, and the URL can lag the input by at most 500 ms.
 - **Cards and portals hold less memory** — card state now seeds only the cards that actually mount (grid query entries 121 → 77, heap 13.68 → 13.64 MB, requests unchanged, 100/100 badges correct), portals share one `fullscreenchange` listener (a 400-card grid drops from 3,038 to 2,232 listeners, −806), and the LazyRender height cache is capped at 1,024 entries.
 - **Filter combinations stop multiplying cache entries** — the library keeps the current and previous filter combination instead of every settled slider or typing step: library entries 8 → 3 and facet entries 7 → 2 in a typing session, with identical request counts and back navigation still instant.
+- **Settings, sidebar and worker labels are built on demand** — module-level catalogs evaluated 426 + 33 + 5 messages at chunk load for a handful of visible strings; lazy getters bring that to 0 at import and evaluate only the visible tab's strings on first use, with byte-identical output.
+- **Formatting reuses interned option shapes** — the formatter cache no longer serializes a fresh options object on every call while still resolving the locale per call: `formatRating` 330 → 199 ns, `formatDate` 646 → 458 ns, `formatTimeAgo` 724 → 544 ns, output identical across en/pl/de.
+- **Card badges evaluate each message once** — duplicated `m.*` calls are hoisted per render (continue-watching card 24 → 23, poster badges 5 → 3) with identical badge text.
 
 # v1.6.1
 

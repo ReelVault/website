@@ -77,6 +77,8 @@ export function MetadataCardPoster({
 	}
 
 	const watchStatus = useWatchStatus(metadata.id, metadata.state);
+	const onWatchlistTitle = isOnWatchlist === true ? m.components_on_watchlist_title() : undefined;
+	const watchedTitle = watchStatus.status === "watched" ? m.components_watched_title() : undefined;
 
 	let overlayAction: ReactNode = null;
 	if (suggestion?.mediaFileId) {
@@ -120,9 +122,9 @@ export function MetadataCardPoster({
 					{isOnWatchlist === true && (
 						<div
 							role="img"
-							aria-label={m.components_on_watchlist_title()}
+							aria-label={onWatchlistTitle}
 							className="bg-accent/90 text-accent-foreground flex size-8 items-center justify-center rounded-full shadow-md"
-							title={m.components_on_watchlist_title()}
+							title={onWatchlistTitle}
 						>
 							<Bookmark className="size-4 fill-current" aria-hidden="true" />
 						</div>
@@ -130,9 +132,9 @@ export function MetadataCardPoster({
 					{watchStatus.status === "watched" && (
 						<div
 							role="img"
-							aria-label={m.components_watched_title()}
+							aria-label={watchedTitle}
 							className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full shadow-md"
-							title={m.components_watched_title()}
+							title={watchedTitle}
 						>
 							<Check className="size-4" strokeWidth={3} aria-hidden="true" />
 						</div>

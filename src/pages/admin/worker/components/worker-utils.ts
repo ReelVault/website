@@ -12,13 +12,20 @@ export interface WorkerTotals {
 
 export const WORKER_ITEMS_PAGE_SIZE = 25;
 
-export const labels: Record<WorkerOperation["status"], string> = {
-	pending: m.admin_workers_queued(),
-	running: m.worker_status_in_progress(),
-	completed: m.admin_worker_finished_word(),
-	failed: m.common_error(),
-	cancelled: m.admin_workers_status_cancelled_word(),
-};
+let statusLabels: Record<WorkerOperation["status"], string> | undefined;
+
+/** Built on first use so importing this module runs no `m.*` calls; the result is frozen per document. */
+export function getWorkerStatusLabels(): Record<WorkerOperation["status"], string> {
+	statusLabels ??= {
+		pending: m.admin_workers_queued(),
+		running: m.worker_status_in_progress(),
+		completed: m.admin_worker_finished_word(),
+		failed: m.common_error(),
+		cancelled: m.admin_workers_status_cancelled_word(),
+	};
+
+	return statusLabels;
+}
 
 export function formatDate(date: string | undefined) {
 	return date ? formatFullDateTime(date) : "—";

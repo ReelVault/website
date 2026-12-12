@@ -1,15 +1,18 @@
 import { m } from "@/paraglide/messages";
-import { getDateTimeFormatter } from "@/utils/format-utils";
+import { getDateTimeFormatter, internFormatterOptions } from "@/utils/format-utils";
+
+const LOG_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const AUDIT_DATE_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "short", timeStyle: "short" });
 
 export const logTimeFormatter = {
 	format(date?: Date | number): string {
-		return getDateTimeFormatter({ hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date);
+		return getDateTimeFormatter(LOG_TIME_OPTIONS).format(date);
 	},
 };
 
 export const auditDateFormatter = {
 	format(date?: Date | number): string {
-		return getDateTimeFormatter({ dateStyle: "short", timeStyle: "short" }).format(date);
+		return getDateTimeFormatter(AUDIT_DATE_OPTIONS).format(date);
 	},
 };
 

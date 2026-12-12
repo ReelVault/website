@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
-import { getWorkerMeta, labels } from "@/pages/admin/worker/components/worker-utils";
+import { getWorkerMeta, getWorkerStatusLabels } from "@/pages/admin/worker/components/worker-utils";
 import { m } from "@/paraglide/messages";
 
 export function DashboardWorkerQueue() {
@@ -56,7 +56,7 @@ export function DashboardWorkerQueue() {
 									{statusIcon}
 									<span className="text-foreground truncate font-semibold">{getWorkerMeta(op.type).title}</span>
 								</div>
-								<StatusBadge status={op.status === "failed" ? "error" : op.status} label={labels[op.status]} />
+								<StatusBadge status={op.status === "failed" ? "error" : op.status} label={getWorkerStatusLabels()[op.status]} />
 							</div>
 							{op.totalItems > 0 && (
 								<div className="flex flex-col gap-1 text-xs">

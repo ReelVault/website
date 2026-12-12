@@ -1,6 +1,6 @@
 import type { DiscoverCard } from "@reelvault/sdk/client";
 import { m } from "@/paraglide/messages";
-import { getDateTimeFormatter } from "@/utils/format-utils";
+import { getDateTimeFormatter, internFormatterOptions } from "@/utils/format-utils";
 
 export interface UpcomingDayGroup {
 	/** `YYYY-MM-DD`, or an empty string for cards without an air date. */
@@ -27,13 +27,19 @@ export function groupUpcomingByDay(items: readonly DiscoverCard[]): UpcomingDayG
 	return groups;
 }
 
+const UPCOMING_DAY_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({
+	weekday: "long",
+	month: "long",
+	day: "numeric",
+	year: "numeric",
+	timeZone: "UTC",
+});
+
 /** UTC formatting keeps a `YYYY-MM-DD` air date on the day the server meant. */
 export function formatUpcomingDay(day: string): string {
 	if (day === "") return m.web_upcoming_unknown_date();
 
-	return getDateTimeFormatter({ weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(
-		new Date(`${day}T00:00:00.000Z`),
-	);
+	return getDateTimeFormatter(UPCOMING_DAY_OPTIONS).format(new Date(`${day}T00:00:00.000Z`));
 }
 
 /** Cards without a season/episode pair are movies or specials and show no SxxEyy badge. */

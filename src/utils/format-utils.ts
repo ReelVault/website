@@ -5,6 +5,35 @@ const numberFormatters = new Map<string, Intl.NumberFormat>();
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 const relativeTimeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
+// Identity-keyed fast path for interned option objects (the fixed shapes
+// below and hoisted caller consts): skips building the JSON cache key.
+// Locale is still resolved per call; unregistered literals take the
+// JSON-keyed caches exactly as before, with no identity-cache writes.
+const internedOptions = new WeakSet<object>();
+const numberIdentityFormatters = new WeakMap<object, Map<string, Intl.NumberFormat>>();
+const dateTimeIdentityFormatters = new WeakMap<object, Map<string, Intl.DateTimeFormat>>();
+const relativeTimeIdentityFormatters = new WeakMap<object, Map<string, Intl.RelativeTimeFormat>>();
+
+/** Registers a stable, never-mutated options object for identity-keyed formatter caching. */
+export function internFormatterOptions<T extends object>(options: T): T {
+	internedOptions.add(options);
+
+	return options;
+}
+
+function identityHit<T>(cache: WeakMap<object, Map<string, T>>, options: object, locale: string): T | undefined {
+	return cache.get(options)?.get(locale);
+}
+
+function identityStore<T>(cache: WeakMap<object, Map<string, T>>, options: object, locale: string, formatter: T): void {
+	const byLocale = cache.get(options);
+	if (byLocale) {
+		byLocale.set(locale, formatter);
+	} else {
+		cache.set(options, new Map([[locale, formatter]]));
+	}
+}
+
 const LOCALE_TAGS: Readonly<Partial<Record<string, string>>> = {
 	pl: "pl-PL",
 	es: "es-ES",
@@ -19,6 +48,12 @@ export function getLocaleTag(locale: string = getAppLocale()): string {
 }
 
 export function getNumberFormatter(options?: Intl.NumberFormatOptions, locale: string = getAppLocale()): Intl.NumberFormat {
+	const interned = options !== undefined && internedOptions.has(options);
+	if (interned) {
+		const hit = identityHit(numberIdentityFormatters, options, locale);
+		if (hit) return hit;
+	}
+
 	const key = `${locale}:${JSON.stringify(options ?? {})}`;
 	let formatter = numberFormatters.get(key);
 	if (!formatter) {
@@ -26,16 +61,26 @@ export function getNumberFormatter(options?: Intl.NumberFormatOptions, locale: s
 		numberFormatters.set(key, formatter);
 	}
 
+	if (interned) identityStore(numberIdentityFormatters, options, locale, formatter);
+
 	return formatter;
 }
 
 export function getDateTimeFormatter(options?: Intl.DateTimeFormatOptions, locale: string = getAppLocale()): Intl.DateTimeFormat {
+	const interned = options !== undefined && internedOptions.has(options);
+	if (interned) {
+		const hit = identityHit(dateTimeIdentityFormatters, options, locale);
+		if (hit) return hit;
+	}
+
 	const key = `${locale}:${JSON.stringify(options ?? {})}`;
 	let formatter = dateTimeFormatters.get(key);
 	if (!formatter) {
 		formatter = new Intl.DateTimeFormat(getLocaleTag(locale), options);
 		dateTimeFormatters.set(key, formatter);
 	}
+
+	if (interned) identityStore(dateTimeIdentityFormatters, options, locale, formatter);
 
 	return formatter;
 }
@@ -44,12 +89,20 @@ export function getRelativeTimeFormatter(
 	options?: Intl.RelativeTimeFormatOptions,
 	locale: string = getAppLocale(),
 ): Intl.RelativeTimeFormat {
+	const interned = options !== undefined && internedOptions.has(options);
+	if (interned) {
+		const hit = identityHit(relativeTimeIdentityFormatters, options, locale);
+		if (hit) return hit;
+	}
+
 	const key = `${locale}:${JSON.stringify(options ?? {})}`;
 	let formatter = relativeTimeFormatters.get(key);
 	if (!formatter) {
 		formatter = new Intl.RelativeTimeFormat(locale, options);
 		relativeTimeFormatters.set(key, formatter);
 	}
+
+	if (interned) identityStore(relativeTimeIdentityFormatters, options, locale, formatter);
 
 	return formatter;
 }
@@ -58,16 +111,24 @@ function isInvalidDate(value: Date | number): boolean {
 	return typeof value === "number" ? !Number.isFinite(value) : Number.isNaN(value.getTime());
 }
 
+const SHORT_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ timeStyle: "medium" });
+const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium" });
+const RATING_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium", timeStyle: "short" });
+const FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium", timeStyle: "medium" });
+const WEEKDAY_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ weekday: "short" });
+const RELATIVE_TIME_OPTIONS: Intl.RelativeTimeFormatOptions = internFormatterOptions({ numeric: "auto", style: "short" });
+
 export const shortTimeFormatter = {
 	format(date?: Date | number): string {
 		if (date !== undefined && isInvalidDate(date)) return "—";
 
-		return getDateTimeFormatter({ timeStyle: "medium" }).format(date);
+		return getDateTimeFormatter(SHORT_TIME_OPTIONS).format(date);
 	},
 	formatToParts(date?: Date | number): Intl.DateTimeFormatPart[] {
 		if (date !== undefined && isInvalidDate(date)) return [{ type: "literal", value: "—" }];
 
-		return getDateTimeFormatter({ timeStyle: "medium" }).formatToParts(date);
+		return getDateTimeFormatter(SHORT_TIME_OPTIONS).formatToParts(date);
 	},
 };
 
@@ -75,12 +136,12 @@ export const shortDateFormatter = {
 	format(date?: Date | number): string {
 		if (date !== undefined && isInvalidDate(date)) return "—";
 
-		return getDateTimeFormatter({ dateStyle: "medium" }).format(date);
+		return getDateTimeFormatter(SHORT_DATE_OPTIONS).format(date);
 	},
 	formatToParts(date?: Date | number): Intl.DateTimeFormatPart[] {
 		if (date !== undefined && isInvalidDate(date)) return [{ type: "literal", value: "—" }];
 
-		return getDateTimeFormatter({ dateStyle: "medium" }).formatToParts(date);
+		return getDateTimeFormatter(SHORT_DATE_OPTIONS).formatToParts(date);
 	},
 };
 
@@ -89,7 +150,7 @@ export function formatNumber(value: number | null | undefined, options?: Intl.Nu
 }
 
 export function formatRating(value: number | null | undefined): string {
-	return value == null ? "—" : getNumberFormatter({ minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+	return value == null ? "—" : getNumberFormatter(RATING_OPTIONS).format(value);
 }
 
 /** Intl formatters throw RangeError on an invalid Date; API/plugin data may contain one. */
@@ -104,7 +165,7 @@ export function formatDate(value: Date | string | number | null | undefined): st
 
 	const date = toValidDate(value);
 
-	return date ? getDateTimeFormatter({ dateStyle: "medium" }).format(date) : "—";
+	return date ? getDateTimeFormatter(SHORT_DATE_OPTIONS).format(date) : "—";
 }
 
 export function formatDateTime(value: Date | string | number | null | undefined): string {
@@ -112,7 +173,7 @@ export function formatDateTime(value: Date | string | number | null | undefined)
 
 	const date = toValidDate(value);
 
-	return date ? getDateTimeFormatter({ dateStyle: "medium", timeStyle: "short" }).format(date) : "—";
+	return date ? getDateTimeFormatter(DATE_TIME_OPTIONS).format(date) : "—";
 }
 
 export function formatFullDateTime(value: Date | string | number | null | undefined): string {
@@ -120,7 +181,7 @@ export function formatFullDateTime(value: Date | string | number | null | undefi
 
 	const date = toValidDate(value);
 
-	return date ? getDateTimeFormatter({ dateStyle: "medium", timeStyle: "medium" }).format(date) : "—";
+	return date ? getDateTimeFormatter(FULL_DATE_TIME_OPTIONS).format(date) : "—";
 }
 
 export function formatWeekday(value: Date | string | number | null | undefined): string {
@@ -128,7 +189,7 @@ export function formatWeekday(value: Date | string | number | null | undefined):
 
 	const date = toValidDate(value);
 
-	return date ? getDateTimeFormatter({ weekday: "short" }).format(date) : "—";
+	return date ? getDateTimeFormatter(WEEKDAY_OPTIONS).format(date) : "—";
 }
 
 export function formatTimeAgo(value: Date | string | number | null | undefined): string {
@@ -142,23 +203,23 @@ export function formatTimeAgo(value: Date | string | number | null | undefined):
 
 	const diffMinutes = Math.floor(diffSeconds / 60);
 	if (diffMinutes < 60) {
-		return getRelativeTimeFormatter({ numeric: "auto", style: "short" }).format(-diffMinutes, "minute");
+		return getRelativeTimeFormatter(RELATIVE_TIME_OPTIONS).format(-diffMinutes, "minute");
 	}
 
 	const diffHours = Math.floor(diffMinutes / 60);
 	if (diffHours < 24) {
-		return getRelativeTimeFormatter({ numeric: "auto", style: "short" }).format(-diffHours, "hour");
+		return getRelativeTimeFormatter(RELATIVE_TIME_OPTIONS).format(-diffHours, "hour");
 	}
 
 	const diffDays = Math.floor(diffHours / 24);
 	if (diffDays === 1) {
-		const str = getRelativeTimeFormatter({ numeric: "auto", style: "short" }).format(-1, "day");
+		const str = getRelativeTimeFormatter(RELATIVE_TIME_OPTIONS).format(-1, "day");
 
 		return str.charAt(0).toUpperCase() + str.slice(1);
 	}
 
 	if (diffDays < 30) {
-		return getRelativeTimeFormatter({ numeric: "auto", style: "short" }).format(-diffDays, "day");
+		return getRelativeTimeFormatter(RELATIVE_TIME_OPTIONS).format(-diffDays, "day");
 	}
 
 	return formatDate(value);

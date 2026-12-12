@@ -11,7 +11,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { WorkerCard } from "./worker-card";
-import { formatDate, formatMsDuration, getWorkerMeta, labels } from "./worker-utils";
+import { formatDate, formatMsDuration, getWorkerMeta, getWorkerStatusLabels } from "./worker-utils";
 
 function OperationStatusBadge({ operation }: { operation: WorkerOperation }) {
 	const isRunning = operation.status === "running";
@@ -52,7 +52,7 @@ function OperationStatusBadge({ operation }: { operation: WorkerOperation }) {
 
 	return (
 		<Badge variant="secondary" size="sm">
-			{labels[operation.status]}
+			{getWorkerStatusLabels()[operation.status]}
 		</Badge>
 	);
 }

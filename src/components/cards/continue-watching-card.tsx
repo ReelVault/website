@@ -71,6 +71,7 @@ interface CardActionState {
 function CardPreview({ item }: { item: ContinueWatchingItem }) {
 	const isEpisode = Boolean(item.episode);
 	const episodeBadgeLabel = getEpisodeBadgeLabel(item);
+	const pinnedLabel = item.pinned ? m.components_cw_pinned() : undefined;
 
 	// The card link covers the tile; the play button and quick actions sit above it, and decorative layers pass clicks through.
 	return (
@@ -111,10 +112,10 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 						weight="bold"
 						variant="glass"
 						aria-label={m.components_cw_pinned_named({ title: item.metadata.title })}
-						title={m.components_cw_pinned()}
+						title={pinnedLabel}
 					>
 						<Pin className="text-primary" aria-hidden="true" />
-						<span>{m.components_cw_pinned()}</span>
+						<span>{pinnedLabel}</span>
 					</Badge>
 				)}
 				<Badge weight="bold" variant="glass">
