@@ -214,5 +214,9 @@ describe("library-grouping", () => {
 			expect(query.foldersFirst).toBe(false);
 			expect(query.q).toBeUndefined();
 		});
+
+		test("asks for the posters only, since a library card draws nothing else", () => {
+			expect(buildLibraryRequestParams("lib-1", "movie", 1, 40, {}).imageTypes).toBe("poster");
+		});
 	});
 });

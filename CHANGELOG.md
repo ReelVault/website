@@ -2,6 +2,7 @@
 
 ### Features
 
+- **Library grids ask for posters only** — a library request names the poster as the only image kind, so the backdrops and logos of its titles are not sent.
 - **A server ahead of the page shows a banner instead of a blocked screen** — the web UI stays usable and administrators get an Update web UI button in the banner; the page blocks only when the server no longer serves a page that old.
 - **Account security uses the `/me` routes** — sessions, password change and two-factor setup call the new account routes, and the sign-in two-factor step sends one `verify` request with the chosen method.
 - **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions`, `/me/navigation` and the profile preferences, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
