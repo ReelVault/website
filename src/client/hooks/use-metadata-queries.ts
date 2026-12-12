@@ -10,7 +10,7 @@ import {
 	metadataInfoFields,
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
-import { seedMetadataStates } from "./metadata-state";
+import { seedMetadataStates, seedMetadataStatesForIds } from "./metadata-state";
 
 export function useMetadata(metadataId: string) {
 	return useQuery({
@@ -77,7 +77,18 @@ export function useDetailsFilesView(id: string) {
 export function useMetadataRelated(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.related(metadataId),
-		queryFn: () => reelvault.metadata.getSimilar(metadataId, { fields: metadataCardFields }),
+		// `getSimilar` carries no `state` yet, so queue its ids in the shared state batch
+		// and seed the per-card caches (see metadata-state.ts).
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getSimilar(metadataId, { fields: metadataCardFields });
+
+			seedMetadataStatesForIds(
+				client,
+				page.data.map((item) => item.id),
+			);
+
+			return page;
+		},
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});

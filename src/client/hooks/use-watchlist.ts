@@ -6,7 +6,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchlistFields } from "../utils/fields";
 import { metadataKeys, watchlistKeys } from "../utils/query-keys";
-import { fetchMetadataStates } from "./metadata-state";
+import { resetMetadataStateBatch, scheduleMetadataStates } from "./metadata-state";
 
 // One page per request: filters, sorting and paging all run in SQL. The server
 // hydrates each item's metadata card, so a page still costs a single request.
@@ -92,43 +92,15 @@ export function useWatchlistTypeCounts(q?: string) {
 export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
 
 // --- Batchowany status watchlisty ---
-// Cards (library grid, rails, collections) mount at once and each
-// pushes its id into a set; the first queryFn after a 25 ms window fires ONE request
-// batched (GET /me/watchlist/statuses), and the result feeds every per-card
-// queryFn. Result: 1 request for a full grid instead of N.
+// Cards (library grid, rails, collections) mount at once and each joins the shared
+// state batch (see metadata-state.ts): one 25 ms window fires ONE
+// `GET /metadata?include=state` request for watchlist flags and watch statuses
+// together, and the result feeds every per-card queryFn. Result: 1 request for a
+// full grid instead of N (per hook).
 
-const BATCH_WINDOW_MS = 25;
-
-let pendingStatusIds = new Set<string>();
-let statusBatchPromise: Promise<Map<string, boolean>> | null = null;
-
-/** Clears the module-level batch state on logout / profile switch. */
+/** Clears the shared batch state on logout / profile switch. */
 export function resetWatchlistBatch(): void {
-	pendingStatusIds = new Set();
-	statusBatchPromise = null;
-}
-
-async function fetchStatusBatches(ids: string[]): Promise<Map<string, boolean>> {
-	const states = await fetchMetadataStates(ids);
-
-	return new Map([...states].map(([metadataId, state]) => [metadataId, state.inWatchlist]));
-}
-
-function scheduleStatusBatch(): Promise<Map<string, boolean>> {
-	if (statusBatchPromise) return statusBatchPromise;
-
-	statusBatchPromise = new Promise<Map<string, boolean>>((resolve) => {
-		setTimeout(() => {
-			const ids = [...pendingStatusIds];
-			pendingStatusIds = new Set();
-			statusBatchPromise = null;
-			// Resolving with the inner promise adopts its state, so rejections keep
-			// propagating to every waiter exactly as before.
-			resolve(fetchStatusBatches(ids));
-		}, BATCH_WINDOW_MS);
-	});
-
-	return statusBatchPromise;
+	resetMetadataStateBatch();
 }
 
 export function useIsOnWatchlist(metadataId: string) {
@@ -137,10 +109,9 @@ export function useIsOnWatchlist(metadataId: string) {
 	const query = useQuery({
 		queryKey: watchlistKeys.status(metadataId),
 		queryFn: async () => {
-			pendingStatusIds.add(metadataId);
-			const statuses = await scheduleStatusBatch();
+			const states = await scheduleMetadataStates(metadataId);
 
-			return { inWatchlist: statuses.get(metadataId) ?? false };
+			return { inWatchlist: states.get(metadataId)?.inWatchlist ?? false };
 		},
 		enabled: Boolean(metadataId),
 		staleTime: 30_000,
