@@ -23,31 +23,36 @@ interface ShelfResult {
 
 const card = { limit: SHELF_LIMIT, fields: discoverCardFields } as const;
 
-async function fetchShelf(shelf: DiscoverShelf): Promise<ShelfResult> {
-	switch (shelf) {
-		case "recommendations": {
-			const result = await reelvault.discover.listRecommendations({ ...card, include: "reasons" });
+const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
+	recommendations: async () => {
+		const result = await reelvault.discover.listRecommendations({ ...card, include: "reasons" });
 
-			return { items: result.data, reasons: result.reasons };
-		}
-		case "recommendedMovies":
-			return { items: (await reelvault.discover.listRecommendations({ ...card, type: "movie" })).data, reasons: undefined };
-		case "recommendedShows":
-			return { items: (await reelvault.discover.listRecommendations({ ...card, type: "tv_show" })).data, reasons: undefined };
-		case "trending":
-			return { items: (await reelvault.discover.listTrending(card)).data, reasons: undefined };
-		case "recentlyAddedMovies":
-			return { items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "movie" })).data, reasons: undefined };
-		default:
-			return { items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "tv_show" })).data, reasons: undefined };
-	}
-}
+		return { items: result.data, reasons: result.reasons };
+	},
+	recommendedMovies: async () => ({
+		items: (await reelvault.discover.listRecommendations({ ...card, type: "movie" })).data,
+		reasons: undefined,
+	}),
+	recommendedShows: async () => ({
+		items: (await reelvault.discover.listRecommendations({ ...card, type: "tv_show" })).data,
+		reasons: undefined,
+	}),
+	trending: async () => ({ items: (await reelvault.discover.listTrending(card)).data, reasons: undefined }),
+	recentlyAddedMovies: async () => ({
+		items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "movie" })).data,
+		reasons: undefined,
+	}),
+	recentlyAddedShows: async () => ({
+		items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "tv_show" })).data,
+		reasons: undefined,
+	}),
+};
 
 /** One discover shelf from its own resource, so a slow list never holds back the others. */
 export const discoveryShelfQueryOptions = (shelf: DiscoverShelf) =>
 	queryOptions({
 		queryKey: discoveryKeys.shelf(shelf),
-		queryFn: async () => await fetchShelf(shelf),
+		queryFn: async () => await SHELF_FETCHERS[shelf](),
 		staleTime: STALE_MS,
 	});
 

@@ -29,9 +29,9 @@ export default function DashboardHero() {
 	const queryClient = useQueryClient();
 	const slideIds = items.map((item) => item.id).join(",");
 	useEffect(() => {
-		if (!slideIds) return;
-
 		return whenIdle(() => {
+			if (!slideIds) return;
+
 			detach(
 				Promise.allSettled(
 					slideIds.split(",").map((metadataId) =>
