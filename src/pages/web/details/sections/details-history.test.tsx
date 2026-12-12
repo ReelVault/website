@@ -50,7 +50,7 @@ await mockClientResource({
 });
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsView: () => ({ data: { seasons: currentSeasons }, isPending: false, isError: false, error: null, refetch: () => undefined }),
+	useDetailsSeasonsView: () => ({ data: { seasons: currentSeasons }, isPending: false, isError: false, error: null, refetch: () => undefined }),
 }));
 
 await mock.module("@/utils/toast-utils", () => ({
