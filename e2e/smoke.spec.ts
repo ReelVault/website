@@ -11,12 +11,10 @@ const SIGNED_OUT_BOOTSTRAP: Viewer = {
 		apiContractVersion: "1.6.0",
 		minWebVersion: "1.6.0",
 		status: "ok",
-		capabilities: { downloads: true, trickplay: true },
 	},
 	setup: { required: false, tokenRequired: false, next: "app" },
 	session: null,
 	navigation: { admin: [], user: [], hidden: [], pluginPages: [] },
-	preferences: null,
 };
 
 async function mockApi(page: Page, bootstrap: { body: unknown; status: number }): Promise<void> {

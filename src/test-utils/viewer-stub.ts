@@ -27,12 +27,16 @@ export function stubViewer(viewer: Viewer): void {
 			profileSelectionRequired: session?.profileSelectionRequired ?? false,
 		});
 	reelvault.me.getNavigation = () => Promise.resolve(viewer.navigation);
-	reelvault.profiles.getPreferences = () => Promise.resolve(viewer.preferences?.effective ?? PREFERENCES);
+	reelvault.profiles.getPreferences = () => Promise.resolve(PREFERENCES);
 }
 
 /** Makes the first read of the viewer fail with `error`. */
 export function stubViewerFailure(error: Error): void {
 	reelvault.server.get = () => Promise.reject(error);
+	reelvault.setup.get = () => Promise.reject(error);
+	reelvault.me.get = () => Promise.reject(error);
+	reelvault.me.getPermissions = () => Promise.reject(error);
+	reelvault.me.getNavigation = () => Promise.reject(error);
 }
 
 export function restoreViewerStub(): void {

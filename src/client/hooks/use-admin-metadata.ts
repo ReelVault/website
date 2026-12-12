@@ -228,18 +228,18 @@ export function useAdminMetadata(
 
 	// Refreshes every title matching the missing-translation filter — the admin
 	// repairs exactly the flagged subset instead of sweeping the whole catalog.
-	// The list endpoint caps at 20/page, so collect pages up to a sane batch;
-	// anything past the cap stays flagged and a later run picks it up.
+	// The list endpoint caps at 500/page (the server pagination max), so the
+	// 1000-id batch takes at most 2 requests; anything past the batch cap stays
+	// flagged and a later run picks it up.
 	const refreshMissingTranslationsMutation = useMutation({
 		mutationFn: async () => {
 			const MAX_IDS = 1000;
-			const PAGE_SIZE = 20;
+			const PAGE_SIZE = 500;
 			const first = await reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: 1 });
 			const ids = first.data.map((item) => item.id);
 			const pagesToFetch = Math.min(first.totalPages, Math.ceil(MAX_IDS / PAGE_SIZE));
 			if (pagesToFetch > 1) {
-				// Fetch the remaining pages in parallel — a serial loop queued up to
-				// 50 round-trips on slow links.
+				// Fetch the remaining pages in parallel instead of round-tripping serially.
 				const rest = await Promise.all(
 					Array.from({ length: pagesToFetch - 1 }, (_, index) =>
 						reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: index + 2 }),

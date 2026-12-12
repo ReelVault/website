@@ -8,7 +8,7 @@ import { cardEpisodeLabel } from "../utils/upcoming-calendar";
 
 /** One calendar entry: the poster links to its title, and availability comes from the server card. */
 export function UpcomingCard({ card }: { card: DiscoverCard }) {
-	const target = useDiscoverCardTarget(card);
+	const target = useDiscoverCardTarget(card, { resolvePlayable: false });
 	const poster = resolveApiAssetUrl(card.imagePath);
 	const episodeLabel = cardEpisodeLabel(card);
 	const content = (

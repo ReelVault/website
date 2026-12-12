@@ -1,13 +1,14 @@
 import type { ServerInfo } from "@reelvault/sdk";
+import type { QueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useIsAdmin } from "@/client/hooks/use-current-profile";
-import type { Viewer } from "@/client/hooks/use-viewer";
+import { serverQueryOptions } from "@/client/hooks/use-viewer";
 import { viewerKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { queryClient } from "@/lib/query-client";
 import { m } from "@/paraglide/messages";
 import { blocksPage, compareContractVersions, contractVerdictOf } from "@/utils/contract-compatibility";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
@@ -54,9 +55,19 @@ function applyContractVerdict(
 	setState({ kind: isBelowServerMinimum(server.minWebVersion) ? "blocked" : "newer", serverContract });
 }
 
-async function checkApiContract(inFlight: { current: boolean }, setState: (state: ContractState | null) => void): Promise<void> {
+async function checkApiContract(
+	queryClient: QueryClient,
+	inFlight: { current: boolean },
+	setState: (state: ContractState | null) => void,
+): Promise<void> {
 	try {
-		applyContractVerdict(await reelvault.server.get(), setState);
+		// Share the viewer's `/server` cache entry: `query()` reuses a verdict
+		// fetched within the viewer stale window (300 s, `serverQueryOptions`)
+		// instead of spending a second request on every tab refocus, and joins
+		// the in-flight fetch when one is running. No cached data (first load,
+		// or load failed) always fetches, so offline-at-load recovery via the
+		// wake listeners below is preserved.
+		applyContractVerdict(await queryClient.query(serverQueryOptions()), setState);
 	} catch {
 		// A transient offline state must not block an already compatible player.
 	} finally {
@@ -153,6 +164,7 @@ function ContractNewerBanner({ serverContract }: { serverContract: string }) {
 }
 
 export function ApiContractProvider({ children }: { children: ReactNode }) {
+	const queryClient = useQueryClient();
 	const [state, setState] = useState<ContractState | null>(null);
 	const inFlightRef = useRef(false);
 	const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,17 +175,17 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 			if (inFlightRef.current) return;
 
 			inFlightRef.current = true;
-			detach(checkApiContract(inFlightRef, setState));
+			detach(checkApiContract(queryClient, inFlightRef, setState));
 		};
 
 		// The root beforeLoad already fetched the viewer (which carries the
-		// server's contract) before this shell rendered, on every route except
-		// /setup. Seed the mount verdict from that cache entry instead of
-		// spending a second request on /server; wake rechecks below still
-		// fetch fresh. A viewer miss (setup, offline) falls back to /server.
-		const viewer = queryClient.getQueryData<Viewer>(viewerKeys.viewer());
-		if (viewer) {
-			applyContractVerdict(viewer.server, setState);
+		// server's contract in its `/server` entry) before this shell rendered,
+		// on every route except /setup. Seed the mount verdict from that cache
+		// entry instead of spending a second request on /server; a miss
+		// (setup, offline) joins the same shared entry via `query()`.
+		const server = queryClient.getQueryData<ServerInfo>(viewerKeys.server());
+		if (server) {
+			applyContractVerdict(server, setState);
 		} else {
 			checkContract();
 		}
@@ -200,7 +212,7 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 				wakeTimerRef.current = null;
 			}
 		};
-	}, []);
+	}, [queryClient]);
 
 	if (state?.kind === "blocked") return <ContractBlockedScreen serverContract={state.serverContract} />;
 	if (state?.kind === "newer") {

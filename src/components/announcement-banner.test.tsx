@@ -1,8 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { Announcement } from "@reelvault/sdk";
-import type { Viewer } from "@/client/hooks/use-viewer";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { bootstrapFixture } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
 
@@ -13,17 +11,17 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
-let currentViewer: Viewer | null = null;
+let currentAnnouncement: Announcement | null = null;
 
 // Other UI tests mock these modules too; re-installing them before each test
-// keeps this file's viewer and Link isolated from those partial mocks.
+// keeps this file's announcement and Link isolated from those partial mocks.
 async function installMocks() {
 	await mockRouter();
 
 	const viewerHooks = await import("@/client/hooks/use-viewer");
 	await mock.module("@/client/hooks/use-viewer", () => ({
 		...viewerHooks,
-		useViewer: () => ({ viewer: currentViewer, hasPermission: () => false }),
+		useAnnouncement: () => ({ data: currentAnnouncement }),
 	}));
 }
 
@@ -43,7 +41,7 @@ function announcement(overrides: Partial<Announcement> = {}): Announcement {
 }
 
 function renderBanner(value: Announcement | null) {
-	currentViewer = bootstrapFixture({ announcement: value });
+	currentAnnouncement = value;
 
 	return render(<AnnouncementBanner />);
 }

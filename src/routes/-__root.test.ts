@@ -37,15 +37,16 @@ describe("root setup guard", () => {
 		expect(await guardOutcome(new QueryClient())).toBeNull();
 	});
 
-	it("resolves the viewer from the shared viewer cache", async () => {
+	it("resolves setup from the shared setup cache", async () => {
 		let calls = 0;
-		reelvault.server.get = () => {
+		reelvault.setup.get = () => {
 			calls += 1;
 
-			return Promise.resolve(bootstrapFixture().server);
+			return Promise.resolve(bootstrapFixture().setup);
 		};
 		const queryClient = new QueryClient();
-		queryClient.setQueryData(viewerKeys.viewer(), bootstrapFixture({ setup: { required: false, tokenRequired: true, next: "app" } }));
+		queryClient.setQueryData(viewerKeys.setup(), { required: false, tokenRequired: true, next: "app" });
+		queryClient.setQueryData(viewerKeys.announcement(), null);
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 		expect(calls).toBe(0);
@@ -54,18 +55,20 @@ describe("root setup guard", () => {
 	it("lets the shell render when the server is unreachable (X95)", async () => {
 		stubViewerFailure(new Error("offline"));
 		const queryClient = new QueryClient();
-		queryClient.setQueryDefaults(viewerKeys.viewer(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.setup(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.announcement(), { retry: false });
 
 		expect(await guardOutcome(queryClient)).toBeNull();
-		// The failed fetch is cached on the shared viewer entry, so the live
+		// The failed fetch is cached on the shared setup entry, so the live
 		// RequireAuth/OfflineBanner states can surface it instead of a blank screen.
-		expect(queryClient.getQueryState(viewerKeys.viewer())?.status).toBe("error");
+		expect(queryClient.getQueryState(viewerKeys.setup())?.status).toBe("error");
 	});
 
 	it("does not redirect on a 5xx server response", async () => {
 		stubViewerFailure(new ReelVaultError(503, "Service Unavailable", null, "/v1/server"));
 		const queryClient = new QueryClient();
-		queryClient.setQueryDefaults(viewerKeys.viewer(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.setup(), { retry: false });
+		queryClient.setQueryDefaults(viewerKeys.announcement(), { retry: false });
 
 		expect(await guardOutcome(queryClient)).toBeNull();
 	});

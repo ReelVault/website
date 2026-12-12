@@ -1,17 +1,20 @@
+import { useLocation } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { noopCleanup } from "@/lib/detach";
 import { getCommandPaletteOpen, subscribeCommandPalette, toggleCommandPalette } from "@/utils/command-palette-store";
+import { isPublicNoSessionPath } from "@/utils/public-paths";
 
 const CommandPalette = lazy(async () => ({ default: (await import("./command-palette")).default }));
 
 /** Eager shortcut listener; the palette code and its queries load only when opened. */
 export function CommandPaletteLauncher() {
-	const { session } = useViewer();
+	const { pathname } = useLocation();
+	const { user } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
 	const open = useSyncExternalStore(subscribeCommandPalette, getCommandPaletteOpen, () => false);
 
 	useEffect(() => {
-		if (!session) return noopCleanup;
+		if (!user) return noopCleanup;
 
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
@@ -23,9 +26,9 @@ export function CommandPaletteLauncher() {
 		window.addEventListener("keydown", onKeyDown);
 
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [session]);
+	}, [user]);
 
-	if (!(open && session)) return null;
+	if (!(open && user)) return null;
 
 	return (
 		<Suspense fallback={null}>

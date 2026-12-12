@@ -11,6 +11,7 @@ import type {
 	Profile,
 	Season,
 	SelectFields,
+	WatchedHistoryWithRelations,
 	Watchlist,
 } from "@reelvault/sdk";
 import type { OptionalNewContentFields } from "@/utils/new-content-badge";
@@ -195,7 +196,10 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 	"episodeNumber",
 	"absoluteNumber",
 	"airDate",
-	"mediaFiles",
+	// Drawer rows read only identity/default/duration of each file — whole file rows (streams, paths) would ship for up to 500 episodes.
+	"mediaFiles.id",
+	"mediaFiles.isDefault",
+	"mediaFiles.duration",
 );
 
 export const personDetailsFields = defineFields<Person>()("id", "name", "imageId", "biography", "birthday", "knownCredits", "updatedAt");
@@ -203,6 +207,19 @@ export const personDetailsFields = defineFields<Person>()("id", "name", "imageId
 export const profileListFields = defineFields<Profile>()("id", "userId", "name", "avatarUrl", "pin", "policyId", "createdAt", "updatedAt");
 
 export const watchlistFields = defineFields<Watchlist>()("id", "metadataId", "createdAt");
+
+/** History card leaves only: title/backdrop identity, watched stamp, minutes, season/episode numbers. */
+export const watchedHistoryFields = defineFields<WatchedHistoryWithRelations>()(
+	"id",
+	"watchedAt",
+	"durationWatched",
+	"metadata.id",
+	"metadata.title",
+	"backdrop.id",
+	"backdrop.updatedAt",
+	"episode.episodeNumber",
+	"season.seasonNumber",
+);
 
 export const collectionOrderItemFields = defineFields<MetadataWithRelation>()(
 	"id",

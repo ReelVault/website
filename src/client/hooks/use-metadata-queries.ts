@@ -10,6 +10,7 @@ import {
 	metadataInfoFields,
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
+import { seedMetadataStates } from "./metadata-state";
 
 export function useMetadata(metadataId: string) {
 	return useQuery({
@@ -38,14 +39,16 @@ export const detailsViewQueryOptions = (id: string) =>
 const detailsSeasonsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: [...metadataKeys.detailsView(id), "seasons"],
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: seasonSections }),
+		// This scope's consumers never read `metadata` — project it to the id only instead of re-shipping the full header row.
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: seasonSections }),
 		staleTime: 30_000,
 	});
 
 const detailsFilesQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: [...metadataKeys.detailsView(id), "files"],
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: fileSections }),
+		// Same id-only projection as the seasons scope: consumers read `mediaFiles`/`userState`/`actions`, never `metadata`.
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: fileSections }),
 		staleTime: 30_000,
 	});
 
@@ -83,15 +86,20 @@ export function useMetadataRelated(metadataId: string, options?: { enabled?: boo
 export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.similarByActor(actorId),
-		queryFn: () =>
-			actorId
-				? reelvault.metadata.getAll({
-						castIds: actorId,
-						fields: metadataCardFields,
-						sortBy: "castOrder",
-						sortOrder: "asc",
-					})
-				: Promise.resolve({ data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false }),
+		queryFn: async ({ client }) => {
+			if (!actorId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
+
+			const page = await reelvault.metadata.getAll({
+				castIds: actorId,
+				fields: metadataCardFields,
+				include: "state",
+				sortBy: "castOrder",
+				sortOrder: "asc",
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		enabled: (options?.enabled ?? true) && Boolean(actorId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -106,13 +114,18 @@ export const metadataCollectionQueryOptions = (
 
 	return queryOptions({
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
-		queryFn: () =>
-			reelvault.metadata.getAll({
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({
 				collectionIds: collectionId,
 				fields: metadataInfoFields,
+				include: "state",
 				sortBy,
 				sortOrder,
-			}),
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -132,14 +145,19 @@ export function useMetadataCollection(
 export const metadataPersonQueryOptions = (personId: string) =>
 	queryOptions({
 		queryKey: metadataKeys.person(personId),
-		queryFn: () =>
-			reelvault.metadata.getAll({
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({
 				personIds: personId,
 				fields: metadataCardFields,
+				include: "state",
 				sortBy: "releaseDate",
 				sortOrder: "desc",
 				limit: 100,
-			}),
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		enabled: Boolean(personId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -151,13 +169,18 @@ export function useMetadataPerson(personId: string) {
 export const metadataPopularQueryOptions = (limit = 10) =>
 	queryOptions({
 		queryKey: metadataKeys.popular(limit),
-		queryFn: () =>
-			reelvault.metadata.getAll({
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({
 				fields: metadataInfoFields,
+				include: "state",
 				sortBy: "popularity",
 				sortOrder: "desc",
 				limit,
-			}),
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		staleTime: 1000 * 60 * 5,
 	});
 
@@ -168,16 +191,21 @@ export function useMetadataPopular(limit = 10) {
 export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.recentlyAdded(limit, type),
-		queryFn: () =>
-			reelvault.metadata.getAll({
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({
 				fields: discoverCardFields,
+				include: "state",
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",
 				sortOrder: "desc",
 				hasMediaFiles: true,
 				limit,
 				type,
-			}),
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		enabled: options?.enabled ?? true,
 		staleTime: 1000 * 60 * 5,
 	});
@@ -190,7 +218,17 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 export function useMetadataCards(ids: readonly string[]) {
 	return useQuery({
 		queryKey: metadataKeys.cards(ids),
-		queryFn: () => reelvault.metadata.getAll({ metadataIds: ids.join(","), fields: metadataCardFields, limit: ids.length }),
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({
+				metadataIds: ids.join(","),
+				fields: metadataCardFields,
+				include: "state",
+				limit: ids.length,
+			});
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		enabled: ids.length > 0,
 		staleTime: 300_000,
 		select: (response) => {

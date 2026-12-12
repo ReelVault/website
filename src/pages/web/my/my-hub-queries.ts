@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
+import { seedMetadataStates } from "@/client/hooks/metadata-state";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import { metadataCardFields, watchlistFields } from "@/client/utils/fields";
 import { discoveryKeys, downloadKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
@@ -56,7 +57,12 @@ export const watchAgainQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: metadataKeys.watchAgain(params),
-		queryFn: () => reelvault.metadata.getAll(params),
+		queryFn: async ({ client }) => {
+			const page = await reelvault.metadata.getAll({ ...params, include: "state" });
+			seedMetadataStates(client, page.data);
+
+			return page;
+		},
 		staleTime: 60_000,
 	});
 };

@@ -136,7 +136,6 @@ function bootstrapFor(granted: Permission[]): Viewer {
 			profileSelectionRequired: false,
 		},
 		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },
-		preferences: null,
 	};
 }
 

@@ -2,7 +2,7 @@ import type { AnnouncementLevel } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useState } from "react";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useAnnouncement } from "@/client/hooks/use-viewer";
 import { XIcon } from "@/components/eager-icons";
 import { m } from "@/paraglide/messages";
 import { announcementRevision, dismissAnnouncementRevision, readDismissedAnnouncementRevision } from "@/utils/announcement-dismissal";
@@ -27,8 +27,7 @@ const LEVEL_CLASS: Record<AnnouncementLevel, string> = {
  * a new one. No HTML is rendered — title, message and link text are plain text.
  */
 export function AnnouncementBanner() {
-	const { viewer } = useViewer();
-	const announcement = viewer?.announcement;
+	const { data: announcement } = useAnnouncement();
 	const [dismissedRevision, setDismissedRevision] = useState(readDismissedAnnouncementRevision);
 
 	if (!announcement?.active) return null;

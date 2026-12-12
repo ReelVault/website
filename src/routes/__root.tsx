@@ -1,8 +1,14 @@
+import type { SetupState } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { currentProfileQueryOptions } from "@/client/hooks/use-current-profile";
-import type { Viewer } from "@/client/hooks/use-viewer";
-import { viewerQueryOptions } from "@/client/hooks/use-viewer";
+import {
+	announcementQueryOptions,
+	navigationQueryOptions,
+	permissionsQueryOptions,
+	serverQueryOptions,
+	setupQueryOptions,
+} from "@/client/hooks/use-viewer";
 import { TanStackDevtools } from "@/components/dev/tanstack-devtools";
 import { NotFoundScreen } from "@/components/router/not-found-screen";
 import { RouteErrorScreen } from "@/components/router/route-error-screen";
@@ -17,15 +23,24 @@ export interface RouterContext {
 }
 
 /**
- * Setup routing reads the same bootstrap entry as the rest of the shell. The
- * server's `next` is authoritative: a cached "setup complete" flag in the
+ * Setup routing reads the setup entry (plus the announcement, so the banner
+ * never pops in after paint — except on the player, which never waits for it).
+ * The server's `next` is authoritative: a cached "setup complete" flag in the
  * browser could hide a first run that happened in another tab or session.
  */
-export async function ensureSetupComplete(queryClient: QueryClient): Promise<void> {
-	let viewer: Viewer;
+export async function ensureSetupComplete(queryClient: QueryClient, includeAnnouncement = true): Promise<void> {
+	let setup: SetupState;
 
 	try {
-		viewer = await withTimeout(queryClient.query(viewerQueryOptions()), 10_000, "viewer");
+		if (includeAnnouncement) {
+			[setup] = await withTimeout(
+				Promise.all([queryClient.query(setupQueryOptions()), queryClient.query(announcementQueryOptions())]),
+				10_000,
+				"setup",
+			);
+		} else {
+			setup = await withTimeout(queryClient.query(setupQueryOptions()), 10_000, "setup");
+		}
 	} catch {
 		// No authoritative answer: offline, a timeout or a failed request must not
 		// block the shell. The failed query stays in the shared cache so
@@ -33,7 +48,7 @@ export async function ensureSetupComplete(queryClient: QueryClient): Promise<voi
 		return;
 	}
 
-	if (viewer.setup.next === "setup") {
+	if (setup.next === "setup") {
 		redirect({ to: "/setup", throw: true });
 	}
 }
@@ -50,9 +65,21 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 		// paths keep today's guaranteed-401 skip. A failed warm-up (signed
 		// out, offline) stays in the shared cache for useQuery to surface.
 		if (!isPublicNoSessionPath(location.pathname)) {
+			const pathname = location.pathname;
 			detach(async () => {
 				try {
-					await context.queryClient.query(currentProfileQueryOptions());
+					const me = await context.queryClient.query(currentProfileQueryOptions());
+
+					if (!me.user) return;
+					// Chain the access-context reads off the warmed identity instead of
+					// off the public wave: a user is exactly the population for which
+					// the viewer would fetch them anyway (setup `next` login/setup
+					// means no user). Auth screens render neither slice.
+					if (pathname.startsWith("/auth/") || pathname === "/quick-connect") return;
+
+					const chained: Array<Promise<unknown>> = [context.queryClient.query(permissionsQueryOptions())];
+					if (!pathname.startsWith("/player/")) chained.push(context.queryClient.query(navigationQueryOptions()));
+					await Promise.allSettled(chained);
 				} catch {
 					// Warm-up only: the failed entry stays cached for useQuery.
 					return;
@@ -60,7 +87,27 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 			});
 		}
 
-		await ensureSetupComplete(context.queryClient);
+		// Warm the contract entry in parallel (the provider joins it at mount);
+		// on the player also warm the announcement without gating playback on it.
+		detach(async () => {
+			try {
+				await context.queryClient.query(serverQueryOptions());
+			} catch {
+				// Warm-up only: the failed entry stays cached for the provider.
+				return;
+			}
+		});
+		if (location.pathname.startsWith("/player/")) {
+			detach(async () => {
+				try {
+					await context.queryClient.query(announcementQueryOptions());
+				} catch {
+					return;
+				}
+			});
+		}
+
+		await ensureSetupComplete(context.queryClient, !location.pathname.startsWith("/player/"));
 	},
 	component: Layout,
 	notFoundComponent: NotFoundScreen,

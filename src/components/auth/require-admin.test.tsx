@@ -62,7 +62,6 @@ function bootstrapFor(role: string, permissions: Permission[]): Viewer {
 			profileSelectionRequired: false,
 		},
 		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },
-		preferences: null,
 	};
 }
 

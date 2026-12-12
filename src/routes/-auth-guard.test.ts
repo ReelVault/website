@@ -1,16 +1,32 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, describe, expect, it } from "bun:test";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
-import type { Viewer } from "@/client/hooks/use-viewer";
-import { viewerKeys } from "@/client/utils/query-keys";
+import { reelvault } from "@/client/client";
+import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { ensureAuthenticated } from "@/routes/-auth-guard";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
+import { restoreViewerStub } from "@/test-utils/viewer-stub";
 import { loginSearchValidator } from "@/types/search-params";
 
-function clientWithViewer(viewer: Viewer): QueryClient {
+afterAll(() => {
+	restoreViewerStub();
+});
+
+function clientWithViewer(viewer: ReturnType<typeof bootstrapFixture>): QueryClient {
 	const queryClient = new QueryClient();
-	queryClient.setQueryData(viewerKeys.viewer(), viewer);
+	queryClient.setQueryData(viewerKeys.setup(), viewer.setup);
+	queryClient.setQueryData(authKeys.me(), {
+		session: null,
+		user: viewer.session?.user ?? null,
+		profile: viewer.session?.profile ?? null,
+	});
+	queryClient.setQueryData(viewerKeys.permissions(), {
+		permissions: viewer.session?.permissions ?? [],
+		capabilities: viewer.session?.capabilities ?? {},
+		profileSelectionRequired: viewer.session?.profileSelectionRequired ?? false,
+	});
+	queryClient.setQueryData(viewerKeys.navigation(), viewer.navigation);
 
 	return queryClient;
 }
@@ -55,6 +71,43 @@ describe("ensureAuthenticated (protected route guard)", () => {
 
 	it("lets a user with a profile through", async () => {
 		expect(await redirectTarget(clientWithViewer(bootstrapFixture()))).toBeNull();
+	});
+
+	it("sends a setup-login visitor to plain login without reading /me", async () => {
+		const queryClient = new QueryClient();
+		queryClient.setQueryData(viewerKeys.setup(), { required: false, tokenRequired: false, next: "login" });
+
+		let caught: unknown = null;
+		try {
+			await ensureAuthenticated({ queryClient });
+		} catch (error) {
+			caught = error;
+		}
+
+		expect(isRedirect(caught)).toBe(true);
+		if (isRedirect(caught)) {
+			expect(String(caught.options.to)).toBe("/auth/login");
+			// Plain redirect: no session_expired reason (the expired notice is only
+			// for a 401 underneath a setup state that still expects a session).
+			expect(caught.options.search).toBeUndefined();
+		}
+	});
+
+	it("permissions mode does not await navigation", async () => {
+		let navigationCalls = 0;
+		reelvault.me.getNavigation = () => {
+			navigationCalls += 1;
+
+			return Promise.resolve(bootstrapFixture().navigation);
+		};
+		const queryClient = clientWithViewer(bootstrapFixture());
+		// Drop the seeded navigation entry so only the guard's own reads count.
+		queryClient.removeQueries({ queryKey: viewerKeys.navigation() });
+
+		await ensureAuthenticated({ queryClient }, "permissions");
+
+		expect(navigationCalls).toBe(0);
+		restoreViewerStub();
 	});
 
 	it("treats a rejected bootstrap (401) as an expired session", async () => {

@@ -1,8 +1,9 @@
+import { useLocation } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
-import { useViewer } from "@/client/hooks/use-viewer";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -16,6 +17,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { applyUiScale } from "@/utils/interface-scale";
 import { getAppLocale } from "@/utils/locale";
 import { applyProfileAccent } from "@/utils/profile-accent";
+import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { isTvDevice } from "@/utils/tv-device";
 import "@/styles/globals.css";
 
@@ -42,7 +44,9 @@ function DocumentLocaleFlag() {
 }
 
 function InterfaceScaleFlag() {
-	const profileId = useViewer().session?.profile?.id;
+	const { pathname } = useLocation();
+	const { profile } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
+	const profileId = profile?.id;
 	const scale = useUiScale(profileId);
 
 	useEffect(() => {
@@ -53,7 +57,9 @@ function InterfaceScaleFlag() {
 }
 
 function AccentColorFlag() {
-	const profileId = useViewer().session?.profile?.id;
+	const { pathname } = useLocation();
+	const { profile } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
+	const profileId = profile?.id;
 	const accent = useProfileAccent(profileId);
 
 	useEffect(() => {

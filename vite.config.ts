@@ -72,7 +72,24 @@ const BASE_UI_SHARED_DIRS = new Set([
 	"utils",
 ]);
 
+// App modules copied into many lazy chunks by automatic chunking
+// (experimentalInlineCommonChunks inlines shared modules under 8 KB source).
+// Extracting the most-duplicated ones avoids redundant copies; their
+// dependencies stay in their existing chunks.
+const APP_SHARED_EXTRACTED = new Set(["page-header", "section-heading"]);
+const APP_SHARED_MODULE_DIR = /src[\\/](?:utils|components)[\\/]([a-z-]+)\.tsx?$/;
+
 const CHUNK_GROUPS = [
+	{
+		name: (moduleId: string) => {
+			const stem = APP_SHARED_MODULE_DIR.exec(moduleId)?.[1];
+
+			return stem !== undefined && APP_SHARED_EXTRACTED.has(stem) ? `app-${stem}` : null;
+		},
+		test: /src[\\/](?:utils|components)[\\/][a-z-]+\.tsx?$/,
+		includeDependenciesRecursively: false,
+		priority: 1,
+	},
 	{ name: "hls", test: /node_modules[\\/]hls\.js[\\/]/ },
 	{ name: "router", test: /node_modules[\\/]@tanstack[\\/]react-router[\\/]/ },
 	{ name: "query", test: /node_modules[\\/]@tanstack[\\/]react-query[\\/]/ },

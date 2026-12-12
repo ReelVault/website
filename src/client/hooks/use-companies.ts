@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query"
 import { reelvault } from "../client";
 import { companyListFields, metadataCardFields } from "../utils/fields";
 import { companyKeys } from "../utils/query-keys";
+import { seedMetadataStates } from "./metadata-state";
 
 export const companiesListQueryOptions = () =>
 	queryOptions({
@@ -28,7 +29,12 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 	});
 	const metadataQuery = useQuery({
 		queryKey: companyKeys.metadata(id, { page, limit }),
-		queryFn: () => reelvault.metadata.getAll({ companyIds: id, fields: metadataCardFields, page, limit }),
+		queryFn: async ({ client }) => {
+			const response = await reelvault.metadata.getAll({ companyIds: id, fields: metadataCardFields, include: "state", page, limit });
+			seedMetadataStates(client, response.data);
+
+			return response;
+		},
 		staleTime: 600_000,
 		enabled: Boolean(id),
 		placeholderData: keepPreviousData,

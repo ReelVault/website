@@ -32,7 +32,7 @@ function playerSearchValidator(search: Record<string, unknown>): PlayerSearch {
 
 export const Route = createFileRoute("/player/$id")({
 	beforeLoad: async ({ context, params }) => {
-		await ensureAuthenticated(context);
+		await ensureAuthenticated(context, "permissions");
 		// Playback start is the most latency-sensitive navigation in the app —
 		// kick off the gating fetches while the chunk is still downloading.
 		if (!params.id) return;

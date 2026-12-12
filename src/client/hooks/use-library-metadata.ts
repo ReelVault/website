@@ -3,19 +3,23 @@ import type {
 	MetadataFilters,
 	MetadataGrouping,
 	MetadataSorting,
+	MetadataState,
 	MetadataType,
 	MetadataWithRelation,
 	PaginatedResponse,
 	RequireFields,
 } from "@reelvault/sdk";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type QueryClient, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
+import { seedMetadataStates } from "./metadata-state";
 
-/** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. */
-export type LibraryMetadataResponse = PaginatedResponse<RequireFields<MetadataWithRelation, typeof metadataCardFields>> & {
+/** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. Rows carry the profile `state` (`include=state`). */
+export type LibraryMetadataResponse = PaginatedResponse<
+	RequireFields<MetadataWithRelation, typeof metadataCardFields> & { state?: MetadataState }
+> & {
 	groups?: CatalogGroup[];
 };
 
@@ -65,6 +69,7 @@ export function buildLibraryRequestParams(
 ) {
 	return {
 		fields: metadataCardFields,
+		include: "state",
 		// A cursor with page > 1 is a mode conflict on the server; page one is the cursor's first page.
 		page: cursor === undefined ? page : 1,
 		limit,
@@ -107,16 +112,17 @@ export function libraryMetadataInfiniteQueryOptions(
 
 	return {
 		queryKey: metadataKeys.library(libraryId, type, limit, filters),
-		queryFn: async ({ pageParam }: { pageParam: LibraryPageParam }) => {
-			if (cursorPaging) {
-				return await reelvault.metadata.getAll(
-					buildLibraryRequestParams(libraryId, type, 1, limit, filters, typeof pageParam === "string" ? pageParam : undefined),
-				);
-			}
+		queryFn: async ({ client, pageParam }: { client: QueryClient; pageParam: LibraryPageParam }) => {
+			const page = cursorPaging
+				? await reelvault.metadata.getAll(
+						buildLibraryRequestParams(libraryId, type, 1, limit, filters, typeof pageParam === "string" ? pageParam : undefined),
+					)
+				: await reelvault.metadata.getAll(
+						buildLibraryRequestParams(libraryId, type, typeof pageParam === "number" ? pageParam : 1, limit, filters),
+					);
+			seedMetadataStates(client, page.data);
 
-			return await reelvault.metadata.getAll(
-				buildLibraryRequestParams(libraryId, type, typeof pageParam === "number" ? pageParam : 1, limit, filters),
-			);
+			return page;
 		},
 		initialPageParam: cursorPaging ? undefined : 1,
 		getNextPageParam: (lastPage: LibraryMetadataResponse): LibraryPageParam => {

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import type { ServerInfo } from "@reelvault/sdk";
+import type { SessionResponse, SetupState } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
@@ -139,8 +139,12 @@ describe("RequireAuth", () => {
 	});
 
 	test("shows the loading state while bootstrap is pending", () => {
-		reelvault.server.get = () =>
-			new Promise<ServerInfo>(() => {
+		reelvault.setup.get = () =>
+			new Promise<SetupState>(() => {
+				/* deliberately pending */
+			});
+		reelvault.me.get = () =>
+			new Promise<SessionResponse>(() => {
 				/* deliberately pending */
 			});
 

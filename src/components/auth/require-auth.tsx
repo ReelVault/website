@@ -1,18 +1,46 @@
+import type { SetupState } from "@reelvault/sdk";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition, useEffect } from "react";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { setupQueryOptions } from "@/client/hooks/use-viewer";
 import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/auth-state-screens";
 import { LoadingScreen } from "@/components/loading-screen";
 import { detach } from "@/lib/detach";
 import { guardFailureKind } from "@/utils/auth-error-state";
 
+type MeState = ReturnType<typeof useCurrentUser>;
+
+/**
+ * `next` login/setup is the settled signed-out answer (plain login, no
+ * expired notice): a 401 from `/me` underneath it must not be reclassified
+ * as an expired session. Same discriminator as the router guard.
+ */
+function authStateOf(setup: UseQueryResult<SetupState, unknown>, me: MeState, requireProfile: boolean | undefined) {
+	const noSessionScreen = setup.data?.next === "login" || setup.data?.next === "setup";
+
+	let failureKind: ReturnType<typeof guardFailureKind> | null = null;
+	if (!noSessionScreen && me.isError) {
+		failureKind = guardFailureKind(me.error);
+	} else if (!noSessionScreen && setup.isError) {
+		failureKind = guardFailureKind(setup.error);
+	}
+
+	return {
+		isAuthorized: Boolean(me.user && (!requireProfile || me.profile)),
+		failureKind,
+		isLoading: setup.isLoading || me.isLoading,
+		isFetching: setup.isFetching || me.isFetching,
+	};
+}
+
 export function RequireAuth({ children, requireProfile }: { children: ReactNode; requireProfile?: boolean }) {
 	const navigate = useNavigate();
-	const { session, isLoading, isFetching, isError, error, refetch } = useViewer();
-	const user = session?.user ?? null;
-	const profile = session?.profile ?? null;
-	const isAuthorized = Boolean(user && (!requireProfile || profile));
-	const failureKind = isError ? guardFailureKind(error) : null;
+	const setup = useQuery(setupQueryOptions());
+	const me = useCurrentUser();
+	const user = me.user;
+	const profile = me.profile;
+	const { failureKind, isAuthorized, isLoading, isFetching } = authStateOf(setup, me, requireProfile);
 
 	useEffect(() => {
 		if (isLoading || (!isAuthorized && isFetching)) return;
@@ -37,7 +65,20 @@ export function RequireAuth({ children, requireProfile }: { children: ReactNode;
 	}, [user, profile, isLoading, isFetching, requireProfile, navigate, isAuthorized, failureKind]);
 
 	if (failureKind === "network") {
-		return <ServerUnreachableState error={error} onRetry={() => detach(refetch())} />;
+		const failureError = me.error ?? (setup.error instanceof Error ? setup.error : null);
+
+		return (
+			<ServerUnreachableState
+				error={failureError}
+				onRetry={() =>
+					detach(
+						(async () => {
+							await Promise.all([setup.refetch(), me.refetch()]);
+						})(),
+					)
+				}
+			/>
+		);
 	}
 
 	if (failureKind === "denied") {

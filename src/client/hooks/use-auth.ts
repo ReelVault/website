@@ -21,10 +21,7 @@ export function useInvalidateSession() {
 	const queryClient = useQueryClient();
 
 	return () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: authKeys.me() }),
-			queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
-		]);
+		Promise.all([queryClient.invalidateQueries({ queryKey: authKeys.me() }), queryClient.invalidateQueries({ queryKey: viewerKeys.all })]);
 }
 
 export function useLogin() {

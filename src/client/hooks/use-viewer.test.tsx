@@ -27,7 +27,6 @@ function bootstrapFor(role: string, permissions: Permission[], capabilities: Rec
 			apiContractVersion: "1.4.0",
 			minWebVersion: "1.4.0",
 			status: "ok",
-			capabilities: { trickplay: true, downloads: true },
 		},
 		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
@@ -48,7 +47,6 @@ function bootstrapFor(role: string, permissions: Permission[], capabilities: Rec
 			profileSelectionRequired: false,
 		},
 		navigation: { admin: ["/admin"], user: ["/dashboard"], hidden: [], pluginPages: [] },
-		preferences: null,
 	};
 }
 

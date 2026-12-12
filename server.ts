@@ -40,7 +40,7 @@ const API_ORIGIN_META_TAG = '<meta name="reelvault-api-origin" content="same-ori
  * network evidence). Same-origin only, exactly like the marker above; the
  * integrated server needs the matching injection (cross-repo).
  */
-const VIEWER_PRELOAD_TAGS = ["/v1/server?include=capabilities", "/v1/setup", "/v1/announcement"]
+const VIEWER_PRELOAD_TAGS = ["/v1/server", "/v1/setup", "/v1/announcement"]
 	.map((href) => `<link rel="preload" as="fetch" href="${href}" crossorigin="use-credentials">`)
 	.join("");
 

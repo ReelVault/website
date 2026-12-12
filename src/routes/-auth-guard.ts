@@ -1,25 +1,44 @@
 import { isRedirect, redirect } from "@tanstack/react-router";
-import type { Viewer } from "@/client/hooks/use-viewer";
-import { viewerQueryOptions } from "@/client/hooks/use-viewer";
+import { currentProfileQueryOptions } from "@/client/hooks/use-current-profile";
+import { navigationQueryOptions, permissionsQueryOptions, setupQueryOptions } from "@/client/hooks/use-viewer";
 import { authErrorKind } from "@/utils/auth-error-state";
 import type { RouterContext } from "./__root";
 
 /**
- * Router-level auth guard: resolves the shared bootstrap query (one request
- * max) *before* the route renders, so protected deep links redirect instead of
- * flashing a loading screen. `RequireAuth` in the layouts stays as a live
- * fallback for in-app session invalidation (it only sees cache updates after
- * render, which is fine there).
+ * Router-level auth guard: resolves only the slices the layout renders before
+ * paint (identity always; permissions/navigation for the shell layouts via
+ * "full", permissions only for the player via "permissions") before the route
+ * renders, so protected deep links redirect instead of flashing a loading
+ * screen. `RequireAuth` in the layouts stays as a live fallback for in-app
+ * session invalidation (it only sees cache updates after render, which is
+ * fine there).
+ *
+ * The setup read comes first, inside the same try: `next` login/setup is the
+ * settled signed-out answer (plain login redirect, as the old composite
+ * viewer's early return produced), while a 401 from a later read with
+ * `next` profiles/app is an expired session (login with the reason). Both
+ * distinctions are observable in the redirect target and must not merge.
  */
-export async function ensureAuthenticated(context: RouterContext): Promise<void> {
+export async function ensureAuthenticated(context: RouterContext, accessContext: "full" | "permissions" | "none" = "full"): Promise<void> {
 	try {
-		const viewer: Viewer = await context.queryClient.query(viewerQueryOptions());
-		const session = viewer.session;
+		const setup = await context.queryClient.query(setupQueryOptions());
 
-		if (!session?.user) {
+		if (setup.next === "setup" || setup.next === "login") {
 			redirect({ to: "/auth/login", replace: true, throw: true });
-		} else if (!session.profile) {
+		}
+
+		const me = await context.queryClient.query(currentProfileQueryOptions());
+
+		if (!me.user) {
+			redirect({ to: "/auth/login", replace: true, throw: true });
+		} else if (!me.profile) {
 			redirect({ to: "/auth/profiles", replace: true, throw: true });
+		}
+
+		if (accessContext === "full") {
+			await Promise.all([context.queryClient.query(permissionsQueryOptions()), context.queryClient.query(navigationQueryOptions())]);
+		} else if (accessContext === "permissions") {
+			await context.queryClient.query(permissionsQueryOptions());
 		}
 	} catch (error) {
 		if (isRedirect(error)) throw error;

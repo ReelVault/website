@@ -66,12 +66,10 @@ export function bootstrapFixture(overrides: Partial<Viewer> = {}): Viewer {
 			apiContractVersion: "1.4.0",
 			minWebVersion: "1.4.0",
 			status: "ok",
-			capabilities: { trickplay: true, downloads: true },
 		},
 		setup: { required: false, tokenRequired: false, next: "app" },
 		session: SESSION,
 		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },
-		preferences: null,
 		...overrides,
 	};
 }

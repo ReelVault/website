@@ -2,12 +2,13 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
+import { watchedHistoryFields } from "../utils/fields";
 import { watchedHistoryKeys } from "../utils/query-keys";
 
 export const watchedHistoryQueryOptions = (limit = 100) =>
 	queryOptions({
 		queryKey: watchedHistoryKeys.list(limit),
-		queryFn: () => reelvault.me.getWatchedHistory({ limit }),
+		queryFn: () => reelvault.me.getWatchedHistory({ limit, fields: watchedHistoryFields }),
 		staleTime: 60_000,
 	});
 

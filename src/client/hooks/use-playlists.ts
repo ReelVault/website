@@ -8,6 +8,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
 import { metadataKeys, playlistKeys } from "../utils/query-keys";
+import { seedMetadataStates } from "./metadata-state";
 
 /** A card request names this many titles at most, which keeps the comma-separated id list short in the URL. */
 const CARD_CHUNK_SIZE = 100;
@@ -51,7 +52,17 @@ export function usePlaylistCards(metadataIds: readonly string[]) {
 	const results = useQueries({
 		queries: chunkIds(metadataIds, CARD_CHUNK_SIZE).map((ids) => ({
 			queryKey: metadataKeys.cards(ids),
-			queryFn: () => reelvault.metadata.getAll({ metadataIds: ids.join(","), fields: metadataCardFields, limit: ids.length }),
+			queryFn: async ({ client }: { client: QueryClient }) => {
+				const page = await reelvault.metadata.getAll({
+					metadataIds: ids.join(","),
+					fields: metadataCardFields,
+					include: "state",
+					limit: ids.length,
+				});
+				seedMetadataStates(client, page.data);
+
+				return page;
+			},
 			staleTime: 300_000,
 		})),
 	});

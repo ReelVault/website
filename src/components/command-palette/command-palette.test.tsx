@@ -29,6 +29,21 @@ await mock.module("@/client/hooks/use-viewer", () => ({
 	useViewer: () => ({ navigation: null, session: { id: "session-1" } }),
 }));
 
+const currentProfileHooks = await import("@/client/hooks/use-current-profile");
+await mock.module("@/client/hooks/use-current-profile", () => ({
+	...currentProfileHooks,
+	useCurrentUser: () => ({
+		user: { id: "session-1" },
+		profile: null,
+		isLoading: false,
+		isFetching: false,
+		isError: false,
+		error: null,
+		refetch: () => Promise.resolve(),
+		isAuthenticated: true,
+	}),
+}));
+
 const librariesHooks = await import("@/client/hooks/use-libraries");
 await mock.module("@/client/hooks/use-libraries", () => ({
 	...librariesHooks,

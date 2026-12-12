@@ -14,7 +14,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { toSorted } from "@/utils/compat";
 import { usePlayerCastController } from "./hooks/use-player-cast";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
@@ -448,7 +448,7 @@ export function PlayerProvider({
 		volumeState,
 	});
 
-	const { capabilities } = useViewer();
+	const { capabilities } = useMePermissions();
 	const cast = usePlayerCastController({
 		enabled: isCastEnabled(capabilities.cast, window.isSecureContext),
 		sessionId: session.sessionId,

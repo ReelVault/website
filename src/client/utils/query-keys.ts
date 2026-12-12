@@ -137,6 +137,11 @@ export const authKeys = {
 export const viewerKeys = {
 	all: ["viewer"] as const,
 	viewer: () => [...viewerKeys.all, "viewer"] as const,
+	server: () => [...viewerKeys.all, "server"] as const,
+	setup: () => [...viewerKeys.all, "setup"] as const,
+	announcement: () => [...viewerKeys.all, "announcement"] as const,
+	permissions: () => [...viewerKeys.all, "permissions"] as const,
+	navigation: () => [...viewerKeys.all, "navigation"] as const,
 };
 
 /** Server page of the active profile's ratings (`GET /me/ratings`). */
@@ -209,6 +214,9 @@ export const mediaKeys = {
 	files: () => ["media-files"] as const,
 	byMetadata: (metadataId: string | null | undefined) => ["media-files", "by-metadata", metadataId] as const,
 	byEpisode: (episodeId: string | null | undefined) => ["media-files", "by-episode", episodeId] as const,
+	/** First-file-only projection (`id,metadataId`, limit 1) for card link targets; a different shape from `byMetadata`/`byEpisode`, so its own keys. */
+	firstByMetadata: (metadataId: string | null | undefined) => ["media-files", "first-by-metadata", metadataId] as const,
+	firstByEpisode: (episodeId: string | null | undefined) => ["media-files", "first-by-episode", episodeId] as const,
 	artifacts: (mediaFileId?: string) => ["media-files", mediaFileId, "artifacts"] as const,
 	artifactContent: (mediaFileId?: string, artifactId?: string) => ["media-files", mediaFileId, "artifacts", artifactId, "vtt"] as const,
 	adminFiles: (params?: { page?: number; limit?: number; fileName?: string; libraryId?: string; sortBy?: string; sortOrder?: string }) =>

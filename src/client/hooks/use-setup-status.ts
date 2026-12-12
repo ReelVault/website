@@ -1,15 +1,17 @@
-import { useViewer } from "./use-viewer";
+import { useQuery } from "@tanstack/react-query";
+import { setupQueryOptions } from "./use-viewer";
 
-/** Setup state is part of the viewer entry — never a second status request. */
+/** Setup state is its own cache entry — never a second status request. */
 export function useSetupStatus() {
-	const { setup, isLoading, isError, error, refetch } = useViewer();
+	const query = useQuery(setupQueryOptions());
 
 	return {
-		data: setup,
-		isLoading,
-		isError,
-		error,
-		refetch,
+		data: query.data ?? null,
+		isLoading: query.isLoading,
+		isFetching: query.isFetching,
+		isError: query.isError,
+		error: query.error instanceof Error ? query.error : null,
+		refetch: query.refetch,
 	};
 }
 
