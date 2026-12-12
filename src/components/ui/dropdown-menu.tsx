@@ -20,6 +20,7 @@ function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
 function DropdownMenuContent({
 	align = "start",
 	alignOffset = 0,
+	anchor,
 	side = "bottom",
 	sideOffset = 4,
 	size = "default",
@@ -27,7 +28,7 @@ function DropdownMenuContent({
 	container,
 	...props
 }: MenuPrimitive.Popup.Props &
-	Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset"> & {
+	Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "anchor" | "side" | "sideOffset"> & {
 		container?: MenuPrimitive.Portal.Props["container"];
 		size?: "default" | "lg";
 	}) {
@@ -37,6 +38,7 @@ function DropdownMenuContent({
 				className="isolate z-(--z-overlay) outline-none"
 				align={align}
 				alignOffset={alignOffset}
+				anchor={anchor}
 				side={side}
 				sideOffset={sideOffset}
 			>

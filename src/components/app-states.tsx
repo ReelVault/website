@@ -1,6 +1,7 @@
 import { cn } from "cn";
-import { CircleAlert, RefreshCw } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
+import { CircleAlertIcon } from "@/components/eager-icons";
+import { RefreshCwIcon } from "@/components/router/route-screen-icons";
 import { SdkErrorMessage } from "@/components/sdk-error-message";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export function AppErrorState({
 	return (
 		<Alert variant="destructive" className={cn("flex flex-col items-start gap-2", className)} aria-live="assertive">
 			<div className="flex w-full items-start gap-2.5">
-				<CircleAlert aria-hidden="true" className="text-destructive mt-0.5 size-4 shrink-0" />
+				<CircleAlertIcon aria-hidden="true" className="text-destructive mt-0.5 size-4 shrink-0" />
 				<div className="min-w-0 flex-1 space-y-0.5">
 					<AlertTitle>{title}</AlertTitle>
 					<AlertDescription>
@@ -45,7 +46,7 @@ export function AppErrorState({
 			</div>
 			{onRetry !== undefined && (
 				<Button type="button" variant="outline" size="sm" onClick={onRetry} className="mt-1">
-					<RefreshCw className="mr-1 size-3" />
+					<RefreshCwIcon className="mr-1 size-3" />
 					{m.common_try_again()}
 				</Button>
 			)}

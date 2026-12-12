@@ -1,5 +1,6 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { ListVideo } from "lucide-react";
+import type { RefObject } from "react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
@@ -12,23 +13,37 @@ import { activeChapterIndex, chapterThumbnailTimes } from "../utils/player-chapt
 import { formatTime } from "../utils/player-utils";
 import { PlayerControlButton } from "./player-control-button";
 
-export function PlayerChaptersDrawer() {
+export function PlayerChaptersDrawer({
+	open: openProp,
+	onOpenChange: onOpenChangeProp,
+	finalFocusRef,
+}: {
+	/** Controlled mode (footer shell): the trigger lives in the chrome and this renders only the drawer. Omit both for the standalone trigger+drawer. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	finalFocusRef?: RefObject<HTMLElement | null>;
+} = {}) {
 	const chapters = usePlayerInfo().chapters ?? [];
-	const [isOpen, setIsOpen] = useState(false);
+	const [internalOpen, setInternalOpen] = useState(false);
+	const isControlled = openProp !== undefined;
+	const open = openProp ?? internalOpen;
+	const setOpen = onOpenChangeProp ?? setInternalOpen;
 
 	if (chapters.length === 0) return null;
 
 	return (
-		<Drawer open={isOpen} onOpenChange={setIsOpen}>
-			<PlayerControlButton description={m.player_chapters()} render={<DrawerTrigger aria-label={m.player_chapters()} />}>
-				<ListVideo className="size-5" aria-hidden="true" />
-			</PlayerControlButton>
-			<DrawerContent className="fixed inset-y-0 right-0 flex h-full w-full flex-col border-l sm:max-w-md">
+		<Drawer open={open} onOpenChange={setOpen}>
+			{!isControlled && (
+				<PlayerControlButton description={m.player_chapters()} render={<DrawerTrigger aria-label={m.player_chapters()} />}>
+					<ListVideo className="size-5" aria-hidden="true" />
+				</PlayerControlButton>
+			)}
+			<DrawerContent finalFocus={finalFocusRef} className="fixed inset-y-0 right-0 flex h-full w-full flex-col border-l sm:max-w-md">
 				<DrawerHeader className="shrink-0 space-y-1 border-b text-left">
 					<DrawerTitle>{m.player_chapters()}</DrawerTitle>
 					<DrawerDescription>{m.player_chapters_count({ count: chapters.length })}</DrawerDescription>
 				</DrawerHeader>
-				<ChapterList chapters={chapters} onJump={() => setIsOpen(false)} />
+				<ChapterList chapters={chapters} onJump={() => setOpen(false)} />
 			</DrawerContent>
 		</Drawer>
 	);

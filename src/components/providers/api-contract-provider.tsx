@@ -1,8 +1,11 @@
+import type { BootstrapResponse } from "@reelvault/sdk";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
+import { viewerKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { queryClient } from "@/lib/query-client";
 import { m } from "@/paraglide/messages";
 import { blocksPage, contractVerdictOf } from "@/utils/contract-compatibility";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
@@ -21,25 +24,29 @@ interface ContractBlock {
  * ordered against it, reloads once (a newer bundle may already be on disk) and then blocks. A page that is ahead
  * of the server is not blocked.
  */
+/** Applies one contract verdict: reload once for a newer bundle, then block. Shared by the health fetch and the bootstrap seed. */
+function applyContractVerdict(serverContract: string | null | undefined, setBlock: (block: ContractBlock | null) => void): void {
+	if (!(serverContract && blocksPage(contractVerdictOf(serverContract, API_CONTRACT_VERSION)))) {
+		setBlock(null);
+
+		return;
+	}
+
+	const reloadKey = `reelvault:api-contract-reload:${FRONTEND_BUILD_ID}:${serverContract}`;
+	if (!sessionStorage.getItem(reloadKey)) {
+		sessionStorage.setItem(reloadKey, "1");
+		window.location.reload();
+
+		return;
+	}
+
+	setBlock({ serverContract });
+}
+
 async function checkApiContract(inFlight: { current: boolean }, setBlock: (block: ContractBlock | null) => void): Promise<void> {
 	try {
 		const health = await reelvault.health.check();
-		const serverContract = health.apiContractVersion;
-		if (!(serverContract && blocksPage(contractVerdictOf(serverContract, API_CONTRACT_VERSION)))) {
-			setBlock(null);
-
-			return;
-		}
-
-		const reloadKey = `reelvault:api-contract-reload:${FRONTEND_BUILD_ID}:${serverContract}`;
-		if (!sessionStorage.getItem(reloadKey)) {
-			sessionStorage.setItem(reloadKey, "1");
-			window.location.reload();
-
-			return;
-		}
-
-		setBlock({ serverContract });
+		applyContractVerdict(health.apiContractVersion, setBlock);
 	} catch {
 		// A transient offline state must not block an already compatible player.
 	} finally {
@@ -113,7 +120,17 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 			detach(checkApiContract(inFlightRef, setBlock));
 		};
 
-		checkContract();
+		// The root beforeLoad already fetched bootstrap (with the server's
+		// contract version) before this shell rendered, on every route except
+		// /setup. Seed the mount verdict from that cache entry instead of
+		// spending a second request on /health; wake rechecks below still
+		// fetch fresh. A bootstrap miss (setup, offline) falls back to health.
+		const bootstrap = queryClient.getQueryData<BootstrapResponse>(viewerKeys.bootstrap());
+		if (bootstrap) {
+			applyContractVerdict(bootstrap.server.apiContractVersion, setBlock);
+		} else {
+			checkContract();
+		}
 		// Re-verify when connectivity returns or the tab becomes active again —
 		// otherwise a server that was briefly down at load is never re-checked.
 		const onWake = (): void => {

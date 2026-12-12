@@ -1,9 +1,9 @@
 import type { AnnouncementLevel } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { X } from "lucide-react";
 import { useState } from "react";
 import { useViewer } from "@/client/hooks/use-viewer";
+import { XIcon } from "@/components/eager-icons";
 import { m } from "@/paraglide/messages";
 import { announcementRevision, dismissAnnouncementRevision, readDismissedAnnouncementRevision } from "@/utils/announcement-dismissal";
 import { safeAnnouncementLink } from "@/utils/announcement-link";
@@ -66,7 +66,7 @@ export function AnnouncementBanner() {
 					)
 				)}
 				<Button variant="ghost" size="sm" className="ml-auto" aria-label={m.announcement_dismiss()} onClick={close}>
-					<X aria-hidden="true" />
+					<XIcon aria-hidden="true" />
 				</Button>
 			</div>
 		</div>

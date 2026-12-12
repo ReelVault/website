@@ -32,6 +32,15 @@ const HEAD_TAG = "<head>";
  * loaded a blank app pointed at the wrong port.
  */
 const API_ORIGIN_META_TAG = '<meta name="reelvault-api-origin" content="same-origin">';
+/**
+ * Starts the bootstrap fetch at HTML-parse time instead of after the entry
+ * graph downloads and executes: root `beforeLoad` awaits that same request
+ * on every cold route. Measured reuse: the SDK fetcher's `cache: "no-store"`
+ * still consumes the preload (exactly one network request — see the wave-2
+ * network evidence). Same-origin only, exactly like the marker above; the
+ * integrated server needs the matching injection (cross-repo).
+ */
+const BOOTSTRAP_PRELOAD_TAG = '<link rel="preload" as="fetch" href="/v1/bootstrap" crossorigin="use-credentials">';
 
 /** Files that must never be served from a stale cache (update checks read them). */
 const NO_CACHE_FILES = new Set(["version.json", "sw.js", "registerSW.js"]);
@@ -39,24 +48,77 @@ const NO_CACHE_FILES = new Set(["version.json", "sw.js", "registerSW.js"]);
 // cached long-term or the service worker can keep loading a stale runtime.
 const NO_CACHE_PREFIXES = ["workbox-"];
 
-let indexBody: Promise<string> | undefined;
-
-/** index.html with the same-origin marker injected, read once. */
-function getIndexBody(): Promise<string> {
-	indexBody ??= (async () => {
-		const raw = await indexHtml.text();
-		const headIndex = raw.indexOf(HEAD_TAG);
-
-		return headIndex >= 0
-			? `${raw.slice(0, headIndex + HEAD_TAG.length)}${API_ORIGIN_META_TAG}${raw.slice(headIndex + HEAD_TAG.length)}`
-			: raw;
-	})();
-
-	return indexBody;
+interface IndexEntry {
+	key: string;
+	body: string;
+	etag: string;
 }
 
-function htmlResponse(body: string): Response {
-	return new Response(body, { headers: { "Content-Type": HTML_CONTENT_TYPE, "Cache-Control": "no-cache" } });
+let indexEntryCache: IndexEntry | undefined;
+
+/** Weak validator for one served representation (encoding variants differ). */
+function etagFor(stat: { mtimeMs: number; size: number }, encoding?: string): string {
+	return encoding ? `W/"${Math.floor(stat.mtimeMs)}-${stat.size}-${encoding}"` : `W/"${Math.floor(stat.mtimeMs)}-${stat.size}"`;
+}
+
+function stripWeakPrefix(value: string): string {
+	return value.startsWith("W/") ? value.slice(2) : value;
+}
+
+/** RFC 9110 weak comparison for If-None-Match, mirroring the integrated server. */
+function matchesIfNoneMatch(header: string | null, etag: string): boolean {
+	if (!header) return false;
+
+	const target = stripWeakPrefix(etag);
+
+	return header.split(",").some((candidate) => {
+		const value = candidate.trim();
+
+		return value === "*" || stripWeakPrefix(value) === target;
+	});
+}
+
+/**
+ * index.html with the same-origin marker and bootstrap preload injected.
+ * Keyed by stat (mtime+size), mirroring the integrated server: an in-place
+ * dist swap is picked up without a restart instead of serving the frozen
+ * entry (and its deleted hashed chunks) forever.
+ */
+async function getIndexEntry(): Promise<IndexEntry> {
+	let key: string;
+	try {
+		const stat = await indexHtml.stat();
+		key = `${Math.floor(stat.mtimeMs)}-${stat.size}`;
+	} catch {
+		if (indexEntryCache) return indexEntryCache;
+		throw new Error("dist/index.html is unreadable");
+	}
+
+	if (indexEntryCache?.key === key) return indexEntryCache;
+
+	const raw = await indexHtml.text();
+	const headIndex = raw.indexOf(HEAD_TAG);
+	const body =
+		headIndex >= 0
+			? `${raw.slice(0, headIndex + HEAD_TAG.length)}${API_ORIGIN_META_TAG}${BOOTSTRAP_PRELOAD_TAG}${raw.slice(headIndex + HEAD_TAG.length)}`
+			: raw;
+	indexEntryCache = { key, body, etag: `W/"${key}"` };
+
+	return indexEntryCache;
+}
+
+function htmlResponse(req: Request, entry: IndexEntry): Response {
+	const headers: Record<string, string> = {
+		"Content-Type": HTML_CONTENT_TYPE,
+		"Cache-Control": "no-cache",
+		ETag: entry.etag,
+	};
+
+	if (matchesIfNoneMatch(req.headers.get("if-none-match"), entry.etag)) {
+		return new Response(null, { status: 304, headers });
+	}
+
+	return new Response(entry.body, { headers });
 }
 
 /** True when the Accept-Encoding header lists `encoding` with a non-zero q-value. */
@@ -152,31 +214,40 @@ async function serveDistFile(req: Request, pathname: string, filePath: string): 
 	const fileName = path.basename(filePath);
 	// Every HTML entry goes through the injected body so the marker is
 	// always present (the precompressed .br/.gz siblings lack it).
-	if (fileName === "index.html") return htmlResponse(await getIndexBody());
+	if (fileName === "index.html") return htmlResponse(req, await getIndexEntry());
 
+	// Serve the precompressed sibling produced by vite-plugin-compression2
+	// (.br/.gz) when the client advertises support, first existing variant
+	// in preference order (mirrors the integrated server). Bun.file(.type)
+	// keeps the MIME of the *original* asset, not of the .br/.gz suffix.
+	const acceptEncoding = req.headers.get("accept-encoding") ?? "";
+	let variantFile = file;
+	let variantStat = stat;
+	let variantEncoding: string | undefined;
+	for (const encoding of ["br", "gzip"] as const) {
+		if (!acceptsEncoding(acceptEncoding, encoding)) continue;
+		const sibling = Bun.file(`${filePath}.${encoding === "br" ? "br" : "gz"}`);
+		if (await sibling.exists()) {
+			variantFile = sibling;
+			variantStat = await sibling.stat();
+			variantEncoding = encoding;
+			break;
+		}
+	}
+
+	const etag = etagFor(variantStat, variantEncoding);
 	const headers: Record<string, string> = {
 		"Cache-Control": cacheControlFor(fileName, pathname),
 		Vary: "Accept-Encoding",
+		ETag: etag,
+		...(variantEncoding ? { "Content-Encoding": variantEncoding } : {}),
 	};
 
-	// Serve the precompressed sibling produced by vite-plugin-compression2
-	// (.br/.gz) when the client advertises support. Bun.file(.type) keeps the
-	// MIME of the *original* asset, not of the .br/.gz suffix.
-	const acceptEncoding = req.headers.get("accept-encoding") ?? "";
-	const brFile = acceptsEncoding(acceptEncoding, "br") ? Bun.file(`${filePath}.br`) : undefined;
-	const gzFile = !brFile && acceptsEncoding(acceptEncoding, "gzip") ? Bun.file(`${filePath}.gz`) : undefined;
-	const compressed = brFile ?? gzFile;
-	if (compressed && (await compressed.exists())) {
-		return new Response(compressed, {
-			headers: {
-				...headers,
-				"Content-Type": file.type,
-				"Content-Encoding": brFile ? "br" : "gzip",
-			},
-		});
+	if (matchesIfNoneMatch(req.headers.get("if-none-match"), etag)) {
+		return new Response(null, { status: 304, headers });
 	}
 
-	return new Response(file, { headers });
+	return new Response(variantFile, { headers: { ...headers, "Content-Type": file.type } });
 }
 
 Bun.serve({
@@ -203,7 +274,7 @@ Bun.serve({
 			return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 		}
 
-		return htmlResponse(await getIndexBody());
+		return htmlResponse(req, await getIndexEntry());
 	},
 });
 

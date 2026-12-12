@@ -1,5 +1,5 @@
-import { ShieldOff } from "lucide-react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { ShieldOffIcon } from "@/components/eager-icons";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
@@ -23,7 +23,7 @@ export function AccessDeniedState({ onBack }: { onBack: () => void }) {
 	return (
 		<main className="bg-background flex min-h-svh items-center justify-center p-6">
 			<AppEmptyState
-				icon={ShieldOff}
+				icon={ShieldOffIcon}
 				title={m.auth_no_access_title()}
 				description={m.auth_no_access_desc()}
 				action={

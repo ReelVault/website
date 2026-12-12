@@ -163,7 +163,11 @@ export default defineConfig(({ mode }) => {
 				// The project ships its own manifest (public/site.webmanifest).
 				manifest: false,
 				workbox: {
-					globPatterns: ["**/*.{html,ico,png,svg,webmanifest}"],
+					// Let the browser start the navigation fetch while the SW itself
+					// starts; NetworkFirst consumes event.preloadResponse and its
+					// networkTimeoutSeconds race still covers a half-open preload.
+					navigationPreload: true,
+					globPatterns: ["**/*.{html,ico,jpg,png,svg,webmanifest}"],
 					// VitePWA defaults this to "index.html", which registers a
 					// precache-first NavigationRoute that would shadow the
 					// network-first route below. The precache entry stays for the
