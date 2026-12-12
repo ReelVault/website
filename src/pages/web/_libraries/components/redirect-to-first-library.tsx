@@ -1,27 +1,23 @@
-import type { MetadataType } from "@reelvault/sdk";
+import type { LibraryType } from "@reelvault/sdk";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_DETAIL_ROUTES } from "@/utils/library-kind";
 
-export function RedirectToFirstLibrary({ type }: { type: MetadataType }) {
+export function RedirectToFirstLibrary({ libraryType }: { libraryType: LibraryType }) {
 	const navigate = useNavigate();
-	const libraryType = type === "movie" ? "movies" : "tv_shows";
 
 	const { data, isLoading, isError, error, refetch } = useLibrariesQuery(libraryType);
 
 	useEffect(() => {
 		const firstLibraryId = data?.data[0]?.id;
 		if (firstLibraryId) {
-			if (type === "movie") {
-				detach(navigate({ to: "/movies/$id", params: { id: firstLibraryId }, replace: true }));
-			} else {
-				detach(navigate({ to: "/series/$id", params: { id: firstLibraryId }, replace: true }));
-			}
+			detach(navigate({ to: LIBRARY_DETAIL_ROUTES[libraryType], params: { id: firstLibraryId }, replace: true }));
 		}
-	}, [data, navigate, type]);
+	}, [data, navigate, libraryType]);
 
 	if (isLoading) {
 		return <AppLoadingState label={m.web_loading_library()} className="min-h-screen" />;

@@ -5,5 +5,5 @@ import { RedirectToFirstLibrary } from "../components/redirect-to-first-library"
 export default function MoviesPage() {
 	usePageTitle(m.navbar_movies());
 
-	return <RedirectToFirstLibrary type="movie" />;
+	return <RedirectToFirstLibrary libraryType="movies" />;
 }

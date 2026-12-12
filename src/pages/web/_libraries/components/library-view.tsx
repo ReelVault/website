@@ -1,4 +1,4 @@
-import type { MetadataType } from "@reelvault/sdk";
+import type { LibraryType } from "@reelvault/sdk";
 import { useLocation } from "@tanstack/react-router";
 import { useLibraryData } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -35,8 +35,8 @@ function LibraryViewSkeleton() {
 	);
 }
 
-export function LibraryView({ id, type }: { id: string; type: MetadataType }) {
-	const { library, allLibraries, isLoading, error, refetch } = useLibraryData(id, type);
+export function LibraryView({ id, libraryType }: { id: string; libraryType: LibraryType }) {
+	const { library, allLibraries, isLoading, error, refetch } = useLibraryData(id, libraryType);
 
 	let title = "...";
 	if (library) title = library.name;

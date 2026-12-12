@@ -1,3 +1,9 @@
+# v1.7.0
+
+### Features
+
+- **Local videos in the navigation** — a "Local videos" entry sits in the top menu next to Movies and Series once the server has a local videos library. It opens the first library, its hover panel lists every local videos library with the same quick filters, and each library has its own page at `/local-videos/<id>` with the usual search, filters, sorting and library switcher. The entry stays hidden while there is no such library.
+
 # v1.6.1
 
 ### Fixes

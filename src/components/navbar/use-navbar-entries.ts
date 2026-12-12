@@ -1,5 +1,7 @@
+import type { LibraryType } from "@reelvault/sdk";
 import { useLocation } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { resolvePluginText, usePluginNavPages } from "@/client/hooks/use-plugin-ui";
 import { useHiddenPages } from "@/client/hooks/use-profiles";
 import { useViewer } from "@/client/hooks/use-viewer";
@@ -14,7 +16,7 @@ export interface NavbarEntry {
 	label: string;
 	Icon: LucideIcon;
 	isActive: boolean;
-	libraryType?: "movies" | "tv_shows";
+	libraryType?: LibraryType;
 }
 
 /**
@@ -25,8 +27,12 @@ export interface NavbarEntry {
 export function useVisibleNavbarLinks() {
 	const { navigation } = useViewer();
 	const hiddenPages = useHiddenPages();
+	// Local videos have no entry to open until the server has a library for them.
+	const hasLocalVideos = (useLibrariesQuery("local_videos").data?.data.length ?? 0) > 0;
 
-	return filterHiddenPages(NAVBAR_LINKS, hiddenPages).filter((link) => isNavigationEntryVisible(navigation, "user", link.routeId));
+	return filterHiddenPages(NAVBAR_LINKS, hiddenPages)
+		.filter((link) => isNavigationEntryVisible(navigation, "user", link.routeId))
+		.filter((link) => link.libraryType !== "local_videos" || hasLocalVideos);
 }
 
 /** Menu entries shared by the top navbar and the mobile sheet. */

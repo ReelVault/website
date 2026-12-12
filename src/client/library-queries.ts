@@ -1,3 +1,4 @@
+import type { LibraryType } from "@reelvault/sdk";
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "./client";
 import { libraryDetailFields, libraryListFields } from "./utils/fields";
@@ -9,7 +10,7 @@ import { libraryKeys } from "./utils/query-keys";
  * redirect in `beforeLoad` — they need the options without pulling the hooks,
  * mutations and message imports of the full module.
  */
-export const librariesQueryOptions = (type: "movies" | "tv_shows") =>
+export const librariesQueryOptions = (type: LibraryType) =>
 	queryOptions({
 		queryKey: libraryKeys.list(type),
 		queryFn: () => reelvault.libraries.getAll({ type, fields: libraryListFields }),

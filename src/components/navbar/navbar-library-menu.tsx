@@ -1,3 +1,4 @@
+import type { LibraryType } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -16,10 +17,15 @@ import {
 import { navigationMenuTriggerStyle } from "@/components/ui/navigation-menu-trigger-style";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_DETAIL_ROUTES, LIBRARY_SECTION_PATHS } from "@/utils/library-kind";
 import { applyLibraryOrder } from "@/utils/library-order-preferences";
 import type { NavbarEntry } from "./use-navbar-entries";
 
-type LibraryType = "movies" | "tv_shows";
+const MENU_HEADINGS = {
+	movies: () => m.web_nav_movie_libraries(),
+	tv_shows: () => m.web_nav_series_libraries(),
+	local_videos: () => m.web_nav_local_video_libraries(),
+} as const satisfies Record<LibraryType, () => string>;
 
 const QUICK_ACCESS = [
 	{
@@ -86,16 +92,14 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 	const pathname = useLocation({ select: (location) => location.pathname });
 	const { ids } = useLibraryOrder();
 	const libraries = applyLibraryOrder(ids, data?.data ?? []);
-	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
-	const openLibrary = libraries.find((library) => pathname === `${type === "movies" ? "/movies" : "/series"}/${library.id}`);
+	const detailTo = LIBRARY_DETAIL_ROUTES[type];
+	const openLibrary = libraries.find((library) => pathname === `${LIBRARY_SECTION_PATHS[type]}/${library.id}`);
 	const target = openLibrary ?? libraries[0];
 
 	return (
 		<div className="grid w-[40rem] grid-cols-[1fr_15rem] gap-2 p-1">
 			<div className="flex flex-col gap-1 py-1">
-				<p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">
-					{type === "movies" ? m.web_nav_movie_libraries() : m.web_nav_series_libraries()}
-				</p>
+				<p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">{MENU_HEADINGS[type]()}</p>
 				{isPending ? (
 					<div className="flex flex-col gap-1 px-1" aria-busy="true">
 						<Skeleton className="h-14 w-full" />
@@ -192,7 +196,7 @@ export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; 
 	const { data } = useLibrariesQuery(type);
 	const { ids } = useLibraryOrder();
 	const libraries = applyLibraryOrder(ids, data?.data ?? []);
-	const detailTo = type === "movies" ? "/movies/$id" : "/series/$id";
+	const detailTo = LIBRARY_DETAIL_ROUTES[type];
 
 	if (libraries.length < 2) return null;
 
