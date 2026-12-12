@@ -1,57 +1,79 @@
+import type { RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { discoverFields } from "../utils/fields";
+import { type DiscoverCardMetadata, type DiscoverMetadata, discoverCardFields, discoverHeroFields } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
 
-const DISCOVER_LIMIT = 12;
+const SHELF_LIMIT = 12;
+const HERO_SLIDES = 5;
+const STALE_MS = 60_000;
 
-/** The lists of the discovery page and the dashboard, fetched in parallel from their own resources. */
-async function fetchDiscovery() {
-	const list = { limit: DISCOVER_LIMIT, fields: discoverFields } as const;
-	const [recommendations, recommendedMovies, recommendedShows, trending, recentlyAddedMovies, recentlyAddedShows] = await Promise.all([
-		reelvault.discover.listRecommendations({ ...list, include: "reasons" }),
-		reelvault.discover.listRecommendations({ ...list, type: "movie" }),
-		reelvault.discover.listRecommendations({ ...list, type: "tv_show" }),
-		reelvault.discover.listTrending(list),
-		reelvault.discover.listRecentlyAdded({ ...list, type: "movie" }),
-		reelvault.discover.listRecentlyAdded({ ...list, type: "tv_show" }),
-	]);
+export type DiscoverShelf =
+	| "recommendations"
+	| "recommendedMovies"
+	| "recommendedShows"
+	| "trending"
+	| "recentlyAddedMovies"
+	| "recentlyAddedShows";
 
-	return {
-		recommendations: recommendations.data,
-		recommendationReasons: recommendations.reasons,
-		recommendedMovies: recommendedMovies.data,
-		recommendedShows: recommendedShows.data,
-		trending: trending.data,
-		recentlyAddedMovies: recentlyAddedMovies.data,
-		recentlyAddedShows: recentlyAddedShows.data,
-	};
+interface ShelfResult {
+	items: DiscoverCardMetadata[];
+	reasons: RecommendationReason[] | undefined;
 }
 
-export const discoveryQueryOptions = () =>
+const card = { limit: SHELF_LIMIT, fields: discoverCardFields } as const;
+
+async function fetchShelf(shelf: DiscoverShelf): Promise<ShelfResult> {
+	switch (shelf) {
+		case "recommendations": {
+			const result = await reelvault.discover.listRecommendations({ ...card, include: "reasons" });
+
+			return { items: result.data, reasons: result.reasons };
+		}
+		case "recommendedMovies":
+			return { items: (await reelvault.discover.listRecommendations({ ...card, type: "movie" })).data, reasons: undefined };
+		case "recommendedShows":
+			return { items: (await reelvault.discover.listRecommendations({ ...card, type: "tv_show" })).data, reasons: undefined };
+		case "trending":
+			return { items: (await reelvault.discover.listTrending(card)).data, reasons: undefined };
+		case "recentlyAddedMovies":
+			return { items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "movie" })).data, reasons: undefined };
+		default:
+			return { items: (await reelvault.discover.listRecentlyAdded({ ...card, type: "tv_show" })).data, reasons: undefined };
+	}
+}
+
+/** One discover shelf from its own resource, so a slow list never holds back the others. */
+export const discoveryShelfQueryOptions = (shelf: DiscoverShelf) =>
 	queryOptions({
-		queryKey: discoveryKeys.view(),
-		queryFn: fetchDiscovery,
-		staleTime: 60_000,
+		queryKey: discoveryKeys.shelf(shelf),
+		queryFn: async () => await fetchShelf(shelf),
+		staleTime: STALE_MS,
 	});
 
-export function useDiscovery() {
-	const discoverQuery = useQuery(discoveryQueryOptions());
-	const discoverView = discoverQuery.data;
-	const discoveryItems = discoverView
-		? [
-				...discoverView.recommendations,
-				...discoverView.recommendedMovies,
-				...discoverView.recommendedShows,
-				...discoverView.trending,
-				...discoverView.recentlyAddedMovies,
-				...discoverView.recentlyAddedShows,
-			]
-		: [];
+export function useDiscoveryShelf(shelf: DiscoverShelf, options?: { enabled?: boolean }) {
+	return useQuery({ ...discoveryShelfQueryOptions(shelf), enabled: options?.enabled ?? true });
+}
 
-	return {
-		discoverQuery,
-		discoverView,
-		discoveryItems,
-	};
+/**
+ * The few slides of the dashboard hero: the top recommendations, or the trending titles while the profile has
+ * none. Only these slides carry the overview, so the shelves stay light.
+ */
+async function fetchHeroSlides(): Promise<DiscoverMetadata[]> {
+	const list = { limit: HERO_SLIDES, fields: discoverHeroFields } as const;
+	const recommended = await reelvault.discover.listRecommendations(list);
+	if (recommended.data.length > 0) return recommended.data;
+
+	return (await reelvault.discover.listTrending(list)).data;
+}
+
+export const discoveryHeroQueryOptions = () =>
+	queryOptions({
+		queryKey: discoveryKeys.hero(),
+		queryFn: fetchHeroSlides,
+		staleTime: STALE_MS,
+	});
+
+export function useDiscoveryHero() {
+	return useQuery(discoveryHeroQueryOptions());
 }

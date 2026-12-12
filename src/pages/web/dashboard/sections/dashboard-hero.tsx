@@ -2,12 +2,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useEffect } from "react";
 import { reelvault } from "@/client/client";
-import { useDiscovery } from "@/client/hooks/use-discovery";
+import { useDiscoveryHero } from "@/client/hooks/use-discovery";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { AppErrorState } from "@/components/app-states";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { whenIdle } from "@/lib/idle";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
 import { HeroSlideIndicator } from "../components/hero-slide-indicator";
@@ -18,30 +19,28 @@ import { DashboardHeroInfo } from "./dashboard-hero-info";
 import { DashboardHeroSkeleton } from "./dashboard-hero-skeleton";
 
 export default function DashboardHero() {
-	const { discoverQuery, discoverView } = useDiscovery();
-	const recommendations = discoverView?.recommendations ?? [];
-
-	const trending = discoverView?.trending ?? [];
-	const items = (recommendations.length > 0 ? recommendations : trending).slice(0, 5);
+	const discoverQuery = useDiscoveryHero();
+	const items = discoverQuery.data ?? [];
 	const itemsKey = items.map((item) => item.id).join(",");
 	const { current, goTo, revision, autoRotate, durationMs } = useHeroRotator({ length: items.length, itemsKey });
 
-	// Warm every slide's smart-play suggestion in one parallel wave so slide
+	// Warm every slide's smart-play suggestion in one parallel wave once the first paint is done, so slide
 	// rotation reads the cache instead of firing a request per rotation.
 	const queryClient = useQueryClient();
 	const slideIds = items.map((item) => item.id).join(",");
 	useEffect(() => {
 		if (!slideIds) return;
-		detach(async () => {
-			// One parallel wave — a serial loop made each later slide wait for the
-			// previous request's full round-trip on slow links.
-			await Promise.allSettled(
-				slideIds.split(",").map((metadataId) =>
-					queryClient.query({
-						queryKey: mePlaybackKeys.suggestions(metadataId),
-						queryFn: () => reelvault.me.getPlaybackSuggestions(metadataId),
-						staleTime: 5 * 60 * 1000,
-					}),
+
+		return whenIdle(() => {
+			detach(
+				Promise.allSettled(
+					slideIds.split(",").map((metadataId) =>
+						queryClient.query({
+							queryKey: mePlaybackKeys.suggestions(metadataId),
+							queryFn: () => reelvault.me.getPlaybackSuggestions(metadataId),
+							staleTime: 5 * 60 * 1000,
+						}),
+					),
 				),
 			);
 		});

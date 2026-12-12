@@ -1,8 +1,8 @@
 import type { RecommendationReason } from "@reelvault/sdk";
 import { useId, useState } from "react";
-import type { DiscoverMetadata } from "@/client/utils/fields";
+import type { DiscoverCardMetadata } from "@/client/utils/fields";
 import { MetadataCard } from "@/components/cards/metadata-card";
-import { PosterCarousel, ROW_ITEM_CLASS } from "@/components/cards/poster-row";
+import { PosterCarousel, PosterRowSkeleton, ROW_ITEM_CLASS } from "@/components/cards/poster-row";
 import { LazyRender } from "@/components/lazy-render";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
@@ -13,16 +13,27 @@ import { RecommendationReasonDialog } from "./recommendation-reason-dialog";
 interface DiscoverRowProps {
 	title: string;
 	description: string;
-	items: DiscoverMetadata[];
+	items: DiscoverCardMetadata[];
+	/** The shelf is still loading: the heading shows with placeholder cards. */
+	isLoading?: boolean | undefined;
 	/** Text under each card, keyed by metadata id. */
 	captions?: ReadonlyMap<string, string> | undefined;
 	/** Server reasons, keyed by metadata id; a card only offers "Why this?" when one exists. */
 	reasons?: ReadonlyMap<string, RecommendationReason> | undefined;
 }
 
-export function DiscoverRow({ title, description, items, captions, reasons }: DiscoverRowProps) {
+export function DiscoverRow({ title, description, items, isLoading, captions, reasons }: DiscoverRowProps) {
 	const headingId = useId();
 	const [selected, setSelected] = useState<{ title: string; reason: RecommendationReason } | null>(null);
+
+	if (isLoading) {
+		return (
+			<section aria-labelledby={headingId} className="flex flex-col gap-7">
+				<SectionHeading id={headingId} title={title} description={description} />
+				<PosterRowSkeleton label={m.components_states_loading()} />
+			</section>
+		);
+	}
 
 	if (items.length === 0) return null;
 

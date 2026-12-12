@@ -50,11 +50,24 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"newContent",
 );
 
-/**
- * One projection for every discovery section: poster cards plus the dashboard
- * hero (which adds the overview, collection link and backdrop).
- */
-export const discoverFields = defineFields<MetadataCardProjection>()(
+/** The projection of a discover shelf: what a poster card renders. */
+export const discoverCardFields = defineFields<MetadataCardProjection>()(
+	"id",
+	"type",
+	"title",
+	"releaseDate",
+	"rating",
+	"genres.id",
+	"genres.name",
+	"images.imageType",
+	"images.data.id",
+	"images.data.updatedAt",
+	"latestMediaCreatedAt",
+	"newContent",
+);
+
+/** The hero of the dashboard also reads the overview and the collection link of its few slides. */
+export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 	"id",
 	"type",
 	"title",
@@ -71,8 +84,11 @@ export const discoverFields = defineFields<MetadataCardProjection>()(
 	"newContent",
 );
 
-/** The row shape returned by the projected discover view, shared by its consumers. */
-export type DiscoverMetadata = SelectFields<MetadataWithRelation, typeof discoverFields>;
+/** The row shape of a discover shelf: what a card renders and nothing else. */
+export type DiscoverCardMetadata = SelectFields<MetadataWithRelation, typeof discoverCardFields>;
+
+/** The row shape of a hero slide. */
+export type DiscoverMetadata = SelectFields<MetadataWithRelation, typeof discoverHeroFields>;
 
 export const metadataInfoFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
 	"id",
@@ -106,12 +122,6 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 	"companies.id",
 	"companies.name",
 	"companies.imageId",
-	"cast.role",
-	"cast.character",
-	"cast.sortOrder",
-	"cast.data.id",
-	"cast.data.name",
-	"cast.data.imageId",
 	"crew.job",
 	"crew.data.id",
 	"crew.data.name",
@@ -126,8 +136,19 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 	"providers.externalId",
 );
 
-/** Details composite projection: the current details fields plus the cast image cache key. */
-export const detailsViewFields = `${metadataDetailsFields},cast.data.updatedAt` as const;
+/** The details header and its info block: everything the first screen reads, without the cast list. */
+export const detailsViewFields = metadataDetailsFields;
+
+/** The cast section of a title page, fetched when that section is about to scroll into view. */
+export const metadataCastFields = defineFields<MetadataWithRelation>()(
+	"cast.role",
+	"cast.character",
+	"cast.sortOrder",
+	"cast.data.id",
+	"cast.data.name",
+	"cast.data.imageId",
+	"cast.data.updatedAt",
+);
 
 export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
 	"id",

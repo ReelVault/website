@@ -1,13 +1,12 @@
 import { lazy, Suspense } from "react";
 import type { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
-import type { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { type useDetailsView, useMetadataCast } from "@/client/hooks/use-metadata-queries";
 import { LazyRender } from "@/components/lazy-render";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
 
 type Metadata = NonNullable<ReturnType<typeof useDetailsView>["data"]>["metadata"];
 type Layout = ReturnType<typeof useDetailsViewPreferences>;
-type Cast = NonNullable<Metadata["cast"]>;
 
 // Below-fold sections — LazyRender guards mounting, lazy() also guards the code (chunk).
 // Fallback = null: the section is outside the viewport, nothing invisible flickers.
@@ -52,6 +51,8 @@ const LazyDetailsSimilarByActor = lazy(async () => {
 	return { default: mod.DetailsSimilarByActor };
 });
 
+type Cast = NonNullable<ReturnType<typeof useMetadataCast>["data"]>;
+
 function leadingActors(cast: Cast): Cast {
 	const actors: Cast = [];
 	for (const person of cast) {
@@ -64,9 +65,33 @@ function leadingActors(cast: Cast): Cast {
 	return actors;
 }
 
-export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; id: string; layout: Layout }) {
-	const actorsToDisplay = leadingActors(metadata.cast);
+/** The cast list, requested only once its section is about to scroll into view. */
+function CastSection({ metadataId }: { metadataId: string }) {
+	const { data: cast } = useMetadataCast(metadataId);
 
+	return cast && cast.length > 0 ? (
+		<Suspense fallback={null}>
+			<LazyDetailsCast cast={cast} />
+		</Suspense>
+	) : null;
+}
+
+/** One "more with this actor" shelf per leading actor; shares the cast request of the cast section. */
+function ActorShelves({ metadataId }: { metadataId: string }) {
+	const { data: cast } = useMetadataCast(metadataId);
+
+	return leadingActors(cast ?? []).map((actor) => (
+		<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
+			{() => (
+				<Suspense fallback={null}>
+					<LazyDetailsSimilarByActor actor={actor} currentMetadataId={metadataId} />
+				</Suspense>
+			)}
+		</LazyRender>
+	));
+}
+
+export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; id: string; layout: Layout }) {
 	return (
 		<div className="cinema-canvas flex flex-col gap-12 pt-12 lg:gap-20">
 			<LazyRender minHeight={260} rootMargin="400px 0px">
@@ -120,11 +145,7 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 
 			{isDetailsSectionVisible(layout, "cast") && (
 				<LazyRender minHeight={240} rootMargin="400px 0px">
-					{() => (
-						<Suspense fallback={null}>
-							<LazyDetailsCast cast={metadata.cast} />
-						</Suspense>
-					)}
+					{() => <CastSection metadataId={id} />}
 				</LazyRender>
 			)}
 
@@ -138,16 +159,11 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 				</LazyRender>
 			)}
 
-			{isDetailsSectionVisible(layout, "similar") &&
-				actorsToDisplay.map((actor) => (
-					<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
-						{() => (
-							<Suspense fallback={null}>
-								<LazyDetailsSimilarByActor actor={actor} currentMetadataId={id} />
-							</Suspense>
-						)}
-					</LazyRender>
-				))}
+			{isDetailsSectionVisible(layout, "similar") && (
+				<LazyRender minHeight={320} rootMargin="400px 0px">
+					{() => <ActorShelves metadataId={id} />}
+				</LazyRender>
+			)}
 
 			{/* PLUGIN TABS (host details) — renders nothing when there is no contribution */}
 			<PluginTabHost host="details" params={{ metadataId: id }} />

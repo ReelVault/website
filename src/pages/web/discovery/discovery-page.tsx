@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { useDiscovery } from "@/client/hooks/use-discovery";
+import { useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
@@ -10,18 +10,29 @@ import { m } from "@/paraglide/messages";
 import { openRandomPick } from "@/utils/random-pick-bridge";
 import { DiscoverRow } from "./components/discover-row";
 import { DiscoveryEmpty } from "./components/discovery-empty";
-import { DiscoveryLoading } from "./components/discovery-loading";
 import { Top10Row } from "./components/top10-row";
 import { DiscoveryHero } from "./sections/discovery-hero";
 import { recommendationReasonById, recommendationReasonMap } from "./utils/recommendation-reason";
 
 export default function DiscoveryPage() {
 	usePageTitle(m.navbar_discovery());
-	const { discoverQuery, discoverView, discoveryItems } = useDiscovery();
-	const reasons = recommendationReasonMap(discoverView?.recommendationReasons);
-	const reasonsById = recommendationReasonById(discoverView?.recommendationReasons);
-	// Servers before 1.3.9 send only the combined list.
-	const hasTypedRows = discoverView?.recommendedMovies !== undefined || discoverView?.recommendedShows !== undefined;
+	// What the first screen shows loads first, each shelf from its own resource; the shelves below the fold
+	// are fetched in the background once the first screen has answered.
+	const recommendations = useDiscoveryShelf("recommendations");
+	const movies = useDiscoveryShelf("recommendedMovies");
+	const shows = useDiscoveryShelf("recommendedShows");
+	const firstScreen = [recommendations, movies, shows];
+	const firstScreenSettled = firstScreen.every((query) => !query.isPending);
+	const trending = useDiscoveryShelf("trending", { enabled: firstScreenSettled });
+	const newMovies = useDiscoveryShelf("recentlyAddedMovies", { enabled: firstScreenSettled });
+	const newShows = useDiscoveryShelf("recentlyAddedShows", { enabled: firstScreenSettled });
+	const shelves = [...firstScreen, trending, newMovies, newShows];
+
+	const reasons = recommendationReasonMap(recommendations.data?.reasons);
+	const reasonsById = recommendationReasonById(recommendations.data?.reasons);
+	const allSettled = shelves.every((query) => !query.isPending);
+	const allEmpty = allSettled && shelves.every((query) => (query.data?.items.length ?? 0) === 0);
+	const firstScreenFailed = firstScreen.every((query) => query.isError);
 
 	return (
 		<div className="cinema-page">
@@ -34,73 +45,58 @@ export default function DiscoveryPage() {
 					</Button>
 				</div>
 
-				{discoverQuery.isLoading && <DiscoveryLoading />}
-
-				{discoverQuery.isError && (
+				{firstScreenFailed && (
 					<AppErrorState
 						className="mt-10 max-w-xl"
 						title={m.web_suggestions_fetch_failed()}
 						description={null}
 						onRetry={() => {
-							detach(discoverQuery.refetch());
+							detach(Promise.all(firstScreen.map((query) => query.refetch())));
 						}}
 					/>
 				)}
 
-				{!(discoverQuery.isLoading || discoverQuery.isError) && discoveryItems.length === 0 && <DiscoveryEmpty />}
+				{allEmpty && <DiscoveryEmpty />}
 
-				{discoverView && (
+				{!(firstScreenFailed || allEmpty) && (
 					<div className="flex flex-col gap-16 py-12 sm:gap-20">
 						<LazyRender minHeight={350} rootMargin="400px 0px">
 							{() => <Top10Row />}
 						</LazyRender>
-						{hasTypedRows ? (
-							<>
-								<DiscoverRow
-									title={m.web_movies_for_you()}
-									description={m.web_based_on_activity()}
-									items={discoverView.recommendedMovies}
-									captions={reasons}
-									reasons={reasonsById}
-								/>
-								<DiscoverRow
-									title={m.web_shows_for_you()}
-									description={m.web_based_on_activity()}
-									items={discoverView.recommendedShows}
-									captions={reasons}
-									reasons={reasonsById}
-								/>
-							</>
-						) : (
-							<DiscoverRow
-								title={m.web_for_you()}
-								description={m.web_based_on_activity()}
-								items={discoverView.recommendations}
-								captions={reasons}
-								reasons={reasonsById}
-							/>
-						)}
-						<LazyRender minHeight={350} rootMargin="400px 0px">
-							{() => <DiscoverRow title={m.web_trending_now()} description={m.web_most_reached_titles()} items={discoverView.trending} />}
-						</LazyRender>
-						<LazyRender minHeight={350} rootMargin="400px 0px">
-							{() => (
-								<DiscoverRow
-									title={m.web_newest_movies()}
-									description={m.web_recently_added_desc()}
-									items={discoverView.recentlyAddedMovies}
-								/>
-							)}
-						</LazyRender>
-						<LazyRender minHeight={350} rootMargin="400px 0px">
-							{() => (
-								<DiscoverRow
-									title={m.web_discovery_newest_series()}
-									description={m.web_new_series_ready()}
-									items={discoverView.recentlyAddedShows}
-								/>
-							)}
-						</LazyRender>
+						<DiscoverRow
+							title={m.web_movies_for_you()}
+							description={m.web_based_on_activity()}
+							items={movies.data?.items ?? []}
+							isLoading={movies.isPending}
+							captions={reasons}
+							reasons={reasonsById}
+						/>
+						<DiscoverRow
+							title={m.web_shows_for_you()}
+							description={m.web_based_on_activity()}
+							items={shows.data?.items ?? []}
+							isLoading={shows.isPending}
+							captions={reasons}
+							reasons={reasonsById}
+						/>
+						<DiscoverRow
+							title={m.web_trending_now()}
+							description={m.web_most_reached_titles()}
+							items={trending.data?.items ?? []}
+							isLoading={trending.isPending}
+						/>
+						<DiscoverRow
+							title={m.web_newest_movies()}
+							description={m.web_recently_added_desc()}
+							items={newMovies.data?.items ?? []}
+							isLoading={newMovies.isPending}
+						/>
+						<DiscoverRow
+							title={m.web_discovery_newest_series()}
+							description={m.web_new_series_ready()}
+							items={newShows.data?.items ?? []}
+							isLoading={newShows.isPending}
+						/>
 					</div>
 				)}
 

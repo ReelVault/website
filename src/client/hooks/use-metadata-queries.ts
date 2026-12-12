@@ -4,6 +4,7 @@ import { reelvault } from "../client";
 import {
 	detailsViewFields,
 	metadataCardFields,
+	metadataCastFields,
 	metadataDetailsFields,
 	metadataInfoFields,
 	metadataRecentlyAddedFields,
@@ -34,6 +35,16 @@ export const detailsViewQueryOptions = (id: string) =>
 		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: detailsViewSections }),
 		staleTime: 30_000,
 	});
+
+/** The cast of a title from its own request, so the header never waits for hundreds of people. */
+export function useMetadataCast(metadataId: string, options?: { enabled?: boolean }) {
+	return useQuery({
+		queryKey: metadataKeys.cast(metadataId),
+		queryFn: async () => (await reelvault.metadata.getById(metadataId, { fields: metadataCastFields })).cast,
+		enabled: (options?.enabled ?? true) && Boolean(metadataId),
+		staleTime: 5 * 60_000,
+	});
+}
 
 export function useDetailsView(id: string) {
 	return useQuery({ ...detailsViewQueryOptions(id), enabled: Boolean(id) });

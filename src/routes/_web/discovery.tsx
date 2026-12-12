@@ -7,12 +7,14 @@ const DiscoveryPage = lazyRouteComponent(() => import("@/pages/web/discovery/dis
 export const Route = createFileRoute("/_web/discovery")({
 	loader: ({ context: { queryClient } }) => {
 		detach(async () => {
-			const { discoveryQueryOptions } = await import("@/client/hooks/use-discovery");
+			const { discoveryShelfQueryOptions } = await import("@/client/hooks/use-discovery");
 
-			await queryClient.query({
-				...discoveryQueryOptions(),
-				staleTime: "static",
-			});
+			// The first screen only: the shelves below it load once these answer.
+			await Promise.allSettled(
+				(["recommendations", "recommendedMovies", "recommendedShows"] as const).map(
+					async (shelf) => await queryClient.query({ ...discoveryShelfQueryOptions(shelf), staleTime: "static" }),
+				),
+			);
 		});
 	},
 	component: DiscoveryPage,

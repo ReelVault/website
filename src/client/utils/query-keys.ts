@@ -6,6 +6,7 @@ export const metadataKeys = {
 	all: ["metadata"] as const,
 	byId: (id: string) => [...metadataKeys.all, id] as const,
 	detailsView: (id: string) => [...metadataKeys.all, "details-view", id] as const,
+	cast: (id: string) => [...metadataKeys.all, "cast", id] as const,
 	statuses: () => [...metadataKeys.all, "filter-options", "statuses"] as const,
 	related: (id: string) => [...metadataKeys.all, "related", id] as const,
 	similarByActor: (id?: string) => [...metadataKeys.all, "similar_by_actor", id] as const,
@@ -363,7 +364,8 @@ export const titleHistoryKeys = {
 
 export const discoveryKeys = {
 	all: ["discover"] as const,
-	view: () => ["discover", "view"] as const,
+	hero: () => [...discoveryKeys.all, "hero"] as const,
+	shelf: (shelf: string) => [...discoveryKeys.all, "shelf", shelf] as const,
 	upcomingAll: () => [...discoveryKeys.all, "upcoming"] as const,
 	upcoming: (params: object) => [...discoveryKeys.upcomingAll(), params] as const,
 	random: (request: object, attempt: number) => [...discoveryKeys.all, "random", request, attempt] as const,

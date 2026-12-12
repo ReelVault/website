@@ -1,16 +1,18 @@
 import { Sparkles } from "lucide-react";
-import { useDiscovery } from "@/client/hooks/use-discovery";
+import { useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { m } from "@/paraglide/messages";
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
 
 export default function DashboardRecommendations() {
-	const { discoverQuery, discoverView } = useDiscovery();
-
-	// The projected rows are already typed by the SDK's discover response.
-	const recommendations = discoverView?.recommendations ?? [];
-	const trending = discoverView?.trending ?? [];
-	const baseItems = recommendations.length > 0 ? recommendations : trending;
-	const isFallbackTrending = recommendations.length === 0 && trending.length > 0;
+	const recommendationsQuery = useDiscoveryShelf("recommendations");
+	const recommendations = recommendationsQuery.data?.items ?? [];
+	// Trending is read only for a profile that has no recommendations yet.
+	const needsFallback = recommendationsQuery.isSuccess && recommendations.length === 0;
+	const trendingQuery = useDiscoveryShelf("trending", { enabled: needsFallback });
+	const trending = trendingQuery.data?.items ?? [];
+	const discoverQuery = needsFallback ? trendingQuery : recommendationsQuery;
+	const baseItems = needsFallback ? trending : recommendations;
+	const isFallbackTrending = needsFallback && trending.length > 0;
 
 	return (
 		<DashboardDiscoverySection

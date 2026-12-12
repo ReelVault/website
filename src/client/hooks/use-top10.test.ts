@@ -43,7 +43,7 @@ describe("Top 10 server query", () => {
 	test("each window has its own key and never shares the discover view bucket", () => {
 		expect(discoveryKeys.top10("week")).toEqual(["discover", "top10", "week"]);
 		expect(discoveryKeys.top10("week")).not.toEqual(discoveryKeys.top10("month"));
-		expect(discoveryKeys.top10("week")).not.toEqual(discoveryKeys.view());
+		expect(discoveryKeys.top10("week")).not.toEqual(discoveryKeys.hero());
 	});
 
 	test("passes the window and bounded limit to the SDK ranking method", async () => {

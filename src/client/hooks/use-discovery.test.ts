@@ -1,7 +1,8 @@
-import { describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 
 const discoverCalls: unknown[] = [];
+let recommendations: unknown[] = [];
 
 await mock.module("@/client/client", () => ({
 	reelvault: {
@@ -9,12 +10,12 @@ await mock.module("@/client/client", () => ({
 			listRecommendations: (query: unknown) => {
 				discoverCalls.push(["recommendations", query]);
 
-				return Promise.resolve({ data: [] });
+				return Promise.resolve({ data: recommendations });
 			},
 			listTrending: (query: unknown) => {
 				discoverCalls.push(["trending", query]);
 
-				return Promise.resolve({ data: [] });
+				return Promise.resolve({ data: [{ id: "trending-1" }] });
 			},
 			listRecentlyAdded: (query: unknown) => {
 				discoverCalls.push(["recently-added", query]);
@@ -25,25 +26,70 @@ await mock.module("@/client/client", () => ({
 	},
 }));
 
-const { discoveryQueryOptions } = await import("@/client/hooks/use-discovery");
+const { discoveryHeroQueryOptions, discoveryShelfQueryOptions } = await import("@/client/hooks/use-discovery");
 
 const client = new QueryClient();
 const signal = () => new AbortController().signal;
 
-describe("composite view projections", () => {
-	test("discover requests only the fields its cards and hero render", async () => {
-		const options = discoveryQueryOptions();
-		await options.queryFn?.({ client, queryKey: options.queryKey, signal: signal(), meta: undefined });
+async function run(options: { queryFn?: unknown; queryKey: readonly unknown[] }): Promise<unknown> {
+	const queryFn = options.queryFn as (context: object) => Promise<unknown>;
 
-		const fields =
-			"id,type,title,overview,releaseDate,rating,genres.id,genres.name,collections.id,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
+	return await queryFn({ client, queryKey: options.queryKey, signal: signal(), meta: undefined });
+}
+
+const CARD_FIELDS =
+	"id,type,title,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
+const HERO_FIELDS =
+	"id,type,title,overview,releaseDate,rating,genres.id,genres.name,collections.id,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
+
+beforeEach(() => {
+	discoverCalls.length = 0;
+	recommendations = [];
+});
+
+describe("discover shelves", () => {
+	test("a shelf sends one request and its cards carry no overview", async () => {
+		await run(discoveryShelfQueryOptions("recommendedMovies"));
+
+		expect(discoverCalls).toEqual([["recommendations", { limit: 12, fields: CARD_FIELDS, type: "movie" }]]);
+	});
+
+	test("the recommendations shelf asks for the reasons and no other shelf does", async () => {
+		await run(discoveryShelfQueryOptions("recommendations"));
+		await run(discoveryShelfQueryOptions("trending"));
+
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields, include: "reasons" }],
-			["recommendations", { limit: 12, fields, type: "movie" }],
-			["recommendations", { limit: 12, fields, type: "tv_show" }],
-			["trending", { limit: 12, fields }],
-			["recently-added", { limit: 12, fields, type: "movie" }],
-			["recently-added", { limit: 12, fields, type: "tv_show" }],
+			["recommendations", { limit: 12, fields: CARD_FIELDS, include: "reasons" }],
+			["trending", { limit: 12, fields: CARD_FIELDS }],
+		]);
+	});
+
+	test("every shelf has its own cache entry, so one slow list never holds back another", () => {
+		const keys = (
+			["recommendations", "recommendedMovies", "recommendedShows", "trending", "recentlyAddedMovies", "recentlyAddedShows"] as const
+		).map((shelf) => JSON.stringify(discoveryShelfQueryOptions(shelf).queryKey));
+
+		expect(new Set(keys).size).toBe(6);
+	});
+});
+
+describe("dashboard hero", () => {
+	test("reads five recommended slides with the overview and nothing else", async () => {
+		recommendations = [{ id: "recommended-1" }];
+
+		const slides = await run(discoveryHeroQueryOptions());
+
+		expect(slides).toEqual([{ id: "recommended-1" }]);
+		expect(discoverCalls).toEqual([["recommendations", { limit: 5, fields: HERO_FIELDS }]]);
+	});
+
+	test("falls back to the trending titles for a profile without recommendations", async () => {
+		const slides = await run(discoveryHeroQueryOptions());
+
+		expect(slides).toEqual([{ id: "trending-1" }]);
+		expect(discoverCalls).toEqual([
+			["recommendations", { limit: 5, fields: HERO_FIELDS }],
+			["trending", { limit: 5, fields: HERO_FIELDS }],
 		]);
 	});
 });
