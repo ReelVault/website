@@ -41,8 +41,9 @@ await mockClientResource({
 
 			return addResult();
 		},
-		deleteHistory: (metadataId: string, historyId: string) => {
-			expect(metadataId).toBe("title-1");
+	},
+	me: {
+		deleteWatchedHistoryEntry: (historyId: string) => {
 			deletedIds.push(historyId);
 
 			return deleteResult();

@@ -53,7 +53,7 @@ export function useDeleteTitleHistory(metadataId: string) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (historyId: string) => reelvault.metadata.deleteHistory(metadataId, historyId),
+		mutationFn: (historyId: string) => reelvault.me.deleteWatchedHistoryEntry(historyId),
 		onSuccess: async () => {
 			await invalidateTitleState(queryClient, metadataId);
 		},
