@@ -1,15 +1,15 @@
 import { move } from "@dnd-kit/helpers";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
-import type { Playlist, PlaylistItem } from "@reelvault/sdk";
+import type { Playlist } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { GripVertical, ListMusic, Pencil, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import {
 	type PlaylistCard,
+	type PlaylistCardItem,
 	useDeletePlaylist,
-	usePlaylistCards,
 	usePlaylistItems,
 	usePlaylists,
 	useRemovePlaylistItem,
@@ -23,7 +23,6 @@ import { PageHeader } from "@/components/page-header";
 import { PlaylistNameDialog } from "@/components/playlist-name-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -35,14 +34,13 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 	const itemsResponse = itemsQuery.data;
 
 	// The local order is what the user drags; it follows the server whenever the list refetches.
-	const [items, setItems] = useState<PlaylistItem[]>(itemsResponse?.data ?? []);
+	const [items, setItems] = useState<PlaylistCardItem[]>(itemsResponse?.data ?? []);
 	const [syncedResponse, setSyncedResponse] = useState<typeof itemsResponse>();
 	if (itemsResponse !== syncedResponse) {
 		setSyncedResponse(itemsResponse);
 		if (itemsResponse) setItems(itemsResponse.data);
 	}
 
-	const cardsQuery = usePlaylistCards(items.map((item) => item.metadataId));
 	const reorder = useReorderPlaylistItems();
 	const removeItem = useRemovePlaylistItem();
 
@@ -133,8 +131,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 									key={item.id}
 									item={item}
 									index={index}
-									card={cardsQuery.cards.get(item.metadataId)}
-									isCardPending={cardsQuery.isPending}
+									card={item.metadata}
 									isRemoving={removeItem.isPending}
 									onRemove={() => removeItem.mutate({ playlistId: id, itemId: item.id })}
 								/>
@@ -182,14 +179,12 @@ function PlaylistItemCell({
 	item,
 	index,
 	card,
-	isCardPending,
 	isRemoving,
 	onRemove,
 }: {
-	item: PlaylistItem;
+	item: PlaylistCardItem;
 	index: number;
 	card: PlaylistCard | undefined;
-	isCardPending: boolean;
 	isRemoving: boolean;
 	onRemove: () => void;
 }) {
@@ -201,8 +196,6 @@ function PlaylistItemCell({
 			<LazyRender minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
 				{() => {
 					if (card) return <MetadataCard metadata={card} fluid />;
-
-					if (isCardPending) return <Skeleton className="aspect-[2/3] w-full" />;
 
 					return (
 						<div className="border-border text-muted-foreground flex aspect-[2/3] w-full items-center justify-center rounded-xl border border-dashed p-4 text-center text-sm">

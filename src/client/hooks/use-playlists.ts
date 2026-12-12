@@ -1,17 +1,14 @@
-import { ReelVaultError } from "@reelvault/sdk/client";
+import { type PlaylistItemWithCard, ReelVaultError } from "@reelvault/sdk/client";
 import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
-import { type QueryClient, queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { metadataCardFields } from "../utils/fields";
-import { metadataKeys, playlistKeys } from "../utils/query-keys";
+import { playlistKeys } from "../utils/query-keys";
 import { seedMetadataStates } from "./metadata-state";
-
-/** A card request names this many titles at most, which keeps the comma-separated id list short in the URL. */
-const CARD_CHUNK_SIZE = 100;
 
 export const playlistsQueryOptions = queryOptions({
 	queryKey: playlistKeys.list(),
@@ -29,8 +26,20 @@ export function usePlaylists() {
 export function playlistItemsQueryOptions(playlistId: string) {
 	return queryOptions({
 		queryKey: playlistKeys.items(playlistId),
-		// Reordering names every visible item, so the detail page reads the whole list in one request.
-		queryFn: () => reelvault.playlists.listItems(playlistId, { limit: MAX_PLAYLIST_ITEMS }),
+		// Reordering names every visible item, so the detail page reads the whole list, with each title's card, in one request.
+		queryFn: async ({ client }: { client: QueryClient }) => {
+			const page = await reelvault.playlists.listItems(playlistId, {
+				limit: MAX_PLAYLIST_ITEMS,
+				include: "metadata,state",
+				fields: metadataCardFields,
+			});
+			seedMetadataStates(
+				client,
+				page.data.flatMap((item) => (item.metadata?.id === undefined ? [] : [{ id: item.metadata.id, state: item.metadata.state }])),
+			);
+
+			return page;
+		},
 		enabled: Boolean(playlistId),
 		staleTime: 1000 * 60,
 	});
@@ -40,43 +49,11 @@ export function usePlaylistItems(playlistId: string) {
 	return useQuery(playlistItemsQueryOptions(playlistId));
 }
 
-function chunkIds(ids: readonly string[], size: number): string[][] {
-	const chunks: string[][] = [];
-	for (let index = 0; index < ids.length; index += size) chunks.push(ids.slice(index, index + size));
+/** A playlist item with the poster card its page asked for. */
+export type PlaylistCardItem = PlaylistItemWithCard<typeof metadataCardFields>;
 
-	return chunks;
-}
-
-/** Poster-card data for a playlist's titles, keyed by id. Playlist items carry only the title id. */
-export function usePlaylistCards(metadataIds: readonly string[]) {
-	const results = useQueries({
-		queries: chunkIds(metadataIds, CARD_CHUNK_SIZE).map((ids) => ({
-			queryKey: metadataKeys.cards(ids),
-			queryFn: async ({ client }: { client: QueryClient }) => {
-				const page = await reelvault.metadata.getAll({
-					metadataIds: ids.join(","),
-					fields: metadataCardFields,
-					include: "state",
-					limit: ids.length,
-				});
-				seedMetadataStates(client, page.data);
-
-				return page;
-			},
-			staleTime: 300_000,
-		})),
-	});
-	const cards = new Map(results.flatMap((result) => result.data?.data ?? []).map((card) => [card.id, card] as const));
-
-	return {
-		cards,
-		isPending: results.some((result) => result.isPending),
-		isError: results.some((result) => result.isError),
-	};
-}
-
-/** One title's poster card as `usePlaylistCards` returns it. */
-export type PlaylistCard = ReturnType<typeof usePlaylistCards>["cards"] extends Map<string, infer Card> ? Card : never;
+/** One title's poster card as a playlist item carries it. */
+export type PlaylistCard = NonNullable<PlaylistCardItem["metadata"]>;
 
 export function useCreatePlaylist() {
 	const queryClient = useQueryClient();
