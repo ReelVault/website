@@ -3417,6 +3417,7 @@
 	"components_preparing_file_for": "Préparation du fichier pour : {title}",
 	"components_profile_link_word": "lien du profil",
 	"components_provider_search_placeholder": "p. ex. Inception, Breaking Bad…",
+	"components_contract_banner_server_newer": "Cette interface web (API {webVersion}) est plus ancienne que le serveur (API {serverVersion}). Certaines fonctions peuvent ne pas fonctionner avant la mise à jour.",
 	"components_contract_server_newer": "Cette interface web (API {webVersion}) est plus ancienne que le serveur (API {serverVersion}). Mettez à jour l'interface web pour continuer.",
 	"components_contract_update_web_ui": "Mettre à jour l'interface web",
 	"components_realtime_library_scan_finished": "L'analyse de la bibliothèque « {libraryTitle} » est terminée.",

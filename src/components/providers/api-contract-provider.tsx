@@ -1,32 +1,39 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
+import { useIsAdmin } from "@/client/hooks/use-current-profile";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { blocksPage, contractVerdictOf } from "@/utils/contract-compatibility";
+import { blocksPage, compareContractVersions, contractVerdictOf } from "@/utils/contract-compatibility";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
 import { API_CONTRACT_VERSION } from "./api-contract.utils";
 
 const FRONTEND_BUILD_ID = import.meta.env.VITE_FRONTEND_BUILD_ID ?? "development";
 const WAKE_DEBOUNCE_MS = 250;
 
-/** The server speaks a contract this page cannot run against. */
-interface ContractBlock {
-	serverContract: string;
+/**
+ * What the server's contract means for this page. `newer` is a server ahead of the page: the page keeps working
+ * behind a banner. `blocked` is a server that no longer serves a page this old (`minWebVersion`).
+ */
+type ContractState = { kind: "newer"; serverContract: string } | { kind: "blocked"; serverContract: string };
+
+/** True only when the server states a minimum contract this page is older than; an unreadable minimum blocks nothing. */
+function isBelowServerMinimum(minWebVersion: string): boolean {
+	return compareContractVersions(minWebVersion, API_CONTRACT_VERSION) === "server_newer";
 }
 
 /**
- * Compares the server's API contract with this build. A server ahead of the page, or a contract that cannot be
- * ordered against it, reloads once (a newer bundle may already be on disk) and then blocks. A page that is ahead
- * of the server is not blocked.
+ * Reads `GET /server` and compares its contract with this build. A server ahead of the page reloads once (a newer
+ * bundle may already be on disk) and then shows a banner. Only a server whose `minWebVersion` is newer than this
+ * page blocks it. A page that is ahead of the server is not touched.
  */
-async function checkApiContract(inFlight: { current: boolean }, setBlock: (block: ContractBlock | null) => void): Promise<void> {
+async function checkApiContract(inFlight: { current: boolean }, setState: (state: ContractState | null) => void): Promise<void> {
 	try {
-		const health = await reelvault.health.check();
-		const serverContract = health.apiContractVersion;
+		const server = await reelvault.server.get();
+		const serverContract = server.apiContractVersion;
 		if (!(serverContract && blocksPage(contractVerdictOf(serverContract, API_CONTRACT_VERSION)))) {
-			setBlock(null);
+			setState(null);
 
 			return;
 		}
@@ -39,7 +46,7 @@ async function checkApiContract(inFlight: { current: boolean }, setBlock: (block
 			return;
 		}
 
-		setBlock({ serverContract });
+		setState({ kind: isBelowServerMinimum(server.minWebVersion) ? "blocked" : "newer", serverContract });
 	} catch {
 		// A transient offline state must not block an already compatible player.
 	} finally {
@@ -53,8 +60,8 @@ async function installWebUi(): Promise<void> {
 	await reelvault.admin.installUpdate("web", { confirmToken: preview.confirmToken });
 }
 
-/** The one way out of a contract block: update the web UI, then load the new bundle. Errors stay on the screen. */
-function ContractBlockedScreen({ serverContract }: { serverContract: string }) {
+/** Installs the web UI, then loads the new bundle. Errors stay on the screen: a toast could not show here. */
+function useWebUiUpdate() {
 	const [isInstalling, setIsInstalling] = useState(false);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -66,11 +73,17 @@ function ContractBlockedScreen({ serverContract }: { serverContract: string }) {
 			// A page loads its bundle once, so only a new page speaks the server's contract.
 			window.location.reload();
 		} catch (error) {
-			// The toaster is mounted inside this provider, so a toast would not show here.
 			setErrorMessage(await lazyTranslateError(error, m.toast_update_install_failed()));
 			setIsInstalling(false);
 		}
 	};
+
+	return { isInstalling, errorMessage, updateWebUi };
+}
+
+/** The one way out of a block: update the web UI. */
+function ContractBlockedScreen({ serverContract }: { serverContract: string }) {
+	const { isInstalling, errorMessage, updateWebUi } = useWebUiUpdate();
 
 	return (
 		<main className="bg-background flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
@@ -99,8 +112,38 @@ function ContractBlockedScreen({ serverContract }: { serverContract: string }) {
 	);
 }
 
+/** The page still works, but the server is ahead of it. An administrator can update the web UI from here. */
+function ContractNewerBanner({ serverContract }: { serverContract: string }) {
+	const isAdmin = useIsAdmin();
+	const { isInstalling, errorMessage, updateWebUi } = useWebUiUpdate();
+
+	return (
+		<div role="status" className="bg-muted text-muted-foreground flex flex-wrap items-center justify-center gap-3 px-4 py-2 text-sm">
+			<span>{m.components_contract_banner_server_newer({ webVersion: API_CONTRACT_VERSION, serverVersion: serverContract })}</span>
+			{isAdmin && (
+				<AsyncButton
+					type="button"
+					size="sm"
+					isPending={isInstalling}
+					pendingLabel={m.maintenance_preview_apply_pending()}
+					onClick={() => {
+						detach(updateWebUi());
+					}}
+				>
+					{m.components_contract_update_web_ui()}
+				</AsyncButton>
+			)}
+			{errorMessage !== null && (
+				<span role="alert" className="text-destructive">
+					{errorMessage}
+				</span>
+			)}
+		</div>
+	);
+}
+
 export function ApiContractProvider({ children }: { children: ReactNode }) {
-	const [block, setBlock] = useState<ContractBlock | null>(null);
+	const [state, setState] = useState<ContractState | null>(null);
 	const inFlightRef = useRef(false);
 	const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -110,7 +153,7 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 			if (inFlightRef.current) return;
 
 			inFlightRef.current = true;
-			detach(checkApiContract(inFlightRef, setBlock));
+			detach(checkApiContract(inFlightRef, setState));
 		};
 
 		checkContract();
@@ -139,7 +182,15 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 		};
 	}, []);
 
-	if (block !== null) return <ContractBlockedScreen serverContract={block.serverContract} />;
+	if (state?.kind === "blocked") return <ContractBlockedScreen serverContract={state.serverContract} />;
+	if (state?.kind === "newer") {
+		return (
+			<>
+				<ContractNewerBanner serverContract={state.serverContract} />
+				{children}
+			</>
+		);
+	}
 
 	return children;
 }

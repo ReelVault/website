@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { AdminUpdateInstallResponse, HealthStatus, MaintenancePreviewResponse } from "@reelvault/sdk";
+import type { AdminUpdateInstallResponse, MaintenancePreviewResponse } from "@reelvault/sdk";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { Viewer } from "@/client/hooks/use-viewer";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /**
  * The page and the server speak one API contract. A page newer than the server keeps working. A server newer than the
- * page reloads once for a newer bundle, then blocks behind one action that installs the web UI.
+ * page reloads once for a newer bundle, then shows a banner. Only a server whose minimum web contract is newer than the
+ * page blocks it, behind one action that installs the web UI.
  */
 
 ensureDom();
@@ -31,14 +36,14 @@ const WEB_PREVIEW: MaintenancePreviewResponse = {
 
 const WEB_INSTALL: AdminUpdateInstallResponse = { started: true, target: "web", version: "1.5.0" };
 
-function healthWith(apiContractVersion: string): HealthStatus {
+/** A viewer whose server speaks `apiContractVersion` and refuses pages older than `minWebVersion`. */
+function viewerWith(apiContractVersion: string, minWebVersion = "1.6.0", role = "user"): Viewer {
+	const base = bootstrapFixture();
+
 	return {
-		status: "ok",
-		timestamp: "2026-01-01T00:00:00.000Z",
-		uptime: 1,
-		environment: "test",
-		subsystems: [],
-		apiContractVersion,
+		...base,
+		server: { ...base.server, apiContractVersion, minWebVersion },
+		session: { ...SESSION, user: { ...SESSION.user, role }, permissions: role === "admin" ? ["admin.access"] : [] },
 	};
 }
 
@@ -48,10 +53,14 @@ function reloadGuard(serverContract: string): string {
 }
 
 function renderProvider() {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
 	return render(
-		<ApiContractProvider>
-			<div data-testid="app">app shell</div>
-		</ApiContractProvider>,
+		<QueryClientProvider client={queryClient}>
+			<ApiContractProvider>
+				<div data-testid="app">app shell</div>
+			</ApiContractProvider>
+		</QueryClientProvider>,
 	);
 }
 
@@ -60,37 +69,42 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	restoreViewerStub();
 	cleanup();
 	mock.restore();
 });
 
 registerDomSuite();
 
+const BANNER_TEXT = `This web UI (API ${API_CONTRACT_VERSION}) is older than the server (API ${NEWER_CONTRACT}). Some features may not work until it is updated.`;
+
 describe("API contract check", () => {
 	test("the page speaks the contract of its minor release line", () => {
 		expect(API_CONTRACT_VERSION).toMatch(CONTRACT_LINE_PATTERN);
 	});
 
-	test("a server on the same contract is accepted without a reload or a block", async () => {
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(API_CONTRACT_VERSION));
+	test("a server on the same contract is accepted without a reload or a banner", async () => {
+		stubViewer(viewerWith(API_CONTRACT_VERSION));
 
 		const view = renderProvider();
 		await waitFor(() => expect(view.getByTestId("app").textContent).toBe("app shell"));
 
 		expect(sessionStorage.length).toBe(0);
+		expect(view.queryByRole("status")).toBeNull();
 	});
 
-	test("a page newer than the server is accepted without a reload or a block", async () => {
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("1.3.0"));
+	test("a page newer than the server is accepted without a reload or a banner", async () => {
+		stubViewer(viewerWith("1.3.0"));
 
 		const view = renderProvider();
 		await waitFor(() => expect(view.getByTestId("app").textContent).toBe("app shell"));
 
 		expect(sessionStorage.length).toBe(0);
+		expect(view.queryByRole("status")).toBeNull();
 	});
 
-	test("a server on a newer contract reloads once before it blocks", async () => {
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
+	test("a server on a newer contract reloads once before it shows a banner", async () => {
+		stubViewer(viewerWith(NEWER_CONTRACT));
 
 		const view = renderProvider();
 
@@ -98,9 +112,39 @@ describe("API contract check", () => {
 		expect(view.getByTestId("app").textContent).toBe("app shell");
 	});
 
-	test("a newer server, once the reload has been tried, blocks behind one update action", async () => {
+	test("a newer server, once the reload has been tried, shows a banner and keeps the app usable", async () => {
 		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
+		stubViewer(viewerWith(NEWER_CONTRACT));
+
+		const view = renderProvider();
+
+		expect((await view.findByRole("status")).textContent).toContain(BANNER_TEXT);
+		expect(view.getByTestId("app").textContent).toBe("app shell");
+	});
+
+	test("a signed-in user without the admin role gets the banner without an update button", async () => {
+		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
+		stubViewer(viewerWith(NEWER_CONTRACT));
+
+		const view = renderProvider();
+		await view.findByRole("status");
+
+		expect(view.queryByRole("button", { name: "Update web UI" })).toBeNull();
+	});
+
+	test("a contract that cannot be ordered against the page shows the banner after the reload", async () => {
+		sessionStorage.setItem(reloadGuard("custom-build"), "1");
+		stubViewer(viewerWith("custom-build"));
+
+		const view = renderProvider();
+
+		await view.findByRole("status");
+		expect(view.getByTestId("app").textContent).toBe("app shell");
+	});
+
+	test("a server that no longer serves a page this old blocks it behind one update action", async () => {
+		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
+		stubViewer(viewerWith(NEWER_CONTRACT, NEWER_CONTRACT));
 
 		const view = renderProvider();
 
@@ -112,19 +156,9 @@ describe("API contract check", () => {
 		expect(view.getByRole("button", { name: "Try again" })).toBeDefined();
 	});
 
-	test("a contract that cannot be ordered against the page blocks after the reload", async () => {
-		sessionStorage.setItem(reloadGuard("custom-build"), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith("custom-build"));
-
-		const view = renderProvider();
-
-		await view.findByRole("button", { name: "Update web UI" });
-		expect(view.queryByTestId("app")).toBeNull();
-	});
-
-	test("Update web UI previews the web install, then installs with that token", async () => {
+	test("the banner's Update web UI previews the web install, then installs with that token", async () => {
 		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
+		stubViewer(viewerWith(NEWER_CONTRACT, "1.6.0", "admin"));
 		const preview = spyOn(reelvault.admin, "previewUpdateInstall").mockResolvedValue(WEB_PREVIEW);
 		const install = spyOn(reelvault.admin, "installUpdate").mockResolvedValue(WEB_INSTALL);
 
@@ -136,9 +170,9 @@ describe("API contract check", () => {
 		expect(install.mock.calls[0]).toEqual(["web", { confirmToken: "web-token" }]);
 	});
 
-	test("a failed web install stays on the screen as an alert", async () => {
+	test("a failed web install stays next to the banner as an alert", async () => {
 		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
-		spyOn(reelvault.health, "check").mockResolvedValue(healthWith(NEWER_CONTRACT));
+		stubViewer(viewerWith(NEWER_CONTRACT, "1.6.0", "admin"));
 		spyOn(reelvault.admin, "previewUpdateInstall").mockRejectedValue(
 			new ReelVaultError(409, "Conflict", { code: "update.install_already_running" }, UPDATE_INSTALL_URL),
 		);
