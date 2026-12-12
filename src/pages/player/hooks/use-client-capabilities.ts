@@ -101,12 +101,13 @@ const VIDEO_CODEC_PROBES: CodecProbe[] = [
 const AUDIO_CODEC_PROBES: CodecProbe[] = [
 	// AAC — universally supported
 	{ codec: "aac", mimeTypes: ['audio/mp4; codecs="mp4a.40.2"'] },
-	// MP3 — universally supported (bare MPEG stream and fMP4 encapsulation)
-	{ codec: "mp3", mimeTypes: ["audio/mpeg", 'audio/mp4; codecs="mp4a.69"'] },
+	// MP3 — only the fMP4 encapsulation counts: bare "audio/mpeg" is true everywhere, yet
+	// Chromium refuses MP3 inside fMP4 segments, and fMP4 is all the server delivers.
+	{ codec: "mp3", mimeTypes: ['audio/mp4; codecs="mp3"', 'audio/mp4; codecs="mp4a.6B"', 'audio/mp4; codecs="mp4a.69"'] },
 	// Opus — fMP4: Chromium 33+, Edge 79+; WebM: Chrome, Firefox, Edge
 	{ codec: "opus", mimeTypes: ['audio/mp4; codecs="opus"', 'audio/webm; codecs="opus"'] },
-	// Vorbis — Firefox, Chrome, Edge (WebM container only)
-	{ codec: "vorbis", mimeTypes: ['audio/webm; codecs="vorbis"'] },
+	// Vorbis — fMP4 only (the delivered container); WebM support does not carry over
+	{ codec: "vorbis", mimeTypes: ['audio/mp4; codecs="vorbis"'] },
 	// AC-3 / Dolby Digital — Safari on macOS/iOS, Chrome 123+ on macOS
 	// NOTE: The ISO codec identifier is "ac-3" (with hyphen), NOT "ac3".
 	// Some browsers only report support when combined with a video codec.
@@ -142,6 +143,10 @@ function supportsCodec(mimeType: string): boolean {
 	if (typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mimeType)) return true;
 
 	if (window.ManagedMediaSource?.isTypeSupported(mimeType)) return true;
+
+	// An MSE implementation that rejects the type is the answer: canPlayType is more optimistic
+	// (it says "maybe" for MP3 in MP4) and hls.js appends through MSE.
+	if (typeof MediaSource !== "undefined" || window.ManagedMediaSource !== undefined) return false;
 
 	// MSE unavailable — native HLS player; canPlayType is the best available signal
 	const probe = document.createElement("video");
