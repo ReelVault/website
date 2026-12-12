@@ -52,20 +52,32 @@ declare module "@tanstack/react-router" {
  * Failures are detached: the router's own load attempt surfaces them (and
  * the stale-chunk reload guard) exactly as before.
  */
-function preloadInitialRouteChunks(): void {
+function preloadMatchedRouteChunks(pathname: string): void {
 	try {
-		for (const match of router.matchRoutes(window.location.pathname)) {
-			const component = router.routesById[match.routeId].options.component;
-			const pending = component?.preload?.();
+		for (const match of router.matchRoutes(pathname)) {
+			const pending = router.loadRouteChunk(router.routesById[match.routeId]);
 			if (pending) detach(pending);
 		}
 	} catch {
-		// Matching the current location cannot fail in practice; chunk
+		// Matching the navigation target cannot fail in practice; chunk
 		// preloading is an optimization, never a navigation prerequisite.
 	}
 }
 
-preloadInitialRouteChunks();
+preloadMatchedRouteChunks(window.location.pathname);
+
+// In-app navigations hit the same serialization: the load lane awaits the
+// serial `beforeLoad` chain (root setup/announcement, then the layout auth
+// guard) before any chunk fetch starts. `onBeforeLoad` fires synchronously
+// at navigation start, before that chain, so destination chunks fetch in
+// parallel with the guards instead of after them — the guards still gate
+// commit/render. Search/hash-only navigations keep the already-loaded page
+// chunk, so they are skipped. Redirects re-fire the event for the target;
+// the first hop's chunk preload is deduped/cached like any intent preload.
+router.subscribe("onBeforeLoad", (event) => {
+	if (!event.pathChanged) return;
+	preloadMatchedRouteChunks(event.toLocation.pathname);
+});
 
 const rootElement = document.getElementById("root");
 if (rootElement && !rootElement.innerHTML) {

@@ -113,7 +113,9 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 							return (
 								<li key={library.id}>
 									<NavigationMenuLink
-										render={<Link to={detailTo} params={{ id: library.id }} aria-current={isOpen ? "page" : undefined} />}
+										render={
+											<Link to={detailTo} params={{ id: library.id }} preloadDelay={250} aria-current={isOpen ? "page" : undefined} />
+										}
 									>
 										<LibraryMark library={library} tileClassName="size-10 rounded-lg" iconClassName="size-5" width={96} />
 										<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
@@ -138,6 +140,7 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 										<Link
 											to={detailTo}
 											params={{ id: target.id }}
+											preloadDelay={250}
 											search={item.search}
 											// A fresh marker on every click remounts the library filters, even on the open library.
 											state={(prev) => ({ ...prev, libraryPreset: `${item.key}:${Date.now()}` })}
@@ -170,7 +173,10 @@ export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
 					<NavigationMenuItem key={href}>
 						{libraryType ? (
 							<>
-								<NavigationMenuTrigger nativeButton={false} render={<Link to={href} aria-current={isActive ? "page" : undefined} />}>
+								<NavigationMenuTrigger
+									nativeButton={false}
+									render={<Link to={href} preloadDelay={250} aria-current={isActive ? "page" : undefined} />}
+								>
 									<Icon aria-hidden="true" />
 									{label}
 								</NavigationMenuTrigger>
@@ -179,7 +185,7 @@ export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
 								</NavigationMenuContent>
 							</>
 						) : (
-							<Link to={href} aria-current={isActive ? "page" : undefined} className={navigationMenuTriggerStyle()}>
+							<Link to={href} preloadDelay={250} aria-current={isActive ? "page" : undefined} className={navigationMenuTriggerStyle()}>
 								<Icon aria-hidden="true" />
 								{label}
 							</Link>
@@ -207,6 +213,7 @@ export function NavbarSheetLibraries({ type, onNavigate }: { type: LibraryType; 
 					<Link
 						to={detailTo}
 						params={{ id: library.id }}
+						preloadDelay={250}
 						onClick={onNavigate}
 						className="text-muted-foreground hover:text-foreground flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm"
 						activeProps={{ className: "text-primary font-medium" }}

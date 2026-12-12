@@ -33,6 +33,7 @@ export function UserSidebarNav({ pathname, unreadCount }: UserSidebarNavProps) {
 					<Link
 						key={href}
 						to={href}
+						preloadDelay={250}
 						aria-current={active ? "page" : undefined}
 						className={cn(
 							"group text-muted-foreground hover:bg-muted/60 hover:text-foreground relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2.5 transition-colors lg:justify-start",

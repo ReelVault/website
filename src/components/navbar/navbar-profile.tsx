@@ -56,7 +56,7 @@ export function NavbarProfile() {
 					<PluginSlotHost name="navbar-profile-menu" menuItemSize="lg" />
 
 					{links.map(({ to, label, Icon }) => (
-						<DropdownMenuItem key={to} size="lg" render={<Link to={to} />}>
+						<DropdownMenuItem key={to} size="lg" render={<Link to={to} preloadDelay={250} />}>
 							<Icon className="text-muted-foreground size-4" />
 							{label}
 						</DropdownMenuItem>
@@ -66,7 +66,7 @@ export function NavbarProfile() {
 				<DropdownMenuSeparator />
 
 				<DropdownMenuGroup>
-					<DropdownMenuItem size="lg" render={<Link to="/auth/profiles" />}>
+					<DropdownMenuItem size="lg" render={<Link to="/auth/profiles" preloadDelay={250} />}>
 						<Users className="text-muted-foreground size-4" />
 						{m.components_navbar_change_profile()}
 					</DropdownMenuItem>

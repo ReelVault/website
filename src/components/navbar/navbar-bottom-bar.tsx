@@ -25,6 +25,7 @@ export function NavbarBottomBar({ pathname }: NavbarBottomBarProps) {
 						<Link
 							key={href}
 							to={href}
+							preloadDelay={250}
 							aria-current={isActive ? "page" : undefined}
 							className={cn("flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors", {
 								[NAVBAR_ACTIVE_CLASS]: isActive,

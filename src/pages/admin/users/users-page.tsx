@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useRevokeUsersSessions } from "@/client/hooks/use-admin-user-sessions";
 import { useAdminUsers } from "@/client/hooks/use-admin-users";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -26,19 +26,34 @@ export default function AdminUsersPage() {
 	const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 	const revokeSessions = useRevokeUsersSessions();
-	// The search input is the URL value itself — typing rewrites ?q= (replace),
-	// the query fires on the debounced copy, so Back/refresh restore everything.
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. Back/refresh restore everything from the URL.
 	const search = q ?? "";
-	const setSearch = (value: string) => {
-		detach(navigate({ search: (prev) => ({ ...prev, q: value || undefined, page: undefined }), replace: true }));
-	};
+	const [inputSearch, setInputSearch] = useState(search);
+	const lastWrittenSearch = useRef(search);
+
+	useEffect(() => {
+		if (search !== lastWrittenSearch.current) {
+			lastWrittenSearch.current = search;
+			setInputSearch(search);
+		}
+	}, [search]);
 	const setRole = (value: "admin" | "user" | undefined) => {
 		detach(navigate({ search: (prev) => ({ ...prev, role: value, page: undefined }), replace: true }));
 	};
 	const setStatus = (value: "active" | "blocked" | undefined) => {
 		detach(navigate({ search: (prev) => ({ ...prev, status: value, page: undefined }), replace: true }));
 	};
-	const debouncedSearch = useDebounce({ value: search, delay: 500 });
+	const debouncedSearch = useDebounce({ value: inputSearch, delay: 500 });
+
+	useEffect(() => {
+		const next = debouncedSearch || undefined;
+		if (next !== (search || undefined)) {
+			lastWrittenSearch.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
+		}
+	}, [debouncedSearch, navigate, search]);
 	const page = urlPage;
 	const { users, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
@@ -148,11 +163,8 @@ export default function AdminUsersPage() {
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader title={m.admin_nav_users()}>
 				<UserFilterBar
-					search={search}
-					onSearchChange={(value) => {
-						setSearch(value);
-						setPage(1);
-					}}
+					search={inputSearch}
+					onSearchChange={setInputSearch}
 					role={role}
 					onRoleChange={setRole}
 					status={status}

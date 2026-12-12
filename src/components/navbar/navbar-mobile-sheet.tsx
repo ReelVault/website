@@ -65,7 +65,7 @@ export function NavbarMobileSheet() {
 							<p className="flex items-center gap-2 truncate font-bold">{profileName}</p>
 							<SheetClose
 								nativeButton={false}
-								render={<Link to="/auth/profiles" className="text-primary text-sm font-medium hover:underline" />}
+								render={<Link to="/auth/profiles" preloadDelay={250} className="text-primary text-sm font-medium hover:underline" />}
 							>
 								{m.components_navbar_change_profile()}
 							</SheetClose>
@@ -82,6 +82,7 @@ export function NavbarMobileSheet() {
 								render={
 									<Link
 										to={href}
+										preloadDelay={250}
 										aria-current={isActive ? "page" : undefined}
 										className={cn(SHEET_ROW_CLASS, isActive ? NAVBAR_ACTIVE_CLASS : SHEET_ROW_IDLE_CLASS)}
 									/>
@@ -100,7 +101,11 @@ export function NavbarMobileSheet() {
 				<div className="flex flex-col gap-1 px-4 pb-6">
 					<PluginSlotHost name="navbar-profile-menu" variant="list-items" buttonClassName={cn(SHEET_ROW_CLASS, SHEET_ROW_IDLE_CLASS)} />
 					{links.map(({ to, label, Icon }) => (
-						<SheetClose key={to} nativeButton={false} render={<Link to={to} className={cn(SHEET_ROW_CLASS, SHEET_ROW_IDLE_CLASS)} />}>
+						<SheetClose
+							key={to}
+							nativeButton={false}
+							render={<Link to={to} preloadDelay={250} className={cn(SHEET_ROW_CLASS, SHEET_ROW_IDLE_CLASS)} />}
+						>
 							<Icon aria-hidden="true" />
 							{label}
 						</SheetClose>

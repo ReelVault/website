@@ -26,7 +26,12 @@ export function AppNavbar() {
 				)}
 			>
 				<div className="cinema-canvas flex h-14 items-center xl:h-11">
-					<Link to="/dashboard" className="group flex min-h-11 items-center gap-2.5" aria-label={m.web_navbar_home_aria()}>
+					<Link
+						to="/dashboard"
+						preloadDelay={250}
+						className="group flex min-h-11 items-center gap-2.5"
+						aria-label={m.web_navbar_home_aria()}
+					>
 						<Logo className="h-7 w-auto transition-transform group-hover:scale-[1.02]" />
 					</Link>
 
@@ -35,6 +40,7 @@ export function AppNavbar() {
 							<Link
 								key={href}
 								to={href}
+								preloadDelay={250}
 								aria-current={isActive ? "page" : undefined}
 								className={cn(
 									"flex min-h-12 max-w-24 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors",

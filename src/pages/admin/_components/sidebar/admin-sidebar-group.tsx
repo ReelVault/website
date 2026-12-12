@@ -46,7 +46,7 @@ export function AdminSidebarGroup({ group, pathname, stats }: AdminSidebarGroupP
 						return (
 							<SidebarMenuItem key={item.href}>
 								<SidebarMenuButton
-									render={<Link to={item.href} aria-current={isActive ? "page" : undefined} />}
+									render={<Link to={item.href} preloadDelay={250} aria-current={isActive ? "page" : undefined} />}
 									isActive={isActive}
 									tooltip={item.name}
 									className="relative"

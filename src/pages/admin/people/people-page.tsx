@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAdminPeople } from "@/client/hooks/use-admin-people";
 import { useBulkRefreshPeople, useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -17,13 +17,31 @@ import { PersonCard } from "./components/person-card";
 export default function AdminPeoplePage() {
 	const { q, page: urlPage = 1 } = useSearch({ from: "/admin/people" });
 	const navigate = useNavigate({ from: "/admin/people" });
-	// The search input is the URL value itself — typing rewrites ?q= (replace),
-	// the query fires on the debounced copy, so Back/refresh restore everything.
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. Back/refresh restore everything from the URL.
 	const searchQuery = q ?? "";
+	const [inputSearch, setInputSearch] = useState(searchQuery);
+	const lastWrittenSearch = useRef(searchQuery);
+
+	useEffect(() => {
+		if (searchQuery !== lastWrittenSearch.current) {
+			lastWrittenSearch.current = searchQuery;
+			setInputSearch(searchQuery);
+		}
+	}, [searchQuery]);
 	const page = urlPage;
 	// Selection spans the pages shown while it lasts, like the admin media list.
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
+	const debouncedSearch = useDebounce({ value: inputSearch, delay: 400 });
+
+	useEffect(() => {
+		const next = debouncedSearch || undefined;
+		if (next !== (searchQuery || undefined)) {
+			lastWrittenSearch.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
+		}
+	}, [debouncedSearch, navigate, searchQuery]);
 	const { people, totalPages, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
@@ -67,10 +85,6 @@ export default function AdminPeoplePage() {
 
 	const setPage = (next: number) => {
 		detach(navigate({ search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }), replace: true }));
-	};
-
-	const handleSearchChange = (value: string) => {
-		detach(navigate({ search: (prev) => ({ ...prev, q: value || undefined, page: undefined }), replace: true }));
 	};
 
 	const handleRetry = () => {
@@ -132,12 +146,7 @@ export default function AdminPeoplePage() {
 			<AdminPageHeader
 				title={m.admin_nav_people()}
 				actions={
-					<AdminSearch
-						value={searchQuery}
-						onChange={handleSearchChange}
-						placeholder={m.admin_people_search()}
-						className="w-full sm:max-w-xs"
-					/>
+					<AdminSearch value={inputSearch} onChange={setInputSearch} placeholder={m.admin_people_search()} className="w-full sm:max-w-xs" />
 				}
 			/>
 

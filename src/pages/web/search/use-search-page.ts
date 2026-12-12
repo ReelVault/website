@@ -1,31 +1,53 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useUniversalSearch } from "@/client/hooks/use-universal-search";
 import { buildSearchRequest } from "@/client/utils/search-request";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 
 /**
- * The URL owns the query, result types and page. Typing rewrites `q` (replace)
- * and the server request follows the 500 ms debounced copy; changing either the
- * query or the type drops `page`, because the old page may no longer exist.
+ * The input owns the in-flight query text locally; the URL's `q` (and the
+ * server request) follow the 500 ms debounced copy, so typing does not run a
+ * router transaction per keystroke. Changing either the settled query or the
+ * type drops `page`, because the old page may no longer exist. External URL
+ * changes (Back/forward, palette jump) resync the local text.
  */
 export function useSearchPage() {
 	const search = useSearch({ from: "/_web/search" });
 	const navigate = useNavigate({ from: "/search" });
-	const debouncedQ = useDebounce({ value: search.q ?? "", delay: 500 });
+	const urlQ = search.q ?? "";
+
+	const [inputQ, setInputQ] = useState(urlQ);
+	const lastWrittenQ = useRef(urlQ);
+
+	useEffect(() => {
+		if (urlQ !== lastWrittenQ.current) {
+			lastWrittenQ.current = urlQ;
+			setInputQ(urlQ);
+		}
+	}, [urlQ]);
+
+	const debouncedQ = useDebounce({ value: inputQ, delay: 500 });
+
+	useEffect(() => {
+		const next = debouncedQ.trim() !== "" ? debouncedQ : undefined;
+		if (next !== (urlQ || undefined)) {
+			lastWrittenQ.current = next ?? "";
+			detach(
+				navigate({
+					search: (prev) => ({ ...prev, q: next, page: undefined }),
+					replace: true,
+					resetScroll: false,
+				}),
+			);
+		}
+	}, [debouncedQ, navigate, urlQ]);
+
 	const page = search.page ?? 1;
 	const request = buildSearchRequest(debouncedQ, search.types, page);
 	const result = useUniversalSearch(request);
 
-	const setQuery = (value: string) => {
-		detach(
-			navigate({
-				search: (prev) => ({ ...prev, q: value.trim() !== "" ? value : undefined, page: undefined }),
-				replace: true,
-				resetScroll: false,
-			}),
-		);
-	};
+	const setQuery = setInputQ;
 
 	const setTypes = (types: string | undefined) => {
 		detach(navigate({ search: (prev) => ({ ...prev, types, page: undefined }), replace: true, resetScroll: false }));
@@ -36,7 +58,7 @@ export function useSearchPage() {
 	};
 
 	return {
-		query: search.q ?? "",
+		query: inputQ,
 		types: search.types,
 		...result,
 		actions: { setQuery, setTypes, setPage },

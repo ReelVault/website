@@ -51,7 +51,7 @@ export function AdminSidebarPluginsGroup({
 					{isPluginsMainMatch && (
 						<SidebarMenuItem>
 							<SidebarMenuButton
-								render={<Link to={"/admin/plugins"} />}
+								render={<Link to={"/admin/plugins"} preloadDelay={250} />}
 								isActive={isPluginsMainActive}
 								tooltip={m.admin_plugin_management()}
 								className="relative"
@@ -98,7 +98,7 @@ export function AdminSidebarPluginsGroup({
 
 											return (
 												<SidebarMenuSubItem key={plugin.id}>
-													<SidebarMenuSubButton render={<Link to={href} />} isActive={isActive}>
+													<SidebarMenuSubButton render={<Link to={href} preloadDelay={250} />} isActive={isActive}>
 														<Puzzle className="text-muted-foreground size-3.5 shrink-0" />
 														<span className="truncate">{plugin.name}</span>
 													</SidebarMenuSubButton>

@@ -35,7 +35,7 @@ export function NavbarSearchGroup() {
 				size="icon-lg"
 				className="2xl:hidden"
 				nativeButton={false}
-				render={<Link to="/search" onClick={handleSearchLinkClick} {...activeProps} />}
+				render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} {...activeProps} />}
 			>
 				<Search data-icon="inline-start" aria-hidden="true" />
 			</Button>
@@ -46,7 +46,7 @@ export function NavbarSearchGroup() {
 					size="lg"
 					className="w-64"
 					nativeButton={false}
-					render={<Link to="/search" onClick={handleSearchLinkClick} {...activeProps} />}
+					render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} {...activeProps} />}
 				>
 					<Search aria-hidden="true" />
 					<span className="flex-1 text-left">{m.components_navbar_search_catalog()}</span>
