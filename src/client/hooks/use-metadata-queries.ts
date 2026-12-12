@@ -31,14 +31,14 @@ const fileSections = ["mediaFiles", "userState"] satisfies DetailsViewSection[];
 
 export const detailsViewQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: [...metadataKeys.detailsView(id), "core"],
+		queryKey: metadataKeys.detailsViewScope(id, "core"),
 		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: coreSections }),
 		staleTime: 30_000,
 	});
 
 const detailsSeasonsQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: [...metadataKeys.detailsView(id), "seasons"],
+		queryKey: metadataKeys.detailsViewScope(id, "seasons"),
 		// This scope's consumers never read `metadata` — project it to the id only instead of re-shipping the full header row.
 		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: seasonSections }),
 		staleTime: 30_000,
@@ -46,7 +46,7 @@ const detailsSeasonsQueryOptions = (id: string) =>
 
 const detailsFilesQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: [...metadataKeys.detailsView(id), "files"],
+		queryKey: metadataKeys.detailsViewScope(id, "files"),
 		// Same id-only projection as the seasons scope: consumers read `mediaFiles`/`userState`/`actions`, never `metadata`.
 		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: fileSections }),
 		staleTime: 30_000,

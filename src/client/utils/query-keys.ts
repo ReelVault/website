@@ -6,6 +6,7 @@ export const metadataKeys = {
 	all: ["metadata"] as const,
 	byId: (id: string) => [...metadataKeys.all, id] as const,
 	detailsView: (id: string) => [...metadataKeys.all, "details-view", id] as const,
+	detailsViewScope: (id: string, scope: "core" | "seasons" | "files") => [...metadataKeys.detailsView(id), scope] as const,
 	cast: (id: string) => [...metadataKeys.all, "cast", id] as const,
 	statuses: () => [...metadataKeys.all, "filter-options", "statuses"] as const,
 	related: (id: string) => [...metadataKeys.all, "related", id] as const,

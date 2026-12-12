@@ -1,18 +1,29 @@
-import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { companyListFields, metadataCardFields } from "../utils/fields";
 import { companyKeys } from "../utils/query-keys";
 import { seedMetadataStates } from "./metadata-state";
 
+const COMPANIES_PAGE_SIZE = 100;
+
+/** Companies by name, one cursor page at a time, so a catalog with more than a page of studios is read to the end. */
 export const companiesListQueryOptions = () =>
-	queryOptions({
+	infiniteQueryOptions({
 		queryKey: companyKeys.list(),
-		queryFn: () => reelvault.companies.getAll({ limit: 100, sortBy: "name", fields: companyListFields }),
+		initialPageParam: undefined as string | undefined,
+		queryFn: ({ pageParam }) =>
+			reelvault.companies.getAll({
+				limit: COMPANIES_PAGE_SIZE,
+				sortBy: "name",
+				fields: companyListFields,
+				...(pageParam === undefined ? {} : { cursor: pageParam }),
+			}),
+		getNextPageParam: (lastPage) => lastPage.nextCursor,
 		staleTime: 1000 * 60 * 10,
 	});
 
 export function useCompanies() {
-	return useQuery(companiesListQueryOptions());
+	return useInfiniteQuery(companiesListQueryOptions());
 }
 
 export const companyDetailsQueryOptions = (id: string) =>

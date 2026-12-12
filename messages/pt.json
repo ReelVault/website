@@ -4857,6 +4857,7 @@
 	"web_collections_open_first": "Abrir o primeiro título",
 	"web_collections_play_all": "Reproduzir a coleção inteira",
 	"web_companies_count_in_catalog": "{count} empresas no catálogo",
+	"web_companies_load_more": "Carregar mais empresas",
 	"web_companies_fetch_failed": "Não foi possível obter as empresas.",
 	"web_company_fetch_failed": "Não foi possível obter a empresa.",
 	"web_continue_watching": "Continuar assistindo",

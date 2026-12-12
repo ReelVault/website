@@ -6,7 +6,9 @@ import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { ApiImage } from "@/components/ui/api-image";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -14,8 +16,9 @@ import { m } from "@/paraglide/messages";
 const COMPANY_SKELETONS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
 export default function CompaniesPage() {
-	const { data, isLoading, isError, refetch } = useCompanies();
-	const companies = data?.data ?? [];
+	const { data, isLoading, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useCompanies();
+	const companies = data?.pages.flatMap((page) => page.data) ?? [];
+	const total = data?.pages[0]?.total ?? companies.length;
 	usePageTitle(m.web_studios_and_companies());
 
 	return (
@@ -28,7 +31,7 @@ export default function CompaniesPage() {
 						<SectionHeading
 							id="companies-heading"
 							title={m.web_all_studios()}
-							description={isLoading ? m.common_loading_catalog() : m.web_companies_count_in_catalog({ count: companies.length })}
+							description={isLoading ? m.common_loading_catalog() : m.web_companies_count_in_catalog({ count: total })}
 						/>
 					</div>
 					{isLoading && (
@@ -95,6 +98,14 @@ export default function CompaniesPage() {
 									)}
 								</LazyRender>
 							))}
+						</div>
+					)}
+					{hasNextPage && (
+						<div className="mt-6 flex justify-center">
+							<Button type="button" variant="outline" disabled={isFetchingNextPage} onClick={() => detach(fetchNextPage())}>
+								{isFetchingNextPage ? <Spinner /> : null}
+								{m.web_companies_load_more()}
+							</Button>
 						</div>
 					)}
 				</section>

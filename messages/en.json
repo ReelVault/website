@@ -4835,6 +4835,7 @@
 	"web_collections_open_first": "Open first title",
 	"web_collections_play_all": "Play entire collection",
 	"web_companies_count_in_catalog": "{count} companies in the catalog",
+	"web_companies_load_more": "Load more companies",
 	"web_companies_fetch_failed": "Could not fetch companies.",
 	"web_company_fetch_failed": "Could not fetch the company.",
 	"web_continue_watching": "Continue watching",

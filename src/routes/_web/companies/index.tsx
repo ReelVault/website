@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_web/companies/")({
 		detach(async () => {
 			const { companiesListQueryOptions } = await import("@/client/hooks/use-companies");
 
-			await queryClient.query({
+			await queryClient.infiniteQuery({
 				...companiesListQueryOptions(),
 				staleTime: "static",
 			});

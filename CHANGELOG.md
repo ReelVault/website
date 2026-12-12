@@ -36,6 +36,7 @@
 
 ### Fixes
 
+- **The studios page lists every company** — it showed only the first 100 and counted those as the whole catalog; it now loads the rest with a "Load more" button and reads the real total.
 - **Remote play, pause and seek show up right away** — the player sends a heartbeat as soon as it pauses, resumes or finishes a remote seek, instead of waiting for the next 10-second tick, so remote controls (the web remote and the mobile app) reflect the new state within about a second.
 - **The player controls hide again after every play and resume** — pausing and resuming with a click or a key without moving the mouse left the controls on screen until the next mouse move, because the hide timer was armed by the handler that ran while the player was still paused. The timer now follows the player state: starting or resuming playback shows the controls and hides them after 3 seconds, a paused player, an open shortcuts or diagnostics panel keeps them, and hovering them holds them until the next movement.
 - **Closing the tab frees the playback slot** — closing or reloading the player tab now releases its playback session right away, with a request that survives the page teardown. The slot used to stay taken for 90 seconds, so the next title could hit the stream limit. A page that goes into the browser's back/forward cache keeps its session.
