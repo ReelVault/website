@@ -1,5 +1,5 @@
 import type { PlaybackViewResponse } from "@reelvault/sdk";
-import type { MediaFileSubtitleDelay, SeriesSubtitleDelay } from "@reelvault/sdk/client";
+import type { MediaFilePreferences, SeriesPreferences } from "@reelvault/sdk/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SubtitleDelayRequest } from "@/pages/player/utils/player-subtitle-delay";
 import { m } from "@/paraglide/messages";
@@ -7,7 +7,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { playbackSessionKeys, subtitleDelayKeys } from "../utils/query-keys";
 
-type SavedDelay = MediaFileSubtitleDelay | SeriesSubtitleDelay;
+type SavedDelay = MediaFilePreferences | SeriesPreferences;
 
 interface SubtitleDelayMutationVariables {
 	target: SubtitleDelayRequest;
@@ -34,24 +34,20 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 	const queryClient = useQueryClient();
 	const fileDelay = useQuery({
 		queryKey: subtitleDelayKeys.file(mediaFileId),
-		queryFn: () => reelvault.me.getMediaFileSubtitleDelay(mediaFileId),
+		queryFn: () => reelvault.me.getMediaFilePreferences(mediaFileId),
 	});
 	const seriesDelay = useQuery({
 		queryKey: subtitleDelayKeys.series(metadataId ?? ""),
-		queryFn: () => reelvault.me.getSeriesSubtitleDelay(metadataId ?? ""),
+		queryFn: () => reelvault.me.getSeriesPreferences(metadataId ?? ""),
 		enabled: Boolean(metadataId),
 	});
 	const mutation = useMutation({
 		mutationFn: ({ target }: SubtitleDelayMutationVariables): Promise<SavedDelay> => {
-			if (target.delayMs === null) {
-				return target.scope === "file"
-					? reelvault.me.resetMediaFileSubtitleDelay(target.id)
-					: reelvault.me.resetSeriesSubtitleDelay(target.id);
-			}
+			const body = { subtitleDelayMs: target.delayMs };
 
 			return target.scope === "file"
-				? reelvault.me.setMediaFileSubtitleDelay(target.id, target.delayMs)
-				: reelvault.me.setSeriesSubtitleDelay(target.id, target.delayMs);
+				? reelvault.me.updateMediaFilePreferences(target.id, body)
+				: reelvault.me.updateSeriesPreferences(target.id, body);
 		},
 		onMutate: async ({ target, fallbackMs }): Promise<SubtitleDelayContext> => {
 			const queryKey = delayKey(target);
@@ -61,11 +57,7 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 			const previousDelay = queryClient.getQueryData<SavedDelay>(queryKey);
 			const previousView = queryClient.getQueryData<PlaybackViewResponse>(viewKey);
 			const nextDelayMs = target.delayMs ?? fallbackMs;
-			queryClient.setQueryData<SavedDelay>(queryKey, (previous) =>
-				previous && "mediaFileId" in previous
-					? { ...previous, subtitleDelayMs: nextDelayMs }
-					: { metadataId: target.id, subtitleDelayMs: nextDelayMs },
-			);
+			queryClient.setQueryData<SavedDelay>(queryKey, (previous) => (previous ? { ...previous, subtitleDelayMs: nextDelayMs } : previous));
 			// Only a file override changes this file's effective shift directly; a series
 			// change is picked up by the refetch below, which applies the server's fallback rules.
 			if (target.scope === "file") {

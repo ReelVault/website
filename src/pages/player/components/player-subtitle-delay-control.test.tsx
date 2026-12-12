@@ -22,43 +22,43 @@ let pendingFileRead: {
 
 await mockClientResource({
 	me: {
-		getMediaFileSubtitleDelay: (id: string) => {
+		getMediaFilePreferences: (id: string) => {
 			calls.push({ method: "getFile", id });
 			if (pendingFileRead) return pendingFileRead.promise;
 
 			return Promise.resolve({ mediaFileId: id, subtitleDelayMs: fileDelayMs });
 		},
-		getSeriesSubtitleDelay: (id: string) => {
+		getSeriesPreferences: (id: string) => {
 			calls.push({ method: "getSeries", id });
 
 			return Promise.resolve({ metadataId: id, subtitleDelayMs: seriesDelayMs });
 		},
-		setMediaFileSubtitleDelay: (id: string, delayMs: number) => {
-			calls.push({ method: "setFile", id, delayMs });
+		updateMediaFilePreferences: (id: string, body: { subtitleDelayMs: number | null }) => {
+			if (body.subtitleDelayMs === null) {
+				calls.push({ method: "resetFile", id });
+				// The file GET reports the effective delay, which falls back to the series.
+				fileDelayMs = seriesDelayMs;
+
+				return Promise.resolve({ mediaFileId: id, subtitleDelayMs: seriesDelayMs });
+			}
+			calls.push({ method: "setFile", id, delayMs: body.subtitleDelayMs });
 			if (failNextWrite) return Promise.reject({ code: "playback.subtitle_delay_out_of_range", params: { min: -10000, max: 10000 } });
-			fileDelayMs = delayMs;
+			fileDelayMs = body.subtitleDelayMs;
 
-			return Promise.resolve({ mediaFileId: id, subtitleDelayMs: delayMs });
+			return Promise.resolve({ mediaFileId: id, subtitleDelayMs: body.subtitleDelayMs });
 		},
-		resetMediaFileSubtitleDelay: (id: string) => {
-			calls.push({ method: "resetFile", id });
-			// The file GET reports the effective delay, which falls back to the series.
-			fileDelayMs = seriesDelayMs;
+		updateSeriesPreferences: (id: string, body: { subtitleDelayMs: number | null }) => {
+			if (body.subtitleDelayMs === null) {
+				calls.push({ method: "resetSeries", id });
+				seriesDelayMs = 0;
 
-			return Promise.resolve({ mediaFileId: id, subtitleDelayMs: seriesDelayMs });
-		},
-		setSeriesSubtitleDelay: (id: string, delayMs: number) => {
-			calls.push({ method: "setSeries", id, delayMs });
+				return Promise.resolve({ metadataId: id, subtitleDelayMs: 0 });
+			}
+			calls.push({ method: "setSeries", id, delayMs: body.subtitleDelayMs });
 			if (failNextWrite) return Promise.reject({ code: "playback.subtitle_delay_id_required" });
-			seriesDelayMs = delayMs;
+			seriesDelayMs = body.subtitleDelayMs;
 
-			return Promise.resolve({ metadataId: id, subtitleDelayMs: delayMs });
-		},
-		resetSeriesSubtitleDelay: (id: string) => {
-			calls.push({ method: "resetSeries", id });
-			seriesDelayMs = 0;
-
-			return Promise.resolve({ metadataId: id, subtitleDelayMs: 0 });
+			return Promise.resolve({ metadataId: id, subtitleDelayMs: body.subtitleDelayMs });
 		},
 	},
 });
