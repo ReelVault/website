@@ -6,6 +6,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchlistFields } from "../utils/fields";
 import { metadataKeys, watchlistKeys } from "../utils/query-keys";
+import { fetchMetadataStates } from "./metadata-state";
 
 // One page per request: filters, sorting and paging all run in SQL. The server
 // hydrates each item's metadata card, so a page still costs a single request.
@@ -97,7 +98,6 @@ export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
 // queryFn. Result: 1 request for a full grid instead of N.
 
 const BATCH_WINDOW_MS = 25;
-const BATCH_MAX_IDS = 500;
 
 let pendingStatusIds = new Set<string>();
 let statusBatchPromise: Promise<Map<string, boolean>> | null = null;
@@ -108,27 +108,10 @@ export function resetWatchlistBatch(): void {
 	statusBatchPromise = null;
 }
 
-async function fetchStatusBatch(ids: string[]): Promise<Map<string, boolean>> {
-	if (ids.length === 0) return new Map();
-
-	const response = await reelvault.me.getWatchlistStatuses(ids);
-
-	return new Map(response.statuses.map((status) => [status.metadataId, status.inWatchlist]));
-}
-
-/** Chunk oversized batches instead of silently dropping the overflow (cards defaulted to false). */
 async function fetchStatusBatches(ids: string[]): Promise<Map<string, boolean>> {
-	const parts = await Promise.all(
-		Array.from({ length: Math.ceil(ids.length / BATCH_MAX_IDS) }, (_, index) =>
-			fetchStatusBatch(ids.slice(index * BATCH_MAX_IDS, (index + 1) * BATCH_MAX_IDS)),
-		),
-	);
-	const merged = new Map<string, boolean>();
-	for (const part of parts) {
-		for (const [metadataId, inWatchlist] of part) merged.set(metadataId, inWatchlist);
-	}
+	const states = await fetchMetadataStates(ids);
 
-	return merged;
+	return new Map([...states].map(([metadataId, state]) => [metadataId, state.inWatchlist]));
 }
 
 function scheduleStatusBatch(): Promise<Map<string, boolean>> {
@@ -149,7 +132,7 @@ function scheduleStatusBatch(): Promise<Map<string, boolean>> {
 }
 
 export function useIsOnWatchlist(metadataId: string) {
-	// Server-owned boolean (GET /me/watchlist/statuses batch / GET /me/watchlist/:id) —
+	// Server-owned boolean (GET /metadata?include=state batch / GET /me/watchlist/:id) —
 	// fetching the whole watchlist and matching client-side misses items beyond the page limit.
 	const query = useQuery({
 		queryKey: watchlistKeys.status(metadataId),

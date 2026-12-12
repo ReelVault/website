@@ -1,11 +1,10 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { WatchStatusesResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /**
  * Every poster on a grid asks for its own watch status, but the cards that mount together must
- * share ONE `GET /me/watch-statuses` request, and each card must read its own row of the reply.
+ * share ONE `GET /metadata?include=state` request, and each card must read its own row of the reply.
  */
 
 ensureDom();
@@ -15,18 +14,23 @@ const { reelvault } = await import("@/client/client");
 const { useWatchStatus } = await import("@/client/hooks/use-watch-status");
 
 const requests: string[][] = [];
-const originalGetWatchStatuses = reelvault.me.getWatchStatuses.bind(reelvault.me);
+const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
 
-reelvault.me.getWatchStatuses = (ids: string[]): Promise<WatchStatusesResponse> => {
-	requests.push(ids);
+reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
+	requests.push((query?.metadataIds ?? "").split(","));
 
 	return Promise.resolve({
-		statuses: [
-			{ metadataId: "title-0", status: "watched", progressPercent: null },
-			{ metadataId: "title-1", status: "in_progress", progressPercent: 40 },
+		data: [
+			{ id: "title-0", state: { inWatchlist: false, status: "watched", progressPercent: null } },
+			{ id: "title-1", state: { inWatchlist: false, status: "in_progress", progressPercent: 40 } },
 		],
+		page: 1,
+		limit: 500,
+		total: 2,
+		totalPages: 1,
+		hasMore: false,
 	});
-};
+}) as typeof reelvault.metadata.getAll;
 
 function Card({ metadataId }: { metadataId: string }) {
 	const { status, progressPercent } = useWatchStatus(metadataId);
@@ -42,7 +46,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.me.getWatchStatuses = originalGetWatchStatuses;
+	reelvault.metadata.getAll = originalGetAll;
 });
 registerDomSuite();
 
