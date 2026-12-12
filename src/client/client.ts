@@ -68,12 +68,11 @@ function isSameOriginHosting(): boolean {
 	return document.querySelector<HTMLMetaElement>('meta[name="reelvault-api-origin"]')?.content === "same-origin";
 }
 
-export function getReelVaultApiUrl(): string {
+function computeReelVaultApiUrl(envUrl: string | undefined): string {
 	if (typeof window !== "undefined") {
 		// Single-port hosting: the server served this page, so it also serves /v1 here.
 		if (isSameOriginHosting()) return window.location.origin;
 
-		const envUrl = getEnvApiUrl();
 		if (envUrl) {
 			const absoluteEnvUrl = normalizeApiBaseUrl(envUrl);
 			const parsed = new URL(absoluteEnvUrl);
@@ -114,9 +113,60 @@ export function getReelVaultApiUrl(): string {
 		return `${window.location.protocol}//api.${hostname}`;
 	}
 
-	const envUrl = getEnvApiUrl();
-
 	return envUrl === undefined ? "http://localhost:3030" : normalizeApiBaseUrl(envUrl);
+}
+
+let cachedApiUrl:
+	| {
+			envUrl: string | undefined;
+			window: unknown;
+			document: unknown;
+			protocol: string | undefined;
+			hostname: string | undefined;
+			origin: string | undefined;
+			querySelector: unknown;
+			value: string;
+	  }
+	| undefined;
+
+/**
+ * Memoized on a fingerprint of every cheap input the computation reads (env
+ * value, window/document identity, location fields, and the `querySelector`
+ * function identity a test stub may swap). A computation that throws is
+ * never cached, so the relative-env error stays thrown on every call until
+ * the env changes. The same-origin meta marker is server-injected static
+ * HTML, so one DOM query per document replaces one per resolution.
+ */
+export function getReelVaultApiUrl(): string {
+	const envUrl = getEnvApiUrl();
+	const windowObject = typeof window === "undefined" ? undefined : window;
+	const documentObject = typeof document === "undefined" ? undefined : document;
+	const location = windowObject?.location;
+	const protocol = location?.protocol;
+	const hostname = location?.hostname;
+	const origin = location?.origin;
+	// Read as a plain property: the reference is only compared for identity,
+	// never called detached (the call in isSameOriginHosting keeps its receiver).
+	const querySelector: unknown = documentObject === undefined ? undefined : Reflect.get(documentObject, "querySelector");
+
+	if (
+		cachedApiUrl &&
+		cachedApiUrl.envUrl === envUrl &&
+		cachedApiUrl.window === windowObject &&
+		cachedApiUrl.document === documentObject &&
+		cachedApiUrl.protocol === protocol &&
+		cachedApiUrl.hostname === hostname &&
+		cachedApiUrl.origin === origin &&
+		cachedApiUrl.querySelector === querySelector
+	) {
+		return cachedApiUrl.value;
+	}
+
+	const value = computeReelVaultApiUrl(envUrl);
+
+	cachedApiUrl = { envUrl, window: windowObject, document: documentObject, protocol, hostname, origin, querySelector, value };
+
+	return value;
 }
 
 /**

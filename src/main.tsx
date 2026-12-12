@@ -5,6 +5,7 @@ import ReactDOM from "react-dom/client";
 import { LoadingScreen } from "./components/loading-screen";
 import { NotFoundScreen } from "./components/router/not-found-screen";
 import { RouteErrorScreen } from "./components/router/route-error-screen";
+import { detach } from "./lib/detach";
 import { installLocalErrorReporting } from "./lib/local-error-reporting";
 import { queryClient } from "./lib/query-client";
 import { routeTree } from "./routeTree.gen";
@@ -40,6 +41,31 @@ declare module "@tanstack/react-router" {
 		router: typeof router;
 	}
 }
+
+/**
+ * Start fetching the matched routes' lazy chunks immediately, before the
+ * router's load lane resolves `beforeLoad` (viewer + auth guard). The
+ * router only starts component chunk loads after those guards settle, which
+ * serializes a full viewer RTT in front of every cold deep link. Calling
+ * a lazy component's `preload()` early is deduped by the retryable loader
+ * behind it, so the router's own load reuses the same in-flight fetch.
+ * Failures are detached: the router's own load attempt surfaces them (and
+ * the stale-chunk reload guard) exactly as before.
+ */
+function preloadInitialRouteChunks(): void {
+	try {
+		for (const match of router.matchRoutes(window.location.pathname)) {
+			const component = router.routesById[match.routeId].options.component;
+			const pending = component?.preload?.();
+			if (pending) detach(pending);
+		}
+	} catch {
+		// Matching the current location cannot fail in practice; chunk
+		// preloading is an optimization, never a navigation prerequisite.
+	}
+}
+
+preloadInitialRouteChunks();
 
 const rootElement = document.getElementById("root");
 if (rootElement && !rootElement.innerHTML) {

@@ -1,4 +1,4 @@
-import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, MetadataType, WatchlistSorting } from "@reelvault/sdk";
+import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, LibraryType, MetadataType, WatchlistSorting } from "@reelvault/sdk";
 import type { Top10Window } from "@reelvault/sdk/client";
 import type { UniversalSearchRequest } from "./search-request";
 
@@ -62,7 +62,7 @@ export const adminSettingsKeys = {
 
 export const libraryKeys = {
 	all: ["libraries"] as const,
-	list: (type: "movies" | "tv_shows") => [...libraryKeys.all, type] as const,
+	list: (type: LibraryType) => [...libraryKeys.all, type] as const,
 	detail: (id: string) => [...libraryKeys.all, "detail", id] as const,
 	ignoreAssets: (id: string) => [...libraryKeys.all, "ignored-assets", id] as const,
 	scanProgress: () => [...libraryKeys.all, "scan-progress"] as const,

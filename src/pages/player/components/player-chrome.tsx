@@ -1,5 +1,16 @@
 import { cn } from "cn";
-import { lazy, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, Suspense, useEffect, useState } from "react";
+import { Layers, ListVideo, Moon, Settings, SquareStack, Subtitles } from "lucide-react";
+import {
+	lazy,
+	type FocusEvent as ReactFocusEvent,
+	type ReactNode,
+	type PointerEvent as ReactPointerEvent,
+	type RefObject,
+	Suspense,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { setPlayerBridgeState, usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
@@ -15,8 +26,10 @@ import {
 	usePlayerTime,
 	usePlayerVolume,
 } from "../player-context";
+import { useSleepTimer } from "../utils/player-sleep-timer";
 import { togglePlayPause } from "../utils/player-utils";
 import { PlayerAnnouncer } from "./player-announcer";
+import { PlayerControlButton } from "./player-control-button";
 import { PlayerFeedbackHud } from "./player-feedback-hud";
 import { PlayerFooter } from "./player-footer";
 import { PlayerHeader } from "./player-header";
@@ -28,8 +41,10 @@ import { PlayerSubtitleOverlay } from "./player-subtitle-overlay";
 
 // Interaction-only player surfaces — lazy so their code (dialogs, drawers,
 // menus, ~2k lines + their dep trees) never lands in the critical playback
-// path. Mounted through Suspense fallback={null}, gated on open where the
-// component is controlled (same pattern as metadata-card-dialogs).
+// path. The footer dialogs below are split: an eager shell (trigger only,
+// further down this file) renders instantly, and the lazy content mounts on
+// first open and stays mounted. Diagnostics/shortcuts are fully gated on
+// their open state (same pattern as metadata-card-dialogs).
 const PlayerChaptersDrawer = lazy(async () => ({ default: (await import("./player-chapters-drawer")).PlayerChaptersDrawer }));
 const PlayerAudioSubtitlesDialog = lazy(async () => ({
 	default: (await import("./player-audio-subtitles-dialog")).PlayerAudioSubtitlesDialog,
@@ -40,6 +55,14 @@ const PlayerSettingsMenu = lazy(async () => ({ default: (await import("./player-
 const PlayerSleepTimerMenu = lazy(async () => ({ default: (await import("./player-sleep-timer-menu")).PlayerSleepTimerMenu }));
 const PlayerShortcutsDialog = lazy(async () => ({ default: (await import("./player-shortcuts-dialog")).PlayerShortcutsDialog }));
 const PlayerEqualizerDrawer = lazy(async () => ({ default: (await import("./player-equalizer-drawer")).PlayerEqualizerDrawer }));
+
+// Chunk warmers for the trigger shells below. Module-level so no dynamic
+// import expression appears inside a component (the compiler cannot lower it).
+const preloadChaptersDrawer = () => import("./player-chapters-drawer");
+const preloadEpisodesDrawer = () => import("./player-episodes-drawer");
+const preloadAudioSubtitlesDialog = () => import("./player-audio-subtitles-dialog");
+const preloadSleepTimerMenu = () => import("./player-sleep-timer-menu");
+const preloadSettingsMenu = () => import("./player-settings-menu");
 
 export interface PlayerChromeProps {
 	diagnosticsOpen: boolean;
@@ -55,6 +78,8 @@ export interface PlayerChromeProps {
 	onShortcutsOpenChange: (open: boolean) => void;
 	shortcutsDisabled: boolean;
 	onShortcutsDisabledChange: (disabled: boolean) => void;
+	/** Episodes drawer target facts, computed by the surface (which owns the route search). Null/absent hides the trigger. */
+	episodesTrigger?: { isCollectionMode: boolean } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -72,6 +97,7 @@ export function PlayerChrome({
 	onShortcutsOpenChange,
 	shortcutsDisabled,
 	onShortcutsDisabledChange,
+	episodesTrigger,
 }: PlayerChromeProps) {
 	const [equalizerOpen, setEqualizerOpen] = useState(false);
 	const [focusWithin, setFocusWithin] = useState(false);
@@ -146,18 +172,16 @@ export function PlayerChrome({
 				<div className={chromeVisible ? "pointer-events-auto" : "pointer-events-none"}>
 					<PlayerFooter>
 						<PlayerFooterPlugins />
-						<Suspense fallback={null}>
-							<PlayerChaptersDrawer />
-							<PlayerEpisodesDrawer />
-							<PlayerAudioSubtitlesDialog />
-							<PlayerSleepTimerMenu />
-							<PlayerSettingsMenu
-								onOpenShortcuts={() => onShortcutsOpenChange(true)}
-								onOpenEqualizer={() => setEqualizerOpen(true)}
-								shortcutsDisabled={shortcutsDisabled}
-								onShortcutsDisabledChange={onShortcutsDisabledChange}
-							/>
-						</Suspense>
+						<PlayerChaptersTrigger />
+						<PlayerEpisodesTrigger episodesTrigger={episodesTrigger} />
+						<PlayerAudioSubtitlesTrigger />
+						<PlayerSleepTimerTrigger />
+						<PlayerSettingsTrigger
+							onOpenShortcuts={() => onShortcutsOpenChange(true)}
+							onOpenEqualizer={() => setEqualizerOpen(true)}
+							shortcutsDisabled={shortcutsDisabled}
+							onShortcutsDisabledChange={onShortcutsDisabledChange}
+						/>
 					</PlayerFooter>
 				</div>
 			</div>
@@ -275,6 +299,230 @@ function PlayerBridgeSync() {
 	useEffect(() => () => setPlayerBridgeState({}), []);
 
 	return null;
+}
+
+// ---------------------------------------------------------------------------
+// Footer dialog shells — the trigger stays eager so the footer buttons exist
+// from the first paint; the lazy content (dialog/drawer/menu chunk) mounts on
+// first open and stays mounted (exit animations and internal state preserved).
+// Hovering/focusing a trigger warms its chunk so the first open stays instant.
+// ---------------------------------------------------------------------------
+
+function useLazyDialogShell(preload: () => Promise<unknown>) {
+	const [open, setOpen] = useState(false);
+	const [everOpened, setEverOpened] = useState(false);
+	const triggerRef = useRef<HTMLButtonElement | null>(null);
+	const warmedRef = useRef(false);
+	const openNow = () => {
+		setEverOpened(true);
+		setOpen(true);
+	};
+	const warm = () => {
+		if (warmedRef.current) return;
+		warmedRef.current = true;
+		detach(preload());
+	};
+
+	return { open, setOpen, everOpened, triggerRef, openNow, warm };
+}
+
+function PlayerDialogTrigger({
+	description,
+	ariaLabel,
+	haspopup,
+	open,
+	triggerRef,
+	onOpen,
+	onWarm,
+	className,
+	children,
+}: {
+	description: string;
+	ariaLabel?: string;
+	haspopup: "dialog" | "menu";
+	open: boolean;
+	triggerRef: RefObject<HTMLButtonElement | null>;
+	onOpen: () => void;
+	onWarm: () => void;
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<PlayerControlButton
+			description={description}
+			className={className}
+			render={
+				<button
+					type="button"
+					ref={triggerRef}
+					aria-label={ariaLabel ?? description}
+					aria-haspopup={haspopup}
+					aria-expanded={open}
+					onClick={(event) => {
+						// Safari does not focus buttons on click; Base UI returns focus to the previously focused element on close.
+						event.currentTarget.focus();
+						onOpen();
+					}}
+					onPointerEnter={onWarm}
+					onFocus={onWarm}
+				/>
+			}
+		>
+			{children}
+		</PlayerControlButton>
+	);
+}
+
+function PlayerChaptersTrigger() {
+	const chapters = usePlayerInfo().chapters ?? [];
+	const shell = useLazyDialogShell(preloadChaptersDrawer);
+
+	if (chapters.length === 0) return null;
+
+	return (
+		<>
+			<PlayerDialogTrigger
+				description={m.player_chapters()}
+				haspopup="dialog"
+				open={shell.open}
+				triggerRef={shell.triggerRef}
+				onOpen={shell.openNow}
+				onWarm={shell.warm}
+			>
+				<ListVideo className="size-5" aria-hidden="true" />
+			</PlayerDialogTrigger>
+			{shell.everOpened && (
+				<Suspense fallback={null}>
+					<PlayerChaptersDrawer open={shell.open} onOpenChange={shell.setOpen} finalFocusRef={shell.triggerRef} />
+				</Suspense>
+			)}
+		</>
+	);
+}
+
+function PlayerEpisodesTrigger({ episodesTrigger }: { episodesTrigger?: { isCollectionMode: boolean } | null }) {
+	const shell = useLazyDialogShell(preloadEpisodesDrawer);
+
+	if (!episodesTrigger) return null;
+
+	const label = episodesTrigger.isCollectionMode ? m.web_movie_collection() : m.player_seasons_and_episodes();
+
+	return (
+		<>
+			<PlayerDialogTrigger
+				description={label}
+				haspopup="dialog"
+				open={shell.open}
+				triggerRef={shell.triggerRef}
+				onOpen={shell.openNow}
+				onWarm={shell.warm}
+			>
+				{episodesTrigger.isCollectionMode ? (
+					<Layers className="size-5" aria-hidden="true" />
+				) : (
+					<SquareStack className="size-5" aria-hidden="true" />
+				)}
+			</PlayerDialogTrigger>
+			{shell.everOpened && (
+				<Suspense fallback={null}>
+					<PlayerEpisodesDrawer open={shell.open} onOpenChange={shell.setOpen} finalFocusRef={shell.triggerRef} />
+				</Suspense>
+			)}
+		</>
+	);
+}
+
+function PlayerAudioSubtitlesTrigger() {
+	const shell = useLazyDialogShell(preloadAudioSubtitlesDialog);
+
+	return (
+		<>
+			<PlayerDialogTrigger
+				description={m.player_audio_subtitles()}
+				haspopup="dialog"
+				open={shell.open}
+				triggerRef={shell.triggerRef}
+				onOpen={shell.openNow}
+				onWarm={shell.warm}
+			>
+				<Subtitles className="size-5" aria-hidden="true" />
+			</PlayerDialogTrigger>
+			{shell.everOpened && (
+				<Suspense fallback={null}>
+					<PlayerAudioSubtitlesDialog open={shell.open} onOpenChange={shell.setOpen} finalFocusRef={shell.triggerRef} />
+				</Suspense>
+			)}
+		</>
+	);
+}
+
+function PlayerSleepTimerTrigger() {
+	const sleepTimer = useSleepTimer();
+	const shell = useLazyDialogShell(preloadSleepTimerMenu);
+
+	return (
+		<>
+			<PlayerDialogTrigger
+				description={m.player_sleep_timer()}
+				haspopup="menu"
+				open={shell.open}
+				triggerRef={shell.triggerRef}
+				onOpen={shell.openNow}
+				onWarm={shell.warm}
+				className={sleepTimer.kind === "off" ? undefined : "text-primary"}
+			>
+				<Moon className="size-5" aria-hidden="true" />
+			</PlayerDialogTrigger>
+			{shell.everOpened && (
+				<Suspense fallback={null}>
+					<PlayerSleepTimerMenu open={shell.open} onOpenChange={shell.setOpen} anchorRef={shell.triggerRef} />
+				</Suspense>
+			)}
+		</>
+	);
+}
+
+function PlayerSettingsTrigger({
+	onOpenShortcuts,
+	onOpenEqualizer,
+	shortcutsDisabled,
+	onShortcutsDisabledChange,
+}: {
+	onOpenShortcuts?: () => void;
+	onOpenEqualizer?: () => void;
+	shortcutsDisabled?: boolean;
+	onShortcutsDisabledChange?: (disabled: boolean) => void;
+}) {
+	const shell = useLazyDialogShell(preloadSettingsMenu);
+
+	return (
+		<>
+			<PlayerDialogTrigger
+				description={m.player_settings_word()}
+				ariaLabel={m.player_settings_heading()}
+				haspopup="dialog"
+				open={shell.open}
+				triggerRef={shell.triggerRef}
+				onOpen={shell.openNow}
+				onWarm={shell.warm}
+			>
+				<Settings className="size-5" aria-hidden="true" />
+			</PlayerDialogTrigger>
+			{shell.everOpened && (
+				<Suspense fallback={null}>
+					<PlayerSettingsMenu
+						open={shell.open}
+						onOpenChange={shell.setOpen}
+						finalFocusRef={shell.triggerRef}
+						onOpenShortcuts={onOpenShortcuts}
+						onOpenEqualizer={onOpenEqualizer}
+						shortcutsDisabled={shortcutsDisabled}
+						onShortcutsDisabledChange={onShortcutsDisabledChange}
+					/>
+				</Suspense>
+			)}
+		</>
+	);
 }
 
 // Live-playhead bridge for footer plugin buttons — same isolation as above:

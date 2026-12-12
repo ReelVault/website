@@ -1,6 +1,7 @@
 import type { ClientCapabilities } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Check, Eye, EyeOff, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Subtitles, Timer } from "lucide-react";
+import type { RefObject } from "react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -817,7 +818,16 @@ function SyncTab({
 	);
 }
 
-export function PlayerAudioSubtitlesDialog() {
+export function PlayerAudioSubtitlesDialog({
+	open: openProp,
+	onOpenChange: onOpenChangeProp,
+	finalFocusRef,
+}: {
+	/** Controlled mode (footer shell): the trigger lives in the chrome and this renders only the dialog. Omit both for the standalone trigger+dialog. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	finalFocusRef?: RefObject<HTMLElement | null>;
+} = {}) {
 	const { audioStreams, selectedAudioStream, onAudioStreamChange } = usePlayerSettings();
 	const capabilities = useClientCapabilities();
 	const {
@@ -838,7 +848,10 @@ export function PlayerAudioSubtitlesDialog() {
 	const subtitleOutline = useSubtitleOutline();
 	const subtitleScale = useSubtitleScale();
 
-	const [isOpen, setIsOpen] = useState(false);
+	const [internalOpen, setInternalOpen] = useState(false);
+	const isControlled = openProp !== undefined;
+	const isOpen = openProp ?? internalOpen;
+	const setIsOpen = onOpenChangeProp ?? setInternalOpen;
 	const [pendingAssSubtitleId, setPendingAssSubtitleId] = useState<string | undefined>();
 	const [activeTab, setActiveTab] = useState<DialogTab>("media");
 	const [showIncompatibleAudio, setShowIncompatibleAudio] = useState(false);
@@ -873,11 +886,13 @@ export function PlayerAudioSubtitlesDialog() {
 
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
-			<PlayerControlButton description={m.player_audio_subtitles()} render={<DialogTrigger aria-label={m.player_audio_subtitles()} />}>
-				<Subtitles className="size-5" aria-hidden="true" />
-			</PlayerControlButton>
+			{!isControlled && (
+				<PlayerControlButton description={m.player_audio_subtitles()} render={<DialogTrigger aria-label={m.player_audio_subtitles()} />}>
+					<Subtitles className="size-5" aria-hidden="true" />
+				</PlayerControlButton>
+			)}
 
-			<DialogContent size="4xl" mobile="panel" className="max-h-[85vh] w-full">
+			<DialogContent finalFocus={finalFocusRef} size="4xl" mobile="panel" className="max-h-[85vh] w-full">
 				<DialogHeader className="mb-3">
 					<DialogTitle>{m.player_audio_subtitles()}</DialogTitle>
 					<DialogDescription>{m.player_pick_preferred_tracks()}</DialogDescription>

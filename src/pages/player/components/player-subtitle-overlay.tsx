@@ -4,6 +4,7 @@ import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/
 import { usePlayerSubtitles, usePlayerTime } from "../player-context";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import { parseSubtitleMarkup } from "../utils/subtitle-markup.utils";
+import { cuesActiveAt } from "./player-subtitle-cues";
 import { parseSubtitles, type SubtitleCue } from "./player-subtitle-parser";
 
 const COLOR_CLASSES = {
@@ -26,10 +27,6 @@ export interface CueStyling {
 	/** Selected UI font token; script fallbacks still take precedence per cue. */
 	fontClass: string;
 	outlineClass: string;
-}
-
-function cuesActiveAt(cues: readonly SubtitleCue[], time: number): SubtitleCue[] {
-	return cues.filter((cue) => time >= cue.startTime && time <= cue.endTime);
 }
 
 /**

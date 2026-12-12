@@ -1,5 +1,5 @@
-import { WifiOff } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { WifiOffIcon } from "@/components/eager-icons";
 import { m } from "@/paraglide/messages";
 
 function subscribeOnline(callback: () => void) {
@@ -45,7 +45,7 @@ export function OfflineBanner() {
 			role="status"
 			className="bg-warning text-warning-foreground fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-(--z-banner) flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold shadow-lg md:bottom-0"
 		>
-			<WifiOff className="size-4" aria-hidden="true" />
+			<WifiOffIcon className="size-4" aria-hidden="true" />
 			{m.common_offline_banner()}
 		</div>
 	);

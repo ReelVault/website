@@ -1,5 +1,6 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
+import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
@@ -132,6 +133,11 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 	const volumeState = usePlayerVolume();
 	const diagnosticsToggle = usePlayerDiagnosticsToggle();
 	const cast = usePlayerCast();
+	// The episodes trigger lives in the chrome shell, which has no route context of
+	// its own in tests; the surface (always under the router) resolves the target here.
+	const playerSearch = useSearch({ from: "/player/$id" });
+	const isCollectionMode = Boolean(playerSearch.collection);
+	const episodesTrigger = info.episodeId != null || (isCollectionMode && Boolean(playerSearch.collectionId)) ? { isCollectionMode } : null;
 
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [shortcutsDisabled, setShortcutsDisabled] = useState(getShortcutsDisabledCookie);
@@ -272,6 +278,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					onShortcutsOpenChange={setShortcutsOpen}
 					shortcutsDisabled={shortcutsDisabled}
 					onShortcutsDisabledChange={handleToggleShortcutsDisabled}
+					episodesTrigger={episodesTrigger}
 				/>
 
 				{cast.phase !== "idle" && <PlayerCastOverlay />}

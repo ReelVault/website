@@ -1,13 +1,16 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
+import { currentProfileQueryOptions } from "@/client/hooks/use-current-profile";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { viewerQueryOptions } from "@/client/hooks/use-viewer";
 import { TanStackDevtools } from "@/components/dev/tanstack-devtools";
 import { NotFoundScreen } from "@/components/router/not-found-screen";
 import { RouteErrorScreen } from "@/components/router/route-error-screen";
 import { RouteProgressBar } from "@/components/router/route-progress-bar";
+import { detach } from "@/lib/detach";
 import { withTimeout } from "@/lib/with-timeout";
 import { RootLayout } from "@/pages/root-layout";
+import { isPublicNoSessionPath } from "@/utils/public-paths";
 
 export interface RouterContext {
 	queryClient: QueryClient;
@@ -38,6 +41,24 @@ export async function ensureSetupComplete(queryClient: QueryClient): Promise<voi
 export const Route = createRootRouteWithContext<RouterContext>()({
 	beforeLoad: async ({ context, location }) => {
 		if (location.pathname === "/setup") return;
+
+		// Warm /me in parallel with the authoritative bootstrap below: the
+		// shell's useCurrentUser would otherwise start it only after the
+		// route load and first render settle, delaying the realtime socket
+		// and every profile-gated surface by a serial RTT. React Query
+		// dedupes by key, so the mount reuses this fetch. Public no-session
+		// paths keep today's guaranteed-401 skip. A failed warm-up (signed
+		// out, offline) stays in the shared cache for useQuery to surface.
+		if (!isPublicNoSessionPath(location.pathname)) {
+			detach(async () => {
+				try {
+					await context.queryClient.query(currentProfileQueryOptions());
+				} catch {
+					// Warm-up only: the failed entry stays cached for useQuery.
+					return;
+				}
+			});
+		}
 
 		await ensureSetupComplete(context.queryClient);
 	},

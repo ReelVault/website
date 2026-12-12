@@ -8,6 +8,7 @@ import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_DETAIL_ROUTES } from "@/utils/library-kind";
 import { applyLibraryOrder, moveLibrary, resetLibraryOrder, setLibraryOrder } from "@/utils/library-order-preferences";
 
 /**
@@ -22,7 +23,6 @@ export function LibraryHeader({
 	currentLibrary: RequireFields<Library, "id" | "type" | "name">;
 	allLibraries: Array<RequireFields<Library, "id" | "name">>;
 }) {
-	const isMovies = currentLibrary.type === "movies";
 	const { profile } = useCurrentUser();
 	const { ids } = useLibraryOrder();
 	const [reordering, setReordering] = useState(false);
@@ -94,7 +94,7 @@ export function LibraryHeader({
 								return (
 									<li key={library.id}>
 										<Link
-											to={isMovies ? "/movies/$id" : "/series/$id"}
+											to={LIBRARY_DETAIL_ROUTES[currentLibrary.type]}
 											params={{ id: library.id }}
 											aria-current={isCurrent ? "page" : undefined}
 											className={cn(

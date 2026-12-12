@@ -12,6 +12,7 @@ import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_METADATA_TYPES } from "@/utils/library-kind";
 import {
 	type LibraryCardSize,
 	type LibrarySortBy,
@@ -158,7 +159,7 @@ export function LibraryLayout({
 	currentLibrary: RequireFields<Library, "id" | "type" | "name">;
 	allLibraries: Array<RequireFields<Library, "id" | "name">>;
 }) {
-	const metadataType: MetadataType = currentLibrary.type === "movies" ? "movie" : "tv_show";
+	const metadataType: MetadataType = LIBRARY_METADATA_TYPES[currentLibrary.type];
 	const { state, actions, data, filters } = useLibraryLogic(currentLibrary.id, metadataType);
 	const { profile } = useCurrentUser();
 	const viewPreferences = useLibraryViewPreferences();

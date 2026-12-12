@@ -211,12 +211,12 @@ export function useMyPlaybackSessions(options?: { refetchInterval?: number }) {
 		queryKey: playbackSessionKeys.mine(),
 		queryFn: () => reelvault.playbackSessions.listMine(),
 		// Realtime `playback:session:started/ended` events refresh the list, so the
-		// poll only needs to be fast while a session is actually running; back off
-		// when the list is empty.
+		// poll only needs to be fast while a session is actually running. The
+		// remote page refetches on started/ended, so no idle cadence is needed;
+		// the active cadence keeps session summaries fresh while one runs.
 		refetchInterval: pollWhile<MyPlaybackSessionsResponse>({
 			isActive: (data) => (data?.data.length ?? 0) > 0,
 			activeMs: options?.refetchInterval ?? 15_000,
-			idleMs: 60_000,
 			stopAfterFailures: 3,
 		}),
 		refetchIntervalInBackground: false,

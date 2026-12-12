@@ -4,8 +4,12 @@ import { PageHeader } from "@/components/page-header";
 import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { genresIcons } from "@/utils/genres-icons";
+
+/** Mirrors the Tailwind `lg` breakpoint below, which hides this header. */
+const DESKTOP_POSTER_QUERY = "(min-width: 64rem)";
 
 interface DetailsHeaderMobileProps {
 	title: string;
@@ -18,20 +22,26 @@ interface DetailsHeaderMobileProps {
 }
 
 export function DetailsHeaderMobile({ title, originalTitle, posterId, posterUpdatedAt, avgScore, year, genres }: DetailsHeaderMobileProps) {
+	// The desktop header renders its own poster from `lg` up; priority images fetch
+	// even when display:none, so mount this one only where it can actually be seen.
+	const isDesktopPoster = useMediaQuery(DESKTOP_POSTER_QUERY);
+
 	return (
 		<div className="flex gap-4 lg:hidden">
 			<div className="border-border/80 bg-card relative w-28 shrink-0 self-start overflow-hidden rounded-xl border shadow-lg">
 				<div className="aspect-2/3">
-					<ApiImage
-						fileId={posterId}
-						cacheKey={posterUpdatedAt}
-						alt={title || m.web_details_poster_alt()}
-						width={224}
-						aspectRatio={2 / 3}
-						priority
-						sizes="112px"
-						className="object-cover"
-					/>
+					{!isDesktopPoster && (
+						<ApiImage
+							fileId={posterId}
+							cacheKey={posterUpdatedAt}
+							alt={title || m.web_details_poster_alt()}
+							width={224}
+							aspectRatio={2 / 3}
+							priority
+							sizes="112px"
+							className="object-cover"
+						/>
+					)}
 				</div>
 				{avgScore != null && avgScore > 0 && <RatingBadge score={avgScore} className="absolute bottom-1.5 left-1.5" />}
 			</div>

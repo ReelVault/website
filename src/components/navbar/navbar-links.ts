@@ -1,5 +1,6 @@
+import type { LibraryType } from "@reelvault/sdk";
 import type { LucideIcon } from "lucide-react";
-import { Compass, Film, Layers3, LayoutDashboard, ListMusic, ListVideo, Tv } from "lucide-react";
+import { Compass, Film, HardDrive, Layers3, LayoutDashboard, ListMusic, ListVideo, Tv } from "lucide-react";
 import { m } from "@/paraglide/messages";
 import type { OptionalPageId } from "@/utils/hidden-pages";
 
@@ -13,7 +14,7 @@ export interface NavbarLinkItem {
 	/** Id from the server's `navigation.user` list; unmapped pages stay visible. */
 	routeId?: string;
 	/** Catalog entries list their libraries of this type in a hover menu (desktop) and the mobile sheet. */
-	libraryType?: "movies" | "tv_shows";
+	libraryType?: LibraryType;
 }
 
 /** Active-entry styling shared by every navbar surface (top row, bottom bar, mobile sheet). */
@@ -45,6 +46,15 @@ export const NAVBAR_LINKS: NavbarLinkItem[] = [
 		icon: Tv,
 		routeId: "library",
 		libraryType: "tv_shows",
+	},
+	{
+		get label() {
+			return m.navbar_local_videos();
+		},
+		href: "/local-videos",
+		icon: HardDrive,
+		routeId: "library",
+		libraryType: "local_videos",
 	},
 	{
 		get label() {

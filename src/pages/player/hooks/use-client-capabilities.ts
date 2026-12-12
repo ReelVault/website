@@ -144,6 +144,10 @@ function supportsCodec(mimeType: string): boolean {
 
 	if (window.ManagedMediaSource?.isTypeSupported(mimeType)) return true;
 
+	// An MSE implementation that rejects the type is the answer: canPlayType is more optimistic
+	// (it says "maybe" for MP3 in MP4) and hls.js appends through MSE.
+	if (typeof MediaSource !== "undefined" || window.ManagedMediaSource !== undefined) return false;
+
 	// MSE unavailable — native HLS player; canPlayType is the best available signal
 	const probe = document.createElement("video");
 

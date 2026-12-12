@@ -5,5 +5,5 @@ import { RedirectToFirstLibrary } from "../components/redirect-to-first-library"
 export default function SeriesPage() {
 	usePageTitle(m.navbar_series());
 
-	return <RedirectToFirstLibrary type="tv_show" />;
+	return <RedirectToFirstLibrary libraryType="tv_shows" />;
 }

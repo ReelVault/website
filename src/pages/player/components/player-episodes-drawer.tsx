@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Layers, Play, SquareStack, Tv } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodes } from "@/client/hooks/use-episodes";
@@ -283,7 +283,26 @@ function EpisodeItemList({
 	);
 }
 
-export function PlayerEpisodesDrawer() {
+function useResolvedOpen(openProp: boolean | undefined, onOpenChangeProp: ((open: boolean) => void) | undefined) {
+	const [internalOpen, setInternalOpen] = useState(false);
+
+	return {
+		isControlled: openProp !== undefined,
+		isOpen: openProp ?? internalOpen,
+		setIsOpen: onOpenChangeProp ?? setInternalOpen,
+	};
+}
+
+export function PlayerEpisodesDrawer({
+	open: openProp,
+	onOpenChange: onOpenChangeProp,
+	finalFocusRef,
+}: {
+	/** Controlled mode (footer shell): the trigger lives in the chrome and this renders only the drawer. Omit both for the standalone trigger+drawer. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	finalFocusRef?: RefObject<HTMLElement | null>;
+} = {}) {
 	const { episodeId, mediaFileId: currentMediaFileId, metadataId } = usePlayerInfo();
 	const { currentEpisode } = usePlayerNextEpisode();
 	const { seasons } = usePlayerEpisodes();
@@ -293,7 +312,7 @@ export function PlayerEpisodesDrawer() {
 	const isCollectionMode = Boolean(search.collection);
 	const collectionId = search.collectionId;
 
-	const [isOpen, setIsOpen] = useState(false);
+	const { isOpen, setIsOpen, isControlled } = useResolvedOpen(openProp, onOpenChangeProp);
 	const [selectedSeasonId, setSelectedSeasonId] = useState<string | null>(null);
 
 	// Collection queries only while the drawer is open (like useEpisodes below).
@@ -384,9 +403,12 @@ export function PlayerEpisodesDrawer() {
 
 	return (
 		<Drawer open={isOpen} onOpenChange={handleOpenChange} swipeDirection="right">
-			<DrawerTriggerButton isCollectionMode={isCollectionMode} />
+			{!isControlled && <DrawerTriggerButton isCollectionMode={isCollectionMode} />}
 
-			<DrawerContent className="fixed inset-y-0 right-0 flex h-full w-full flex-col border-l sm:max-w-md md:max-w-lg">
+			<DrawerContent
+				finalFocus={finalFocusRef}
+				className="fixed inset-y-0 right-0 flex h-full w-full flex-col border-l sm:max-w-md md:max-w-lg"
+			>
 				<DrawerHeaderContent
 					isCollectionMode={isCollectionMode}
 					collectionName={collectionDetailsQuery.data?.name}

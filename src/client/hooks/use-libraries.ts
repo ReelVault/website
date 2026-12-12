@@ -1,4 +1,4 @@
-import type { CreateLibrary, MetadataType, UpdateLibrary } from "@reelvault/sdk";
+import type { CreateLibrary, LibraryType, UpdateLibrary } from "@reelvault/sdk";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -7,12 +7,11 @@ import { reelvault } from "../client";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "../library-queries";
 import { adminKeys, libraryKeys } from "../utils/query-keys";
 
-export function useLibrariesQuery(type: "movies" | "tv_shows") {
+export function useLibrariesQuery(type: LibraryType) {
 	return useQuery(librariesQueryOptions(type));
 }
 
-export function useLibraryData(id: string, type: MetadataType) {
-	const libraryType = type === "movie" ? "movies" : "tv_shows";
+export function useLibraryData(id: string, libraryType: LibraryType) {
 	const queryClient = useQueryClient();
 
 	const allLibrariesQuery = useQuery(librariesQueryOptions(libraryType));
@@ -20,7 +19,7 @@ export function useLibraryData(id: string, type: MetadataType) {
 
 	const libraryQuery = useQuery({
 		...libraryDetailQueryOptions(id),
-		initialData: (): { id: string; name: string; type: "movies" | "tv_shows"; imageId: string | null; icon: string | null } | undefined => {
+		initialData: (): { id: string; name: string; type: LibraryType; imageId: string | null; icon: string | null } | undefined => {
 			const cachedLibs = queryClient.getQueryData(librariesQueryOptions(libraryType).queryKey);
 			const found = cachedLibs?.data.find((lib) => lib.id === id);
 
@@ -186,6 +185,7 @@ export function useAdminLibraries() {
 			queryClient.invalidateQueries({ queryKey: libraryKeys.admin() }),
 			queryClient.invalidateQueries({ queryKey: libraryKeys.list("movies") }),
 			queryClient.invalidateQueries({ queryKey: libraryKeys.list("tv_shows") }),
+			queryClient.invalidateQueries({ queryKey: libraryKeys.list("local_videos") }),
 			queryClient.invalidateQueries({ queryKey: libraryKeys.detail(libraryId) }),
 		]);
 	};

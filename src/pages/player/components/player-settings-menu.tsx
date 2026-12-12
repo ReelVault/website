@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Keyboard, RotateCcw, Settings, SlidersHorizontal } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useMediaFilesByEpisode, useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
@@ -614,14 +614,24 @@ export function PlayerSettingsMenu({
 	onOpenEqualizer,
 	shortcutsDisabled = false,
 	onShortcutsDisabledChange,
+	open: openProp,
+	onOpenChange: onOpenChangeProp,
+	finalFocusRef,
 }: {
 	onOpenShortcuts?: () => void;
 	onOpenEqualizer?: () => void;
 	shortcutsDisabled?: boolean;
 	onShortcutsDisabledChange?: (disabled: boolean) => void;
+	/** Controlled mode (footer shell): the trigger lives in the chrome and this renders only the dialog. Omit both for the standalone trigger+dialog. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
+	finalFocusRef?: RefObject<HTMLElement | null>;
 } = {}) {
 	const navigate = useNavigate();
-	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [internalOpen, setInternalOpen] = useState(false);
+	const isControlled = openProp !== undefined;
+	const settingsOpen = openProp ?? internalOpen;
+	const setSettingsOpen = onOpenChangeProp ?? setInternalOpen;
 	const [activeTab, setActiveTab] = useState<SettingsTab>("playback");
 	const [localShortcutsOpen, setLocalShortcutsOpen] = useState(false);
 	const handleOpenShortcuts = onOpenShortcuts ?? (() => setLocalShortcutsOpen(true));
@@ -682,12 +692,14 @@ export function PlayerSettingsMenu({
 					else closeSettings();
 				}}
 			>
-				<PlayerControlButton description={m.player_settings_word()} render={<DialogTrigger aria-label={m.player_settings_heading()} />}>
-					<Settings className="size-5" aria-hidden="true" />
-				</PlayerControlButton>
+				{!isControlled && (
+					<PlayerControlButton description={m.player_settings_word()} render={<DialogTrigger aria-label={m.player_settings_heading()} />}>
+						<Settings className="size-5" aria-hidden="true" />
+					</PlayerControlButton>
+				)}
 
 				{/* One panel on every viewport: centered dialog on desktop, bottom sheet on phones. */}
-				<DialogContent size="xl" className="flex max-h-[85svh] overflow-hidden p-0 max-sm:overflow-hidden">
+				<DialogContent finalFocus={finalFocusRef} size="xl" className="flex max-h-[85svh] overflow-hidden p-0 max-sm:overflow-hidden">
 					<div className="flex min-h-0 flex-1 flex-col gap-3 p-4 max-sm:pb-0">
 						<DialogHeader>
 							<div className="flex flex-col gap-1 pr-6">

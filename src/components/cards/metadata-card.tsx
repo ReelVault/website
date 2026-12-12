@@ -126,6 +126,7 @@ export function MetadataCard({
 					<Link
 						to="/details/$id"
 						params={{ id: metadata.id }}
+						preloadDelay={250}
 						tabIndex={-1}
 						aria-hidden="true"
 						className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"

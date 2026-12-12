@@ -10,9 +10,9 @@ import type {
 	SetupState,
 } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, type QueryFunctionContext, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { viewerKeys } from "../utils/query-keys";
+import { authKeys, viewerKeys } from "../utils/query-keys";
 
 /** The signed-in principal as the shell uses it: who, which profile and what the server allows. */
 export interface ViewerSession extends MePermissions {
@@ -37,7 +37,7 @@ const ANONYMOUS_NAVIGATION: MeNavigation = { admin: [], user: [], hidden: [], pl
  * only when a session exists, the caller's identity, permissions, navigation and
  * the active profile's preferences in parallel.
  */
-async function loadViewer(): Promise<Viewer> {
+async function loadViewer(client: QueryClient): Promise<Viewer> {
 	const [server, setup, announcement] = await Promise.all([
 		reelvault.server.get({ include: ["capabilities"] }),
 		reelvault.setup.get(),
@@ -48,7 +48,13 @@ async function loadViewer(): Promise<Viewer> {
 		return { server, setup, session: null, navigation: ANONYMOUS_NAVIGATION, preferences: null, announcement };
 	}
 
-	const [me, access, navigation] = await Promise.all([reelvault.me.get(), reelvault.me.getPermissions(), reelvault.me.getNavigation()]);
+	// `/me` goes through the shared cache entry the shell's `useCurrentUser` reads (and the root guard warms
+	// in parallel), so the three reads below cost one request, not two.
+	const [me, access, navigation] = await Promise.all([
+		client.query({ queryKey: authKeys.me(), queryFn: async () => await reelvault.me.get(), staleTime: 300_000 }),
+		reelvault.me.getPermissions(),
+		reelvault.me.getNavigation(),
+	]);
 	const profile = me.profile;
 	const effective = profile ? await reelvault.profiles.getPreferences(profile.id) : null;
 
@@ -68,7 +74,7 @@ async function loadViewer(): Promise<Viewer> {
  */
 export const viewerQueryOptions = () => ({
 	queryKey: viewerKeys.viewer(),
-	queryFn: loadViewer,
+	queryFn: async ({ client }: QueryFunctionContext) => await loadViewer(client),
 	staleTime: 300_000,
 	// A 401/403/404 is a settled answer, not a transient
 	// failure. The SDK already retries network errors once; one retry here keeps

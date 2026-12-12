@@ -1,9 +1,13 @@
 import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
 import { DetailsUserRating } from "./details-user-rating";
+
+/** Mirrors the Tailwind `lg` breakpoint below, which hides this poster. */
+const DESKTOP_POSTER_QUERY = "(min-width: 64rem)";
 
 interface RatingScore {
 	source: string;
@@ -26,20 +30,26 @@ interface DetailsHeaderPosterProps {
 }
 
 export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdatedAt, rating }: DetailsHeaderPosterProps) {
+	// The mobile header renders its own poster below `lg`; priority images fetch even
+	// when display:none, so mount this one only where it can actually be seen.
+	const isDesktopPoster = useMediaQuery(DESKTOP_POSTER_QUERY);
+
 	return (
 		<div className="hidden space-y-4 lg:sticky lg:top-[calc(var(--sticky-top)+1.5rem)] lg:block lg:w-[clamp(17.5rem,21vw,30rem)] lg:shrink-0">
 			<div className="group relative mx-auto w-full lg:mx-0">
 				<div className="border-border/80 bg-card relative overflow-hidden rounded-xl border shadow-2xl">
 					<div className="aspect-2/3">
-						<ApiImage
-							fileId={posterId}
-							cacheKey={posterUpdatedAt}
-							alt={title ?? m.web_details_poster_alt()}
-							width={384}
-							aspectRatio={2 / 3}
-							priority
-							className="object-cover group-hover:scale-[1.02]"
-						/>
+						{isDesktopPoster && (
+							<ApiImage
+								fileId={posterId}
+								cacheKey={posterUpdatedAt}
+								alt={title ?? m.web_details_poster_alt()}
+								width={384}
+								aspectRatio={2 / 3}
+								priority
+								className="object-cover group-hover:scale-[1.02]"
+							/>
+						)}
 					</div>
 
 					{rating.avgScore != null && rating.avgScore > 0 && (

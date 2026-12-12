@@ -1,9 +1,13 @@
+import type { ServerInfo } from "@reelvault/sdk";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useIsAdmin } from "@/client/hooks/use-current-profile";
+import type { Viewer } from "@/client/hooks/use-viewer";
+import { viewerKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { queryClient } from "@/lib/query-client";
 import { m } from "@/paraglide/messages";
 import { blocksPage, compareContractVersions, contractVerdictOf } from "@/utils/contract-compatibility";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
@@ -28,25 +32,31 @@ function isBelowServerMinimum(minWebVersion: string): boolean {
  * bundle may already be on disk) and then shows a banner. Only a server whose `minWebVersion` is newer than this
  * page blocks it. A page that is ahead of the server is not touched.
  */
+function applyContractVerdict(
+	server: Pick<ServerInfo, "apiContractVersion" | "minWebVersion">,
+	setState: (state: ContractState | null) => void,
+): void {
+	const serverContract = server.apiContractVersion;
+	if (!(serverContract && blocksPage(contractVerdictOf(serverContract, API_CONTRACT_VERSION)))) {
+		setState(null);
+
+		return;
+	}
+
+	const reloadKey = `reelvault:api-contract-reload:${FRONTEND_BUILD_ID}:${serverContract}`;
+	if (!sessionStorage.getItem(reloadKey)) {
+		sessionStorage.setItem(reloadKey, "1");
+		window.location.reload();
+
+		return;
+	}
+
+	setState({ kind: isBelowServerMinimum(server.minWebVersion) ? "blocked" : "newer", serverContract });
+}
+
 async function checkApiContract(inFlight: { current: boolean }, setState: (state: ContractState | null) => void): Promise<void> {
 	try {
-		const server = await reelvault.server.get();
-		const serverContract = server.apiContractVersion;
-		if (!(serverContract && blocksPage(contractVerdictOf(serverContract, API_CONTRACT_VERSION)))) {
-			setState(null);
-
-			return;
-		}
-
-		const reloadKey = `reelvault:api-contract-reload:${FRONTEND_BUILD_ID}:${serverContract}`;
-		if (!sessionStorage.getItem(reloadKey)) {
-			sessionStorage.setItem(reloadKey, "1");
-			window.location.reload();
-
-			return;
-		}
-
-		setState({ kind: isBelowServerMinimum(server.minWebVersion) ? "blocked" : "newer", serverContract });
+		applyContractVerdict(await reelvault.server.get(), setState);
 	} catch {
 		// A transient offline state must not block an already compatible player.
 	} finally {
@@ -156,7 +166,17 @@ export function ApiContractProvider({ children }: { children: ReactNode }) {
 			detach(checkApiContract(inFlightRef, setState));
 		};
 
-		checkContract();
+		// The root beforeLoad already fetched the viewer (which carries the
+		// server's contract) before this shell rendered, on every route except
+		// /setup. Seed the mount verdict from that cache entry instead of
+		// spending a second request on /server; wake rechecks below still
+		// fetch fresh. A viewer miss (setup, offline) falls back to /server.
+		const viewer = queryClient.getQueryData<Viewer>(viewerKeys.viewer());
+		if (viewer) {
+			applyContractVerdict(viewer.server, setState);
+		} else {
+			checkContract();
+		}
 		// Re-verify when connectivity returns or the tab becomes active again —
 		// otherwise a server that was briefly down at load is never re-checked.
 		const onWake = (): void => {

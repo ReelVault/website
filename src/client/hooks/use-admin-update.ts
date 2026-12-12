@@ -42,7 +42,16 @@ export function useAdminUpdateHistory(page: number) {
 		queryKey: adminKeys.updateHistory(page, UPDATE_HISTORY_PAGE_SIZE),
 		queryFn: () => reelvault.admin.getUpdateHistory({ page, limit: UPDATE_HISTORY_PAGE_SIZE }),
 		placeholderData: keepPreviousData,
-		refetchInterval: (query) => (query.state.data?.data.some((entry) => entry.status === "running") ? 2_000 : false),
+		// Back off while the (restarting) server is unreachable instead of
+		// hammering it every 2 s; the first success after it returns is
+		// picked up within 30 s even if the socket stayed dead. A failed
+		// cycle settles at fetchFailureCount 2 under the global single
+		// retry (per-attempt counts reset each cycle), so 2 means "the
+		// last completed cycle failed".
+		refetchInterval: (query) => {
+			if (query.state.fetchFailureCount >= 2) return 30_000;
+			return query.state.data?.data.some((entry) => entry.status === "running") ? 2_000 : false;
+		},
 		refetchIntervalInBackground: false,
 		staleTime: 30_000,
 	});
@@ -62,7 +71,10 @@ export function useAdminUpdate() {
 		queryKey: adminKeys.updateStatus(),
 		queryFn: () => reelvault.admin.getUpdateStatus(),
 		staleTime: 60_000,
-		refetchInterval: (query) => (query.state.data?.job ? 2_000 : false),
+		refetchInterval: (query) => {
+			if (query.state.fetchFailureCount >= 2) return 30_000;
+			return query.state.data?.job ? 2_000 : false;
+		},
 		refetchIntervalInBackground: false,
 	});
 
