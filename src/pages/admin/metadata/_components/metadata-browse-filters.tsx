@@ -84,7 +84,7 @@ export function MetadataBrowseFilters({ filters, onChange }: MetadataBrowseFilte
 				<SelectContent>
 					<SelectGroup>
 						<SelectItem value={ANY}>{m.admin_metadata_status_any()}</SelectItem>
-						{(statuses.data?.statuses ?? []).map((status) => (
+						{(statuses.data ?? []).map((status) => (
 							<SelectItem key={status} value={status}>
 								{status}
 							</SelectItem>
