@@ -97,7 +97,7 @@ export function useTranscodeProgress(sessionId: string | undefined, enabled: boo
 
 export function useSubtitleSearch(mediaFileId: string, language: string) {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- on-demand provider search without cache invalidation
-	return useMutation({ mutationFn: () => reelvault.subtitles.searchProviders({ mediaFileId, languages: [language] }) });
+	return useMutation({ mutationFn: () => reelvault.subtitles.lookup({ mediaFileId, language }) });
 }
 
 export function useSubtitleDownload(mediaFileId: string, onDownloaded: (subtitleId: string) => void) {

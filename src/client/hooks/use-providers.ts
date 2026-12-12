@@ -18,9 +18,9 @@ export function useProviderSearch(options: {
 		// Omit empty fields — the server switches between title and id modes on
 		// what is actually present in the body.
 		queryFn: () =>
-			reelvault.providers.search({
+			reelvault.providers.lookup({
 				type: mediaType,
-				title: emptyToUndefined(title.trim()),
+				q: emptyToUndefined(title.trim()),
 				year,
 				providerId: emptyToUndefined(providerId),
 				externalId: emptyToUndefined(externalId?.trim()),
