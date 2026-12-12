@@ -163,8 +163,10 @@ export function useWatchlistToggle() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ metadataId, inWatchlist }: WatchlistChange) =>
-			inWatchlist ? reelvault.me.removeFromWatchlist(metadataId) : reelvault.me.addToWatchlist(metadataId),
+		mutationFn: async ({ metadataId, inWatchlist }: WatchlistChange) => {
+			if (inWatchlist) await reelvault.me.removeFromWatchlist(metadataId);
+			else await reelvault.me.addToWatchlist(metadataId);
+		},
 		// Optimistic flip: the card heart reacts instantly; the server response is
 		// the source of truth and a failure rolls the flip back (with a toast).
 		onMutate: async ({ metadataId }) => {

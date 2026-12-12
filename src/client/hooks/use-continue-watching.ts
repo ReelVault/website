@@ -71,8 +71,10 @@ export function useContinueWatching() {
 	});
 
 	const pinMutation = useMutation({
-		mutationFn: ({ metadataId, pinned }: { metadataId: string; pinned: boolean }) =>
-			pinned ? reelvault.me.unpinContinueWatching(metadataId) : reelvault.me.pinContinueWatching(metadataId),
+		mutationFn: async ({ metadataId, pinned }: { metadataId: string; pinned: boolean }) => {
+			if (pinned) await reelvault.me.unpinContinueWatching(metadataId);
+			else await reelvault.me.pinContinueWatching(metadataId);
+		},
 		onSuccess: async (_, { pinned }) => {
 			// The server returns pinned titles first; refetching keeps that order authoritative.
 			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
