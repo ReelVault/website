@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Clock, FileVideo, Folder, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useDetailsFilesView } from "@/client/hooks/use-metadata-queries";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ import { DetailsSection } from "../components/details-section";
 
 export function DetailsFiles({ metadataId }: { metadataId: string }) {
 	// Files, progress and action decisions come from the details-view composite.
-	const { data: view, error, refetch: refetchDetailsView } = useDetailsView(metadataId);
+	const { data: view, error, refetch: refetchDetailsView } = useDetailsFilesView(metadataId);
 	const playback = view?.userState.progress ?? undefined;
 	const play = actionDecision(view?.actions, "play");
 	const { hasPermission } = useViewer();

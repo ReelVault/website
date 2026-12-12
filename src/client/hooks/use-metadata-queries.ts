@@ -20,19 +20,32 @@ export function useMetadata(metadataId: string) {
 	});
 }
 
-/** Similar and collection stay lazy (separate viewport-gated hooks), so the
- * composite only computes the four sections this page reads on every visit. */
-const detailsViewSections = ["mediaFiles", "seasons", "userState", "smartPlay"] satisfies DetailsViewSection[];
-
 /**
- * Composite details payload (metadata, media files, seasons, user state,
- * smart play) — one server round-trip for the whole details screen.
- * Sections share this query via the same key, so it fires exactly once.
+ * The details page asks for the composite in three scopes so the header never waits for the file list or the
+ * episode tree: the core (user state, smart play) answers first, seasons and files load with their own sections.
  */
+const coreSections = ["userState", "smartPlay"] satisfies DetailsViewSection[];
+const seasonSections = ["seasons", "userState"] satisfies DetailsViewSection[];
+const fileSections = ["mediaFiles", "userState"] satisfies DetailsViewSection[];
+
 export const detailsViewQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: metadataKeys.detailsView(id),
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: detailsViewSections }),
+		queryKey: [...metadataKeys.detailsView(id), "core"],
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: coreSections }),
+		staleTime: 30_000,
+	});
+
+const detailsSeasonsQueryOptions = (id: string) =>
+	queryOptions({
+		queryKey: [...metadataKeys.detailsView(id), "seasons"],
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: seasonSections }),
+		staleTime: 30_000,
+	});
+
+const detailsFilesQueryOptions = (id: string) =>
+	queryOptions({
+		queryKey: [...metadataKeys.detailsView(id), "files"],
+		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: fileSections }),
 		staleTime: 30_000,
 	});
 
@@ -48,6 +61,14 @@ export function useMetadataCast(metadataId: string, options?: { enabled?: boolea
 
 export function useDetailsView(id: string) {
 	return useQuery({ ...detailsViewQueryOptions(id), enabled: Boolean(id) });
+}
+
+export function useDetailsSeasonsView(id: string) {
+	return useQuery({ ...detailsSeasonsQueryOptions(id), enabled: Boolean(id) });
+}
+
+export function useDetailsFilesView(id: string) {
+	return useQuery({ ...detailsFilesQueryOptions(id), enabled: Boolean(id) });
 }
 
 export function useMetadataRelated(metadataId: string, options?: { enabled?: boolean }) {

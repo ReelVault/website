@@ -49,7 +49,7 @@ const MockDetailsEpisodes = ({ episodes }: { episodes: Array<{ id: string; title
 );
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsView: () => ({
+	useDetailsSeasonsView: () => ({
 		data: {
 			seasons: currentSeasons,
 			userState: { progress: currentProgress },

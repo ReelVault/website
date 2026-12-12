@@ -2,7 +2,7 @@ import type { ActionDecision, SeasonWithEpisodes } from "@reelvault/sdk";
 import { Download } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useDetailsSeasonsView } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { LazySeasonDownloadDialog } from "@/components/lazy-dialogs";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +77,13 @@ function SeasonEpisodes({
 export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// Seasons AND their full episode lists ride the details-view composite —
 	// no separate seasons/episodes fetches.
-	const { data: view, isPending: isViewPending, isError: isViewError, error: viewError, refetch: refetchView } = useDetailsView(metadataId);
+	const {
+		data: view,
+		isPending: isViewPending,
+		isError: isViewError,
+		error: viewError,
+		refetch: refetchView,
+	} = useDetailsSeasonsView(metadataId);
 	const { profile } = useCurrentUser();
 	const playback = view?.userState.progress ?? undefined;
 	const download = actionDecision(view?.actions, "download");

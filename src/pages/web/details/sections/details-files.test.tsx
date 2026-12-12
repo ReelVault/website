@@ -15,7 +15,7 @@ await mockRouter();
 
 let files: MediaFile[] = [];
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsView: () => ({
+	useDetailsFilesView: () => ({
 		data: { mediaFiles: files, userState: { progress: null }, actions: {} },
 		error: null,
 		refetch: () => undefined,
