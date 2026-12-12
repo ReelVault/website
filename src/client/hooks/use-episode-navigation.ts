@@ -6,7 +6,7 @@ import { episodeKeys } from "../utils/query-keys";
 export function useUpNext(metadataId: string, limit: number, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: episodeKeys.upNext(metadataId, limit),
-		queryFn: () => reelvault.metadata.getUpNext(metadataId, { limit }),
+		queryFn: () => reelvault.me.getSeriesUpNext(metadataId, { limit }),
 		staleTime: 30_000,
 		enabled: (options?.enabled ?? true) && metadataId.trim().length > 0,
 	});
