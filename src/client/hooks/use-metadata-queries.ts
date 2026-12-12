@@ -3,11 +3,11 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import {
 	detailsViewFields,
+	discoverCardFields,
 	metadataCardFields,
 	metadataCastFields,
 	metadataDetailsFields,
 	metadataInfoFields,
-	metadataRecentlyAddedFields,
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
 
@@ -149,7 +149,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		queryKey: metadataKeys.recentlyAdded(limit, type),
 		queryFn: () =>
 			reelvault.metadata.getAll({
-				fields: metadataRecentlyAddedFields,
+				fields: discoverCardFields,
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",
 				sortOrder: "desc",

@@ -150,25 +150,6 @@ export const metadataCastFields = defineFields<MetadataWithRelation>()(
 	"cast.data.updatedAt",
 );
 
-export const metadataRecentlyAddedFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
-	"id",
-	"type",
-	"title",
-	"overview",
-	"releaseDate",
-	"genres.id",
-	"genres.name",
-	"collections.id",
-	"collections.name",
-	"images.imageType",
-	"images.data.id",
-	"images.data.updatedAt",
-	"rating",
-	"createdAt",
-	"latestMediaCreatedAt",
-	"newContent",
-);
-
 export const companyListFields = defineFields<Company>()("id", "name", "originalName", "imageId", "updatedAt");
 type CollectionList = Collection & { metadataCount: number; posterImages: Array<{ imageId: string; updatedAt: Date }> };
 
