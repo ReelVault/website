@@ -3,8 +3,8 @@ import { AlertTriangle, CheckCircle2, Clock, Film, HardDrive, Plus, RefreshCw } 
 import { useState } from "react";
 import { useRegenerateTrickplay, useTrickplayRegenerationReport } from "@/client/hooks/use-admin-trickplay";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
-import { useGlobalMetadataSearch } from "@/client/hooks/use-metadata-search";
 import { useSeasons } from "@/client/hooks/use-seasons";
+import { useTitleSearch } from "@/client/hooks/use-title-search";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
@@ -179,7 +179,7 @@ function TitleRegenerationBlock({
 	onQueueTitles: QueueTitles;
 	disabled: boolean;
 }) {
-	const search = useGlobalMetadataSearch({ debounceDelay: 300 });
+	const search = useTitleSearch({ debounceDelay: 300 });
 	const [selectedTitles, setSelectedTitles] = useState<SelectedTitle[]>([]);
 	// One selected title keeps the detailed view: its own buttons and its seasons.
 	const single = selectedTitles.length === 1 ? selectedTitles[0] : undefined;
@@ -204,9 +204,9 @@ function TitleRegenerationBlock({
 				ariaLabel={m.admin_trickplay_regenerate_search_placeholder()}
 				tone="muted"
 			/>
-			{search.results.titles.length > 0 && (
+			{search.titles.length > 0 && (
 				<div className="flex flex-wrap gap-2">
-					{search.results.titles.map((title) => {
+					{search.titles.map((title) => {
 						const checked = selectedTitles.some((item) => item.id === title.id);
 
 						return (

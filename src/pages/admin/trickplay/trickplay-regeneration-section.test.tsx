@@ -35,11 +35,11 @@ await mock.module("@/client/hooks/use-libraries", () => ({
 	useAdminLibraries: () => ({ libraries: [] }),
 }));
 
-await mock.module("@/client/hooks/use-metadata-search", () => ({
-	useGlobalMetadataSearch: () => ({
+await mock.module("@/client/hooks/use-title-search", () => ({
+	useTitleSearch: () => ({
 		query: "title",
 		setQuery: () => undefined,
-		results: { titles: searchTitles, people: [], companies: [], collections: [], genres: [], keywords: [] },
+		titles: searchTitles,
 	}),
 }));
 
