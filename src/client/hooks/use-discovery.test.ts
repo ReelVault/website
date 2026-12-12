@@ -6,10 +6,20 @@ const discoverCalls: unknown[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		discover: {
-			getDiscoverView: (query: unknown) => {
-				discoverCalls.push(query);
+			listRecommendations: (query: unknown) => {
+				discoverCalls.push(["recommendations", query]);
 
-				return Promise.resolve({});
+				return Promise.resolve({ data: [] });
+			},
+			listTrending: (query: unknown) => {
+				discoverCalls.push(["trending", query]);
+
+				return Promise.resolve({ data: [] });
+			},
+			listRecentlyAdded: (query: unknown) => {
+				discoverCalls.push(["recently-added", query]);
+
+				return Promise.resolve({ data: [] });
 			},
 		},
 	},
@@ -25,12 +35,15 @@ describe("composite view projections", () => {
 		const options = discoveryQueryOptions();
 		await options.queryFn?.({ client, queryKey: options.queryKey, signal: signal(), meta: undefined });
 
+		const fields =
+			"id,type,title,overview,releaseDate,rating,genres.id,genres.name,collections.id,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
 		expect(discoverCalls).toEqual([
-			{
-				limit: 12,
-				fields:
-					"id,type,title,overview,releaseDate,rating,genres.id,genres.name,collections.id,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent",
-			},
+			["recommendations", { limit: 12, fields, include: "reasons" }],
+			["recommendations", { limit: 12, fields, type: "movie" }],
+			["recommendations", { limit: 12, fields, type: "tv_show" }],
+			["trending", { limit: 12, fields }],
+			["recently-added", { limit: 12, fields, type: "movie" }],
+			["recently-added", { limit: 12, fields, type: "tv_show" }],
 		]);
 	});
 });
