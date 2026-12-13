@@ -14,10 +14,11 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const metadataQuery = useQuery({
 		queryKey: metadataKeys.adminEditor(metadataId),
 		enabled: Boolean(metadataId),
-		// The editor reads the relations a pre-1.7 server still returns on the single-id list read;
-		// the row type marks them optional because the 1.7 contract moves them behind includes.
-		queryFn: async (): Promise<MetadataEditorRow | undefined> =>
-			(await reelvault.metadata.getAll({ metadataIds: metadataId, include: ["images", "genres", "state", "actions"], limit: 1 })).data[0],
+		// The editor draws these relations; 1.7 returns them only when included.
+		queryFn: async (): Promise<MetadataEditorRow> =>
+			await reelvault.metadata.getById(metadataId, {
+				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating"],
+			}),
 		staleTime: 300_000,
 	});
 	// Metadata edits surface in every domain view (lists, search, details,

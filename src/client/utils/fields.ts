@@ -52,6 +52,9 @@ export type LegacyMetadataRelations = Partial<
 	Pick<MetadataWithRelation, "cast" | "collections" | "companies" | "crew" | "keywords" | "lockedFields" | "providers" | "rating">
 >;
 
+/** Relations even the by-id read does not return yet (everything else rides on `include`). */
+export type LegacyMetadataDetailFields = Partial<Pick<MetadataWithRelation, "lockedFields" | "providers">>;
+
 /** A list projection plus the relations a legacy server may still send. */
 export type SelectListFields<F extends string> = SelectFields<MetadataListRow, F> & LegacyMetadataRelations;
 

@@ -6,10 +6,10 @@ const detailsCalls: Array<{ id: string; query: unknown }> = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		metadata: {
-			getAll: (query: unknown) => {
+			getById: (_metadataId: string, query: unknown) => {
 				detailsCalls.push({ id: "", query });
 
-				return Promise.resolve({ data: [{}] });
+				return Promise.resolve({});
 			},
 		},
 	},
@@ -29,11 +29,9 @@ describe("details hero query", () => {
 			{
 				id: "",
 				query: {
-					metadataIds: "title-1",
 					fields:
 						"id,type,title,originalTitle,overview,releaseDate,genres.id,genres.name,collections.id,collections.name,companies.id,companies.name,companies.imageId,crew.job,crew.data.id,crew.data.name,images.imageType,images.data.id,images.data.updatedAt,rating,keywords.id,keywords.name,providers.id,providers.name,providers.externalId",
-					include: ["state", "images", "genres"],
-					limit: 1,
+					include: ["state", "images", "genres", "collections", "companies", "crew", "keywords", "rating"],
 				},
 			},
 		]);

@@ -1,12 +1,11 @@
-import type { MetadataListItem } from "@reelvault/sdk";
-import type { LegacyMetadataRelations } from "@/client/utils/fields";
+import type { MetadataByIdResponse } from "@reelvault/sdk";
+import type { LegacyMetadataDetailFields } from "@/client/utils/fields";
 
 /**
- * The editor's row: the metadata list item plus the relations a pre-1.7 server still
- * sends. The 1.7 contract moves them behind includes, so they are optional here and
- * every read degrades instead of assuming they exist.
+ * The editor's row: the by-id core plus the include fragments it asks for. `providers`
+ * and `lockedFields` have no include yet and stay optional, so every read degrades.
  */
-export type MetadataEditorRow = MetadataListItem & LegacyMetadataRelations;
+export type MetadataEditorRow = MetadataByIdResponse & LegacyMetadataDetailFields;
 
 export interface MetadataFormState {
 	title: string;

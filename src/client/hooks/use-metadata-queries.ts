@@ -1,9 +1,19 @@
-import type { MetadataListInclude, MetadataSorting, MetadataState, MetadataType, PaginatedResponse } from "@reelvault/sdk";
+import type {
+	MetadataByIdResponse,
+	MetadataInclude,
+	MetadataListInclude,
+	MetadataSorting,
+	MetadataState,
+	MetadataType,
+	PaginatedResponse,
+	SelectFields,
+} from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import {
 	detailsMetadataFields,
 	discoverCardFields,
+	type LegacyMetadataDetailFields,
 	metadataCardFields,
 	metadataCastFields,
 	metadataDetailsFields,
@@ -25,21 +35,25 @@ export function useMetadata(metadataId: string) {
 }
 
 /**
- * The details hero row in one granular request: the projected title row (crew, rating, providers
- * and collections included) plus the profile `state`, via the single-id list read — the by-id
- * core response no longer carries those relations. Action decisions come from their own by-id
- * `include=actions` query below; smart play, playback progress and the viewer's rating are
- * separate small queries owned by their sections, so the hero paints on this row alone.
+ * The details hero row in one granular request: the projected title row (crew, rating, collections,
+ * companies, keywords and images included) plus the profile `state`, via the by-id read. Action
+ * decisions come from their own by-id `include=actions` query below; smart play, playback progress
+ * and the viewer's rating are separate small queries owned by their sections, so the hero paints on
+ * this row alone. `providers` has no include yet and stays an optional legacy field.
  */
-export type DetailsMetadata = SelectListFields<typeof detailsMetadataFields> & {
-	state?: MetadataState;
-};
+export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> &
+	LegacyMetadataDetailFields & {
+		state?: MetadataState;
+	};
+
+/** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
+const DETAILS_INCLUDES: MetadataInclude[] = ["state", "images", "genres", "collections", "companies", "crew", "keywords", "rating"];
 
 export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.details(id),
-		queryFn: async (): Promise<DetailsMetadata | undefined> =>
-			(await reelvault.metadata.getAll({ metadataIds: id, fields: detailsMetadataFields, include: CARD_INCLUDES, limit: 1 })).data[0],
+		queryFn: async (): Promise<DetailsMetadata> =>
+			await reelvault.metadata.getById(id, { fields: detailsMetadataFields, include: DETAILS_INCLUDES }),
 		staleTime: 30_000,
 	});
 
