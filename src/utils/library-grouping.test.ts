@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { CatalogGroup, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { CatalogGroup } from "@reelvault/sdk";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { libraryGroupSections } from "@/utils/library-grouping";
 
-type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+type CardMetadata = MetadataCardMetadata;
 
 const GROUPS: CatalogGroup[] = [
 	{ key: "2020", label: "2020s", count: 2 },
