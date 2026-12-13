@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { usePersonData } from "@/client/hooks/use-person-data";
 import { AppErrorState } from "@/components/app-states";
 import { SectionHeading } from "@/components/section-heading";
@@ -6,17 +7,18 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PersonFilmographyList } from "./components/person-filmography-list";
 import { PersonHero } from "./components/person-hero";
-import { PersonPageSkeleton } from "./components/person-page-skeleton";
+import { PersonFilmographySkeleton, PersonPageSkeleton } from "./components/person-page-skeleton";
 import { PersonSidebar } from "./components/person-sidebar";
 import { PersonStats } from "./components/person-stats";
 
 export default function PersonByIdPage({ id = "" }: { id?: string }) {
-	const { personData, personMetadataList, isLoading, error, refetch } = usePersonData(id);
+	const { personData, personMetadataList, isPersonLoading, isMetadataLoading, personError, metadataError, refetch } = usePersonData(id);
 	usePageTitle(personData?.name);
 
-	if (isLoading) return <PersonPageSkeleton />;
+	// The hero and sidebar read only the person row; the filmography list loads behind its own gate below.
+	if (isPersonLoading) return <PersonPageSkeleton />;
 
-	if (error || !personData) {
+	if (personError || !personData) {
 		return (
 			<div className="cinema-page">
 				<div className="cinema-shell">
@@ -33,6 +35,40 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 		);
 	}
 
+	let filmography: ReactNode;
+	if (isMetadataLoading) {
+		filmography = (
+			<div role="status" aria-label={m.web_loading_creator_profile()} className="contents">
+				<PersonFilmographySkeleton />
+			</div>
+		);
+	} else if (metadataError) {
+		filmography = (
+			<AppErrorState
+				title={m.web_person_fetch_failed()}
+				description={m.web_check_connection()}
+				error={metadataError}
+				onRetry={() => {
+					detach(refetch());
+				}}
+			/>
+		);
+	} else {
+		filmography = (
+			<>
+				<PersonStats metadata={personMetadataList} />
+
+				<section className="flex flex-col gap-6">
+					<SectionHeading
+						title={m.web_person_filmography()}
+						description={m.web_person_titles_with_person({ count: personMetadataList.length })}
+					/>
+					<PersonFilmographyList metadataList={personMetadataList} />
+				</section>
+			</>
+		);
+	}
+
 	return (
 		<div className="cinema-page">
 			<div className="pointer-events-none absolute top-0 left-1/4 h-125 w-125 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_12%,transparent)_0%,transparent_70%)]" />
@@ -43,17 +79,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 				<div className="flex flex-col gap-10 sm:gap-12 xl:flex-row xl:items-start">
 					<PersonSidebar personData={personData} />
 
-					<div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12">
-						<PersonStats metadata={personMetadataList} />
-
-						<section className="flex flex-col gap-6">
-							<SectionHeading
-								title={m.web_person_filmography()}
-								description={m.web_person_titles_with_person({ count: personMetadataList.length })}
-							/>
-							<PersonFilmographyList metadataList={personMetadataList} />
-						</section>
-					</div>
+					<div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12">{filmography}</div>
 				</div>
 			</div>
 		</div>

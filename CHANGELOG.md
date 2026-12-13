@@ -46,6 +46,10 @@
 - **Settings, sidebar and worker labels are built on demand** — module-level catalogs evaluated 426 + 33 + 5 messages at chunk load for a handful of visible strings; lazy getters bring that to 0 at import and evaluate only the visible tab's strings on first use, with byte-identical output.
 - **Formatting reuses interned option shapes** — the formatter cache no longer serializes a fresh options object on every call while still resolving the locale per call: `formatRating` 330 → 199 ns, `formatDate` 646 → 458 ns, `formatTimeAgo` 724 → 544 ns, output identical across en/pl/de.
 - **Card badges evaluate each message once** — duplicated `m.*` calls are hoisted per render (continue-watching card 24 → 23, poster badges 5 → 3) with identical badge text.
+- **Pages paint their hero before the sections below it** — the person and collection pages no longer wait for filmography/timeline: person hero 988 → 379 ms and collection hero 1,288 → 378 ms (timeline 1,288 → 983 ms) with a 900 ms-delayed secondary section, and the collection page makes 2 → 1 item requests (−812 B) because the wrong-sort default fetch is gone. Final DOM identical.
+- **Discovery shelves below the fold wait for the viewport** — the second shelf wave no longer starts while it is off screen: without scrolling, 3 → 0 requests and 5,926 → 4,761 B; scrolling through fires the same requests as before with an identical final DOM.
+- **Library filters start with the grid** — facets and genres are requested when their first consumer can render instead of one gate later: with the libraries response delayed 800 ms, request start moves 884 → 366 ms, same request count and bytes, grid paint unchanged.
+- **The playlist header reads one playlist** — `playlists.get(id)` replaces the list fetch plus client-side filter: header 986 → 389 ms with the old list delayed 900 ms, 1 → 0 list requests on the route, 3,309 → 3,071 B, and the not-found state is unchanged.
 
 # v1.6.1
 

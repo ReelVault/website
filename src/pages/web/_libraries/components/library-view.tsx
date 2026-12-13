@@ -6,7 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { LIBRARY_METADATA_TYPES } from "@/utils/library-kind";
 import { LibraryLayout } from "./library-layout";
+import { useLibraryLogic } from "./use-library-logic";
 
 function LibraryViewSkeleton() {
 	return (
@@ -36,14 +38,23 @@ function LibraryViewSkeleton() {
 }
 
 export function LibraryView({ id, libraryType }: { id: string; libraryType: LibraryType }) {
+	// A navbar quick-access link carries a preset marker; a new one remounts the filters from the URL.
+	const preset = useLocation({ select: (location) => location.state.libraryPreset });
+
+	return <LibraryViewGate key={preset ?? ""} id={id} libraryType={libraryType} />;
+}
+
+function LibraryViewGate({ id, libraryType }: { id: string; libraryType: LibraryType }) {
 	const { library, allLibraries, isLoading, error, refetch } = useLibraryData(id, libraryType);
+	// The filter logic (and its facets/genres queries) mounts with the view, not after the library
+	// gate lifts, so those counts land with the grid instead of one wave later. The metadata type
+	// follows the library record once known; routes always name the matching kind.
+	const logic = useLibraryLogic(id, LIBRARY_METADATA_TYPES[library?.type ?? libraryType]);
 
 	let title = "...";
 	if (library) title = library.name;
 
 	usePageTitle(title);
-	// A navbar quick-access link carries a preset marker; a new one remounts the filters from the URL.
-	const preset = useLocation({ select: (location) => location.state.libraryPreset });
 
 	if (isLoading) return <LibraryViewSkeleton />;
 
@@ -66,5 +77,5 @@ export function LibraryView({ id, libraryType }: { id: string; libraryType: Libr
 		);
 	}
 
-	return <LibraryLayout key={preset ?? ""} currentLibrary={library} allLibraries={allLibraries} />;
+	return <LibraryLayout currentLibrary={library} allLibraries={allLibraries} logic={logic} />;
 }

@@ -22,6 +22,19 @@ export function usePlaylists() {
 	return { ...query, playlists: query.data?.data ?? [] };
 }
 
+export const playlistQueryOptions = (playlistId: string) =>
+	queryOptions({
+		queryKey: playlistKeys.detail(playlistId),
+		queryFn: () => reelvault.playlists.get(playlistId),
+		enabled: Boolean(playlistId),
+		staleTime: 1000 * 60 * 5,
+	});
+
+/** One playlist by id (name + item count) — the detail page header reads this instead of filtering the whole list. */
+export function usePlaylist(playlistId: string) {
+	return useQuery(playlistQueryOptions(playlistId));
+}
+
 export function playlistItemsQueryOptions(playlistId: string) {
 	return queryOptions({
 		queryKey: playlistKeys.items(playlistId),
@@ -65,8 +78,11 @@ export function useRenamePlaylist() {
 
 	return useMutation({
 		mutationFn: ({ playlistId, name }: { playlistId: string; name: string }) => reelvault.playlists.rename(playlistId, { name }),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: playlistKeys.list() });
+		onSuccess: async (_, { playlistId }) => {
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
+				queryClient.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) }),
+			]);
 			toast.success(m.toast_playlist_renamed());
 		},
 		onError: (error) => toastError(m.toast_playlist_rename_failed(), error),
@@ -80,6 +96,7 @@ export function useDeletePlaylist() {
 		mutationFn: (playlistId: string) => reelvault.playlists.delete(playlistId),
 		onSuccess: async (_, playlistId) => {
 			await queryClient.invalidateQueries({ queryKey: playlistKeys.list() });
+			queryClient.removeQueries({ queryKey: playlistKeys.detail(playlistId) });
 			queryClient.removeQueries({ queryKey: playlistKeys.items(playlistId) });
 			toast.success(m.toast_playlist_deleted());
 		},
@@ -101,6 +118,7 @@ export function useAddPlaylistItem() {
 		onSuccess: async (_, { playlistId, playlistName }) => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
+				queryClient.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) }),
 				queryClient.invalidateQueries({ queryKey: playlistKeys.items(playlistId) }),
 			]);
 			toast.success(m.toast_playlist_item_added({ name: playlistName }));
@@ -121,6 +139,7 @@ export function useAddPlaylistItem() {
 function invalidatePlaylistAfterItemChange(queryClient: QueryClient, playlistId: string) {
 	return Promise.all([
 		queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
+		queryClient.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) }),
 		queryClient.invalidateQueries({ queryKey: playlistKeys.items(playlistId) }),
 	]);
 }

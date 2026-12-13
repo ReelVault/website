@@ -25,7 +25,11 @@ export function usePersonData(personId: string) {
 		personData: personQuery.data,
 		personMetadataList: personMetadataQuery.data?.data ?? [],
 		isLoading: personQuery.isLoading || personMetadataQuery.isLoading,
+		isPersonLoading: personQuery.isLoading,
+		isMetadataLoading: personMetadataQuery.isLoading,
 		error: personQuery.error ?? personMetadataQuery.error,
+		personError: personQuery.error,
+		metadataError: personMetadataQuery.error,
 		refetch: async () => {
 			await Promise.all([personQuery.refetch(), personMetadataQuery.refetch()]);
 		},

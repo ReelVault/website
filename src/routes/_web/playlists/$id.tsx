@@ -7,9 +7,9 @@ const PlaylistDetailPage = lazyRouteComponent(() => import("@/pages/web/playlist
 export const Route = createFileRoute("/_web/playlists/$id")({
 	loader: ({ context: { queryClient }, params: { id } }) => {
 		detach(async () => {
-			const { playlistItemsQueryOptions, playlistsQueryOptions } = await import("@/client/hooks/use-playlists");
+			const { playlistItemsQueryOptions, playlistQueryOptions } = await import("@/client/hooks/use-playlists");
 
-			await Promise.all([queryClient.query(playlistsQueryOptions), queryClient.query(playlistItemsQueryOptions(id))]);
+			await Promise.all([queryClient.query(playlistQueryOptions(id)), queryClient.query(playlistItemsQueryOptions(id))]);
 		});
 	},
 	component: RouteComponent,

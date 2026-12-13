@@ -1,57 +1,34 @@
-import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
 import { Layers } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCollectionDetails } from "@/client/hooks/use-collections";
+import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { CollectionByIdSkeleton } from "./components/collection-by-id-skeleton";
+import { CollectionByIdSkeleton, CollectionTimelineSkeleton } from "./components/collection-by-id-skeleton";
 import { CollectionHero } from "./sections/collection-hero";
 import { CollectionTimeline } from "./sections/collection-timeline";
-
-const COLLECTION_SORT: Record<
-	CollectionSortMode,
-	{ sortBy: NonNullable<MetadataSorting["sortBy"]>; sortOrder: "asc" | "desc"; description: string }
-> = {
-	release_date: {
-		sortBy: "releaseDate",
-		sortOrder: "asc",
-		description: m.web_chronological_collection_description(),
-	},
-	manual: {
-		sortBy: "collectionOrder",
-		sortOrder: "asc",
-		description: m.web_manual_order_description(),
-	},
-	alphabetical: {
-		sortBy: "title",
-		sortOrder: "asc",
-		description: m.web_collection_alphabetical_description(),
-	},
-	recently_added: {
-		sortBy: "recentlyAdded",
-		sortOrder: "desc",
-		description: m.web_collection_newest_description(),
-	},
-};
 
 export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	const collectionDetailsQuery = useCollectionDetails(id);
 	const collection = collectionDetailsQuery.data;
 	usePageTitle(collection?.name);
 	const sortMode = collection?.sortMode ?? "release_date";
-	const sortConfig = COLLECTION_SORT[sortMode];
-	const collectionQuery = useMetadataCollection(id, { sortBy: sortConfig.sortBy, sortOrder: sortConfig.sortOrder });
+	// Items are keyed by the collection's real sort mode, so they start only once the details have named it —
+	// never under a guessed default sort that would be fetched again under the right key.
+	const collectionQuery = useMetadataCollection(id, COLLECTION_ITEMS_SORT[sortMode], {
+		enabled: collectionDetailsQuery.isSuccess,
+	});
 	const items = collectionQuery.data?.data ?? [];
 
 	const firstItem = items[0];
 	const { data: streamData } = usePlaybackSuggestion(firstItem?.id ?? "");
 	const playableMediaFileId = streamData?.suggestion?.mediaFileId;
 
-	if (collectionQuery.isLoading || collectionDetailsQuery.isLoading) {
+	// The hero reads only the collection row; the timeline below loads behind its own gate.
+	if (collectionDetailsQuery.isLoading) {
 		return <CollectionByIdSkeleton />;
 	}
 
@@ -71,7 +48,9 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	}
 
 	let timelineContent: ReactNode;
-	if (collectionQuery.isError) {
+	if (collectionDetailsQuery.isSuccess && collectionQuery.isPending) {
+		timelineContent = <CollectionTimelineSkeleton />;
+	} else if (collectionQuery.isError) {
 		timelineContent = (
 			<AppErrorState
 				title={m.web_collection_fetch_failed()}

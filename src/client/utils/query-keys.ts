@@ -190,6 +190,7 @@ export const collectionKeys = {
 export const playlistKeys = {
 	all: ["playlists"] as const,
 	list: () => [...playlistKeys.all, "list"] as const,
+	detail: (playlistId: string) => [...playlistKeys.all, "detail", playlistId] as const,
 	items: (playlistId: string) => [...playlistKeys.all, "items", playlistId] as const,
 };
 

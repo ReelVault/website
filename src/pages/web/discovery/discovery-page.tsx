@@ -4,6 +4,7 @@ import { useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
+import { useInView } from "@/hooks/use-in-view";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -16,16 +17,20 @@ import { recommendationReasonById, recommendationReasonMap } from "./utils/recom
 
 export default function DiscoveryPage() {
 	usePageTitle(m.navbar_discovery());
-	// What the first screen shows loads first, each shelf from its own resource; the shelves below the fold
-	// are fetched in the background once the first screen has answered.
+	// What the first screen shows loads first, each shelf from its own resource. The shelves below the fold
+	// start only once the first screen has answered **and** their row is about to scroll into view, so a
+	// reader who never reaches them never pays their requests (shelf order in the page is unchanged).
 	const recommendations = useDiscoveryShelf("recommendations");
 	const movies = useDiscoveryShelf("recommendedMovies");
 	const shows = useDiscoveryShelf("recommendedShows");
 	const firstScreen = [recommendations, movies, shows];
 	const firstScreenSettled = firstScreen.every((query) => !query.isPending);
-	const trending = useDiscoveryShelf("trending", { enabled: firstScreenSettled });
-	const newMovies = useDiscoveryShelf("recentlyAddedMovies", { enabled: firstScreenSettled });
-	const newShows = useDiscoveryShelf("recentlyAddedShows", { enabled: firstScreenSettled });
+	const { ref: trendingRef, inView: trendingInView } = useInView({ triggerOnce: true, rootMargin: "600px 0px" });
+	const { ref: newMoviesRef, inView: newMoviesInView } = useInView({ triggerOnce: true, rootMargin: "600px 0px" });
+	const { ref: newShowsRef, inView: newShowsInView } = useInView({ triggerOnce: true, rootMargin: "600px 0px" });
+	const trending = useDiscoveryShelf("trending", { enabled: firstScreenSettled && trendingInView });
+	const newMovies = useDiscoveryShelf("recentlyAddedMovies", { enabled: firstScreenSettled && newMoviesInView });
+	const newShows = useDiscoveryShelf("recentlyAddedShows", { enabled: firstScreenSettled && newShowsInView });
 	const shelves = [...firstScreen, trending, newMovies, newShows];
 
 	const reasons = recommendationReasonMap(recommendations.data?.reasons);
@@ -79,24 +84,30 @@ export default function DiscoveryPage() {
 							captions={reasons}
 							reasons={reasonsById}
 						/>
-						<DiscoverRow
-							title={m.web_trending_now()}
-							description={m.web_most_reached_titles()}
-							items={trending.data?.items ?? []}
-							isLoading={trending.isPending}
-						/>
-						<DiscoverRow
-							title={m.web_newest_movies()}
-							description={m.web_recently_added_desc()}
-							items={newMovies.data?.items ?? []}
-							isLoading={newMovies.isPending}
-						/>
-						<DiscoverRow
-							title={m.web_discovery_newest_series()}
-							description={m.web_new_series_ready()}
-							items={newShows.data?.items ?? []}
-							isLoading={newShows.isPending}
-						/>
+						<div ref={trendingRef}>
+							<DiscoverRow
+								title={m.web_trending_now()}
+								description={m.web_most_reached_titles()}
+								items={trending.data?.items ?? []}
+								isLoading={trending.isPending}
+							/>
+						</div>
+						<div ref={newMoviesRef}>
+							<DiscoverRow
+								title={m.web_newest_movies()}
+								description={m.web_recently_added_desc()}
+								items={newMovies.data?.items ?? []}
+								isLoading={newMovies.isPending}
+							/>
+						</div>
+						<div ref={newShowsRef}>
+							<DiscoverRow
+								title={m.web_discovery_newest_series()}
+								description={m.web_new_series_ready()}
+								items={newShows.data?.items ?? []}
+								isLoading={newShows.isPending}
+							/>
+						</div>
 					</div>
 				)}
 

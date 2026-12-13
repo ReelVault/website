@@ -28,43 +28,49 @@ export function CollectionByIdSkeleton() {
 				</div>
 			</section>
 
-			<main className="cinema-canvas py-10 lg:py-24">
-				<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-					<div className="space-y-2">
-						<Skeleton className="h-7 w-48" />
-						<Skeleton className="h-4 w-72" />
-					</div>
-					<Skeleton className="h-10 w-24" />
-				</div>
-
-				<div className="space-y-16">
-					<article className="cinema-surface grid gap-8 p-6 sm:p-8 lg:grid-cols-[18rem_1fr] lg:items-center lg:gap-14 2xl:p-10">
-						<div className="mx-auto w-56 sm:w-64 lg:mx-0 lg:w-full">
-							<Skeleton className="aspect-2/3 w-full" />
-						</div>
-
-						<div className="min-w-0 space-y-4">
-							<Skeleton className="h-4 w-28" />
-							<Skeleton className="h-10 w-3/4 max-w-2xl" />
-							<Skeleton className="h-4 w-44" />
-							<div className="space-y-2 pt-2">
-								<Skeleton className="h-4 w-full max-w-3xl" />
-								<Skeleton className="h-4 w-4/5 max-w-2xl" />
-							</div>
-							<Skeleton className="h-4 w-32" />
-						</div>
-					</article>
-
-					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-						{["item-2", "item-3", "item-4", "item-5", "item-6"].map((key) => (
-							<div key={key}>
-								<Skeleton className="aspect-video w-full" />
-								<Skeleton className="mt-3 h-4 w-40" />
-							</div>
-						))}
-					</div>
-				</div>
-			</main>
+			<CollectionTimelineSkeleton />
 		</div>
+	);
+}
+
+export function CollectionTimelineSkeleton() {
+	return (
+		<main className="cinema-canvas py-10 lg:py-24" role="status" aria-busy="true" aria-label={m.web_loading_collection()}>
+			<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+				<div className="space-y-2">
+					<Skeleton className="h-7 w-48" />
+					<Skeleton className="h-4 w-72" />
+				</div>
+				<Skeleton className="h-10 w-24" />
+			</div>
+
+			<div className="space-y-16">
+				<article className="cinema-surface grid gap-8 p-6 sm:p-8 lg:grid-cols-[18rem_1fr] lg:items-center lg:gap-14 2xl:p-10">
+					<div className="mx-auto w-56 sm:w-64 lg:mx-0 lg:w-full">
+						<Skeleton className="aspect-2/3 w-full" />
+					</div>
+
+					<div className="min-w-0 space-y-4">
+						<Skeleton className="h-4 w-28" />
+						<Skeleton className="h-10 w-3/4 max-w-2xl" />
+						<Skeleton className="h-4 w-44" />
+						<div className="space-y-2 pt-2">
+							<Skeleton className="h-4 w-full max-w-3xl" />
+							<Skeleton className="h-4 w-4/5 max-w-2xl" />
+						</div>
+						<Skeleton className="h-4 w-32" />
+					</div>
+				</article>
+
+				<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+					{["item-2", "item-3", "item-4", "item-5", "item-6"].map((key) => (
+						<div key={key}>
+							<Skeleton className="aspect-video w-full" />
+							<Skeleton className="mt-3 h-4 w-40" />
+						</div>
+					))}
+				</div>
+			</div>
+		</main>
 	);
 }

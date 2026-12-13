@@ -7,15 +7,18 @@ const CollectionDetailPage = lazyRouteComponent(() => import("@/pages/web/collec
 export const Route = createFileRoute("/_web/collections/$id")({
 	loader: ({ context: { queryClient }, params: { id } }) => {
 		detach(async () => {
-			const [{ collectionDetailsQueryOptions }, { metadataCollectionQueryOptions }] = await Promise.all([
+			const [{ COLLECTION_ITEMS_SORT, collectionDetailsQueryOptions }, { metadataCollectionQueryOptions }] = await Promise.all([
 				import("@/client/hooks/use-collections"),
 				import("@/client/hooks/use-metadata-queries"),
 			]);
 
-			await Promise.all([
-				queryClient.query({ ...collectionDetailsQueryOptions(id), staleTime: "static" }),
-				queryClient.query({ ...metadataCollectionQueryOptions(id), staleTime: "static" }),
-			]);
+			// Items are keyed by the collection's sort mode, so the details answer first and the items
+			// prefetch uses the real key — a guessed default-sort fetch would be discarded and refetched.
+			const details = await queryClient.query({ ...collectionDetailsQueryOptions(id), staleTime: "static" });
+			await queryClient.query({
+				...metadataCollectionQueryOptions(id, COLLECTION_ITEMS_SORT[details.sortMode]),
+				staleTime: "static",
+			});
 		});
 	},
 	component: RouteComponent,

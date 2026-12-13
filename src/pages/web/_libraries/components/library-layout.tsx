@@ -26,7 +26,7 @@ import { LibraryContentGrid } from "./library-content-grid";
 import { CARD_SIZE_GRID_CLASS } from "./library-content-grid.utils";
 import { LibraryHeader } from "./library-header";
 import { LibraryToolbar } from "./library-toolbar";
-import { useLibraryLogic } from "./use-library-logic";
+import type { useLibraryLogic } from "./use-library-logic";
 
 interface LibraryDisplayParams {
 	libraryId: string;
@@ -155,12 +155,15 @@ function filterUpdate<T>(setter: (value: T) => void) {
 export function LibraryLayout({
 	currentLibrary,
 	allLibraries,
+	logic,
 }: {
 	currentLibrary: RequireFields<Library, "id" | "type" | "name">;
 	allLibraries: Array<RequireFields<Library, "id" | "name">>;
+	/** Owned by LibraryView so its facets/genres queries start immediately, not after the library gate lifts. */
+	logic: ReturnType<typeof useLibraryLogic>;
 }) {
 	const metadataType: MetadataType = LIBRARY_METADATA_TYPES[currentLibrary.type];
-	const { state, actions, data, filters } = useLibraryLogic(currentLibrary.id, metadataType);
+	const { state, actions, data, filters } = logic;
 	const { profile } = useCurrentUser();
 	const viewPreferences = useLibraryViewPreferences();
 	const display = useLibraryDisplay({ libraryId: currentLibrary.id, type: metadataType, filters });

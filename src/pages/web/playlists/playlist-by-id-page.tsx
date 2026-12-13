@@ -2,6 +2,7 @@ import { move } from "@dnd-kit/helpers";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import type { Playlist } from "@reelvault/sdk";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { GripVertical, ListMusic, Pencil, Trash2, X } from "lucide-react";
@@ -10,8 +11,8 @@ import {
 	type PlaylistCard,
 	type PlaylistCardItem,
 	useDeletePlaylist,
+	usePlaylist,
 	usePlaylistItems,
-	usePlaylists,
 	useRemovePlaylistItem,
 	useReorderPlaylistItems,
 } from "@/client/hooks/use-playlists";
@@ -27,9 +28,32 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
+type PlaylistGate = "loading" | "error" | "missing" | "ready";
+
+/**
+ * A playlist of another profile (or a deleted one) answers 404 — the same not-found state the
+ * old list-and-find produced when the id was absent from the caller's list.
+ */
+function resolvePlaylistGate(input: {
+	playlistPending: boolean;
+	itemsPending: boolean;
+	playlistError: unknown;
+	itemsError: boolean;
+	hasPlaylist: boolean;
+}): PlaylistGate {
+	if (input.playlistPending || input.itemsPending) return "loading";
+
+	const notFound = input.playlistError instanceof ReelVaultError && input.playlistError.code === "not_found";
+	if (notFound) return "missing";
+	if (input.playlistError || input.itemsError) return "error";
+	if (!input.hasPlaylist) return "missing";
+
+	return "ready";
+}
+
 export default function PlaylistByIdPage({ id }: { id: string }) {
-	const playlistsQuery = usePlaylists();
-	const playlist = playlistsQuery.playlists.find((candidate) => candidate.id === id);
+	const playlistQuery = usePlaylist(id);
+	const playlist = playlistQuery.data;
 	const itemsQuery = usePlaylistItems(id);
 	const itemsResponse = itemsQuery.data;
 
@@ -46,17 +70,25 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 
 	usePageTitle(playlist?.name ?? m.navbar_playlists());
 
-	if (playlistsQuery.isPending || itemsQuery.isPending) return <AppLoadingState />;
+	const gate = resolvePlaylistGate({
+		playlistPending: playlistQuery.isPending,
+		itemsPending: itemsQuery.isPending,
+		playlistError: playlistQuery.error,
+		itemsError: itemsQuery.isError,
+		hasPlaylist: Boolean(playlist),
+	});
 
-	if (playlistsQuery.isError || itemsQuery.isError) {
+	if (gate === "loading") return <AppLoadingState />;
+
+	if (gate === "error") {
 		return (
 			<div className="cinema-page">
 				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_playlists_fetch_failed()}
 						description={m.web_check_connection()}
-						error={playlistsQuery.error ?? itemsQuery.error}
-						onRetry={() => detach(Promise.all([playlistsQuery.refetch(), itemsQuery.refetch()]))}
+						error={playlistQuery.error ?? itemsQuery.error}
+						onRetry={() => detach(Promise.all([playlistQuery.refetch(), itemsQuery.refetch()]))}
 						className="max-w-xl"
 					/>
 				</div>
