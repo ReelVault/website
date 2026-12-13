@@ -5,13 +5,14 @@ export function formatLogDate(dateString: string): string {
 	try {
 		const date = new Date(dateString);
 
+		// No forced `hour12`: Intl picks the locale's own hour cycle (24-hour
+		// locales must not show AM/PM markers).
 		return date.toLocaleString(getLocaleTag(), {
 			month: "numeric",
 			day: "numeric",
 			year: "numeric",
 			hour: "numeric",
 			minute: "2-digit",
-			hour12: true,
 		});
 	} catch {
 		return dateString;
