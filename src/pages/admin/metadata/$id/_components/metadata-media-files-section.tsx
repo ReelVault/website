@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileListItem } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -93,7 +93,7 @@ export function MetadataMediaFilesSection({ metadataId }: { metadataId: string }
 	);
 }
 
-function MediaFileRow({ file }: { file: MediaFileWithRelation }) {
+function MediaFileRow({ file }: { file: MediaFileListItem }) {
 	const { updateMediaFile, isUpdating } = useAdminUpdateMediaFile();
 	const meta = [
 		file.formatName,

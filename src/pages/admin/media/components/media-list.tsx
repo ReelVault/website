@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation, RequireFields } from "@reelvault/sdk";
+import type { MediaFileListItem, RequireFields } from "@reelvault/sdk";
 
 import { FileVideo } from "lucide-react";
 import type { adminMediaFileFields } from "@/client/utils/fields";
@@ -12,7 +12,7 @@ import { MediaFileListCard } from "./media-file-list-card";
 /** The exact projection the admin list requests (see use-admin-media.ts) —
  * rendering needs these only; videoStreams and the rare root columns stay
  * unfetched. */
-type MediaListRow = RequireFields<MediaFileWithRelation, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
 
 export function MediaList({
 	mediaFiles,

@@ -1,7 +1,8 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileListItem } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Clock, Download, FileVideo, FolderOpen, HardDrive, Layers, Monitor, Play, RefreshCw, Subtitles, Volume2 } from "lucide-react";
 import { Suspense, startTransition, useState } from "react";
+import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { CopyIcon } from "@/components/copy-icon";
@@ -24,13 +25,13 @@ const warmOfflineDownloadDialog = () => detach(preloadOfflineDownloadDialog());
 const warmReassignMediaFileDialog = () => detach(preloadReassignMediaFileDialog());
 
 interface MediaFileCardProps {
-	file: MediaFileWithRelation;
+	file: MediaFileListItem;
 	metadataId?: string;
 }
 
-type VideoStream = MediaFileWithRelation["videoStreams"][number];
-type AudioStream = MediaFileWithRelation["audioStreams"][number];
-type SubtitleStream = MediaFileWithRelation["subtitles"][number];
+type VideoStream = NonNullable<MediaFileListItem["videoStreams"]>[number];
+type AudioStream = NonNullable<MediaFileListItem["audioStreams"]>[number];
+type SubtitleStream = NonNullable<MediaFileListItem["subtitles"]>[number];
 
 function MediaFileHeader({
 	file,
@@ -46,7 +47,7 @@ function MediaFileHeader({
 	onWarmReassignDialog,
 	onRefresh,
 }: {
-	file: MediaFileWithRelation;
+	file: MediaFileListItem;
 	canPlay: boolean;
 	canManageFiles: boolean;
 	downloadsEnabled: boolean;
@@ -164,7 +165,7 @@ function FileDialogs({
 	onDownloadOpenChange,
 	onReassignOpenChange,
 }: {
-	file: MediaFileWithRelation;
+	file: MediaFileListItem;
 	isMovie: boolean;
 	showDownloadDialog: boolean;
 	showReassignDialog: boolean;
@@ -200,7 +201,10 @@ function FileDialogs({
 	);
 }
 
-function FileFacts({ file }: { file: MediaFileWithRelation }) {
+function FileFacts({ file }: { file: MediaFileListItem }) {
+	const { library } = useLibraryLookup();
+	const libraryName = library(file.libraryId)?.name;
+
 	return (
 		<Card variant="muted" padding="dense">
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -238,7 +242,7 @@ function FileFacts({ file }: { file: MediaFileWithRelation }) {
 					<FolderOpen className="text-primary size-4 shrink-0" />
 					<div className="flex min-w-0 flex-col">
 						<span className="text-muted-foreground text-xs font-semibold">{m.components_library_label()}</span>
-						<span className="text-foreground truncate text-sm font-bold">{file.library.name}</span>
+						<span className="text-foreground truncate text-sm font-bold">{libraryName}</span>
 					</div>
 				</div>
 			</div>
@@ -370,7 +374,8 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 	const canManageFiles = hasPermission("media.manage");
 	const downloadsEnabled = capabilities.downloads !== false;
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
-	const isMovie = file.library.type === "movies";
+	const { library } = useLibraryLookup();
+	const isMovie = library(file.libraryId)?.type === "movies";
 	const isRefreshing = refreshingMediaFileId === file.id;
 
 	const handleCopyPath = () => {
@@ -415,9 +420,9 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 
 				<FileFacts file={file} />
 
-				<VideoStreams streams={file.videoStreams} />
-				<AudioStreams streams={file.audioStreams} />
-				<SubtitleStreams subtitles={file.subtitles} />
+				<VideoStreams streams={file.videoStreams ?? []} />
+				<AudioStreams streams={file.audioStreams ?? []} />
+				<SubtitleStreams subtitles={file.subtitles ?? []} />
 			</div>
 		</Card>
 	);

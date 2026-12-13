@@ -5,6 +5,7 @@ import type {
 	EpisodeWithRelations,
 	FieldPath,
 	Library,
+	MediaFileListItem,
 	MediaFileWithRelation,
 	MetadataWithRelation,
 	Person,
@@ -196,14 +197,9 @@ export const collectionListFields = defineFields<CollectionList>()(
 export const collectionDetailFields = defineFields<Collection>()("id", "name", "sortMode");
 
 /** The same detail row plus the `include=images` fragment the collection hero collage renders. */
-export const collectionWithImagesFields = defineFields<Collection & { images?: Array<{ imageType: string; data: { id: string; updatedAt: Date } | null }> }>()(
-	"id",
-	"name",
-	"sortMode",
-	"images.imageType",
-	"images.data.id",
-	"images.data.updatedAt",
-);
+export const collectionWithImagesFields = defineFields<
+	Collection & { images?: Array<{ imageType: string; data: { id: string; updatedAt: Date } | null }> }
+>()("id", "name", "sortMode", "images.imageType", "images.data.id", "images.data.updatedAt");
 
 /** Admin catalog grid: the columns and badges rendered by MetadataAdminCard. */
 export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
@@ -248,7 +244,7 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 export const episodeIndexFields = defineFields<EpisodeWithRelations>()("id", "seasonId", "title", "episodeNumber", "mediaFiles.id");
 
 /** Media-file rows as the details versions section, multiple-files badge and player version switcher read them. */
-export const mediaFileListFields = defineFields<MediaFileWithRelation>()(
+export const mediaFileListFields = defineFields<MediaFileListItem>()(
 	"id",
 	"episodeId",
 	"movieId",
@@ -262,8 +258,7 @@ export const mediaFileListFields = defineFields<MediaFileWithRelation>()(
 	"qualityTag",
 	"source",
 	"edition",
-	"library.id",
-	"library.name",
+	"libraryId",
 );
 
 /** One file's probed streams, as the details info-tab spec badges read them. */
@@ -349,7 +344,7 @@ export const collectionAdminFields = defineFields<CollectionWithRelations>()(
 export const personAdminFields = defineFields<Person>()("id", "name", "imageId");
 
 /** Admin media list projection: the card renders these columns and projected stream counts. */
-export const adminMediaFileFields = defineFields<MediaFileWithRelation>()(
+export const adminMediaFileFields = defineFields<MediaFileListItem>()(
 	"id",
 	"fileName",
 	"filePath",
@@ -359,7 +354,7 @@ export const adminMediaFileFields = defineFields<MediaFileWithRelation>()(
 	"isDefault",
 	"qualityTag",
 	"source",
-	"library.name",
+	"libraryId",
 	"audioStreamCount",
 	"subtitleCount",
 	"episodeId",

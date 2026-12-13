@@ -67,10 +67,11 @@ export function useAdminUserFull(userId?: string) {
 		queryFn: async () => {
 			if (!userId) throw new Error("userId is required");
 
-			const full = await reelvault.admin.getUserFull(userId);
-			queryClient.setQueryData(adminKeys.user(userId), full.user);
+			// The old composite is gone: read the user row and its profiles as two calls in parallel.
+			const [user, profiles] = await Promise.all([reelvault.admin.getUser(userId), reelvault.admin.getUserProfiles(userId)]);
+			queryClient.setQueryData(adminKeys.user(userId), user);
 
-			return full;
+			return { user, profiles };
 		},
 		enabled: Boolean(userId),
 		staleTime: 60_000,

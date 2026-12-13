@@ -78,7 +78,7 @@ export function DetailsHistory({ metadataId, isSeries }: { metadataId: string; i
 										{m.user_history_season_episode({ season: entry.season, episode: entry.episode })}
 									</Badge>
 								)}
-								{(entry.completed ?? entry.isFullWatch) && (
+								{entry.completed && (
 									<Badge variant="success" size="sm">
 										{m.common_watched_badge()}
 									</Badge>

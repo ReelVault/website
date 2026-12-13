@@ -33,6 +33,7 @@ type PendingArtwork = Partial<Record<ArtworkType, MetadataImageOption>>;
 const GRID_CLASS: Record<ArtworkType, string> = {
 	poster: "grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8",
 	backdrop: "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4",
+	logo: "grid-cols-4 gap-3 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-8",
 };
 
 /** Full-page artwork picker: provider options and uploads for both slots. Provider choices are staged until saved. */
@@ -107,7 +108,10 @@ function MetadataArtworkEditor({
 				metadata={metadata}
 				pending={pending}
 				selectedType={selectedType}
-				onSelectType={setSelectedType}
+				onSelectType={(type) => {
+					// The page only has poster/backdrop tabs; the strip never emits anything else today.
+					if (type === "poster" || type === "backdrop") setSelectedType(type);
+				}}
 				onResetPending={resetPending}
 			/>
 			<Tabs value={selectedType} onValueChange={(value: string) => setSelectedType(value === "backdrop" ? "backdrop" : "poster")}>

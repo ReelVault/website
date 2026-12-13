@@ -27,7 +27,7 @@ const versions = [
 		isDefault: true,
 		fileName: "movie.mkv",
 		size: 10,
-		library: { id: "lib-1", name: "Movies", type: "movies" },
+		libraryId: "lib-1",
 	},
 	{
 		id: "file-2",
@@ -37,7 +37,7 @@ const versions = [
 		isDefault: false,
 		fileName: "movie-720.mkv",
 		size: 20,
-		library: { id: "lib-1", name: "Movies", type: "movies" },
+		libraryId: "lib-1",
 	},
 ];
 
@@ -97,6 +97,14 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 await mock.module("@/client/hooks/use-media", () => ({
 	useMediaFilesByEpisode: () => ({ data: versions }),
 	useMediaFilesByMetadata: () => ({ data: [] }),
+}));
+
+// Rows carry only libraryId; the component resolves names from the library catalog.
+await mock.module("@/client/hooks/use-libraries", () => ({
+	useLibraryLookup: () => ({
+		library: (id: string) => (id === "lib-1" ? { id: "lib-1", name: "Movies", type: "movies" } : undefined),
+		isLoading: false,
+	}),
 }));
 
 await mock.module("@/client/hooks/use-profiles", () => ({

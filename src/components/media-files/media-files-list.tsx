@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileListItem } from "@reelvault/sdk";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { SearchInput } from "@/components/search-input";
@@ -10,8 +10,8 @@ interface MediaFilesListProps {
 	isPending: boolean;
 	isError: boolean;
 	error: Error | null;
-	files: MediaFileWithRelation[];
-	filteredFiles: MediaFileWithRelation[];
+	files: MediaFileListItem[];
+	filteredFiles: MediaFileListItem[];
 	metadataId?: string;
 	searchQuery: string;
 	onSearchChange: (value: string) => void;

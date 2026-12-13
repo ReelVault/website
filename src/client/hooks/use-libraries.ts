@@ -5,10 +5,30 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "../library-queries";
+import { libraryListFields } from "../utils/fields";
 import { adminKeys, libraryKeys } from "../utils/query-keys";
 
 export function useLibrariesQuery(type: LibraryType) {
 	return useQuery(librariesQueryOptions(type));
+}
+
+/**
+ * Every library once, keyed by id. Media-file rows carry only `libraryId`, so a
+ * page that shows a file's library name or type resolves it from this catalog.
+ */
+export function useLibraryLookup(options?: { enabled?: boolean }) {
+	const query = useQuery({
+		queryKey: libraryKeys.catalog(),
+		queryFn: () => reelvault.libraries.getAll({ limit: 100, fields: libraryListFields }),
+		enabled: options?.enabled ?? true,
+		staleTime: 1000 * 60 * 10,
+	});
+	const byId = new Map((query.data?.data ?? []).map((library) => [library.id, library]));
+
+	return {
+		library: (id: string | null | undefined) => (id ? byId.get(id) : undefined),
+		isLoading: query.isLoading,
+	};
 }
 
 export function useLibraryData(id: string, libraryType: LibraryType) {

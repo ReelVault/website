@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFileListItem, MediaFileListQuery } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
@@ -11,7 +11,7 @@ interface UseMediaFilesOptions {
 }
 
 /** Keeps a file when the query matches its name, path, edition, quality tag or source. */
-function filterMediaFiles(files: MediaFileWithRelation[], searchQuery: string) {
+function filterMediaFiles(files: MediaFileListItem[], searchQuery: string) {
 	if (!searchQuery.trim()) return files;
 
 	const queryLower = searchQuery.toLowerCase();
@@ -30,10 +30,12 @@ function filterMediaFiles(files: MediaFileWithRelation[], searchQuery: string) {
 export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesOptions) {
 	const [searchQuery, setSearchQuery] = useState("");
 
-	const query = useQuery<MediaFileWithRelation[]>({
+	const query = useQuery({
 		queryKey: mediaKeys.detailsModal({ metadataId, episodeId }),
 		queryFn: async () => {
-			const filter: Record<string, unknown> = { limit: 100 };
+			// The list row is the core row plus opt-in fragments: the card renders the
+			// stream rows, so they are requested explicitly.
+			const filter: MediaFileListQuery = { limit: 100, include: ["streams"] };
 			if (metadataId) filter.metadataId = metadataId;
 
 			if (episodeId) filter.episodeId = episodeId;
@@ -46,7 +48,7 @@ export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesO
 		staleTime: 300_000,
 	});
 
-	const files = query.data ?? [];
+	const files: MediaFileListItem[] = query.data ?? [];
 	const filteredFiles = filterMediaFiles(files, searchQuery);
 
 	const retry = () => {

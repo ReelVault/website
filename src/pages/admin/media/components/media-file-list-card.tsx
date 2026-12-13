@@ -1,6 +1,7 @@
-import type { MediaFileWithRelation, RequireFields } from "@reelvault/sdk";
+import type { MediaFileListItem, RequireFields } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { AudioLines, Clock, FileVideo, HardDrive, Pencil, Play, Subtitles, Trash2 } from "lucide-react";
+import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import type { adminMediaFileFields } from "@/client/utils/fields";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { MediaFileListContextMenu } from "./media-file-list-context-menu";
 
-type MediaListRow = RequireFields<MediaFileWithRelation, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
 
 interface MediaFileListCardProps {
 	file: MediaListRow;
@@ -25,6 +26,8 @@ interface MediaFileListCardProps {
 
 export function MediaFileListCard({ file, isDeleting, onDelete, selected, onToggleSelect }: MediaFileListCardProps) {
 	const navigate = useNavigate();
+	const { library } = useLibraryLookup();
+	const libraryName = library(file.libraryId)?.name;
 
 	return (
 		<ContextMenu>
@@ -91,9 +94,9 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 					</div>
 
 					<div className="flex flex-wrap items-center gap-1.5">
-						{file.library.name && (
+						{libraryName && (
 							<Badge weight="normal" variant="outline" size="sm">
-								{file.library.name}
+								{libraryName}
 							</Badge>
 						)}
 						{file.qualityTag && (

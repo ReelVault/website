@@ -66,6 +66,7 @@ export const libraryKeys = {
 	all: ["libraries"] as const,
 	list: (type: LibraryType) => [...libraryKeys.all, type] as const,
 	detail: (id: string) => [...libraryKeys.all, "detail", id] as const,
+	catalog: () => [...libraryKeys.all, "catalog"] as const,
 	ignoreAssets: (id: string) => [...libraryKeys.all, "ignored-assets", id] as const,
 	scanProgress: () => [...libraryKeys.all, "scan-progress"] as const,
 	admin: () => [...libraryKeys.all, "admin"] as const,

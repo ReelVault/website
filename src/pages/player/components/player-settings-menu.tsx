@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Check, Keyboard, RotateCcw, Settings, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, type RefObject, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useMediaFilesByEpisode, useMediaFilesByMetadata } from "@/client/hooks/use-media";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -49,7 +50,7 @@ interface VersionFileLike {
 	id: string;
 	fileName: string;
 	size?: number | null;
-	library: { name: string };
+	libraryId: string;
 	edition?: string | null;
 	qualityTag?: string | null;
 	source?: string | null;
@@ -296,7 +297,7 @@ function SpeedSlider({
 }
 
 /** Identical files on two mounted roots are one playable version, not two. */
-function groupAvailableVersions<T extends VersionFileLike>(files: T[], currentId: string) {
+function groupAvailableVersions<T extends VersionFileLike>(files: T[], currentId: string, libraryName: (id: string) => string | undefined) {
 	const groups = new Map<string, T[]>();
 	for (const file of files) {
 		const key = `${file.fileName}|${file.size ?? "unknown"}`;
@@ -309,7 +310,21 @@ function groupAvailableVersions<T extends VersionFileLike>(files: T[], currentId
 		const file = group.find((candidate) => candidate.id === currentId) ?? group[0];
 		if (!file) return [];
 
-		return [{ file, copies: group.length, libraries: [...new Set(group.map((candidate) => candidate.library.name))] }];
+		return [
+			{
+				file,
+				copies: group.length,
+				libraries: [
+					...new Set(
+						group.flatMap((candidate) => {
+							const name = libraryName(candidate.libraryId);
+
+							return name ? [name] : [];
+						}),
+					),
+				],
+			},
+		];
 	});
 }
 
@@ -664,7 +679,9 @@ export function PlayerSettingsMenu({
 	const { data: episodeFiles = [] } = useMediaFilesByEpisode(info.episodeId, { enabled: settingsOpen });
 	const { data: metadataFiles = [] } = useMediaFilesByMetadata(!info.episodeId ? info.metadataId : null, { enabled: settingsOpen });
 	const availableFiles = info.episodeId ? episodeFiles : metadataFiles;
-	const availableVersions = groupAvailableVersions(availableFiles, info.mediaFileId);
+	// Rows carry only libraryId; names are resolved from the catalog while the settings are open.
+	const { library } = useLibraryLookup({ enabled: settingsOpen });
+	const availableVersions = groupAvailableVersions(availableFiles, info.mediaFileId, (id) => library(id)?.name);
 
 	// A version switch inside a collection stays in that collection's context.
 	const { collection, collectionId } = useSearch({ from: "/player/$id" });

@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation, RequireFields } from "@reelvault/sdk";
+import type { MediaFileListItem, RequireFields } from "@reelvault/sdk";
 
 import { Link } from "@tanstack/react-router";
 import { Layers, Pencil, Play, Trash2 } from "lucide-react";
@@ -14,7 +14,7 @@ import {
 import { m } from "@/paraglide/messages";
 
 /** Same projection the admin list requests — the menu renders ids/names only. */
-type MediaListRow = RequireFields<MediaFileWithRelation, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
 
 interface MediaFileListContextMenuProps {
 	file: MediaListRow;
