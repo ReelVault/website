@@ -110,6 +110,7 @@ function ExternalCatalogCard({
 			{provider.itemPagePath ? (
 				<Link
 					to="/plugins/$pluginId/page/$pagePath"
+					preloadDelay={250}
 					params={{ pluginId: provider.pluginId, pagePath: provider.itemPagePath }}
 					search={{ providerId: item.providerId, externalId: item.externalId, mediaType: item.mediaType }}
 					className={EXTERNAL_CARD_CLASS}

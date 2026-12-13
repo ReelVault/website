@@ -53,7 +53,7 @@ function PosterArtwork({ item, icon }: { item: SearchResult; icon: ReactNode }) 
 
 export function TitleSearchCard({ item }: { item: SearchResult }) {
 	return (
-		<Link to="/details/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
+		<Link to="/details/$id" params={{ id: item.id }} preloadDelay={250} className={POSTER_LINK_CLASS}>
 			<PosterArtwork item={item} icon={item.type === "tv_show" ? <Tv /> : <Film />} />
 			<PosterCaption item={item} />
 		</Link>
@@ -62,7 +62,7 @@ export function TitleSearchCard({ item }: { item: SearchResult }) {
 
 export function PersonSearchCard({ item }: { item: SearchResult }) {
 	return (
-		<Link to="/person/$id" params={{ id: item.id }} className={POSTER_LINK_CLASS}>
+		<Link to="/person/$id" params={{ id: item.id }} preloadDelay={250} className={POSTER_LINK_CLASS}>
 			<PosterArtwork item={item} icon={<User />} />
 			<PosterCaption item={item} />
 		</Link>
