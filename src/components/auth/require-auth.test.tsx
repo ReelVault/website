@@ -30,6 +30,7 @@ function MockAppErrorState({ title, onRetry }: { title?: string; onRetry: () => 
 await mock.module("@tanstack/react-router", () => ({
 	...router,
 	useNavigate: () => navigate,
+	useLocation: () => ({ href: "/protected?from=test" }),
 }));
 
 const loadingScreenModule = await import("@/components/loading-screen");
@@ -81,7 +82,9 @@ describe("RequireAuth", () => {
 		stubViewer(bootstrapFixture({ session: null }));
 
 		const view = renderGuard();
-		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", replace: true }));
+		await waitFor(() =>
+			expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", search: { redirect: "/protected?from=test" }, replace: true }),
+		);
 
 		expect(view.queryByTestId("protected")).toBeNull();
 	});
@@ -90,7 +93,9 @@ describe("RequireAuth", () => {
 		stubViewer(bootstrapFixture({ session: { ...SESSION, profile: null } }));
 
 		const view = renderGuard();
-		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/profiles", replace: true }));
+		await waitFor(() =>
+			expect(navigate).toHaveBeenCalledWith({ to: "/auth/profiles", search: { redirect: "/protected?from=test" }, replace: true }),
+		);
 
 		expect(view.queryByTestId("protected")).toBeNull();
 	});
@@ -121,7 +126,13 @@ describe("RequireAuth", () => {
 		stubViewerFailure(new ReelVaultError(401, "Unauthorized", null, "/v1/server"));
 
 		const view = renderGuard();
-		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/auth/login", search: { reason: "session_expired" }, replace: true }));
+		await waitFor(() =>
+			expect(navigate).toHaveBeenCalledWith({
+				to: "/auth/login",
+				search: { reason: "session_expired", redirect: "/protected?from=test" },
+				replace: true,
+			}),
+		);
 
 		expect(view.queryByTestId("network-error")).toBeNull();
 		expect(view.queryByTestId("protected")).toBeNull();

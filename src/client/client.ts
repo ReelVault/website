@@ -1,6 +1,7 @@
 import { type Fetcher, ReelVaultClient } from "@reelvault/sdk/client";
 import { detach } from "@/lib/detach";
 import { queryClient } from "@/lib/query-client";
+import { buildSessionExpiredLoginUrl } from "@/utils/safe-link";
 import { authKeys, viewerKeys } from "./utils/query-keys";
 
 const IPV4_ADDRESS_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
@@ -310,5 +311,8 @@ async function handleUnauthorized(requestUrl: string): Promise<void> {
 
 	queryClient.removeQueries({ queryKey: authKeys.me() });
 	queryClient.removeQueries({ queryKey: viewerKeys.all });
-	window.location.assign("/auth/login");
+	// Keep the page being viewed: sign-in returns the visitor there (validated
+	// inside the builder) instead of always landing on the dashboard.
+	const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+	window.location.assign(buildSessionExpiredLoginUrl(currentPath));
 }

@@ -32,6 +32,7 @@ import {
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
+import { buildSessionExpiredLoginUrl } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
 
 // A worker-heavy operation (library scan, metadata refresh) emits one
@@ -187,7 +188,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
 	useRealtimeEvent("auth:session:revoked", () => {
 		toast.error(m.components_realtime_session_terminated());
-		window.location.assign("/auth/login");
+		const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+		window.location.assign(buildSessionExpiredLoginUrl(currentPath));
 	});
 
 	useRealtimeEvent("library:scan:completed", (data) => {

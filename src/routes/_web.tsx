@@ -7,7 +7,7 @@ import { ensureAuthenticated } from "./-auth-guard";
 const WebLayout = lazyRouteComponent(() => import("@/pages/web/web-layout"));
 
 export const Route = createFileRoute("/_web")({
-	beforeLoad: ({ context }) => ensureAuthenticated(context),
+	beforeLoad: ({ context, location }) => ensureAuthenticated(context, "full", location.href),
 	component: Layout,
 });
 

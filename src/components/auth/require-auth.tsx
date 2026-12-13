@@ -1,6 +1,6 @@
 import type { SetupState } from "@reelvault/sdk";
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition, useEffect } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { setupQueryOptions } from "@/client/hooks/use-viewer";
@@ -8,6 +8,7 @@ import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/aut
 import { LoadingScreen } from "@/components/loading-screen";
 import { detach } from "@/lib/detach";
 import { guardFailureKind } from "@/utils/auth-error-state";
+import { safeInternalPath } from "@/utils/safe-link";
 
 type MeState = ReturnType<typeof useCurrentUser>;
 
@@ -36,6 +37,10 @@ function authStateOf(setup: UseQueryResult<SetupState, unknown>, me: MeState, re
 
 export function RequireAuth({ children, requireProfile }: { children: ReactNode; requireProfile?: boolean }) {
 	const navigate = useNavigate();
+	const location = useLocation();
+	// Carry the current page through sign-in/profile selection (validated to an
+	// internal path) so a live invalidation does not lose the deep link.
+	const redirectTarget = safeInternalPath(location.href);
 	const setup = useQuery(setupQueryOptions());
 	const me = useCurrentUser();
 	const user = me.user;
@@ -52,17 +57,31 @@ export function RequireAuth({ children, requireProfile }: { children: ReactNode;
 		if (failureKind === "network" || failureKind === "denied") return;
 
 		if (failureKind === "expired") {
-			startTransition(() => navigate({ to: "/auth/login", search: { reason: "session_expired" }, replace: true }));
+			startTransition(() =>
+				navigate({
+					to: "/auth/login",
+					search: { reason: "session_expired", ...(redirectTarget === undefined ? {} : { redirect: redirectTarget }) },
+					replace: true,
+				}),
+			);
 
 			return;
 		}
 
 		if (!user) {
-			startTransition(() => navigate({ to: "/auth/login", replace: true }));
+			startTransition(() =>
+				navigate({ to: "/auth/login", ...(redirectTarget === undefined ? {} : { search: { redirect: redirectTarget } }), replace: true }),
+			);
 		} else if (requireProfile && !profile) {
-			startTransition(() => navigate({ to: "/auth/profiles", replace: true }));
+			startTransition(() =>
+				navigate({
+					to: "/auth/profiles",
+					...(redirectTarget === undefined ? {} : { search: { redirect: redirectTarget } }),
+					replace: true,
+				}),
+			);
 		}
-	}, [user, profile, isLoading, isFetching, requireProfile, navigate, isAuthorized, failureKind]);
+	}, [user, profile, isLoading, isFetching, requireProfile, navigate, isAuthorized, failureKind, redirectTarget]);
 
 	if (failureKind === "network") {
 		const failureError = me.error ?? (setup.error instanceof Error ? setup.error : null);

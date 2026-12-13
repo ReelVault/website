@@ -38,13 +38,25 @@ function clientFailingWith(error: Error): QueryClient {
 	return queryClient;
 }
 
-async function redirectTarget(queryClient: QueryClient): Promise<string | null> {
+async function redirectTarget(queryClient: QueryClient, locationHref?: string): Promise<string | null> {
 	try {
-		await ensureAuthenticated({ queryClient });
+		await ensureAuthenticated({ queryClient }, "full", locationHref);
 
 		return null;
 	} catch (error) {
 		if (isRedirect(error)) return String(error.options.to);
+
+		throw error;
+	}
+}
+
+async function redirectOptions(queryClient: QueryClient, locationHref?: string): Promise<{ to: unknown; search: unknown } | null> {
+	try {
+		await ensureAuthenticated({ queryClient }, "full", locationHref);
+
+		return null;
+	} catch (error) {
+		if (isRedirect(error)) return { to: error.options.to, search: error.options.search };
 
 		throw error;
 	}
@@ -67,6 +79,33 @@ describe("ensureAuthenticated (protected route guard)", () => {
 
 	it("sends a signed-in user without a profile to profile selection", async () => {
 		expect(await redirectTarget(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })))).toBe("/auth/profiles");
+	});
+
+	it("carries the requested deep link through login and profile selection", async () => {
+		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: null })), "/history?tab=all")).toEqual({
+			to: "/auth/login",
+			search: { redirect: "/history?tab=all" },
+		});
+		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })), "/admin/media")).toEqual({
+			to: "/auth/profiles",
+			search: { redirect: "/admin/media" },
+		});
+		expect(await redirectOptions(clientFailingWith(new ReelVaultError(401, "Unauthorized", null, "/v1/bootstrap")), "/player/abc")).toEqual(
+			{ to: "/auth/login", search: { reason: "session_expired", redirect: "/player/abc" } },
+		);
+	});
+
+	it("drops a non-internal requested location instead of echoing it as redirect", async () => {
+		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: null })), "https://evil.example/phish")).toEqual({
+			to: "/auth/login",
+			search: undefined,
+		});
+		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })), "//evil.example")).toEqual(
+			{
+				to: "/auth/profiles",
+				search: undefined,
+			},
+		);
 	});
 
 	it("lets a user with a profile through", async () => {

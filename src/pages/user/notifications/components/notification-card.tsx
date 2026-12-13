@@ -19,6 +19,7 @@ import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime } from "@/utils/format-utils";
 import { getNotificationColor, getNotificationIcon, getNotificationText } from "@/utils/notification-utils";
+import { safeInternalPath } from "@/utils/safe-link";
 
 const handleCopy = async (text: string) => {
 	await copyToClipboard(text, m.user_notification_content());
@@ -37,7 +38,7 @@ export function NotificationCard({ notification, isMarkingRead, onMarkRead, isDi
 	const icon = createElement(getNotificationIcon(notification.type), { "aria-hidden": "true" });
 	const { title, body } = getNotificationText(notification);
 	// Only navigate to internal app paths — never a protocol-relative or external URL.
-	const internalLink = notification.link?.startsWith("/") && !notification.link.startsWith("//") ? notification.link : null;
+	const internalLink = safeInternalPath(notification.link) ?? null;
 
 	return (
 		<ContextMenu>

@@ -8,7 +8,7 @@ const AdminLayout = lazyRouteComponent(() => import("@/pages/admin/admin-layout"
 export const Route = createFileRoute("/admin")({
 	// Resolve auth/profile before rendering so admin deep links redirect like the
 	// other guarded layouts instead of flashing a loading screen.
-	beforeLoad: ({ context }) => ensureAuthenticated(context),
+	beforeLoad: ({ context, location }) => ensureAuthenticated(context, "full", location.href),
 	component: Layout,
 });
 

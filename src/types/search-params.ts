@@ -2,12 +2,21 @@
 // top-level zod import here would put the whole zod/mini chunk into first
 // paint. These validators mirror the previous z.compile(z.object(...)) output —
 // string values pass through, anything else drops (the router then omits them).
+import { safeInternalPath } from "@/utils/safe-link";
+
 export interface RedirectSearch {
 	redirect?: string;
 }
 
+/**
+ * Only a root-relative app path survives: the login/profiles screens feed this
+ * value to the router after sign-in, so an absolute or protocol-relative URL
+ * here would be an open redirect. Anything else drops to the default landing.
+ */
 export function redirectSearchValidator(search: Record<string, unknown>): RedirectSearch {
-	return typeof search.redirect === "string" ? { redirect: search.redirect } : {};
+	const redirect = typeof search.redirect === "string" ? safeInternalPath(search.redirect) : undefined;
+
+	return redirect === undefined ? {} : { redirect };
 }
 
 export interface LoginSearch extends RedirectSearch {
@@ -90,14 +99,21 @@ export function parsePageParam(value: unknown, options: { pageSize: number }): n
 	return Number.isInteger(page) && page >= 1 && page <= maxPage && value !== "" && page !== 1 ? page : undefined;
 }
 
-/** Largest page size served by the search/curation validators below (search reads 24 rows, curation 50). */
-const SEARCH_VALIDATOR_PAGE_SIZE = 50;
+/**
+ * Page size the search page reads per view (`SEARCH_PAGE_LIMIT` in
+ * `search-request.ts`); the page ceiling must be derived from it, or legal
+ * deep pages (202–417) would be dropped as if past the offset ceiling.
+ */
+const SEARCH_PAGE_SIZE = 24;
+
+/** Page size the curation list reads per view. */
+const CURATION_PAGE_SIZE = 50;
 
 /** Keeps only a non-empty `q`, known `types` and a valid `page` — invalid values fall back to an empty search page. */
 export function searchPageSearchValidator(search: Record<string, unknown>): SearchPageSearch {
 	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
 	const types = parseSearchTypes(search.types);
-	const page = parsePageParam(search.page, { pageSize: SEARCH_VALIDATOR_PAGE_SIZE });
+	const page = parsePageParam(search.page, { pageSize: SEARCH_PAGE_SIZE });
 
 	return { ...(q === undefined ? {} : { q }), ...(types === undefined ? {} : { types }), ...(page === undefined ? {} : { page }) };
 }
@@ -272,7 +288,7 @@ export function curationSearchValidator(search: Record<string, unknown>): Curati
 	let blocked: boolean | undefined;
 	if (search.blocked === "true" || search.blocked === true) blocked = true;
 	else if (search.blocked === "false" || search.blocked === false) blocked = false;
-	const page = parsePageParam(search.page, { pageSize: SEARCH_VALIDATOR_PAGE_SIZE });
+	const page = parsePageParam(search.page, { pageSize: CURATION_PAGE_SIZE });
 
 	return {
 		...(q === undefined ? {} : { q }),

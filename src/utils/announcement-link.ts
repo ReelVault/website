@@ -1,4 +1,4 @@
-const WHITESPACE = /\s/;
+import { isExternalHttpLink, isInternalPath } from "./safe-link";
 
 /**
  * Matches the server's link rule: an absolute http(s) URL or a root-relative
@@ -6,17 +6,7 @@ const WHITESPACE = /\s/;
  * whitespace and other schemes are refused before they reach the API.
  */
 export function isValidAnnouncementLink(value: string): boolean {
-	const link = value.trim();
-	if (link === "" || WHITESPACE.test(link) || link.includes("\\")) return false;
-	if (link.startsWith("/")) return !link.startsWith("//");
-
-	try {
-		const url = new URL(link);
-
-		return url.protocol === "http:" || url.protocol === "https:";
-	} catch {
-		return false;
-	}
+	return isInternalPath(value) || isExternalHttpLink(value);
 }
 
 export interface AnnouncementLink {

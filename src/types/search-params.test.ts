@@ -123,6 +123,15 @@ describe("query-keys", () => {
 		it("drops non-string redirect instead of throwing (zod kept out of the eager route graph)", () => {
 			expect(redirectSearchValidator({ redirect: 42 })).toEqual({});
 		});
+
+		it("keeps only root-relative internal paths (no open redirect after sign-in)", () => {
+			expect(redirectSearchValidator({ redirect: "https://evil.example/phish" })).toEqual({});
+			expect(redirectSearchValidator({ redirect: "//evil.example" })).toEqual({});
+			expect(redirectSearchValidator({ redirect: "/\\evil.example" })).toEqual({});
+			expect(redirectSearchValidator({ redirect: ["javascript", "alert(1)"].join(":") })).toEqual({});
+			expect(redirectSearchValidator({ redirect: "/dash board" })).toEqual({});
+			expect(redirectSearchValidator({ redirect: "/player/abc?collection=true" })).toEqual({ redirect: "/player/abc?collection=true" });
+		});
 	});
 });
 
@@ -139,15 +148,22 @@ describe("universal-search", () => {
 		it("omits the default page and drops invalid values instead of sending them", () => {
 			expect(searchPageSearchValidator({ q: "  ", types: "documentary", page: "0" })).toEqual({});
 			expect(searchPageSearchValidator({ q: "matrix", types: "movie", page: 1 })).toEqual({ q: "matrix", types: "movie" });
-			expect(searchPageSearchValidator({ q: "matrix", types: ["movie", "tv_show"], page: "202" })).toEqual({
+			expect(searchPageSearchValidator({ q: "matrix", types: ["movie", "tv_show"], page: "418" })).toEqual({
 				q: "matrix",
 				types: "movie,tv_show",
 			});
 		});
 
-		it("keeps the last page whose offset fits the server ceiling", () => {
-			expect(searchPageSearchValidator({ q: "matrix", page: "201" })).toEqual({ q: "matrix", page: 201 });
-			expect(searchPageSearchValidator({ q: "matrix", page: "202" })).toEqual({ q: "matrix" });
+		it("keeps the last page whose offset fits the server ceiling at the search page size (24)", () => {
+			// 417*24 = 10,008 rows read before it — the last page starting at offset 9,984.
+			expect(searchPageSearchValidator({ q: "matrix", page: "202" })).toEqual({ q: "matrix", page: 202 });
+			expect(searchPageSearchValidator({ q: "matrix", page: "417" })).toEqual({ q: "matrix", page: 417 });
+			expect(searchPageSearchValidator({ q: "matrix", page: "418" })).toEqual({ q: "matrix" });
+		});
+
+		it("caps the curation page at the ceiling for its 50-row page size", () => {
+			expect(curationSearchValidator({ page: "201" })).toEqual({ page: 201 });
+			expect(curationSearchValidator({ page: "202" })).toEqual({});
 		});
 
 		it("caps the page at the server offset ceiling for the caller's page size", () => {
