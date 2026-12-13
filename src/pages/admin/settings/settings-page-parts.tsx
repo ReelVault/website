@@ -89,6 +89,25 @@ function loadSettingsSlice(tab: SettingsTabDescriptor["value"]): Promise<unknown
 	return promise;
 }
 
+// Intent warmers (wave-6 lazy-dialog-preloads pattern): hovering or focusing a
+// tab trigger starts its slice (or lazy panel) fetch so the click itself does
+// not wait on the chunk. The same module specifiers as the lazy factories
+// below, so the loader dedupes. Network warms its slice only: the remote-access
+// card's large closure loads behind its own Suspense on the visit itself.
+const preloadAnnouncementEditor = () => import("./components/announcement-editor");
+const preloadNotificationSettingsForm = () => import("./components/notification-settings-form");
+
+function warmSettingsTab(value: SettingsTabDescriptor["value"] | "announcement"): Promise<unknown> {
+	if (value === "announcement") return preloadAnnouncementEditor();
+	if (value === "notifications") return preloadNotificationSettingsForm();
+
+	return loadSettingsSlice(value);
+}
+
+function warmSettingsTabOnIntent(value: SettingsTabDescriptor["value"] | "announcement") {
+	detach(warmSettingsTab(value));
+}
+
 function SettingsTabGroupView({
 	tab,
 	items,
@@ -263,7 +282,12 @@ export function SettingsPreviewDialog({
 export function SettingsTabList({ descriptors }: { descriptors: SettingsTabDescriptor[] }) {
 	return (
 		<TabsList size="lg" className="max-w-full lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:self-start">
-			<TabsTrigger value="announcement" size="comfortable">
+			<TabsTrigger
+				value="announcement"
+				size="comfortable"
+				onPointerEnter={() => warmSettingsTabOnIntent("announcement")}
+				onFocus={() => warmSettingsTabOnIntent("announcement")}
+			>
 				<Megaphone className="size-3.5" />
 				<span>{m.admin_announcement_tab()}</span>
 			</TabsTrigger>
@@ -271,7 +295,13 @@ export function SettingsTabList({ descriptors }: { descriptors: SettingsTabDescr
 				const Icon = descriptor.icon;
 
 				return (
-					<TabsTrigger key={descriptor.value} value={descriptor.value} size="comfortable">
+					<TabsTrigger
+						key={descriptor.value}
+						value={descriptor.value}
+						size="comfortable"
+						onPointerEnter={() => warmSettingsTabOnIntent(descriptor.value)}
+						onFocus={() => warmSettingsTabOnIntent(descriptor.value)}
+					>
 						<Icon className="size-3.5" />
 						<span>{descriptor.label}</span>
 					</TabsTrigger>
