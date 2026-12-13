@@ -1,5 +1,5 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, use } from "react";
 import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/auth-state-screens";
 import { useIsInsideMainLandmark } from "@/components/router/main-landmark-scope";
@@ -46,6 +46,14 @@ function ErrorDescription({ error }: { error: unknown }) {
 
 export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 	const navigate = useNavigate();
+	const router = useRouter();
+	// `reset()` alone only re-renders the boundary — it never re-runs a failed
+	// `beforeLoad`/loader. Invalidating first reloads the active matches (and
+	// moves the boundary's reset key), so the retry gets a real second attempt.
+	const retry = () => {
+		detach(router.invalidate());
+		reset();
+	};
 	const kind = authErrorKind(error);
 	// Inside a layout landmark (admin/user) this screen is a nested block, not
 	// a second main; at the root or in the web layout it is the sole landmark.
@@ -53,16 +61,7 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 
 	// Guard failures that reached the boundary keep the same three states as the
 	// live guard. Unrelated render errors keep the generic screen below.
-	if (kind === "network")
-		return (
-			<ServerUnreachableState
-				error={error instanceof Error ? error : null}
-				nested={nested}
-				onRetry={() => {
-					reset();
-				}}
-			/>
-		);
+	if (kind === "network") return <ServerUnreachableState error={error instanceof Error ? error : null} nested={nested} onRetry={retry} />;
 	if (kind === "denied") return <AccessDeniedState nested={nested} onBack={() => detach(navigate({ to: "/dashboard" }))} />;
 
 	const Shell = nested ? "div" : "main";
@@ -88,7 +87,7 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 
 				<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
 					{
-						<Button type="button" onClick={reset}>
+						<Button type="button" onClick={retry}>
 							<RefreshCwIcon className="size-4" />
 							{m.common_try_again()}
 						</Button>

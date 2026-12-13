@@ -12,13 +12,15 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, render } = await import("@testing-library/react");
 const navigate = mock((_options: { to: string }) => undefined);
-await mockRouter({ useNavigate: () => navigate });
+const invalidate = mock(() => Promise.resolve());
+await mockRouter({ useNavigate: () => navigate, useRouter: () => ({ invalidate }) });
 
 const { RouteErrorScreen } = await import("@/components/router/route-error-screen");
 
 afterEach(() => {
 	cleanup();
 	navigate.mockClear();
+	invalidate.mockClear();
 });
 
 afterAll(() => {
@@ -52,15 +54,22 @@ describe("RouteErrorScreen auth states", () => {
 		expectAnchoredStandaloneMain(view.container);
 		view.getByRole("button", { name: m.common_try_again() }).click();
 		expect(reset).toHaveBeenCalledTimes(1);
+		// Retry must also invalidate so a failed `beforeLoad`/loader re-runs.
+		expect(invalidate).toHaveBeenCalledTimes(1);
 	});
 
 	test("an unrelated render error keeps the generic screen", () => {
-		const view = render(<RouteErrorScreen error={new Error("render failed")} reset={() => undefined} />);
+		const reset = mock(() => undefined);
+		const view = render(<RouteErrorScreen error={new Error("render failed")} reset={reset} />);
 
 		expect(view.getByText(m.components_route_error_heading())).toBeTruthy();
 		expect(view.queryByText(m.auth_server_unreachable_title())).toBeNull();
 		// Standalone (root/web error): the screen carries the page's only main.
 		expectAnchoredStandaloneMain(view.container);
+
+		view.getByRole("button", { name: m.common_try_again() }).click();
+		expect(reset).toHaveBeenCalledTimes(1);
+		expect(invalidate).toHaveBeenCalledTimes(1);
 	});
 });
 
