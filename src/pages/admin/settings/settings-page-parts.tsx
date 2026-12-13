@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Download, Megaphone, RefreshCw, RotateCcw, Upload } from "lucide-react";
 import { type ChangeEvent, lazy, type ReactNode, type RefObject, Suspense, useEffect, useState } from "react";
 import type { settingsPlanRows, settingsPlanSummary } from "@/client/hooks/use-admin-maintenance";
-import { AppLoadingState } from "@/components/app-states";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -156,10 +156,12 @@ function SettingsTabGroupView({
 	searchQuery?: string;
 }) {
 	// Loads this tab's i18n slice (registering its labels/descriptions) before the
-	// group view reads any labels. A failed chunk leaves the loading state in place;
-	// leaving and re-entering the tab retries the import (the promise cache is
-	// cleared on failure in loadSettingsSlice).
+	// group view reads any labels. A failed chunk used to leave the loading
+	// state spinning forever; now it surfaces an error state whose retry
+	// re-runs the import (the promise cache is cleared on failure in
+	// loadSettingsSlice, so the retry fetches the chunk afresh).
 	const [sliceReady, setSliceReady] = useState(() => readySlices.has(tab));
+	const [sliceError, setSliceError] = useState<Error | null>(null);
 	useEffect(() => {
 		let live = true;
 		if (!sliceReady) {
@@ -167,8 +169,8 @@ function SettingsTabGroupView({
 				try {
 					await loadSettingsSlice(tab);
 					if (live) setSliceReady(true);
-				} catch {
-					// Fall through with the loading state; remounting retries.
+				} catch (error) {
+					if (live) setSliceError(error instanceof Error ? error : new Error(String(error)));
 				}
 			});
 		}
@@ -178,7 +180,23 @@ function SettingsTabGroupView({
 		};
 	}, [tab, sliceReady]);
 
-	if (!sliceReady) return <AppLoadingState />;
+	const retrySlice = () => {
+		setSliceError(null);
+		detach(async () => {
+			try {
+				await loadSettingsSlice(tab);
+				setSliceReady(true);
+			} catch (error) {
+				setSliceError(error instanceof Error ? error : new Error(String(error)));
+			}
+		});
+	};
+
+	if (!sliceReady) {
+		if (sliceError) return <AppErrorState error={sliceError} onRetry={retrySlice} />;
+
+		return <AppLoadingState />;
+	}
 
 	return (
 		<SettingsGroupView

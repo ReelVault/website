@@ -57,11 +57,22 @@ await mock.module("@/plugin-host/tab-host", () => ({
 }));
 
 const router = await import("@tanstack/react-router");
+let currentTab = "resources";
 await mock.module("@tanstack/react-router", () => ({
 	...router,
 	useNavigate: () => mock(noop),
-	useSearch: () => ({ tab: "resources" }),
+	useSearch: () => ({ tab: currentTab }),
 }));
+
+// The workers slice chunk fails its first import and loads on retry
+// (Bun resolves later imports of the mocked module to the empty namespace).
+let workerSliceAttempts = 0;
+await mock.module("@/pages/admin/settings/components/settings-i18n-workers", () => {
+	workerSliceAttempts++;
+	if (workerSliceAttempts === 1) throw new Error("chunk load failed");
+
+	return {};
+});
 
 function item(key: string, value: unknown, overrides: Partial<SystemSettingItemView> = {}): SystemSettingItemView {
 	return { key, group: "resources", type: typeof value, value, default: value, isCustom: false, ...overrides };
@@ -89,7 +100,10 @@ const settingsHook = await import("@/client/hooks/use-admin-settings");
 await mock.module("@/client/hooks/use-admin-settings", () => ({
 	...settingsHook,
 	useAdminSettings: () => ({
-		settings: makeSettings(currentValue),
+		settings:
+			currentTab === "workers"
+				? { ...makeSettings(currentValue), workers: [item("custom.workerSetting", "from-server", { type: "string", group: "workers" })] }
+				: makeSettings(currentValue),
 		isLoading: false,
 		isFetching: false,
 		error: null,
@@ -115,7 +129,10 @@ const { default: AdminSettingsPage } = await import("@/pages/admin/settings/sett
 // budget below (which flakes under full-suite contention).
 await import("./components/settings-i18n-resources");
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	currentTab = "resources";
+});
 
 describe("admin settings search UI", () => {
 	test("keeps an unsaved edit while searching and re-seeds after a save", async () => {
@@ -139,5 +156,20 @@ describe("admin settings search UI", () => {
 		currentValue = "from-server-again";
 		view.rerender(<AdminSettingsPage />);
 		await waitFor(() => expect(field().value).toBe("from-server-again"));
+	});
+
+	// A failed slice chunk must not spin forever: the error state offers a
+	// retry, and the retry (fresh import) loads the tab.
+	test("a failed settings slice shows an error state and the retry loads the tab", async () => {
+		currentTab = "workers";
+		const view = render(<AdminSettingsPage />);
+
+		await waitFor(() => expect(view.getByText(m.components_states_failed_to_load())).toBeTruthy());
+		expect(view.queryByLabelText("Worker Setting")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+
+		await waitFor(() => expect(view.getByLabelText("Worker Setting")).toBeTruthy());
+		expect(view.queryByText(m.components_states_failed_to_load())).toBeNull();
 	});
 });
