@@ -3,6 +3,7 @@ import { CircleAlert, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
+	defaultDownloadsListParams,
 	useDeleteDownload,
 	useDownloadBulkAction,
 	useRetryDownload,
@@ -35,8 +36,6 @@ import { FailedDownloadCard } from "./components/failed-download-card";
 import { canRunDownloadAction } from "./download-actions";
 import { groupDownloadsBySeries } from "./download-grouping";
 
-const PAGE_LIMIT = 25;
-
 function renderDownloadCard(
 	job: DownloadsListItem,
 	handlers: {
@@ -60,12 +59,7 @@ export default function DownloadsPage() {
 	// Not in the user sidebar (reached from the navbar indicator), so the layout cannot name it.
 	usePageTitle(m.user_downloads_heading());
 
-	const [params, setParams] = useState<DownloadsListParams>({
-		page: 1,
-		limit: PAGE_LIMIT,
-		sortBy: "createdAt",
-		sortOrder: "desc",
-	});
+	const [params, setParams] = useState<DownloadsListParams>({ ...defaultDownloadsListParams });
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const [wifiOnly, setWifiOnly] = useState(readDownloadWifiOnly);
 	const [searchText, setSearchText] = useState("");
@@ -102,8 +96,13 @@ export default function DownloadsPage() {
 	const toggleAllOnPage = () => {
 		setSelectedIds((previous) => {
 			const allSelected = downloads.length > 0 && downloads.every((job) => previous.has(job.id));
+			if (!allSelected) return new Set([...previous, ...downloads.map((job) => job.id)]);
 
-			return allSelected ? new Set<string>() : new Set(downloads.map((job) => job.id));
+			// Deselecting only drops this page's ids from the selection.
+			const next = new Set(previous);
+			for (const job of downloads) next.delete(job.id);
+
+			return next;
 		});
 	};
 
@@ -149,11 +148,16 @@ export default function DownloadsPage() {
 		setWifiOnly(enabled);
 	};
 
+	// Bulk actions only ever run on the visible page, so a view change (page,
+	// filters, sort, search) drops the selection instead of carrying hidden
+	// ids that would silently resurface on a later page.
 	const changeParams = (patch: Partial<DownloadsListParams>) => {
+		setSelectedIds(new Set());
 		setParams((previous) => ({ ...previous, ...patch }));
 	};
 
 	const changeSearch = (value: string) => {
+		setSelectedIds(new Set());
 		setSearchText(value);
 		setParams((previous) => ({ ...previous, page: 1 }));
 	};
@@ -197,8 +201,8 @@ export default function DownloadsPage() {
 											onDelete: (jobId) => detach(handleDelete(jobId)),
 											onRetry: (jobId) => detach(handleRetry(jobId)),
 											onTogglePin: (jobId, pinned) => detach(handleTogglePin(jobId, pinned)),
-											isRetrying: retryMutation.isPending,
-											isPinning: pinMutation.isPending,
+											isRetrying: retryMutation.isPending && retryMutation.variables === job.id,
+											isPinning: pinMutation.isPending && pinMutation.variables.jobId === job.id,
 										})}
 									</div>
 								</div>

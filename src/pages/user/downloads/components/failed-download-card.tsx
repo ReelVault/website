@@ -1,6 +1,7 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
 import { RotateCcw, Trash2 } from "lucide-react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
@@ -51,9 +52,17 @@ export function FailedDownloadCard({
 					<RotateCcw className="size-3.5" aria-hidden="true" />
 					{m.user_retry_download()}
 				</Button>
-				<Button tone="muted" variant="ghost" size="sm" onClick={() => onDelete(job.id)}>
-					{m.user_delete_entry()}
-				</Button>
+				<ConfirmAction
+					trigger={
+						<Button tone="muted" variant="ghost" size="sm">
+							{m.user_delete_entry()}
+						</Button>
+					}
+					title={m.user_delete_file_confirm()}
+					description={m.user_buffered_file_removal()}
+					confirmLabel={m.admin_logs_delete_file()}
+					onConfirm={() => onDelete(job.id)}
+				/>
 			</div>
 		</DownloadCardSurface>
 	);

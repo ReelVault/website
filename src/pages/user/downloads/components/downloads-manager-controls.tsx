@@ -1,6 +1,7 @@
 import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { Wifi } from "lucide-react";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -78,6 +79,7 @@ export function DownloadsManagerControls({
 	onWifiOnlyChange,
 }: DownloadsManagerControlsProps) {
 	const sortValue = `${params.sortBy ?? "createdAt"}-${params.sortOrder ?? "desc"}`;
+	const deletableCount = selectedJobs.filter((job) => canRunDownloadAction(job, "delete")).length;
 
 	return (
 		<Card variant="subtle" padding="none">
@@ -113,15 +115,22 @@ export function DownloadsManagerControls({
 						>
 							{m.common_cancel()}
 						</Button>
-						<Button
-							variant="destructive-ghost"
-							size="sm"
-							className="min-h-10"
-							disabled={isBulkBusy || !selectedJobs.some((job) => canRunDownloadAction(job, "delete"))}
-							onClick={() => onBulkAction("delete")}
-						>
-							{m.common_delete()}
-						</Button>
+						<ConfirmAction
+							trigger={
+								<Button
+									variant="destructive-ghost"
+									size="sm"
+									className="min-h-10"
+									disabled={isBulkBusy || !selectedJobs.some((job) => canRunDownloadAction(job, "delete"))}
+								>
+									{m.common_delete()}
+								</Button>
+							}
+							title={m.user_delete_file_confirm()}
+							description={`${m.user_downloads_selected_count({ count: deletableCount })} ${m.user_buffered_file_removal()}`}
+							confirmLabel={m.admin_logs_delete_file()}
+							onConfirm={() => onBulkAction("delete")}
+						/>
 					</div>
 				</div>
 

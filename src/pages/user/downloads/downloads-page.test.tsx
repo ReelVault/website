@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -48,8 +48,12 @@ let pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 let batchFailures: DownloadBatchFailure[] = [];
 const listParams: DownloadsListParams[] = [];
 const batchCalls: Array<{ jobIds: string[]; action: DownloadBulkAction }> = [];
+const deleteCalls: string[] = [];
+let retryPendingFor: string | undefined;
+let pinPendingFor: string | undefined;
 
 await mock.module("@/client/hooks/use-downloads", () => ({
+	defaultDownloadsListParams: { page: 1, limit: 25, sortBy: "createdAt", sortOrder: "desc" },
 	useUserDownloads: (params: DownloadsListParams) => {
 		listParams.push(params);
 
@@ -59,13 +63,25 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 	useUserDownloadQuota: () => ({ data: { usedBytes: 10, maxBytes: 100 } }),
 	useAutoDeletePreview: () => ({ data: { count: 0, retentionDays: 14 }, isLoading: false, isError: false }),
 	useSetDownloadPinned: () => ({
-		isPending: false,
+		isPending: pinPendingFor !== undefined,
+		variables: pinPendingFor === undefined ? undefined : { jobId: pinPendingFor, pinned: true },
 		mutateAsync: mock(() => Promise.resolve({ success: true as const, pinned: true })),
 	}),
 	useSmartDownloadPlan: () => ({ data: undefined, isLoading: false, isError: false, error: undefined, refetch: mock() }),
 	useQueueSmartDownloads: () => ({ isPending: false, mutateAsync: mock(() => Promise.resolve()) }),
-	useDeleteDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
-	useRetryDownload: () => ({ mutateAsync: mock(() => Promise.resolve()), isPending: false }),
+	useDeleteDownload: () => ({
+		mutateAsync: (jobId: string) => {
+			deleteCalls.push(jobId);
+
+			return Promise.resolve();
+		},
+		isPending: false,
+	}),
+	useRetryDownload: () => ({
+		mutateAsync: mock(() => Promise.resolve()),
+		isPending: retryPendingFor !== undefined,
+		variables: retryPendingFor,
+	}),
 	useDownloadBulkAction: () => ({
 		isPending: false,
 		mutateAsync: (payload: { jobIds: string[]; action: DownloadBulkAction }) => {
@@ -77,8 +93,40 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 	getDownloadFileUrl: (jobId: string) => `/downloads/${jobId}/file`,
 }));
 
-function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
-	return trigger;
+interface ConfirmProps {
+	trigger: ReactElement<{ onClick?: () => void }>;
+	onConfirm: () => unknown;
+	confirmLabel?: string;
+	title?: string;
+	description?: ReactNode;
+}
+
+function MockConfirmAction({ confirmLabel, description, onConfirm, title, trigger }: ConfirmProps) {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<div>
+			{cloneElement(trigger, { onClick: () => setOpen(true) })}
+			{open ? (
+				<div>
+					<span>{title}</span>
+					<span>{description}</span>
+					<button type="button" onClick={() => setOpen(false)}>
+						Cancel
+					</button>
+					<button
+						type="button"
+						onClick={() => {
+							setOpen(false);
+							onConfirm();
+						}}
+					>
+						{confirmLabel ?? "Confirm"}
+					</button>
+				</div>
+			) : null}
+		</div>
+	);
 }
 
 await mock.module("@/client/hooks/use-viewer", () => ({
@@ -89,6 +137,7 @@ await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockCon
 await mockRouter();
 
 const EMPTY_LIST_HINT = /No downloads queued yet/;
+const BULK_DELETE_CONFIRMATION = /2 selected The buffered MP4/;
 
 const { default: DownloadsPage } = await import("@/pages/user/downloads/downloads-page");
 
@@ -110,6 +159,9 @@ beforeEach(() => {
 	batchFailures = [];
 	listParams.length = 0;
 	batchCalls.length = 0;
+	deleteCalls.length = 0;
+	retryPendingFor = undefined;
+	pinPendingFor = undefined;
 	localStorage.clear();
 });
 afterEach(() => cleanup());
@@ -129,7 +181,7 @@ describe("downloads manager", () => {
 		expect(view.getAllByRole("checkbox")).toHaveLength(4);
 	});
 
-	test("selecting every job on the page sends one bulk action payload", async () => {
+	test("selecting every job on the page sends one bulk action payload after confirming the delete", async () => {
 		jobs = [job("job-1", "series-a"), job("job-2", "series-a")];
 		const view = await renderPage();
 
@@ -139,7 +191,105 @@ describe("downloads manager", () => {
 			fireEvent.click(view.getByRole("button", { name: "Delete" }));
 		});
 
+		// The delete waits for the confirmation dialog and names the count.
+		expect(batchCalls).toEqual([]);
+		expect(view.getByText(BULK_DELETE_CONFIRMATION)).toBeTruthy();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Delete file" }));
+		});
+
 		expect(batchCalls).toEqual([{ jobIds: ["job-1", "job-2"], action: "delete" }]);
+	});
+
+	test("cancelling the bulk-delete confirmation sends nothing", async () => {
+		jobs = [job("job-1", "series-a"), job("job-2", "series-a")];
+		const view = await renderPage();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+			fireEvent.click(view.getByRole("button", { name: "Delete" }));
+		});
+
+		// The bulk Cancel control comes first in the DOM; the dialog's is last.
+		const cancelButtons = view.getAllByRole("button", { name: "Cancel" });
+		const dialogCancel = cancelButtons.at(-1);
+		if (!dialogCancel) throw new Error("no confirmation cancel button");
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(dialogCancel);
+		});
+
+		expect(batchCalls).toEqual([]);
+	});
+
+	test("deleting a failed job waits for the confirmation dialog", async () => {
+		jobs = [job("job-1", "series-a", "failed"), job("job-2", null, "failed")];
+		const view = await renderPage();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getAllByRole("button", { name: "Delete entry" })[0] as HTMLElement);
+		});
+
+		expect(deleteCalls).toEqual([]);
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Delete file" }));
+		});
+
+		expect(deleteCalls).toEqual(["job-1"]);
+	});
+
+	test("changing page clears the selection instead of carrying it to the next page", async () => {
+		jobs = [job("job-1", "series-a"), job("job-2", null)];
+		pageInfo = { page: 1, total: 90, totalPages: 4, hasMore: true };
+		const view = await renderPage();
+		const checkbox = view.getByRole("checkbox", { name: "Select download: Series A" }) as HTMLInputElement;
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(checkbox);
+		});
+		expect(checkbox.checked).toBe(true);
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
+		});
+
+		expect(listParams.at(-1)?.page).toBe(2);
+		expect(checkbox.checked).toBe(false);
+		expect(view.getByText("0 selected")).toBeTruthy();
+	});
+
+	test("a pending retry disables only that job's retry button", async () => {
+		jobs = [job("job-1", "series-a", "failed"), job("job-2", null, "failed")];
+		retryPendingFor = "job-1";
+		const view = await renderPage();
+
+		// Bulk Retry is first in the DOM, then one card button per failed job.
+		const retryButtons = view.getAllByRole("button", { name: "Retry" }) as HTMLButtonElement[];
+
+		expect(retryButtons[1]?.disabled).toBe(true);
+		expect(retryButtons[2]?.disabled).toBe(false);
+	});
+
+	test("a pending pin disables only that job's pin button", async () => {
+		jobs = [job("job-1", "series-a"), job("job-2", null)];
+		pinPendingFor = "job-1";
+		const view = await renderPage();
+
+		const pinButtons = view.getAllByRole("button", { name: "Pin download" }) as HTMLButtonElement[];
+
+		expect(pinButtons).toHaveLength(2);
+		expect(pinButtons[0]?.disabled).toBe(true);
+		expect(pinButtons[1]?.disabled).toBe(false);
 	});
 
 	test("renders the server's failure codes for a partial bulk action", async () => {
