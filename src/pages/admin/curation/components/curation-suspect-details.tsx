@@ -100,6 +100,7 @@ export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect
 				<Link
 					to="/admin/metadata/$id"
 					params={{ id: item.currentMetadata.id }}
+					preloadDelay={250}
 					className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
 				>
 					{m.admin_media_view_metadata()}
@@ -109,6 +110,7 @@ export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect
 						<Link
 							to="/admin/media/$id"
 							params={{ id: mediaFileId }}
+							preloadDelay={250}
 							className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 text-muted-foreground text-xs" })}
 						>
 							{m.admin_media_edit_file()}
@@ -116,6 +118,7 @@ export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect
 						<Link
 							to="/admin/media/$id/reassign"
 							params={{ id: mediaFileId }}
+							preloadDelay={250}
 							className={buttonVariants({ variant: "default", size: "sm" })}
 						>
 							<Layers className="size-4" />

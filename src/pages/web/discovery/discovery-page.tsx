@@ -114,6 +114,7 @@ export default function DiscoveryPage() {
 				<nav className="border-border/70 mt-4 flex flex-wrap gap-5 border-t pt-7 text-sm" aria-label={m.web_more_from_catalog()}>
 					<Link
 						to="/upcoming"
+						preloadDelay={250}
 						className="text-primary hover:text-primary/75 inline-flex min-h-10 items-center gap-2 font-semibold sm:min-h-0"
 					>
 						{m.web_upcoming_calendar_link()}
@@ -121,6 +122,7 @@ export default function DiscoveryPage() {
 					</Link>
 					<Link
 						to="/movies"
+						preloadDelay={250}
 						className="text-primary hover:text-primary/75 inline-flex min-h-10 items-center gap-2 font-semibold sm:min-h-0"
 					>
 						{m.web_whole_library()}
@@ -128,6 +130,7 @@ export default function DiscoveryPage() {
 					</Link>
 					<Link
 						to="/companies"
+						preloadDelay={250}
 						className="text-primary hover:text-primary/75 inline-flex min-h-10 items-center gap-2 font-semibold sm:min-h-0"
 					>
 						{m.web_browse_studios()}
