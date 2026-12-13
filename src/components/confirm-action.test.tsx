@@ -49,10 +49,9 @@ describe("ConfirmAction", () => {
 		expect(within(dialog).getByText("Sure?")).toBeTruthy();
 	});
 
-	// The pending flag lives inside the async transition; under the test
-	// scheduler it only commits once the gated action settles, so this pins
-	// the observable contract: the action runs, the dialog stays open while
-	// it is gated, and it closes on settle.
+	// While the gated action is in flight the pending state must be
+	// visible: the confirm button shows the processing label and both
+	// buttons are disabled (the Escape/backdrop guard reads the same flag).
 	test("a gated confirm keeps the dialog open and closes on settle", async () => {
 		const gate = deferred();
 		const onConfirm = mock(() => gate.promise);
@@ -78,6 +77,9 @@ describe("ConfirmAction", () => {
 		});
 		expect(onConfirm).toHaveBeenCalledTimes(1);
 		expect(scope.getByRole("alertdialog")).toBe(dialog);
+		const confirmButton = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Processing…" });
+		expect(confirmButton.disabled).toBe(true);
+		expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(true);
 
 		await act(async () => {
 			gate.resolve(undefined);
@@ -85,5 +87,74 @@ describe("ConfirmAction", () => {
 		});
 
 		await waitFor(() => expect(scope.queryByRole("alertdialog")).toBeNull(), { timeout: 3000 });
+	});
+
+	test("a second confirm click while pending does not run the action again", async () => {
+		const gate = deferred();
+		const onConfirm = mock(() => gate.promise);
+		const view = render(
+			<ConfirmAction
+				trigger={<button type="button">Delete thing</button>}
+				title="Delete thing?"
+				description="Sure?"
+				confirmLabel="Delete"
+				onConfirm={onConfirm}
+			/>,
+		);
+
+		fireEvent.click(view.getByRole("button", { name: "Delete thing" }));
+		const scope = within(view.baseElement);
+		const dialog = await scope.findByRole("alertdialog");
+
+		act(() => {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		});
+		const pendingButton = await within(dialog).findByRole("button", { name: "Processing…" });
+		act(() => {
+			fireEvent.click(pendingButton);
+			fireEvent.click(pendingButton);
+		});
+		expect(onConfirm).toHaveBeenCalledTimes(1);
+
+		await act(async () => {
+			gate.resolve(undefined);
+			await Promise.resolve();
+		});
+		await waitFor(() => expect(scope.queryByRole("alertdialog")).toBeNull(), { timeout: 3000 });
+		expect(onConfirm).toHaveBeenCalledTimes(1);
+	});
+
+	test("a failing confirm reports through onError, stays open, and clears pending", async () => {
+		const failure = new Error("boom");
+		const onConfirm = mock(() => Promise.reject(failure));
+		const onError = mock(() => undefined);
+		const view = render(
+			<ConfirmAction
+				trigger={<button type="button">Delete thing</button>}
+				title="Delete thing?"
+				description="Sure?"
+				confirmLabel="Delete"
+				onConfirm={onConfirm}
+				onError={onError}
+			/>,
+		);
+
+		fireEvent.click(view.getByRole("button", { name: "Delete thing" }));
+		const scope = within(view.baseElement);
+		const dialog = await scope.findByRole("alertdialog");
+
+		await act(async () => {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+			await new Promise((resolve) => {
+				setTimeout(resolve, 50);
+			});
+		});
+
+		expect(onError).toHaveBeenCalledTimes(1);
+		expect(onError).toHaveBeenCalledWith(failure);
+		expect(scope.getByRole("alertdialog")).toBe(dialog);
+		const confirmButton = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Delete" });
+		expect(confirmButton.disabled).toBe(false);
+		expect(within(dialog).getByRole<HTMLButtonElement>("button", { name: "Cancel" }).disabled).toBe(false);
 	});
 });

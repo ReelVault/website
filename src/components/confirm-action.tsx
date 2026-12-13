@@ -1,4 +1,4 @@
-import { lazy, Suspense, startTransition, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { detach } from "@/lib/detach";
 import type { ConfirmActionProps } from "./confirm-action-content";
@@ -33,6 +33,10 @@ export function ConfirmAction(props: ConfirmActionProps) {
 	const open = controlledOpen ?? uncontrolledOpen;
 	const [everOpened, setEverOpened] = useState(false);
 	const [isPending, setIsPending] = useState(false);
+	// Synchronous mirror of `isPending` for the guards below: the state (and
+	// with it the disabled buttons) commits a render later, but a second
+	// click or an Escape in the same tick must already see the pending run.
+	const pendingRef = useRef(false);
 	const warmedRef = useRef(false);
 
 	const setOpen = (nextOpen: boolean) => {
@@ -42,22 +46,29 @@ export function ConfirmAction(props: ConfirmActionProps) {
 	};
 
 	const handleConfirm = (): void => {
-		// Transition consumes the async confirmation without a floating promise.
-		startTransition(async () => {
-			setIsPending(true);
-			try {
-				await onConfirm();
-				setOpen(false);
-			} catch (error) {
-				onError?.(error);
-			}
-
-			setIsPending(false);
-		});
+		if (pendingRef.current) return;
+		pendingRef.current = true;
+		// Set the flag synchronously, outside any transition: inside an async
+		// transition it only commits once the action settles, so the
+		// spinner/disabled state would never render while it matters.
+		setIsPending(true);
+		detach(
+			(async () => {
+				try {
+					await onConfirm();
+					setOpen(false);
+				} catch (error) {
+					onError?.(error);
+				} finally {
+					pendingRef.current = false;
+					setIsPending(false);
+				}
+			})(),
+		);
 	};
 
 	const handleOpenChange = (nextOpen: boolean) => {
-		if (!isPending) setOpen(nextOpen);
+		if (!pendingRef.current) setOpen(nextOpen);
 	};
 
 	const warm = () => {
