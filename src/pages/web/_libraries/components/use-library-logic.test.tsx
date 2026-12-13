@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** Sorting chosen in a library becomes the profile's default for the next library. */
@@ -27,9 +27,19 @@ beforeAll(() => {
 });
 
 let currentSearch: Record<string, unknown> = {};
+let currentPreset: string | undefined;
+
+interface MockLocation {
+	search: Record<string, unknown>;
+	state: { libraryPreset?: string };
+}
 
 await mock.module("@tanstack/react-router", () => ({
-	useLocation: () => ({ search: currentSearch }),
+	useLocation: (options?: { select?: (location: MockLocation) => unknown }) => {
+		const location: MockLocation = { search: currentSearch, state: { libraryPreset: currentPreset } };
+
+		return options?.select ? options.select(location) : location;
+	},
 	useNavigate: () => () => undefined,
 }));
 await mock.module("@/client/hooks/use-library-metadata", () => ({ useLibraryGenres: () => ({ data: { data: [] } }) }));
@@ -42,6 +52,7 @@ const { libraryFiltersFromSearch, useLibraryLogic } = await import("@/pages/web/
 afterEach(() => {
 	values.clear();
 	currentSearch = {};
+	currentPreset = undefined;
 });
 
 registerDomSuite(() => {
@@ -105,6 +116,48 @@ describe("last sorting per profile", () => {
 
 		// Stock profile defaults (empty storage): the loader passes the same set.
 		expect(libraryFiltersFromSearch(currentSearch, "movie")).toEqual(result.current.filters);
+	});
+
+	test("a fresh preset marker reseeds the filters from the URL in place", () => {
+		const { result, rerender } = renderHook(() => useLibraryLogic("library-1", "movie"));
+
+		act(() => result.current.actions.setSearchTerm("typed"));
+		expect(result.current.state.searchTerm).toBe("typed");
+
+		// The navbar navigates with the preset's search and a fresh marker.
+		currentSearch = {
+			q: "preset-query",
+			sortBy: "popularity",
+			sortOrder: "desc",
+			watched: "unwatched",
+			genres: "g1",
+			newIn7Days: "true",
+		};
+		currentPreset = "new-in-7-days:123";
+		rerender();
+
+		expect(result.current.state.searchTerm).toBe("preset-query");
+		expect(result.current.state.sortBy).toBe("popularity");
+		expect(result.current.state.sortOrder).toBe("desc");
+		expect(result.current.state.watchedStatus).toBe("unwatched");
+		expect(result.current.state.selectedGenresForFilter).toEqual(["g1"]);
+		expect(result.current.state.newIn7Days).toBe(true);
+		expect(result.current.filters.addedFrom).toBeDefined();
+	});
+
+	test("search changes without a fresh marker do not reseed the filters", () => {
+		const { result, rerender } = renderHook(() => useLibraryLogic("library-1", "movie"));
+
+		act(() => result.current.actions.setSearchTerm("typed"));
+		expect(result.current.state.searchTerm).toBe("typed");
+
+		// Write-back (and back/forward) change the search with the marker kept:
+		// the locally typed state must survive.
+		currentSearch = { q: "other", sortBy: "popularity" };
+		rerender();
+
+		expect(result.current.state.searchTerm).toBe("typed");
+		expect(result.current.state.sortBy).toBe("title");
 	});
 
 	test("resetting view preferences restores the plain defaults", () => {

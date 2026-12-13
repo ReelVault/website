@@ -1,6 +1,6 @@
 import type { MetadataGroupBy, MetadataResolutionFilter, MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type UseLibraryMetadataInfiniteFilters, useLibraryGenres } from "@/client/hooks/use-library-metadata";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
@@ -138,8 +138,9 @@ function useLibrarySearchParams() {
  * search: the same readers and the same omissions `useLibraryLogic` builds
  * its initial state from, so a route loader can prefetch the entry the page
  * will read on a filtered deep link. `defaults` are the profile's library
- * defaults (the loader passes the stock ones; URL params they seed are
- * absent params, which a deep link with filters does not rely on). The
+ * defaults (loaders pass the cached profile's via `cachedLibraryDefaults`,
+ * stock ones when no profile is cached yet) — absent URL params seed from
+ * them exactly as the mounted page seeds. The
  * `newIn7Days` bound is captured per call, so that one case still differs
  * from the page's own bound by the time between loader and mount.
  */
@@ -236,6 +237,10 @@ export function buildLibrarySearch<TSearch extends object>(
 export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	const navigate = useNavigate();
 	const { readString, readNumber } = useLibrarySearchParams();
+	// A navbar quick-access click carries a fresh preset marker in the history
+	// state; the reseed effect below applies it without remounting this hook.
+	const preset = useLocation({ select: (location) => location.state.libraryPreset });
+	const previousPresetRef = useRef(preset);
 	// URL params win; the profile defaults only seed params that are absent. The
 	// values stay local to this mount so changing a default never refilters an
 	// already open library behind the user's back.
@@ -284,6 +289,56 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		setNewIn7DaysState(value);
 		setAddedFrom(value ? addedFromLast7Days() : undefined);
 	};
+
+	// A fresh preset marker means the URL now carries a navbar preset: reseed
+	// every filter state from it in place. The guard is by marker value, so the
+	// write-back below (which preserves history state) never loops into a
+	// reseed, and plain back/forward search changes leave the states alone.
+	useEffect(() => {
+		if (previousPresetRef.current === preset) return;
+		previousPresetRef.current = preset;
+
+		setSearchTerm(readString("q") ?? "");
+		setRange([initialYearFrom, initialYearTo]);
+		setRatingRangeState(initialRatingRange);
+		setSelectedGenresForFilter([...initialGenres]);
+		setSortBy(initialSortBy);
+		setSortOrder(initialSortOrder);
+		setDurationRange([...initialDuration]);
+		setWatchedStatus(initialWatchedStatus);
+		setUserRating(initialUserRating);
+		setActiveLetter(initialLetter);
+		setDecade(initialDecade);
+		setResolution(initialResolution);
+		setAudioLanguage(initialAudioLanguage);
+		setSubtitleLanguage(initialSubtitleLanguage);
+		setGroupBy(initialGroupBy);
+		setFoldersFirst(initialFoldersFirst);
+		setUnwatchedFirst(initialUnwatchedFirst);
+		setNewIn7DaysState(initialNewIn7Days);
+		setAddedFrom(initialNewIn7Days ? addedFromLast7Days() : undefined);
+	}, [
+		preset,
+		readString,
+		initialYearFrom,
+		initialYearTo,
+		initialRatingRange,
+		initialGenres,
+		initialDuration,
+		initialSortBy,
+		initialSortOrder,
+		initialWatchedStatus,
+		initialUserRating,
+		initialGroupBy,
+		initialFoldersFirst,
+		initialUnwatchedFirst,
+		initialNewIn7Days,
+		initialLetter,
+		initialDecade,
+		initialResolution,
+		initialAudioLanguage,
+		initialSubtitleLanguage,
+	]);
 
 	// 500 ms matches the app-wide search debounce (global search, admin pages) —
 	// a shorter window fires requests mid-word while the user is still typing.

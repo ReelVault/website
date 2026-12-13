@@ -1,5 +1,4 @@
 import type { LibraryType } from "@reelvault/sdk";
-import { useLocation } from "@tanstack/react-router";
 import { useLibraryData } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,10 +37,9 @@ function LibraryViewSkeleton() {
 }
 
 export function LibraryView({ id, libraryType }: { id: string; libraryType: LibraryType }) {
-	// A navbar quick-access link carries a preset marker; a new one remounts the filters from the URL.
-	const preset = useLocation({ select: (location) => location.state.libraryPreset });
-
-	return <LibraryViewGate key={preset ?? ""} id={id} libraryType={libraryType} />;
+	// A navbar preset marker reseeds the filters inside `useLibraryLogic`
+	// (keyed on `location.state.libraryPreset` there) — no remount of the gate.
+	return <LibraryViewGate id={id} libraryType={libraryType} />;
 }
 
 function LibraryViewGate({ id, libraryType }: { id: string; libraryType: LibraryType }) {
