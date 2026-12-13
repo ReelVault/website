@@ -12,6 +12,7 @@
 
 - **User ratings are the three buckets only** — the exact 0–10 score, the rating-scale setting (like / 1–5 / 1–10) and its numeric readout are gone. The details page offers dislike, like and love (0–2), the rated shelf on the home page and the library "my rating" filter describe the same buckets, and catalog ratings from providers are unchanged.
 - **Audio channels and bitrates speak the interface language** — stream specs no longer print the English "Stereo", "Mono" or "5.1 Surround" in every locale, a missing year no longer prints "N/A", and bitrates use the locale decimal separator (12,0 Mbps in Polish) instead of a fixed dot.
+- **Bulk selection follows the filter, and the delete dialog names its titles** — changing the search, type, category or other filters on the admin metadata and plugins lists clears the selection made under the previous filter (changing page or sort keeps it), and the delete-selected dialog on the metadata list names the selected titles on the current page instead of showing only a count, with the rest reported as a count.
 
 ### Fixes
 
@@ -23,6 +24,10 @@
 - **Sign-in returns to the page you asked for, and only inside the app** — a protected deep link (including a player link) is carried through login and profile selection instead of landing on the dashboard after a signed-out visit or an expired session, and the `redirect` parameter now accepts only root-relative app paths, so a crafted sign-in link cannot bounce the browser to an external site.
 - **Plugin actions can no longer point the app at arbitrary web addresses** — manifest navigate/external actions and schema/element-host navigation now accept only root-relative app paths (navigate) or http(s) URLs (external); anything else — a `javascript:` or protocol-relative href, say — is ignored instead of running in the trusted shell.
 - **Season episode lists no longer stop at the first page** — the player episode drawer capped a season at 500 episodes, so longer seasons lost their tail; the drawer, the details season list and the whole-series episode index now read every page, and progress counts cover the full series.
+- **Server-provided links are checked before they become links** — rating-source links, the release-notes link, a plugin's homepage and subtitle content links now accept only http(s) URLs or app-relative paths; anything else (a `javascript:` or protocol-relative address, say) renders no link instead of an anchor into trusted UI.
+- **Database restore sends the path remapping it validated** — every path separator is normalized, not just the first, so a Windows-style remap is sent in the same shape the dialog approved, and roots that differ only by separators are reported as duplicates before the restore runs.
+- **Casting recovers from a failed start, and stopping always wins** — a failed cast-framework load is no longer cached for the rest of the page's life, so the next cast attempt retries instead of staying unavailable; stopping a cast that is still starting no longer loads the media on the receiver afterwards.
+- **The sleep timer pauses the TV while casting** — when a minute-based sleep timer expires during a cast, playback pauses on the receiver instead of only on the held local element; the end-of-episode mode does not apply while casting, which the cast overlay now says and the timer menu no longer offers.
 ### Performance
 
 - **A playlist page loads in one request** — the playlist page asked for the items and then the cards of its titles in batches of 100; it now reads both in one request. For a playlist of 250 titles that is 4 requests → 1.
