@@ -28,6 +28,11 @@
 - **Database restore sends the path remapping it validated** — every path separator is normalized, not just the first, so a Windows-style remap is sent in the same shape the dialog approved, and roots that differ only by separators are reported as duplicates before the restore runs.
 - **Casting recovers from a failed start, and stopping always wins** — a failed cast-framework load is no longer cached for the rest of the page's life, so the next cast attempt retries instead of staying unavailable; stopping a cast that is still starting no longer loads the media on the receiver afterwards.
 - **The sleep timer pauses the TV while casting** — when a minute-based sleep timer expires during a cast, playback pauses on the receiver instead of only on the held local element; the end-of-episode mode does not apply while casting, which the cast overlay now says and the timer menu no longer offers.
+- **Player dialogs keep keyboard users oriented** — the equalizer drawer no longer swallows playback shortcuts while it is open and returns focus to the settings button when it closes; the selected audio track, subtitle track and equalizer preset now announce themselves as pressed, and an unsupported graphic subtitle track says why it cannot be picked instead of hiding the reason in a hover tooltip.
+- **Plugin form fields are labelled, and required means required** — schema fields tie their label to the control (switches take their accessible name from the label), and submitting with a required field empty or a number outside its declared range now stops with the field names shown instead of sending the request.
+- **Landing redirects no longer trap the Back button** — the app root, admin, details and library index redirects, and the setup redirect, replace the history entry instead of pushing a new one, so Back leaves the landing page instead of redirecting to it again.
+- **The loading screen announces itself** — while a page is still loading past the pending threshold, assistive technology now hears a "Loading…" status instead of silence.
+
 ### Performance
 
 - **A playlist page loads in one request** — the playlist page asked for the items and then the cards of its titles in batches of 100; it now reads both in one request. For a playlist of 250 titles that is 4 requests → 1.
