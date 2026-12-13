@@ -55,6 +55,8 @@ export default function AdminTrickplayPage() {
 	let artifactContent: ReactNode;
 	if (artifactStats.error) {
 		artifactContent = <AppErrorState error={artifactStats.error} />;
+	} else if (artifactStats.isLoading) {
+		artifactContent = <AppLoadingState />;
 	} else if (artifactStats.artifacts.length === 0) {
 		artifactContent = <AppEmptyState title={m.admin_trickplay_artifacts_none()} variant="inline" className="p-0" />;
 	} else {
