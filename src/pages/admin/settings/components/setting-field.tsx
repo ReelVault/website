@@ -37,7 +37,10 @@ function parseArrayValues(raw: string): string[] {
 }
 
 /** Number fields keep a text draft and only commit a finite value on blur/Enter —
- * `Number("")`/`Number("-")` previously committed 0/NaN and re-rendered as 0. */
+ * `Number("")`/`Number("-")` previously committed 0/NaN and re-rendered as 0.
+ * A refreshed `initial` (another admin's save adopted by the form merge) is
+ * adopted only while the field is clean and unfocused; an uncommitted draft
+ * is never remounted away (the `fields.tsx` NumberFieldInput pattern). */
 function NumberSettingInput({
 	id,
 	initial,
@@ -55,19 +58,39 @@ function NumberSettingInput({
 }) {
 	const [draft, setDraft] = useState(initial);
 	const [isInvalid, setIsInvalid] = useState(false);
+	// `edited` marks an uncommitted keystroke burst; a focused-but-untouched
+	// field is still clean. Either blocks adopting a refreshed prop mid-edit.
+	const [edited, setEdited] = useState(false);
+	const [focused, setFocused] = useState(false);
+	const [prevInitial, setPrevInitial] = useState(initial);
 	const hasRange = min !== undefined && max !== undefined;
 
+	if (initial !== prevInitial) {
+		setPrevInitial(initial);
+		if (!(edited || focused)) setDraft(initial);
+	}
+
 	const commit = () => {
+		setFocused(false);
 		const trimmed = draft.trim();
 		const outOfRange = hasRange && (Number(trimmed) < min || Number(trimmed) > max);
 		if (trimmed === "" || !Number.isFinite(Number(trimmed)) || outOfRange) {
 			setDraft(initial);
 			setIsInvalid(true);
+			setEdited(false);
+
+			return;
+		}
+
+		if (!edited) {
+			// Clean blur: adopt the latest prop instead of recommitting a stale draft.
+			setDraft(initial);
 
 			return;
 		}
 
 		setIsInvalid(false);
+		setEdited(false);
 		onCommit(Number(trimmed));
 	};
 
@@ -81,8 +104,10 @@ function NumberSettingInput({
 				value={draft}
 				onChange={(event) => {
 					setDraft(event.target.value);
+					setEdited(true);
 					setIsInvalid(false);
 				}}
+				onFocus={() => setFocused(true)}
 				onBlur={commit}
 				onKeyDown={(event) => {
 					// Blur commits; committing here as well saved the value twice.
@@ -135,19 +160,16 @@ function NumberSettingControl({
 	currentValue,
 	onChange,
 	fieldId,
-	committedKey,
 	disabled,
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
 	fieldId: string;
-	committedKey: string;
 	disabled?: boolean;
 }) {
 	return (
 		<NumberSettingInput
-			key={committedKey}
 			id={fieldId}
 			initial={currentValue !== undefined && currentValue !== null ? settingValueToText(currentValue) : ""}
 			onCommit={onChange}
@@ -158,26 +180,53 @@ function NumberSettingControl({
 	);
 }
 
+/** Controlled text draft (was `defaultValue` + remounting key): a refreshed
+ * server value is adopted only while clean and unfocused, and a clean blur
+ * adopts the latest prop instead of recommitting the stale draft. */
 function StringArraySettingControl({
 	currentValue,
 	onChange,
 	fieldId,
-	committedKey,
 	disabled,
 }: {
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
 	fieldId: string;
-	committedKey: string;
 	disabled?: boolean;
 }) {
+	const initial = Array.isArray(currentValue) ? currentValue.join(", ") : settingValueToText(currentValue);
+	const [draft, setDraft] = useState(initial);
+	const [edited, setEdited] = useState(false);
+	const [focused, setFocused] = useState(false);
+	const [prevInitial, setPrevInitial] = useState(initial);
+
+	if (initial !== prevInitial) {
+		setPrevInitial(initial);
+		if (!(edited || focused)) setDraft(initial);
+	}
+
 	return (
 		<Input
-			key={committedKey}
 			id={fieldId}
 			type="text"
-			defaultValue={Array.isArray(currentValue) ? currentValue.join(", ") : settingValueToText(currentValue)}
-			onBlur={(e) => onChange(parseArrayValues(e.target.value))}
+			value={draft}
+			onChange={(event) => {
+				setDraft(event.target.value);
+				setEdited(true);
+			}}
+			onFocus={() => setFocused(true)}
+			onBlur={() => {
+				setFocused(false);
+				if (!edited) {
+					// Clean blur: adopt the latest prop; never recommit a stale draft.
+					setDraft(initial);
+
+					return;
+				}
+
+				setEdited(false);
+				onChange(parseArrayValues(draft));
+			}}
 			onKeyDown={(e) => {
 				if (e.key === "Enter") e.currentTarget.blur();
 			}}
@@ -219,7 +268,6 @@ function SettingControl({
 	currentValue,
 	onChange,
 	fieldId,
-	committedKey,
 	label,
 	disabled,
 }: {
@@ -227,7 +275,6 @@ function SettingControl({
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
 	fieldId: string;
-	committedKey: string;
 	label: string;
 	disabled?: boolean;
 }) {
@@ -237,26 +284,9 @@ function SettingControl({
 	} else if (item.type === "enum" && item.options) {
 		control = <EnumSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else if (item.type === "number") {
-		control = (
-			<NumberSettingControl
-				item={item}
-				currentValue={currentValue}
-				onChange={onChange}
-				fieldId={fieldId}
-				committedKey={committedKey}
-				disabled={disabled}
-			/>
-		);
+		control = <NumberSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else if (item.type === "string_array") {
-		control = (
-			<StringArraySettingControl
-				currentValue={currentValue}
-				onChange={onChange}
-				fieldId={fieldId}
-				committedKey={committedKey}
-				disabled={disabled}
-			/>
-		);
+		control = <StringArraySettingControl currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else {
 		control = <TextSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	}
@@ -320,23 +350,12 @@ export function SettingField({
 	const label = getSettingLabel(item.key);
 	const description = getSettingDescription(item.key);
 	const fieldId = useId();
-	// Remount text inputs whenever the committed value changes externally
-	// (save/reset), so the visible draft never desyncs from the store.
-	const committedKey = settingValueToText(currentValue);
 
 	return (
 		<div className="border-border/60 bg-card/50 hover:border-border flex h-full flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
 			<SettingFieldDetails item={item} label={label} description={description} isUnsaved={isUnsaved} fieldId={fieldId} />
 
-			<SettingControl
-				item={item}
-				currentValue={currentValue}
-				onChange={onChange}
-				fieldId={fieldId}
-				committedKey={committedKey}
-				label={label}
-				disabled={disabled}
-			/>
+			<SettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} label={label} disabled={disabled} />
 
 			{canReset && (
 				<Button
