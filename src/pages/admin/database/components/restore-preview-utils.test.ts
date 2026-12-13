@@ -80,6 +80,22 @@ describe("database restore preview", () => {
 		expect(issues["overlap-a"]).toBe("overlap");
 	});
 
+	test("normalizes every separator in validation and sends the validated shape", () => {
+		// Windows roots must have ALL separators normalized, not just the first
+		// one, and the payload carries the same shape the validation approved.
+		expect(buildRestoreBody("backup.sqlite", [row("win", "C:\\media\\filmy", "D:\\backup\\filmy\\")])).toEqual({
+			fileName: "backup.sqlite",
+			pathRemap: [{ from: "C:/media/filmy", to: "D:/backup/filmy" }],
+		});
+	});
+
+	test("treats roots that differ only by separators as duplicates", () => {
+		const issues = validateRemapRows([row("a", "/old\\library", "/new-a"), row("b", "/old/library/", "/new-b")]);
+
+		expect(issues.a).toBe("duplicate_from");
+		expect(issues.b).toBe("duplicate_from");
+	});
+
 	test("builds a restore body from valid rows only and omits an empty remap", () => {
 		expect(buildRestoreBody("backup.sqlite", [row("ok", "/old", "/new"), row("bad", "relative", "/new")], true)).toEqual({
 			fileName: "backup.sqlite",

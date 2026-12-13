@@ -12,6 +12,15 @@ const SEPARATOR = /[\\/]/;
 const ABSOLUTE_ROOT = /^(\/|[A-Za-z]:[\\/]|\\\\)/;
 const TRAILING_SEPARATORS = /\/+$/;
 
+/**
+ * The one path shape both validation and the sent payload use: trimmed, every
+ * separator a forward slash, no trailing separators (a bare root stays "/").
+ * What was validated is exactly what `remapFromRows` sends.
+ */
+function normalizePathRemap(value: string): string {
+	return value.trim().replaceAll(/[\\/]/g, "/").replace(TRAILING_SEPARATORS, "") || "/";
+}
+
 type RootIssue = Extract<RemapIssue, "traversal" | "not_absolute">;
 
 /** Mirrors the server's root rules in the browser so an invalid remap never leaves the dialog. */
@@ -20,10 +29,6 @@ function rootIssue(value: string): RootIssue | null {
 	if (!ABSOLUTE_ROOT.test(value)) return "not_absolute";
 
 	return null;
-}
-
-function normalizeRoot(value: string): string {
-	return value.replace(SEPARATOR, "/").replace(TRAILING_SEPARATORS, "") || "/";
 }
 
 function overlaps(left: string, right: string): boolean {
@@ -54,8 +59,8 @@ export function validateRemapRows(rows: readonly RemapRow[]): RemapIssues {
 			continue;
 		}
 
-		const fromRoot = normalizeRoot(from);
-		const toRoot = normalizeRoot(to);
+		const fromRoot = normalizePathRemap(from);
+		const toRoot = normalizePathRemap(to);
 		if (fromRoot === toRoot) {
 			issues[row.id] = "identity";
 
@@ -97,7 +102,9 @@ export function validateRemapRows(rows: readonly RemapRow[]): RemapIssues {
 export function remapFromRows(rows: readonly RemapRow[]): LibraryPathMapping[] {
 	const issues = validateRemapRows(rows);
 
-	return rows.filter((row) => issues[row.id] === undefined).map((row) => ({ from: row.from.trim(), to: row.to.trim() }));
+	return rows
+		.filter((row) => issues[row.id] === undefined)
+		.map((row) => ({ from: normalizePathRemap(row.from), to: normalizePathRemap(row.to) }));
 }
 
 export function buildRestoreBody(fileName: string, rows: readonly RemapRow[], force = false): AdminDatabaseRestoreRequest {
