@@ -2,7 +2,7 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
-import { useViewer } from "./use-viewer";
+import { useMePermissions } from "./use-viewer";
 
 /** Query options for the /me entry used by `useCurrentUser`. */
 export const currentProfileQueryOptions = () => ({
@@ -26,6 +26,13 @@ function useCurrentProfile(enabled = true) {
 	return useQuery({ ...currentProfileQueryOptions(), enabled });
 }
 
+/** The `/me` profile slice only — the policy hint's source, without the composite viewer. */
+export function useSessionProfile() {
+	const query = useCurrentProfile();
+
+	return query.data?.profile ?? null;
+}
+
 export function useCurrentUser(options?: { enabled?: boolean }) {
 	const query = useCurrentProfile(options?.enabled ?? true);
 
@@ -42,5 +49,5 @@ export function useCurrentUser(options?: { enabled?: boolean }) {
 }
 
 export function useIsAdmin(): boolean {
-	return useViewer().isAdmin;
+	return useMePermissions().isAdmin;
 }

@@ -4,8 +4,8 @@ import { Monitor, MonitorSmartphone, Settings, Shield, ShieldCheck, Unplug, User
 import { startTransition } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { useLogout } from "@/client/hooks/use-auth";
-import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useSessionProfile } from "@/client/hooks/use-current-profile";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 
 export interface ProfileMenuLink {
@@ -21,8 +21,8 @@ export interface ProfileMenuLink {
 export function useProfileMenu() {
 	const navigate = useNavigate();
 	const router = useRouter();
-	const { profile } = useCurrentUser();
-	const { viewer, hasPermission } = useViewer();
+	const profile = useSessionProfile();
+	const { hasPermission } = useMePermissions();
 	const logoutMutation = useLogout();
 
 	const links: ProfileMenuLink[] = [
@@ -53,8 +53,8 @@ export function useProfileMenu() {
 	return {
 		profileName: profile?.name ?? m.components_navbar_select_profile(),
 		avatarUrl: resolveApiAssetUrl(profile?.avatarUrl),
-		/** Bootstrap is the source of the policy hint; /me still owns the displayed profile identity. */
-		policy: viewer?.session?.profile?.policy ?? null,
+		/** The profile from /me is the bootstrap policy source; /me owns the displayed profile identity. */
+		policy: profile?.policy ?? null,
 		links,
 		logout,
 		isLoggingOut: logoutMutation.isPending,

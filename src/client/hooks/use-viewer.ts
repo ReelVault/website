@@ -146,6 +146,16 @@ export function useAnnouncement() {
 	return useQuery(announcementQueryOptions());
 }
 
+/** Navigation slice only — shell surfaces subscribe this instead of the composite viewer. */
+export function useMeNavigation() {
+	const query = useQuery(navigationQueryOptions());
+
+	return {
+		navigation: query.data ?? null,
+		isLoading: query.isLoading,
+	};
+}
+
 /** Permissions/capabilities slice only (e.g. the player's cast capability). */
 export function useMePermissions() {
 	const query = useQuery(permissionsQueryOptions());

@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { resolvePluginText, usePluginNavPages } from "@/client/hooks/use-plugin-ui";
 import { useHiddenPages } from "@/client/hooks/use-profiles";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { getPluginIcon } from "@/plugin-host/icons";
 import { filterHiddenPages } from "@/utils/hidden-pages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
@@ -23,7 +23,7 @@ export interface NavbarEntry {
  * page preference is still applied locally because it is not an authorization.
  */
 export function useVisibleNavbarLinks() {
-	const { navigation } = useViewer();
+	const { navigation } = useMeNavigation();
 	const hiddenPages = useHiddenPages();
 	// Local videos have no entry to open until the server has a library for them.
 	const hasLocalVideos = (useLibrariesQuery("local_videos").data?.data.length ?? 0) > 0;

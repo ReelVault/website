@@ -3,7 +3,7 @@ import { Search, X } from "lucide-react";
 import { useState } from "react";
 import { usePluginPages, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { usePlugins } from "@/client/hooks/use-plugins";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMeNavigation, useMePermissions } from "@/client/hooks/use-viewer";
 import { Logo } from "@/components/logo";
 import { SidebarContent, SidebarHeader, SidebarInput, SidebarSeparator } from "@/components/ui/sidebar";
 import { m } from "@/paraglide/messages";
@@ -18,7 +18,8 @@ import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";
  * state live here so per-keystroke input does not re-render the sidebar shell.
  */
 export function AdminSidebarBody() {
-	const { navigation, hasPermission } = useViewer();
+	const { navigation } = useMeNavigation();
+	const { hasPermission } = useMePermissions();
 	const { plugins } = usePlugins();
 	const [searchQuery, setSearchQuery] = useState("");
 	const [pluginsOpen, setPluginsOpen] = useState(true);

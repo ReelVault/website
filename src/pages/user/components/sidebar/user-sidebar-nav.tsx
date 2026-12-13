@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useHiddenPages } from "@/client/hooks/use-profiles";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 import { filterHiddenPages } from "@/utils/hidden-pages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
@@ -13,7 +13,7 @@ interface UserSidebarNavProps {
 }
 
 export function UserSidebarNav({ pathname, unreadCount }: UserSidebarNavProps) {
-	const { navigation } = useViewer();
+	const { navigation } = useMeNavigation();
 	const hiddenPages = useHiddenPages();
 	const navItems = filterHiddenPages(USER_NAV_ITEMS, hiddenPages).filter((item) =>
 		isNavigationEntryVisible(navigation, "user", item.routeId),
