@@ -76,7 +76,10 @@ export default function AdminCollectionEditorPage() {
 				hasMediaFiles: true,
 				limit: 500,
 			}),
-		enabled: Boolean(collectionId),
+		// Gate on the collection detail: sortMode only syncs from it after it
+		// loads, so firing earlier fetches the items under the wrong sort and
+		// then again under the real one.
+		enabled: Boolean(collectionId) && collectionQuery.isSuccess,
 		staleTime: 1000 * 60 * 5,
 	});
 
