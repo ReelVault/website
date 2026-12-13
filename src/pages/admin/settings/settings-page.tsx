@@ -81,8 +81,39 @@ export default function AdminSettingsPage() {
 		});
 	};
 
+	// The header above paints in every state; only this body swaps below it.
+	let settingsContent: React.ReactNode;
 	if (error) {
-		return <AppErrorState error={error} onRetry={() => detach(refetch())} />;
+		settingsContent = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
+	} else if (isLoading || !settings) {
+		settingsContent = (
+			<div className="flex h-64 items-center justify-center">
+				<RefreshCw className="text-muted-foreground size-6 animate-spin" />
+			</div>
+		);
+	} else {
+		settingsContent = (
+			<Tabs
+				value={activeTab}
+				orientation="vertical"
+				onValueChange={(value: string) => runTransition("tab", () => setActiveTab(value))}
+				className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
+			>
+				<SettingsTabList descriptors={settingsTabs} />
+
+				{/* Panels — animated only on tab change (addTransitionType "tab"). */}
+				<ViewTransition update={{ default: "none", tab: "auto" }}>
+					<SettingsTabPanels
+						descriptors={settingsTabs}
+						searchQuery={searchQuery}
+						onSave={handleSave}
+						onResetKeys={handleResetKeys}
+						isSaving={isUpdating}
+						isResetting={isResetting}
+					/>
+				</ViewTransition>
+			</Tabs>
+		);
 	}
 
 	return (
@@ -114,32 +145,7 @@ export default function AdminSettingsPage() {
 				onDismiss={() => setPendingPreview(null)}
 			/>
 
-			{isLoading || !settings ? (
-				<div className="flex h-64 items-center justify-center">
-					<RefreshCw className="text-muted-foreground size-6 animate-spin" />
-				</div>
-			) : (
-				<Tabs
-					value={activeTab}
-					orientation="vertical"
-					onValueChange={(value: string) => runTransition("tab", () => setActiveTab(value))}
-					className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
-				>
-					<SettingsTabList descriptors={settingsTabs} />
-
-					{/* Panels — animated only on tab change (addTransitionType "tab"). */}
-					<ViewTransition update={{ default: "none", tab: "auto" }}>
-						<SettingsTabPanels
-							descriptors={settingsTabs}
-							searchQuery={searchQuery}
-							onSave={handleSave}
-							onResetKeys={handleResetKeys}
-							isSaving={isUpdating}
-							isResetting={isResetting}
-						/>
-					</ViewTransition>
-				</Tabs>
-			)}
+			{settingsContent}
 		</div>
 	);
 }

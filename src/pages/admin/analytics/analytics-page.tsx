@@ -40,48 +40,64 @@ export default function AdminAnalyticsPage() {
 		detach(navigate({ search: (prev) => ({ ...prev, days: nextDays }), replace: true }));
 	};
 
+	// The header, period tabs and live activity paint above every state below;
+	// only the analytics body itself swaps for loading/error rendering.
+	const header = (
+		<AdminPageHeader
+			title={m.admin_analytics_heading()}
+			actions={
+				<div className="flex min-w-0 flex-wrap items-center gap-2">
+					<Tabs value={selectedDays === undefined ? "all" : String(selectedDays)} onValueChange={handleTimeFilterChange}>
+						<TabsList variant="boxed" className="w-full sm:w-auto">
+							{TIME_FILTER_OPTIONS.map((opt) => (
+								<TabsTrigger
+									key={opt.label}
+									value={opt.days === undefined ? "all" : String(opt.days)}
+									className="flex-auto whitespace-nowrap sm:flex-none"
+								>
+									{opt.label}
+								</TabsTrigger>
+							))}
+						</TabsList>
+					</Tabs>
+
+					<Button type="button" variant="outline" size="sm" onClick={handleRefetchAnalytics}>
+						<RefreshCw className={cn("size-3.5", { "animate-spin": analyticsQuery.isFetching })} />
+						{m.common_refresh()}
+					</Button>
+				</div>
+			}
+		/>
+	);
+
 	if (analyticsQuery.isLoading) {
-		return <AppLoadingState label={m.admin_analytics_loading()} className="min-h-96" />;
+		return (
+			<div className="flex flex-col gap-6">
+				{header}
+				<AdminLiveActivitySection />
+				<AppLoadingState label={m.admin_analytics_loading()} className="min-h-96" />
+			</div>
+		);
 	}
 
 	if (analyticsQuery.isError || !data) {
 		return (
-			<AppErrorState
-				title={m.admin_analytics_loading_error()}
-				description={m.admin_analytics_failed_to_fetch_stats()}
-				error={analyticsQuery.error}
-				onRetry={handleRefetchAnalytics}
-			/>
+			<div className="flex flex-col gap-6">
+				{header}
+				<AdminLiveActivitySection />
+				<AppErrorState
+					title={m.admin_analytics_loading_error()}
+					description={m.admin_analytics_failed_to_fetch_stats()}
+					error={analyticsQuery.error}
+					onRetry={handleRefetchAnalytics}
+				/>
+			</div>
 		);
 	}
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				title={m.admin_analytics_heading()}
-				actions={
-					<div className="flex min-w-0 flex-wrap items-center gap-2">
-						<Tabs value={selectedDays === undefined ? "all" : String(selectedDays)} onValueChange={handleTimeFilterChange}>
-							<TabsList variant="boxed" className="w-full sm:w-auto">
-								{TIME_FILTER_OPTIONS.map((opt) => (
-									<TabsTrigger
-										key={opt.label}
-										value={opt.days === undefined ? "all" : String(opt.days)}
-										className="flex-auto whitespace-nowrap sm:flex-none"
-									>
-										{opt.label}
-									</TabsTrigger>
-								))}
-							</TabsList>
-						</Tabs>
-
-						<Button type="button" variant="outline" size="sm" onClick={handleRefetchAnalytics}>
-							<RefreshCw className={cn("size-3.5", { "animate-spin": analyticsQuery.isFetching })} />
-							{m.common_refresh()}
-						</Button>
-					</div>
-				}
-			/>
+			{header}
 
 			<AdminLiveActivitySection />
 

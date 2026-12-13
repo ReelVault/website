@@ -79,46 +79,59 @@ export default function AdminDownloadsPage() {
 		);
 	};
 
+	// The header paints above the loading/error states below it.
+	const header = (
+		<AdminPageHeader
+			title={m.admin_downloads_heading()}
+			actions={
+				<div className="flex flex-wrap items-center gap-2">
+					<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/settings" />}>
+						<Settings className="size-3.5" />
+						{m.admin_downloads_settings()}
+					</Button>
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => {
+							detach(refetch());
+						}}
+					>
+						<RefreshCw className="size-3.5" />
+						{m.common_refresh()}
+					</Button>
+				</div>
+			}
+		/>
+	);
+
 	if (isLoading) {
-		return <AppLoadingState label={m.admin_downloads_loading()} className="min-h-96" />;
+		return (
+			<div className="flex flex-col gap-6">
+				{header}
+				<AppLoadingState label={m.admin_downloads_loading()} className="min-h-96" />
+			</div>
+		);
 	}
 
 	if (isError) {
 		return (
-			<AppErrorState
-				title={m.admin_downloads_loading_error()}
-				description={m.admin_downloads_failed_to_fetch_list()}
-				error={error}
-				onRetry={() => {
-					detach(refetch());
-				}}
-			/>
+			<div className="flex flex-col gap-6">
+				{header}
+				<AppErrorState
+					title={m.admin_downloads_loading_error()}
+					description={m.admin_downloads_failed_to_fetch_list()}
+					error={error}
+					onRetry={() => {
+						detach(refetch());
+					}}
+				/>
+			</div>
 		);
 	}
 
 	return (
 		<div className="flex flex-col gap-6">
-			<AdminPageHeader
-				title={m.admin_downloads_heading()}
-				actions={
-					<div className="flex flex-wrap items-center gap-2">
-						<Button variant="outline" size="sm" nativeButton={false} render={<Link to="/admin/settings" />}>
-							<Settings className="size-3.5" />
-							{m.admin_downloads_settings()}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								detach(refetch());
-							}}
-						>
-							<RefreshCw className="size-3.5" />
-							{m.common_refresh()}
-						</Button>
-					</div>
-				}
-			/>
+			{header}
 
 			<div className="grid gap-3 sm:grid-cols-3">
 				<AdminStatCard

@@ -1,5 +1,5 @@
 import type { AdminAnalytics, InsightsRange, ProfileInsights, WrappedInsights } from "@reelvault/sdk";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { adminKeys, watchedHistoryKeys } from "../utils/query-keys";
 
@@ -7,6 +7,7 @@ export const insightsQueryOptions = (range: InsightsRange = "30d") =>
 	queryOptions<ProfileInsights>({
 		queryKey: watchedHistoryKeys.insights(range),
 		queryFn: () => reelvault.me.getInsights(range),
+		placeholderData: keepPreviousData,
 		staleTime: 60 * 1000,
 	});
 
@@ -26,6 +27,7 @@ export const adminAnalyticsQueryOptions = (days?: number) =>
 	queryOptions<AdminAnalytics>({
 		queryKey: adminKeys.analytics(days),
 		queryFn: () => reelvault.admin.getAnalytics(days),
+		placeholderData: keepPreviousData,
 		staleTime: 30 * 1000,
 	});
 

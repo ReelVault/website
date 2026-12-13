@@ -1,5 +1,5 @@
 import type { CurationBlockBody, CurationIgnoreBody, CurationImportBody, CurationMatchBody } from "@reelvault/sdk/client";
-import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
 import type { CurationPageSearch } from "@/types/search-params";
@@ -14,6 +14,7 @@ import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
 export const adminCurationQueryOptions = (filters: CurationPageSearch) => ({
 	queryKey: adminKeys.curationFindings(filters),
 	queryFn: () => reelvault.admin.getCurationFindings(toCurationQuery(filters)),
+	placeholderData: keepPreviousData,
 	staleTime: 30_000,
 });
 

@@ -1,5 +1,5 @@
 import type { HydratedWatchlistItem, MetadataState, WatchlistSorting } from "@reelvault/sdk";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import type { WatchlistPageSearch, WatchlistSort } from "@/types/search-params";
 import { toastError } from "@/utils/toast-utils";
@@ -43,6 +43,7 @@ export const watchlistQueryOptions = (search: WatchlistPageSearch = {}) => {
 	return queryOptions({
 		queryKey: watchlistKeys.items(params),
 		queryFn: () => reelvault.me.getWatchlist({ ...params, fields: watchlistFields, hydrate: true }),
+		placeholderData: keepPreviousData,
 		staleTime: 1000 * 60 * 5,
 		gcTime: 1000 * 60 * 30,
 	});
