@@ -21,6 +21,9 @@ export function BanUserDialog({ userName, isPending, onOpenChange, onConfirm }: 
 	const isOpen = userName !== null;
 
 	const handleOpenChange = (open: boolean) => {
+		// While the ban is in flight the dialog must not close (Escape,
+		// backdrop, X) — and a blocked close must not clear the typed reason.
+		if (!open && isPending) return;
 		if (!open) setReason("");
 
 		onOpenChange(open);
@@ -39,7 +42,12 @@ export function BanUserDialog({ userName, isPending, onOpenChange, onConfirm }: 
 					<DialogTitle>{m.admin_users_ban_dialog_title()}</DialogTitle>
 					<DialogDescription>{m.admin_users_ban_dialog_description({ name: userName ?? "" })}</DialogDescription>
 				</DialogHeader>
-				<Input value={reason} onChange={(event) => setReason(event.target.value)} placeholder={m.admin_users_ban_reason_placeholder()} />
+				<Input
+					value={reason}
+					onChange={(event) => setReason(event.target.value)}
+					placeholder={m.admin_users_ban_reason_placeholder()}
+					aria-label={m.admin_users_ban_reason_placeholder()}
+				/>
 				<DialogFooter className="gap-2 sm:justify-end">
 					<Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isPending}>
 						{m.common_cancel()}

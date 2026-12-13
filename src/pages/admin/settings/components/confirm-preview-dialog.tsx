@@ -199,9 +199,24 @@ export function ConfirmPreviewDialog({
 	requireTypedPhrase,
 }: ConfirmPreviewDialogProps) {
 	const hasOverview = summary !== undefined || (notice !== null && notice !== undefined) || (facts?.length ?? 0) > 0;
+	// The apply gate keeps its own pending state; mirror it here so the dialog
+	// cannot be dismissed (Escape, backdrop, X) while an apply is running —
+	// the consumer would lose the preview the mutation is acting on.
+	const [applyPending, setApplyPending] = useState(false);
+	const handleApply = async (token: string) => {
+		setApplyPending(true);
+		try {
+			return await onApply(token);
+		} finally {
+			setApplyPending(false);
+		}
+	};
+	const handleOpenChange = (next: boolean) => {
+		if (next || !applyPending) onOpenChange(next);
+	};
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogContent size="4xl">
 				<DialogHeader className="gap-1.5">
 					<DialogTitle>{title}</DialogTitle>
@@ -238,14 +253,14 @@ export function ConfirmPreviewDialog({
 				)}
 
 				<DialogFooter className="gap-3 border-t sm:justify-between">
-					<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+					<Button type="button" variant="outline" disabled={applyPending} onClick={() => handleOpenChange(false)}>
 						{m.common_cancel()}
 					</Button>
 					<MaintenanceConfirmation
 						className="w-full sm:w-72"
 						confirmToken={confirmToken}
 						applyLabel={applyLabel}
-						onApply={onApply}
+						onApply={handleApply}
 						requireTypedPhrase={requireTypedPhrase}
 					/>
 				</DialogFooter>

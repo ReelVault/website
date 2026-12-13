@@ -34,6 +34,12 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 		isOpen,
 	);
 
+	// While a purge is in flight the dialog must not close (Escape, backdrop,
+	// X) and the form must not reset behind the running mutation.
+	const handleDialogOpenChange = (open: boolean) => {
+		if (open || !purgeMutation.isPending) handleOpenChange(open, onClose);
+	};
+
 	const handlePurge = () => {
 		const options: PurgeWorkerHistoryOptions = {
 			status: formState.status,
@@ -51,7 +57,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 	};
 
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => handleOpenChange(open, onClose)}>
+		<Dialog open={isOpen} onOpenChange={handleDialogOpenChange}>
 			<DialogContent size="md">
 				<DialogHeader>
 					<div className="text-destructive flex items-center gap-2">
@@ -129,7 +135,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 						type="button"
 						variant="outline"
 						size="sm"
-						onClick={() => handleOpenChange(false, onClose)}
+						onClick={() => handleDialogOpenChange(false)}
 						disabled={purgeMutation.isPending}
 					>
 						{m.common_cancel()}
