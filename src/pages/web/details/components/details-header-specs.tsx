@@ -50,7 +50,7 @@ export function DetailsHeaderSpecs({ directors, studios, keywords, providers, me
 				{showDirecting ? (
 					<Fact label={m.web_directed_by()}>
 						{directors.map((director) => (
-							<Link key={director.id} to="/person/$id" params={{ id: director.id }} className={valueLinkClass}>
+							<Link key={director.id} to="/person/$id" params={{ id: director.id }} preloadDelay={250} className={valueLinkClass}>
 								{director.name}
 							</Link>
 						))}

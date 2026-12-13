@@ -30,7 +30,7 @@ export function DashboardKpiStats({
 
 	return (
 		<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-			<Link to="/admin/analytics" className="block transition-transform active:scale-[0.99]">
+			<Link to="/admin/analytics" preloadDelay={250} className="block transition-transform active:scale-[0.99]">
 				<AdminStatCard
 					label={m.admin_dashboard_active_video_sessions()}
 					value={
@@ -50,7 +50,7 @@ export function DashboardKpiStats({
 				/>
 			</Link>
 
-			<Link to="/admin/media" className="block transition-transform active:scale-[0.99]">
+			<Link to="/admin/media" preloadDelay={250} className="block transition-transform active:scale-[0.99]">
 				<AdminStatCard
 					label={m.admin_dashboard_catalog_capacity()}
 					value={formatFileSize(totalMediaSize)}
@@ -59,7 +59,7 @@ export function DashboardKpiStats({
 				/>
 			</Link>
 
-			<Link to="/admin/worker" className="block transition-transform active:scale-[0.99]">
+			<Link to="/admin/worker" preloadDelay={250} className="block transition-transform active:scale-[0.99]">
 				<AdminStatCard
 					label={m.admin_dashboard_worker_jobs_label()}
 					value={

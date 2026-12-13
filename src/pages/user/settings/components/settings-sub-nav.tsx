@@ -16,6 +16,7 @@ export function SettingsSubNav({ query }: { query: string }) {
 				<Link
 					key={section.id}
 					to={section.to}
+					preloadDelay={250}
 					className="text-muted-foreground hover:bg-muted/60 hover:text-foreground flex min-h-10 items-center rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
 					activeProps={{ className: "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary" }}
 				>
