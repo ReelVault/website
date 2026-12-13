@@ -109,6 +109,10 @@ export function NavigationFocus() {
 			if (action.type === "PUSH" || action.type === "REPLACE") {
 				forwardPathnameRef.current = location.pathname;
 				forwardOutgoingMainRef.current = document.getElementById("main-content");
+				// A render recorded for an earlier visit must not satisfy the
+				// immediate-focus check for this navigation; the new page's
+				// own onRendered records it again after the push.
+				lastRenderedPathnameRef.current = null;
 			} else {
 				// Popstate owns focus/scroll restoration: drop any pending focus.
 				forwardPathnameRef.current = null;

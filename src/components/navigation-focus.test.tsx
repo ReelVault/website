@@ -170,6 +170,43 @@ describe("NavigationFocus", () => {
 		expect(document.activeElement).toBe(incoming);
 	});
 
+	test("a stale last-rendered pathname from an earlier visit does not focus the outgoing main on a slow revisit", () => {
+		// The real-router harness does not reproduce the stale-ref window (the
+		// intermediate page's onRendered overwrites it there), so this fake
+		// harness presets the audit's precondition directly: the recorded
+		// last-rendered pathname still names the first /a visit when the
+		// revisit push to /a starts while /b is on screen.
+		location.pathname = "/a";
+		location.href = "/a";
+		const view = render(harnessWith("page a"));
+		const firstMain = view.getByText("page a");
+		act(() => renderedListener?.({ toLocation: { pathname: "/a" } }));
+
+		location.pathname = "/b";
+		location.href = "/b";
+		act(() => historyListener?.({ action: { type: "PUSH" }, location: { pathname: "/b" } }));
+		view.rerender(harnessWith("page b"));
+		const outgoing = view.getByText("page b");
+		expect(outgoing).not.toBe(firstMain);
+		outgoing.blur();
+
+		// Slow revisit: the pathname commits to /a while /b's main is still
+		// the landmark on screen. Focus must not land on that outgoing main
+		// just because /a was rendered earlier in the session.
+		location.pathname = "/a";
+		location.href = "/a";
+		act(() => historyListener?.({ action: { type: "PUSH" }, location: { pathname: "/a" } }));
+		view.rerender(harnessWith("page b"));
+		expect(view.getByText("page b")).toBe(outgoing);
+		expect(document.activeElement).not.toBe(outgoing);
+
+		// The new page commits; its onRendered focuses the new main.
+		view.rerender(harnessWith("page a again"));
+		const incoming = view.getByText("page a again");
+		act(() => renderedListener?.({ toLocation: { pathname: "/a" } }));
+		expect(document.activeElement).toBe(incoming);
+	});
+
 	test("a search-only push does not move focus, nor leak into a later popstate", () => {
 		const view = render(harness());
 		const main = view.getByText("content");

@@ -55,8 +55,14 @@ export function createFlakyBeforeLoadRouter(options: {
  * Two pages that each own a `main#main-content` landmark (the production
  * pages' shape), a third page gated by a delayed loader, and the real
  * `NavigationFocus` in the root layout. `defaultPendingMs: 0` makes the
- * pending window deterministic instead of the production 250 ms grace.
+ * pending window deterministic instead of the production 250 ms grace;
+ * pass `defaultPendingMs: 250` (the production value) plus a loader longer
+ * than that to exercise the window where the outgoing page stays on screen.
  */
+export interface MainPagesRouterOptions {
+	defaultPendingMs?: number;
+	slowLoaderMs?: number;
+}
 function mainPage(label: string) {
 	return () => (
 		<main id="main-content" tabIndex={-1}>
@@ -65,7 +71,9 @@ function mainPage(label: string) {
 	);
 }
 
-export function createMainPagesRouter() {
+export function createMainPagesRouter(options: MainPagesRouterOptions = {}) {
+	const defaultPendingMs = options.defaultPendingMs ?? 0;
+	const slowLoaderMs = options.slowLoaderMs ?? 80;
 	const rootRoute = createRootRoute({
 		component: () => (
 			<>
@@ -79,9 +87,13 @@ export function createMainPagesRouter() {
 	const slowRoute = createRoute({
 		getParentRoute: () => rootRoute,
 		path: "/slow",
+		// Re-run the loader on every visit so a revisit also sits in the
+		// pending window instead of replaying the cached first load.
+		staleTime: 0,
+		shouldReload: true,
 		loader: async () => {
 			await new Promise((resolve) => {
-				setTimeout(resolve, 80);
+				setTimeout(resolve, slowLoaderMs);
 			});
 		},
 		component: mainPage("page slow"),
@@ -90,7 +102,7 @@ export function createMainPagesRouter() {
 	const router = createRouter({
 		routeTree: rootRoute.addChildren([aRoute, bRoute, slowRoute]),
 		history: createMemoryHistory({ initialEntries: ["/a"] }),
-		defaultPendingMs: 0,
+		defaultPendingMs,
 	});
 
 	return router;
