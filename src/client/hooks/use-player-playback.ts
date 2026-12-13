@@ -39,10 +39,11 @@ export function usePlaybackDiagnostics(sessionId: string, enabled: boolean, refe
 export const TRANSCODE_POLL_INTERVAL_MS = 5000;
 
 /**
- * Poll cadence while transcoding is under way. Only a finished encode stops the
- * poll (99% tolerance) — pending/inactive sessions keep polling because ffmpeg
- * may not have spawned yet (session init) or may be recovering from a crash,
- * and a permanent stop here would freeze the buffer bar for the whole session.
+ * The finished-encode definition shared with the finished notice: the realtime
+ * transcode-progress events carry the updates now, so this no longer drives a
+ * poll — it only decides when an encode counts as finished (99% tolerance).
+ * Pending/inactive sessions are not finished because ffmpeg may not have
+ * spawned yet (session init) or may be recovering from a crash.
  */
 export function transcodePollInterval(data: TranscodeProgressResponse | undefined): typeof TRANSCODE_POLL_INTERVAL_MS | false {
 	if (!data) return TRANSCODE_POLL_INTERVAL_MS;
@@ -57,8 +58,8 @@ export function transcodePollInterval(data: TranscodeProgressResponse | undefine
 }
 
 /**
- * Says once when a transcode that was running in this player has finished. The poll stops at the same
- * point, so the notice follows the poll's own definition of finished, including the 99% tolerance.
+ * Says once when a transcode that was running in this player has finished. The notice follows the
+ * shared finished definition above, including the 99% tolerance.
  * A title that was already finished when the player opened stays silent.
  */
 export function useTranscodeFinishedNotice(data: TranscodeProgressResponse | undefined) {
@@ -75,7 +76,8 @@ export function useTranscodeFinishedNotice(data: TranscodeProgressResponse | und
 
 /**
  * How far the server has gotten transcoding/remuxing — NOT the player buffer.
- * Polling stops once transcoding reaches completion (99-100% tolerance).
+ * Realtime transcode-progress events write this cache entry directly; the
+ * interval is only a slow safety net after repeated fetch failures.
  */
 export function useTranscodeProgress(sessionId: string | undefined, enabled: boolean) {
 	return useQuery({
@@ -86,11 +88,11 @@ export function useTranscodeProgress(sessionId: string | undefined, enabled: boo
 			if (!(enabled && sessionId)) return false;
 
 			// A missing/expired session answers 404 forever; back off, then stop
-			// instead of polling a dead session every 5 s.
+			// instead of polling a dead session forever.
 			if (query.state.fetchFailureCount >= 6) return false;
 			if (query.state.fetchFailureCount >= 2) return 30_000;
 
-			return transcodePollInterval(query.state.data);
+			return false;
 		},
 	});
 }

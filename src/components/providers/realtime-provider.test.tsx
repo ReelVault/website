@@ -1,0 +1,170 @@
+import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import type { TranscodeProgressResponse } from "@reelvault/sdk";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setRealtimeConnectionAllowed } from "@/client/hooks/use-realtime";
+import { downloadKeys, libraryKeys, playbackSessionKeys } from "@/client/utils/query-keys";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
+/**
+ * Download, library-scan and transcode progress arrive as realtime events and
+ * drive the matching cache entries, so those views no longer poll.
+ */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+class FakeWebSocket {
+	static instances: FakeWebSocket[] = [];
+	static readonly OPEN = 1;
+
+	readonly url: string;
+	readyState = 0;
+	readonly sent: string[] = [];
+	private readonly listeners = new Map<string, Set<(event: unknown) => void>>();
+
+	constructor(url: string) {
+		this.url = url;
+		FakeWebSocket.instances.push(this);
+	}
+
+	addEventListener(type: string, callback: (event: unknown) => void): void {
+		let callbacks = this.listeners.get(type);
+		if (!callbacks) {
+			callbacks = new Set();
+			this.listeners.set(type, callbacks);
+		}
+		callbacks.add(callback);
+	}
+
+	removeEventListener(type: string, callback: (event: unknown) => void): void {
+		this.listeners.get(type)?.delete(callback);
+	}
+
+	send(data: string): void {
+		this.sent.push(data);
+	}
+
+	open(): void {
+		this.readyState = FakeWebSocket.OPEN;
+		this.emit("open", {});
+	}
+
+	receive(data: string): void {
+		this.emit("message", { data });
+	}
+
+	close(): void {
+		this.readyState = 3;
+		this.emit("close", { code: 1000 });
+	}
+
+	private emit(type: string, event: unknown): void {
+		for (const callback of this.listeners.get(type) ?? []) callback(event);
+	}
+}
+
+const router = await import("@tanstack/react-router");
+await mock.module("@tanstack/react-router", () => ({
+	...router,
+	useLocation: () => false,
+}));
+
+const currentProfile = await import("@/client/hooks/use-current-profile");
+await mock.module("@/client/hooks/use-current-profile", () => ({
+	...currentProfile,
+	useCurrentUser: () => ({ profile: { id: "profile-1" }, isAuthenticated: true, isLoading: false }),
+}));
+
+await mock.module("@/client/hooks/use-admin-maintenance", () => ({
+	useMaintenanceProgress: () => null,
+	isActiveMaintenance: () => false,
+	maintenanceInvalidationKeys: () => [],
+	pollMaintenanceStatus: () => Promise.resolve(),
+	publishMaintenanceProgress: () => undefined,
+}));
+
+const { act, cleanup, render, waitFor } = await import("@testing-library/react");
+const { RealtimeProvider } = await import("@/components/providers/realtime-provider");
+
+const originalWebSocket = globalThis.WebSocket;
+let seq = 0;
+
+function frame(type: string, data: unknown): string {
+	seq += 1;
+
+	return JSON.stringify({ version: 1, type, seq, timestamp: "2023-11-14T22:13:20.000Z", data });
+}
+
+beforeEach(() => {
+	FakeWebSocket.instances = [];
+	globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket;
+	setRealtimeConnectionAllowed(true);
+});
+
+afterEach(() => {
+	cleanup();
+	setRealtimeConnectionAllowed(false);
+	globalThis.WebSocket = originalWebSocket;
+	mock.restore();
+});
+
+afterAll(() => {
+	unregisterDom();
+});
+
+function renderProvider() {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const invalidations = spyOn(queryClient, "invalidateQueries");
+	const view = render(
+		<QueryClientProvider client={queryClient}>
+			<RealtimeProvider>
+				<div>app shell</div>
+			</RealtimeProvider>
+		</QueryClientProvider>,
+	);
+	const socket = FakeWebSocket.instances[0] as FakeWebSocket;
+	socket.open();
+
+	return { queryClient, invalidations, view, socket };
+}
+
+describe("realtime provider progress events", () => {
+	test("a download progress event invalidates the download keys", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("download:progress", { jobId: "job-1", percent: 42, state: "processing" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: downloadKeys.all }), { timeout: 3000 });
+	});
+
+	test("a library scan progress event invalidates the scan-progress key", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("library:scan:progress", { libraryId: "lib-1", percent: 10 })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: libraryKeys.scanProgress() }), { timeout: 3000 });
+	});
+
+	test("a transcode progress event writes the session cache entry directly", () => {
+		const { queryClient, socket } = renderProvider();
+		const payload: TranscodeProgressResponse = {
+			sessionId: "session-1",
+			mediaFileId: "file-1",
+			state: "transcoding",
+			active: true,
+			segmentDuration: 4,
+			segments: 10,
+			transcodedSeconds: 40,
+			transcodedUntil: 40,
+			duration: 600,
+			remainingSeconds: 560,
+			progressPercent: 6.7,
+			ranges: [],
+		};
+
+		act(() => socket.receive(frame("playback:transcode:progress", payload)));
+
+		expect(queryClient.getQueryData(playbackSessionKeys.transcodeProgress("session-1"))).toEqual(payload);
+	});
+});

@@ -8,7 +8,6 @@ import { toastError } from "../../utils/toast-utils";
 import { lazyTranslateCode } from "../../utils/translate-error-lazy";
 import { reelvault } from "../client";
 import { chunkDownloadIds, runDownloadBatch, summarizeBulkResults } from "../utils/download-batch";
-import { pollWhile } from "../utils/poll-while";
 import { downloadKeys } from "../utils/query-keys";
 
 export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
@@ -45,12 +44,14 @@ export function useUserDownloads(params: DownloadsListParams = {}) {
 		...userDownloadsQueryOptions(params),
 		select: (response) => response.data,
 		placeholderData: keepPreviousData,
-		refetchInterval: pollWhile({
-			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
-			activeMs: 1500,
-			stopAfterFailures: 3,
-			failureMs: 30_000,
-		}),
+		// Realtime download events drive the refresh; this interval is only a
+		// slow safety net after repeated fetch failures, never a steady poll.
+		refetchInterval: (query) => {
+			if (query.state.fetchFailureCount >= 3) return false;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
+
+			return false;
+		},
 	});
 }
 
@@ -104,16 +105,13 @@ export function useDownloadJobStatus(jobId: string | null | undefined) {
 			return await reelvault.downloads.getStatus(jobId);
 		},
 		enabled: Boolean(jobId),
+		// Realtime download events drive the refresh; this interval is only a
+		// slow safety net after repeated fetch failures, never a steady poll.
 		refetchInterval: (query) => {
 			if (query.state.fetchFailureCount >= 3) return false;
 			if (query.state.fetchFailureCount >= 2) return 30_000;
 
-			const data = query.state.data;
-			if (!data) return false;
-
-			if (data.status === "completed" || data.status === "failed" || data.status === "cancelled") return false;
-
-			return 1500;
+			return false;
 		},
 	});
 }
@@ -312,12 +310,14 @@ export function useAdminDownloadJobs(params: { page: number; status?: "pending" 
 		queryKey: downloadKeys.adminJobs(params),
 		queryFn: () => reelvault.admin.getDownloadJobs(params),
 		placeholderData: keepPreviousData,
-		refetchInterval: pollWhile({
-			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
-			activeMs: 1500,
-			stopAfterFailures: 3,
-			failureMs: 30_000,
-		}),
+		// Realtime download events drive the refresh; this interval is only a
+		// slow safety net after repeated fetch failures, never a steady poll.
+		refetchInterval: (query) => {
+			if (query.state.fetchFailureCount >= 3) return false;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
+
+			return false;
+		},
 	});
 }
 

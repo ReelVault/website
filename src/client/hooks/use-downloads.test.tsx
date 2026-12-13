@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, test } from "bun:test";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
@@ -17,6 +17,7 @@ const perItemCalls: string[] = [];
 
 await mockClientResource({
 	downloads: {
+		getStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
 		bulk: (body: { action: string; jobIds: string[] }) => {
 			bulkCalls.push({ action: body.action, jobIds: body.jobIds });
 
@@ -42,7 +43,8 @@ await mockClientResource({
 
 await mock.module("@/utils/toast-facade", () => ({ toast: { success: mock(), error: mock() } }));
 
-const { downloadListQuery, useDownloadBulkAction } = await import("@/client/hooks/use-downloads");
+const { downloadListQuery, useDownloadBulkAction, useDownloadJobStatus } = await import("@/client/hooks/use-downloads");
+const { downloadKeys } = await import("@/client/utils/query-keys");
 
 let queryClient: QueryClient;
 
@@ -62,6 +64,27 @@ afterEach(() => {
 });
 registerDomSuite(() => {
 	mock.restore();
+});
+
+describe("download job status polling", () => {
+	test("never polls while healthy (realtime drives updates); failures back off slowly, then stop", async () => {
+		const { result } = renderHook(() => useDownloadJobStatus("job-1"), { wrapper });
+
+		await waitFor(() => expect(result.current.data?.status).toBe("completed"));
+
+		const query = queryClient.getQueryCache().find({ queryKey: downloadKeys.status("job-1") });
+		const interval = (query?.options as { refetchInterval?: unknown } | undefined)?.refetchInterval as
+			| ((fake: { state: { fetchFailureCount: number; data: { status: string } | undefined } }) => number | false)
+			| undefined;
+		expect(typeof interval).toBe("function");
+
+		const at = (fetchFailureCount: number, status: string) => interval?.({ state: { fetchFailureCount, data: { status } } });
+		// Active and terminal states alike: realtime events drive the refresh.
+		expect(at(0, "processing")).toBe(false);
+		expect(at(0, "completed")).toBe(false);
+		expect(at(2, "processing")).toBe(30_000);
+		expect(at(3, "processing")).toBe(false);
+	});
 });
 
 describe("bulk download action", () => {

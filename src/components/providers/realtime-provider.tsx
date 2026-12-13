@@ -21,12 +21,14 @@ import {
 	adminKeys,
 	adminSettingsKeys,
 	discoveryKeys,
+	downloadKeys,
 	episodeKeys,
 	libraryKeys,
 	mediaKeys,
 	mePlaybackKeys,
 	metadataKeys,
 	notificationKeys,
+	playbackSessionKeys,
 	seasonKeys,
 } from "@/client/utils/query-keys";
 import { detach, noopCleanup } from "@/lib/detach";
@@ -57,6 +59,7 @@ const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
 	notificationKeys.all,
 	mePlaybackKeys.progressAll(),
 	mePlaybackKeys.continueWatching(),
+	downloadKeys.all,
 	adminKeys.workerOperations(),
 	adminKeys.workers(),
 	adminKeys.workerOperationPrefix(),
@@ -197,18 +200,56 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		invalidateCoalesced([libraryKeys.all, mediaKeys.files(), metadataKeys.all, episodeKeys.all, seasonKeys.all, discoveryKeys.all]);
 	});
 
+	// Worker jobs (scans, refreshes, transcodes) mutate media files and the
+	// operation/worker lists — this replaces the former polls of those views.
+	// The adminFiles entry also covers the former unconditional 30 s poll of
+	// the admin media list.
+	const workerInvalidationKeys: readonly QueryKey[] = [
+		adminKeys.workerOperations(),
+		adminKeys.workers(),
+		adminKeys.workerOperationPrefix(),
+		adminKeys.workerOperationJobsPrefix(),
+		adminKeys.stats(),
+		adminKeys.cacheStats(),
+		mediaKeys.adminFiles(),
+	];
+
 	useRealtimeEvent("worker:job:completed", () => {
-		invalidateCoalesced([
-			adminKeys.workerOperations(),
-			adminKeys.workers(),
-			adminKeys.workerOperationPrefix(),
-			adminKeys.workerOperationJobsPrefix(),
-			adminKeys.stats(),
-			adminKeys.cacheStats(),
-			// worker jobs (scans, refreshes, transcodes) mutate media files — this
-			// replaces the former unconditional 30 s poll of the admin media list
-			mediaKeys.adminFiles(),
-		]);
+		invalidateCoalesced(workerInvalidationKeys);
+	});
+
+	useRealtimeEvent("worker:job:failed", () => {
+		invalidateCoalesced(workerInvalidationKeys);
+	});
+
+	useRealtimeEvent("worker:operation:created", () => {
+		invalidateCoalesced(workerInvalidationKeys);
+	});
+
+	// Download progress and terminal state drive the list, quota and per-job
+	// status views — no polling while a download runs.
+	useRealtimeEvent("download:progress", () => {
+		invalidateCoalesced([downloadKeys.all]);
+	});
+
+	useRealtimeEvent("download:updated", () => {
+		invalidateCoalesced([downloadKeys.all]);
+	});
+
+	// Scan start/progress drive the library scan-progress view; completion
+	// keeps refreshing the library and media caches above.
+	useRealtimeEvent("library:scan:started", () => {
+		invalidateCoalesced([libraryKeys.scanProgress()]);
+	});
+
+	useRealtimeEvent("library:scan:progress", () => {
+		invalidateCoalesced([libraryKeys.scanProgress()]);
+	});
+
+	// The payload is the REST transcode-progress shape for one session, so it
+	// lands in that session's cache entry directly instead of a refetch.
+	useRealtimeEvent("playback:transcode:progress", (data) => {
+		queryClient.setQueryData(playbackSessionKeys.transcodeProgress(data.sessionId), data);
 	});
 
 	// Progress ticks (≤1/s per job, throttled server-side) keep the operations
