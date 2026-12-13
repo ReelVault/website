@@ -9,9 +9,16 @@ export function actionAllowed(decision: ActionDecision | undefined): boolean {
 	return decision?.allowed !== false;
 }
 
-/** The translated reason for a refused action, or undefined when it is allowed. */
+/**
+ * The translated reason for a refused action, or undefined when it is allowed.
+ * A code the catalog does not know resolves to itself, so it falls back to the
+ * translated generic denial instead of rendering the raw code.
+ */
 export function actionReason(decision: ActionDecision | undefined): string | undefined {
 	if (decision?.allowed !== false) return undefined;
 
-	return translateByKey(decision.reason ?? "permission.denied");
+	const code = decision.reason ?? "permission.denied";
+	const translated = translateByKey(code);
+
+	return translated === code ? translateByKey("permission.denied") : translated;
 }

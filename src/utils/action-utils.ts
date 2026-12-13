@@ -13,7 +13,17 @@ export function isActionAllowed(actions: ResourceActions | undefined, action: De
 	return actions?.[action]?.allowed === true;
 }
 
-/** The server sends stable reason codes, not human-readable messages. */
+/**
+ * The server sends stable reason codes, not human-readable messages. A refusal
+ * always explains itself: a missing reason, or a code the core catalog does
+ * not know yet (the catalog resolves codes by hand, so a new server reason
+ * would otherwise render as the raw code), falls back to the translated
+ * generic denial. Allowed or missing decisions have no reason to show.
+ */
 export function actionReason(decision: ActionDecision | undefined): string | undefined {
-	return decision?.reason === undefined ? undefined : translateCoreKey(decision.reason);
+	if (decision?.allowed !== false) return undefined;
+
+	const translated = decision.reason === undefined ? undefined : translateCoreKey(decision.reason);
+
+	return translated === undefined || translated === decision.reason ? translateCoreKey("permission_denied") : translated;
 }

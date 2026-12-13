@@ -47,6 +47,19 @@ describe("server-owned details actions", () => {
 		expect(isActionAllowed(REGULAR_USER, "refresh")).toBe(false);
 	});
 
+	test("a refusal without a reason explains itself with the generic denial", () => {
+		expect(actionReason({ allowed: false })).toBe("You don't have permission to do this.");
+	});
+
+	test("a refusal with a code outside the core catalog falls back instead of showing the raw code", () => {
+		expect(actionReason({ allowed: false, reason: "play.brand_new_reason" })).toBe("You don't have permission to do this.");
+	});
+
+	test("an allowed or missing decision has no reason to show", () => {
+		expect(actionReason({ allowed: true, reason: "play.no_files" })).toBeUndefined();
+		expect(actionReason(undefined)).toBeUndefined();
+	});
+
 	test("a missing action is never treated as allowed", () => {
 		expect(isActionAllowed(undefined, "play")).toBe(false);
 		expect(isActionAllowed({}, "download")).toBe(false);
