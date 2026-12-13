@@ -66,7 +66,7 @@ export function buildLibraryRequestParams(
 ) {
 	return {
 		fields: metadataCardFields,
-		include: ["state", "images", "genres"] satisfies MetadataListInclude[],
+		include: ["state", "images", "genres", "rating"] satisfies MetadataListInclude[],
 		// The library grid and list draw a poster per title, so the backdrops and logos stay on the server.
 		imageTypes: "poster",
 		// A cursor with page > 1 is a mode conflict on the server; page one is the cursor's first page.

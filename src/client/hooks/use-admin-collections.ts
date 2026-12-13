@@ -86,7 +86,7 @@ export function useAdminCollections(search?: string, page = 1, sort: AdminCollec
 export function useAdminCollection(collectionId: string) {
 	return useQuery({
 		queryKey: adminKeys.collectionDetail(collectionId),
-		queryFn: () => reelvault.collections.getById(collectionId, { fields: collectionDetailFields }),
+		queryFn: () => reelvault.collections.getById(collectionId, { fields: collectionDetailFields, include: ["providers", "metadataCount"] }),
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 5,
 	});

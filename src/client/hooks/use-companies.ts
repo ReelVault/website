@@ -43,7 +43,7 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 			const response = await reelvault.metadata.getAll({
 				companyIds: id,
 				fields: metadataCardFields,
-				include: ["state", "images", "genres"],
+				include: ["state", "images", "genres", "rating"],
 				page,
 				limit,
 			});

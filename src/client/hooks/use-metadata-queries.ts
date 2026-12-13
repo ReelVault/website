@@ -23,7 +23,7 @@ import {
 import { metadataKeys } from "../utils/query-keys";
 
 /** Every list row that renders a card asks for its images and genres; `state` is the profile watch state. */
-const CARD_INCLUDES: MetadataListInclude[] = ["state", "images", "genres"];
+const CARD_INCLUDES: MetadataListInclude[] = ["state", "images", "genres", "rating"];
 
 export function useMetadata(metadataId: string) {
 	return useQuery({

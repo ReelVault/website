@@ -56,15 +56,15 @@ export type LegacyMetadataRelations = Partial<
 export type LegacyMetadataDetailFields = Partial<Pick<MetadataWithRelation, "lockedFields" | "providers">>;
 
 /** A list projection plus the relations a legacy server may still send. */
-export type SelectListFields<F extends string> = SelectFields<MetadataListRow, F> & LegacyMetadataRelations;
+export type SelectListFields<F extends string> = Omit<SelectFields<MetadataListRow, F>, "collections" | "rating"> & LegacyMetadataRelations;
 
 /** The metadata a card renders, from a list row or a richer details row. */
 export type MetadataCardMetadata = Omit<
 	RequireFields<MetadataListRow, typeof metadataCardFields>,
-	keyof NewContentFields | "genres" | "images"
+	keyof NewContentFields | "collections" | "genres" | "images" | "rating"
 > &
 	LegacyMetadataRelations &
-	NewContentFields & {
+	Partial<NewContentFields> & {
 		/** `genres` is an include fragment on list rows: present rows render their chips, absent rows render none. */
 		genres?: Array<Pick<MetadataWithRelation["genres"][number], "id" | "name">> | undefined;
 		/** `images` is an include fragment too; the poster lookup already treats it as optional. */
@@ -91,21 +91,8 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"newContent",
 );
 
-/** The projection of a discover shelf: what a poster card renders. */
-export const discoverCardFields = defineFields<MetadataCardProjection>()(
-	"id",
-	"type",
-	"title",
-	"releaseDate",
-	"rating",
-	"genres.id",
-	"genres.name",
-	"images.imageType",
-	"images.data.id",
-	"images.data.updatedAt",
-	"latestMediaCreatedAt",
-	"newContent",
-);
+/** The projection of a discover shelf: what a poster card renders — the metadata-card shape. */
+export const discoverCardFields = metadataCardFields;
 
 /** The hero of the dashboard also reads the overview and the collection link of its few slides. */
 export const discoverHeroFields = defineFields<MetadataCardProjection>()(
@@ -178,36 +165,11 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 );
 
 /**
- * The details page hero fields: everything the first screen reads, without the cast list.
- * (`state`/`actions` arrive via `include=`, not fields — see `detailsMetadataQueryOptions`.)
+ * The details page hero fields: everything the first screen reads, without the cast list
+ * — the `metadataDetailsFields` shape. (`state`/`actions` arrive via `include=`, not
+ * fields — see `detailsMetadataQueryOptions`.)
  */
-export const detailsMetadataFields = defineFields<MetadataWithRelation>()(
-	"id",
-	"type",
-	"title",
-	"originalTitle",
-	"overview",
-	"releaseDate",
-	"genres.id",
-	"genres.name",
-	"collections.id",
-	"collections.name",
-	"companies.id",
-	"companies.name",
-	"companies.imageId",
-	"crew.job",
-	"crew.data.id",
-	"crew.data.name",
-	"images.imageType",
-	"images.data.id",
-	"images.data.updatedAt",
-	"rating",
-	"keywords.id",
-	"keywords.name",
-	"providers.id",
-	"providers.name",
-	"providers.externalId",
-);
+export const detailsMetadataFields = metadataDetailsFields;
 
 /** The cast section of a title page, fetched when that section is about to scroll into view. */
 export const metadataCastFields = defineFields<MetadataWithRelation>()(
@@ -258,7 +220,7 @@ export type AdminMetadataListItem = SelectListFields<typeof adminMetadataListFie
 
 export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
 
-export const libraryDetailFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
+export const libraryDetailFields = libraryListFields;
 type SeasonView = Season & { title: string | null; posterId: string | null };
 
 export const seasonFields = defineFields<SeasonView>()("id", "metadataId", "seasonNumber", "title", "overview", "posterId");

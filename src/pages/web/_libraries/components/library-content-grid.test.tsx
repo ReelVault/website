@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { CatalogGroup, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { CatalogGroup } from "@reelvault/sdk";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
@@ -13,9 +14,8 @@ await mockRouter();
 
 const { cleanup, render } = await import("@testing-library/react");
 const { LibraryContentGrid } = await import("@/pages/web/_libraries/components/library-content-grid");
-const { metadataCardFields } = await import("@/client/utils/fields");
 
-type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+type CardMetadata = MetadataCardMetadata;
 
 afterEach(() => cleanup());
 afterAll(() => {

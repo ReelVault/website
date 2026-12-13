@@ -56,7 +56,7 @@ export const watchAgainQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: metadataKeys.watchAgain(params),
-		queryFn: () => reelvault.metadata.getAll({ ...params, include: ["state", "images", "genres"] }),
+		queryFn: () => reelvault.metadata.getAll({ ...params, include: ["state", "images", "genres", "rating"] }),
 		staleTime: 60_000,
 	});
 };

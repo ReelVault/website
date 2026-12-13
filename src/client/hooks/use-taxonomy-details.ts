@@ -31,7 +31,7 @@ export function useTaxonomyDetails(kind: TaxonomyDetailsKind, id: string, page =
 			return await reelvault.metadata.getAll({
 				...filter,
 				fields: metadataCardFields,
-				include: ["state", "images", "genres"],
+				include: ["state", "images", "genres", "rating"],
 				page,
 				limit,
 			});
