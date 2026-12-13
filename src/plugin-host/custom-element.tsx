@@ -94,13 +94,30 @@ export function PluginCustomElement({ pluginId, tag, moduleUrl, context, onClose
 	const [element, setElement] = useState<HTMLElement | null>(null);
 	const host = usePluginElementHost({ pluginId, context, onClose });
 
+	// A new module version gets a fresh chance (render-phase adjust — React's
+	// documented "adjust state when props change" pattern): clear the previous
+	// version's error, and fall back to loading when the new module has not
+	// registered the tag yet, so a stale message cannot shadow a successful
+	// reload. The `reload_required` branch in `ensurePluginElement` still
+	// errors when another module owns the tag.
+	const loadKey = `${moduleUrl}|${tag}`;
+	const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+	if (loadKey !== prevLoadKey) {
+		setPrevLoadKey(loadKey);
+		setError(null);
+		if (!(typeof window !== "undefined" && customElements.get(tag) && importedPluginModules.has(moduleUrl))) setState("loading");
+	}
+
 	useEffect(() => {
 		const controller = new AbortController();
 		const isCurrent = () => !controller.signal.aborted;
 		detach(
 			ensurePluginElement(moduleUrl, tag, {
 				isCurrent,
-				onReady: () => setState("ready"),
+				onReady: () => {
+					setError(null);
+					setState("ready");
+				},
 				onError: (message) => {
 					setError(message);
 					setState("error");
