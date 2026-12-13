@@ -1,7 +1,6 @@
 import type { Top10Window } from "@reelvault/sdk/client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { metadataCardFields } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
 
 export const TOP10_LIMIT = 10;
@@ -14,7 +13,7 @@ export const top10QueryOptions = (window: Top10Window) =>
 	queryOptions({
 		queryKey: discoveryKeys.top10(window),
 		// Top 10 rows carry no `state` yet; mounted cards join the shared state batch themselves.
-		queryFn: () => reelvault.discover.getTop10({ window, limit: TOP10_LIMIT, fields: metadataCardFields }),
+		queryFn: () => reelvault.discover.getTop10({ window, limit: TOP10_LIMIT }),
 		staleTime: 60_000,
 	});
 
