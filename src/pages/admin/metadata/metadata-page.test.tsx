@@ -1,10 +1,10 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { Permission } from "@reelvault/sdk";
 import type { ReactNode } from "react";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import type AdminMetadataPageType from "@/pages/admin/metadata/metadata-page";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /**
  * Bulk actions on the admin metadata and media lists are gated by the viewer's
@@ -32,6 +32,35 @@ function TestMetadataList() {
 
 function TestMetadataStats() {
 	return null;
+}
+
+/** Buttons standing in for the real filter controls, so a test can fire the page's change handlers. */
+function TestFilterBar(props: {
+	onFilterChange?: (value: string) => void;
+	onTypeChange?: (value: string) => void;
+	onSortChange?: (value: string) => void;
+}) {
+	return (
+		<>
+			<button type="button" onClick={() => props.onFilterChange?.("with_media")}>
+				filter media-kind
+			</button>
+			<button type="button" onClick={() => props.onTypeChange?.("movie")}>
+				filter type
+			</button>
+			<button type="button" onClick={() => props.onSortChange?.("title")}>
+				filter sort
+			</button>
+		</>
+	);
+}
+
+function TestBrowseFilters({ onChange }: { onChange?: (patch: Record<string, unknown>) => void }) {
+	return (
+		<button type="button" onClick={() => onChange?.({ yearFrom: 2000 })}>
+			filter browse
+		</button>
+	);
 }
 
 let permissions: Permission[] = [];
@@ -92,9 +121,9 @@ beforeAll(async () => {
 
 	await mock.module("@/pages/admin/metadata/_components/metadata-list", () => ({ MetadataList: TestMetadataList }));
 	await mock.module("@/pages/admin/metadata/_components/metadata-stats", () => ({ MetadataStats: TestMetadataStats }));
-	await mock.module("@/pages/admin/metadata/_components/metadata-browse-filters", () => ({ MetadataBrowseFilters: TestMetadataStats }));
+	await mock.module("@/pages/admin/metadata/_components/metadata-browse-filters", () => ({ MetadataBrowseFilters: TestBrowseFilters }));
 	await mock.module("@/pages/admin/metadata/_components/metadata-filter-bar", () => ({
-		MetadataFilterBar: TestMetadataStats,
+		MetadataFilterBar: TestFilterBar,
 		isAdminMetadataType: () => false,
 		isAdminMetadataSort: () => false,
 	}));
@@ -103,10 +132,9 @@ beforeAll(async () => {
 });
 
 afterEach(cleanup);
-afterAll(() => {
-	mock.restore();
-	unregisterDom();
-});
+// Flushes pending React work before the DOM globals go away (the delete
+// dialog test leaves scheduler work queued behind it).
+registerDomSuite(() => mock.restore());
 
 function bootstrapFor(granted: Permission[]): Viewer {
 	return {
@@ -157,6 +185,30 @@ describe("metadata bulk actions", () => {
 		fireEvent.click(selectAll);
 		expect(await view.findByRole("button", { name: "Refresh artwork of selected" })).toBeTruthy();
 		expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+	});
+
+	test("changing a filter clears the selection, changing the sort keeps it", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		const view = renderWithViewer(<AdminMetadataPageComponent />);
+
+		fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "filter sort" }));
+		expect(view.getByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "filter type" }));
+		expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
+	});
+
+	test("the delete dialog names the selected titles on this page", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		const view = renderWithViewer(<AdminMetadataPageComponent />);
+
+		fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+		fireEvent.click(await view.findByRole("button", { name: "Delete selected" }));
+
+		expect(await view.findByText("Example")).toBeTruthy();
 	});
 
 	test("a regular viewer sees no metadata bulk controls", () => {

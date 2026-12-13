@@ -337,15 +337,22 @@ export default function AdminPluginsPage() {
 
 	// Search and category narrow the installed list too (category comes from the catalog entry).
 	const installedPlugins = filterInstalledPlugins(plugins, catalog, category, query);
-	// A bulk action only touches visible plugins the server lets this viewer manage:
-	// a filter change hides earlier picks without forgetting them.
+	// A bulk action only touches visible plugins the server lets this viewer manage.
+	// Changing the search, category or view clears the picks (see the handlers
+	// below), so a bulk action never touches a plugin the current filter hides.
 	const manageableSelectedIds = manageablePluginIds(installedPlugins, selectedIds);
 
 	const setView = (next: CatalogView) => {
+		setSelectedIds(new Set());
 		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, view: next === "available" ? undefined : next }) }));
 	};
 	const setCategory = (next: CategoryFilter) => {
+		setSelectedIds(new Set());
 		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, category: next === "all" ? undefined : next }) }));
+	};
+	const handleSearchChange = (value: string) => {
+		setSelectedIds(new Set());
+		setSearchQuery(value);
 	};
 
 	// A plugin's details are a page of their own; the list keeps its filters in the address.
@@ -401,7 +408,7 @@ export default function AdminPluginsPage() {
 
 				<AdminSearch
 					value={searchQuery}
-					onChange={setSearchQuery}
+					onChange={handleSearchChange}
 					placeholder={m.admin_plugins_catalog_search_placeholder()}
 					className="w-full sm:max-w-xs"
 				/>

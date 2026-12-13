@@ -82,9 +82,13 @@ function togglePageIds(current: ReadonlySet<string>, pageIds: string[], allSelec
 	return next;
 }
 
+/** Titles named in the destructive dialog before the rest collapse into a count. */
+const SELECTED_TITLES_SHOWN = 5;
+
 function MetadataSelectionBar({
 	itemCount,
 	selectedIds,
+	selectedTitles,
 	allOnPageSelected,
 	canEdit,
 	canDelete,
@@ -96,6 +100,8 @@ function MetadataSelectionBar({
 }: {
 	itemCount: number;
 	selectedIds: ReadonlySet<string>;
+	/** Titles of the selected rows present on the current page, in page order. */
+	selectedTitles: readonly string[];
 	allOnPageSelected: boolean;
 	canEdit: boolean;
 	canDelete: boolean;
@@ -106,6 +112,10 @@ function MetadataSelectionBar({
 	onDelete: () => void;
 }) {
 	if (itemCount === 0 || !(canEdit || canDelete)) return null;
+
+	const shownTitles = selectedTitles.slice(0, SELECTED_TITLES_SHOWN);
+	const beyondShown = selectedTitles.length - shownTitles.length;
+	const offPageCount = selectedIds.size - selectedTitles.length;
 
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3">
@@ -129,7 +139,20 @@ function MetadataSelectionBar({
 								</Button>
 							}
 							title={m.admin_metadata_delete_selected_title({ count: selectedIds.size })}
-							description={m.admin_metadata_delete_selected_description()}
+							description={
+								<>
+									{m.admin_metadata_delete_selected_description()}
+									{shownTitles.length > 0 && (
+										<span className="mt-2 block">
+											{shownTitles.join(", ")}
+											{beyondShown > 0 && ` ${m.admin_metadata_delete_selected_more({ count: beyondShown })}`}
+										</span>
+									)}
+									{offPageCount > 0 && (
+										<span className="mt-1 block">{m.admin_metadata_delete_selected_off_page({ count: offPageCount })}</span>
+									)}
+								</>
+							}
 							confirmLabel={m.admin_metadata_delete_selected()}
 							onConfirm={onDelete}
 						/>
@@ -149,11 +172,20 @@ export default function AdminMetadataPage() {
 	const urlQuery = search.q ?? "";
 	const [searchQuery, setSearchQuery] = useState(urlQuery);
 	const lastWrittenQuery = useRef(urlQuery);
+	// Selection spans the pages shown while it lasts (page and sort changes keep
+	// it), but a filter change starts a new result set: picks from the previous
+	// set are cleared so a bulk action never touches titles the current filter
+	// no longer shows.
+	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+	const clearSelection = () => setSelectedIds(new Set());
 
 	useEffect(() => {
 		if (urlQuery !== lastWrittenQuery.current) {
 			lastWrittenQuery.current = urlQuery;
 			setSearchQuery(urlQuery);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelectedIds(new Set());
 		}
 	}, [urlQuery]);
 
@@ -213,18 +245,26 @@ export default function AdminMetadataPage() {
 
 	const handleDelete = (id: string, title: string) => deleteMetadata({ id, title });
 
+	// Typing a new query starts a new result set, so the picks go with the old
+	// one (the debounced URL write then carries the change; selection clearing
+	// itself happens here, in the event, not in that effect).
+	const handleSearchQueryChange = (value: string) => {
+		setSearchQuery(value);
+		clearSelection();
+	};
+
 	const handleFilterChange = (value: MediaFilter) => {
+		clearSelection();
 		detach(() =>
 			navigate({ search: (prev) => ({ ...prev, filter: value !== "all" ? value : undefined, page: undefined }), replace: true }),
 		);
 	};
 
 	const handleTypeChange = (value: "movie" | "tv_show" | undefined) => {
+		clearSelection();
 		detach(() => navigate({ search: (prev) => ({ ...prev, type: value, page: undefined }), replace: true }));
 	};
 
-	// Selection spans the pages shown while it lasts, like the admin people list.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const bulkRefreshArtwork = useBulkRefreshMetadataImages();
 	const bulkDeleteMetadata = useBulkDeleteMetadata();
 	const allOnPageSelected = data.data.length > 0 && data.data.every((item) => selectedIds.has(item.id));
@@ -238,8 +278,6 @@ export default function AdminMetadataPage() {
 		const pageIds = data.data.map((item) => item.id);
 		setSelectedIds((current) => togglePageIds(current, pageIds, allOnPageSelected));
 	};
-
-	const clearSelection = () => setSelectedIds(new Set());
 
 	const refreshSelectedArtwork = async () => {
 		try {
@@ -258,6 +296,7 @@ export default function AdminMetadataPage() {
 
 	// The browse patch names are the URL params, so it merges straight into the search.
 	const handleBrowseChange = (patch: AdminMetadataBrowseFilters) => {
+		clearSelection();
 		detach(() => navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
 	};
 
@@ -297,7 +336,7 @@ export default function AdminMetadataPage() {
 			<div className="flex flex-col gap-3">
 				<MetadataFilterBar
 					searchQuery={searchQuery}
-					onSearchChange={setSearchQuery}
+					onSearchChange={handleSearchQueryChange}
 					mediaFilter={mediaFilter}
 					onFilterChange={handleFilterChange}
 					typeFilter={typeFilter}
@@ -318,6 +357,7 @@ export default function AdminMetadataPage() {
 						<MetadataSelectionBar
 							itemCount={data.data.length}
 							selectedIds={selectedIds}
+							selectedTitles={data.data.filter((item) => selectedIds.has(item.id)).map((item) => item.title)}
 							allOnPageSelected={allOnPageSelected}
 							canEdit={canEditMetadata}
 							canDelete={canDeleteMetadata}
@@ -336,7 +376,10 @@ export default function AdminMetadataPage() {
 							deletingIds={deletingIds}
 							isOrphanView={mediaFilter === "without_media"}
 							onDelete={handleDelete}
-							onResetSearch={() => setSearchQuery("")}
+							onResetSearch={() => {
+								setSearchQuery("");
+								clearSelection();
+							}}
 							selectedIds={selectedIds}
 							onToggleSelect={toggleSelect}
 						/>

@@ -131,8 +131,14 @@ await mock.module("@/client/hooks/use-plugin-catalog", () => ({
 }));
 
 // The cards have their own behaviour; the page's filtering is what this file checks.
-function PluginCard({ plugin }: { plugin: { name: string } }) {
-	return <div data-testid="installed-card">{plugin.name}</div>;
+// The toggle is an empty button so the card's text stays exactly the plugin name.
+function PluginCard({ plugin, onToggleSelect }: { plugin: { name: string }; onToggleSelect?: () => void }) {
+	return (
+		<div data-testid="installed-card">
+			{plugin.name}
+			<button type="button" aria-label={`select ${plugin.name}`} onClick={() => onToggleSelect?.()} />
+		</div>
+	);
 }
 
 function PluginCatalogCard({ entry }: { entry: { name: string } }) {
@@ -211,6 +217,23 @@ describe("installed plugin list filters", () => {
 		fireEvent.click(view.getByRole("button", { name: "search subtitle" }));
 
 		expect(installedNames(view)).toEqual([]);
+	});
+
+	test("changing the search clears the bulk selection for good", () => {
+		const view = renderPage({ view: "installed" });
+
+		fireEvent.click(view.getByRole("button", { name: "select Subtitle Helper" }));
+		expect(view.getByRole("button", { name: "Enable selected" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "search subtitle" }));
+		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
+		expect(installedNames(view)).toEqual(["Subtitle Helper"]);
+
+		// Clearing the search lists everything again, but the pick stays cleared:
+		// a bulk action must never touch plugins a filter hid.
+		fireEvent.click(view.getByRole("button", { name: "clear search" }));
+		expect(installedNames(view)).toEqual(["Subtitle Helper", "Metadata Pro"]);
+		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
 	});
 
 	test("the category choices are offered in the installed view too", () => {
