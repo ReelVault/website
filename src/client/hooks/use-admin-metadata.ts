@@ -85,6 +85,8 @@ export const adminMetadataQueryOptions = ({
 	queryFn: () =>
 		reelvault.metadata.getAll({
 			fields: adminMetadataListFields,
+			// The admin card draws the poster; genres and state are not part of its row.
+			include: ["images"],
 			page,
 			limit: pageSize,
 			title: search || undefined,

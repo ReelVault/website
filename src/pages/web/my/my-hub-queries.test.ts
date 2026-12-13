@@ -100,6 +100,7 @@ describe("my hub server query payloads", () => {
 			page: 1,
 			sortBy: "createdAt",
 			sortOrder: "desc",
+			include: ["display"],
 		});
 		expect(downloadListQuery(MY_HUB_DOWNLOADS_PARAMS).status).toBeUndefined();
 		expect(myHubDownloadsQueryKey()).toEqual(["downloads", "list", MY_HUB_DOWNLOADS_PARAMS]);

@@ -201,7 +201,11 @@ export function usePlaybackCommand(sessionId?: string) {
 /** Composite session-init payload (progress, stream selection, completed state). */
 export const playbackViewQueryOptions = (mediaFileId: string) => ({
 	queryKey: playbackSessionKeys.playbackView(mediaFileId),
-	queryFn: () => reelvault.playbackSessions.getView(mediaFileId),
+	// The view is sectioned by include in 1.7: ask for every section the player reads.
+	queryFn: () =>
+		reelvault.playbackSessions.getView(mediaFileId, {
+			include: ["episode", "markers", "subtitles", "progress", "nextEpisode", "chapters", "subtitleDelayMs"],
+		}),
 	staleTime: 15_000,
 });
 

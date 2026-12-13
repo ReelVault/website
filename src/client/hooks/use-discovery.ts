@@ -1,4 +1,4 @@
-import type { RecommendationReason } from "@reelvault/sdk";
+import type { DiscoverListInclude, RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { type DiscoverCardMetadata, type DiscoverMetadata, discoverCardFields, discoverHeroFields } from "../utils/fields";
@@ -21,11 +21,13 @@ interface ShelfResult {
 	reasons: RecommendationReason[] | undefined;
 }
 
-const card = { limit: SHELF_LIMIT, fields: discoverCardFields } as const;
+// The discover rows are core by default: a card asks for the poster and genre fragments.
+const CARD_INCLUDES: DiscoverListInclude[] = ["images", "genres"];
+const card = { limit: SHELF_LIMIT, fields: discoverCardFields, include: CARD_INCLUDES } as const;
 
 const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
 	recommendations: async () => {
-		const result = await reelvault.discover.listRecommendations({ ...card, include: ["reasons"] });
+		const result = await reelvault.discover.listRecommendations({ ...card, include: ["reasons", ...CARD_INCLUDES] });
 
 		return { items: result.data, reasons: result.reasons };
 	},
@@ -66,7 +68,7 @@ export function useDiscoveryShelf(shelf: DiscoverShelf, options?: { enabled?: bo
  * none. Only these slides carry the overview, so the shelves stay light.
  */
 async function fetchHeroSlides(): Promise<DiscoverMetadata[]> {
-	const list = { limit: HERO_SLIDES, fields: discoverHeroFields } as const;
+	const list = { limit: HERO_SLIDES, fields: discoverHeroFields, include: CARD_INCLUDES } as const;
 	const recommended = await reelvault.discover.listRecommendations(list);
 
 	return recommended.data.length > 0 ? recommended.data : (await reelvault.discover.listTrending(list)).data;

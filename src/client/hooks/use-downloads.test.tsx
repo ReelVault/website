@@ -150,11 +150,20 @@ describe("downloads-list-params", () => {
 					sortOrder: "asc",
 					q: "pilot",
 				}),
-			).toEqual({ page: 3, limit: 25, status: "completed", type: "series", sortBy: "title", sortOrder: "asc", q: "pilot" });
+			).toEqual({
+				page: 3,
+				limit: 25,
+				status: "completed",
+				type: "series",
+				sortBy: "title",
+				sortOrder: "asc",
+				q: "pilot",
+				include: ["display"],
+			});
 		});
 
 		it("omits the all filters and a blank search", () => {
-			expect(downloadListQuery({ page: 1, status: "all", type: "all", q: "   " })).toEqual({ page: 1 });
+			expect(downloadListQuery({ page: 1, status: "all", type: "all", q: "   " })).toEqual({ page: 1, include: ["display"] });
 		});
 	});
 });

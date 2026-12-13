@@ -63,6 +63,8 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 			const res = await reelvault.metadata.getAll({
 				title: debouncedSearch.trim() || undefined,
 				type,
+				// The candidate row draws the poster of each match.
+				include: ["images"],
 				limit: 20,
 			});
 

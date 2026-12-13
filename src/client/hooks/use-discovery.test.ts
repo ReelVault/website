@@ -51,7 +51,7 @@ describe("discover shelves", () => {
 	test("a shelf sends one request and its cards carry no overview", async () => {
 		await run(discoveryShelfQueryOptions("recommendedMovies"));
 
-		expect(discoverCalls).toEqual([["recommendations", { limit: 12, fields: CARD_FIELDS, type: "movie" }]]);
+		expect(discoverCalls).toEqual([["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["images", "genres"], type: "movie" }]]);
 	});
 
 	test("the recommendations shelf asks for the reasons and no other shelf does", async () => {
@@ -59,8 +59,8 @@ describe("discover shelves", () => {
 		await run(discoveryShelfQueryOptions("trending"));
 
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons"] }],
-			["trending", { limit: 12, fields: CARD_FIELDS }],
+			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons", "images", "genres"] }],
+			["trending", { limit: 12, fields: CARD_FIELDS, include: ["images", "genres"] }],
 		]);
 	});
 
@@ -80,7 +80,7 @@ describe("dashboard hero", () => {
 		const slides = await run(discoveryHeroQueryOptions());
 
 		expect(slides).toEqual([{ id: "recommended-1" }]);
-		expect(discoverCalls).toEqual([["recommendations", { limit: 5, fields: HERO_FIELDS }]]);
+		expect(discoverCalls).toEqual([["recommendations", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres"] }]]);
 	});
 
 	test("falls back to the trending titles for a profile without recommendations", async () => {
@@ -88,8 +88,8 @@ describe("dashboard hero", () => {
 
 		expect(slides).toEqual([{ id: "trending-1" }]);
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 5, fields: HERO_FIELDS }],
-			["trending", { limit: 5, fields: HERO_FIELDS }],
+			["recommendations", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres"] }],
+			["trending", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres"] }],
 		]);
 	});
 });

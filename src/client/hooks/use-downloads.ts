@@ -29,6 +29,8 @@ export function downloadListQuery(params: DownloadsListParams): DownloadsListQue
 	if (params.sortBy !== undefined) query.sortBy = params.sortBy;
 	if (params.sortOrder !== undefined) query.sortOrder = params.sortOrder;
 	if (params.q !== undefined && params.q.trim() !== "") query.q = params.q;
+	// The row draws the display title/type fields the core download row no longer carries.
+	query.include = ["display"];
 
 	return query;
 }

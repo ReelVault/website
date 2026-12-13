@@ -8,7 +8,8 @@ import { watchedHistoryKeys } from "../utils/query-keys";
 export const watchedHistoryQueryOptions = (limit = 100) =>
 	queryOptions({
 		queryKey: watchedHistoryKeys.list(limit),
-		queryFn: () => reelvault.me.getWatchedHistory({ limit, fields: watchedHistoryFields }),
+		queryFn: () =>
+			reelvault.me.getWatchedHistory({ limit, fields: watchedHistoryFields, include: ["metadata", "backdrop", "episode", "season"] }),
 		staleTime: 60_000,
 	});
 

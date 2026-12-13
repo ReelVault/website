@@ -71,6 +71,7 @@ export default function AdminCollectionEditorPage() {
 			reelvault.metadata.getAll({
 				collectionIds: collectionId,
 				fields: collectionOrderItemFields,
+				include: ["images"],
 				sortBy: sortConfig.sortBy,
 				sortOrder: sortConfig.sortOrder,
 				hasMediaFiles: true,

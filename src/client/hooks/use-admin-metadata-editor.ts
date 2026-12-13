@@ -17,7 +17,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		// The editor reads the relations a pre-1.7 server still returns on the single-id list read;
 		// the row type marks them optional because the 1.7 contract moves them behind includes.
 		queryFn: async (): Promise<MetadataEditorRow | undefined> =>
-			(await reelvault.metadata.getAll({ metadataIds: metadataId, limit: 1 })).data[0],
+			(await reelvault.metadata.getAll({ metadataIds: metadataId, include: ["images", "genres", "state", "actions"], limit: 1 })).data[0],
 		staleTime: 300_000,
 	});
 	// Metadata edits surface in every domain view (lists, search, details,

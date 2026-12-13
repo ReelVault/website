@@ -32,7 +32,7 @@ describe("details hero query", () => {
 					metadataIds: "title-1",
 					fields:
 						"id,type,title,originalTitle,overview,releaseDate,genres.id,genres.name,collections.id,collections.name,companies.id,companies.name,companies.imageId,crew.job,crew.data.id,crew.data.name,images.imageType,images.data.id,images.data.updatedAt,rating,keywords.id,keywords.name,providers.id,providers.name,providers.externalId",
-					include: ["state"],
+					include: ["state", "images", "genres"],
 					limit: 1,
 				},
 			},

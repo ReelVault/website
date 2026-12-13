@@ -1,4 +1,4 @@
-import type { MetadataSorting, MetadataState, MetadataType, PaginatedResponse } from "@reelvault/sdk";
+import type { MetadataListInclude, MetadataSorting, MetadataState, MetadataType, PaginatedResponse } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import {
@@ -12,10 +12,13 @@ import {
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
 
+/** Every list row that renders a card asks for its images and genres; `state` is the profile watch state. */
+const CARD_INCLUDES: MetadataListInclude[] = ["state", "images", "genres"];
+
 export function useMetadata(metadataId: string) {
 	return useQuery({
 		queryKey: metadataKeys.byId(metadataId),
-		queryFn: () => reelvault.metadata.getById(metadataId, { fields: metadataDetailsFields }),
+		queryFn: () => reelvault.metadata.getById(metadataId, { fields: metadataDetailsFields, include: ["images", "genres"] }),
 		enabled: Boolean(metadataId),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
@@ -36,7 +39,7 @@ export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.details(id),
 		queryFn: async (): Promise<DetailsMetadata | undefined> =>
-			(await reelvault.metadata.getAll({ metadataIds: id, fields: detailsMetadataFields, include: ["state"], limit: 1 })).data[0],
+			(await reelvault.metadata.getAll({ metadataIds: id, fields: detailsMetadataFields, include: CARD_INCLUDES, limit: 1 })).data[0],
 		staleTime: 30_000,
 	});
 
@@ -60,7 +63,7 @@ export function useDetailsActions(id: string) {
 export function useMetadataCast(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.cast(metadataId),
-		queryFn: async () => (await reelvault.metadata.getById(metadataId, { fields: metadataCastFields })).cast,
+		queryFn: async () => (await reelvault.metadata.getById(metadataId, { fields: metadataCastFields, include: ["cast"] })).cast,
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 5 * 60_000,
 	});
@@ -85,7 +88,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 			const page = await reelvault.metadata.getAll({
 				castIds: actorId,
 				fields: metadataCardFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				sortBy: "castOrder",
 				sortOrder: "asc",
 			});
@@ -113,7 +116,7 @@ export const metadataCollectionQueryOptions = (
 			const page = await reelvault.metadata.getAll({
 				collectionIds: collectionId,
 				fields: metadataInfoFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				sortBy,
 				sortOrder,
 			});
@@ -143,7 +146,7 @@ export const metadataPersonQueryOptions = (personId: string) =>
 			const page = await reelvault.metadata.getAll({
 				personIds: personId,
 				fields: metadataCardFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				sortBy: "releaseDate",
 				sortOrder: "desc",
 				limit: 100,
@@ -165,7 +168,7 @@ export const metadataPopularQueryOptions = (limit = 10) =>
 		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: metadataInfoFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				sortBy: "popularity",
 				sortOrder: "desc",
 				limit,
@@ -186,7 +189,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: discoverCardFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",
 				sortOrder: "desc",
@@ -213,7 +216,7 @@ export function useMetadataCards(ids: readonly string[]) {
 			const page = await reelvault.metadata.getAll({
 				metadataIds: ids.join(","),
 				fields: metadataCardFields,
-				include: ["state"],
+				include: CARD_INCLUDES,
 				limit: ids.length,
 			});
 
