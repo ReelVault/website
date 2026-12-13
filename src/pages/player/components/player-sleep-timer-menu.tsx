@@ -10,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
+import { getDateTimeFormatter } from "@/utils/format-utils";
 import { usePlayerCast } from "../player-context";
 import { setSleepTimer, useSleepTimer } from "../utils/player-sleep-timer";
 import { PlayerControlButton } from "./player-control-button";
@@ -47,7 +48,7 @@ export function PlayerSleepTimerMenu({
 	else if (sleepTimer.kind === "episode") value = "episode";
 
 	const stopsAt =
-		sleepTimer.kind === "timer" ? new Date(sleepTimer.endsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+		sleepTimer.kind === "timer" ? getDateTimeFormatter({ hour: "2-digit", minute: "2-digit" }).format(new Date(sleepTimer.endsAt)) : null;
 
 	return (
 		<DropdownMenu open={open} onOpenChange={setOpen}>

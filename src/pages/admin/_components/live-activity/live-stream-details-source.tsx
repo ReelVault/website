@@ -1,6 +1,7 @@
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
 import { Film } from "lucide-react";
 import { m } from "@/paraglide/messages";
+import { formatNumber } from "@/utils/format-utils";
 
 interface LiveStreamDetailsSourceProps {
 	stream: AdminLiveStreamItem;
@@ -47,7 +48,7 @@ export function LiveStreamDetailsSource({ stream, formattedDuration }: LiveStrea
 					<span>{m.admin_live_bitrate_duration()}</span>
 					<span className="text-foreground font-medium">
 						{m.admin_live_bitrate_and_duration({
-							bitrate: stream.bitrateKbps ? `${stream.bitrateKbps.toLocaleString()} kbps` : m.player_no_data(),
+							bitrate: stream.bitrateKbps ? `${formatNumber(stream.bitrateKbps)} kbps` : m.player_no_data(),
 							duration: formattedDuration,
 						})}
 					</span>

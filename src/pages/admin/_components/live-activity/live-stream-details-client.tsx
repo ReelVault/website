@@ -1,7 +1,7 @@
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
 import { Layers, Monitor } from "lucide-react";
 import { m } from "@/paraglide/messages";
-import { formatTimeAgo, formatTimestamp } from "@/utils/format-utils";
+import { formatDateTime, formatTimeAgo, formatTimestamp } from "@/utils/format-utils";
 import { browserLabel, clientLabel, osLabel } from "./live-activity-utils";
 
 interface LiveStreamDetailsClientProps {
@@ -61,7 +61,7 @@ export function LiveStreamDetailsClient({ stream }: LiveStreamDetailsClientProps
 					)}
 					<div className="flex justify-between gap-2">
 						<span>{m.admin_session_started()}</span>
-						<span className="text-foreground font-medium">{new Date(stream.startedAt).toLocaleString()}</span>
+						<span className="text-foreground font-medium">{formatDateTime(stream.startedAt)}</span>
 					</div>
 					<div className="flex justify-between gap-2">
 						<span>{m.admin_last_activity_heartbeat()}</span>
