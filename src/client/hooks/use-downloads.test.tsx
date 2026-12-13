@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, test } from "bun:test";
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
@@ -43,7 +43,14 @@ await mockClientResource({
 
 await mock.module("@/utils/toast-facade", () => ({ toast: { success: mock(), error: mock() } }));
 
-const { downloadListQuery, useDownloadBulkAction, useDownloadJobStatus } = await import("@/client/hooks/use-downloads");
+const {
+	adminDownloadJobsQueryOptions,
+	defaultDownloadsListParams,
+	downloadListQuery,
+	useDownloadBulkAction,
+	useDownloadJobStatus,
+	userDownloadsQueryOptions,
+} = await import("@/client/hooks/use-downloads");
 const { downloadKeys } = await import("@/client/utils/query-keys");
 
 let queryClient: QueryClient;
@@ -157,6 +164,27 @@ describe("bulk download action", () => {
 
 		expect((failure as ReelVaultError).status).toBe(422);
 		expect(perItemCalls).toEqual([]);
+	});
+});
+
+describe("downloads loader options", () => {
+	test("the user loader key equals the page's first query key", () => {
+		expect(defaultDownloadsListParams).toEqual({ page: 1, limit: 25, sortBy: "createdAt", sortOrder: "desc" });
+
+		// The page's first render adds an empty search as `q: undefined`.
+		const loaderKey = hashKey(userDownloadsQueryOptions(defaultDownloadsListParams).queryKey);
+		const pageKey = hashKey(userDownloadsQueryOptions({ ...defaultDownloadsListParams, q: undefined }).queryKey);
+
+		expect(pageKey).toBe(loaderKey);
+	});
+
+	test("the admin loader key equals the page's first query key", () => {
+		// The admin page's first render passes no status filter (`status: undefined`).
+		const loaderKey = hashKey(adminDownloadJobsQueryOptions({ page: 1 }).queryKey);
+		const pageKey = hashKey(adminDownloadJobsQueryOptions({ page: 1, status: undefined }).queryKey);
+
+		expect(pageKey).toBe(loaderKey);
+		expect(adminDownloadJobsQueryOptions({ page: 1 }).queryKey).toEqual(downloadKeys.adminJobs({ page: 1 }));
 	});
 });
 

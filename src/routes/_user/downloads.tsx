@@ -7,9 +7,9 @@ const DownloadsPage = lazyRouteComponent(() => import("@/pages/user/downloads/do
 export const Route = createFileRoute("/_user/downloads")({
 	loader: ({ context: { queryClient } }) => {
 		detach(async () => {
-			const { userDownloadsQueryOptions } = await import("@/client/hooks/use-downloads");
+			const { defaultDownloadsListParams, userDownloadsQueryOptions } = await import("@/client/hooks/use-downloads");
 
-			await queryClient.query(userDownloadsQueryOptions());
+			await queryClient.query(userDownloadsQueryOptions(defaultDownloadsListParams));
 		});
 	},
 	component: DownloadsPage,

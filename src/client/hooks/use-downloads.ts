@@ -18,6 +18,14 @@ export type DownloadsListParams = Omit<DownloadsListQuery, "status" | "type"> & 
 	type?: DownloadsListQuery["type"] | "all";
 };
 
+/** First-render list params of the user downloads page; loaders prefetch exactly this. */
+export const defaultDownloadsListParams: DownloadsListParams = {
+	page: 1,
+	limit: 25,
+	sortBy: "createdAt",
+	sortOrder: "desc",
+};
+
 export function downloadListQuery(params: DownloadsListParams): DownloadsListQuery {
 	const query: DownloadsListQuery = {};
 
@@ -304,11 +312,20 @@ export function getDownloadFileUrl(jobId: string): string {
 	return reelvault.downloads.getFileUrl(jobId);
 }
 
+export interface AdminDownloadJobsParams {
+	page: number;
+	status?: "pending" | "processing" | "completed" | "failed" | "cancelled";
+}
+
+export const adminDownloadJobsQueryOptions = (params: AdminDownloadJobsParams) => ({
+	queryKey: downloadKeys.adminJobs(params),
+	queryFn: () => reelvault.admin.getDownloadJobs(params),
+});
+
 /** One page of every user's download jobs, optionally narrowed to one status. */
-export function useAdminDownloadJobs(params: { page: number; status?: "pending" | "processing" | "completed" | "failed" | "cancelled" }) {
+export function useAdminDownloadJobs(params: AdminDownloadJobsParams) {
 	return useQuery({
-		queryKey: downloadKeys.adminJobs(params),
-		queryFn: () => reelvault.admin.getDownloadJobs(params),
+		...adminDownloadJobsQueryOptions(params),
 		placeholderData: keepPreviousData,
 		// Realtime download events drive the refresh; this interval is only a
 		// slow safety net after repeated fetch failures, never a steady poll.
