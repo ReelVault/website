@@ -14,7 +14,7 @@ ensureDom();
 let getArtifactsCalls = 0;
 let getArtifactCalls: string[] = [];
 let artifactsImpl: () => Promise<PlaybackArtifact[]> = () => Promise.resolve([]);
-let artifactContentImpl: (artifactId: string) => Promise<string> = () => Promise.resolve("");
+let artifactContentImpl: (artifactId: string) => Promise<Response> = () => Promise.resolve(new Response(""));
 
 const originalGetArtifacts = reelvault.media.getArtifacts.bind(reelvault.media);
 const originalGetArtifact = reelvault.media.getArtifact.bind(reelvault.media);
@@ -130,7 +130,7 @@ describe("trickplay sprite failure refresh", () => {
 		getArtifactCalls = [];
 		const gate = Promise.withResolvers<PlaybackArtifact[]>();
 		artifactsImpl = () => (getArtifactsCalls === 1 ? Promise.resolve([vttArtifact("vtt-old")]) : gate.promise);
-		artifactContentImpl = (artifactId) => Promise.resolve(artifactId === "vtt-old" ? OLD_VTT : NEW_VTT);
+		artifactContentImpl = (artifactId) => Promise.resolve(new Response(artifactId === "vtt-old" ? OLD_VTT : NEW_VTT));
 
 		const { result } = renderHook(() => usePlayerTrickplay("file-1"), { wrapper: makeWrapper() });
 
@@ -158,7 +158,7 @@ describe("trickplay sprite failure refresh", () => {
 		getArtifactsCalls = 0;
 		getArtifactCalls = [];
 		artifactsImpl = () => Promise.resolve([vttArtifact("vtt-old")]);
-		artifactContentImpl = () => Promise.resolve(OLD_VTT);
+		artifactContentImpl = () => Promise.resolve(new Response(OLD_VTT));
 
 		const { result } = renderHook(() => usePlayerTrickplay("file-1", { enabled: false }), { wrapper: makeWrapper() });
 

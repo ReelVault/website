@@ -133,11 +133,7 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 		queryFn: async () => {
 			if (!(mediaFileId && trickplayVttArtifact)) return [];
 
-			const res = await reelvault.media.getArtifact(mediaFileId, trickplayVttArtifact.id);
-			let text: string;
-			if (typeof res === "string") text = res;
-			else if (res instanceof Blob) text = await res.text();
-			else text = String(res);
+			const text = await (await reelvault.media.getArtifact(mediaFileId, trickplayVttArtifact.id)).text();
 
 			// Cache the parsed cues, not the raw VTT: the string is freed after
 			// parsing, and every consumer shares the one parsed array instead
