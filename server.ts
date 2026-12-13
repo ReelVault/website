@@ -1,4 +1,5 @@
 import path from "node:path";
+import { EVENTS_WS_PATH, eventsWebSocketHandlers, isWebSocketUpgrade, proxyWebSocketUpgrade, type WsProxySocket } from "./server-ws-proxy";
 
 /** Reads an env var, treating unset and empty the same, with a fallback. */
 function envValue(name: string, fallback: string): string {
@@ -252,11 +253,21 @@ async function serveDistFile(req: Request, pathname: string, filePath: string): 
 	return new Response(variantFile, { headers: { ...headers, "Content-Type": file.type } });
 }
 
-Bun.serve({
+Bun.serve<WsProxySocket>({
 	port: PORT,
 	hostname: HOST,
+	websocket: eventsWebSocketHandlers,
 	async fetch(req, server) {
 		const url = new URL(req.url);
+
+		if (API_PROXY_TARGET && url.pathname === EVENTS_WS_PATH && isWebSocketUpgrade(req)) {
+			// A fetch() cannot return the upstream's 101 Switching Protocols, so
+			// the realtime socket is upgraded here and bridged to the API socket
+			// (see server-ws-proxy.ts); everything else uses the HTTP proxy below.
+			const upgraded = proxyWebSocketUpgrade(req, server, API_PROXY_TARGET, server.requestIP(req)?.address);
+
+			return upgraded ? undefined : new Response("Bad Gateway", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+		}
 
 		if (API_PROXY_TARGET && (url.pathname.startsWith("/api") || url.pathname.startsWith("/v1"))) {
 			return proxyToApi(req, url, server.requestIP(req)?.address);
