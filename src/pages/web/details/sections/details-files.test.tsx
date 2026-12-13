@@ -7,6 +7,7 @@ import { mockRouter } from "@/test-utils/test-harness";
 /** Identical files from two roots collapse into one row with a copies badge. */
 
 const PLAY_LINK = /Play/;
+const TRY_AGAIN_LINK = /try again/i;
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
@@ -14,9 +15,14 @@ beforeAll(() => ensureDom());
 await mockRouter();
 
 let files: MediaFile[] = [];
+let pending = false;
+let failed = false;
 await mock.module("@/client/hooks/use-viewer", () => ({ useViewer: () => ({ hasPermission: () => false }) }));
 await mock.module("@/client/hooks/use-media", () => ({
-	useMediaFilesByMetadata: () => ({ data: files, error: null, refetch: () => undefined }),
+	useMediaFilesByMetadata: () =>
+		pending || failed
+			? { data: undefined, isPending: pending, isError: failed, error: failed ? new Error("boom") : null, refetch: () => undefined }
+			: { data: files, isPending: false, isError: false, error: null, refetch: () => undefined },
 	useRefreshMediaFile: () => ({ refreshMediaFile: () => undefined, refreshingMediaFileId: null }),
 }));
 await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackProgress: () => ({ data: undefined }) }));
@@ -82,5 +88,29 @@ describe("duplicate video versions", () => {
 		const view = render(<DetailsFiles metadataId="title-1" />);
 
 		expect(view.container.textContent).toBe("");
+	});
+
+	test("a pending files query renders nothing instead of the fetch-failed state", () => {
+		pending = true;
+		try {
+			const view = render(<DetailsFiles metadataId="title-1" />);
+
+			expect(view.container.textContent).toBe("");
+			expect(view.queryByText("Could not fetch video versions.")).toBeNull();
+		} finally {
+			pending = false;
+		}
+	});
+
+	test("a failed files query keeps the fetch-failed state with retry", () => {
+		failed = true;
+		try {
+			const view = render(<DetailsFiles metadataId="title-1" />);
+
+			expect(view.getByText("Could not fetch video versions.")).toBeTruthy();
+			expect(view.getByRole("button", { name: TRY_AGAIN_LINK })).toBeTruthy();
+		} finally {
+			failed = false;
+		}
 	});
 });

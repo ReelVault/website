@@ -29,7 +29,7 @@ import { DetailsSection } from "../components/details-section";
 
 export function DetailsFiles({ metadataId, actions }: { metadataId: string; actions?: ResourceActions }) {
 	// The version list is the shared projected media-files query; per-file progress is the viewer's playback progress.
-	const { data: files, error, refetch: refetchFiles } = useMediaFilesByMetadata(metadataId);
+	const { data: files, isPending, error, refetch: refetchFiles } = useMediaFilesByMetadata(metadataId);
 	const { data: playback } = usePlaybackProgress(metadataId);
 	const play = actionDecision(actions, "play");
 	const { hasPermission } = useViewer();
@@ -37,6 +37,10 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
 
 	if (files === undefined) {
+		// Pending is not a failure: nothing has settled yet, so the section stays absent
+		// (like a ≤1-file title) instead of flashing the fetch-failed state on every cold read.
+		if (isPending) return null;
+
 		return (
 			<DetailsSection title={m.web_available_video_versions()}>
 				<AppErrorState
