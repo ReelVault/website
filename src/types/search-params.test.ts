@@ -3,6 +3,7 @@ import { seededRandom } from "@/test-utils/property.helper";
 import {
 	coerceSearchBoolean,
 	curationSearchValidator,
+	parsePageParam,
 	parseSearchParams,
 	redirectSearchValidator,
 	searchPageSearchValidator,
@@ -147,6 +148,15 @@ describe("universal-search", () => {
 		it("keeps the last page whose offset fits the server ceiling", () => {
 			expect(searchPageSearchValidator({ q: "matrix", page: "201" })).toEqual({ q: "matrix", page: 201 });
 			expect(searchPageSearchValidator({ q: "matrix", page: "202" })).toEqual({ q: "matrix" });
+		});
+
+		it("caps the page at the server offset ceiling for the caller's page size", () => {
+			expect(parsePageParam("501", { pageSize: 20 })).toBe(501);
+			expect(parsePageParam("502", { pageSize: 20 })).toBeUndefined();
+			expect(parsePageParam("999999", { pageSize: 48 })).toBeUndefined();
+			expect(parsePageParam("1", { pageSize: 20 })).toBeUndefined();
+			expect(parsePageParam("2.5", { pageSize: 20 })).toBeUndefined();
+			expect(parsePageParam("", { pageSize: 20 })).toBeUndefined();
 		});
 	});
 });

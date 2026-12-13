@@ -14,6 +14,6 @@ export function validateWatchlistSearch(search: Record<string, unknown>): Watchl
 		q: typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined,
 		type: isOneOf(WATCHLIST_TYPES, search.type) ? search.type : undefined,
 		sort: isWatchlistSort(search.sort) ? search.sort : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 48 }),
 	};
 }

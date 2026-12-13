@@ -35,7 +35,7 @@ function adminAuditSearchValidator(search: Record<string, unknown>): AdminAuditS
 		q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
 		from: typeof search.from === "string" && search.from !== "" ? search.from : undefined,
 		to: typeof search.to === "string" && search.to !== "" ? search.to : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 25 }),
 	};
 }
 

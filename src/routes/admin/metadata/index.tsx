@@ -22,7 +22,7 @@ interface AdminMetadataSearch {
 function adminMetadataSearchValidator(search: Record<string, unknown>): AdminMetadataSearch {
 	return {
 		q: typeof search.q === "string" ? search.q : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 20 }),
 		filter: typeof search.filter === "string" ? search.filter : undefined,
 		type: typeof search.type === "string" ? search.type : undefined,
 		sort: typeof search.sort === "string" ? search.sort : undefined,

@@ -72,26 +72,32 @@ export function parseSearchTypes(value: unknown): string | undefined {
 }
 
 /**
- * The server refuses a computed row offset above 10,000. This validator serves
- * search (24 rows) and curation (50 rows), so 201 is the largest page whose
- * offset stays inside that ceiling for every consumer (`200 * 50 = 10,000`).
+ * The server refuses a computed row offset above this many rows (10,000 by
+ * default server-side; the SDK declares no value for the ceiling). The largest
+ * page whose offset stays inside it is `floor(MAX_OFFSET_ROWS / pageSize) + 1`
+ * — page 201 at 50 rows a page, 501 at 20 — so callers pass the largest page
+ * size their validator serves.
  */
-export const MAX_DEEP_LINK_PAGE = 201;
+export const MAX_OFFSET_ROWS = 10_000;
 
-/** Whole pages from 1 up to the offset ceiling; `1` is the default and stays out of the URL. */
-export function parseSearchPage(value: unknown): number | undefined {
+/** Whole pages from 1 up to the offset ceiling for `pageSize` rows; `1` is the default and stays out of the URL. */
+export function parsePageParam(value: unknown, options: { pageSize: number }): number | undefined {
 	if (typeof value !== "number" && typeof value !== "string") return undefined;
 
 	const page = Number(value);
+	const maxPage = Math.floor(MAX_OFFSET_ROWS / options.pageSize) + 1;
 
-	return Number.isInteger(page) && page >= 1 && page <= MAX_DEEP_LINK_PAGE && value !== "" && page !== 1 ? page : undefined;
+	return Number.isInteger(page) && page >= 1 && page <= maxPage && value !== "" && page !== 1 ? page : undefined;
 }
+
+/** Largest page size served by the search/curation validators below (search reads 24 rows, curation 50). */
+const SEARCH_VALIDATOR_PAGE_SIZE = 50;
 
 /** Keeps only a non-empty `q`, known `types` and a valid `page` — invalid values fall back to an empty search page. */
 export function searchPageSearchValidator(search: Record<string, unknown>): SearchPageSearch {
 	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
 	const types = parseSearchTypes(search.types);
-	const page = parseSearchPage(search.page);
+	const page = parsePageParam(search.page, { pageSize: SEARCH_VALIDATOR_PAGE_SIZE });
 
 	return { ...(q === undefined ? {} : { q }), ...(types === undefined ? {} : { types }), ...(page === undefined ? {} : { page }) };
 }
@@ -266,7 +272,7 @@ export function curationSearchValidator(search: Record<string, unknown>): Curati
 	let blocked: boolean | undefined;
 	if (search.blocked === "true" || search.blocked === true) blocked = true;
 	else if (search.blocked === "false" || search.blocked === false) blocked = false;
-	const page = parseSearchPage(search.page);
+	const page = parsePageParam(search.page, { pageSize: SEARCH_VALIDATOR_PAGE_SIZE });
 
 	return {
 		...(q === undefined ? {} : { q }),

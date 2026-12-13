@@ -18,7 +18,7 @@ function adminMediaSearchValidator(search: Record<string, unknown>): AdminMediaS
 	return {
 		q: typeof search.q === "string" ? search.q : undefined,
 		sort: typeof search.sort === "string" ? search.sort : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 20 }),
 		libraryId: typeof search.libraryId === "string" ? search.libraryId : undefined,
 	};
 }

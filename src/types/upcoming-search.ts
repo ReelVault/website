@@ -1,4 +1,5 @@
 import type { UpcomingQuery } from "@reelvault/sdk/client";
+import { parsePageParam } from "./search-params";
 
 export type DiscoverTypeFilter = NonNullable<UpcomingQuery["type"]>;
 
@@ -52,25 +53,13 @@ export function resolveUpcomingRange(search: UpcomingPageSearch, now: Date = new
 	return { from, to };
 }
 
-/** The server's 10,000-row offset ceiling divided by this page's 20 rows, plus page one. */
-export const UPCOMING_MAX_PAGE = 501;
-
-/** Whole pages from 1 up to the offset ceiling; `1` stays out of the URL. */
-export function parseUpcomingPage(value: unknown): number | undefined {
-	if (typeof value !== "number" && typeof value !== "string") return undefined;
-
-	const page = Number(value);
-
-	return Number.isInteger(page) && page >= 1 && page <= UPCOMING_MAX_PAGE && value !== "" && page !== 1 ? page : undefined;
-}
-
 /** URL values are the source of truth: invalid dates and unknown filters are dropped, not guessed. */
 export function upcomingSearchValidator(search: Record<string, unknown>): UpcomingPageSearch {
 	const from = isDateOnly(search.from) ? search.from : undefined;
 	const to = isDateOnly(search.to) ? search.to : undefined;
 	const libraryId = typeof search.libraryId === "string" && search.libraryId !== "" ? search.libraryId : undefined;
 	const type = UPCOMING_TYPES.find((candidate) => candidate === search.type);
-	const page = parseUpcomingPage(search.page);
+	const page = parsePageParam(search.page, { pageSize: UPCOMING_PAGE_SIZE });
 
 	return {
 		...(from === undefined ? {} : { from }),

@@ -16,7 +16,7 @@ interface AdminUsersSearch {
 function adminUsersSearchValidator(search: Record<string, unknown>): AdminUsersSearch {
 	return {
 		q: typeof search.q === "string" ? search.q : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 25 }),
 		role: search.role === "admin" || search.role === "user" ? search.role : undefined,
 		status: search.status === "active" || search.status === "blocked" ? search.status : undefined,
 	};

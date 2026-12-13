@@ -22,7 +22,7 @@ function adminWorkerSearchValidator(search: Record<string, unknown>): AdminWorke
 	return {
 		tab: WORKER_TABS.find((candidate) => candidate === search.tab),
 		status: WORKER_HISTORY_STATUSES.find((candidate) => candidate === search.status),
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 25 }),
 	};
 }
 

@@ -10,6 +10,6 @@ export function validateCollectionsSearch(search: Record<string, unknown>): Coll
 		q: typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined,
 		sort: isCollectionSort(search.sort) ? search.sort : undefined,
 		minItems: COLLECTION_MIN_ITEMS.find((count) => String(count) === String(search.minItems)),
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 12 }),
 	};
 }

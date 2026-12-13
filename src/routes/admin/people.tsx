@@ -13,7 +13,7 @@ interface AdminPeopleSearch {
 function adminPeopleSearchValidator(search: Record<string, unknown>): AdminPeopleSearch {
 	return {
 		q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 48 }),
 	};
 }
 

@@ -19,7 +19,7 @@ const SUBTITLE_SORTS: readonly AdminSubtitleSort[] = ["added", "updated", "langu
 
 function adminSubtitlesSearchValidator(search: Record<string, unknown>): AdminSubtitlesSearch {
 	return {
-		page: parsePageParam(search.page),
+		page: parsePageParam(search.page, { pageSize: 50 }),
 		type: SUBTITLE_TYPES.find((candidate) => candidate === search.type),
 		language: typeof search.language === "string" && search.language !== "" ? search.language : undefined,
 		q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
