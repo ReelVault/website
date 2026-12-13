@@ -336,9 +336,9 @@ export function PlayerEpisodesDrawer({
 
 	const activeSeasonId = activeSeasonIdFor(seasons, selectedSeasonId, currentEpisode);
 
-	// No explicit limit = the server's default page size (20) silently truncates
-	// the season; 500 is the server hard max and covers any real season.
-	const episodesQuery = useEpisodes(episodeId && isOpen ? activeSeasonId : null, { limit: 500 });
+	// Whole-season read: useEpisodes without a page reads to the end, so the
+	// season is never truncated by the server default page or a client cap.
+	const episodesQuery = useEpisodes(episodeId && isOpen ? activeSeasonId : null);
 	const episodes = episodesQuery.data?.data ?? [];
 
 	// Per-title watched state feeds the checkmarks/progress rows — fetched only
