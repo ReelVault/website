@@ -2,11 +2,18 @@ import { Component, type ReactNode } from "react";
 
 interface PluginSlotBoundaryProps {
 	pluginId: string;
+	/**
+	 * Identity of the contribution being rendered (surface params, slot entry,
+	 * plugin version). A failure stays sticky for the same identity, but a new
+	 * identity clears it so a later surface gets a fresh chance to render.
+	 */
+	resetKey?: string | undefined;
 	children: ReactNode;
 }
 
 interface PluginSlotBoundaryState {
 	failed: boolean;
+	resetKey?: string | undefined;
 }
 
 /**
@@ -16,9 +23,15 @@ interface PluginSlotBoundaryState {
  * closes the same gap for host-rendered surfaces.
  */
 export class PluginSlotBoundary extends Component<PluginSlotBoundaryProps, PluginSlotBoundaryState> {
-	override state: PluginSlotBoundaryState = { failed: false };
+	override state: PluginSlotBoundaryState = { failed: false, resetKey: undefined };
 
-	static getDerivedStateFromError(): PluginSlotBoundaryState {
+	static getDerivedStateFromProps(props: PluginSlotBoundaryProps, state: PluginSlotBoundaryState): Partial<PluginSlotBoundaryState> | null {
+		if (props.resetKey === state.resetKey) return null;
+
+		return { failed: false, resetKey: props.resetKey };
+	}
+
+	static getDerivedStateFromError(): Partial<PluginSlotBoundaryState> {
 		return { failed: true };
 	}
 

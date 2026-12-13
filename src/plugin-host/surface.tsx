@@ -27,14 +27,17 @@ export function PluginSurface({ pluginId, tag, schema, page, dialog, params, pla
 	const pluginManifest = manifest?.plugins[pluginId];
 
 	if (schema) {
+		// A schema loads its sources on mount, so a new page, dialog or params
+		// (another title on the details page) must mount a fresh surface — and a
+		// boundary that failed for the old identity must not stay blank for it.
+		const surfaceKey = `${pluginId}|${page ?? ""}|${dialog ?? ""}|${JSON.stringify(params ?? {})}`;
+
 		return (
 			// Schema surfaces render in the host React tree (custom elements already
 			// isolate their own errors) — a throw here must not blank the whole page.
-			<PluginSlotBoundary pluginId={pluginId}>
+			<PluginSlotBoundary pluginId={pluginId} resetKey={surfaceKey}>
 				<PluginSchemaSurface
-					// A schema loads its sources on mount, so a new page, dialog or params
-					// (another title on the details page) must mount a fresh surface.
-					key={`${pluginId}|${page ?? ""}|${dialog ?? ""}|${JSON.stringify(params ?? {})}`}
+					key={surfaceKey}
 					pluginId={pluginId}
 					schema={schema}
 					context={{ ...context, ...(pluginManifest?.defaultLocale ? { defaultLocale: pluginManifest.defaultLocale } : {}) }}

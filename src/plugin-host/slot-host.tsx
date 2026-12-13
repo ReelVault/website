@@ -108,6 +108,10 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 
 	const entries = contributions.map((contribution, index) => ({
 		key: `${contribution.pluginId}:${index}`,
+		// Boundary identity: entry id (or position), plugin version and the
+		// ambient params. A contribution that threw for one identity must not
+		// stay blank when the entry or the plugin itself changes.
+		resetKey: `${contribution.pluginId}:${contribution.id ?? index}:v=${manifest?.plugins[contribution.pluginId]?.version ?? ""}:${JSON.stringify(params ?? {})}`,
 		contribution,
 		label: resolvePluginText(contribution.label, contribution.defaultLocale),
 		Icon: getPluginIcon(contribution.icon),
@@ -137,8 +141,8 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	if (resolvedVariant === "menu-items") {
 		return (
 			<>
-				{entries.map(({ key, contribution, label, Icon }) => (
-					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+				{entries.map(({ key, resetKey, contribution, label, Icon }) => (
+					<PluginSlotBoundary key={key} pluginId={contribution.pluginId} resetKey={resetKey}>
 						{embeddedSurface(contribution) ?? (
 							<DropdownMenuItem
 								size={menuItemSize}
@@ -158,8 +162,8 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	if (resolvedVariant === "list-items") {
 		return (
 			<>
-				{entries.map(({ key, contribution, label, Icon }) => (
-					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+				{entries.map(({ key, resetKey, contribution, label, Icon }) => (
+					<PluginSlotBoundary key={key} pluginId={contribution.pluginId} resetKey={resetKey}>
 						{embeddedSurface(contribution) ?? (
 							<button
 								type="button"
@@ -179,8 +183,8 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	if (resolvedVariant === "admin-sidebar-links") {
 		return (
 			<>
-				{entries.map(({ key, contribution, label, Icon }) => (
-					<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+				{entries.map(({ key, resetKey, contribution, label, Icon }) => (
+					<PluginSlotBoundary key={key} pluginId={contribution.pluginId} resetKey={resetKey}>
 						<SidebarMenuSubItem>
 							{embeddedSurface(contribution) ?? (
 								<SidebarMenuSubButton onClick={() => contribution.action && runAction(contribution.pluginId, contribution.action)}>
@@ -200,10 +204,10 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	if (resolvedVariant === "sections") {
 		return (
 			<div className="flex flex-col gap-10">
-				{entries.map(({ key, contribution }) => {
+				{entries.map(({ key, resetKey, contribution }) => {
 					const content = embeddedSurface(contribution);
 					return content ? (
-						<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+						<PluginSlotBoundary key={key} pluginId={contribution.pluginId} resetKey={resetKey}>
 							{content}
 						</PluginSlotBoundary>
 					) : null;
@@ -220,8 +224,8 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 
 	const items = (
 		<>
-			{entries.map(({ key, contribution, label, Icon }) => (
-				<PluginSlotBoundary key={key} pluginId={contribution.pluginId}>
+			{entries.map(({ key, resetKey, contribution, label, Icon }) => (
+				<PluginSlotBoundary key={key} pluginId={contribution.pluginId} resetKey={resetKey}>
 					{embeddedSurface(contribution, interactiveClassName) ?? (
 						<Button
 							variant="outline"
