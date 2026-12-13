@@ -42,7 +42,7 @@ export function playlistItemsQueryOptions(playlistId: string) {
 		queryFn: () =>
 			reelvault.playlists.listItems(playlistId, {
 				limit: MAX_PLAYLIST_ITEMS,
-				include: "metadata,state",
+				include: ["metadata", "state"],
 				fields: metadataCardFields,
 			}),
 		enabled: Boolean(playlistId),

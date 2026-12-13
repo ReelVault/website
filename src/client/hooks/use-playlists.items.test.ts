@@ -46,7 +46,7 @@ test("reads a playlist's items with their cards in one request without seeding p
 		watchStatus: client.getQueryData(mePlaybackKeys.watchStatus("movie-1")),
 		watchlist: client.getQueryData(watchlistKeys.status("movie-1")),
 	}).toMatchObject({
-		calls: [["playlist-1", { limit: 500, include: "metadata,state" }]],
+		calls: [["playlist-1", { limit: 500, include: ["metadata", "state"] }]],
 		rowState: { inWatchlist: true, status: "watched", progressPercent: 100 },
 		watchStatus: undefined,
 		watchlist: undefined,

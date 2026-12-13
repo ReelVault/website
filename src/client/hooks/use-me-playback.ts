@@ -18,7 +18,7 @@ export function usePlaybackSuggestion(metadataId: string, options?: { enabled?: 
 export function usePlaybackProgress(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: mePlaybackKeys.progress(metadataId),
-		queryFn: () => reelvault.me.getPlaybackProgress(metadataId),
+		queryFn: () => reelvault.me.getPlaybackProgress({ metadataId }),
 		staleTime: 1000 * 15,
 		enabled: (options?.enabled ?? true) && metadataId.trim().length > 0,
 	});

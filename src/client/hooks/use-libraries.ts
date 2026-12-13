@@ -94,7 +94,12 @@ export function useAdminLibraries() {
 	const queryClient = useQueryClient();
 	const librariesQuery = useQuery({
 		queryKey: libraryKeys.admin(),
-		queryFn: () => reelvault.libraries.getAll(),
+		queryFn: async () => {
+			// Paths are an opt-in fragment now; the admin list renders them, so they are
+			// requested and normalized to an array once here instead of at every consumer.
+			const res = await reelvault.libraries.getAll({ include: ["paths"], limit: 100 });
+			return { ...res, data: res.data.map((library) => ({ ...library, paths: library.paths ?? [] })) };
+		},
 	});
 
 	const invalidateLibraries = () => queryClient.invalidateQueries({ queryKey: libraryKeys.all });
@@ -293,7 +298,11 @@ export function useAdminLibraries() {
 export function useLibraryHealth() {
 	return useQuery({
 		queryKey: libraryKeys.health(),
-		queryFn: () => reelvault.libraries.getHealth(),
+		queryFn: async () => {
+			// The dedicated health read is gone: each library row carries its health fragment on request.
+			const res = await reelvault.libraries.getAll({ include: ["health"], limit: 100 });
+			return { data: res.data.flatMap((library) => (library.health ? [library.health] : [])) };
+		},
 	});
 }
 
@@ -316,7 +325,11 @@ const SCAN_PROGRESS_POLL_MS = 2_000;
 export function useLibraryScanProgress() {
 	return useQuery({
 		queryKey: libraryKeys.scanProgress(),
-		queryFn: () => reelvault.libraries.getScanProgress(),
+		queryFn: async () => {
+			// The dedicated scan-progress read is gone: `scan` is null unless a scan is queued or running.
+			const res = await reelvault.libraries.getAll({ include: ["scan"], limit: 100 });
+			return { data: res.data.flatMap((library) => (library.scan ? [library.scan] : [])) };
+		},
 		refetchInterval: (query) => (query.state.fetchFailureCount < 3 && query.state.data?.data.length ? SCAN_PROGRESS_POLL_MS : false),
 	});
 }
