@@ -100,7 +100,8 @@ export function useAdminMediaFile(mediaFileId: string) {
 	return useQuery({
 		queryKey: mediaKeys.adminFile(mediaFileId),
 		enabled: Boolean(mediaFileId),
-		queryFn: () => reelvault.media.getById(mediaFileId),
+		// The sidebar draws the video/audio streams, an opt-in fragment in 1.7.
+		queryFn: () => reelvault.media.getById(mediaFileId, { include: ["streams"] }),
 		staleTime: 120_000,
 	});
 }
