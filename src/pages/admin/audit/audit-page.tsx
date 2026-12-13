@@ -274,44 +274,86 @@ function AdminAuditContent() {
 	const lastWrittenQuery = useRef(urlQuery);
 	const lastWrittenIpAddress = useRef(urlIpAddress);
 	const lastWrittenRequestId = useRef(urlRequestId);
+	// Per-field priming keys, bumped by the resync effect in the same batch
+	// as the matching setInput*: the commit carrying an external value
+	// primes that field's debounced copy with it, so the fetch follows the
+	// URL immediately instead of trailing the debounce. Fields resync
+	// independently — an external ?q= change must not flush a still-typing
+	// ipAddress input early — hence one key (and one commit guard) per field.
+	const [resyncPrimeKeyQuery, setResyncPrimeKeyQuery] = useState(0);
+	const [resyncPrimeKeyIpAddress, setResyncPrimeKeyIpAddress] = useState(0);
+	const [resyncPrimeKeyRequestId, setResyncPrimeKeyRequestId] = useState(0);
+	// Set by the resync effect and consumed by the write-back effect below
+	// in the same commit: that commit still renders the pre-resync inputs,
+	// so the resynced fields' write-back must stand down instead of
+	// reverting the URL.
+	const resyncPendingQuery = useRef(false);
+	const resyncPendingIpAddress = useRef(false);
+	const resyncPendingRequestId = useRef(false);
 
 	useEffect(() => {
 		if (urlQuery !== lastWrittenQuery.current) {
 			lastWrittenQuery.current = urlQuery;
+			setResyncPrimeKeyQuery((key) => key + 1);
+			resyncPendingQuery.current = true;
 			setInputQuery(urlQuery);
 		}
 		if (urlIpAddress !== lastWrittenIpAddress.current) {
 			lastWrittenIpAddress.current = urlIpAddress;
+			setResyncPrimeKeyIpAddress((key) => key + 1);
+			resyncPendingIpAddress.current = true;
 			setInputIpAddress(urlIpAddress);
 		}
 		if (urlRequestId !== lastWrittenRequestId.current) {
 			lastWrittenRequestId.current = urlRequestId;
+			setResyncPrimeKeyRequestId((key) => key + 1);
+			resyncPendingRequestId.current = true;
 			setInputRequestId(urlRequestId);
 		}
 	}, [urlQuery, urlIpAddress, urlRequestId]);
 
-	const debouncedQuery = useDebounce({ value: inputQuery, delay: 400 });
-	const debouncedIpAddress = useDebounce({ value: inputIpAddress, delay: 400 });
-	const debouncedRequestId = useDebounce({ value: inputRequestId, delay: 400 });
+	const debouncedQuery = useDebounce({ value: inputQuery, delay: 400, primeKey: resyncPrimeKeyQuery });
+	const debouncedIpAddress = useDebounce({ value: inputIpAddress, delay: 400, primeKey: resyncPrimeKeyIpAddress });
+	const debouncedRequestId = useDebounce({ value: inputRequestId, delay: 400, primeKey: resyncPrimeKeyRequestId });
 
 	useEffect(() => {
+		const resyncQuery = resyncPendingQuery.current;
+		resyncPendingQuery.current = false;
+		const resyncIpAddress = resyncPendingIpAddress.current;
+		resyncPendingIpAddress.current = false;
+		const resyncRequestId = resyncPendingRequestId.current;
+		resyncPendingRequestId.current = false;
+
 		const patch: Partial<AdminAuditSearch> = {};
-		if ((debouncedQuery || undefined) !== (urlQuery || undefined)) {
+		// Per field: only a settled debounced value may write, and never in
+		// the commit that carries that field's external resync.
+		if (!resyncQuery && debouncedQuery === inputQuery && (debouncedQuery || undefined) !== (urlQuery || undefined)) {
 			patch.q = debouncedQuery === "" ? undefined : debouncedQuery;
 			lastWrittenQuery.current = debouncedQuery;
 		}
-		if ((debouncedIpAddress || undefined) !== (urlIpAddress || undefined)) {
+		if (!resyncIpAddress && debouncedIpAddress === inputIpAddress && (debouncedIpAddress || undefined) !== (urlIpAddress || undefined)) {
 			patch.ipAddress = debouncedIpAddress === "" ? undefined : debouncedIpAddress;
 			lastWrittenIpAddress.current = debouncedIpAddress;
 		}
-		if ((debouncedRequestId || undefined) !== (urlRequestId || undefined)) {
+		if (!resyncRequestId && debouncedRequestId === inputRequestId && (debouncedRequestId || undefined) !== (urlRequestId || undefined)) {
 			patch.requestId = debouncedRequestId === "" ? undefined : debouncedRequestId;
 			lastWrittenRequestId.current = debouncedRequestId;
 		}
 		if (Object.keys(patch).length > 0) {
 			detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
 		}
-	}, [debouncedQuery, debouncedIpAddress, debouncedRequestId, urlQuery, urlIpAddress, urlRequestId, navigate]);
+	}, [
+		debouncedQuery,
+		debouncedIpAddress,
+		debouncedRequestId,
+		inputQuery,
+		inputIpAddress,
+		inputRequestId,
+		urlQuery,
+		urlIpAddress,
+		urlRequestId,
+		navigate,
+	]);
 
 	const { data: options } = useAdminAuditOptions();
 	const resourceTypes = options?.resourceTypes ?? [];

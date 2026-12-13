@@ -31,8 +31,14 @@ function TestMetadataStats() {
 	return null;
 }
 
-function TestFilterBar() {
-	return null;
+function TestFilterBar(props: { searchQuery?: string; onSearchChange?: (value: string) => void }) {
+	return (
+		<input
+			aria-label="metadata search"
+			value={props.searchQuery ?? ""}
+			onChange={(event) => props.onSearchChange?.(event.currentTarget.value)}
+		/>
+	);
 }
 
 function TestBrowseFilters() {
@@ -44,39 +50,46 @@ let AdminMetadataPageComponent: typeof AdminMetadataPageType;
 const noop = () => Promise.resolve();
 const noopVoid = () => undefined;
 
+/** Every debounced query handed to the data hook, in render order. */
+const requests: Array<{ q: string }> = [];
+
 beforeAll(async () => {
 	const metadataHooks = await import("@/client/hooks/use-admin-metadata");
 	await mock.module("@/client/hooks/use-admin-metadata", () => ({
 		...metadataHooks,
-		useAdminMetadata: () => ({
-			data: {
-				data: [
-					{
-						id: "meta-1",
-						title: "Example",
-						type: "movie",
-						releaseDate: null,
-						rating: { avgScore: null },
-						matchScore: 0.9,
-						hasMissingTranslation: false,
-					},
-				],
-				total: 1,
-				totalPages: 1,
-			},
-			isLoading: false,
-			isFetching: false,
-			error: null,
-			refetch: noop,
-			deletingIds: new Set<string>(),
-			deleteMetadata: noop,
-			deleteOrphans: noop,
-			isDeletingOrphans: false,
-			refreshAllMetadata: noop,
-			isRefreshingAll: false,
-			refreshMissingTranslations: noop,
-			isRefreshingMissingTranslations: false,
-		}),
+		useAdminMetadata: (...args: unknown[]) => {
+			requests.push({ q: typeof args[2] === "string" ? args[2] : "" });
+
+			return {
+				data: {
+					data: [
+						{
+							id: "meta-1",
+							title: "Example",
+							type: "movie",
+							releaseDate: null,
+							rating: { avgScore: null },
+							matchScore: 0.9,
+							hasMissingTranslation: false,
+						},
+					],
+					total: 1,
+					totalPages: 1,
+				},
+				isLoading: false,
+				isFetching: false,
+				error: null,
+				refetch: noop,
+				deletingIds: new Set<string>(),
+				deleteMetadata: noop,
+				deleteOrphans: noop,
+				isDeletingOrphans: false,
+				refreshAllMetadata: noop,
+				isRefreshingAll: false,
+				refreshMissingTranslations: noop,
+				isRefreshingMissingTranslations: false,
+			};
+		},
 		useBulkDeleteMetadata: () => ({ isPending: false, streamBlock: null, deleteItems: noopVoid }),
 		useBulkRefreshMetadataImages: () => ({ isPending: false, mutateAsync: noop }),
 	}));
@@ -96,7 +109,10 @@ beforeAll(async () => {
 	({ default: AdminMetadataPageComponent } = await import("@/pages/admin/metadata/metadata-page"));
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+	cleanup();
+	requests.length = 0;
+});
 registerDomSuite(() => mock.restore());
 
 function bootstrapFor(granted: Permission[]): Viewer {
@@ -180,6 +196,11 @@ function renderPage(router: ReturnType<typeof createProbeRouter>) {
 	);
 }
 
+const sleep = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
+
 describe("admin metadata selection with a real router", () => {
 	test("an external ?filter= change clears the selection from the previous result set", async () => {
 		const router = createProbeRouter("/admin/metadata/");
@@ -213,6 +234,72 @@ describe("admin metadata selection with a real router", () => {
 		await waitFor(() => {
 			expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
 		});
+	});
+
+	test("an external ?q= change primes the request at once and is never written back over", async () => {
+		const router = createProbeRouter("/admin/metadata/?q=anna");
+		const view = renderPage(router);
+		await view.findByRole("checkbox", { name: "Select all on this page" });
+
+		const attempts: unknown[] = [];
+		const originalNavigate = router.navigate.bind(router);
+		type NavigateFn = typeof router.navigate;
+		router.navigate = ((...args: Parameters<NavigateFn>) => {
+			attempts.push(args[0]);
+
+			return originalNavigate(...args);
+		}) as NavigateFn;
+		const seen: string[] = [];
+		router.subscribe("onResolved", () => seen.push(router.state.location.searchStr));
+		const mark = seen.length;
+
+		act(() => {
+			router.history.push("/admin/metadata/?q=external");
+		});
+
+		// Priming check on macrotask ticks, still below the 500 ms debounce.
+		for (let tick = 0; tick < 100 && requests.at(-1)?.q !== "external"; tick++) {
+			await act(async () => {
+				await sleep(0);
+			});
+		}
+		const primedQ = requests.at(-1)?.q;
+
+		await act(async () => {
+			await sleep(600);
+		});
+
+		expect(router.state.location.searchStr).toContain("q=external");
+		expect(seen.slice(mark)).toEqual(["?q=external"]);
+		expect(attempts).toEqual([]);
+		expect(primedQ).toBe("external");
+	});
+
+	test("ordinary typing still debounces into the URL with exactly one write-back", async () => {
+		const router = createProbeRouter("/admin/metadata/");
+		const view = renderPage(router);
+		const input = await view.findByLabelText("metadata search");
+		await act(async () => {
+			await sleep(600);
+		});
+
+		const attempts: unknown[] = [];
+		const originalNavigate = router.navigate.bind(router);
+		type NavigateFn = typeof router.navigate;
+		router.navigate = ((...args: Parameters<NavigateFn>) => {
+			attempts.push(args[0]);
+
+			return originalNavigate(...args);
+		}) as NavigateFn;
+
+		fireEvent.change(input, { target: { value: "typed" } });
+		await act(async () => {
+			await sleep(600);
+		});
+
+		expect(router.state.location.searchStr).toContain("q=typed");
+		expect(requests.at(-1)?.q).toBe("typed");
+		expect(attempts).toHaveLength(1);
 	});
 
 	test("an external browse change (?yearFrom=) clears the selection", async () => {

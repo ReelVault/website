@@ -1,0 +1,257 @@
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { Permission } from "@reelvault/sdk";
+import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
+import type { Viewer } from "@/client/hooks/use-viewer";
+import type AdminMediaPageType from "@/pages/admin/media/media-page";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
+/**
+ * With a real router: an external change of `?q=` must resync the media
+ * search input and prime the data request at once, without the debounced
+ * write-back first reverting the URL to the previous query (the admin
+ * twin of the web-browse resync fix). The data hooks are mocked; the
+ * captured request is the observable results side, navigate attempts and
+ * resolved URLs the URL side.
+ */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { viewerKeys } = await import("@/client/utils/query-keys");
+
+const requests: Array<{ fileName?: string }> = [];
+const noop = () => Promise.resolve();
+const noopVoid = () => undefined;
+
+let AdminMediaPageComponent: typeof AdminMediaPageType;
+
+function TestMediaList() {
+	return <div data-testid="media-list" />;
+}
+
+function TestMediaSearchSortBar(props: { searchQuery?: string; onSearchChange?: (value: string) => void }) {
+	return (
+		<input
+			aria-label="media search"
+			value={props.searchQuery ?? ""}
+			onChange={(event) => props.onSearchChange?.(event.currentTarget.value)}
+		/>
+	);
+}
+
+beforeAll(async () => {
+	const mediaHooks = await import("@/client/hooks/use-admin-media");
+	await mock.module("@/client/hooks/use-admin-media", () => ({
+		...mediaHooks,
+		useAdminMediaFiles: (params: { fileName?: string }) => {
+			requests.push({ fileName: params.fileName });
+
+			return {
+				mediaFiles: [],
+				total: 0,
+				totalPages: 1,
+				isLoading: false,
+				isFetching: false,
+				error: null,
+				refetch: noop,
+				deletingIds: new Set<string>(),
+				deleteMediaFile: noopVoid,
+			};
+		},
+		useAdminRefreshAllMediaFiles: () => ({ refreshAllMediaFiles: noop, isRefreshingAll: false }),
+		useBulkDeleteMediaFiles: () => ({
+			isPending: false,
+			streamBlock: null,
+			deleteItems: noopVoid,
+			confirmStreamBlock: noopVoid,
+			dismissStreamBlock: noopVoid,
+		}),
+		useBulkRefreshMediaFiles: () => ({ isPending: false, mutateAsync: noop }),
+	}));
+
+	const stats = await import("@/client/hooks/use-admin-stats");
+	await mock.module("@/client/hooks/use-admin-stats", () => ({ ...stats, useAdminStats: () => ({ data: undefined }) }));
+
+	const trickplay = await import("@/client/hooks/use-admin-trickplay");
+	await mock.module("@/client/hooks/use-admin-trickplay", () => ({
+		...trickplay,
+		useDeleteTrickplayMany: () => ({ isPending: false, mutateAsync: noop }),
+	}));
+
+	const episodes = await import("@/client/hooks/use-episodes");
+	await mock.module("@/client/hooks/use-episodes", () => ({
+		...episodes,
+		useBulkRefreshEpisodes: () => ({ isPending: false, mutateAsync: noop }),
+	}));
+
+	await mock.module("@/pages/admin/media/components/media-list", () => ({ MediaList: TestMediaList }));
+	await mock.module("@/pages/admin/media/components/media-stats", () => ({ MediaStats: () => null }));
+	await mock.module("@/pages/admin/media/components/media-search-sort-bar", () => ({
+		MediaSearchSortBar: TestMediaSearchSortBar,
+	}));
+	await mock.module("@/pages/admin/media/components/trickplay-delete-description", () => ({ TrickplayDeleteDescription: () => null }));
+
+	({ default: AdminMediaPageComponent } = await import("@/pages/admin/media/media-page"));
+});
+
+afterEach(() => {
+	cleanup();
+	requests.length = 0;
+});
+registerDomSuite(() => mock.restore());
+
+function bootstrapFor(granted: Permission[]): Viewer {
+	return {
+		server: {
+			version: "1.4.0",
+			apiContractVersion: "1.4.0",
+			minWebVersion: "1.4.0",
+			status: "ok",
+			capabilities: { trickplay: true, downloads: true },
+		},
+		setup: { required: false, tokenRequired: false, next: "app" },
+		session: {
+			user: {
+				id: "viewer-1",
+				name: "Viewer",
+				email: "viewer@example.com",
+				emailVerified: true,
+				image: null,
+				role: "admin",
+				twoFactorEnabled: false,
+				createdAt: "2026-01-01T00:00:00.000Z",
+				updatedAt: "2026-01-01T00:00:00.000Z",
+			},
+			profile: null,
+			permissions: granted,
+			capabilities: { trickplay: true, downloads: true },
+			profileSelectionRequired: false,
+		},
+		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },
+	};
+}
+
+function stringParam(value: unknown): string | undefined {
+	return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+function numberParam(value: unknown): number | undefined {
+	if (typeof value === "number" && Number.isFinite(value)) return value;
+
+	return typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : undefined;
+}
+
+function createProbeRouter(initialEntry: string) {
+	const rootRoute = createRootRoute({ component: () => <Outlet /> });
+	const mediaRoute = createRoute({
+		getParentRoute: () => rootRoute,
+		path: "/admin/media/",
+		validateSearch: (search: Record<string, unknown>) => ({
+			q: stringParam(search.q),
+			sort: stringParam(search.sort),
+			page: numberParam(search.page),
+			libraryId: stringParam(search.libraryId),
+		}),
+		component: AdminMediaPageComponent,
+	});
+	const router = createRouter({
+		routeTree: rootRoute.addChildren([mediaRoute]),
+		history: createMemoryHistory({ initialEntries: [initialEntry] }),
+	});
+
+	return router;
+}
+
+function renderPage(router: ReturnType<typeof createProbeRouter>) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	client.setQueryData(viewerKeys.viewer(), bootstrapFor(["admin.access", "media.manage"]));
+
+	return render(
+		<QueryClientProvider client={client}>
+			<RouterProvider router={router} />
+		</QueryClientProvider>,
+	);
+}
+
+const sleep = (ms: number) =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, ms);
+	});
+
+function track(router: ReturnType<typeof createProbeRouter>) {
+	const attempts: unknown[] = [];
+	const originalNavigate = router.navigate.bind(router);
+	type NavigateFn = typeof router.navigate;
+	router.navigate = ((...args: Parameters<NavigateFn>) => {
+		attempts.push(args[0]);
+
+		return originalNavigate(...args);
+	}) as NavigateFn;
+	const seen: string[] = [];
+	router.subscribe("onResolved", () => seen.push(router.state.location.searchStr));
+
+	return { attempts, seen, mark: seen.length };
+}
+
+describe("admin media page ?q= resync (real router)", () => {
+	test("an external ?q= change primes the request at once and is never written back over", async () => {
+		const router = createProbeRouter("/admin/media/?q=anna");
+		const view = renderPage(router);
+		await view.findByLabelText("media search");
+		const { attempts, seen, mark } = track(router);
+
+		act(() => {
+			router.history.push("/admin/media/?q=external");
+		});
+
+		for (let tick = 0; tick < 100 && requests.at(-1)?.fileName !== "external"; tick++) {
+			await act(async () => {
+				await sleep(0);
+			});
+		}
+		const primedFileName = requests.at(-1)?.fileName;
+
+		await act(async () => {
+			await sleep(600);
+		});
+
+		expect(router.state.location.searchStr).toContain("q=external");
+		expect(seen.slice(mark)).toEqual(["?q=external"]);
+		expect(attempts).toEqual([]);
+		expect(primedFileName).toBe("external");
+	});
+
+	test("ordinary typing still debounces into the URL with exactly one write-back", async () => {
+		const router = createProbeRouter("/admin/media/");
+		const view = renderPage(router);
+		const input = await view.findByLabelText("media search");
+		await act(async () => {
+			await sleep(600);
+		});
+		const { attempts } = track(router);
+
+		fireEvent.change(input, { target: { value: "typed" } });
+		await act(async () => {
+			await sleep(600);
+		});
+
+		expect(router.state.location.searchStr).toContain("q=typed");
+		expect(requests.at(-1)?.fileName).toBe("typed");
+		expect(attempts).toHaveLength(1);
+	});
+
+	test("the search input follows an external ?q= change", async () => {
+		const router = createProbeRouter("/admin/media/?q=anna");
+		const view = renderPage(router);
+		const input = await view.findByLabelText("media search");
+
+		act(() => {
+			router.history.push("/admin/media/?q=external");
+		});
+
+		await waitFor(() => expect((input as HTMLInputElement).value).toBe("external"));
+	});
+});
