@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useDetailsActions, useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -18,9 +18,10 @@ export default function DetailsByIdPage() {
 }
 
 function DetailsContent({ id }: { id: string }) {
-	const detailsViewQuery = useDetailsView(id);
+	const detailsQuery = useDetailsMetadata(id);
+	const actionsQuery = useDetailsActions(id);
 	const layout = useDetailsViewPreferences();
-	usePageTitle(detailsViewQuery.data?.metadata.title);
+	usePageTitle(detailsQuery.data?.title);
 
 	// A title page opened from a scrolled list must start at the top. Reset once per mount
 	// (the page is keyed by id), so the skeleton-to-content swap does not move it again.
@@ -28,29 +29,29 @@ function DetailsContent({ id }: { id: string }) {
 		window.scrollTo(0, 0);
 	}, []);
 
-	if (detailsViewQuery.isLoading) return <DetailsPageSkeleton />;
+	if (detailsQuery.isLoading) return <DetailsPageSkeleton />;
 
-	if (detailsViewQuery.isError || !detailsViewQuery.data) {
+	if (detailsQuery.isError || !detailsQuery.data) {
 		return (
 			<div className="cinema-page">
 				<div className="cinema-shell">
 					<AppErrorState
 						title={m.web_details_fetch_failed()}
 						description={m.web_check_connection()}
-						error={detailsViewQuery.error}
-						onRetry={() => detach(detailsViewQuery.refetch())}
+						error={detailsQuery.error}
+						onRetry={() => detach(detailsQuery.refetch())}
 					/>
 				</div>
 			</div>
 		);
 	}
 
-	const metadata = detailsViewQuery.data.metadata;
+	const metadata = detailsQuery.data;
 
 	return (
 		<div className="cinema-page">
 			<DetailsHeader metadata={metadata} />
-			<DetailsSections metadata={metadata} id={id} layout={layout} />
+			<DetailsSections metadata={metadata} id={id} layout={layout} actions={actionsQuery.data} />
 		</div>
 	);
 }

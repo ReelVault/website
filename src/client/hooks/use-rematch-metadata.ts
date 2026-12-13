@@ -25,7 +25,7 @@ export function useRematchMetadata({
 	const invalidateMetadataViews = () =>
 		Promise.all([
 			queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-			queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 			queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
 			queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
 			queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),

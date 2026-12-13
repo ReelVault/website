@@ -137,8 +137,37 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 	"providers.externalId",
 );
 
-/** The details header and its info block: everything the first screen reads, without the cast list. */
-export const detailsViewFields = metadataDetailsFields;
+/**
+ * The details page hero fields: everything the first screen reads, without the cast list.
+ * (`state`/`actions` arrive via `include=`, not fields — see `detailsMetadataQueryOptions`.)
+ */
+export const detailsMetadataFields = defineFields<MetadataWithRelation>()(
+	"id",
+	"type",
+	"title",
+	"originalTitle",
+	"overview",
+	"releaseDate",
+	"genres.id",
+	"genres.name",
+	"collections.id",
+	"collections.name",
+	"companies.id",
+	"companies.name",
+	"companies.imageId",
+	"crew.job",
+	"crew.data.id",
+	"crew.data.name",
+	"images.imageType",
+	"images.data.id",
+	"images.data.updatedAt",
+	"rating",
+	"keywords.id",
+	"keywords.name",
+	"providers.id",
+	"providers.name",
+	"providers.externalId",
+);
 
 /** The cast section of a title page, fetched when that section is about to scroll into view. */
 export const metadataCastFields = defineFields<MetadataWithRelation>()(
@@ -201,6 +230,68 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 	"mediaFiles.isDefault",
 	"mediaFiles.duration",
 );
+
+/** Slim episode index for progress counts and the history dialog picker: identity, season link, label, file ids. */
+export const episodeIndexFields = defineFields<EpisodeWithRelations>()("id", "seasonId", "title", "episodeNumber", "mediaFiles.id");
+
+/** Media-file rows as the details versions section, multiple-files badge and player version switcher read them. */
+export const mediaFileListFields = defineFields<MediaFileWithRelation>()(
+	"id",
+	"episodeId",
+	"movieId",
+	"isDefault",
+	"fileName",
+	"filePath",
+	"size",
+	"duration",
+	"bitRate",
+	"formatName",
+	"qualityTag",
+	"source",
+	"edition",
+	"library.id",
+	"library.name",
+);
+
+/** One file's probed streams, as the details info-tab spec badges read them. */
+export const mediaFileTechnicalFields = defineFields<MediaFileWithRelation>()(
+	"videoStreams.width",
+	"videoStreams.height",
+	"videoStreams.colorTransfer",
+	"videoStreams.doviProfile",
+	"videoStreams.bitRate",
+	"videoStreams.isDefault",
+	"audioStreams.codecName",
+	"audioStreams.codecLongName",
+	"audioStreams.bitRate",
+	"audioStreams.isDefault",
+);
+
+/**
+ * Details season episodes: the episode fields the cards render plus each file's version label
+ * fields (the player drawer's narrower `episodeFields` would blank edition/quality/source text).
+ */
+export const episodeDetailsFields = defineFields<EpisodeWithRelations>()(
+	"id",
+	"seasonId",
+	"imageId",
+	"title",
+	"overview",
+	"episodeType",
+	"episodeNumber",
+	"absoluteNumber",
+	"airDate",
+	"mediaFiles.id",
+	"mediaFiles.isDefault",
+	"mediaFiles.duration",
+	"mediaFiles.fileName",
+	"mediaFiles.edition",
+	"mediaFiles.qualityTag",
+	"mediaFiles.source",
+	"mediaFiles.formatName",
+);
+
+export type EpisodeDetailsItem = SelectFields<EpisodeWithRelations, typeof episodeDetailsFields>;
 
 export const personDetailsFields = defineFields<Person>()("id", "name", "imageId", "biography", "birthday", "knownCredits", "updatedAt");
 

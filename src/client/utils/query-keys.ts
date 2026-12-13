@@ -5,8 +5,8 @@ import type { UniversalSearchRequest } from "./search-request";
 export const metadataKeys = {
 	all: ["metadata"] as const,
 	byId: (id: string) => [...metadataKeys.all, id] as const,
-	detailsView: (id: string) => [...metadataKeys.all, "details-view", id] as const,
-	detailsViewScope: (id: string, scope: "core" | "seasons" | "files") => [...metadataKeys.detailsView(id), scope] as const,
+	details: (id: string) => [...metadataKeys.all, "details", id] as const,
+	detailsActions: (id: string) => [...metadataKeys.details(id), "actions"] as const,
 	cast: (id: string) => [...metadataKeys.all, "cast", id] as const,
 	statuses: () => [...metadataKeys.all, "filter-options", "statuses"] as const,
 	related: (id: string) => [...metadataKeys.all, "related", id] as const,
@@ -219,6 +219,7 @@ export const mediaKeys = {
 	/** First-file-only projection (`id,metadataId`, limit 1) for card link targets; a different shape from `byMetadata`/`byEpisode`, so its own keys. */
 	firstByMetadata: (metadataId: string | null | undefined) => ["media-files", "first-by-metadata", metadataId] as const,
 	firstByEpisode: (episodeId: string | null | undefined) => ["media-files", "first-by-episode", episodeId] as const,
+	technical: (mediaFileId: string | null | undefined) => ["media-files", mediaFileId, "technical"] as const,
 	artifacts: (mediaFileId?: string) => ["media-files", mediaFileId, "artifacts"] as const,
 	artifactContent: (mediaFileId?: string, artifactId?: string) => ["media-files", mediaFileId, "artifacts", artifactId, "vtt"] as const,
 	adminFiles: (params?: { page?: number; limit?: number; fileName?: string; libraryId?: string; sortBy?: string; sortOrder?: string }) =>
@@ -390,6 +391,8 @@ export const episodeKeys = {
 		limit !== undefined
 			? ([...episodeKeys.all, "metadata", metadataId, limit] as const)
 			: ([...episodeKeys.all, "metadata", metadataId] as const),
+	/** Details-projection episodes of one season (a different fields shape from `bySeason`'s drawer projection). */
+	detailsBySeason: (seasonId: string | null) => [...episodeKeys.all, "details", seasonId] as const,
 	upNextAll: (metadataId: string) => [...episodeKeys.all, "up-next", metadataId] as const,
 	upNext: (metadataId: string, limit: number) => [...episodeKeys.upNextAll(metadataId), limit] as const,
 	neighborsAll: (metadataId: string) => [...episodeKeys.all, "neighbors", metadataId] as const,

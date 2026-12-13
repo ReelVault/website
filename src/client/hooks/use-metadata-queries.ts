@@ -1,8 +1,8 @@
-import type { DetailsViewSection, MetadataSorting, MetadataType } from "@reelvault/sdk";
+import type { MetadataSorting, MetadataState, MetadataType, MetadataWithRelation, SelectFields } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import {
-	detailsViewFields,
+	detailsMetadataFields,
 	discoverCardFields,
 	metadataCardFields,
 	metadataCastFields,
@@ -21,35 +21,39 @@ export function useMetadata(metadataId: string) {
 }
 
 /**
- * The details page asks for the composite in three scopes so the header never waits for the file list or the
- * episode tree: the core (user state, smart play) answers first, seasons and files load with their own sections.
+ * The details hero row in one granular request: the projected title row (crew, rating, providers
+ * and collections included) plus the profile `state`, via the single-id list read — the by-id
+ * core response no longer carries those relations. Action decisions come from their own by-id
+ * `include=actions` query below; smart play, playback progress and the viewer's rating are
+ * separate small queries owned by their sections, so the hero paints on this row alone.
  */
-const coreSections = ["userState", "smartPlay"] satisfies DetailsViewSection[];
-const seasonSections = ["seasons", "userState"] satisfies DetailsViewSection[];
-const fileSections = ["mediaFiles", "userState"] satisfies DetailsViewSection[];
+export type DetailsMetadata = SelectFields<MetadataWithRelation, typeof detailsMetadataFields> & {
+	state?: MetadataState;
+};
 
-export const detailsViewQueryOptions = (id: string) =>
+export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: metadataKeys.detailsViewScope(id, "core"),
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: detailsViewFields, include: coreSections }),
+		queryKey: metadataKeys.details(id),
+		queryFn: async (): Promise<DetailsMetadata | undefined> =>
+			(await reelvault.metadata.getAll({ metadataIds: id, fields: detailsMetadataFields, include: ["state"], limit: 1 })).data[0],
 		staleTime: 30_000,
 	});
 
-const detailsSeasonsQueryOptions = (id: string) =>
+export function useDetailsMetadata(id: string) {
+	return useQuery({ ...detailsMetadataQueryOptions(id), enabled: Boolean(id) });
+}
+
+/** The server-owned action decisions for one title (`include=actions` on the by-id core read). */
+export const detailsActionsQueryOptions = (id: string) =>
 	queryOptions({
-		queryKey: metadataKeys.detailsViewScope(id, "seasons"),
-		// This scope's consumers never read `metadata` — project it to the id only instead of re-shipping the full header row.
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: seasonSections }),
+		queryKey: metadataKeys.detailsActions(id),
+		queryFn: async () => (await reelvault.metadata.getById(id, { include: ["actions"] })).actions,
 		staleTime: 30_000,
 	});
 
-const detailsFilesQueryOptions = (id: string) =>
-	queryOptions({
-		queryKey: metadataKeys.detailsViewScope(id, "files"),
-		// Same id-only projection as the seasons scope: consumers read `mediaFiles`/`userState`/`actions`, never `metadata`.
-		queryFn: () => reelvault.metadata.getDetailsView(id, { fields: "id", include: fileSections }),
-		staleTime: 30_000,
-	});
+export function useDetailsActions(id: string) {
+	return useQuery({ ...detailsActionsQueryOptions(id), enabled: Boolean(id) });
+}
 
 /** The cast of a title from its own request, so the header never waits for hundreds of people. */
 export function useMetadataCast(metadataId: string, options?: { enabled?: boolean }) {
@@ -59,18 +63,6 @@ export function useMetadataCast(metadataId: string, options?: { enabled?: boolea
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 5 * 60_000,
 	});
-}
-
-export function useDetailsView(id: string) {
-	return useQuery({ ...detailsViewQueryOptions(id), enabled: Boolean(id) });
-}
-
-export function useDetailsSeasonsView(id: string) {
-	return useQuery({ ...detailsSeasonsQueryOptions(id), enabled: Boolean(id) });
-}
-
-export function useDetailsFilesView(id: string) {
-	return useQuery({ ...detailsFilesQueryOptions(id), enabled: Boolean(id) });
 }
 
 export function useMetadataRelated(metadataId: string, options?: { enabled?: boolean }) {

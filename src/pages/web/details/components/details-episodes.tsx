@@ -1,7 +1,7 @@
-import type { SeasonWithEpisodes } from "@reelvault/sdk";
 import { useNavigate } from "@tanstack/react-router";
 import { useRefreshEpisode, useRefreshEpisodeImage } from "@/client/hooks/use-episodes";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
+import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -9,15 +9,14 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { DetailsEpisodeCard } from "./details-episode-card";
 
-// Episodes ride the details-view composite (seasons carry their full episode
-// lists), so this section is a pure render of view data — no fetch, no paging.
+// Episodes arrive from the season's own granular query (see DetailsSeasons); this list is a pure render.
 export function DetailsEpisodes({
 	metadataId,
 	episodes,
 	playback,
 }: {
 	metadataId: string;
-	episodes: SeasonWithEpisodes["episodes"];
+	episodes: EpisodeDetailsItem[];
 	playback?: {
 		totalEpisodes?: number;
 		completedEpisodes?: number;

@@ -1,9 +1,10 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
+import { useDetailsActions } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
-import type { detailsViewFields } from "@/client/utils/fields";
+import type { detailsMetadataFields } from "@/client/utils/fields";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -27,15 +28,15 @@ const handleCopyLink = async () => {
 	await copyToClipboard(window.location.href, m.components_collection_card_title_link());
 };
 
-export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsViewFields> }) {
+export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsMetadataFields> }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
 	const { refreshMetadata, refreshImages } = useLazyMetadataRefresh(metadata.id);
 
-	// Smart play and the server-owned action decisions come with the details payload.
-	const { data: view } = useDetailsView(metadata.id);
-	const playableMediaFileId = view?.smartPlay?.mediaFileId;
-	const actions = view?.actions;
+	// Action decisions come from the by-id `include=actions` query; smart play is the viewer's own suggestion query.
+	const { data: actions } = useDetailsActions(metadata.id);
+	const { data: suggestionData } = usePlaybackSuggestion(metadata.id);
+	const playableMediaFileId = suggestionData?.suggestion?.mediaFileId;
 
 	const blurred = useBackdropBlur();
 	const backdrop = getMetadataBackdrop(metadata);
@@ -97,7 +98,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						/>
 
 						<div className="mb-8 flex flex-wrap items-center gap-3">
-							<DetailsPlayButton suggestion={view?.smartPlay} decision={actions?.play} />
+							<DetailsPlayButton suggestion={suggestionData?.suggestion} decision={actions?.play} />
 							<DetailsWatchlistButton metadataId={metadata.id} />
 							{metadata.type === "movie" && <DetailsAddToPlaylist metadataId={metadata.id} />}
 							<PluginSlotHost

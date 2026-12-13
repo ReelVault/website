@@ -1,5 +1,7 @@
-import type { AddTitleHistoryEntry, SeasonWithEpisodes } from "@reelvault/sdk";
+import type { AddTitleHistoryEntry } from "@reelvault/sdk";
 import { startTransition, useState } from "react";
+import { useEpisodesIndex } from "@/client/hooks/use-episodes";
+import { useSeasons } from "@/client/hooks/use-seasons";
 import { useAddTitleHistory } from "@/client/hooks/use-title-history";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,23 +37,32 @@ function isValidViewingDate(value: string): boolean {
 	return isRealDay && value <= todayDateOnly();
 }
 
-function episodeLabel(season: SeasonWithEpisodes, episode: SeasonWithEpisodes["episodes"][number]): string {
-	const number = m.user_history_season_episode({ season: season.seasonNumber, episode: episode.episodeNumber });
+function episodeLabel(seasonNumber: number, episode: { title?: string | null; episodeNumber: number }): string {
+	const number = m.user_history_season_episode({ season: seasonNumber, episode: episode.episodeNumber });
 
 	return episode.title ? `${number} · ${episode.title}` : number;
 }
 
 export function DetailsAddViewingDialog({
 	metadataId,
-	seasons,
 	open,
 	onOpenChange,
 }: {
 	metadataId: string;
-	seasons: SeasonWithEpisodes[];
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	// The dialog mounts only when opened, so its season/episode lists are fetched here on open
+	// (both queries are cache-shared with the seasons section when it has already loaded).
+	const { data: seasonsPage } = useSeasons(metadataId);
+	const { data: episodesPage } = useEpisodesIndex(metadataId);
+	const seasons = seasonsPage?.data ?? [];
+	const episodesBySeason = new Map<string, Array<{ id: string; title?: string | null; episodeNumber: number }>>();
+	for (const episode of episodesPage?.data ?? []) {
+		const list = episodesBySeason.get(episode.seasonId) ?? [];
+		list.push(episode);
+		episodesBySeason.set(episode.seasonId, list);
+	}
 	const [date, setDate] = useState(todayDateOnly);
 	const [episodeId, setEpisodeId] = useState("");
 	const [invalidDate, setInvalidDate] = useState(false);
@@ -124,9 +135,9 @@ export function DetailsAddViewingDialog({
 								</SelectTrigger>
 								<SelectContent>
 									{seasons.flatMap((season) =>
-										season.episodes.map((episode) => (
+										(episodesBySeason.get(season.id) ?? []).map((episode) => (
 											<SelectItem key={episode.id} value={episode.id}>
-												{episodeLabel(season, episode)}
+												{episodeLabel(season.seasonNumber, episode)}
 											</SelectItem>
 										)),
 									)}

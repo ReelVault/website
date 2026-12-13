@@ -3,6 +3,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
+import { mediaFileListFields, mediaFileTechnicalFields } from "../utils/fields";
 import { mediaKeys, mePlaybackKeys, metadataKeys } from "../utils/query-keys";
 
 export function useMediaFilesByMetadata(metadataId: string | null | undefined, options?: { enabled?: boolean }) {
@@ -14,11 +15,26 @@ export function useMediaFilesByMetadata(metadataId: string | null | undefined, o
 			const res = await reelvault.media.getAll({
 				metadataId,
 				limit: 100,
+				fields: mediaFileListFields,
 			});
 
 			return res.data;
 		},
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
+		staleTime: 1000 * 60 * 10,
+	});
+}
+
+/** One file's probed stream fields for the details info-tab specs — fetched for the default file only, never for every file of a series. */
+export function useMediaFileTechnical(mediaFileId: string | null | undefined, options?: { enabled?: boolean }) {
+	return useQuery({
+		queryKey: mediaKeys.technical(mediaFileId),
+		queryFn: async () => {
+			if (!mediaFileId) return null;
+
+			return await reelvault.media.getById(mediaFileId, { fields: mediaFileTechnicalFields });
+		},
+		enabled: (options?.enabled ?? true) && Boolean(mediaFileId),
 		staleTime: 1000 * 60 * 10,
 	});
 }
@@ -49,7 +65,7 @@ export function useRefreshMediaFile(metadataId?: string) {
 		onSuccess: async () => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: mediaKeys.files() }),
-				...(metadataId ? [queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) })] : []),
+				...(metadataId ? [queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) })] : []),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
 			]);

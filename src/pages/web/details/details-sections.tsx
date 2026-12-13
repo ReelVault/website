@@ -1,11 +1,12 @@
+import type { ResourceActions } from "@reelvault/sdk";
 import { lazy, Suspense } from "react";
 import type { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
-import { type useDetailsView, useMetadataCast } from "@/client/hooks/use-metadata-queries";
+import { type useDetailsMetadata, useMetadataCast } from "@/client/hooks/use-metadata-queries";
 import { LazyRender } from "@/components/lazy-render";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
 
-type Metadata = NonNullable<ReturnType<typeof useDetailsView>["data"]>["metadata"];
+type Metadata = NonNullable<ReturnType<typeof useDetailsMetadata>["data"]>;
 type Layout = ReturnType<typeof useDetailsViewPreferences>;
 
 // Below-fold sections — LazyRender guards mounting, lazy() also guards the code (chunk).
@@ -91,7 +92,17 @@ function ActorShelves({ metadataId }: { metadataId: string }) {
 	));
 }
 
-export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; id: string; layout: Layout }) {
+export function DetailsSections({
+	metadata,
+	id,
+	layout,
+	actions,
+}: {
+	metadata: Metadata;
+	id: string;
+	layout: Layout;
+	actions?: ResourceActions;
+}) {
 	return (
 		<div className="cinema-canvas flex flex-col gap-12 pt-12 lg:gap-20">
 			<LazyRender minHeight={260} rootMargin="400px 0px">
@@ -106,7 +117,7 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 				<LazyRender minHeight={200} rootMargin="400px 0px">
 					{() => (
 						<Suspense fallback={null}>
-							<LazyDetailsFiles metadataId={metadata.id} />
+							<LazyDetailsFiles metadataId={metadata.id} actions={actions} />
 						</Suspense>
 					)}
 				</LazyRender>
@@ -117,7 +128,7 @@ export function DetailsSections({ metadata, id, layout }: { metadata: Metadata; 
 					{() => (
 						<Suspense fallback={null}>
 							{/* key: remount on title change so stored/picked season state resets. */}
-							<LazyDetailsSeasons key={metadata.id} metadataId={metadata.id} />
+							<LazyDetailsSeasons key={metadata.id} metadataId={metadata.id} actions={actions} />
 						</Suspense>
 					)}
 				</LazyRender>

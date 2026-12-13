@@ -3,7 +3,7 @@ import { type QueryClient, useInfiniteQuery, useMutation, useQueryClient } from 
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { metadataKeys, titleHistoryKeys } from "../utils/query-keys";
+import { mePlaybackKeys, metadataKeys, titleHistoryKeys } from "../utils/query-keys";
 
 const HISTORY_PAGE_LIMIT = 20;
 
@@ -33,7 +33,9 @@ export function useTitleHistory(metadataId: string) {
 async function invalidateTitleState(queryClient: QueryClient, metadataId: string): Promise<void> {
 	await Promise.all([
 		queryClient.invalidateQueries({ queryKey: titleHistoryKeys.forTitle(metadataId) }),
-		queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+		// A recorded/removed viewing changes the title's watch state (hero `state`) and its playback progress.
+		queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
+		queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progress(metadataId) }),
 	]);
 }
 

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
-import type { RatingScale } from "@/utils/rating-scale";
-import { LIBRARY_LETTERS, ratingFilterLabel, watchedLabel } from "./library-filter-controls.utils";
+import { LIBRARY_LETTERS, ratingLabel, watchedLabel } from "./library-filter-controls.utils";
 import {
 	isOneOf,
 	LIBRARY_RATING_VALUES,
@@ -155,12 +154,10 @@ export function RatingFilterControl({
 	value,
 	onChange,
 	counts,
-	scale = "like",
 }: {
 	value: LibraryRatingFilter;
 	onChange: (value: LibraryRatingFilter) => void;
 	counts?: Readonly<Record<string, number>>;
-	scale?: RatingScale;
 }) {
 	return (
 		<ToggleGroup
@@ -176,7 +173,7 @@ export function RatingFilterControl({
 		>
 			{LIBRARY_RATING_VALUES.map((option) => (
 				<ToggleGroupItem key={option} value={option}>
-					{ratingFilterLabel(option, scale)}
+					{ratingLabel(option)}
 					<OptionCount count={counts?.[option]} />
 				</ToggleGroupItem>
 			))}

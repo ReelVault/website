@@ -1,6 +1,6 @@
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AdminRefreshButtons } from "@/components/media-files/media-files-admin-actions";
 import { MediaFilesList } from "@/components/media-files/media-files-list";
@@ -15,8 +15,8 @@ export default function MediaFilesPage() {
 	const { id } = useParams({ from: "/_web/media-files/$id" });
 	const { episode } = useSearch({ from: "/_web/media-files/$id" });
 	const { hasPermission } = useViewer();
-	const detailsQuery = useDetailsView(id);
-	const title = detailsQuery.data?.metadata.title;
+	const detailsQuery = useDetailsMetadata(id);
+	const title = detailsQuery.data?.title;
 
 	usePageTitle(title ? m.components_media_files_params_for({ title }) : m.components_media_files_data_heading());
 

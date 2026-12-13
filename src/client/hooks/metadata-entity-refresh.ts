@@ -18,7 +18,7 @@ function invalidateEntity(queryClient: QueryClient, metadataId: string): Promise
 	// isn't updated yet anyway.
 	return Promise.all([
 		queryClient.invalidateQueries({ queryKey: metadataKeys.byId(metadataId) }),
-		queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+		queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 		queryClient.invalidateQueries({ queryKey: metadataKeys.cast(metadataId) }),
 		queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
 	]);

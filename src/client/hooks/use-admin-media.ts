@@ -292,7 +292,7 @@ export function useAdminReassignMediaFile() {
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
 			];
 			if (body.targetMetadataId) {
-				invalidations.push(queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(body.targetMetadataId) }));
+				invalidations.push(queryClient.invalidateQueries({ queryKey: metadataKeys.details(body.targetMetadataId) }));
 			}
 
 			await Promise.all(invalidations);

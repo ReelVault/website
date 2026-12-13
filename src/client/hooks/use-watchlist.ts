@@ -161,7 +161,7 @@ export function useWatchlistToggle() {
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.itemsAll() }),
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.countsAll() }),
 				// The details view keeps userState.inWatchlist from the composite.
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+				queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 			]);
 		},
 		onError: (error, { metadataId }, context) => {

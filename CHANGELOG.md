@@ -8,6 +8,10 @@
 - **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions`, `/me/navigation` and the profile preferences, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
 - **Local videos in the navigation** — a "Local videos" entry sits in the top menu next to Movies and Series once the server has a local videos library. It opens the first library, its hover panel lists every local videos library with the same quick filters, and each library has its own page at `/local-videos/<id>` with the usual search, filters, sorting and library switcher. The entry stays hidden while there is no such library.
 
+### UI
+
+- **User ratings are the three buckets only** — the exact 0–10 score, the rating-scale setting (like / 1–5 / 1–10) and its numeric readout are gone. The details page offers dislike, like and love (0–2), the rated shelf on the home page and the library "my rating" filter describe the same buckets, and catalog ratings from providers are unchanged.
+
 ### Fixes
 
 - **A profile switch clears every profile-scoped cache** — title history, episode progress/up-next and search results now reset together with the rest, so a switched profile cannot read the previous profile's data; the watch-status batch resets too. Pinned by a mutation-checked test.
@@ -50,6 +54,7 @@
 - **Discovery shelves below the fold wait for the viewport** — the second shelf wave no longer starts while it is off screen: without scrolling, 3 → 0 requests and 5,926 → 4,761 B; scrolling through fires the same requests as before with an identical final DOM.
 - **Library filters start with the grid** — facets and genres are requested when their first consumer can render instead of one gate later: with the libraries response delayed 800 ms, request start moves 884 → 366 ms, same request count and bytes, grid paint unchanged.
 - **The playlist header reads one playlist** — `playlists.get(id)` replaces the list fetch plus client-side filter: header 986 → 389 ms with the old list delayed 900 ms, 1 → 0 list requests on the route, 3,309 → 3,071 B, and the not-found state is unchanged.
+- **Details loads section by section** — the Details page no longer calls the composite `details-view`: hero, actions, smart play, progress, rating, seasons/episodes, movie versions and the history dialog each own a granular query (the history dialog fetches seasons only when opened). With a secondary section delayed 800 ms the hero paints at 390 ms instead of 976 ms, bytes before hero paint drop 2,475 → 1,264 B, and the details-page chunk shrinks by 1,861 B. Total requests rise by design (+6 TV / +4 movie, per-section reads) while nothing before hero paint increases.
 
 # v1.6.1
 

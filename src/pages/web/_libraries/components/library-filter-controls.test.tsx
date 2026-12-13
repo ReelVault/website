@@ -15,10 +15,9 @@ afterEach(() => cleanup());
 registerDomSuite();
 
 describe("rating filter display", () => {
-	test("describes the stored like bucket on the chosen scale", () => {
-		const view = render(<RatingFilterControl value="liked" onChange={noChange} scale="five" counts={{ liked: 4 }} />);
+	test("describes the stored like bucket", () => {
+		const view = render(<RatingFilterControl value="liked" onChange={noChange} counts={{ liked: 4 }} />);
 
-		expect(view.getByRole("button", { name: "Liked (2+/5) 4" })).not.toBeNull();
-		expect(view.queryByRole("button", { name: "Liked" })).toBeNull();
+		expect(view.getByRole("button", { name: "Liked 4" })).not.toBeNull();
 	});
 });

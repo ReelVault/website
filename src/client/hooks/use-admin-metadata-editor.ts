@@ -13,7 +13,9 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const metadataQuery = useQuery({
 		queryKey: metadataKeys.adminEditor(metadataId),
 		enabled: Boolean(metadataId),
-		queryFn: () => reelvault.metadata.getById(metadataId),
+		// The editor needs the full relation row (crew/providers/rating/locked fields), which the
+		// by-id core response no longer carries — the single-id list read still returns it whole.
+		queryFn: async () => (await reelvault.metadata.getAll({ metadataIds: metadataId, limit: 1 })).data[0],
 		staleTime: 300_000,
 	});
 	// Metadata edits surface in every domain view (lists, search, details,

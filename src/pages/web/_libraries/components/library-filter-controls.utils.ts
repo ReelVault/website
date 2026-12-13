@@ -1,5 +1,4 @@
 import { m } from "@/paraglide/messages";
-import type { RatingScale } from "@/utils/rating-scale";
 import type { LibraryRatingFilter, LibraryWatchedFilter } from "./use-library-logic";
 
 export const LIBRARY_LETTERS = [
@@ -52,18 +51,6 @@ export function watchedLabel(value: LibraryWatchedFilter): string {
 
 export function ratingLabel(value: LibraryRatingFilter): string {
 	return RATING_LABELS[value]();
-}
-
-/**
- * User ratings are stored server-side as a 0–2 bucket; the numeric scales only
- * change how that bucket is described in the filter (4/10 and up is "liked").
- */
-export function ratingFilterLabel(value: LibraryRatingFilter, scale: RatingScale): string {
-	if (value === "all" || value === "unrated" || scale === "like") return ratingLabel(value);
-	const min = scale === "five" ? 2 : 4;
-	const max = scale === "five" ? 5 : 10;
-
-	return value === "liked" ? m.web_rating_filter_liked_threshold({ min, max }) : m.web_rating_filter_disliked_threshold({ min, max });
 }
 
 export function resolutionLabel(value: string): string {

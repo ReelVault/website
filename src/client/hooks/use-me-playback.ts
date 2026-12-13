@@ -59,7 +59,7 @@ export function usePlaybackMutations(metadataId?: string) {
 		];
 		if (metadataId) {
 			invalidations.push(
-				queryClient.invalidateQueries({ queryKey: metadataKeys.detailsView(metadataId) }),
+				queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 				queryClient.invalidateQueries({ queryKey: episodeKeys.seriesProgress(metadataId) }),
 				queryClient.invalidateQueries({ queryKey: episodeKeys.upNextAll(metadataId) }),
 			);

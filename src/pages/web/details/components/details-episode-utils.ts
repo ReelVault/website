@@ -1,9 +1,12 @@
-import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
 
-type EpisodeForBoundary = SeasonWithEpisodes["episodes"][number];
+/** The episode fields the progress-boundary helpers read — satisfied by both full and projected episode rows. */
+interface EpisodeForBoundary {
+	id: string;
+	mediaFiles: ReadonlyArray<{ id: string; isDefault?: boolean | null }>;
+}
 interface PlaybackForBoundary {
 	episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
 	fileProgress?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null } | undefined>;

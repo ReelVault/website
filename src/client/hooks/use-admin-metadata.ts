@@ -107,7 +107,7 @@ export function useMetadataStatuses() {
 	return useQuery({
 		queryKey: metadataKeys.statuses(),
 		queryFn: () => reelvault.catalog.getFilterOptions(),
-		select: (options) => options.statuses.map((status) => status.value),
+		select: (options) => options.statuses?.map((status) => status.value) ?? [],
 		staleTime: 300_000,
 	});
 }

@@ -1,5 +1,5 @@
 import { Calendar, Check, Clock, Layers } from "lucide-react";
-import type { useEpisodes } from "@/client/hooks/use-episodes";
+import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
@@ -7,7 +7,7 @@ import { formatDuration } from "@/utils/duration-utils";
 import { shortDateFormatter } from "@/utils/format-utils";
 import { getProgressPercent } from "./details-episode-utils";
 
-type EpisodeItem = NonNullable<ReturnType<typeof useEpisodes>["data"]>["data"][number];
+type EpisodeItem = EpisodeDetailsItem;
 
 interface DetailsEpisodeInfoProps {
 	episode: EpisodeItem;

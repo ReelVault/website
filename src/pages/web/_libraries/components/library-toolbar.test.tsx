@@ -13,7 +13,6 @@ const noop = () => undefined;
 overwriteGetLocale(() => "en");
 ensureDom();
 
-await mock.module("@/client/hooks/use-rating-scale", () => ({ useRatingScale: () => "like" }));
 await mock.module("@/hooks/use-overlay-history", () => ({ useOverlayHistory: () => undefined }));
 
 const { act, cleanup, fireEvent, render } = await import("@testing-library/react");

@@ -1,8 +1,9 @@
+import type { ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Clock, FileVideo, Folder, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
-import { useRefreshMediaFile } from "@/client/hooks/use-media";
-import { useDetailsFilesView } from "@/client/hooks/use-metadata-queries";
+import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
+import { useMediaFilesByMetadata, useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
@@ -26,29 +27,27 @@ import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
 import { formatBitrate } from "@/utils/format-utils";
 import { DetailsSection } from "../components/details-section";
 
-export function DetailsFiles({ metadataId }: { metadataId: string }) {
-	// Files, progress and action decisions come from the details-view composite.
-	const { data: view, error, refetch: refetchDetailsView } = useDetailsFilesView(metadataId);
-	const playback = view?.userState.progress ?? undefined;
-	const play = actionDecision(view?.actions, "play");
+export function DetailsFiles({ metadataId, actions }: { metadataId: string; actions?: ResourceActions }) {
+	// The version list is the shared projected media-files query; per-file progress is the viewer's playback progress.
+	const { data: files, error, refetch: refetchFiles } = useMediaFilesByMetadata(metadataId);
+	const { data: playback } = usePlaybackProgress(metadataId);
+	const play = actionDecision(actions, "play");
 	const { hasPermission } = useViewer();
 	const canManageFiles = hasPermission("media.manage");
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
 
-	if (view === undefined) {
+	if (files === undefined) {
 		return (
 			<DetailsSection title={m.web_available_video_versions()}>
 				<AppErrorState
 					title={m.web_versions_fetch_failed()}
 					description={m.web_check_connection()}
 					error={error}
-					onRetry={() => detach(refetchDetailsView())}
+					onRetry={() => detach(refetchFiles())}
 				/>
 			</DetailsSection>
 		);
 	}
-
-	const files = view.mediaFiles;
 	if (files.length <= 1) return null;
 
 	// Same name + size in different folders is a legitimate second copy, not a

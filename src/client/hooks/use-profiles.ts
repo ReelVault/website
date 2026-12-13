@@ -52,7 +52,7 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 		// `/me` series progress and up-next lists, so the whole root goes — the
 		// same trade the `metadata` root below already makes for userState.
 		episodeKeys.all,
-		// `metadata` carries profile-scoped state: detailsView.userState
+		// `metadata` carries profile-scoped state: the details hero `state`
 		// (watchlist/rating/progress) and library queries with watched/rating filters.
 		metadataKeys.all,
 	]) {

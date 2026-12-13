@@ -25,7 +25,7 @@ const card = { limit: SHELF_LIMIT, fields: discoverCardFields } as const;
 
 const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
 	recommendations: async () => {
-		const result = await reelvault.discover.listRecommendations({ ...card, include: "reasons" });
+		const result = await reelvault.discover.listRecommendations({ ...card, include: ["reasons"] });
 
 		return { items: result.data, reasons: result.reasons };
 	},

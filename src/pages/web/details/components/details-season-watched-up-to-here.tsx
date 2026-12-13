@@ -1,6 +1,6 @@
-import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
 import { useEffect } from "react";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
+import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -14,7 +14,7 @@ export function SeasonWatchedUpToHere({
 	shortcutEnabled,
 }: {
 	metadataId: string;
-	episodes: SeasonWithEpisodes["episodes"];
+	episodes: EpisodeDetailsItem[];
 	playback?: {
 		episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
 	};

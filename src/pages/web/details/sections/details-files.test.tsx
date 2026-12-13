@@ -14,17 +14,12 @@ beforeAll(() => ensureDom());
 await mockRouter();
 
 let files: MediaFile[] = [];
-await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsFilesView: () => ({
-		data: { mediaFiles: files, userState: { progress: null }, actions: {} },
-		error: null,
-		refetch: () => undefined,
-	}),
-}));
 await mock.module("@/client/hooks/use-viewer", () => ({ useViewer: () => ({ hasPermission: () => false }) }));
 await mock.module("@/client/hooks/use-media", () => ({
+	useMediaFilesByMetadata: () => ({ data: files, error: null, refetch: () => undefined }),
 	useRefreshMediaFile: () => ({ refreshMediaFile: () => undefined, refreshingMediaFileId: null }),
 }));
+await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackProgress: () => ({ data: undefined }) }));
 
 const { cleanup, render } = await import("@testing-library/react");
 const { DetailsFiles } = await import("@/pages/web/details/sections/details-files");

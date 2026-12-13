@@ -1,10 +1,10 @@
-import { useDetailsView } from "@/client/hooks/use-metadata-queries";
+import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { WatchlistButton } from "@/components/watchlist-button";
 
 export function DetailsWatchlistButton({ metadataId }: { metadataId: string }) {
-	// User state comes from the details-view composite — no separate query.
-	const { data } = useDetailsView(metadataId);
-	const isOnWatchlist = data?.userState.inWatchlist ?? false;
+	// The watchlist flag rides the hero row's included `state` — no separate query.
+	const { data } = useDetailsMetadata(metadataId);
+	const isOnWatchlist = data?.state?.inWatchlist ?? false;
 
 	return <WatchlistButton metadataId={metadataId} isOnWatchlist={isOnWatchlist} />;
 }

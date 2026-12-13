@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
-import { useRatingScale } from "@/client/hooks/use-rating-scale";
 import { PageToolbar } from "@/components/page-toolbar";
 import { Sheet } from "@/components/ui/sheet";
 import { useOverlayHistory } from "@/hooks/use-overlay-history";
@@ -14,7 +13,7 @@ import {
 	RatingFilterControl,
 	WatchedFilterControl,
 } from "./library-filter-controls";
-import { decadeLabel, languageLabel, ratingFilterLabel, resolutionLabel, watchedLabel } from "./library-filter-controls.utils";
+import { decadeLabel, languageLabel, ratingLabel, resolutionLabel, watchedLabel } from "./library-filter-controls.utils";
 import type { LibraryRatingRange } from "./library-rating";
 import { isDefaultRatingRange } from "./library-rating";
 import { AdvancedFilterSections, GroupingControls } from "./library-toolbar-controls";
@@ -24,9 +23,7 @@ import type { ActiveChip, LibraryToolbarProps } from "./library-toolbar-types";
 
 export type { LibraryToolbarProps } from "./library-toolbar-types";
 
-type RatingScale = ReturnType<typeof useRatingScale>;
-
-function buildActiveChips(props: LibraryToolbarProps, ratingScale: RatingScale, isYearActive: boolean): ActiveChip[] {
+function buildActiveChips(props: LibraryToolbarProps, isYearActive: boolean): ActiveChip[] {
 	const chips: ActiveChip[] = [];
 	const { range, yearRange, durationRange, durationBounds } = props;
 	const genreNames = new Map(props.genres.map((genre) => [genre.id, genre.name]));
@@ -66,7 +63,7 @@ function buildActiveChips(props: LibraryToolbarProps, ratingScale: RatingScale, 
 	if (props.userRating !== "all") {
 		chips.push({
 			key: "rating",
-			label: `${m.web_my_rating()}: ${ratingFilterLabel(props.userRating, ratingScale)}`,
+			label: `${m.web_my_rating()}: ${ratingLabel(props.userRating)}`,
 			onRemove: () => props.setUserRating("all"),
 		});
 	}
@@ -136,7 +133,7 @@ function ratingRangeLabel(value: LibraryRatingRange, bounds: { min: number; max:
 		: m.web_filter_rating_range({ min: value[0], max: value[1] });
 }
 
-function buildToolbarControls(props: LibraryToolbarProps, ratingScale: RatingScale, yearCount: number | undefined) {
+function buildToolbarControls(props: LibraryToolbarProps, yearCount: number | undefined) {
 	const genreControl = (
 		<GenreFilterControl
 			genres={props.genres}
@@ -185,12 +182,7 @@ function buildToolbarControls(props: LibraryToolbarProps, ratingScale: RatingSca
 		/>
 	);
 	const ratingControl = (
-		<RatingFilterControl
-			value={props.userRating}
-			onChange={props.setUserRating}
-			counts={facetBuckets(props.facetCounts, "rating")}
-			scale={ratingScale}
-		/>
+		<RatingFilterControl value={props.userRating} onChange={props.setUserRating} counts={facetBuckets(props.facetCounts, "rating")} />
 	);
 	const letterControl = <LetterFilterControl value={props.activeLetter} onChange={props.setActiveLetter} />;
 	const groupingControl = (
@@ -267,11 +259,10 @@ function buildToolbarControls(props: LibraryToolbarProps, ratingScale: RatingSca
 export function LibraryToolbar(props: LibraryToolbarProps) {
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
 	useOverlayHistory(isSheetOpen, () => setIsSheetOpen(false));
-	const ratingScale = useRatingScale();
 
 	const isYearActive = props.range[0] !== props.yearRange.min || props.range[1] !== props.yearRange.max;
-	const chips = buildActiveChips(props, ratingScale, isYearActive);
-	const controls = buildToolbarControls(props, ratingScale, yearCountFor(props, props.range));
+	const chips = buildActiveChips(props, isYearActive);
+	const controls = buildToolbarControls(props, yearCountFor(props, props.range));
 	const resultsLabel = m.common_items_count({ count: props.totalItems });
 
 	return (

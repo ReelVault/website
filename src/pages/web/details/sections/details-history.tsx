@@ -1,6 +1,5 @@
 import { History as HistoryIcon, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useDetailsSeasonsView } from "@/client/hooks/use-metadata-queries";
 import { useDeleteTitleHistory, useTitleHistory } from "@/client/hooks/use-title-history";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -14,7 +13,6 @@ import { DetailsSection } from "../components/details-section";
 
 export function DetailsHistory({ metadataId, isSeries }: { metadataId: string; isSeries: boolean }) {
 	const history = useTitleHistory(metadataId);
-	const view = useDetailsSeasonsView(metadataId);
 	const removeViewing = useDeleteTitleHistory(metadataId);
 	const [addOpen, setAddOpen] = useState(false);
 
@@ -129,9 +127,7 @@ export function DetailsHistory({ metadataId, isSeries }: { metadataId: string; i
 				</div>
 			)}
 
-			{addOpen && (
-				<DetailsAddViewingDialog metadataId={metadataId} seasons={view.data?.seasons ?? []} open={addOpen} onOpenChange={setAddOpen} />
-			)}
+			{addOpen && <DetailsAddViewingDialog metadataId={metadataId} open={addOpen} onOpenChange={setAddOpen} />}
 		</DetailsSection>
 	);
 }

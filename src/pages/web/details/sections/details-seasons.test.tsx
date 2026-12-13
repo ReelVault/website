@@ -48,18 +48,31 @@ const MockDetailsEpisodes = ({ episodes }: { episodes: Array<{ id: string; title
 	</div>
 );
 
-await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsSeasonsView: () => ({
-		data: {
-			seasons: currentSeasons,
-			userState: { progress: currentProgress },
-			actions: { download: { allowed: true } },
-		},
+await mock.module("@/client/hooks/use-seasons", () => ({
+	useSeasons: () => ({
+		data: { data: currentSeasons },
+		isPending: false,
+		isSuccess: true,
+		isError: false,
+		error: null,
+		refetch: () => undefined,
+	}),
+}));
+await mock.module("@/client/hooks/use-episodes", () => ({
+	useSeasonEpisodes: (seasonId: string | null) => ({
+		data: { data: currentSeasons.find((season) => season.id === seasonId)?.episodes ?? [] },
 		isPending: false,
 		isError: false,
 		error: null,
 		refetch: () => undefined,
 	}),
+	useEpisodesIndex: () => ({
+		data: { data: currentSeasons.flatMap((season) => season.episodes) },
+	}),
+}));
+await mock.module("@/client/hooks/use-me-playback", () => ({
+	usePlaybackProgress: () => ({ data: currentProgress }),
+	usePlaybackMutations: () => ({ setWatchState: () => undefined, isSettingWatchState: false }),
 }));
 await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: { id: "profile-1" } }) }));
 await mock.module("@/components/lazy-dialogs", () => ({ LazySeasonDownloadDialog: MockLazySeasonDownloadDialog }));

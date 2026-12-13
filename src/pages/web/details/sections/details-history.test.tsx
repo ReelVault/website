@@ -49,14 +49,11 @@ await mockClientResource({
 	},
 });
 
-await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useDetailsSeasonsView: () => ({
-		data: { seasons: currentSeasons },
-		isPending: false,
-		isError: false,
-		error: null,
-		refetch: () => undefined,
-	}),
+await mock.module("@/client/hooks/use-seasons", () => ({
+	useSeasons: () => ({ data: { data: currentSeasons } }),
+}));
+await mock.module("@/client/hooks/use-episodes", () => ({
+	useEpisodesIndex: () => ({ data: { data: currentSeasons.flatMap((season) => season.episodes) } }),
 }));
 
 await mock.module("@/utils/toast-utils", () => ({

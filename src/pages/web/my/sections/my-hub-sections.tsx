@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
 import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
-import { useRatingScale } from "@/client/hooks/use-rating-scale";
 import { watchedHistoryQueryOptions } from "@/client/hooks/use-watched-history";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { MetadataCard } from "@/components/cards/metadata-card";
@@ -15,7 +14,6 @@ import { detach } from "@/lib/detach";
 import { HistoryCard } from "@/pages/user/history/components/history-card";
 import { UpcomingCard } from "@/pages/web/upcoming/components/upcoming-card";
 import { m } from "@/paraglide/messages";
-import { formatRatingValue, legacyRatingValue } from "@/utils/rating-scale";
 import { MyHubSection } from "../components/my-hub-section";
 import {
 	MY_HUB_DOWNLOADS_PARAMS,
@@ -57,6 +55,13 @@ function downloadStatusLabel(status: DownloadStatus): string {
 	if (status === "failed") return m.user_downloads_status_failed();
 
 	return m.common_cancelled();
+}
+
+function ratingBucketLabel(rating: number): string {
+	if (rating === 0) return m.web_dislike_it();
+	if (rating === 1) return m.web_like_it();
+
+	return m.web_really_like_it();
 }
 
 export function ContinueWatchingSection() {
@@ -218,12 +223,11 @@ export function RatedTitlesSection() {
 	const ratings = ratingsQuery.data?.data ?? [];
 	const ids = ratings.map((rating) => rating.metadataId);
 	const cardsQuery = useMetadataCards(ids);
-	const scale = useRatingScale();
 	const cards = new Map(cardsQuery.data?.map((card) => [card.id, card]) ?? []);
 	const items = ratings.flatMap((rating) => {
 		const card = cards.get(rating.metadataId);
 
-		return card ? [{ card, value: rating.ratingValue ?? legacyRatingValue(rating.rating) }] : [];
+		return card ? [{ card, rating: rating.rating }] : [];
 	});
 	const query = {
 		isPending: ratingsQuery.isPending || (ids.length > 0 && cardsQuery.isPending),
@@ -246,8 +250,8 @@ export function RatedTitlesSection() {
 			skeleton={<PosterRowSkeleton />}
 		>
 			<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-				{items.map(({ card, value }) => (
-					<MetadataCard key={card.id} metadata={card} fluid caption={m.my_hub_rating({ value: formatRatingValue(value, scale) })} />
+				{items.map(({ card, rating }) => (
+					<MetadataCard key={card.id} metadata={card} fluid caption={ratingBucketLabel(rating)} />
 				))}
 			</div>
 		</MyHubSection>

@@ -1,4 +1,4 @@
-import type { SeasonWithEpisodes } from "@reelvault/sdk";
+import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { LazyRender } from "@/components/lazy-render";
 import { Card, CardContent } from "@/components/ui/card";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -8,7 +8,7 @@ import { DetailsEpisodeInfo } from "./details-episode-info";
 import { DetailsEpisodePlayAction } from "./details-episode-play-action";
 import { DetailsEpisodeThumbnail } from "./details-episode-thumbnail";
 
-type EpisodeItem = SeasonWithEpisodes["episodes"][number];
+type EpisodeItem = EpisodeDetailsItem;
 
 interface DetailsEpisodeCardProps {
 	episode: EpisodeItem;

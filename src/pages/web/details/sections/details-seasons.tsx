@@ -1,8 +1,10 @@
-import type { ActionDecision, SeasonWithEpisodes } from "@reelvault/sdk";
+import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Download } from "lucide-react";
-import { Suspense, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useDetailsSeasonsView } from "@/client/hooks/use-metadata-queries";
+import { useEpisodesIndex, useSeasonEpisodes } from "@/client/hooks/use-episodes";
+import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
+import { useSeasons } from "@/client/hooks/use-seasons";
 import { AppErrorState } from "@/components/app-states";
 import { LazySeasonDownloadDialog } from "@/components/lazy-dialogs";
 import { Badge } from "@/components/ui/badge";
@@ -26,23 +28,50 @@ type DetailsPlayback = NonNullable<Parameters<typeof DetailsEpisodes>[0]["playba
 	fileProgress?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
 };
 
-/** One season's episode list and its season-level download, shared by the flat and the multi-season layouts. */
+/** One season's episode list (its own granular query) and its season-level download, shared by the flat and the multi-season layouts. */
 function SeasonEpisodes({
 	metadataId,
 	seasonId,
-	episodes,
 	playback,
 	download,
 	shortcutEnabled,
 }: {
 	metadataId: string;
 	seasonId: string | null;
-	episodes: SeasonWithEpisodes["episodes"];
 	playback: DetailsPlayback | undefined;
 	download: ActionDecision | undefined;
 	shortcutEnabled: boolean;
 }) {
 	const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
+	const {
+		data: episodesPage,
+		isPending: episodesPending,
+		isError: episodesError,
+		error: episodesFetchError,
+		refetch: refetchEpisodes,
+	} = useSeasonEpisodes(seasonId);
+	const episodes = episodesPage?.data ?? [];
+
+	let episodesContent: ReactNode;
+	if (episodesPending) {
+		episodesContent = (
+			<div className="space-y-3" role="status" aria-label={m.web_loading_seasons()}>
+				<Skeleton className="h-24 w-full" />
+				<Skeleton className="h-24 w-full" />
+			</div>
+		);
+	} else if (episodesError) {
+		episodesContent = (
+			<AppErrorState
+				title={m.web_seasons_fetch_failed()}
+				description={m.web_check_connection()}
+				error={episodesFetchError}
+				onRetry={() => detach(refetchEpisodes())}
+			/>
+		);
+	} else {
+		episodesContent = <DetailsEpisodes metadataId={metadataId} episodes={episodes} playback={playback} />;
+	}
 
 	return (
 		<>
@@ -67,29 +96,33 @@ function SeasonEpisodes({
 				</Suspense>
 			)}
 
-			<div aria-live="polite">
-				<DetailsEpisodes metadataId={metadataId} episodes={episodes} playback={playback} />
-			</div>
+			<div aria-live="polite">{episodesContent}</div>
 		</>
 	);
 }
 
-export function DetailsSeasons({ metadataId }: { metadataId: string }) {
-	// Seasons AND their full episode lists ride the details-view composite —
-	// no separate seasons/episodes fetches.
-	const {
-		data: view,
-		isPending: isViewPending,
-		isError: isViewError,
-		error: viewError,
-		refetch: refetchView,
-	} = useDetailsSeasonsView(metadataId);
+export function DetailsSeasons({ metadataId, actions }: { metadataId: string; actions?: ResourceActions }) {
+	// Each datum is its own granular query: the slim season list paints the picker, the selected
+	// season's episodes load with their section, playback progress feeds checkmarks, and a slim
+	// whole-series episode index supplies per-season watched counts for the picker dots.
+	const seasonsQuery = useSeasons(metadataId);
+	const { data: playback } = usePlaybackProgress(metadataId);
 	const { profile } = useCurrentUser();
-	const playback = view?.userState.progress ?? undefined;
-	const download = actionDecision(view?.actions, "download");
-	const seasons = view?.seasons ?? [];
+	const download = actionDecision(actions, "download");
+	const seasons = seasonsQuery.data?.data ?? [];
 	const regularSeasons = seasons.filter((season) => season.seasonNumber > 0);
 	const specialSeasons = seasons.filter((season) => season.seasonNumber === 0);
+	// The slim whole-series index only earns its request when watched counts are needed for seasons
+	// whose episodes are not already being fetched (the picker, or flat-layout specials). In the
+	// flat single-season layout the season's own episode fetch (shared cache key with the section)
+	// supplies the count.
+	const needsEpisodeIndex = seasonsQuery.isSuccess && (regularSeasons.length !== 1 || specialSeasons.length > 0);
+	const { data: episodesIndexPage } = useEpisodesIndex(metadataId, { enabled: needsEpisodeIndex });
+	const { data: regularEpisodesPage } = useSeasonEpisodes(regularSeasons.length === 1 ? (regularSeasons[0]?.id ?? null) : null);
+	const episodesOfSeason = (seasonId: string) =>
+		needsEpisodeIndex
+			? (episodesIndexPage?.data ?? []).filter((episode) => episode.seasonId === seasonId)
+			: (regularEpisodesPage?.data ?? []);
 	const defaultSeasonId = (seasons.find((season) => season.seasonNumber === 1) ?? seasons[0])?.id ?? null;
 	const progressBadge = playback?.totalEpisodes ? (
 		<Badge variant="muted" size="lg">
@@ -118,20 +151,20 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 		localStorage.setItem(storageKey, id);
 	};
 
-	if (isViewError) {
+	if (seasonsQuery.isError) {
 		return (
 			<DetailsSection title={m.player_seasons_and_episodes()}>
 				<AppErrorState
 					title={m.web_seasons_fetch_failed()}
 					description={m.web_check_connection()}
-					error={viewError}
-					onRetry={() => detach(refetchView())}
+					error={seasonsQuery.error}
+					onRetry={() => detach(seasonsQuery.refetch())}
 				/>
 			</DetailsSection>
 		);
 	}
 
-	if (isViewPending) {
+	if (seasonsQuery.isPending) {
 		return (
 			<DetailsSection title={m.player_seasons_and_episodes()}>
 				<div className="space-y-6" role="status" aria-label={m.web_loading_seasons()}>
@@ -153,7 +186,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 	// One regular season needs no season picker: show its episodes directly.
 	const [regularSeason] = regularSeasons;
 	if (regularSeasons.length === 1 && regularSeason) {
-		const regularProgress = seasonWatchedProgress(regularSeason.episodes, playback);
+		const regularProgress = seasonWatchedProgress(episodesOfSeason(regularSeason.id), playback);
 		const regularName = m.components_season_number_label({ number: regularSeason.seasonNumber });
 
 		return (
@@ -168,18 +201,11 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 					}
 				>
 					<div className="flex flex-col gap-8">
-						<SeasonEpisodes
-							metadataId={metadataId}
-							seasonId={regularSeason.id}
-							episodes={regularSeason.episodes}
-							playback={playback}
-							download={download}
-							shortcutEnabled
-						/>
+						<SeasonEpisodes metadataId={metadataId} seasonId={regularSeason.id} playback={playback} download={download} shortcutEnabled />
 					</div>
 				</DetailsSection>
 				{specialSeasons.map((special) => {
-					const specialProgress = seasonWatchedProgress(special.episodes, playback);
+					const specialProgress = seasonWatchedProgress(episodesOfSeason(special.id), playback);
 					const specialName = m.components_special_episodes();
 
 					return (
@@ -192,7 +218,6 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 								<SeasonEpisodes
 									metadataId={metadataId}
 									seasonId={special.id}
-									episodes={special.episodes}
 									playback={playback}
 									download={download}
 									shortcutEnabled={false}
@@ -212,7 +237,7 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 					<div className="flex w-max gap-3 p-2">
 						{seasons.map((season) => {
 							const isSelected = season.id === selectedSeasonId;
-							const progress = seasonWatchedProgress(season.episodes, playback);
+							const progress = seasonWatchedProgress(episodesOfSeason(season.id), playback);
 							const seasonName =
 								season.seasonNumber === 0
 									? m.components_special_episodes()
@@ -243,7 +268,6 @@ export function DetailsSeasons({ metadataId }: { metadataId: string }) {
 				<SeasonEpisodes
 					metadataId={metadataId}
 					seasonId={selectedSeasonId}
-					episodes={seasons.find((season) => season.id === selectedSeasonId)?.episodes ?? []}
 					playback={playback}
 					download={download}
 					shortcutEnabled={selectedSeasonId !== null}
