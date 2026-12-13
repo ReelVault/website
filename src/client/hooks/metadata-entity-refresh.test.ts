@@ -20,6 +20,8 @@ function seededClient(): QueryClient {
 		metadataKeys.cast(TITLE_A),
 		metadataKeys.related(TITLE_A),
 		metadataKeys.adminEditor(TITLE_A),
+		metadataKeys.cards([TITLE_A]),
+		metadataKeys.cards([TITLE_B]),
 		metadataKeys.admin(1, 20, ""),
 		episodeKeys.byMetadata(TITLE_A, 500),
 		watchlistKeys.status(TITLE_A),
@@ -49,6 +51,8 @@ describe("invalidateMetadataEntities", () => {
 		expect(isInvalidated(queryClient, metadataKeys.cast(TITLE_A))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.related(TITLE_A))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.adminEditor(TITLE_A))).toBe(true);
+		// Poster-card sets carry the id inside one array segment, not as a segment itself.
+		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_A]))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.admin(1, 20, ""))).toBe(true);
 		expect(isInvalidated(queryClient, episodeKeys.byMetadata(TITLE_A, 500))).toBe(true);
 		expect(isInvalidated(queryClient, watchlistKeys.status(TITLE_A))).toBe(true);
@@ -56,6 +60,7 @@ describe("invalidateMetadataEntities", () => {
 		// Other titles, id-less list keys and unrelated domains stay untouched.
 		expect(isInvalidated(queryClient, metadataKeys.byId(TITLE_B))).toBe(false);
 		expect(isInvalidated(queryClient, metadataKeys.details(TITLE_B))).toBe(false);
+		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_B]))).toBe(false);
 		expect(isInvalidated(queryClient, metadataKeys.library("library-1", "movie", 24, {}))).toBe(false);
 		expect(isInvalidated(queryClient, viewerKeys.navigation())).toBe(false);
 	});
@@ -67,6 +72,8 @@ describe("invalidateMetadataEntities", () => {
 
 		expect(isInvalidated(queryClient, metadataKeys.byId(TITLE_A))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.byId(TITLE_B))).toBe(true);
+		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_A]))).toBe(true);
+		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_B]))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.library("library-1", "movie", 24, {}))).toBe(false);
 	});
 });

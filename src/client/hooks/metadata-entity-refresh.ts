@@ -29,16 +29,20 @@ function invalidateEntity(queryClient: QueryClient, metadataId: string): Promise
  * save/delete, merge, split): every cached query whose key carries one of the
  * ids as a segment — byId/details/cast/related/person/collection shapes, the
  * admin editor, and cross-domain keys keyed by the title — plus the admin
- * list. Untouched titles and domain-wide lists are left alone, unlike a
- * `metadataKeys.all` blast. List queries keyed by a library/filter object do
- * not carry the id as a segment and refresh on their own staleTime instead.
+ * list. Poster-card sets carry their ids as one array segment
+ * (`metadataKeys.cards`), so array segments match element-wise too. Untouched
+ * titles and domain-wide lists are left alone, unlike a `metadataKeys.all`
+ * blast. List queries keyed by a library/filter object do not carry the id as
+ * a segment and refresh on their own staleTime instead.
  */
 export function invalidateMetadataEntities(queryClient: QueryClient, metadataIds: readonly string[]): Promise<unknown[]> {
 	const ids = new Set(metadataIds);
+	const carriesId = (part: unknown): boolean =>
+		typeof part === "string" ? ids.has(part) : Array.isArray(part) && part.some((entry) => typeof entry === "string" && ids.has(entry));
 
 	return Promise.all([
 		queryClient.invalidateQueries({
-			predicate: (query) => query.queryKey.some((part) => typeof part === "string" && ids.has(part)),
+			predicate: (query) => query.queryKey.some(carriesId),
 		}),
 		queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
 	]);

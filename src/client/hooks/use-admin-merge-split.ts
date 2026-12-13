@@ -5,25 +5,18 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { episodeKeys, mediaKeys, seasonKeys } from "../utils/query-keys";
 import { invalidateMetadataEntities } from "./metadata-entity-refresh";
 
 /**
  * A merge or split rewrites the involved titles, files and seasons, so those
  * titles' shapes refresh after the write — target, merge sources and split-off
- * titles by id, never the domain-wide metadata blast.
+ * titles by id, never the domain-wide metadata blast. The predicate already
+ * reaches the media/episode/season keys carrying the id, so no second
+ * invalidation is layered on top.
  */
 export function useAdminMergeSplit(metadataId: string) {
 	const queryClient = useQueryClient();
-	const invalidateAffected = (metadataIds: readonly string[]) =>
-		Promise.all([
-			invalidateMetadataEntities(queryClient, metadataIds),
-			...metadataIds.flatMap((id) => [
-				queryClient.invalidateQueries({ queryKey: mediaKeys.byMetadata(id) }),
-				queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(id) }),
-				queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(id) }),
-			]),
-		]);
+	const invalidateAffected = (metadataIds: readonly string[]) => invalidateMetadataEntities(queryClient, metadataIds);
 
 	const mergePreviewMutation = useMutation({
 		mutationFn: (body: MetadataMergeBody) => reelvault.admin.previewMetadataMerge(metadataId, body),
