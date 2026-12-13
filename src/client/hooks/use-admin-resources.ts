@@ -14,6 +14,7 @@ export function useAdminResources(hours = 24) {
 			isActive: (data) => data?.config.monitoringEnabled === true && data.current != null,
 			activeMs: 15_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		refetchIntervalInBackground: false,
 		staleTime: 10_000,

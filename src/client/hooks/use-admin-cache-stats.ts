@@ -17,6 +17,7 @@ export function useAdminCacheStats() {
 				data !== undefined && (data.memory.some((cache) => cache.entries > 0) || Object.values(data.disk).some((dir) => dir.files > 0)),
 			activeMs: 30_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		refetchIntervalInBackground: false,
 		staleTime: 20_000,

@@ -15,6 +15,7 @@ export const adminStatsQueryOptions = () => ({
 		activeMs: 15_000,
 		idleMs: 60_000,
 		stopAfterFailures: 3,
+		failureMs: 30_000,
 	}),
 	refetchIntervalInBackground: false,
 	staleTime: 10_000,

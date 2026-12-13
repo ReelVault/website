@@ -18,6 +18,7 @@ export function useWorkerStats(autoRefresh = true) {
 			isActive: (data) => data?.some((w) => w.stats.active > 0 || w.stats.waiting > 0) ?? false,
 			activeMs: 5_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 }

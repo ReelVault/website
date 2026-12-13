@@ -15,6 +15,7 @@ export function useAdminLiveActivity() {
 		// so an empty response does not poll every 3 s (the biggest network offender in admin).
 		refetchInterval: (query) => {
 			if (query.state.fetchFailureCount >= 3) return false;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
 
 			const data = query.state.data;
 			const hasActivity = (data?.activeStreams.length ?? 0) > 0 || (data?.activeDevices.length ?? 0) > 0;
@@ -34,6 +35,7 @@ export function useAdminEndedLiveSessions() {
 			isActive: (data) => (data?.data.length ?? 0) > 0,
 			activeMs: 15_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		refetchIntervalInBackground: false,
 		staleTime: 5000,

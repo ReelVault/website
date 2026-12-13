@@ -29,7 +29,7 @@ export function usePlaybackDiagnostics(sessionId: string, enabled: boolean, refe
 		refetchInterval: (query) => {
 			if (!enabled) return false;
 			if (query.state.fetchFailureCount >= 6) return false;
-			if (query.state.fetchFailureCount >= 3) return 30_000;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
 
 			return refetchInterval;
 		},
@@ -88,7 +88,7 @@ export function useTranscodeProgress(sessionId: string | undefined, enabled: boo
 			// A missing/expired session answers 404 forever; back off, then stop
 			// instead of polling a dead session every 5 s.
 			if (query.state.fetchFailureCount >= 6) return false;
-			if (query.state.fetchFailureCount >= 3) return 30_000;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
 
 			return transcodePollInterval(query.state.data);
 		},

@@ -20,6 +20,7 @@ export function useAdminLogFiles(autoRefresh = true) {
 			isActive: (data) => (data?.length ?? 0) > 0,
 			activeMs: 60_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		refetchIntervalInBackground: false,
 	});
@@ -98,7 +99,13 @@ export function useAdminLogs(params: UseAdminLogsParams = {}, autoRefresh = true
 				page,
 			}),
 		staleTime: 15_000,
-		refetchInterval: autoRefresh ? (queryState) => (queryState.state.fetchFailureCount >= 3 ? false : 3000) : false,
+		refetchInterval: autoRefresh
+			? (queryState) => {
+					if (queryState.state.fetchFailureCount >= 3) return false;
+					if (queryState.state.fetchFailureCount >= 2) return 30_000;
+					return 3000;
+				}
+			: false,
 	});
 
 	const empty = emptyPagination(limit);

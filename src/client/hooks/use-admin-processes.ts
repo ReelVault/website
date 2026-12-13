@@ -15,6 +15,7 @@ export function useAdminProcesses(autoRefresh = true) {
 			activeMs: 5_000,
 			idleMs: 30_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		staleTime: 3_000,
 	});

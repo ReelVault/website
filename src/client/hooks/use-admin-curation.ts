@@ -153,6 +153,7 @@ export function useCurationRuns() {
 			isActive: (data) => !(data && TERMINAL_OPERATION_STATUSES.has(data.status)),
 			activeMs: 3_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 	const finished = operationQuery.data !== undefined && TERMINAL_OPERATION_STATUSES.has(operationQuery.data.status);

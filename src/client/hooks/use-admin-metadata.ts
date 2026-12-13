@@ -190,6 +190,7 @@ export function useAdminMetadata(
 			isActive: (data) => Boolean(data?.status && !TERMINAL_OPERATION_STATUSES.has(data.status)),
 			activeMs: 2_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 

@@ -15,6 +15,14 @@ interface PollWhileOptions<TData> {
 	 * realtime event can restart the query.
 	 */
 	stopAfterFailures?: number | undefined;
+	/**
+	 * Interval after a failed fetch cycle. With the global single retry a
+	 * retryable failure settles at `fetchFailureCount` 2 (never reaching a
+	 * stop threshold of 3), so opted-in sites back off here instead of
+	 * polling at full cadence through an outage. A later success resets the
+	 * count and restores the active cadence.
+	 */
+	failureMs?: number | undefined;
 }
 
 /**
@@ -27,6 +35,8 @@ export function pollWhile<TData>(options: PollWhileOptions<TData>) {
 		if (options.enabled === false) return false;
 
 		if (options.stopAfterFailures !== undefined && query.state.fetchFailureCount >= options.stopAfterFailures) return false;
+
+		if (options.failureMs !== undefined && query.state.fetchFailureCount >= 2) return options.failureMs;
 
 		return options.isActive(query.state.data) ? options.activeMs : (options.idleMs ?? false);
 	};

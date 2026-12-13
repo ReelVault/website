@@ -218,6 +218,7 @@ export function useMyPlaybackSessions(options?: { refetchInterval?: number }) {
 			isActive: (data) => (data?.data.length ?? 0) > 0,
 			activeMs: options?.refetchInterval ?? 15_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 		refetchIntervalInBackground: false,
 	});

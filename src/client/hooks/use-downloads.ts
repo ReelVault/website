@@ -47,6 +47,7 @@ export function useUserDownloads(params: DownloadsListParams = {}) {
 			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
 			activeMs: 1500,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 }
@@ -103,6 +104,7 @@ export function useDownloadJobStatus(jobId: string | null | undefined) {
 		enabled: Boolean(jobId),
 		refetchInterval: (query) => {
 			if (query.state.fetchFailureCount >= 3) return false;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
 
 			const data = query.state.data;
 			if (!data) return false;
@@ -312,6 +314,7 @@ export function useAdminDownloadJobs(params: { page: number; status?: "pending" 
 			isActive: (data) => data?.data.some((item) => item.status === "pending" || item.status === "processing") ?? false,
 			activeMs: 1500,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 }

@@ -330,6 +330,10 @@ export function useLibraryScanProgress() {
 			const res = await reelvault.libraries.getAll({ include: ["scan"], limit: 100 });
 			return { data: res.data.flatMap((library) => (library.scan ? [library.scan] : [])) };
 		},
-		refetchInterval: (query) => (query.state.fetchFailureCount < 3 && query.state.data?.data.length ? SCAN_PROGRESS_POLL_MS : false),
+		refetchInterval: (query) => {
+			if (query.state.fetchFailureCount >= 3) return false;
+			if (query.state.fetchFailureCount >= 2) return 30_000;
+			return query.state.data?.data.length ? SCAN_PROGRESS_POLL_MS : false;
+		},
 	});
 }

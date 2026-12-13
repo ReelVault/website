@@ -41,6 +41,7 @@ export function useAdminOperationJobs(
 			isActive: (data) => data?.data.some((i: WorkerJob) => i.status === "pending" || i.status === "running") ?? false,
 			activeMs: 5_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 
@@ -72,6 +73,7 @@ export function useAdminActiveOperations(autoRefresh = true) {
 			activeMs: 3_000,
 			idleMs: 15_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 }
@@ -139,6 +141,7 @@ export function useAdminJobs(
 			isActive: (data) => data?.data.some((op: WorkerOperation) => ACTIVE_OPERATION_STATUSES.has(op.status)) ?? false,
 			activeMs: 5_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 
@@ -156,6 +159,7 @@ export function useAdminJobs(
 			},
 			activeMs: 5_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 
@@ -173,6 +177,7 @@ export function useAdminJobs(
 			},
 			activeMs: 5_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 

@@ -211,6 +211,7 @@ export function useAdminRefreshMediaFile() {
 			},
 			activeMs: 2_000,
 			stopAfterFailures: 3,
+			failureMs: 30_000,
 		}),
 	});
 	useApplyOperationResult({
