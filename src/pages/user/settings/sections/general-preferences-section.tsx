@@ -32,6 +32,22 @@ type ProfilePreferencesTheme = "system" | "light" | "dark";
 
 /** General (non-playback) profile preferences: interface language, theme and continue-watching threshold. */
 export function GeneralPreferencesSection({ profileId }: { profileId: string }) {
+	const [copyGeneration, setCopyGeneration] = useState(0);
+
+	// Copying preferences is an explicit full replace of this profile's
+	// settings, so it bypasses the per-field merge below: remounting the
+	// form re-seeds every field from the copied server preferences instead
+	// of preserving unsaved edits the copy is meant to overwrite.
+	return (
+		<GeneralPreferencesForm
+			key={copyGeneration}
+			profileId={profileId}
+			onPreferencesCopied={() => setCopyGeneration((generation) => generation + 1)}
+		/>
+	);
+}
+
+function GeneralPreferencesForm({ profileId, onPreferencesCopied }: { profileId: string; onPreferencesCopied: () => void }) {
 	const { setTheme } = useTheme();
 	const preferencesQuery = useProfilePreferences(profileId);
 	const [copyOpen, setCopyOpen] = useState(false);
@@ -50,25 +66,55 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 			: undefined,
 	);
 
+	// The language diff is measured against the locale adopted at sync
+	// time, not against the server-stored language: the select mirrors the
+	// UI locale, so an untouched select must not persist that locale as
+	// the profile language when an unrelated field is saved.
+	const [syncedLanguage, setSyncedLanguage] = useState<string>(() => getAppLocale());
+
 	// Adopt fresh server preferences while rendering (React's documented
-	// "adjust state when props change" pattern).
+	// "adjust state when props change" pattern), but per field: a field
+	// the user edited since the last sync keeps its unsaved value, while
+	// untouched fields follow the server. The immediate-save blocks inside
+	// this form (notification toggles, hidden pages) change the server
+	// preferences identity on every toggle and must not discard edits to
+	// the fields above that are still waiting for the form's Save.
 	const [lastSynced, setLastSynced] = useState(serverPreferences);
 	if (serverPreferences && serverPreferences !== lastSynced) {
 		setLastSynced(serverPreferences);
-		setPreferences({
-			language: getAppLocale(),
-			theme: serverPreferences.theme,
-			continueWatchingMinutes: serverPreferences.continueWatchingMinutes,
-			hideRatingOverlay: serverPreferences.hideRatingOverlay,
-		});
+		const adoptedLocale = getAppLocale();
+		setSyncedLanguage(adoptedLocale);
+		setPreferences(
+			preferences && lastSynced
+				? {
+						language: preferences.language === syncedLanguage ? adoptedLocale : preferences.language,
+						theme: preferences.theme === lastSynced.theme ? serverPreferences.theme : preferences.theme,
+						continueWatchingMinutes:
+							preferences.continueWatchingMinutes === lastSynced.continueWatchingMinutes
+								? serverPreferences.continueWatchingMinutes
+								: preferences.continueWatchingMinutes,
+						hideRatingOverlay:
+							preferences.hideRatingOverlay === lastSynced.hideRatingOverlay
+								? serverPreferences.hideRatingOverlay
+								: preferences.hideRatingOverlay,
+					}
+				: {
+						language: adoptedLocale,
+						theme: serverPreferences.theme,
+						continueWatchingMinutes: serverPreferences.continueWatchingMinutes,
+						hideRatingOverlay: serverPreferences.hideRatingOverlay,
+					},
+		);
 	}
 
-	// Apply the server-assigned theme whenever fresh server preferences arrive.
+	// Apply the server-assigned theme whenever fresh server preferences
+	// arrive — unless the user has an unsaved theme edit diverging from
+	// the server one, which a resync must not silently revert.
 	useEffect(() => {
-		if (serverPreferences) {
+		if (serverPreferences && !(preferences && preferences.theme !== serverPreferences.theme)) {
 			setTheme(serverPreferences.theme);
 		}
-	}, [serverPreferences, setTheme]);
+	}, [preferences, serverPreferences, setTheme]);
 
 	if (!preferences) return null;
 
@@ -81,7 +127,9 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 		if (!synced) return;
 
 		const patch: Partial<GeneralPreferences> = {};
-		if (preferences.language !== synced.language) patch.language = preferences.language;
+		// Only an actual select change (away from the locale adopted at
+		// sync) persists a language; see `syncedLanguage` above.
+		if (preferences.language !== syncedLanguage) patch.language = preferences.language;
 
 		if (preferences.theme !== synced.theme) patch.theme = preferences.theme;
 
@@ -121,7 +169,7 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 						{m.profile_copy_preferences()}
 					</Button>
 				</div>
-				<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} />
+				<CopyPreferencesDialog profileId={profileId} open={copyOpen} onOpenChange={setCopyOpen} onCopied={onPreferencesCopied} />
 				<div id="settings-notifications">
 					<NotificationCategories profileId={profileId} />
 				</div>

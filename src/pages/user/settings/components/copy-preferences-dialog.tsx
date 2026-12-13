@@ -10,10 +10,12 @@ interface CopyPreferencesDialogProps {
 	profileId: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	/** Fired after a successful copy, before the dialog closes: the host form fully adopts the copied preferences. */
+	onCopied?: () => void;
 }
 
 /** Replaces this profile's settings with the settings of another profile of the same account. */
-export function CopyPreferencesDialog({ profileId, open, onOpenChange }: CopyPreferencesDialogProps) {
+export function CopyPreferencesDialog({ profileId, open, onOpenChange, onCopied }: CopyPreferencesDialogProps) {
 	const { profiles } = useProfiles();
 	const copyPreferences = useCopyProfilePreferences(profileId);
 	const [sourceId, setSourceId] = useState<string | null>(null);
@@ -24,6 +26,7 @@ export function CopyPreferencesDialog({ profileId, open, onOpenChange }: CopyPre
 
 		try {
 			await copyPreferences.mutateAsync(sourceId);
+			onCopied?.();
 			onOpenChange(false);
 		} catch {
 			// Toast is handled by hook
