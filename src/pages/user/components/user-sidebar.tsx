@@ -1,8 +1,7 @@
-import { Link, useLocation, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLogout } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useUnreadNotificationCount } from "@/client/hooks/use-notifications";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
@@ -12,11 +11,9 @@ import { UserSidebarMobileSheet } from "./sidebar/user-sidebar-mobile-sheet";
 import { UserSidebarNav } from "./sidebar/user-sidebar-nav";
 
 export function UserSidebar() {
-	const { pathname } = useLocation();
 	const navigate = useNavigate();
 	const router = useTanStackRouter();
 	const { user: account, profile, isLoading } = useCurrentUser();
-	const { data } = useUnreadNotificationCount();
 	const logout = useLogout();
 	const [profileSheetOpen, setProfileSheetOpen] = useState(false);
 
@@ -41,7 +38,7 @@ export function UserSidebar() {
 					{isLoading ? <Skeleton className="h-11" /> : <SidebarProfileCard profile={profile} account={account} />}
 				</div>
 
-				<UserSidebarNav pathname={pathname} unreadCount={data?.count ?? 0} />
+				<UserSidebarNav />
 
 				<UserSidebarDesktopFooter onLogout={handleLogout} />
 
