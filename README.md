@@ -4,141 +4,141 @@
 
 # ReelVault Web
 
-**The face of your media server.**
+### What you see when you open ReelVault in your browser.
 
+[![Install ReelVault](https://img.shields.io/badge/⬇_Install_ReelVault-00E676?style=for-the-badge)](https://github.com/ReelVault/reelvault#install)
+[![User guide](https://img.shields.io/badge/📖_User_guide-00E676?style=for-the-badge)](https://reelvault.org/guide/website)
+
+[![Latest release](https://img.shields.io/github/v/release/ReelVault/website?color=00E676)](https://github.com/ReelVault/website/releases/latest)
 [![CI](https://github.com/ReelVault/website/actions/workflows/ci.yml/badge.svg)](https://github.com/ReelVault/website/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/ReelVault/website?style=for-the-badge&color=00E676)](https://github.com/ReelVault/website/releases)
-[![Docs](https://img.shields.io/badge/docs-reelvault.org-00E676?style=for-the-badge)](https://reelvault.org)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-
-[Docs](https://reelvault.org) · [What you get](#what-you-get) · [Development](#development) · [License](#license)
-
-</div>
-
-This is the web app for [ReelVault](https://github.com/ReelVault/reelvault). It's what you and your family see in the browser: the library, the player and the admin panel.
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 <table>
 <tr>
-<td align="center"><img src="https://reelvault.org/screenshots/movies-grid.png" alt="The movie library grid" width="430"></td>
-<td align="center"><img src="https://reelvault.org/screenshots/player.png" alt="The ReelVault player" width="430"></td>
+<td width="50%"><img src="https://reelvault.org/screenshots/movies-grid.png" alt="The movie library as a grid of posters"></td>
+<td width="50%"><img src="https://reelvault.org/screenshots/player.png" alt="The video player with its timeline and controls"></td>
 </tr>
 </table>
 
-## What you get
+</div>
 
-|                                        |                                                                                                                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎬 **A library that's easy to browse** | Posters, ratings, filters, search and an A–Z index across your movies and shows. The dashboard shows recent additions and what you were watching.               |
-| ▶ **A player that remembers**          | Resume, subtitles, audio tracks, skip buttons, a sleep timer and playback stats. Start on the TV, finish on your phone — your progress is tied to your profile. |
-| 👤 **A space that's yours**            | Watchlist, downloads, notifications and settings belong to your profile, so nobody else's choices get in your way.                                              |
-| ⚙️ **Admin tools, too**                | Manage libraries, users, plugins, background jobs, streaming and diagnostics from the same app.                                                                 |
-| 📱 **Made for phones, too**            | The layout adapts to phones and tablets, with bottom-sheet dialogs and thumb-sized buttons.                                                                     |
-| 🌍 **Available in your language**      | English is the base, with more locales available. Audio and subtitle languages are set separately from the interface language.                                  |
+> [!NOTE]
+> You don't install this separately. It comes with [ReelVault](https://github.com/ReelVault/reelvault#install).
 
-## Development
+## What you can do
 
-This part is for people working on the web app. For the user guide, see [Web app](https://reelvault.org/guide/website).
+- 🎬 **Browse** movies and shows with posters, filters, search (<kbd>Ctrl</kbd>+<kbd>K</kbd>) and an A–Z index.
+- ⏯️ **Watch** with resume, subtitles, audio tracks, skip buttons, playback speed and a sleep timer.
+- ❤️ **Keep a watchlist** and get notifications, separately for every profile.
+- ⚙️ **Manage everything** as an admin: folders, users, plugins, updates and logs.
+- 📱 **Use it on a phone or tablet.** The layout adapts to the screen.
+- 🌍 **Read it in your language:** English, Polish, German, Spanish, French, Italian or Brazilian Portuguese.
 
-### Stack
+It works in current versions of Chrome, Edge, Firefox and Safari.
 
-- **Vite 8** and **React 19**, with the React Compiler enabled
-- **TanStack Router** (type-safe routes) and **TanStack Query**
-- **Tailwind CSS v4** and shadcn/ui (Base UI)
-- TanStack Form for forms; URL state through route `validateSearch`
-- Bun for packages, scripts and the production server
+## For developers
 
-### Supported browsers
+Built with React 19, Vite, TanStack Router and Query, Tailwind CSS and shadcn/ui.
 
-The build targets **ES2022**. Supported minimums:
+<details>
+<summary><b>Run it locally</b></summary>
 
-| Browser                        | Minimum                                               |
-| ------------------------------ | ----------------------------------------------------- |
-| Chrome / Edge (desktop)        | 120                                                   |
-| Firefox (desktop)              | 121                                                   |
-| Safari / iOS Safari            | 17                                                    |
-| Android TV / Google TV WebView | 120 (Android TV 11+ with current Play system updates) |
-
-Older TV WebViews are not supported. ES2023 built-ins (`toSorted`, `toReversed`, `findLast`, `Object.hasOwn`) go through the small fallbacks in `src/utils/compat.ts`, with no polyfill dependency. `Intl.Segmenter` is optional: without it, language-name capitalization uses a grapheme-safe fallback.
-
-### What you need
-
-- [Bun](https://bun.sh) 1.4.2 or newer
-- A running ReelVault server (see the [server README](https://github.com/ReelVault/reelvault))
-
-The SDK comes from npm as `@reelvault/sdk`. To develop against a local copy, see [Working on the SDK locally](#working-on-the-sdk-locally).
-
-### Quick start
+You need [Bun](https://bun.sh) 1.4.5 or newer and a running [ReelVault server](https://github.com/ReelVault/reelvault).
 
 ```bash
 bun install
-bun run dev        # http://localhost:3000, proxies /v1 and /api to the server on port 3030
+bun run dev        # http://localhost:3000, forwards /v1 and /api to port 3030
 ```
 
-Open http://localhost:3000 and sign in to your local server.
+</details>
 
-### Commands
+<details>
+<summary><b>Commands</b></summary>
 
-These are project scripts — run them with `bun run` from the repository root:
+| Command | What it does |
+|---|---|
+| `bun run dev` | Dev server with hot reload |
+| `bun run build` | Build into `dist/`, with Brotli and gzip copies |
+| `bun run start` | Serve the built app |
+| `bun run check-types` | Regenerate route and translation types, then type-check |
+| `bun run lint` | Biome and oxlint |
+| `bun run format` | Format with Biome |
+| `bun run deadcode` | Find unused files, exports and dependencies |
+| `bun run test` | Unit tests |
+| `bun run doctor` | Scan React components for common mistakes |
+| `bun run i18n:unused` | List unused translation keys |
 
-**Everyday**
+</details>
 
-| Command         | What it does                                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| `bun run dev`   | Starts Vite with hot reload at `http://localhost:3000`. API calls are proxied to the server on port 3030.     |
-| `bun run build` | Builds the app into `dist/` and pre-compresses the files with Brotli and gzip.                                |
-| `bun run start` | Serves the built app from `dist/`, with Brotli/gzip support and a fallback to the SPA for client-side routes. |
+<details>
+<summary><b>Configuration</b></summary>
 
-**Checks and maintenance**
+Copy `.env.example` to `.env`.
 
-| Command               | What it does                                                           |
-| --------------------- | ---------------------------------------------------------------------- |
-| `bun run check-types` | Regenerates route and translation types, then type-checks the project. |
-| `bun run lint`        | Runs Biome and oxlint.                                                 |
-| `bun run format`      | Formats the code with Biome.                                           |
-| `bun run deadcode`    | Finds unused files, exports and dependencies with Knip.                |
-| `bun run test`        | Runs the unit tests.                                                   |
-| `bun run doctor`      | Scans React components for common mistakes (react-doctor).             |
-| `bun run i18n:unused` | Lists unused translation keys.                                         |
-
-### Configuration
-
-Copy `.env.example` to `.env`:
-
-- `VITE_REELVAULT_API_URL`: the address of the server your frontend talks to. It must be an **absolute** URL; an optional path prefix is preserved for API calls and image URLs (e.g. `https://tv.lan/reelvault` serves both at `https://tv.lan/reelvault/v1/...`). A relative value such as `/api` is rejected: proxy paths are not a valid API base. In development, Vite still proxies `/v1` and `/api`, so you can usually leave the variable empty. On your LAN, the browser finds the server on the same machine automatically.
+- `VITE_REELVAULT_API_URL`: the server address. It must be a full URL; a path prefix is kept (`https://tv.lan/reelvault` serves `https://tv.lan/reelvault/v1/...`). Relative values such as `/api` are rejected. You can usually leave it empty: in development Vite forwards `/v1` and `/api`, and on your network the browser finds the server on the same machine.
 - `REELVAULT_API_URL`: used only by `server.ts`, the production proxy.
 
-### Adding a language
+</details>
 
-English is the base language. Polish, Spanish, German, French, Brazilian Portuguese and Italian are already translated. To add another one, for example German (`de`):
+<details>
+<summary><b>Add a language</b></summary>
 
-1. Add `de` to `locales` in `project.inlang/settings.json`.
-2. Create `messages/de.json` with the same keys as `messages/en.json`, translated.
-3. Add a label and flag for `de` in `LOCALE_META` in `src/utils/locales.ts`. The build won't pass until you do.
-4. Run `bun run i18n`. `bun run dev` and `bun run build` also run it.
+English is the base. To add, for example, Dutch (`nl`):
 
-The locale switcher and the interface language setting read `SUPPORTED_LOCALES` automatically. Audio and subtitle languages are configured separately, in `CONTENT_LANGUAGES` in the same file.
+1. Add `nl` to `locales` in `project.inlang/settings.json`.
+2. Create `messages/nl.json` with the same keys as `messages/en.json`.
+3. Add a label and flag to `LOCALE_META` in `src/utils/locales.ts`. The build fails until you do.
+4. Run `bun run i18n`.
 
-### Working on the SDK locally
+Audio and subtitle languages are separate: `CONTENT_LANGUAGES` in the same file.
 
-To use a local SDK instead of the npm package, link it:
+</details>
+
+<details>
+<summary><b>Use a local SDK</b></summary>
+
+The app uses `@reelvault/sdk` from npm. To use a local copy:
 
 ```bash
-# in the sdk repository
-bun link
-
-# in this repository
-bun link @reelvault/sdk
+bun link                      # in the sdk repository
+bun link @reelvault/sdk       # in this repository
 ```
 
-When the API changes, rebuild the SDK and refresh your local copy. [AGENTS.md](AGENTS.md) has the exact steps.
+After an API change, rebuild the SDK and refresh the copy. [AGENTS.md](AGENTS.md) has the exact steps.
 
-### CI
+</details>
 
-- `ci.yml`: type-check, lint, Knip and tests. Also called by the release workflow as a fallback gate when the commit has no CI result.
-- `react-doctor.yml`: advisory React scan on PRs and pushes to `main`.
-- `release.yml`: builds and publishes the web artifacts for a `v*` tag. It reuses the commit's existing CI result and runs the checks itself only when there is none.
+<details>
+<summary><b>Supported browsers</b></summary>
 
-Contributions are welcome — see [CONTRIBUTING.md](https://github.com/ReelVault/.github/blob/main/CONTRIBUTING.md).
+The build targets ES2022.
+
+| Browser | Minimum |
+|---|---|
+| Chrome / Edge | 120 |
+| Firefox | 121 |
+| Safari / iOS Safari | 17 |
+| Android TV WebView | 120 |
+
+Newer built-ins go through the fallbacks in `src/utils/compat.ts`.
+
+</details>
+
+### Where things are
+
+| Folder | What is inside |
+|---|---|
+| `src/routes/` | Route definitions. `routeTree.gen.ts` is generated from them |
+| `src/pages/` | Screens: `web/`, `admin/`, `player/`, `auth/`, `setup/`, `user/` |
+| `src/components/` | Shared components |
+| `src/client/` | Server calls, query hooks and query keys |
+| `src/hooks/`, `utils/`, `lib/`, `types/` | Shared hooks, helpers and types |
+| `src/plugin-host/` | Renders plugin pages, dialogs and slots |
+| `messages/` | Translations. `src/paraglide/` is generated from them |
+
+Tests sit next to the file they cover. The player (`src/pages/player/`) is timing-sensitive; read [AGENTS.md](AGENTS.md) before changing it.
+
+Contributions are welcome: see [CONTRIBUTING.md](https://github.com/ReelVault/.github/blob/main/CONTRIBUTING.md).
 
 ## License
 
