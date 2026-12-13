@@ -241,6 +241,11 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 	// state; the reseed effect below applies it without remounting this hook.
 	const preset = useLocation({ select: (location) => location.state.libraryPreset });
 	const previousPresetRef = useRef(preset);
+	// Bumped by the reseed effect below in the same batch as the reseeded
+	// states, and passed as the debounce priming key: the commit that first
+	// carries the preset values is the one that primes, so the grid adopts
+	// them immediately instead of trailing the toolbar by the debounce delay.
+	const [presetPrimeKey, setPresetPrimeKey] = useState(0);
 	// URL params win; the profile defaults only seed params that are absent. The
 	// values stay local to this mount so changing a default never refilters an
 	// already open library behind the user's back.
@@ -298,6 +303,7 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		if (previousPresetRef.current === preset) return;
 		previousPresetRef.current = preset;
 
+		setPresetPrimeKey((key) => key + 1);
 		setSearchTerm(readString("q") ?? "");
 		setRange([initialYearFrom, initialYearTo]);
 		setRatingRangeState(initialRatingRange);
@@ -342,10 +348,10 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 
 	// 500 ms matches the app-wide search debounce (global search, admin pages) —
 	// a shorter window fires requests mid-word while the user is still typing.
-	const debouncedSearch = useDebounce({ value: searchTerm, delay: 500 });
-	const debouncedRange = useDebounce({ value: range, delay: 300 });
-	const debouncedRatingRange = useDebounce({ value: ratingRange, delay: 300 });
-	const debouncedDurationRange = useDebounce({ value: durationRange, delay: 300 });
+	const debouncedSearch = useDebounce({ value: searchTerm, delay: 500, primeKey: presetPrimeKey });
+	const debouncedRange = useDebounce({ value: range, delay: 300, primeKey: presetPrimeKey });
+	const debouncedRatingRange = useDebounce({ value: ratingRange, delay: 300, primeKey: presetPrimeKey });
+	const debouncedDurationRange = useDebounce({ value: durationRange, delay: 300, primeKey: presetPrimeKey });
 	const genresQuery = useLibraryGenres();
 	const availableGenres = genresQuery.data?.data ?? [];
 

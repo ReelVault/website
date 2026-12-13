@@ -132,6 +132,12 @@ describe("last sorting per profile", () => {
 			watched: "unwatched",
 			genres: "g1",
 			newIn7Days: "true",
+			yearFrom: "2001",
+			yearTo: "2010",
+			ratingFrom: "6.7",
+			ratingTo: "8.9",
+			durationMin: "30",
+			durationMax: "90",
 		};
 		currentPreset = "new-in-7-days:123";
 		rerender();
@@ -143,6 +149,27 @@ describe("last sorting per profile", () => {
 		expect(result.current.state.selectedGenresForFilter).toEqual(["g1"]);
 		expect(result.current.state.newIn7Days).toBe(true);
 		expect(result.current.filters.addedFrom).toBeDefined();
+		// The debounced values prime on the reseed: the server filters carry
+		// the preset immediately, with no debounce delay behind the toolbar.
+		expect(result.current.filters.q).toBe("preset-query");
+		expect(result.current.filters.yearFrom).toBe(2001);
+		expect(result.current.filters.yearTo).toBe(2010);
+		expect(result.current.filters.ratingFrom).toBe(6.7);
+		expect(result.current.filters.ratingTo).toBe(8.9);
+		expect(result.current.filters.minDurationMinutes).toBe(30);
+		expect(result.current.filters.maxDurationMinutes).toBe(90);
+	});
+
+	test("ordinary typing stays debounced in the server filters", () => {
+		const { result } = renderHook(() => useLibraryLogic("library-1", "movie"));
+
+		act(() => result.current.actions.setSearchTerm("typed"));
+		act(() => result.current.actions.setRange([2001, 2010]));
+
+		expect(result.current.state.searchTerm).toBe("typed");
+		expect(result.current.filters.q).toBeUndefined();
+		expect(result.current.filters.yearFrom).toBeUndefined();
+		expect(result.current.filters.yearTo).toBeUndefined();
 	});
 
 	test("search changes without a fresh marker do not reseed the filters", () => {
@@ -158,6 +185,8 @@ describe("last sorting per profile", () => {
 
 		expect(result.current.state.searchTerm).toBe("typed");
 		expect(result.current.state.sortBy).toBe("title");
+		// No fresh marker, no priming: the debounced search is still the old one.
+		expect(result.current.filters.q).toBeUndefined();
 	});
 
 	test("resetting view preferences restores the plain defaults", () => {
