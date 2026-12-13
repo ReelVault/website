@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { isInternalPath } from "@/utils/safe-link";
+import { safeInternalPath } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
 import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
@@ -41,7 +41,8 @@ type NavigateFn = ReturnType<typeof useNavigate>;
 
 /** Schema-declared destinations are untrusted: root-relative app paths only, anything else is a no-op. */
 function navigateToInternalPath(navigate: NavigateFn, href: string): void {
-	if (isInternalPath(href)) detach(navigate({ href }));
+	const safeHref = safeInternalPath(href);
+	if (safeHref !== undefined) detach(navigate({ href: safeHref }));
 }
 
 export function useSchemaRuntime(

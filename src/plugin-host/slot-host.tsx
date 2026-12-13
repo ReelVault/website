@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar";
 import { detach } from "@/lib/detach";
-import { isExternalHttpLink, isInternalPath } from "@/utils/safe-link";
+import { isExternalHttpLink, safeInternalPath } from "@/utils/safe-link";
 import { getPluginIcon } from "./icons";
 import { usePluginDialogController } from "./plugin-dialog-context";
 import { PluginSlotBoundary } from "./slot-error-boundary";
@@ -91,12 +91,14 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 			// Manifest-declared hrefs are untrusted input: internal navigation only
 			// accepts root-relative app paths, external opening only http(s) URLs.
 			// Anything else is a no-op rather than an open redirect in trusted UI.
-			case "navigate":
-				if (isInternalPath(action.href)) detach(navigate({ href: action.href }));
+			case "navigate": {
+				const href = safeInternalPath(action.href);
+				if (href !== undefined) detach(navigate({ href }));
 
 				return;
+			}
 			case "external":
-				if (isExternalHttpLink(action.href)) window.open(action.href, "_blank", "noopener");
+				if (isExternalHttpLink(action.href)) window.open(action.href.trim(), "_blank", "noopener");
 
 				return;
 			default:

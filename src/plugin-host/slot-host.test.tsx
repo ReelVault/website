@@ -105,6 +105,14 @@ describe("plugin slot action hrefs", () => {
 		expect(navigateMock).toHaveBeenCalledWith({ href: "/fixture" });
 	});
 
+	test("navigate action hands the router the trimmed path, not the raw href", () => {
+		const view = renderAction({ type: "navigate", href: "  /fixture  " });
+
+		fireEvent.click(view.getByRole("button", { name: "Open" }));
+
+		expect(navigateMock).toHaveBeenCalledWith({ href: "/fixture" });
+	});
+
 	test("navigate action refuses external and scheme hrefs from the manifest", () => {
 		for (const href of ["https://evil.example/phish", "//evil.example", SCRIPT_URL, "/\\evil.example"]) {
 			const view = renderAction({ type: "navigate", href });
