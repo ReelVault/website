@@ -1,12 +1,28 @@
+import type { ReactNode } from "react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ShieldOffIcon } from "@/components/eager-icons";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 
+/**
+ * `nested` renders a plain `<div>`: the screen sits inside a layout's own
+ * `<main>` landmark, which stays the page's single main. Standalone screens
+ * (the default) are the sole landmark themselves.
+ */
+interface AuthStateScreenProps {
+	nested?: boolean;
+}
+
+function AuthStateShell({ nested, children }: AuthStateScreenProps & { children: ReactNode }) {
+	const Shell = nested ? "div" : "main";
+
+	return <Shell className="bg-background flex min-h-svh items-center justify-center p-6">{children}</Shell>;
+}
+
 /** Shared offline screen: a retry, never a password form. */
-export function ServerUnreachableState({ error, onRetry }: { error?: Error | null; onRetry: () => void }) {
+export function ServerUnreachableState({ error, onRetry, nested }: { error?: Error | null; onRetry: () => void } & AuthStateScreenProps) {
 	return (
-		<main className="bg-background flex min-h-svh items-center justify-center p-6">
+		<AuthStateShell nested={nested}>
 			<AppErrorState
 				title={m.auth_server_unreachable_title()}
 				description={m.auth_server_unreachable_desc()}
@@ -14,14 +30,14 @@ export function ServerUnreachableState({ error, onRetry }: { error?: Error | nul
 				onRetry={onRetry}
 				className="max-w-md"
 			/>
-		</main>
+		</AuthStateShell>
 	);
 }
 
 /** Shared no-access screen for a settled server refusal (403 / denied code). */
-export function AccessDeniedState({ onBack }: { onBack: () => void }) {
+export function AccessDeniedState({ onBack, nested }: { onBack: () => void } & AuthStateScreenProps) {
 	return (
-		<main className="bg-background flex min-h-svh items-center justify-center p-6">
+		<AuthStateShell nested={nested}>
 			<AppEmptyState
 				icon={ShieldOffIcon}
 				title={m.auth_no_access_title()}
@@ -33,6 +49,6 @@ export function AccessDeniedState({ onBack }: { onBack: () => void }) {
 				}
 				className="max-w-md"
 			/>
-		</main>
+		</AuthStateShell>
 	);
 }

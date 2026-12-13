@@ -1,6 +1,7 @@
 import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { UserPlus } from "lucide-react";
+import { useState } from "react";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePolicySelect } from "@/components/profile-policy-select";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,9 @@ export function CreateProfileForm({
 	onCancel: () => void;
 	isCreating: boolean;
 }) {
+	// The required-name error appears only after the field was blurred or a
+	// save was attempted — never on the pristine form.
+	const [showValidation, setShowValidation] = useState(false);
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
 		onSubmit: async ({ value }) => {
@@ -49,6 +53,7 @@ export function CreateProfileForm({
 			className="flex min-w-0 flex-col gap-5"
 			onSubmit={(event) => {
 				event.preventDefault();
+				setShowValidation(true);
 				detach(form.handleSubmit());
 			}}
 		>
@@ -64,9 +69,14 @@ export function CreateProfileForm({
 								required
 								maxLength={100}
 								value={field.state.value}
+								onBlur={() => setShowValidation(true)}
 								onChange={(event) => field.handleChange(event.target.value)}
+								aria-invalid={showValidation && !field.state.value.trim()}
+								aria-describedby={showValidation && !field.state.value.trim() ? "create-profile-name-error" : undefined}
 							/>
-							{!field.state.value.trim() && <FieldError>{m.admin_users_form_name_required()}</FieldError>}
+							{showValidation && !field.state.value.trim() && (
+								<FieldError id="create-profile-name-error">{m.admin_users_form_name_required()}</FieldError>
+							)}
 						</div>
 					)}
 				</form.Field>

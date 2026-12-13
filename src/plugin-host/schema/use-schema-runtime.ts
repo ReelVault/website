@@ -15,7 +15,7 @@ import { toast } from "@/utils/toast-facade";
 import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
-import { actionConfirmation, evaluateCondition, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
+import { evaluateCondition, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
 import { bumpSchemaRefresh, subscribeSchemaRefresh } from "./refresh-bus";
 import { childLists, collectSchemaDefaults, mergeSchemaDefaults } from "./schema-defaults";
 
@@ -349,9 +349,11 @@ export function useSchemaRuntime(
 	const mountSchema = () => {
 		const scope: SchemaScope = { form: formValues, data: {}, context };
 		detach(loadSources(allSourceNames, scope));
-		// An action that asks for confirmation waits for the button; nothing runs it on mount.
+		// Only a refresh may run on mount (it reloads the sources just loaded above). Every other
+		// action — submit/call/delete included, with or without a confirmation text — waits for
+		// the user: merely opening a surface must never mutate server state.
 		for (const action of schema.onMount ?? []) {
-			if (actionConfirmation(action) === undefined) runActionRef.current(action, scope);
+			if (action.type === "refresh") runActionRef.current(action, scope);
 		}
 	};
 	const refreshSources = () => {

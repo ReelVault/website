@@ -5,6 +5,7 @@ import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminUpdate } from "@/client/hooks/use-admin-update";
 import { useSetupStatus } from "@/client/hooks/use-setup-status";
 import { RequireAdmin } from "@/components/auth/require-admin";
+import { MainLandmarkScope } from "@/components/router/main-landmark-scope";
 import { SkipLink } from "@/components/skip-link";
 import { type Status, StatusBadge } from "@/components/status-badge";
 import {
@@ -270,7 +271,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 				<AdminSidebar />
 				<main id="main-content" tabIndex={-1} className="bg-background min-h-svh w-full min-w-0">
 					<AdminHeader />
-					<div className="cinema-workspace py-6 sm:py-8">{children}</div>
+					<MainLandmarkScope>
+						<div className="cinema-workspace py-6 sm:py-8">{children}</div>
+					</MainLandmarkScope>
 				</main>
 			</SidebarProvider>
 		</RequireAdmin>

@@ -29,6 +29,7 @@ export function MetadataFinancialsFields({ budget, revenue, isLocked, onChange, 
 						id="metadata-budget"
 						name="budget"
 						type="number"
+						min={0}
 						value={budget}
 						onChange={(e) => onChange("budget", e.target.value)}
 						placeholder="0"
@@ -49,6 +50,7 @@ export function MetadataFinancialsFields({ budget, revenue, isLocked, onChange, 
 						id="metadata-revenue"
 						name="revenue"
 						type="number"
+						min={0}
 						value={revenue}
 						onChange={(e) => onChange("revenue", e.target.value)}
 						placeholder="0"

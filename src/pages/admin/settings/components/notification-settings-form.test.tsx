@@ -106,6 +106,25 @@ describe("notification settings form UI", () => {
 		expect(onSave).not.toHaveBeenCalled();
 	});
 
+	test("a corrected field clears its error without resubmitting, and the error is described by the control", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const view = renderForm(onSave, () => Promise.resolve());
+		const digest = view.getByLabelText(m.admin_notifications_digest_window()) as HTMLInputElement;
+
+		fireEvent.change(digest, { target: { value: "" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_save_changes() }));
+
+		const rangeText = m.admin_settings_number_range({ min: 0, max: 1440 });
+		await waitFor(() => expect(view.getByText(rangeText)).toBeTruthy());
+		expect(digest.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById(digest.getAttribute("aria-describedby") ?? "")?.textContent).toBe(rangeText);
+		expect(onSave).not.toHaveBeenCalled();
+
+		fireEvent.change(digest, { target: { value: "30" } });
+		expect(view.queryByText(rangeText)).toBeNull();
+		expect(digest.getAttribute("aria-invalid")).toBe("false");
+	});
+
 	test("keeps a numeric draft while searching and re-seeds when the server value changes", () => {
 		const view = renderForm(
 			() => Promise.resolve(),

@@ -33,6 +33,7 @@ export function LiveStreamCardControls({
 				disabled={isPending}
 				className="cursor-pointer"
 				title={m.admin_live_remote_pause_hint()}
+				aria-label={m.admin_logs_paused()}
 			>
 				<Pause className="text-warning size-3 fill-current" />
 				<span className="hidden sm:inline">{m.admin_logs_paused()}</span>
@@ -46,6 +47,7 @@ export function LiveStreamCardControls({
 				disabled={isPending}
 				className="cursor-pointer"
 				title={m.admin_resume_remote_playback()}
+				aria-label={m.admin_resume()}
 			>
 				<Play className="text-primary size-3 fill-current" />
 				<span className="hidden sm:inline">{m.admin_resume()}</span>
@@ -70,6 +72,7 @@ export function LiveStreamCardControls({
 				onClick={() => onDownloadLog(stream.sessionId)}
 				className="cursor-pointer"
 				title={m.admin_live_download_log_hint()}
+				aria-label={m.admin_live_download_log()}
 			>
 				<Download className="text-primary size-3" />
 				<span className="hidden sm:inline">{m.admin_live_download_log()}</span>
@@ -88,6 +91,7 @@ export function LiveStreamCardControls({
 						disabled={isTerminating}
 						className="cursor-pointer"
 						title={m.admin_live_stop_session_hint()}
+						aria-label={m.admin_workers_stop_word()}
 					>
 						<Square className="size-3 fill-current" />
 						<span className="hidden sm:inline">{m.admin_workers_stop_word()}</span>

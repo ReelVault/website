@@ -131,6 +131,17 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 			return;
 		}
 
+		// The editor is not a <form>, so native number constraints never run:
+		// reject negative or non-finite amounts here instead of letting the
+		// server refuse them with a generic failure toast.
+		const budget = basic.budget ? Number(basic.budget) : null;
+		const revenue = basic.revenue ? Number(basic.revenue) : null;
+		if ((budget !== null && (!Number.isFinite(budget) || budget < 0)) || (revenue !== null && (!Number.isFinite(revenue) || revenue < 0))) {
+			toast.error(m.admin_metadata_amounts_non_negative());
+
+			return;
+		}
+
 		await updateMutation.mutateAsync({
 			title: basic.title.trim(),
 			// Explicit null clears the override — empty string would sort as "".
@@ -143,8 +154,8 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 			tagline: basic.tagline.trim() || null,
 			status: basic.status.trim() || null,
 			releaseDate: basic.releaseDate,
-			budget: basic.budget ? Number(basic.budget) : null,
-			revenue: basic.revenue ? Number(basic.revenue) : null,
+			budget,
+			revenue,
 			lockedFields,
 		});
 	};

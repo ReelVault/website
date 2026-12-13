@@ -9,7 +9,7 @@ import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
-import { formatNumber, formatTimestamp } from "@/utils/format-utils";
+import { formatNumber, formatTimestamp, internFormatterOptions } from "@/utils/format-utils";
 import { toast } from "@/utils/toast-facade";
 import { usePlayerActions, usePlayerDiagnosticsData, usePlayerDiagnosticsToggle } from "../player-context";
 import { formatTranscodeReasons } from "../utils/player-transcode-reason";
@@ -26,6 +26,15 @@ type ClientMetrics = {
 	bandwidthEstimate?: number;
 	bufferedSeconds: number;
 } | null;
+
+const DROPPED_PERCENT_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({
+	minimumFractionDigits: 2,
+	maximumFractionDigits: 2,
+});
+const BANDWIDTH_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
 
 function formatBytes(bytes?: number | null): string {
 	if (!bytes || bytes <= 0) return m.player_no_data();
@@ -232,7 +241,7 @@ function BufferSection({ buffer, clientMetrics }: { buffer: PlaybackDiagnostics[
 					<div className="flex justify-between gap-2">
 						<span>{m.player_estimated_bandwidth()}</span>
 						<span className="text-foreground font-medium">
-							{m.player_bandwidth_mbps({ value: (clientMetrics.bandwidthEstimate / 1_000_000).toFixed(1) })}
+							{m.player_bandwidth_mbps({ value: formatNumber(clientMetrics.bandwidthEstimate / 1_000_000, BANDWIDTH_OPTIONS) })}
 						</span>
 					</div>
 				) : null}
@@ -262,8 +271,12 @@ function Html5Section({ session, clientMetrics }: { session: PlayerSessionState;
 					<span>{m.player_video_frames()}</span>
 					<span className="text-foreground font-medium">
 						{m.player_rendered_frames_stats({ rendered: formatNumber(clientMetrics?.totalFrames ?? 0) })}
-						<span className={clientMetrics?.droppedFrames ? "text-destructive" : "text-success"}>{clientMetrics?.droppedFrames ?? 0}</span>
-						{clientMetrics?.totalFrames ? ` (${((clientMetrics.droppedFrames / clientMetrics.totalFrames) * 100).toFixed(2)}%)` : ""}
+						<span className={clientMetrics?.droppedFrames ? "text-destructive" : "text-success"}>
+							{formatNumber(clientMetrics?.droppedFrames ?? 0)}
+						</span>
+						{clientMetrics?.totalFrames
+							? ` (${formatNumber((clientMetrics.droppedFrames / clientMetrics.totalFrames) * 100, DROPPED_PERCENT_OPTIONS)}%)`
+							: ""}
 					</span>
 				</div>
 				<div className="flex justify-between gap-2">

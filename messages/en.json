@@ -1216,6 +1216,7 @@
 	"admin_metadata_basic_synced_from_named": "Basic information (title, description, dates, and default artwork) was synced from {provider}.",
 	"admin_metadata_budget": "Budget",
 	"admin_metadata_budget_usd": "Production budget (USD)",
+	"admin_metadata_amounts_non_negative": "Budget and revenue must be zero or greater.",
 	"admin_metadata_cast_count": "Cast ({count})",
 	"admin_metadata_cast_crew": "Cast & crew",
 	"admin_metadata_change_background": "Change backdrop",

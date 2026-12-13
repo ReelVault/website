@@ -137,6 +137,40 @@ describe("schema runtime submit validation", () => {
 		expect(result.current.dataErrors.validation ?? "").toBe("");
 	});
 
+	test("mount actions never mutate: submit, call, delete and navigate are skipped on mount", async () => {
+		const schema: PluginUiSchemaSurface = {
+			body: [],
+			onMount: [
+				{ type: "submit", path: "/fixture/submit" },
+				{ type: "call", path: "/fixture/call", method: "POST" },
+				{ type: "delete", path: "/fixture/item/1" },
+				{ type: "navigate", to: "/fixture" },
+			],
+		};
+		const { result } = renderRuntime(schema);
+
+		// Give the detached mount pass a tick to (not) fire anything.
+		await waitFor(() => expect(result.current.dataLoading).toBe(false));
+		expect(callMock).not.toHaveBeenCalled();
+		expect(navigateMock).not.toHaveBeenCalled();
+
+		// The same call still runs when the user triggers it explicitly.
+		act(() => result.current.runAction({ type: "call", path: "/fixture/call", method: "POST" }, SCOPE));
+		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
+	});
+
+	test("a refresh mount action still reloads the data sources", async () => {
+		const schema: PluginUiSchemaSurface = {
+			body: [],
+			data: { items: { path: "/fixture/items" } },
+			onMount: [{ type: "refresh" }],
+		};
+		renderRuntime(schema);
+
+		// Once for the mount load, once for the refresh action.
+		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(2));
+	});
+
 	test("a required field hidden by its condition does not block submit", async () => {
 		const schema: PluginUiSchemaSurface = {
 			body: [

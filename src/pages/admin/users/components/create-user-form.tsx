@@ -102,6 +102,15 @@ export function CreateUserForm({
 		},
 	});
 
+	// Blur validates the whole form live and a corrected field clears its own
+	// error at once, so the messages never freeze at submit-time values.
+	const validateOnBlur = () => {
+		setShowValidation(true);
+		setFieldErrors(validate(form.state.values));
+	};
+	const clearFieldError = (name: keyof CreateUserFormValues) =>
+		setFieldErrors((previous) => (previous[name] ? { ...previous, [name]: undefined } : previous));
+
 	return (
 		<form
 			className="flex min-w-0 flex-col gap-5"
@@ -125,11 +134,15 @@ export function CreateUserForm({
 										required
 										maxLength={100}
 										value={field.state.value}
-										onBlur={() => setShowValidation(true)}
-										onChange={(event) => field.handleChange(event.target.value)}
+										onBlur={validateOnBlur}
+										onChange={(event) => {
+											field.handleChange(event.target.value);
+											clearFieldError("name");
+										}}
 										aria-invalid={showValidation && fieldErrors.name !== undefined}
+										aria-describedby={showValidation && fieldErrors.name ? "create-user-name-error" : undefined}
 									/>
-									{showValidation && fieldErrors.name && <FieldError>{fieldErrors.name}</FieldError>}
+									{showValidation && fieldErrors.name && <FieldError id="create-user-name-error">{fieldErrors.name}</FieldError>}
 								</div>
 							)}
 						</form.Field>
@@ -144,11 +157,15 @@ export function CreateUserForm({
 										autoComplete="email"
 										required
 										value={field.state.value}
-										onBlur={() => setShowValidation(true)}
-										onChange={(event) => field.handleChange(event.target.value)}
+										onBlur={validateOnBlur}
+										onChange={(event) => {
+											field.handleChange(event.target.value);
+											clearFieldError("email");
+										}}
 										aria-invalid={showValidation && fieldErrors.email !== undefined}
+										aria-describedby={showValidation && fieldErrors.email ? "create-user-email-error" : undefined}
 									/>
-									{showValidation && fieldErrors.email && <FieldError>{fieldErrors.email}</FieldError>}
+									{showValidation && fieldErrors.email && <FieldError id="create-user-email-error">{fieldErrors.email}</FieldError>}
 								</div>
 							)}
 						</form.Field>
@@ -189,11 +206,17 @@ export function CreateUserForm({
 										minLength={8}
 										maxLength={128}
 										value={field.state.value}
-										onBlur={() => setShowValidation(true)}
-										onChange={(event) => field.handleChange(event.target.value)}
+										onBlur={validateOnBlur}
+										onChange={(event) => {
+											field.handleChange(event.target.value);
+											clearFieldError("password");
+										}}
 										aria-invalid={showValidation && fieldErrors.password !== undefined}
+										aria-describedby={showValidation && fieldErrors.password ? "create-user-password-error" : undefined}
 									/>
-									{showValidation && fieldErrors.password && <FieldError>{fieldErrors.password}</FieldError>}
+									{showValidation && fieldErrors.password && (
+										<FieldError id="create-user-password-error">{fieldErrors.password}</FieldError>
+									)}
 								</div>
 							)}
 						</form.Field>

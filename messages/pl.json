@@ -1218,6 +1218,7 @@
 	"admin_metadata_basic_synced_from_named": "Informacje podstawowe (tytuł, opis, daty i domyślne grafiki) zostały zsynchronizowane z serwisu {provider}.",
 	"admin_metadata_budget": "Budżet",
 	"admin_metadata_budget_usd": "Budżet produkcji (USD)",
+	"admin_metadata_amounts_non_negative": "Budżet i przychody nie mogą być ujemne.",
 	"admin_metadata_cast_count": "Obsada ({count})",
 	"admin_metadata_cast_crew": "Obsada i twórcy",
 	"admin_metadata_change_background": "Zmień tło",

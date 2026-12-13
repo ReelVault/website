@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useQuickConnectRedeem } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { SimpleAnimation } from "@/components/simple-animation";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
@@ -29,6 +30,7 @@ import { QuickConnectRedeemSection } from "./sections/quick-connect-redeem-secti
 type SignedOutMode = "pair" | "redeem";
 
 export default function QuickConnectPage() {
+	usePageTitle(m.auth_device_quick_connect());
 	useSpatialNavigation();
 	const navigate = useNavigate();
 	const router = useTanStackRouter();

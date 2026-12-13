@@ -40,6 +40,22 @@ describe("admin profile-create route", () => {
 });
 
 describe("admin profile-create form", () => {
+	test("the required-name error waits for blur, then clears as the name is typed", () => {
+		const view = render(<CreateProfileForm onCreate={() => Promise.resolve()} onCancel={() => undefined} isCreating={false} />);
+		const name = view.getByLabelText("Profile name") as HTMLInputElement;
+
+		expect(view.queryByText("Enter a name")).toBeNull();
+
+		fireEvent.blur(name);
+		expect(view.getByText("Enter a name")).toBeTruthy();
+		expect(name.getAttribute("aria-invalid")).toBe("true");
+		expect(name.getAttribute("aria-describedby")).toBe("create-profile-name-error");
+
+		fireEvent.change(name, { target: { value: "Ada" } });
+		expect(view.queryByText("Enter a name")).toBeNull();
+		expect(name.getAttribute("aria-invalid")).toBe("false");
+	});
+
 	test("sends the name, PIN and policy as one body", async () => {
 		const onCreate = mock<(body: unknown) => Promise<unknown>>(() => Promise.resolve());
 		const onCancel = mock();

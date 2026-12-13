@@ -1216,6 +1216,7 @@
 	"admin_metadata_basic_synced_from_named": "Die Grundinformationen (Titel, Beschreibung, Daten und Standard-Artwork) wurden von {provider} synchronisiert.",
 	"admin_metadata_budget": "Budget",
 	"admin_metadata_budget_usd": "Produktionsbudget (USD)",
+	"admin_metadata_amounts_non_negative": "Budget und Einnahmen dürfen nicht negativ sein.",
 	"admin_metadata_cast_count": "Besetzung ({count})",
 	"admin_metadata_cast_crew": "Besetzung und Team",
 	"admin_metadata_change_background": "Hintergrund ändern",

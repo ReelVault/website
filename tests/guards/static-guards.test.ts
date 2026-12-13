@@ -261,7 +261,29 @@ describe("index redirect guard", () => {
  * `main` landmark anchored at `#main-content` (web pages anchor their own; the
  * admin and user layouts anchor theirs). A page branch that swaps the landmark
  * out (loading, error, empty) must keep the anchor so the skip link never dies.
+ *
+ * The scan below is over every literal `<main>` tag in the source tree, not a
+ * hand list: a new page that forgets the anchor fails here. Files whose root
+ * is a standalone takeover screen (auth, player, contract block) are the
+ * reviewed exceptions — they have no layout above them to skip into, and the
+ * error/not-found screens render their `<main>` through a variable tag that
+ * switches to `<div>` inside a layout landmark (see main-landmark-scope).
+ * Branch alternatives in one file may each carry the anchor (only one renders
+ * at a time); the runtime single-main cases are pinned by render tests
+ * (route-error-screen, navigation-focus).
  */
+const STANDALONE_MAIN_FILES = new Set([
+	"components/providers/api-contract-provider.tsx",
+	"pages/auth/components/auth-card.tsx",
+	"pages/auth/create-profile/create-profile-page.tsx",
+	"pages/auth/quick-connect/quick-connect-page.tsx",
+	"pages/player/player-page.tsx",
+]);
+const MAIN_TAG = /<main\b[^>]*>/gs;
+const ANCHORED_MAIN_TAG = /<main\b[^>]*\bid="main-content"[^>]*\btabIndex=\{-1\}[^>]*>/s;
+const WHITESPACE_RUN = /\s+/g;
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
+const LINE_COMMENT = /\/\/.*$/gm;
 const SKIP_LINK_LAYOUTS = ["pages/web/web-layout.tsx", "pages/admin/admin-layout.tsx", "pages/user/user-layout.tsx"];
 const MAIN_CONTENT_FILES = [
 	"pages/admin/admin-layout.tsx",
@@ -297,7 +319,23 @@ describe("main landmark guard", () => {
 	});
 
 	test("every page anchors its main landmark at #main-content", () => {
-		const offenders = MAIN_CONTENT_FILES.filter((file) => !read(join(SRC, file)).includes('id="main-content"'));
+		const offenders = MAIN_CONTENT_FILES.filter((file) => !ANCHORED_MAIN_TAG.test(read(join(SRC, file))));
+		expect(offenders).toEqual([]);
+	});
+
+	test("no literal main tag outside the reviewed standalone screens lacks the anchor", () => {
+		const offenders: string[] = [];
+		for (const file of tsxFiles(SRC)) {
+			const relativePath = relative(SRC, file);
+			if (STANDALONE_MAIN_FILES.has(relativePath) || relativePath.includes(".test.")) continue;
+			// Comments mention `<main>` in prose; strip them so only JSX tags count.
+			const source = readFileSync(file, "utf8").replace(BLOCK_COMMENT, "").replace(LINE_COMMENT, "");
+			for (const match of source.matchAll(MAIN_TAG)) {
+				if (!(match[0].includes('id="main-content"') && match[0].includes("tabIndex={-1}"))) {
+					offenders.push(`${relativePath}: ${match[0].replace(WHITESPACE_RUN, " ").slice(0, 90)}`);
+				}
+			}
+		}
 		expect(offenders).toEqual([]);
 	});
 });

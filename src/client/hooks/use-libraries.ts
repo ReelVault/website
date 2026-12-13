@@ -315,12 +315,10 @@ export function useLibraryIgnoredAssets(libraryId: string, enabled: boolean) {
 	});
 }
 
-/** How often the scan progress refreshes while a scan is queued or running. */
-const SCAN_PROGRESS_POLL_MS = 2_000;
-
 /**
- * Queued and running library scans with their progress. Polls only while a scan is active, so an
- * idle library page makes no request after the first one.
+ * Queued and running library scans with their progress. Realtime scan events
+ * drive the refresh; the interval is only a slow safety net after repeated
+ * fetch failures, never a steady poll.
  */
 export function useLibraryScanProgress() {
 	return useQuery({
@@ -333,7 +331,8 @@ export function useLibraryScanProgress() {
 		refetchInterval: (query) => {
 			if (query.state.fetchFailureCount >= 3) return false;
 			if (query.state.fetchFailureCount >= 2) return 30_000;
-			return query.state.data?.data.length ? SCAN_PROGRESS_POLL_MS : false;
+
+			return false;
 		},
 	});
 }

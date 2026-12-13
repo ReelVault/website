@@ -168,6 +168,24 @@ describe("AnnouncementEditor", () => {
 		await waitFor(() => expect(view.getByText(INVALID_LINK_MESSAGE)).not.toBeNull());
 	});
 
+	test("a corrected field clears its error without resubmitting, and the error is described by the control", async () => {
+		const view = renderEditor();
+		await waitForEditor(view);
+		const title = view.getByLabelText("Title") as HTMLInputElement;
+
+		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
+		await waitFor(() => expect(view.getByText("Enter a title.")).toBeTruthy());
+		expect(title.getAttribute("aria-invalid")).toBe("true");
+		const describedBy = title.getAttribute("aria-describedby");
+		expect(describedBy).toBeTruthy();
+		expect(document.getElementById(describedBy ?? "")?.textContent).toBe("Enter a title.");
+
+		fireEvent.change(title, { target: { value: "Now valid" } });
+		expect(view.queryByText("Enter a title.")).toBeNull();
+		expect(title.getAttribute("aria-invalid")).toBe("false");
+		expect(requests.some(({ method }) => method === "PUT")).toBe(false);
+	});
+
 	test("both announcement validation codes are in the translation catalog", () => {
 		expect(translateByKey("announcement.invalid_link")).toBe(INVALID_LINK_MESSAGE);
 		expect(translateByKey("announcement.invalid_level")).toBe("Invalid announcement level.");

@@ -10,6 +10,7 @@ import { SimpleAnimation } from "@/components/simple-animation";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
@@ -37,6 +38,7 @@ const alreadyHaveAccountMarkup: { link: InlineMarkupRenderer } = {
 };
 
 export default function RegisterPage() {
+	usePageTitle(m.app_create_account());
 	useSpatialNavigation();
 	const navigate = useNavigate();
 	const registerMutation = useRegister();

@@ -65,6 +65,17 @@ export function NotificationSettingsForm({
 		form.reset(buildNotificationFormValues(items));
 	}, [revision, form, items]);
 
+	// A corrected field stops showing its submit-time error immediately,
+	// instead of until the next submit.
+	const clearErrors = (...keys: Array<keyof NotificationSettingErrors>) =>
+		setErrors((previous) => {
+			if (!keys.some((key) => previous[key] === true)) return previous;
+			const next = { ...previous };
+			for (const key of keys) next[key] = undefined;
+
+			return next;
+		});
+
 	const disabled = isSaving || isResetting;
 	const normalizedQuery = searchQuery.trim().toLowerCase();
 	const isVisible = (label: string) => normalizedQuery === "" || label.toLowerCase().includes(normalizedQuery);
@@ -127,13 +138,17 @@ export function NotificationSettingsForm({
 							value={field.state.value}
 							disabled={disabled}
 							aria-invalid={errors.digestWindowMinutes === true}
-							onChange={(event) => field.handleChange(event.target.value)}
+							aria-describedby={errors.digestWindowMinutes === true ? "notifications-digest-window-error" : undefined}
+							onChange={(event) => {
+								field.handleChange(event.target.value);
+								clearErrors("digestWindowMinutes");
+							}}
 							className="sm:w-48"
 						/>
 					)}
 				</form.Field>
 				{errors.digestWindowMinutes === true && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id="notifications-digest-window-error" role="alert" className="text-destructive text-xs">
 						{m.admin_settings_number_range({ min: digestBounds.min, max: digestBounds.max })}
 					</p>
 				)}
@@ -154,7 +169,20 @@ export function NotificationSettingsForm({
 									value={field.state.value}
 									disabled={disabled}
 									aria-invalid={errors.quietHoursStart === true || errors.quietHoursPair === true}
-									onChange={(event) => field.handleChange(event.target.value)}
+									aria-describedby={
+										errors.quietHoursStart === true || errors.quietHoursPair === true
+											? [
+													errors.quietHoursStart === true && "notifications-quiet-start-error",
+													errors.quietHoursPair === true && "notifications-quiet-pair-error",
+												]
+													.filter(Boolean)
+													.join(" ")
+											: undefined
+									}
+									onChange={(event) => {
+										field.handleChange(event.target.value);
+										clearErrors("quietHoursStart", "quietHoursPair");
+									}}
 									className="sm:w-32"
 								/>
 							)}
@@ -171,7 +199,20 @@ export function NotificationSettingsForm({
 									value={field.state.value}
 									disabled={disabled}
 									aria-invalid={errors.quietHoursEnd === true || errors.quietHoursPair === true}
-									onChange={(event) => field.handleChange(event.target.value)}
+									aria-describedby={
+										errors.quietHoursEnd === true || errors.quietHoursPair === true
+											? [
+													errors.quietHoursEnd === true && "notifications-quiet-end-error",
+													errors.quietHoursPair === true && "notifications-quiet-pair-error",
+												]
+													.filter(Boolean)
+													.join(" ")
+											: undefined
+									}
+									onChange={(event) => {
+										field.handleChange(event.target.value);
+										clearErrors("quietHoursEnd", "quietHoursPair");
+									}}
 									className="sm:w-32"
 								/>
 							)}
@@ -179,17 +220,17 @@ export function NotificationSettingsForm({
 					</div>
 				</div>
 				{errors.quietHoursStart === true && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id="notifications-quiet-start-error" role="alert" className="text-destructive text-xs">
 						{m.admin_notifications_time_invalid()}
 					</p>
 				)}
 				{errors.quietHoursEnd === true && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id="notifications-quiet-end-error" role="alert" className="text-destructive text-xs">
 						{m.admin_notifications_time_invalid()}
 					</p>
 				)}
 				{errors.quietHoursPair === true && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id="notifications-quiet-pair-error" role="alert" className="text-destructive text-xs">
 						{m.admin_notifications_quiet_pair_invalid()}
 					</p>
 				)}
@@ -208,13 +249,17 @@ export function NotificationSettingsForm({
 							value={field.state.value}
 							disabled={disabled}
 							aria-invalid={errors.channelLimitPerHour === true}
-							onChange={(event) => field.handleChange(event.target.value)}
+							aria-describedby={errors.channelLimitPerHour === true ? "notifications-channel-limit-error" : undefined}
+							onChange={(event) => {
+								field.handleChange(event.target.value);
+								clearErrors("channelLimitPerHour");
+							}}
 							className="sm:w-48"
 						/>
 					)}
 				</form.Field>
 				{errors.channelLimitPerHour === true && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id="notifications-channel-limit-error" role="alert" className="text-destructive text-xs">
 						{m.admin_settings_number_range({ min: limitBounds.min, max: limitBounds.max })}
 					</p>
 				)}

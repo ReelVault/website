@@ -100,6 +100,7 @@ function MediaFileHeader({
 							size="sm"
 							disabled={!downloadsEnabled}
 							title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
+							aria-label={m.components_offline_download_short()}
 							onClick={onOpenDownloadDialog}
 							onPointerEnter={onWarmDownloadDialog}
 							onFocus={onWarmDownloadDialog}

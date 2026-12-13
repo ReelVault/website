@@ -126,6 +126,11 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 		},
 	});
 
+	// A corrected field stops showing its submit-time error immediately,
+	// instead of until the next submit.
+	const clearFieldError = (name: "title" | "message" | "link") =>
+		setFieldErrors((previous) => (previous[name] ? { ...previous, [name]: undefined } : previous));
+
 	const isSaving = update.isPending;
 
 	return (
@@ -145,13 +150,17 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 						<Input
 							id={`${id}-title`}
 							value={field.state.value}
-							onChange={(event) => field.handleChange(event.target.value)}
+							onChange={(event) => {
+								field.handleChange(event.target.value);
+								clearFieldError("title");
+							}}
 							aria-invalid={fieldErrors.title !== undefined}
+							aria-describedby={fieldErrors.title ? `${id}-title-error` : undefined}
 						/>
 					)}
 				</form.Field>
 				{fieldErrors.title && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id={`${id}-title-error`} role="alert" className="text-destructive text-xs">
 						{fieldErrors.title}
 					</p>
 				)}
@@ -164,13 +173,17 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 						<Textarea
 							id={`${id}-message`}
 							value={field.state.value}
-							onChange={(event) => field.handleChange(event.target.value)}
+							onChange={(event) => {
+								field.handleChange(event.target.value);
+								clearFieldError("message");
+							}}
 							aria-invalid={fieldErrors.message !== undefined}
+							aria-describedby={fieldErrors.message ? `${id}-message-error` : undefined}
 						/>
 					)}
 				</form.Field>
 				{fieldErrors.message && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id={`${id}-message-error`} role="alert" className="text-destructive text-xs">
 						{fieldErrors.message}
 					</p>
 				)}
@@ -184,13 +197,17 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 							id={`${id}-link`}
 							inputMode="url"
 							value={field.state.value}
-							onChange={(event) => field.handleChange(event.target.value)}
+							onChange={(event) => {
+								field.handleChange(event.target.value);
+								clearFieldError("link");
+							}}
 							aria-invalid={fieldErrors.link !== undefined}
+							aria-describedby={fieldErrors.link ? `${id}-link-error` : undefined}
 						/>
 					)}
 				</form.Field>
 				{fieldErrors.link && (
-					<p role="alert" className="text-destructive text-xs">
+					<p id={`${id}-link-error`} role="alert" className="text-destructive text-xs">
 						{fieldErrors.link}
 					</p>
 				)}

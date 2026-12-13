@@ -2,6 +2,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Suspense, use } from "react";
 import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/auth-state-screens";
+import { useIsInsideMainLandmark } from "@/components/router/main-landmark-scope";
 import { AlertTriangleIcon, HomeIcon, RefreshCwIcon } from "@/components/router/route-screen-icons";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -46,6 +47,9 @@ function ErrorDescription({ error }: { error: unknown }) {
 export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 	const navigate = useNavigate();
 	const kind = authErrorKind(error);
+	// Inside a layout landmark (admin/user) this screen is a nested block, not
+	// a second main; at the root or in the web layout it is the sole landmark.
+	const nested = useIsInsideMainLandmark();
 
 	// Guard failures that reached the boundary keep the same three states as the
 	// live guard. Unrelated render errors keep the generic screen below.
@@ -53,15 +57,18 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 		return (
 			<ServerUnreachableState
 				error={error instanceof Error ? error : null}
+				nested={nested}
 				onRetry={() => {
 					reset();
 				}}
 			/>
 		);
-	if (kind === "denied") return <AccessDeniedState onBack={() => detach(navigate({ to: "/dashboard" }))} />;
+	if (kind === "denied") return <AccessDeniedState nested={nested} onBack={() => detach(navigate({ to: "/dashboard" }))} />;
+
+	const Shell = nested ? "div" : "main";
 
 	return (
-		<main className="text-foreground relative flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
+		<Shell className="text-foreground relative flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
 			<div className="pointer-events-none absolute top-1/2 left-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--destructive)_12%,transparent)_0%,transparent_70%)]" />
 
 			<div className="relative z-10 flex max-w-md flex-col items-center text-center">
@@ -89,6 +96,6 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 					</Link>
 				</div>
 			</div>
-		</main>
+		</Shell>
 	);
 }

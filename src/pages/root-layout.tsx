@@ -6,6 +6,7 @@ import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/us
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
+import { NavigationFocus } from "@/components/navigation-focus";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
@@ -77,6 +78,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<TvModeFlag />
 				<DocumentLocaleFlag />
 				<ProfileDisplayFlags />
+				<NavigationFocus />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
 						<AnnouncementBanner />

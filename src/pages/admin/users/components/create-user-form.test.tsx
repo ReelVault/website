@@ -62,6 +62,21 @@ describe("admin create-user form", () => {
 		expect(onCreate).not.toHaveBeenCalled();
 	});
 
+	test("blur on an empty field shows its error live, and typing clears it", () => {
+		const view = render(<CreateUserForm onCreate={() => Promise.resolve(true)} onCancel={() => undefined} isCreating={false} />);
+		const name = view.getByLabelText("Name") as HTMLInputElement;
+
+		fireEvent.blur(name);
+
+		expect(name.getAttribute("aria-invalid")).toBe("true");
+		expect(name.getAttribute("aria-describedby")).toBe("create-user-name-error");
+		expect(document.getElementById("create-user-name-error")?.textContent).toBe("Enter a name");
+
+		fireEvent.change(name, { target: { value: "Ada" } });
+		expect(document.getElementById("create-user-name-error")).toBeNull();
+		expect(name.getAttribute("aria-invalid")).toBe("false");
+	});
+
 	test("keeps typed values and reports failure without navigating away", async () => {
 		const onCreate = mock<(body: unknown) => Promise<boolean>>(() => Promise.resolve(false));
 		const view = render(<CreateUserForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);

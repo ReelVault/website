@@ -49,5 +49,37 @@ describe("RouteErrorScreen auth states", () => {
 
 		expect(view.getByText(m.components_route_error_heading())).toBeTruthy();
 		expect(view.queryByText(m.auth_server_unreachable_title())).toBeNull();
+		// Standalone (root/web error): the screen carries the page's only main.
+		expect(view.container.querySelectorAll("main")).toHaveLength(1);
+	});
+});
+
+describe("RouteErrorScreen inside a layout landmark", () => {
+	test("renders a nested block, never a second main inside the layout main", async () => {
+		const { MainLandmarkScope } = await import("@/components/router/main-landmark-scope");
+		const view = render(
+			<main id="main-content" tabIndex={-1}>
+				<MainLandmarkScope>
+					<RouteErrorScreen error={new Error("render failed")} reset={() => undefined} />
+				</MainLandmarkScope>
+			</main>,
+		);
+
+		expect(view.container.querySelectorAll("main")).toHaveLength(1);
+		expect(view.getByText(m.components_route_error_heading())).toBeTruthy();
+	});
+
+	test("the auth branches nest the same way", async () => {
+		const { MainLandmarkScope } = await import("@/components/router/main-landmark-scope");
+		const view = render(
+			<main id="main-content" tabIndex={-1}>
+				<MainLandmarkScope>
+					<RouteErrorScreen error={new NetworkError("offline", "/v1/bootstrap")} reset={() => undefined} />
+				</MainLandmarkScope>
+			</main>,
+		);
+
+		expect(view.container.querySelectorAll("main")).toHaveLength(1);
+		expect(view.getByText(m.auth_server_unreachable_title())).toBeTruthy();
 	});
 });

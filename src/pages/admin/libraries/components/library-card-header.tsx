@@ -104,6 +104,7 @@ export function LibraryCardHeader({
 					nativeButton={false}
 					render={<Link to="/admin/media" search={{ libraryId: lib.id }} preloadDelay={250} />}
 					title={m.admin_libraries_show_files()}
+					aria-label={m.admin_libraries_files_word()}
 				>
 					<FileVideo className="text-primary size-3.5" />
 					<span className="hidden sm:inline">{m.admin_libraries_files_word()}</span>
