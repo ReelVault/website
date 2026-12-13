@@ -86,6 +86,26 @@ export function getNextEpisodeSubLabel(nextEpisode: SmartPlaySuggestion | null):
 	return typeof year === "number" ? `${seriesTitle} (${year})` : seriesTitle;
 }
 
+/** Seconds before the end at which the next-episode overlay may appear. */
+export const NEXT_EPISODE_OVERLAY_WINDOW_SECONDS = 30;
+
+/** The overlay never appears during the first seconds of playback. */
+export const NEXT_EPISODE_OVERLAY_MIN_POSITION_SECONDS = 10;
+
+/**
+ * The timing half of the overlay decision, shared by the overlay itself and by
+ * surfaces that only need to know whether it is about to appear (the marker
+ * button shifts up for it): near the end (or at it) and past the opening seconds.
+ */
+export function isNextEpisodeOverlayWindowOpen(currentTime: number, duration: number): boolean {
+	const remainingTime = duration > 0 ? duration - currentTime : Number.POSITIVE_INFINITY;
+
+	return (
+		(remainingTime <= NEXT_EPISODE_OVERLAY_WINDOW_SECONDS || currentTime >= duration) &&
+		currentTime > NEXT_EPISODE_OVERLAY_MIN_POSITION_SECONDS
+	);
+}
+
 export function isNextEpisodeOverlayVisible({
 	nextEpisode,
 	hasUpNext,

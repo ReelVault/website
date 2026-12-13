@@ -4,6 +4,7 @@ import { FastForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { usePlayerInfo, usePlayerMarkers, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
+import { isNextEpisodeOverlayWindowOpen } from "../utils/player-next-episode";
 
 /** A skip while the stream is stalled or failed would jump into the same stall. */
 function isSkippableMarker(
@@ -15,16 +16,6 @@ function isSkippableMarker(
 	return Boolean(
 		marker && marker.type !== "highlight" && marker.startSeconds !== marker.endSeconds && canPlay && !isBuffering && !playerError,
 	);
-}
-
-function isNextEpisodeOverlayDue(
-	hasNextEpisode: boolean,
-	isDismissed: boolean,
-	remainingTime: number,
-	currentTime: number,
-	duration: number,
-) {
-	return hasNextEpisode && !isDismissed && (remainingTime <= 30 || currentTime >= duration) && currentTime > 10;
 }
 
 function skipLabel(marker: MediaMarker): string {
@@ -45,14 +36,8 @@ export function PlayerMarkerButton() {
 
 	if (!isSkippableMarker(activeMarker, canPlay, isBuffering, playerError)) return null;
 
-	const remainingTime = info.duration ? info.duration - currentTime : Number.POSITIVE_INFINITY;
-	const isNextEpisodeOverlayShowing = isNextEpisodeOverlayDue(
-		Boolean(nextEpisode),
-		isNextEpisodeDismissed,
-		remainingTime,
-		currentTime,
-		info.duration,
-	);
+	const isNextEpisodeOverlayShowing =
+		Boolean(nextEpisode) && !isNextEpisodeDismissed && isNextEpisodeOverlayWindowOpen(currentTime, info.duration);
 	const label = skipLabel(activeMarker);
 
 	return (

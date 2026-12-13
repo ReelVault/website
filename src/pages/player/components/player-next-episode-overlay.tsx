@@ -8,7 +8,13 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/utils/episode-play-navigation";
 import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
-import { getNextEpisodeLabel, getNextEpisodeSubLabel, isNextEpisodeOverlayVisible } from "../utils/player-next-episode";
+import {
+	getNextEpisodeLabel,
+	getNextEpisodeSubLabel,
+	isNextEpisodeOverlayVisible,
+	isNextEpisodeOverlayWindowOpen,
+	NEXT_EPISODE_OVERLAY_WINDOW_SECONDS,
+} from "../utils/player-next-episode";
 import { useSleepTimer } from "../utils/player-sleep-timer";
 import { UP_NEXT_LIMIT, upNextReasonLabel } from "../utils/player-up-next";
 import { PlayerEpisodeNeighbors } from "./player-episode-neighbors";
@@ -40,8 +46,8 @@ export function PlayerNextEpisodeOverlay() {
 	const isAutoplay = autoplay && sleepTimer.kind !== "episode";
 	const duration = info.duration;
 	const remainingTime = duration > 0 ? duration - currentTime : Number.POSITIVE_INFINITY;
-	// Automatically show when remaining time is 30 seconds or less (or playback ended), provided duration is valid and past initial 10s
-	const shouldShow = duration > 0 && (remainingTime <= 30 || currentTime >= duration) && currentTime > 10;
+	// Automatically show inside the shared near-end window, once a valid duration is known.
+	const shouldShow = duration > 0 && isNextEpisodeOverlayWindowOpen(currentTime, duration);
 
 	// Auto-advance when countdown reaches 0 and autoplay is on
 	useEffect(() => {
@@ -111,7 +117,7 @@ export function PlayerNextEpisodeOverlay() {
 				<div className="flex flex-col gap-0.5">
 					{episodeTitle && <p className="text-foreground line-clamp-1 text-sm font-semibold">{episodeTitle}</p>}
 					{seriesLabel && <p className="text-muted-foreground line-clamp-1 text-xs">{seriesLabel}</p>}
-					{isAutoplay && remainingTime > 0 && remainingTime <= 30 && (
+					{isAutoplay && remainingTime > 0 && remainingTime <= NEXT_EPISODE_OVERLAY_WINDOW_SECONDS && (
 						<p className="text-muted-foreground text-xs">{m.player_autoplay_countdown({ seconds: Math.ceil(remainingTime) })}</p>
 					)}
 				</div>

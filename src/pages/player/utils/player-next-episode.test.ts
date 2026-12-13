@@ -5,9 +5,12 @@ import {
 	getNextEpisodeLabel,
 	getNextEpisodeSubLabel,
 	isNextEpisodeOverlayVisible,
+	isNextEpisodeOverlayWindowOpen,
 	toCurrentEpisodeInfo,
 	toNextEpisodeInfo,
 } from "@/pages/player/utils/player-next-episode";
+
+const RESOLVE_NEXT_EPISODE_WITH_EPISODES = /resolveNextEpisode\(\{[^}]*episodes/s;
 
 const SRC = join(import.meta.dir, "..", "..", "..");
 
@@ -33,6 +36,14 @@ describe("server-owned next episode", () => {
 		});
 
 		expect(visible).toBe(false);
+	});
+
+	test("the shared timing window opens near the end and past the opening seconds", () => {
+		expect(isNextEpisodeOverlayWindowOpen(70, 100)).toBe(true);
+		expect(isNextEpisodeOverlayWindowOpen(69, 100)).toBe(false);
+		expect(isNextEpisodeOverlayWindowOpen(10, 35)).toBe(false);
+		expect(isNextEpisodeOverlayWindowOpen(11, 35)).toBe(true);
+		expect(isNextEpisodeOverlayWindowOpen(100, 100)).toBe(true);
 	});
 
 	test("shows the overlay for a server suggestion near the end", () => {
@@ -112,7 +123,7 @@ describe("server-owned next episode", () => {
 		expect(episodesHook).not.toContain("useNextEpisode");
 		// The drawer's paged episodes query is not a next-episode source: the resolver receives
 		// only the server's next episode plus collection-mode movie data.
-		expect(controller).not.toMatch(/resolveNextEpisode\(\{[^}]*episodes/s);
+		expect(controller).not.toMatch(RESOLVE_NEXT_EPISODE_WITH_EPISODES);
 		expect(controller).not.toContain("useNextEpisode(");
 		expect(controller).toContain("toNextEpisodeInfo(viewQuery.data?.nextEpisode)");
 	});
