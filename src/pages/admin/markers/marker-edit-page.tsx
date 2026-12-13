@@ -1,9 +1,9 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useAdminFileMarkers } from "@/client/hooks/use-admin-markers";
-import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminEditorPage } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminEditorLoadingFrame, AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MarkerForm } from "./components/marker-form";
 import { useMarkerOperations } from "./hooks/use-marker-operations";
@@ -30,7 +30,16 @@ export default function MarkerEditPage() {
 		);
 	}
 
-	if (isLoading) return <AppLoadingState label={m.admin_markers_editing()} className="min-h-screen" />;
+	if (isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/markers"
+				backLabel={m.common_back()}
+				title={m.admin_markers_editing()}
+				label={m.admin_markers_editing()}
+			/>
+		);
+	}
 
 	if (isError) {
 		return (

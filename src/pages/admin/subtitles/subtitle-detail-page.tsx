@@ -2,12 +2,19 @@ import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router"
 import { Download, ExternalLink, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAdminDeleteSubtitle, useAdminSubtitle } from "@/client/hooks/use-admin-subtitles";
-import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminDangerZone, AdminEditorPage, AdminInfoPanel, AdminSection } from "@/pages/admin/admin-ui";
+import {
+	AdminBackLink,
+	AdminDangerZone,
+	AdminEditorLoadingFrame,
+	AdminEditorPage,
+	AdminInfoPanel,
+	AdminSection,
+} from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
 import { SubtitleEditForm } from "./components/subtitle-edit-form";
@@ -34,7 +41,16 @@ export default function SubtitleDetailPage() {
 	const goToList = () => detach(navigate({ to: "/admin/subtitles" }));
 	const goToDetail = () => detach(navigate({ to: "/admin/subtitles/$id", params: { id }, replace: true }));
 
-	if (isLoading) return <AppLoadingState label={m.admin_subtitles_details()} className="min-h-screen" />;
+	if (isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/subtitles"
+				backLabel={m.common_back()}
+				title={m.admin_subtitles_details()}
+				label={m.admin_subtitles_details()}
+			/>
+		);
+	}
 
 	if (isError) {
 		return (

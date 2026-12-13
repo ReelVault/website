@@ -10,6 +10,7 @@ import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
@@ -188,7 +189,20 @@ export default function AdminPluginSettingsPage() {
 	};
 
 	if (isLoading) {
-		return <AppLoadingState label={m.admin_plugins_loading_config()} className="min-h-96" />;
+		// The loaded title is the plugin name (data-derived); the spinner label stands in until it arrives.
+		return (
+			<div className="flex flex-col gap-6">
+				<AdminPageHeader title={m.admin_plugins_loading_config()} />
+				<AdminSection>
+					<div aria-hidden="true" className="flex flex-col gap-3">
+						<Skeleton className="h-4 w-40" />
+						<Skeleton className="h-9 w-full max-w-md" />
+						<Skeleton className="h-9 w-full" />
+					</div>
+					<AppLoadingState label={m.admin_plugins_loading_config()} className="min-h-24" />
+				</AdminSection>
+			</div>
+		);
 	}
 
 	if (isError || !configDetails) {

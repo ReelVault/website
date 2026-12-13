@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
-import { AppEmptyState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminEditorPage } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminEditorLoadingFrame, AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { EditLibraryForm } from "./components/edit-library-form";
 import { invalidLibraryPathCount, libraryPathHealthById } from "./components/library-health-utils";
@@ -19,7 +19,16 @@ export default function LibraryEditPage() {
 
 	const goToLibraries = () => detach(navigate({ to: "/admin/libraries" }));
 
-	if (isLoading) return <AppLoadingState label={m.admin_libraries_edit_library()} className="min-h-screen" />;
+	if (isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/libraries"
+				backLabel={m.admin_libraries_back_to_list()}
+				title={m.admin_libraries_edit_library()}
+				label={m.admin_libraries_edit_library()}
+			/>
+		);
+	}
 
 	if (!library) {
 		return (

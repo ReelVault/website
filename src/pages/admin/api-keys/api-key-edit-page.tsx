@@ -1,13 +1,13 @@
 import type { UpdateApiKeyRequest } from "@reelvault/sdk";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useAdminApiKeys } from "@/client/hooks/use-admin-api-keys";
-import { AppEmptyState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminDangerZone, AdminEditorPage, AdminInfoPanel } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminDangerZone, AdminEditorLoadingFrame, AdminEditorPage, AdminInfoPanel } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDate } from "@/utils/format-utils";
 import { EditApiKeyForm } from "./components/api-key-form";
@@ -22,7 +22,16 @@ export default function ApiKeyEditPage() {
 
 	const goToList = () => detach(navigate({ to: "/admin/api-keys" }));
 
-	if (apiKeysQuery.isPending) return <AppLoadingState label={m.admin_api_keys_edit_title()} className="min-h-screen" />;
+	if (apiKeysQuery.isPending) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/api-keys"
+				backLabel={m.common_back()}
+				title={m.admin_api_keys_edit_title()}
+				label={m.admin_api_keys_edit_title()}
+			/>
+		);
+	}
 
 	if (!apiKey) {
 		return (

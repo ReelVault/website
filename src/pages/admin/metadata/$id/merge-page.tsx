@@ -6,7 +6,7 @@ import { reelvault } from "@/client/client";
 import { useAdminMergeSplit } from "@/client/hooks/use-admin-merge-split";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { metadataKeys } from "@/client/utils/query-keys";
-import { AppEmptyState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 import {
+	AdminEditorLoadingFrame,
 	AdminEditorPage,
 	AdminFormSection,
 	AdminInfoPanel,
@@ -33,7 +34,17 @@ export default function MetadataMergePage() {
 	const { metadataQuery } = useAdminMetadataEditor(metadataId, () => detach(() => navigate({ to: "/admin/metadata", replace: true })));
 	const backToTitle = () => detach(() => navigate({ to: "/admin/metadata/$id", params: { id: metadataId } }));
 
-	if (metadataQuery.isLoading) return <AppLoadingState label={m.admin_metadata_link_metadata()} className="min-h-screen" />;
+	if (metadataQuery.isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/metadata/$id"
+				backParams={{ id: metadataId }}
+				backLabel={m.common_back()}
+				title={m.admin_metadata_merge_page_title()}
+				label={m.admin_metadata_link_metadata()}
+			/>
+		);
+	}
 	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
 
 	return <MetadataMergeEditor key={metadataId} metadataId={metadataId} type={metadataQuery.data.type} onDone={backToTitle} />;

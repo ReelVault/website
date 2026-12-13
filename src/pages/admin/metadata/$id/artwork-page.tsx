@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Check, ImageOff, RectangleHorizontal, RectangleVertical, Upload, X } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { useAdminMetadataEditor, useMetadataArtwork } from "@/client/hooks/use-admin-metadata-editor";
-import { AppEmptyState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
-import { AdminEditorPage, AdminSection, AdminStickyActions, EditorMessage } from "@/pages/admin/admin-ui";
+import { AdminEditorLoadingFrame, AdminEditorPage, AdminSection, AdminStickyActions, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { ArtworkPageType } from "@/types/search-params";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
@@ -44,7 +44,17 @@ export default function MetadataArtworkPage() {
 	const navigate = useNavigate();
 	const { metadataQuery } = useAdminMetadataEditor(metadataId, () => detach(() => navigate({ to: "/admin/metadata", replace: true })));
 
-	if (metadataQuery.isLoading) return <AppLoadingState label={m.admin_metadata_select_poster()} className="min-h-screen" />;
+	if (metadataQuery.isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/metadata/$id"
+				backParams={{ id: metadataId }}
+				backLabel={m.common_back()}
+				title={m.admin_metadata_artwork_page_title()}
+				label={m.admin_metadata_select_poster()}
+			/>
+		);
+	}
 	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
 
 	return (

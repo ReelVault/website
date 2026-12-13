@@ -19,7 +19,13 @@ export default function PluginAdminPage() {
 	const [selectedPage, setSelectedPage] = useState<string>();
 
 	if (pluginsQuery.isLoading) {
-		return <AppLoadingState label={m.admin_plugins_loading_view()} className="min-h-96" />;
+		// The loaded title is the plugin name (data-derived); the spinner label stands in until it arrives.
+		return (
+			<div className="flex flex-col gap-6">
+				<AdminPageHeader title={m.admin_plugins_loading_view()} />
+				<AppLoadingState label={m.admin_plugins_loading_view()} className="min-h-96" />
+			</div>
+		);
 	}
 
 	if (pluginsQuery.isError) {

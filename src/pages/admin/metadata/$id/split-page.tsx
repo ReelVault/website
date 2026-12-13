@@ -5,14 +5,20 @@ import { useState } from "react";
 import { useAdminMergeSplit } from "@/client/hooks/use-admin-merge-split";
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { buildSplitBody } from "@/client/merge-split-payloads";
-import { AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
-import { AdminEditorPage, AdminFormSection, AdminSection, AdminStickyActions, EditorMessage } from "@/pages/admin/admin-ui";
+import {
+	AdminEditorLoadingFrame,
+	AdminEditorPage,
+	AdminFormSection,
+	AdminSection,
+	AdminStickyActions,
+	EditorMessage,
+} from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { SplitConflictList, SplitCountsGrid, SplitGroupList } from "./_components/merge-split-preview";
 
@@ -23,7 +29,17 @@ export default function MetadataSplitPage() {
 	const { metadataQuery } = useAdminMetadataEditor(metadataId, () => detach(() => navigate({ to: "/admin/metadata", replace: true })));
 	const backToTitle = () => detach(() => navigate({ to: "/admin/metadata/$id", params: { id: metadataId } }));
 
-	if (metadataQuery.isLoading) return <AppLoadingState label={m.admin_metadata_split_title()} className="min-h-screen" />;
+	if (metadataQuery.isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/metadata/$id"
+				backParams={{ id: metadataId }}
+				backLabel={m.common_back()}
+				title={m.admin_metadata_split_title()}
+				label={m.admin_metadata_split_title()}
+			/>
+		);
+	}
 	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
 
 	return <MetadataSplitEditor key={metadataId} metadataId={metadataId} onDone={backToTitle} />;

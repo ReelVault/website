@@ -2,10 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
+import { AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 /** Detail pages and their sub-flows may return to any admin list or parent detail. */
@@ -410,6 +412,38 @@ export function AdminEditorPage({
 				{aside !== undefined && <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">{aside}</aside>}
 			</div>
 		</div>
+	);
+}
+
+/**
+ * Editor frame shown while the page query loads: the static back link and title
+ * paint immediately, with an inert section skeleton and the spinner standing in
+ * for the data region. No enabled-looking controls render until the data arrives.
+ */
+export function AdminEditorLoadingFrame({
+	backTo,
+	backLabel,
+	backParams,
+	title,
+	label,
+}: {
+	backTo: AdminBackRoute;
+	backLabel: string;
+	backParams?: Record<string, string>;
+	title: string;
+	label: string;
+}) {
+	return (
+		<AdminEditorPage backTo={backTo} backLabel={backLabel} backParams={backParams} title={title}>
+			<AdminSection>
+				<div aria-hidden="true" className="flex flex-col gap-3">
+					<Skeleton className="h-4 w-40" />
+					<Skeleton className="h-9 w-full max-w-md" />
+					<Skeleton className="h-9 w-full" />
+				</div>
+				<AppLoadingState label={label} className="min-h-24" />
+			</AdminSection>
+		</AdminEditorPage>
 	);
 }
 

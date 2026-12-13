@@ -2,10 +2,10 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { Play, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAdminMediaFile, useAdminScanMediaFile } from "@/client/hooks/use-admin-media";
-import { AppErrorState, AppLoadingState } from "@/components/app-states";
+import { AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { AdminEditorPage, AdminInfoPanel, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
+import { AdminEditorLoadingFrame, AdminEditorPage, AdminInfoPanel, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { type DurationPreset, MediaFileScanConfig } from "./_components/media-file-scan-config";
 import { MediaFileScanResults } from "./_components/media-file-scan-results";
@@ -42,7 +42,17 @@ export default function MediaFileScanPage() {
 		detach(scanMediaFile({ mediaFileId, durationSeconds }));
 	};
 
-	if (mediaQuery.isLoading) return <AppLoadingState label={m.admin_media_integrity_scan()} className="min-h-screen" />;
+	if (mediaQuery.isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/media/$id"
+				backParams={{ id: mediaFileId }}
+				backLabel={m.common_back()}
+				title={m.admin_media_integrity_scan()}
+				label={m.admin_media_integrity_scan()}
+			/>
+		);
+	}
 	if (mediaQuery.isError || !mediaQuery.data) {
 		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
 	}

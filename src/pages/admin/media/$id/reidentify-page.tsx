@@ -4,7 +4,7 @@ import { useMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { IdentifyPanel } from "@/components/identify/identify-panel";
 import { detach } from "@/lib/detach";
-import { AdminEditorPage, AdminSection, EditorMessage } from "@/pages/admin/admin-ui";
+import { AdminEditorLoadingFrame, AdminEditorPage, AdminSection, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 /** Full-page re-identify: reuse the shared identify flow for the title linked to this file. */
@@ -14,7 +14,22 @@ export default function MediaFileReidentifyPage() {
 	const mediaQuery = useAdminMediaFile(mediaFileId);
 	const libraryQuery = useMediaFileLibrary(mediaQuery.data?.libraryId);
 
-	if (mediaQuery.isLoading || libraryQuery.isLoading) return <AppLoadingState label={m.components_media_file_reidentify()} className="min-h-screen" />;
+	// The frame paints while the media file loads. Once it lands, the editor
+	// (and its own metadata section) mounts without waiting for the library
+	// query — library only picks the panel's media type, keyed below so a
+	// late library answer remounts the panel with the correct type.
+	if (mediaQuery.isLoading) {
+		return (
+			<AdminEditorLoadingFrame
+				backTo="/admin/media/$id"
+				backParams={{ id: mediaFileId }}
+				backLabel={m.common_back()}
+				title={m.components_media_file_reidentify()}
+				label={m.components_media_file_reidentify()}
+			/>
+		);
+	}
+
 	if (mediaQuery.isError || !mediaQuery.data) {
 		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
 	}
@@ -58,7 +73,7 @@ function ReidentifyEditor({
 			) : (
 				<AdminSection title={metadataQuery.data.title}>
 					<IdentifyPanel
-						key={metadataId}
+						key={`${metadataId}:${mediaType}`}
 						metadataId={metadataId}
 						mediaType={mediaType}
 						initialTitle={metadataQuery.data.title}
