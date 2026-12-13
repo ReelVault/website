@@ -317,9 +317,17 @@ export function usePluginSearch(provider: PluginSearchProvider | null, term: str
 		},
 	});
 
+	// Unsettled for the caller's current term: still inside the 500 ms debounce
+	// window (the query then still keys the previous term, so neither
+	// isPending nor isFetching covers it), or the query for the debounced term
+	// has not settled yet.
+	const isUnsettled =
+		enabled && provider !== null && term.trim().length >= 2 && (term.trim() !== trimmed || query.isPending || query.isFetching);
+
 	return {
 		items: query.data ?? EMPTY_PLUGIN_SEARCH,
 		isFetching: query.isFetching,
+		isUnsettled,
 		request: requestMutation.mutateAsync,
 		requestingItem: requestMutation.variables ?? null,
 		isRequesting: requestMutation.isPending,

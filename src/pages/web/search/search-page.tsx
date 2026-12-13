@@ -1,6 +1,6 @@
 import { Search, Sparkles } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { type PluginSearchItem, usePluginSearch, usePluginSearchProvider } from "@/client/hooks/use-plugin-ui";
+import { type ComponentProps, useState } from "react";
+import { type PluginSearchItem, type PluginSearchProvider, usePluginSearch, usePluginSearchProvider } from "@/client/hooks/use-plugin-ui";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
 import { PageToolbar } from "@/components/page-toolbar";
@@ -52,6 +52,7 @@ export default function SearchPage() {
 		requestingItem,
 		isRequesting,
 		isFetching: isPluginFetching,
+		isUnsettled: isPluginUnsettled,
 	} = usePluginSearch(searchProvider, query, hasMinimumQuery && pluginSearchEnabled);
 	const pluginItems = pluginResults.filter((item) => item.state !== "available").slice(0, PLUGIN_SEARCH_LIMIT);
 
@@ -68,46 +69,28 @@ export default function SearchPage() {
 		detach(() => request(item));
 	};
 
-	const isBusy = isFetching || (pluginSearchEnabled && isPluginFetching);
+	const isBusy = isFetching || isPluginFetching || isPluginUnsettled;
 	const hasPluginSection = searchProvider !== null && pluginSearchEnabled && pluginItems.length > 0;
-
-	let content: ReactNode;
-	if (isError) {
-		content = (
-			<AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={() => detach(refetch())} />
-		);
-	} else if (isLoading) {
-		content = <AppLoadingState label={m.components_navbar_searching_catalog()} />;
-	} else if (hasResults || hasPluginSection) {
-		content = (
-			<div className="flex flex-col gap-14">
-				{hasResults && (
-					<SearchResults results={results} page={page} totalPages={totalPages} isLoading={isFetching} onPageChange={setPage} />
-				)}
-				{searchProvider && hasPluginSection && (
-					<ExternalCatalogSection
-						provider={searchProvider}
-						items={pluginItems}
-						requestEndpoint={searchProvider.requestEndpoint}
-						requestingItem={requestingItem}
-						isRequesting={isRequesting}
-						onRequest={handlePluginRequest}
-					/>
-				)}
-			</div>
-		);
-	} else if (hasMinimumQuery) {
-		content = <AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.navbar_search_no_results({ query })} />;
-	} else {
-		content = (
-			<AppEmptyState
-				variant="inline"
-				icon={Sparkles}
-				title={m.components_search_start_typing()}
-				description={m.components_search_min_chars_hint()}
-			/>
-		);
-	}
+	const content = resolveSearchContent({
+		isError,
+		isLoading,
+		isNativeFetching: isFetching,
+		hasResults,
+		hasPluginSection,
+		hasMinimumQuery,
+		isPluginUnsettled,
+		query,
+		page,
+		totalPages,
+		results,
+		searchProvider,
+		pluginItems,
+		requestingItem,
+		isRequesting,
+		onPageChange: setPage,
+		onPluginRequest: handlePluginRequest,
+		onRetry: () => detach(refetch()),
+	});
 
 	return (
 		<div className="cinema-page min-h-0">
@@ -152,5 +135,95 @@ export default function SearchPage() {
 				{content}
 			</main>
 		</div>
+	);
+}
+
+function resolveSearchContent({
+	isError,
+	isLoading,
+	isNativeFetching,
+	hasResults,
+	hasPluginSection,
+	hasMinimumQuery,
+	isPluginUnsettled,
+	query,
+	page,
+	totalPages,
+	results,
+	searchProvider,
+	pluginItems,
+	requestingItem,
+	isRequesting,
+	onPageChange,
+	onPluginRequest,
+	onRetry,
+}: {
+	isError: boolean;
+	isLoading: boolean;
+	isNativeFetching: boolean;
+	hasResults: boolean;
+	hasPluginSection: boolean;
+	hasMinimumQuery: boolean;
+	isPluginUnsettled: boolean;
+	query: string;
+	page: number;
+	totalPages: number;
+	results: ComponentProps<typeof SearchResults>["results"];
+	searchProvider: PluginSearchProvider | null;
+	pluginItems: PluginSearchItem[];
+	requestingItem: PluginSearchItem | null;
+	isRequesting: boolean;
+	onPageChange: (page: number) => void;
+	onPluginRequest: (item: PluginSearchItem) => void;
+	onRetry: () => void;
+}) {
+	if (isError) {
+		return <AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={onRetry} />;
+	}
+
+	if (isLoading && !hasPluginSection) {
+		return <AppLoadingState label={m.components_navbar_searching_catalog()} />;
+	}
+
+	if (hasResults || hasPluginSection) {
+		// The plugin section renders on its own arrival: while the native query
+		// is still loading only the plugin rows are in this wrapper, and the
+		// native results join above them once they settle.
+		return (
+			<div className="flex flex-col gap-14">
+				{hasResults && (
+					<SearchResults results={results} page={page} totalPages={totalPages} isLoading={isNativeFetching} onPageChange={onPageChange} />
+				)}
+				{searchProvider && hasPluginSection && (
+					<ExternalCatalogSection
+						provider={searchProvider}
+						items={pluginItems}
+						requestEndpoint={searchProvider.requestEndpoint}
+						requestingItem={requestingItem}
+						isRequesting={isRequesting}
+						onRequest={onPluginRequest}
+					/>
+				)}
+			</div>
+		);
+	}
+
+	if (hasMinimumQuery && isPluginUnsettled) {
+		// A plugin search for this term is still unsettled (debounce window or
+		// in flight), so the native empty result is not yet the final answer.
+		return <AppLoadingState label={m.components_navbar_searching_catalog()} />;
+	}
+
+	if (hasMinimumQuery) {
+		return <AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.navbar_search_no_results({ query })} />;
+	}
+
+	return (
+		<AppEmptyState
+			variant="inline"
+			icon={Sparkles}
+			title={m.components_search_start_typing()}
+			description={m.components_search_min_chars_hint()}
+		/>
 	);
 }
