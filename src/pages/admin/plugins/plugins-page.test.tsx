@@ -167,6 +167,9 @@ function renderPage(search: { view: string; category?: string }) {
 	return render(<AdminPluginsPage />);
 }
 
+const METADATA_CATEGORY_NAME = /metadata/;
+const AVAILABLE_VIEW_NAME = /Available/;
+
 function installedNames(view: ReturnType<typeof renderPage>): string[] {
 	return [...view.container.querySelectorAll('[data-testid="installed-card"]')].map((card) => card.textContent);
 }
@@ -233,6 +236,23 @@ describe("installed plugin list filters", () => {
 		// a bulk action must never touch plugins a filter hid.
 		fireEvent.click(view.getByRole("button", { name: "clear search" }));
 		expect(installedNames(view)).toEqual(["Subtitle Helper", "Metadata Pro"]);
+		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
+	});
+
+	test("changing the category or the view clears the bulk selection", () => {
+		const view = renderPage({ view: "installed" });
+
+		fireEvent.click(view.getByRole("button", { name: "select Subtitle Helper" }));
+		expect(view.getByRole("button", { name: "Enable selected" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: METADATA_CATEGORY_NAME }));
+		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
+
+		// The pick can be made again, and switching the view clears it the same way.
+		fireEvent.click(view.getByRole("button", { name: "select Subtitle Helper" }));
+		expect(view.getByRole("button", { name: "Enable selected" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: AVAILABLE_VIEW_NAME }));
 		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
 	});
 

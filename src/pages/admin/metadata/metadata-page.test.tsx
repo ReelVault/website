@@ -16,7 +16,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 ensureDom();
 
-const { cleanup, fireEvent, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { viewerKeys } = await import("@/client/utils/query-keys");
 
@@ -26,8 +26,16 @@ function TestLink({ children }: { children: ReactNode }) {
 	return <span>{children}</span>;
 }
 
-function TestMetadataList() {
-	return <div data-testid="metadata-list" />;
+function TestMetadataList({ onResetSearch }: { onResetSearch?: () => void }) {
+	return (
+		<div data-testid="metadata-list">
+			{onResetSearch ? (
+				<button type="button" onClick={onResetSearch}>
+					reset search
+				</button>
+			) : null}
+		</div>
+	);
 }
 
 function TestMetadataStats() {
@@ -36,12 +44,16 @@ function TestMetadataStats() {
 
 /** Buttons standing in for the real filter controls, so a test can fire the page's change handlers. */
 function TestFilterBar(props: {
+	onSearchChange?: (value: string) => void;
 	onFilterChange?: (value: string) => void;
 	onTypeChange?: (value: string) => void;
 	onSortChange?: (value: string) => void;
 }) {
 	return (
 		<>
+			<button type="button" onClick={() => props.onSearchChange?.("typed")}>
+				type search
+			</button>
 			<button type="button" onClick={() => props.onFilterChange?.("with_media")}>
 				filter media-kind
 			</button>
@@ -65,6 +77,8 @@ function TestBrowseFilters({ onChange }: { onChange?: (patch: Record<string, unk
 
 let permissions: Permission[] = [];
 let AdminMetadataPageComponent: typeof AdminMetadataPageType;
+/** Mutable stand-in for the route search, so a test can simulate an external URL change. */
+let searchState: Record<string, unknown> = {};
 
 const noop = () => Promise.resolve();
 const noopVoid = () => undefined;
@@ -75,7 +89,7 @@ beforeAll(async () => {
 		...router,
 		Link: TestLink,
 		useNavigate: () => () => Promise.resolve(),
-		useSearch: () => ({}),
+		useSearch: () => searchState,
 		useParams: () => ({}),
 		useRouter: () => ({}),
 	}));
@@ -131,7 +145,10 @@ beforeAll(async () => {
 	({ default: AdminMetadataPageComponent } = await import("@/pages/admin/metadata/metadata-page"));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	searchState = {};
+});
 // Flushes pending React work before the DOM globals go away (the delete
 // dialog test leaves scheduler work queued behind it).
 registerDomSuite(() => mock.restore());
@@ -199,6 +216,41 @@ describe("metadata bulk actions", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "filter type" }));
 		expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
+	});
+
+	test("typing a query, changing the media filter, the browse filters or resetting the search clears the selection", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		const view = renderWithViewer(<AdminMetadataPageComponent />);
+
+		for (const control of ["type search", "filter media-kind", "filter browse", "reset search"]) {
+			fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+			expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+			fireEvent.click(view.getByRole("button", { name: control }));
+			expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
+		}
+	});
+
+	test("an external ?q= change (back/forward) clears the selection", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
+		const makeTree = () => (
+			<QueryClientProvider client={client}>
+				<AdminMetadataPageComponent />
+			</QueryClientProvider>
+		);
+		const view = render(makeTree());
+
+		fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+		searchState = { q: "external" };
+		view.rerender(makeTree());
+
+		await waitFor(() => {
+			expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
+		});
 	});
 
 	test("the delete dialog names the selected titles on this page", async () => {
