@@ -2,6 +2,7 @@ import type { LibraryType } from "@reelvault/sdk";
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "./client";
 import { libraryDetailFields, libraryListFields } from "./utils/fields";
+import { fetchAllPages } from "./utils/query-helpers";
 import { libraryKeys } from "./utils/query-keys";
 
 /**
@@ -13,7 +14,9 @@ import { libraryKeys } from "./utils/query-keys";
 export const librariesQueryOptions = (type: LibraryType) =>
 	queryOptions({
 		queryKey: libraryKeys.list(type),
-		queryFn: () => reelvault.libraries.getAll({ type, fields: libraryListFields }),
+		// The server's default page limit is owner-configurable (as low as 5), so
+		// an unbounded getAll would silently truncate typed library lists.
+		queryFn: () => fetchAllPages((page) => reelvault.libraries.getAll({ type, limit: 100, page, fields: libraryListFields })),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
