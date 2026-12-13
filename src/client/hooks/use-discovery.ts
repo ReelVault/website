@@ -1,4 +1,4 @@
-import type { RecommendationReason } from "@reelvault/sdk";
+import type { DiscoverListInclude, RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { type DiscoverCardMetadata, type DiscoverMetadata, discoverCardFields, discoverHeroFields } from "../utils/fields";
@@ -21,9 +21,8 @@ interface ShelfResult {
 	reasons: RecommendationReason[] | undefined;
 }
 
-// The discover rows are core by default: a card asks for the poster and genre fragments.
-// The shared DiscoverListInclude union also names values the discover routes refuse (rating).
-const CARD_INCLUDES: Array<"genres" | "images"> = ["images", "genres"];
+// The discover rows are core by default: a card asks for its poster, genres and rating.
+const CARD_INCLUDES: DiscoverListInclude[] = ["images", "genres", "rating"];
 const card = { limit: SHELF_LIMIT, fields: discoverCardFields, include: CARD_INCLUDES } as const;
 
 const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {

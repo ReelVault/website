@@ -213,7 +213,7 @@ export const playbackViewQueryOptions = (mediaFileId: string) => ({
 export function useMyPlaybackSessions(options?: { refetchInterval?: number }) {
 	return useQuery({
 		queryKey: playbackSessionKeys.mine(),
-		queryFn: () => reelvault.playbackSessions.listMine(),
+		queryFn: () => reelvault.playbackSessions.listMine({ include: ["display"] }),
 		// Realtime `playback:session:started/ended` events refresh the list, so the
 		// poll only needs to be fast while a session is actually running. The
 		// remote page refetches on started/ended, so no idle cadence is needed;
