@@ -9,8 +9,9 @@ const CommandPalette = lazy(async () => ({ default: (await import("./command-pal
 
 /** Eager shortcut listener; the palette code and its queries load only when opened. */
 export function CommandPaletteLauncher() {
-	const { pathname } = useLocation();
-	const { user } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
+	// Boolean selector: re-renders only when crossing a public/no-session boundary.
+	const isPublicPath = useLocation({ select: (location) => isPublicNoSessionPath(location.pathname) });
+	const { user } = useCurrentUser({ enabled: !isPublicPath });
 	const open = useSyncExternalStore(subscribeCommandPalette, getCommandPaletteOpen, () => false);
 
 	useEffect(() => {

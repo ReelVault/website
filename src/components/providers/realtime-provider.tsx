@@ -65,12 +65,54 @@ const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
 	adminSettingsKeys.all,
 ];
 
+/**
+ * Owns the session-gated connection: the location boolean and current-user
+ * reads live here so the event-handler body below never re-executes per
+ * location publish. On signed-out-only pages the /v1/me probe is guaranteed
+ * to 401 — skipped instead of logging noise the user can do nothing about.
+ */
+function RealtimeConnectionGate() {
+	const isPublicPath = useLocation({ select: (location) => isPublicNoSessionPath(location.pathname) });
+	const { profile, isAuthenticated, isLoading } = useCurrentUser({ enabled: !isPublicPath });
+
+	useEffect(() => {
+		if (isLoading) return;
+
+		setRealtimeConnectionAllowed(isAuthenticated);
+		if (isAuthenticated) {
+			realtimeConnection.setProfileId(profile?.id);
+			realtimeConnection.connect();
+		}
+	}, [isAuthenticated, isLoading, profile?.id]);
+
+	return null;
+}
+
+/** Maintenance progress ticks execute only this leaf, not the provider body. */
+function MaintenanceProgressGate() {
+	const maintenanceProgress = useMaintenanceProgress();
+	const activeOperationId = isActiveMaintenance(maintenanceProgress) ? maintenanceProgress.operationId : null;
+
+	// Realtime delivers progress; the poll covers a frame lost during a reconnect.
+	useEffect(() => {
+		if (activeOperationId === null) return noopCleanup;
+		const controller = new AbortController();
+		detach(pollMaintenanceStatus(activeOperationId, controller.signal));
+
+		return () => controller.abort();
+	}, [activeOperationId]);
+
+	if (!maintenanceProgress) return null;
+
+	return (
+		<Suspense fallback={null}>
+			<MaintenanceProgressCard />
+		</Suspense>
+	);
+}
+
 export function RealtimeProvider({ children }: { children: ReactNode }) {
 	const queryClient = useQueryClient();
-	const { pathname } = useLocation();
-	// On signed-out-only pages the /v1/me probe is guaranteed to 401 — skip it
-	// instead of logging noise the user can do nothing about.
-	const { profile, isAuthenticated, isLoading } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
 
 	const pendingInvalidations = useRef(new Map<string, QueryKey>());
 	const invalidationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -143,28 +185,6 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		[queryClient],
 	);
 
-	const maintenanceProgress = useMaintenanceProgress();
-	const activeOperationId = isActiveMaintenance(maintenanceProgress) ? maintenanceProgress.operationId : null;
-
-	// Realtime delivers progress; the poll covers a frame lost during a reconnect.
-	useEffect(() => {
-		if (activeOperationId === null) return noopCleanup;
-		const controller = new AbortController();
-		detach(pollMaintenanceStatus(activeOperationId, controller.signal));
-
-		return () => controller.abort();
-	}, [activeOperationId]);
-
-	useEffect(() => {
-		if (isLoading) return;
-
-		setRealtimeConnectionAllowed(isAuthenticated);
-		if (isAuthenticated) {
-			realtimeConnection.setProfileId(profile?.id);
-			realtimeConnection.connect();
-		}
-	}, [isAuthenticated, isLoading, profile?.id]);
-
 	useRealtimeEvent("auth:session:revoked", () => {
 		toast.error(m.components_realtime_session_terminated());
 		window.location.assign("/auth/login");
@@ -224,12 +244,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
 	return (
 		<>
+			<RealtimeConnectionGate />
 			{children}
-			{maintenanceProgress && (
-				<Suspense fallback={null}>
-					<MaintenanceProgressCard />
-				</Suspense>
-			)}
+			<MaintenanceProgressGate />
 		</>
 	);
 }

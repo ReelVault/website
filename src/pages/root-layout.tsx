@@ -43,24 +43,18 @@ function DocumentLocaleFlag() {
 	return null;
 }
 
-function InterfaceScaleFlag() {
-	const { pathname } = useLocation();
-	const { profile } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
+/** Applies the profile's UI scale and accent color; one user subscription for both. */
+function ProfileDisplayFlags() {
+	// Boolean selector: re-renders only when crossing a public/no-session boundary.
+	const isPublicPath = useLocation({ select: (location) => isPublicNoSessionPath(location.pathname) });
+	const { profile } = useCurrentUser({ enabled: !isPublicPath });
 	const profileId = profile?.id;
 	const scale = useUiScale(profileId);
+	const accent = useProfileAccent(profileId);
 
 	useEffect(() => {
 		applyUiScale(scale);
 	}, [scale]);
-
-	return null;
-}
-
-function AccentColorFlag() {
-	const { pathname } = useLocation();
-	const { profile } = useCurrentUser({ enabled: !isPublicNoSessionPath(pathname) });
-	const profileId = profile?.id;
-	const accent = useProfileAccent(profileId);
 
 	useEffect(() => {
 		applyProfileAccent(accent);
@@ -82,8 +76,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 			<ApiContractProvider>
 				<TvModeFlag />
 				<DocumentLocaleFlag />
-				<InterfaceScaleFlag />
-				<AccentColorFlag />
+				<ProfileDisplayFlags />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<PluginDialogProvider>
 						<AnnouncementBanner />

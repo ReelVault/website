@@ -40,7 +40,9 @@ export type ResolvedPluginDialog = PluginDialogContribution & { pluginId: string
 export type ResolvedPluginSlot = PluginSlotContribution & { pluginId: string } & PluginLocaleHint;
 
 export function usePluginUiManifest() {
-	const { pathname } = useLocation();
+	// Select the boolean, not the pathname: consumers re-render only when
+	// crossing a public/no-session boundary, not on every location publish.
+	const isPublicPath = useLocation({ select: (location) => isPublicNoSessionPath(location.pathname) });
 
 	return useQuery<PluginUiManifestResponse>({
 		queryKey: pluginKeys.uiManifest(),
@@ -48,7 +50,7 @@ export function usePluginUiManifest() {
 		staleTime: 300_000,
 		refetchOnWindowFocus: false,
 		// The manifest needs a session — on signed-out-only pages it can only 401.
-		enabled: !isPublicNoSessionPath(pathname),
+		enabled: !isPublicPath,
 	});
 }
 
