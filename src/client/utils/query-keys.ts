@@ -8,6 +8,8 @@ import type {
 	MetadataType,
 	SubtitleSorting,
 	WatchlistSorting,
+	WorkerJobState,
+	WorkerStatusFilter,
 } from "@reelvault/sdk";
 import type { Top10Window } from "@reelvault/sdk/client";
 import type { UniversalSearchRequest } from "./search-request";
@@ -297,7 +299,7 @@ export const adminKeys = {
 	pluginOperations: (pluginId: string) => [...adminKeys.all, "plugin-operations", pluginId] as const,
 	pluginUi: (pluginId: string) => [...adminKeys.all, "plugins", pluginId, "ui"] as const,
 	pluginConfig: (pluginId: string) => [...adminKeys.plugins(), pluginId, "config"] as const,
-	workerOperations: (params?: { page?: number; limit?: number; status?: string }) =>
+	workerOperations: (params?: { page?: number; limit?: number; status?: WorkerStatusFilter }) =>
 		params ? ([...adminKeys.all, "worker-operations", params] as const) : ([...adminKeys.all, "worker-operations"] as const),
 	workerOperation: (operationId: string) => [...adminKeys.all, "worker-operation", operationId] as const,
 	workers: () => [...adminKeys.all, "workers"] as const,
@@ -306,7 +308,7 @@ export const adminKeys = {
 	workerHistoryPurgePreview: (status: string, olderThanDays: number) =>
 		[...adminKeys.workerHistoryPurgePreviewAll(), status, olderThanDays] as const,
 	processes: () => [...adminKeys.all, "processes"] as const,
-	workerOperationJobs: (operationId: string, params?: { page?: number; limit?: number; status?: string; search?: string }) =>
+	workerOperationJobs: (operationId: string, params?: { page?: number; limit?: number; status?: WorkerJobState; search?: string }) =>
 		params
 			? ([...adminKeys.all, "worker-operation-jobs", operationId, params] as const)
 			: ([...adminKeys.all, "worker-operation-jobs", operationId] as const),
