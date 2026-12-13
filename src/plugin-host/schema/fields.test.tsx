@@ -10,7 +10,7 @@ import { SchemaField } from "./fields";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
 const SCOPE: SchemaScope = {
 	form: {},
@@ -72,5 +72,54 @@ describe("schema field labels", () => {
 
 		const toggle = view.getByRole("switch", { name: ENABLED_LABEL });
 		expect(toggle.getAttribute("aria-required")).toBe("true");
+	});
+});
+
+const NUMBER_NODE: PluginSchemaFieldNode = { type: "field", name: "count", input: "number", label: "Count" };
+
+describe("number field draft vs refreshed prop", () => {
+	test("an uncommitted draft survives a refreshed prop value, and blur commits it", () => {
+		const commits: unknown[] = [];
+		const renderNumber = (value: number) =>
+			render(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={value} onChange={(next) => commits.push(next)} />);
+		const view = renderNumber(1);
+		const input = () => view.getByLabelText("Count") as HTMLInputElement;
+
+		fireEvent.change(input(), { target: { value: "12" } });
+		expect(input().value).toBe("12");
+
+		// A data-source refresh changes the prop default mid-edit: the draft stays.
+		view.rerender(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={5} onChange={(next) => commits.push(next)} />);
+		expect(input().value).toBe("12");
+
+		fireEvent.blur(input());
+		expect(commits).toEqual([12]);
+	});
+
+	test("a clean field adopts a refreshed prop value without committing", () => {
+		const commits: unknown[] = [];
+		const view = render(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={1} onChange={(next) => commits.push(next)} />);
+		const input = () => view.getByLabelText("Count") as HTMLInputElement;
+		expect(input().value).toBe("1");
+
+		view.rerender(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={5} onChange={(next) => commits.push(next)} />);
+		expect(input().value).toBe("5");
+		expect(commits).toEqual([]);
+	});
+
+	test("a focused but untouched field adopts the refreshed value on blur instead of recommitting the stale draft", () => {
+		const commits: unknown[] = [];
+		const view = render(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={1} onChange={(next) => commits.push(next)} />);
+		const input = () => view.getByLabelText("Count") as HTMLInputElement;
+
+		fireEvent.focus(input());
+		view.rerender(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={5} onChange={(next) => commits.push(next)} />);
+		// While focused the visible text is left alone...
+		expect(input().value).toBe("1");
+
+		// ...and blur adopts the refreshed value rather than committing the stale one back.
+		fireEvent.blur(input());
+		expect(input().value).toBe("5");
+		expect(commits).toEqual([]);
 	});
 });

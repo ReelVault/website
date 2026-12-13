@@ -138,7 +138,6 @@ function StandardField({
 	} else if (node.input === "number") {
 		inputControl = (
 			<NumberFieldInput
-				key={typeof value === "number" ? String(value) : ""}
 				id={htmlFor}
 				required={required}
 				value={value}
@@ -236,7 +235,9 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 }
 
 /** Number fields keep a text draft and commit only a finite value on blur/Enter
- * — `Number("")` was 0 and partial input produced NaN. */
+ * — `Number("")` was 0 and partial input produced NaN. A refreshed prop value
+ * (data-source update) is adopted only while the field is clean and unfocused;
+ * an uncommitted draft is never remounted away. */
 function NumberFieldInput({
 	id,
 	required,
@@ -258,15 +259,35 @@ function NumberFieldInput({
 }) {
 	const initial = typeof value === "number" ? String(value) : "";
 	const [draft, setDraft] = useState(initial);
+	// `edited` marks an uncommitted keystroke burst; a focused-but-untouched
+	// field is still clean. Either blocks adopting a refreshed prop mid-edit.
+	const [edited, setEdited] = useState(false);
+	const [focused, setFocused] = useState(false);
+	const [prevInitial, setPrevInitial] = useState(initial);
+
+	if (initial !== prevInitial) {
+		setPrevInitial(initial);
+		if (!(edited || focused)) setDraft(initial);
+	}
 
 	const commit = () => {
+		setFocused(false);
 		const trimmed = draft.trim();
 		if (trimmed === "" || !Number.isFinite(Number(trimmed))) {
+			setDraft(initial);
+			setEdited(false);
+
+			return;
+		}
+
+		if (!edited) {
+			// Clean blur: adopt the latest prop instead of recommitting a stale draft.
 			setDraft(initial);
 
 			return;
 		}
 
+		setEdited(false);
 		onChange(Number(trimmed));
 	};
 
@@ -281,7 +302,11 @@ function NumberFieldInput({
 			min={min}
 			max={max}
 			step={step}
-			onChange={(event) => setDraft(event.target.value)}
+			onChange={(event) => {
+				setDraft(event.target.value);
+				setEdited(true);
+			}}
+			onFocus={() => setFocused(true)}
 			onBlur={commit}
 			onKeyDown={(event) => {
 				if (event.key === "Enter") {
