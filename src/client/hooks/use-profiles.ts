@@ -11,6 +11,7 @@ import {
 	discoveryKeys,
 	downloadKeys,
 	episodeKeys,
+	meKeys,
 	metadataKeys,
 	notificationKeys,
 	playbackSessionKeys,
@@ -30,14 +31,14 @@ import { resetWatchlistBatch } from "./use-watchlist";
  * switch would otherwise serve the previous profile's data (continue-watching,
  * history, watchlist, notifications, downloads, discover, metadata user state).
  * Drop those roots; mounted queries refetch immediately with the new
- * `current_profile_id` cookie. `["me"]` also covers `["me","playback"]`;
- * the playback-session root is reset separately below. `resetWatchlistBatch`
+ * `current_profile_id` cookie. The `me` root also covers the playback
+ * slice under it; the playback-session root is reset separately below. `resetWatchlistBatch`
  * also clears the shared metadata-state batch the card hooks queue into.
  */
 function resetProfileScopedQueries(queryClient: QueryClient): void {
 	resetWatchlistBatch();
 	for (const key of [
-		["me"],
+		meKeys.all,
 		viewerKeys.all,
 		watchlistKeys.all,
 		notificationKeys.all,

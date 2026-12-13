@@ -55,6 +55,7 @@ const STATIC_TRANSLATE_ERROR_IMPORT = /^\s*import\s+(?!type\b)[^;]*["'][^"']*tra
 const STATIC_SDK_ERROR_MESSAGE_IMPORT = /^\s*import\s+(?!type\b)[^;]*["']@\/client\/sdk-error-message["']/m;
 const BARE_INVALIDATE_QUERIES = /invalidateQueries\(\s*\)/;
 const INLINE_QUERY_KEY = /queryKey:\s*\[/;
+const BARE_ME_QUERY_KEY = /\[\s*["']me["']\s*\]/;
 /** Authorization comes from the viewer: the shell, details/cards/files and their menus. */
 const SHELL_PATHS = [
 	"components/navbar/",
@@ -155,6 +156,14 @@ describe("source guards", () => {
 	test("query keys are declared in the factory module, not inline in hooks/components", () => {
 		const offenders = FILES.filter(
 			(file) => file !== join(SRC, "client", "utils", "query-keys.ts") && INLINE_QUERY_KEY.test(read(file)),
+		).map((file) => rel(file));
+
+		expect(offenders).toEqual([]);
+	});
+
+	test('the bare ["me"] root appears only in the query-key factory module', () => {
+		const offenders = FILES.filter(
+			(file) => file !== join(SRC, "client", "utils", "query-keys.ts") && BARE_ME_QUERY_KEY.test(read(file)),
 		).map((file) => rel(file));
 
 		expect(offenders).toEqual([]);

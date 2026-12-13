@@ -97,6 +97,11 @@ export const playbackSessionKeys = {
 	transcodeProgress: (sessionId: string) => [...playbackSessionKeys.all, sessionId, "transcode-progress"] as const,
 };
 
+/** Shared root of every `me/*` slice; a profile switch drops the whole tree through this key. */
+export const meKeys = {
+	all: ["me"] as const,
+};
+
 export const mePlaybackKeys = {
 	all: ["me", "playback"] as const,
 	suggestions: (metadataId: string) => [...mePlaybackKeys.all, "suggestions", metadataId] as const,
