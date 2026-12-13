@@ -63,6 +63,7 @@ export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, 
 						<Link
 							to="/admin/media/$id"
 							params={{ id: subtitle.mediaFileId }}
+							preloadDelay={250}
 							className="text-muted-foreground hover:text-primary font-mono text-xs hover:underline"
 							title={m.admin_subtitles_open_media_file()}
 						>

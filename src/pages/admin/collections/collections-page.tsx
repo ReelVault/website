@@ -90,7 +90,7 @@ export default function AdminCollectionsPage() {
 											size="icon-sm"
 											aria-label={m.admin_collections_edit_named_aria({ name: collection.name })}
 											nativeButton={false}
-											render={<Link to="/admin/collections/$id" params={{ id: collection.id }} />}
+											render={<Link to="/admin/collections/$id" params={{ id: collection.id }} preloadDelay={250} />}
 										>
 											<Pencil className="size-4" />
 										</Button>

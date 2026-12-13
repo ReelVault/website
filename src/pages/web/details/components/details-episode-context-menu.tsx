@@ -73,7 +73,11 @@ export function DetailsEpisodeContextMenu({
 							</ContextMenuSubTrigger>
 							<ContextMenuSubContent className="w-72">
 								{files.map((file, idx) => (
-									<ContextMenuItem key={file.id} render={<Link to="/player/$id" params={{ id: file.id }} />} className="cursor-pointer">
+									<ContextMenuItem
+										key={file.id}
+										render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
+										className="cursor-pointer"
+									>
 										<Play className="text-primary size-3.5 shrink-0" aria-hidden="true" />
 										<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 											<div className="flex items-center gap-1.5 truncate text-sm font-medium">
@@ -88,7 +92,10 @@ export function DetailsEpisodeContextMenu({
 						</ContextMenuSub>
 					) : (
 						mediaFileId && (
-							<ContextMenuItem render={<Link to="/player/$id" params={{ id: mediaFileId }} />} className="cursor-pointer">
+							<ContextMenuItem
+								render={<Link to="/player/$id" params={{ id: mediaFileId }} preloadDelay={250} />}
+								className="cursor-pointer"
+							>
 								<Play className="fill-primary/20 text-primary size-4" aria-hidden="true" />
 								<span>{m.web_play_episode()}</span>
 								<ContextMenuShortcut>{m.common_key_enter()}</ContextMenuShortcut>

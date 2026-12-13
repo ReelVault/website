@@ -75,7 +75,7 @@ export function NotificationCard({ notification, isMarkingRead, onMarkRead, isDi
 									{m.user_notification_dismiss()}
 								</Button>
 								{internalLink && (
-									<Button variant="outline" size="sm" nativeButton={false} render={<Link to={internalLink} />}>
+									<Button variant="outline" size="sm" nativeButton={false} render={<Link to={internalLink} preloadDelay={250} />}>
 										{m.user_go_to_item()}
 									</Button>
 								)}

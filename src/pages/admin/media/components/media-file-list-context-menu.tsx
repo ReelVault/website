@@ -31,7 +31,7 @@ export function MediaFileListContextMenu({ file, isDeleting, onDelete, onOpenRea
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				<ContextMenuItem render={<Link to="/admin/media/$id" params={{ id: file.id }} />}>
+				<ContextMenuItem render={<Link to="/admin/media/$id" params={{ id: file.id }} preloadDelay={250} />}>
 					<Pencil className="text-muted-foreground size-3.5" />
 					<span>{m.admin_media_edit_file()}</span>
 				</ContextMenuItem>
@@ -39,7 +39,9 @@ export function MediaFileListContextMenu({ file, isDeleting, onDelete, onOpenRea
 					<Layers className="text-primary size-3.5" />
 					<span>{m.components_media_file_change_metadata_assignment()}</span>
 				</ContextMenuItem>
-				<ContextMenuItem render={<Link to="/player/$id" params={{ id: file.id }} target="_blank" rel="noopener noreferrer" />}>
+				<ContextMenuItem
+					render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} target="_blank" rel="noopener noreferrer" />}
+				>
 					<Play className="text-muted-foreground size-3.5" />
 					<span>{m.admin_markers_open_player()}</span>
 				</ContextMenuItem>

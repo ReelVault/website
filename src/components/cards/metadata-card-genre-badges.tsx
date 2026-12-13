@@ -24,7 +24,7 @@ export function MetadataCardGenreBadges({ genres }: MetadataCardGenreBadgesProps
 	return (
 		<div className="pointer-events-none absolute top-2.5 right-2.5 z-30 flex max-w-[calc(100%-3.5rem)] flex-col items-end gap-1">
 			<div className="flex max-w-full items-center gap-1">
-				<Link to="/genres/$id" params={{ id: first.id }} className={`${GENRE_LINK_CLASS} flex`}>
+				<Link to="/genres/$id" params={{ id: first.id }} preloadDelay={250} className={`${GENRE_LINK_CLASS} flex`}>
 					<span className="truncate">{first.name}</span>
 				</Link>
 				{others.length > 0 && (
@@ -41,6 +41,7 @@ export function MetadataCardGenreBadges({ genres }: MetadataCardGenreBadgesProps
 					key={genre.id}
 					to="/genres/$id"
 					params={{ id: genre.id }}
+					preloadDelay={250}
 					className={`${GENRE_LINK_CLASS} hidden group-focus-within:flex group-hover:flex`}
 				>
 					<span className="truncate">{genre.name}</span>

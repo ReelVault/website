@@ -57,7 +57,7 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 								variant="ghost"
 								size="icon"
 								nativeButton={false}
-								render={<Link to="/player/$id" params={{ id: file.id }} target="_blank" rel="noopener noreferrer" />}
+								render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} target="_blank" rel="noopener noreferrer" />}
 								title={m.admin_metadata_open_in_player()}
 								aria-label={m.admin_media_open_in_player_named({ fileName: file.fileName })}
 							>
@@ -67,7 +67,7 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 								variant="ghost"
 								size="icon"
 								nativeButton={false}
-								render={<Link to="/admin/media/$id" params={{ id: file.id }} />}
+								render={<Link to="/admin/media/$id" params={{ id: file.id }} preloadDelay={250} />}
 								title={m.admin_media_edit_file()}
 								aria-label={m.admin_media_edit_file_named({ fileName: file.fileName })}
 							>

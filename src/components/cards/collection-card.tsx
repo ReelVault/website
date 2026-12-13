@@ -91,7 +91,7 @@ export function CollectionCard({
 				</ContextMenuGroup>
 				<ContextMenuSeparator />
 				<ContextMenuGroup>
-					<ContextMenuItem render={<Link to="/details/$id" params={{ id: metadata.id }} />} className="cursor-pointer">
+					<ContextMenuItem render={<Link to="/details/$id" params={{ id: metadata.id }} preloadDelay={250} />} className="cursor-pointer">
 						<Eye aria-hidden="true" className="text-muted-foreground size-4" />
 						<span>{m.common_details()}</span>
 					</ContextMenuItem>

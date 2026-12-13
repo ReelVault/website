@@ -134,7 +134,7 @@ function MediaFileHeader({
 						</>
 					)}
 					<PluginSlotHost name="media-file-card-actions" params={{ mediaFileId: file.id }} />
-					<Button nativeButton={false} render={<Link to="/player/$id" params={{ id: file.id }} />}>
+					<Button nativeButton={false} render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}>
 						<Play data-icon="inline-start" className="size-4 fill-current" aria-hidden="true" />
 						{m.components_metadata_card_play()}
 					</Button>

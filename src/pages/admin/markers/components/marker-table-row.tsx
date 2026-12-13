@@ -64,6 +64,7 @@ export function MarkerTableRow({ marker, onOpenEdit, onDelete, onCopy }: MarkerT
 						<Link
 							to="/admin/media/$id"
 							params={{ id: marker.mediaFileId }}
+							preloadDelay={250}
 							className="text-primary font-mono text-xs hover:underline"
 							title={m.admin_markers_open_in_media_panel()}
 						>
@@ -88,6 +89,7 @@ export function MarkerTableRow({ marker, onOpenEdit, onDelete, onCopy }: MarkerT
 							<Link
 								to="/admin/plugins/$id"
 								params={{ id: marker.pluginId }}
+								preloadDelay={250}
 								className="text-muted-foreground hover:text-primary truncate font-mono text-xs hover:underline"
 								title={m.admin_markers_view_plugin_config()}
 							>
@@ -105,7 +107,9 @@ export function MarkerTableRow({ marker, onOpenEdit, onDelete, onCopy }: MarkerT
 							size="sm"
 							variant="ghost"
 							nativeButton={false}
-							render={<Link to="/player/$id" params={{ id: marker.mediaFileId }} target="_blank" rel="noopener noreferrer" />}
+							render={
+								<Link to="/player/$id" params={{ id: marker.mediaFileId }} preloadDelay={250} target="_blank" rel="noopener noreferrer" />
+							}
 							title={m.admin_markers_open_player()}
 						>
 							<Play className="size-3.5" />

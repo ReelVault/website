@@ -53,7 +53,7 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: Marke
 				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 					<div className="flex items-center gap-1.5 font-mono">
 						<span>{m.admin_markers_file_label()}</span>
-						<Link to="/admin/media/$id" params={{ id: marker.mediaFileId }} className="text-primary hover:underline">
+						<Link to="/admin/media/$id" params={{ id: marker.mediaFileId }} preloadDelay={250} className="text-primary hover:underline">
 							{m.common_truncated_id({ id: marker.mediaFileId.slice(0, 10) })}
 						</Link>
 						<Button
@@ -74,7 +74,9 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: Marke
 						size="sm"
 						variant="ghost"
 						nativeButton={false}
-						render={<Link to="/player/$id" params={{ id: marker.mediaFileId }} target="_blank" rel="noopener noreferrer" />}
+						render={
+							<Link to="/player/$id" params={{ id: marker.mediaFileId }} preloadDelay={250} target="_blank" rel="noopener noreferrer" />
+						}
 					>
 						<Play className="size-3.5" />
 						{m.common_player_word()}

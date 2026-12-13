@@ -20,6 +20,7 @@ export function UserSummary({ user }: { user: AdminUser }) {
 				<Link
 					to="/admin/users/$id"
 					params={{ id: user.id }}
+					preloadDelay={250}
 					className="text-foreground hover:text-primary truncate font-medium hover:underline"
 				>
 					{user.name}
@@ -61,7 +62,12 @@ export function UserActions({
 	return (
 		<div className="flex flex-col items-end gap-1">
 			<div className="flex flex-wrap items-center justify-end gap-2">
-				<Button size="sm" variant="ghost" nativeButton={false} render={<Link to="/admin/users/$id" params={{ id: user.id }} />}>
+				<Button
+					size="sm"
+					variant="ghost"
+					nativeButton={false}
+					render={<Link to="/admin/users/$id" params={{ id: user.id }} preloadDelay={250} />}
+				>
 					{m.user_profile_page_title()}
 				</Button>
 				<AsyncButton

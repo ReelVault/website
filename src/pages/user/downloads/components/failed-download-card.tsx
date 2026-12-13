@@ -38,7 +38,12 @@ export function FailedDownloadCard({
 
 			<div className="flex items-center gap-2">
 				{job.metadataId && (
-					<Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/details/$id" params={{ id: job.metadataId }} />}>
+					<Button
+						variant="ghost"
+						size="sm"
+						nativeButton={false}
+						render={<Link to="/details/$id" params={{ id: job.metadataId }} preloadDelay={250} />}
+					>
 						{m.user_open_title()}
 					</Button>
 				)}

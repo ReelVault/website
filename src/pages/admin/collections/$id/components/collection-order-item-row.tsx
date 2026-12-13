@@ -50,6 +50,7 @@ export function CollectionOrderItemRow({ item, index, totalCount, sortMode, isSu
 					<Link
 						to="/admin/metadata/$id"
 						params={{ id: item.id }}
+						preloadDelay={250}
 						className="text-foreground hover:text-primary block truncate text-sm font-semibold hover:underline"
 					>
 						{item.title}

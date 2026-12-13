@@ -40,6 +40,7 @@ function MenuItem({ item, parts }: { item: MetadataCardMenuItem; parts: MenuPart
 					<Link
 						to={item.link.to}
 						params={{ id: item.link.id }}
+						preloadDelay={250}
 						{...(item.link.newTab === true ? { target: "_blank", rel: "noopener noreferrer" } : {})}
 					/>
 				) : undefined

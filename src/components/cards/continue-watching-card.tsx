@@ -169,7 +169,7 @@ function CardActions({
 				variant="outline"
 				size="icon"
 				nativeButton={false}
-				render={<Link to="/player/$id" params={{ id: item.mediaFileId }} />}
+				render={<Link to="/player/$id" params={{ id: item.mediaFileId }} preloadDelay={250} />}
 				className={quickActionClass}
 				aria-label={m.components_cw_resume_named({ title: item.metadata.title })}
 				title={m.components_resume_playback()}
@@ -183,7 +183,7 @@ function CardActions({
 				variant="outline"
 				size="icon"
 				nativeButton={false}
-				render={<Link to="/details/$id" params={{ id: item.metadata.id }} />}
+				render={<Link to="/details/$id" params={{ id: item.metadata.id }} preloadDelay={250} />}
 				className={quickActionClass}
 				aria-label={m.components_cw_show_metadata_named({ title: item.metadata.title })}
 				title={m.components_cw_show_metadata()}
@@ -324,11 +324,14 @@ function CardContextMenu({
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				<ContextMenuItem render={<Link to="/player/$id" params={{ id: item.mediaFileId }} />} className="cursor-pointer">
+				<ContextMenuItem render={<Link to="/player/$id" params={{ id: item.mediaFileId }} preloadDelay={250} />} className="cursor-pointer">
 					<Play className="fill-primary/20 text-primary size-4" />
 					<span>{m.components_resume_playback()}</span>
 				</ContextMenuItem>
-				<ContextMenuItem render={<Link to="/details/$id" params={{ id: item.metadata.id }} />} className="cursor-pointer">
+				<ContextMenuItem
+					render={<Link to="/details/$id" params={{ id: item.metadata.id }} preloadDelay={250} />}
+					className="cursor-pointer"
+				>
 					<Info className="text-muted-foreground size-4" />
 					<span>{m.components_cw_show_metadata()}</span>
 				</ContextMenuItem>

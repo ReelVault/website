@@ -65,6 +65,7 @@ export function ProviderRow({ provider, index, disabled, onToggle }: ProviderRow
 					<Link
 						to="/admin/plugins/$id"
 						params={{ id: provider.pluginId }}
+						preloadDelay={250}
 						className="text-primary hover:underline"
 						title={m.admin_providers_go_to_plugin()}
 					>

@@ -124,7 +124,7 @@ export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, se
 				</ContextMenuGroup>
 				<ContextMenuSeparator />
 				<ContextMenuGroup>
-					<ContextMenuItem render={<Link to="/admin/metadata/$id" params={{ id: item.id }} />}>
+					<ContextMenuItem render={<Link to="/admin/metadata/$id" params={{ id: item.id }} preloadDelay={250} />}>
 						<Pencil className="text-muted-foreground size-3.5" />
 						<span>{m.admin_metadata_edit()}</span>
 					</ContextMenuItem>

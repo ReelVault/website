@@ -145,7 +145,7 @@ function PluginPrimaryActions({
 					variant="outline"
 					size="sm"
 					nativeButton={false}
-					render={<Link to="/admin/plugins/$id" params={{ id: plugin.id }} />}
+					render={<Link to="/admin/plugins/$id" params={{ id: plugin.id }} preloadDelay={250} />}
 					title={m.admin_plugins_configure_hint()}
 				>
 					<Sliders className="size-3.5" />

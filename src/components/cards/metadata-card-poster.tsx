@@ -92,7 +92,7 @@ export function MetadataCardPoster({
 				aria-label={m.components_metadata_card_play_title({ title: metadata.title })}
 				className="pointer-events-auto group-hover:scale-105"
 				nativeButton={false}
-				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}
+				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} preloadDelay={250} />}
 			>
 				<Play className="size-6 fill-current pl-0.5" aria-hidden="true" />
 			</Button>

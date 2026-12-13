@@ -41,7 +41,7 @@ export function PersonContextMenuContent({
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				<ContextMenuItem render={<Link to="/person/$id" params={{ id: personId }} />} className="cursor-pointer">
+				<ContextMenuItem render={<Link to="/person/$id" params={{ id: personId }} preloadDelay={250} />} className="cursor-pointer">
 					<User className="text-muted-foreground size-4" />
 					<span>{m.components_person_view_profile()}</span>
 				</ContextMenuItem>

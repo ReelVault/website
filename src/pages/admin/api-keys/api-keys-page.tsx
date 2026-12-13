@@ -91,7 +91,7 @@ export default function AdminApiKeysPage() {
 											size="sm"
 											disabled={query.updateMutation.isPending}
 											nativeButton={false}
-											render={<Link to="/admin/api-keys/$id" params={{ id: apiKey.id }} />}
+											render={<Link to="/admin/api-keys/$id" params={{ id: apiKey.id }} preloadDelay={250} />}
 										>
 											{m.admin_api_keys_edit()}
 										</Button>

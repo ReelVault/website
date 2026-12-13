@@ -164,7 +164,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 										)}
 										<Button
 											nativeButton={false}
-											render={<Link to="/player/$id" params={{ id: file.id }} />}
+											render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
 											disabled={play !== undefined && !play.allowed}
 											title={play?.allowed === false ? actionReason(play) : undefined}
 											className="w-full sm:w-auto"
@@ -180,7 +180,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 									<ContextMenuLabel>{versionTitle}</ContextMenuLabel>
 								</ContextMenuGroup>
 								<ContextMenuItem
-									render={<Link to="/player/$id" params={{ id: file.id }} />}
+									render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
 									disabled={play !== undefined && !play.allowed}
 									title={play?.allowed === false ? actionReason(play) : undefined}
 								>

@@ -19,7 +19,7 @@ function EpisodeVersionMenuItem({ file, index }: { file: EpisodeVersionFile; ind
 	const subtitle = getVersionSubtitle(file);
 
 	return (
-		<DropdownMenuItem render={<Link to="/player/$id" params={{ id: file.id }} />} className="cursor-pointer">
+		<DropdownMenuItem render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />} className="cursor-pointer">
 			<div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
 				<Play className="size-3.5 fill-current pl-0.5" aria-hidden="true" />
 			</div>
@@ -65,7 +65,7 @@ export function DetailsEpisodePlayAction({
 				<div className="flex w-full items-center shadow-xs sm:w-auto">
 					<Button
 						nativeButton={false}
-						render={<Link to="/player/$id" params={{ id: defaultFile.id }} />}
+						render={<Link to="/player/$id" params={{ id: defaultFile.id }} preloadDelay={250} />}
 						className="flex-1 sm:flex-initial"
 						size="lg"
 						variant="outline"
@@ -111,7 +111,7 @@ export function DetailsEpisodePlayAction({
 			return (
 				<Button
 					nativeButton={false}
-					render={<Link to="/player/$id" params={{ id: mediaFileId }} />}
+					render={<Link to="/player/$id" params={{ id: mediaFileId }} preloadDelay={250} />}
 					className="w-full sm:w-auto"
 					size="lg"
 					variant="outline"

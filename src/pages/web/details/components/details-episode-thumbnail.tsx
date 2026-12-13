@@ -49,6 +49,7 @@ export function DetailsEpisodeThumbnail({
 					<Link
 						to="/player/$id"
 						params={{ id: mediaFileId }}
+						preloadDelay={250}
 						aria-label={m.web_play_episodetitle({ episodeTitle })}
 						className="bg-background/20 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
 					>

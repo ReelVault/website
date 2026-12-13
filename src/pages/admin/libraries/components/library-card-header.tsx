@@ -102,7 +102,7 @@ export function LibraryCardHeader({
 					variant="outline"
 					size="sm-comfortable"
 					nativeButton={false}
-					render={<Link to="/admin/media" search={{ libraryId: lib.id }} />}
+					render={<Link to="/admin/media" search={{ libraryId: lib.id }} preloadDelay={250} />}
 					title={m.admin_libraries_show_files()}
 				>
 					<FileVideo className="text-primary size-3.5" />
