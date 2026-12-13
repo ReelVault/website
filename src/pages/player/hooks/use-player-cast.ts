@@ -59,6 +59,9 @@ export function usePlayerCastController(input: PlayerCastInput): PlayerCastValue
 		phaseRef.current = next;
 		setPhaseState(next);
 	};
+	// Read through a call so the start guards below always see the live phase,
+	// including after awaits where a narrowed literal type would go stale.
+	const isStartingCast = (): boolean => phaseRef.current === "starting";
 
 	// Restores the local player after the TV session ends (stopped here, on the
 	// device, or by the receiver). The local video stays paused at the remote
@@ -87,15 +90,24 @@ export function usePlayerCastController(input: PlayerCastInput): PlayerCastValue
 		const startTime = video.currentTime;
 		await actions.syncPlaybackProgress(true);
 
+		// A stop during the awaits above already reset the phase (finishCasting
+		// or a disconnect): do not go on to play on the TV for a viewer who
+		// cancelled, and do not toast for an attempt they abandoned.
+		if (!isStartingCast()) return;
+
 		let castLink: CastUrlResponse;
 		try {
 			castLink = await reelvault.playbackSessions.createCastUrl(sessionId);
 		} catch (error) {
+			if (!isStartingCast()) return;
+
 			setPhase("idle");
 			toastError(m.player_cast_start_failed(), error, m.player_cast_start_failed_description());
 
 			return;
 		}
+
+		if (!isStartingCast()) return;
 
 		let loadFailed: boolean;
 		try {
@@ -106,7 +118,7 @@ export function usePlayerCastController(input: PlayerCastInput): PlayerCastValue
 		}
 
 		// The TV may have disconnected while the media loaded; finishCasting already reset the phase.
-		if (phaseRef.current !== "starting") return;
+		if (!isStartingCast()) return;
 
 		if (loadFailed) {
 			setPhase("idle");

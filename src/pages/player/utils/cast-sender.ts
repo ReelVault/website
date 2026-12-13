@@ -1,3 +1,4 @@
+import { detach } from "@/lib/detach";
 import type { CastLoadSpec } from "./player-cast";
 
 /**
@@ -49,21 +50,29 @@ export function getCastSenderSnapshot(): CastSenderSnapshot {
 
 function loadCastFramework(): Promise<boolean> {
 	return new Promise((resolve) => {
-		const timer = window.setTimeout(() => resolve(false), CAST_SCRIPT_TIMEOUT_MS);
+		let settled = false;
+		const timerRef: { current: number | undefined } = { current: undefined };
 		// The script calls this once the framework is ready, or with false when the
-		// browser cannot cast (for example Firefox).
-		window.__onGCastApiAvailable = (isAvailable) => {
-			window.clearTimeout(timer);
+		// browser cannot cast (for example Firefox). Settling detaches the
+		// callback, so a late script answer cannot resolve a load that already
+		// timed out (and a retry installs its own).
+		function onAvailable(isAvailable: boolean): void {
+			if (settled) return;
+
+			settled = true;
+			if (timerRef.current !== undefined) window.clearTimeout(timerRef.current);
+			if (window.__onGCastApiAvailable === onAvailable) window.__onGCastApiAvailable = undefined;
+
 			resolve(isAvailable);
-		};
+		}
+
+		timerRef.current = window.setTimeout(() => onAvailable(false), CAST_SCRIPT_TIMEOUT_MS);
+		window.__onGCastApiAvailable = onAvailable;
 
 		const script = document.createElement("script");
 		script.src = CAST_SENDER_SCRIPT_URL;
 		script.async = true;
-		script.addEventListener("error", () => {
-			window.clearTimeout(timer);
-			resolve(false);
-		});
+		script.addEventListener("error", () => onAvailable(false));
 		document.head.append(script);
 	});
 }
@@ -112,9 +121,24 @@ async function initialize(): Promise<void> {
 	}
 }
 
-/** Loads and initializes the sender once. Never rejects: failures leave the status "unavailable". */
+/**
+ * Loads and initializes the sender once. Never rejects: failures leave the
+ * status "unavailable" and clear the cached promise, so the next entry hands
+ * the cast button a fresh attempt instead of a permanent failure (a transient
+ * network error while the framework script loads must not disable casting
+ * until a page reload).
+ */
 export function ensureCastSender(): Promise<void> {
-	initialization ??= initialize();
+	if (initialization === null) {
+		const pending = initialize();
+		initialization = pending;
+		detach(
+			(async () => {
+				await pending;
+				if (initialization === pending && snapshot.status !== "ready") initialization = null;
+			})(),
+		);
+	}
 
 	return initialization;
 }
