@@ -806,6 +806,15 @@ export function usePlayerController({
 
 	const navigate = useNavigate();
 	const location = useLocation();
+	// The route guards below read the router's pathname through this mirror
+	// instead of `window.location`: the boolean is recomputed with every
+	// commit, and the ref keeps it readable from detached/async callbacks
+	// (heartbeat, recovery, termination) that outlive the render.
+	const isOnPlayerRoute = useLocation({ select: (candidate) => candidate.pathname.startsWith("/player") });
+	const isOnPlayerRouteRef = useRef(isOnPlayerRoute);
+	useEffect(() => {
+		isOnPlayerRouteRef.current = isOnPlayerRoute;
+	}, [isOnPlayerRoute]);
 
 	const leavePlayer = useCallback(async () => {
 		if (document.fullscreenElement) {
@@ -846,7 +855,7 @@ export function usePlayerController({
 				hlsRef.current = null;
 			}
 
-			if (typeof window !== "undefined" && window.location.pathname.startsWith("/player")) {
+			if (isOnPlayerRouteRef.current) {
 				const message = reason ?? m.player_stopped_by_server_admin();
 				toast.error(message, { duration: 6000 });
 				detach(() => syncPlaybackProgress(true));
@@ -874,7 +883,7 @@ export function usePlayerController({
 		async (options?: { manual?: boolean }) => {
 			if (!isMountedRef.current || isRecoveringSessionRef.current || isTerminatedRef.current) return;
 
-			if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+			if (!isOnPlayerRouteRef.current) return;
 
 			// A fresh session cannot fix a stream the browser cannot decode: automatic recovery
 			// used to loop (create session, fail, release, create...) until the server answered
@@ -1125,7 +1134,7 @@ export function usePlayerController({
 	const sendHeartbeat = () => {
 		if (!isMountedRef.current || isTerminatedRef.current || heartbeatInFlightRef.current || isRecoveringSessionRef.current) return;
 
-		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+		if (!isOnPlayerRouteRef.current) return;
 
 		// One request for liveness + piggy-backed progress — the server persists
 		// the position (and subtitle/audio selection) with the heartbeat. The
@@ -1209,7 +1218,7 @@ export function usePlayerController({
 			} else {
 				if (isTerminatedRef.current) return;
 
-				if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+				if (!isOnPlayerRouteRef.current) return;
 
 				detach(async () => {
 					try {
@@ -1318,7 +1327,7 @@ export function usePlayerController({
 	const playNextEpisode = () => {
 		if (!isMountedRef.current) return;
 
-		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+		if (!isOnPlayerRouteRef.current) return;
 
 		const targetEpisode = nextEpisodeRef.current;
 		if (!targetEpisode?.mediaFileId) return;
@@ -1342,7 +1351,7 @@ export function usePlayerController({
 	const onMediaEnd = () => {
 		if (!isMountedRef.current) return;
 
-		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+		if (!isOnPlayerRouteRef.current) return;
 
 		detach(() => syncPlaybackProgress(true));
 		// "Stop after this episode" sleep timer: stay on the ended episode instead of advancing or leaving.

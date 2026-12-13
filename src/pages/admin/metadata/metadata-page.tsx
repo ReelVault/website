@@ -20,7 +20,7 @@ import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from
 import { m } from "@/paraglide/messages";
 import { MetadataBrowseFilters } from "./_components/metadata-browse-filters";
 import { MetadataFilterBar } from "./_components/metadata-filter-bar";
-import { isAdminMetadataSort, isAdminMetadataType, type MediaFilter } from "./_components/metadata-filter-bar.utils";
+import { adminMetadataParamsFromSearch, type MediaFilter } from "./_components/metadata-filter-bar.utils";
 import { MetadataHeaderActions } from "./_components/metadata-header-actions";
 import { MetadataList } from "./_components/metadata-list";
 import { MetadataStats } from "./_components/metadata-stats";
@@ -49,19 +49,6 @@ function getSectionTitle(mediaFilter: MediaFilter, total: number): string {
 	}
 
 	return title;
-}
-
-function resolveMediaFilter(value: string | undefined): MediaFilter {
-	return value === "with_media" || value === "without_media" || value === "low_confidence" || value === "missing_translation"
-		? value
-		: "all";
-}
-
-function resolveHasMediaFiles(mediaFilter: MediaFilter): boolean | undefined {
-	if (mediaFilter === "with_media") return true;
-	if (mediaFilter === "without_media") return false;
-
-	return undefined;
 }
 
 function toggleOneId(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
@@ -198,24 +185,20 @@ export default function AdminMetadataPage() {
 			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
 		}
 	}, [debouncedSearch, navigate, urlQuery]);
-	const currentPage = search.page ?? 1;
+	// The builder the route loader prefetches with: same validated search, same params.
+	const {
+		page: currentPage,
+		mediaFilter,
+		typeFilter,
+		sort,
+		browse,
+		hasMediaFiles,
+		isLowConfidence,
+		isMissingTranslation,
+	} = adminMetadataParamsFromSearch(search);
 	const { hasPermission } = useViewer();
 	const canEditMetadata = hasPermission("metadata.edit");
 	const canDeleteMetadata = hasPermission("metadata.delete");
-	const mediaFilter = resolveMediaFilter(search.filter);
-	const typeFilter = isAdminMetadataType(search.type) ? search.type : undefined;
-	const sort = isAdminMetadataSort(search.sort) ? search.sort : "recent";
-	const browse: AdminMetadataBrowseFilters = {
-		yearFrom: search.yearFrom,
-		yearTo: search.yearTo,
-		minMatchScore: search.minMatchScore,
-		startsWith: search.startsWith,
-		status: search.status,
-	};
-
-	const hasMediaFiles = resolveHasMediaFiles(mediaFilter);
-	const isLowConfidence = mediaFilter === "low_confidence";
-	const isMissingTranslation = mediaFilter === "missing_translation";
 
 	const statsQuery = useAdminStats();
 

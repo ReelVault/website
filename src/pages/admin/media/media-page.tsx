@@ -2,7 +2,6 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
-	type AdminMediaFileSortBy,
 	useAdminMediaFiles,
 	useAdminRefreshAllMediaFiles,
 	useBulkDeleteMediaFiles,
@@ -23,23 +22,12 @@ import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from
 import { m } from "@/paraglide/messages";
 import { MediaList } from "./components/media-list";
 import { MediaSearchSortBar } from "./components/media-search-sort-bar";
-import { isSortOptionValue, SORT_OPTIONS, type SortOptionValue, type SortOrder } from "./components/media-search-sort-bar.utils";
+import { adminMediaFilesParamsFromSearch, isSortOptionValue } from "./components/media-search-sort-bar.utils";
 import { MediaStats } from "./components/media-stats";
 import { TrickplayDeleteDescription } from "./components/trickplay-delete-description";
 
 type MediaFile = ReturnType<typeof useAdminMediaFiles>["mediaFiles"][number];
 type Selection = ReadonlyMap<string, string | null>;
-
-function resolveSort(sortOption: SortOptionValue): { sortBy: AdminMediaFileSortBy; sortOrder: SortOrder } {
-	const matchedOption = SORT_OPTIONS.find((option) => option.value === sortOption);
-	const matched = matchedOption?.value ?? "updatedAt:desc";
-	let sortBy: AdminMediaFileSortBy = "updatedAt";
-	if (matched.startsWith("createdAt")) sortBy = "createdAt";
-	else if (matched.startsWith("fileName")) sortBy = "fileName";
-	else if (matched.startsWith("size")) sortBy = "size";
-
-	return { sortBy, sortOrder: matched.endsWith(":asc") ? "asc" : "desc" };
-}
 
 function toggleOne(current: Selection, id: string, episodeId: string | null): Selection {
 	const next = new Map(current);
@@ -144,8 +132,8 @@ export default function AdminMediaFilesPage() {
 			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
 		}
 	}, [debouncedSearch, navigate, urlQuery]);
-	const sortOption: SortOptionValue = typeof search.sort === "string" && isSortOptionValue(search.sort) ? search.sort : "updatedAt:desc";
-	const currentPage = search.page ?? 1;
+	// The builder the route loader prefetches with: same validated search, same params.
+	const { sortOption, page: currentPage, sortBy, sortOrder } = adminMediaFilesParamsFromSearch(search);
 	const { hasPermission } = useViewer();
 	const canManageMedia = hasPermission("media.manage");
 
@@ -163,9 +151,6 @@ export default function AdminMediaFilesPage() {
 	const { refreshAllMediaFiles, isRefreshingAll } = useAdminRefreshAllMediaFiles();
 
 	const statsQuery = useAdminStats();
-	// sortOption is the validated "sortBy:sortOrder" pair; resolve both halves
-	// through the option list instead of asserting the split result.
-	const { sortBy, sortOrder } = resolveSort(sortOption);
 
 	const { mediaFiles, total, totalPages, isLoading, isFetching, error, refetch, deletingIds, deleteMediaFile } = useAdminMediaFiles({
 		page: currentPage,

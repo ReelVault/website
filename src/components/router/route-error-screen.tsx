@@ -66,9 +66,12 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 	if (kind === "denied") return <AccessDeniedState nested={nested} onBack={() => detach(navigate({ to: "/dashboard" }))} />;
 
 	const Shell = nested ? "div" : "main";
+	// Standalone, this screen is the page's only landmark, so it carries the
+	// shared skip-link/focus anchor itself; nested, the layout's main has it.
+	const shellAnchor = nested ? {} : { id: "main-content", tabIndex: -1 };
 
 	return (
-		<Shell className="text-foreground relative flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
+		<Shell {...shellAnchor} className="text-foreground relative flex min-h-[60vh] w-full flex-col items-center justify-center p-6">
 			<div className="pointer-events-none absolute top-1/2 left-1/2 size-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--destructive)_12%,transparent)_0%,transparent_70%)]" />
 
 			<div className="relative z-10 flex max-w-md flex-col items-center text-center">

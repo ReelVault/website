@@ -13,11 +13,17 @@ overwriteGetLocale(() => "en");
 const navigate = mock((_options: unknown) => Promise.resolve());
 const syncPlaybackProgress = mock(() => Promise.resolve());
 const setUserPlayIntent = mock((_playing: boolean) => undefined);
+const playNextEpisode = mock(() => undefined);
 let queue: UpNextEntry[] = [];
 let nextEpisode: { mediaFileId: string } | null = null;
+let pathname = "/player/file-0";
+let currentTimeValue = 110;
+let autoplayValue = false;
 
 await mock.module("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
+	useLocation: (options?: { select?: (loc: { pathname: string }) => unknown }) =>
+		options?.select ? options.select({ pathname }) : { pathname },
 	useSearch: () => ({ collection: false, collectionId: undefined, resume: undefined }),
 }));
 
@@ -36,13 +42,13 @@ await mock.module("@/pages/player/player-context", () => ({
 	usePlayerInfo: () => ({ mediaFileId: "file-0", metadataId: "show-1", duration: 120 }),
 	usePlayerNextEpisode: () => ({
 		nextEpisode,
-		playNextEpisode: mock(),
+		playNextEpisode,
 		isNextEpisodeDismissed: false,
 		setIsNextEpisodeDismissed: mock(),
-		autoplay: false,
+		autoplay: autoplayValue,
 	}),
 	usePlayerStatus: () => ({ canPlay: true, playerError: false }),
-	usePlayerTime: () => ({ currentTime: 110, finishTime: "02:00" }),
+	usePlayerTime: () => ({ currentTime: currentTimeValue, finishTime: "02:00" }),
 }));
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
@@ -65,8 +71,12 @@ afterEach(() => {
 	navigate.mockClear();
 	syncPlaybackProgress.mockClear();
 	setUserPlayIntent.mockClear();
+	playNextEpisode.mockClear();
 	queue = [];
 	nextEpisode = null;
+	pathname = "/player/file-0";
+	currentTimeValue = 110;
+	autoplayValue = false;
 });
 
 describe("player up-next overlay", () => {
@@ -84,6 +94,27 @@ describe("player up-next overlay", () => {
 		expect(setUserPlayIntent).toHaveBeenCalledWith(true);
 		expect(syncPlaybackProgress).toHaveBeenCalled();
 		expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ params: { id: "file-1" }, search: { resume: 45 } }));
+	});
+
+	test("autoplay advances at the end while on the player route", () => {
+		nextEpisode = { mediaFileId: "file-next" };
+		autoplayValue = true;
+		currentTimeValue = 120;
+
+		render(<PlayerNextEpisodeOverlay />);
+
+		expect(playNextEpisode).toHaveBeenCalledTimes(1);
+	});
+
+	test("autoplay does not advance away from the player route", () => {
+		nextEpisode = { mediaFileId: "file-next" };
+		autoplayValue = true;
+		currentTimeValue = 120;
+		pathname = "/dashboard";
+
+		render(<PlayerNextEpisodeOverlay />);
+
+		expect(playNextEpisode).not.toHaveBeenCalled();
 	});
 
 	test("shows an empty state when the server has no upcoming episodes", () => {

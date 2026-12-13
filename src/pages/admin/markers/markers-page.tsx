@@ -72,7 +72,11 @@ export default function AdminMediaMarkersPage() {
 		detach(() => navigate({ search: (prev) => ({ ...prev, source: value !== "all" ? value : undefined }), replace: true }));
 	};
 
-	// Real-time synchronization
+	// Real-time synchronization. The event is not in the SDK's RealtimeEventMap
+	// yet and the server does not broadcast it (follow-up: SDK declares it,
+	// markers service broadcasts once per import/set/delete to admins), so this
+	// stays a known-dead listener until then — `useRealtimeEvent` carves the
+	// name out explicitly instead of accepting any string here.
 	useRealtimeEvent("media-markers:changed", () => {
 		detach(() => queryClient.invalidateQueries({ queryKey: adminKeys.mediaMarkers() }));
 	});

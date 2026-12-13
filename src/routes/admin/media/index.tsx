@@ -25,11 +25,17 @@ function adminMediaSearchValidator(search: Record<string, unknown>): AdminMediaS
 
 export const Route = createFileRoute("/admin/media/")({
 	validateSearch: adminMediaSearchValidator,
-	loader: ({ context: { queryClient } }) => {
+	// No loaderDeps: the prefetch covers the first entry only (built from the
+	// validated URL search via the page's own params builder); later search
+	// changes are fetched by the mounted page query.
+	loader: ({ context: { queryClient }, location }) => {
 		detach(async () => {
-			const { adminMediaFilesQueryOptions } = await import("@/client/hooks/use-admin-media");
+			const [{ adminMediaFilesQueryOptions }, { adminMediaFilesParamsFromSearch }] = await Promise.all([
+				import("@/client/hooks/use-admin-media"),
+				import("@/pages/admin/media/components/media-search-sort-bar.utils"),
+			]);
 
-			await queryClient.query(adminMediaFilesQueryOptions());
+			await queryClient.query(adminMediaFilesQueryOptions(adminMediaFilesParamsFromSearch(adminMediaSearchValidator(location.search))));
 		});
 	},
 	component: AdminMediaPage,

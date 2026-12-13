@@ -12,10 +12,17 @@ export function NotFoundScreen() {
 	const canGoBack = window.history.length > 1;
 	// Inside a layout landmark (admin/user) the layout's main stays the page's
 	// single landmark; elsewhere this screen is the sole main.
-	const Shell = useIsInsideMainLandmark() ? "div" : "main";
+	const nested = useIsInsideMainLandmark();
+	const Shell = nested ? "div" : "main";
+	// Standalone, this screen is the page's only landmark, so it carries the
+	// shared skip-link/focus anchor itself; nested, the layout's main has it.
+	const shellAnchor = nested ? {} : { id: "main-content", tabIndex: -1 };
 
 	return (
-		<Shell className="bg-background text-foreground relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-6">
+		<Shell
+			{...shellAnchor}
+			className="bg-background text-foreground relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-6"
+		>
 			<div className="pointer-events-none absolute top-1/2 left-1/2 size-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_12%,transparent)_0%,transparent_70%)]" />
 
 			<div className="relative z-10 flex max-w-md flex-col items-center text-center">

@@ -1,13 +1,14 @@
 import type { MetadataGroupBy, MetadataResolutionFilter, MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
+import { type UseLibraryMetadataInfiniteFilters, useLibraryGenres } from "@/client/hooks/use-library-metadata";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
 import { facetFilters, parseResolutionFilter } from "@/utils/catalog-filters";
 import {
+	DEFAULT_LIBRARY_VIEW_PREFERENCES,
 	defaultTypeForLibrary,
 	LIBRARY_DEFAULT_SORT_BY_VALUES as LIBRARY_SORT_BY_VALUES,
 	LIBRARY_DEFAULT_SORT_ORDER_VALUES as LIBRARY_SORT_ORDER_VALUES,
@@ -103,11 +104,8 @@ function readTextFilters(readString: ReadString) {
 	};
 }
 
-function useLibrarySearchParams() {
-	const { search } = useLocation();
-	// The route validateSearch schemas keep these params as plain strings;
-	// every consumer below re-validates before use.
-	const params: Record<string, unknown> = search;
+/** Typed readers over one raw search record; every consumer re-validates before use. */
+function searchParamReaders(params: Record<string, unknown>): { readString: ReadString; readNumber: ReadNumber } {
 	const readString = (key: string): string | null => {
 		const value = params[key];
 		if (typeof value === "string") return value;
@@ -124,6 +122,62 @@ function useLibrarySearchParams() {
 	};
 
 	return { readString, readNumber };
+}
+
+function useLibrarySearchParams() {
+	const { search } = useLocation();
+	// The route validateSearch schemas keep these params as plain strings;
+	// every consumer below re-validates before use.
+	const params: Record<string, unknown> = search;
+
+	return searchParamReaders(params);
+}
+
+/**
+ * The server filters the library page sends on its first render for a URL
+ * search: the same readers and the same omissions `useLibraryLogic` builds
+ * its initial state from, so a route loader can prefetch the entry the page
+ * will read on a filtered deep link. `defaults` are the profile's library
+ * defaults (the loader passes the stock ones; URL params they seed are
+ * absent params, which a deep link with filters does not rely on). The
+ * `newIn7Days` bound is captured per call, so that one case still differs
+ * from the page's own bound by the time between loader and mount.
+ */
+export function libraryFiltersFromSearch(
+	search: Record<string, unknown>,
+	type: MetadataType,
+	defaults: LibraryDefaults = DEFAULT_LIBRARY_VIEW_PREFERENCES.defaultFilters,
+): UseLibraryMetadataInfiniteFilters {
+	const { readString, readNumber } = searchParamReaders(search);
+	const enums = readEnumFilters(readString, defaults);
+	const ranges = readRangeFilters(readNumber, readString, defaults);
+	const texts = readTextFilters(readString);
+	const ratingBounds = isDefaultRatingRange(ranges.initialRatingRange) ? ([undefined, undefined] as const) : ranges.initialRatingRange;
+
+	return {
+		type: defaultTypeForLibrary(defaults.type, type),
+		q: omitEmpty(readString("q") ?? ""),
+		startsWith: omitEmpty(texts.initialLetter),
+		yearFrom: omitDefault(ranges.initialYearFrom, YEAR_MIN),
+		yearTo: omitDefault(ranges.initialYearTo, CURRENT_YEAR),
+		ratingFrom: ratingBounds[0],
+		ratingTo: ratingBounds[1],
+		genreIds: omitEmpty(ranges.initialGenres.join(",")),
+		minDurationMinutes: omitDefault(ranges.initialDuration[0], DURATION_SLIDER_MIN),
+		maxDurationMinutes: omitDefault(ranges.initialDuration[1], DURATION_SLIDER_MAX),
+		watchedStatus: enums.initialWatchedStatus === "all" ? undefined : enums.initialWatchedStatus,
+		userRating: enums.initialUserRating === "all" ? undefined : enums.initialUserRating,
+		decade: omitEmpty(texts.initialDecade) === undefined ? undefined : Number(texts.initialDecade),
+		resolution: texts.initialResolution === "" ? undefined : texts.initialResolution,
+		audioLanguage: omitEmpty(texts.initialAudioLanguage),
+		subtitleLanguage: omitEmpty(texts.initialSubtitleLanguage),
+		addedFrom: enums.initialNewIn7Days ? addedFromLast7Days() : undefined,
+		sortBy: enums.initialSortBy,
+		sortOrder: enums.initialSortOrder,
+		groupBy: enums.initialGroupBy,
+		foldersFirst: enums.initialFoldersFirst,
+		unwatchedFirst: enums.initialUnwatchedFirst,
+	};
 }
 
 export interface LibraryFilterState {

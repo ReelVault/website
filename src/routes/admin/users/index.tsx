@@ -24,11 +24,14 @@ function adminUsersSearchValidator(search: Record<string, unknown>): AdminUsersS
 
 export const Route = createFileRoute("/admin/users/")({
 	validateSearch: adminUsersSearchValidator,
-	loader: ({ context: { queryClient } }) => {
+	// No loaderDeps: the prefetch covers the first entry only (built from the
+	// validated URL search the page starts from); later search changes are
+	// fetched by the mounted page query.
+	loader: ({ context: { queryClient }, location }) => {
 		detach(async () => {
-			const { adminUsersQueryOptions } = await import("@/client/hooks/use-admin-users");
+			const { adminUsersQueryOptionsFromSearch } = await import("@/client/hooks/use-admin-users");
 
-			await queryClient.query(adminUsersQueryOptions({ search: "" }));
+			await queryClient.query(adminUsersQueryOptionsFromSearch(adminUsersSearchValidator(location.search)));
 		});
 	},
 	component: AdminUsersPage,

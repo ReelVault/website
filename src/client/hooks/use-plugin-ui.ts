@@ -23,7 +23,7 @@ import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { getReelVaultApiUrl, reelvault } from "../client";
-import { pluginKeys } from "../utils/query-keys";
+import { pluginKeys, viewerKeys } from "../utils/query-keys";
 
 /** Contribution types resolved with the owning plugin id and default locale by the host. */
 export interface PluginLocaleHint {
@@ -334,7 +334,12 @@ export function usePluginSearch(provider: PluginSearchProvider | null, term: str
 	};
 }
 
-/** Keeps plugin surfaces fresh: manifest + lists re-fetch when a plugin is enabled/disabled live. */
+/**
+ * Keeps plugin surfaces fresh: manifest + lists re-fetch when a plugin is
+ * enabled/disabled live. Plugins also contribute navigation and permissions,
+ * so the viewer slices (and the composite read off them) refresh with them
+ * instead of waiting out their stale time.
+ */
 export function usePluginManifestRealtimeSync(): void {
 	const queryClient = useQueryClient();
 
@@ -342,6 +347,9 @@ export function usePluginManifestRealtimeSync(): void {
 		Promise.all([
 			queryClient.invalidateQueries({ queryKey: pluginKeys.uiManifest() }),
 			queryClient.invalidateQueries({ queryKey: pluginKeys.list() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.permissions() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.navigation() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 		]);
 
 	useRealtimeEvent("plugin:enabled", () => detach(invalidate));

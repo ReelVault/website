@@ -265,9 +265,10 @@ describe("index redirect guard", () => {
  * The scan below is over every literal `<main>` tag in the source tree, not a
  * hand list: a new page that forgets the anchor fails here. Files whose root
  * is a standalone takeover screen (auth, player, contract block) are the
- * reviewed exceptions — they have no layout above them to skip into, and the
- * error/not-found screens render their `<main>` through a variable tag that
- * switches to `<div>` inside a layout landmark (see main-landmark-scope).
+ * reviewed exceptions — they have no layout above them to skip into. The
+ * error/not-found screens switch their tag to `<div>` inside a layout
+ * landmark (see main-landmark-scope) and carry this same anchor in the
+ * standalone variant; render tests pin that variant's anchor.
  * Branch alternatives in one file may each carry the anchor (only one renders
  * at a time); the runtime single-main cases are pinned by render tests
  * (route-error-screen, navigation-focus).

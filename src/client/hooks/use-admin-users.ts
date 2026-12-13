@@ -20,6 +20,20 @@ export const adminUsersQueryOptions = ({ search, role, status }: AdminUsersFilte
 	staleTime: 120_000,
 });
 
+/**
+ * The exact query the users page runs on its first render for a given URL
+ * search (its debounced text starts at `q`), so the route loader can prefetch
+ * the entry the page will read instead of an unfiltered default.
+ */
+export function adminUsersQueryOptionsFromSearch(search: {
+	q?: string;
+	page?: number;
+	role?: "admin" | "user";
+	status?: "active" | "blocked";
+}) {
+	return adminUsersQueryOptions({ search: search.q ?? "", role: search.role, status: search.status }, search.page ?? 1);
+}
+
 export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMIN_USERS_PAGE_SIZE) {
 	const queryClient = useQueryClient();
 	const usersQuery = useQuery(adminUsersQueryOptions(filters, page, limit));

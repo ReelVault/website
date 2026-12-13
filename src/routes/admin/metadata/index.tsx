@@ -36,13 +36,31 @@ function adminMetadataSearchValidator(search: Record<string, unknown>): AdminMet
 
 export const Route = createFileRoute("/admin/metadata/")({
 	validateSearch: adminMetadataSearchValidator,
-	loader: ({ context: { queryClient } }) => {
+	// No loaderDeps: the prefetch covers the first entry only (built from the
+	// validated URL search via the page's own params builder, so the mounted
+	// query reuses this response instead of firing a second list call); later
+	// search changes are fetched by the mounted page query.
+	loader: ({ context: { queryClient }, location }) => {
 		detach(async () => {
-			const { adminMetadataQueryOptions } = await import("@/client/hooks/use-admin-metadata");
+			const [{ adminMetadataQueryOptions }, { adminMetadataParamsFromSearch }] = await Promise.all([
+				import("@/client/hooks/use-admin-metadata"),
+				import("@/pages/admin/metadata/_components/metadata-filter-bar.utils"),
+			]);
+			const params = adminMetadataParamsFromSearch(adminMetadataSearchValidator(location.search));
 
-			// The page defaults to the "recent" sort; prefetch that exact key so the
-			// mounted query reuses this response instead of firing a second list call.
-			await queryClient.query(adminMetadataQueryOptions({ page: 1, pageSize: 20, search: "", sort: "recent" }));
+			await queryClient.query(
+				adminMetadataQueryOptions({
+					page: params.page,
+					pageSize: 20,
+					search: params.searchText,
+					hasMediaFiles: params.hasMediaFiles,
+					lowConfidence: params.isLowConfidence ? true : undefined,
+					missingTranslation: params.isMissingTranslation ? true : undefined,
+					type: params.typeFilter,
+					sort: params.sort,
+					...params.browse,
+				}),
+			);
 		});
 	},
 	component: AdminMetadataPage,

@@ -1,5 +1,5 @@
 import type { UpNextEntry } from "@reelvault/sdk/client";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { Play, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useUpNext } from "@/client/hooks/use-episode-navigation";
@@ -25,6 +25,7 @@ export function PlayerNextEpisodeOverlay() {
 	const info = usePlayerInfo();
 	const actions = usePlayerActions();
 	const navigate = useNavigate();
+	const isOnPlayerRoute = useLocation({ select: (location) => location.pathname.startsWith("/player") });
 	const search = useSearch({ from: "/player/$id" });
 	const { canPlay, playerError } = usePlayerStatus();
 	const autoPlayTriggeredRef = useRef(false);
@@ -53,13 +54,13 @@ export function PlayerNextEpisodeOverlay() {
 	useEffect(() => {
 		if (!(shouldShow && isAutoplay) || isNextEpisodeDismissed || autoPlayTriggeredRef.current) return;
 
-		if (typeof window !== "undefined" && !window.location.pathname.startsWith("/player")) return;
+		if (!isOnPlayerRoute) return;
 
 		if (remainingTime <= 0 || currentTime >= duration) {
 			autoPlayTriggeredRef.current = true;
 			playNextEpisode();
 		}
-	}, [shouldShow, isAutoplay, isNextEpisodeDismissed, remainingTime, currentTime, duration, playNextEpisode]);
+	}, [shouldShow, isAutoplay, isNextEpisodeDismissed, remainingTime, currentTime, duration, playNextEpisode, isOnPlayerRoute]);
 
 	const playQueueEpisode = (episode: UpNextEntry) => {
 		const targetMediaFileId = playableMediaFileId(episode);

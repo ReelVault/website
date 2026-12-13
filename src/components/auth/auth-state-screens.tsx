@@ -15,8 +15,15 @@ interface AuthStateScreenProps {
 
 function AuthStateShell({ nested, children }: AuthStateScreenProps & { children: ReactNode }) {
 	const Shell = nested ? "div" : "main";
+	// Standalone, this screen is the page's only landmark, so it carries the
+	// shared skip-link/focus anchor itself; nested, the layout's main has it.
+	const shellAnchor = nested ? {} : { id: "main-content", tabIndex: -1 };
 
-	return <Shell className="bg-background flex min-h-svh items-center justify-center p-6">{children}</Shell>;
+	return (
+		<Shell {...shellAnchor} className="bg-background flex min-h-svh items-center justify-center p-6">
+			{children}
+		</Shell>
+	);
 }
 
 /** Shared offline screen: a retry, never a password form. */

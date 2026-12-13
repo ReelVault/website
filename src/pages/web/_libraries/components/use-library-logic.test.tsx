@@ -37,7 +37,7 @@ await mock.module("@/client/hooks/use-metadata-facets", () => ({ useMetadataFace
 await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: { id: "profile-1" } }) }));
 
 const { setLibraryViewSort, getLibraryViewPreferences, resetLibraryViewPreferences } = await import("@/utils/library-view-preferences");
-const { useLibraryLogic } = await import("@/pages/web/_libraries/components/use-library-logic");
+const { libraryFiltersFromSearch, useLibraryLogic } = await import("@/pages/web/_libraries/components/use-library-logic");
 
 afterEach(() => {
 	values.clear();
@@ -82,6 +82,29 @@ describe("last sorting per profile", () => {
 
 		expect(result.current.state.sortBy).toBe("title");
 		expect(result.current.state.sortOrder).toBe("asc");
+	});
+
+	test("the loader's filters from search equal the page's first-render filters", () => {
+		currentSearch = {
+			q: "anna",
+			genres: "g1,g2",
+			sortBy: "popularity",
+			sortOrder: "desc",
+			watched: "unwatched",
+			yearFrom: "2001",
+			ratingFrom: "6.7",
+			ratingTo: "8.9",
+			durationMin: "30",
+			letter: "a",
+			decade: "1990",
+			groupBy: "genre",
+			foldersFirst: "true",
+		};
+
+		const { result } = renderHook(() => useLibraryLogic("library-1", "movie"));
+
+		// Stock profile defaults (empty storage): the loader passes the same set.
+		expect(libraryFiltersFromSearch(currentSearch, "movie")).toEqual(result.current.filters);
 	});
 
 	test("resetting view preferences restores the plain defaults", () => {
