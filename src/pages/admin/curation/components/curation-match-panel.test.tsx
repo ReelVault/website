@@ -12,7 +12,7 @@ import { mockRouter } from "@/test-utils/test-harness";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
 
 const navigations: Array<{ to: string; params?: { id: string } }> = [];
 let routeParams: Record<string, string> = { id: "meta-1" };
@@ -89,13 +89,15 @@ await mockRouter({
 
 const { CurationMatchPanel } = await import("@/pages/admin/curation/components/curation-match-panel");
 
-// The apply trigger is a lazily loaded confirmation; warm it here (the
-// combined file's earlier tests used to do this) so the first render is sync.
+// The confirmation content is lazily loaded; opening it once here (the
+// combined file's earlier tests used to warm it the same way) loads its chunk
+// so the first open below does not suspend.
 const { ConfirmAction } = await import("@/components/confirm-action");
 const warmUp = render(
 	<ConfirmAction trigger={<button type="button">Warm up</button>} title="Warm up" description="Warm up" onConfirm={() => undefined} />,
 );
-await warmUp.findByRole("button", { name: "Warm up" });
+fireEvent.click(await warmUp.findByRole("button", { name: "Warm up" }));
+await within(warmUp.baseElement).findByRole("alertdialog");
 warmUp.unmount();
 
 beforeEach(() => {

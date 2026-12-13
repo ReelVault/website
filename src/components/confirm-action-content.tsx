@@ -1,7 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { startTransition, useState } from "react";
 import {
-	AlertDialog,
 	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
@@ -9,7 +7,6 @@ import {
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
-	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
@@ -29,67 +26,40 @@ export interface ConfirmActionProps {
 	onOpenChange?: (open: boolean) => void;
 }
 
+export interface ConfirmActionContentProps {
+	title: string;
+	description: ReactNode;
+	confirmLabel?: string;
+	isPending: boolean;
+	onConfirm: () => void;
+}
+
+/**
+ * The alert-dialog content only. The root, trigger and open/pending state live
+ * in the eager `ConfirmAction` wrapper (`confirm-action.tsx`) so the trigger
+ * renders on first paint; this subtree is lazy-loaded and mounts on open.
+ */
 export function ConfirmActionContent({
-	nativeButton,
-	trigger,
 	title,
 	description,
 	confirmLabel = m.common_confirm(),
+	isPending,
 	onConfirm,
-	onError,
-	className,
-	children,
-	open: controlledOpen,
-	onOpenChange,
-}: ConfirmActionProps) {
-	const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-	const open = controlledOpen ?? uncontrolledOpen;
-	const setOpen = (nextOpen: boolean) => {
-		setUncontrolledOpen(nextOpen);
-		onOpenChange?.(nextOpen);
-	};
-	const [isPending, setIsPending] = useState(false);
-
-	const handleConfirm = (): void => {
-		// Transition consumes the async confirmation without a floating promise.
-		startTransition(async () => {
-			setIsPending(true);
-			try {
-				await onConfirm();
-				setOpen(false);
-			} catch (error) {
-				onError?.(error);
-			}
-
-			setIsPending(false);
-		});
-	};
-
-	const handleOpenChange = (nextOpen: boolean) => {
-		if (!isPending) setOpen(nextOpen);
-	};
-
+}: ConfirmActionContentProps) {
 	return (
-		<AlertDialog open={open} onOpenChange={handleOpenChange}>
-			{(trigger !== undefined || children !== undefined) && (
-				<AlertDialogTrigger nativeButton={nativeButton} render={trigger} className={className}>
-					{children}
-				</AlertDialogTrigger>
-			)}
-			<AlertDialogContent>
-				<AlertDialogHeader>
-					<AlertDialogTitle>{title}</AlertDialogTitle>
-					<AlertDialogDescription>{description}</AlertDialogDescription>
-				</AlertDialogHeader>
-				<AlertDialogFooter>
-					<AlertDialogCancel disabled={isPending}>{m.common_cancel()}</AlertDialogCancel>
-					<AlertDialogAction type="button" variant="destructive" disabled={isPending} onClick={handleConfirm}>
-						{isPending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-						{isPending && m.common_processing()}
-						{!isPending && confirmLabel}
-					</AlertDialogAction>
-				</AlertDialogFooter>
-			</AlertDialogContent>
-		</AlertDialog>
+		<AlertDialogContent>
+			<AlertDialogHeader>
+				<AlertDialogTitle>{title}</AlertDialogTitle>
+				<AlertDialogDescription>{description}</AlertDialogDescription>
+			</AlertDialogHeader>
+			<AlertDialogFooter>
+				<AlertDialogCancel disabled={isPending}>{m.common_cancel()}</AlertDialogCancel>
+				<AlertDialogAction type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>
+					{isPending && <Spinner data-icon="inline-start" aria-hidden="true" />}
+					{isPending && m.common_processing()}
+					{!isPending && confirmLabel}
+				</AlertDialogAction>
+			</AlertDialogFooter>
+		</AlertDialogContent>
 	);
 }

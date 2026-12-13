@@ -231,6 +231,7 @@ describe("metadata pages", () => {
 		expect(splitCalls[0]).toEqual({ mode: "folder", pathPrefix: "/media/shows" });
 
 		fireEvent.click(view.getByRole("button", { name: "Split title" }));
-		expect(view.getByText("Apply this split?")).toBeTruthy();
+		// The confirmation content is lazy and mounts after the click.
+		expect(await view.findByText("Apply this split?")).toBeTruthy();
 	});
 });
