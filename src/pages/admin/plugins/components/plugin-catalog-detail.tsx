@@ -12,6 +12,7 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
+import { safeExternalHref } from "@/utils/safe-link";
 import { pluginCatalogCategoryLabel } from "./plugin-catalog-card.utils";
 
 interface PluginCatalogDetailProps {
@@ -96,15 +97,17 @@ function CatalogHeader({ entry }: { entry: PluginCatalogEntry }) {
 }
 
 function CatalogIntro({ entry }: { entry: PluginCatalogEntry }) {
+	const homepage = safeExternalHref(entry.homepage);
+
 	return (
 		<section className="flex flex-col gap-4">
 			{entry.description && <p className="text-muted-foreground text-base leading-relaxed">{entry.description}</p>}
 
 			<div className="flex flex-wrap items-center gap-2">
 				<Badge variant="secondary">{pluginCatalogCategoryLabel(entry.category)}</Badge>
-				{entry.homepage && (
+				{homepage && (
 					<a
-						href={entry.homepage}
+						href={homepage}
 						target="_blank"
 						rel="noreferrer"
 						className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "h-9 gap-1.5 px-2 text-sm")}

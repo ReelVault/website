@@ -39,6 +39,26 @@ describe("details rating sources", () => {
 		expect(view.getByText(RT_SCORE)).not.toBeNull();
 	});
 
+	test("renders no link for a score URL with a refused scheme", () => {
+		const scriptScores: Score[] = [
+			{
+				metadataId: "m1",
+				source: "imdb",
+				label: "IMDb",
+				value: 7.14,
+				votes: 1200,
+				maxValue: 10,
+				url: ["javascript", "alert(1)"].join(":"),
+			},
+		];
+		const view = render(<DetailsRatingSources rating={{ avgScore: 7.1, scores: scriptScores }} />);
+
+		// The score still renders; only the unsafe destination loses its anchor.
+		expect(view.getByText("IMDb")).not.toBeNull();
+		expect(view.getByText(IMDB_SCORE)).not.toBeNull();
+		expect(view.queryByRole("link")).toBeNull();
+	});
+
 	test("falls back to the aggregate when the server sends no source scores", () => {
 		const view = render(<DetailsRatingSources rating={{ avgScore: 8.5, scores: [] }} />);
 

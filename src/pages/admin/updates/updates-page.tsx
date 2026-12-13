@@ -20,6 +20,7 @@ import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { contractStateOf } from "@/utils/contract-compatibility";
 import { formatDateTime } from "@/utils/format-utils";
+import { safeExternalHref } from "@/utils/safe-link";
 import { translateCode } from "@/utils/translate-error";
 import { type ContractAction, ContractNotice, ContractStateBadge } from "./components/contract-notice";
 import { InstallAllPreviewDialog } from "./components/install-all-preview-dialog";
@@ -119,6 +120,8 @@ function isWebIncompatible(
 }
 
 function ReleaseNotesSection({ latest }: { latest: NonNullable<AdminUpdateStatus["serverLatest"]> }) {
+	const releaseUrl = safeExternalHref(latest.url);
+
 	return (
 		<Collapsible>
 			<div className="flex items-center justify-between gap-3">
@@ -128,9 +131,9 @@ function ReleaseNotesSection({ latest }: { latest: NonNullable<AdminUpdateStatus
 					</span>
 					<ChevronDown className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 data-panel-open:rotate-180" />
 				</CollapsibleTrigger>
-				{latest.url ? (
+				{releaseUrl ? (
 					<a
-						href={latest.url}
+						href={releaseUrl}
 						target="_blank"
 						rel="noreferrer"
 						className="text-primary flex shrink-0 items-center gap-1 text-xs hover:underline"

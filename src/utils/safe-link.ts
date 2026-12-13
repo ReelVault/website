@@ -49,6 +49,22 @@ export function safeInternalPath(value: string | null | undefined): string | und
 }
 
 /**
+ * Safe `href` for a URL that arrived in a DTO: a root-relative app path or an
+ * absolute http(s) URL, trimmed; anything else (`javascript:`, `data:`,
+ * protocol-relative, malformed) becomes `undefined` so the caller renders no
+ * link at all. The internal case matters because some server URLs are
+ * app-relative paths (for example a subtitle's content URL).
+ */
+export function safeExternalHref(value: string | null | undefined): string | undefined {
+	if (value === null || value === undefined) return undefined;
+
+	const internal = safeInternalPath(value);
+	if (internal !== undefined) return internal;
+
+	return isExternalHttpLink(value) ? value.trim() : undefined;
+}
+
+/**
  * Login URL for an expired/revoked session: the translated notice (`reason`)
  * plus the page the visitor was on as a validated `redirect`, so sign-in
  * returns them there. A non-internal current path is dropped, never echoed.

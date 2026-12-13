@@ -17,6 +17,7 @@ import {
 } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
+import { safeExternalHref } from "@/utils/safe-link";
 import { SubtitleEditForm } from "./components/subtitle-edit-form";
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
@@ -70,6 +71,8 @@ export default function SubtitleDetailPage() {
 		);
 	}
 
+	const contentUrl = safeExternalHref(subtitle.contentUrl);
+
 	return (
 		<AdminEditorPage backTo="/admin/subtitles" backLabel={m.common_back()} title={subtitle.label ?? subtitle.language}>
 			<AdminSection title={m.admin_subtitles_details()}>
@@ -105,20 +108,13 @@ export default function SubtitleDetailPage() {
 						>
 							{m.admin_subtitles_open_media_file()}
 						</Button>
-						{subtitle.contentUrl && (
+						{contentUrl && (
 							<>
 								<Button
 									size="sm"
 									variant="outline"
 									nativeButton={false}
-									render={
-										<a
-											href={subtitle.contentUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											aria-label={m.admin_subtitles_serve_content()}
-										/>
-									}
+									render={<a href={contentUrl} target="_blank" rel="noopener noreferrer" aria-label={m.admin_subtitles_serve_content()} />}
 								>
 									<ExternalLink className="size-3.5" />
 									{m.admin_subtitles_serve_content()}
@@ -127,7 +123,7 @@ export default function SubtitleDetailPage() {
 									size="sm"
 									variant="outline"
 									nativeButton={false}
-									render={<a href={subtitle.contentUrl} download aria-label={m.admin_subtitles_download_content()} />}
+									render={<a href={contentUrl} download aria-label={m.admin_subtitles_download_content()} />}
 								>
 									<Download className="size-3.5" />
 									{m.admin_subtitles_download_content()}

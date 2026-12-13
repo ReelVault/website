@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
+import { safeExternalHref } from "@/utils/safe-link";
 
 type RatingScore = MetadataWithRelation["rating"]["scores"][number];
 
@@ -17,6 +18,7 @@ export function DetailsRatingSources({ rating }: { rating?: { avgScore?: number 
 			<ul className="flex flex-wrap gap-2">
 				{scores.map((score) => {
 					const label = score.label?.trim() ? score.label : score.source;
+					const href = safeExternalHref(score.url);
 
 					return (
 						<li
@@ -28,9 +30,9 @@ export function DetailsRatingSources({ rating }: { rating?: { avgScore?: number 
 							{score.votes > 0 && (
 								<span className="text-muted-foreground text-xs">{m.web_rating_source_votes({ count: score.votes })}</span>
 							)}
-							{score.url && (
+							{href && (
 								<a
-									href={score.url}
+									href={href}
 									target="_blank"
 									rel="noopener noreferrer"
 									aria-label={m.web_rating_source_link_aria({ source: label })}

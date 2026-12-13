@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildSessionExpiredLoginUrl, isExternalHttpLink, isInternalPath, safeInternalPath } from "@/utils/safe-link";
+import { buildSessionExpiredLoginUrl, isExternalHttpLink, isInternalPath, safeExternalHref, safeInternalPath } from "@/utils/safe-link";
 
 /** Inert fixture value: a `javascript:` URL that must be refused, never executed (assembled so href-linting does not flag test data). */
 const SCRIPT_URL = ["javascript", "alert(1)"].join(":");
@@ -57,6 +57,27 @@ describe("safeInternalPath", () => {
 		expect(safeInternalPath("//evil.example")).toBeUndefined();
 		expect(safeInternalPath(undefined)).toBeUndefined();
 		expect(safeInternalPath(null)).toBeUndefined();
+	});
+});
+
+describe("safeExternalHref", () => {
+	it("returns the trimmed internal path or absolute http(s) URL", () => {
+		expect(safeExternalHref("/v1/subtitles/sub-2/content")).toBe("/v1/subtitles/sub-2/content");
+		expect(safeExternalHref("  /history  ")).toBe("/history");
+		expect(safeExternalHref("https://example.com/page?x=1")).toBe("https://example.com/page?x=1");
+		expect(safeExternalHref("  https://example.com  ")).toBe("https://example.com");
+	});
+
+	it("refuses schemes, protocol-relative, backslash and malformed values", () => {
+		expect(safeExternalHref(SCRIPT_URL)).toBeUndefined();
+		expect(safeExternalHref("data:text/html,hi")).toBeUndefined();
+		expect(safeExternalHref("//evil.example")).toBeUndefined();
+		expect(safeExternalHref("/\\evil.example")).toBeUndefined();
+		expect(safeExternalHref("https://exa mple.com")).toBeUndefined();
+		expect(safeExternalHref("relative/path")).toBeUndefined();
+		expect(safeExternalHref("")).toBeUndefined();
+		expect(safeExternalHref(null)).toBeUndefined();
+		expect(safeExternalHref(undefined)).toBeUndefined();
 	});
 });
 

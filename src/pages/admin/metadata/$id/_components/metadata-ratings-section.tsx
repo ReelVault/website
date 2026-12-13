@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatNumber, formatRating } from "@/utils/format-utils";
+import { safeExternalHref } from "@/utils/safe-link";
 import type { MetadataEditorRow } from "./types";
 
 export function MetadataRatingsSection({ metadata }: { metadata: MetadataEditorRow }) {
@@ -68,9 +69,10 @@ function RatingCard({
 	score: NonNullable<MetadataEditorRow["rating"]>["scores"][number];
 	metadata: MetadataEditorRow;
 }) {
-	const matchingProvider = (metadata.providers ?? []).find((p) => p.name.toLowerCase() === score.source.toLowerCase());
-	const resolvedUrl =
-		score.url ?? (matchingProvider ? getProviderUrl(matchingProvider.name, matchingProvider.externalId, metadata.type) : null);
+	const matchingProvider = (metadata.externalIds ?? []).find((p) => p.name.toLowerCase() === score.source.toLowerCase());
+	const resolvedUrl = safeExternalHref(
+		score.url ?? (matchingProvider ? getProviderUrl(matchingProvider.name, matchingProvider.externalId, metadata.type) : null),
+	);
 	const shortSource = formatProviderShortName(score.source);
 	const displayName = score.label ?? formatProviderName(score.source);
 	const percentage = Math.round(Math.min(100, Math.max(0, (score.value / (score.maxValue || 10)) * 100)));
