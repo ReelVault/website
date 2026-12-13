@@ -149,7 +149,7 @@ function MediaFileRow({ file }: { file: MediaFileListItem }) {
 					variant="ghost"
 					size="icon"
 					nativeButton={false}
-					render={<Link to="/player/$id" params={{ id: file.id }} target="_blank" rel="noopener noreferrer" />}
+					render={<Link to="/player/$id" params={{ id: file.id }} target="_blank" rel="noopener noreferrer" preloadDelay={250} />}
 					title={m.admin_metadata_open_in_player()}
 					aria-label={m.admin_metadata_play_file({ fileName: file.fileName })}
 				>
@@ -159,7 +159,7 @@ function MediaFileRow({ file }: { file: MediaFileListItem }) {
 					variant="ghost"
 					size="icon"
 					nativeButton={false}
-					render={<Link to="/admin/media/$id" params={{ id: file.id }} />}
+					render={<Link to="/admin/media/$id" params={{ id: file.id }} preloadDelay={250} />}
 					title={m.admin_media_edit_file()}
 					aria-label={m.admin_media_edit_file_named({ fileName: file.fileName })}
 				>
