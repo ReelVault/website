@@ -93,7 +93,7 @@ export function PersonCard({ person }: { person: RequireFields<Cast, typeof pers
 	return (
 		<ContextMenu>
 			<ContextMenuTrigger>
-				<Link to="/person/$id" params={{ id: personId }} className="block">
+				<Link to="/person/$id" params={{ id: personId }} preloadDelay={250} className="block">
 					<div className="group relative flex w-36 flex-col sm:w-44">
 						<div className="cinema-poster">
 							<AspectRatio ratio={2 / 3}>

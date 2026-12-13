@@ -59,6 +59,7 @@ export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, se
 				<Link
 					to="/admin/metadata/$id"
 					params={{ id: item.id }}
+					preloadDelay={250}
 					className="bg-card poster-frame relative overflow-hidden rounded-xl transition-shadow duration-200"
 				>
 					<AspectRatio ratio={2 / 3}>

@@ -77,6 +77,7 @@ export function CollectionSearchCard({ item }: { item: SearchResult }) {
 		<Link
 			to="/collections/$id"
 			params={{ id: item.id }}
+			preloadDelay={250}
 			className="group cinema-surface hover:border-primary/50 flex min-w-0 items-center gap-3 p-2.5 transition-colors"
 		>
 			<div className="bg-card aspect-video w-24 shrink-0 overflow-hidden rounded-lg">
@@ -103,7 +104,7 @@ export function CollectionSearchCard({ item }: { item: SearchResult }) {
 
 function TaxonomyCard({ item, to, icon }: { item: SearchResult; to: "/genres/$id" | "/companies/$id"; icon: ReactNode }) {
 	return (
-		<Badge variant="outline" size="lg" render={<Link to={to} params={{ id: item.id }} />}>
+		<Badge variant="outline" size="lg" render={<Link to={to} params={{ id: item.id }} preloadDelay={250} />}>
 			<span aria-hidden="true">{icon}</span>
 			{item.title}
 		</Badge>

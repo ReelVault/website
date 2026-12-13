@@ -85,6 +85,7 @@ export function TaxonomyPage({
 			<main className="cinema-canvas relative">
 				<Link
 					to={backTo}
+					preloadDelay={250}
 					className="text-muted-foreground hover:text-primary inline-flex min-h-10 items-center gap-2 rounded-sm text-sm transition-colors sm:min-h-0"
 				>
 					<ArrowLeft className="size-4" aria-hidden="true" /> {backLabel}

@@ -48,6 +48,7 @@ export function CollectionFeaturedItem({ movie }: CollectionFeaturedItemProps) {
 				<Link
 					to="/details/$id"
 					params={{ id: movie.id }}
+					preloadDelay={250}
 					className="text-primary hover:text-primary/80 mt-8 inline-flex items-center gap-2 font-semibold transition-colors"
 				>
 					{m.plugins_bug_reports_view_details()} <ChevronRight className="size-4" aria-hidden="true" />

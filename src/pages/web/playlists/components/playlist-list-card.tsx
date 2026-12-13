@@ -20,6 +20,7 @@ export function PlaylistListCard({ playlist }: { playlist: Playlist }) {
 					<Link
 						to="/playlists/$id"
 						params={{ id: playlist.id }}
+						preloadDelay={250}
 						aria-label={m.web_playlists_open_aria({ name: playlist.name })}
 						className="flex min-w-0 flex-1 flex-col gap-2 rounded-md"
 					>

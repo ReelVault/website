@@ -51,6 +51,7 @@ export function CollectionCard({
 					key={metadata.id}
 					to="/details/$id"
 					params={{ id: metadata.id }}
+					preloadDelay={250}
 					className={cn("group cinema-poster block", highlight && "cinema-poster-highlight shadow-md")}
 				>
 					<AspectRatio ratio={16 / 9}>

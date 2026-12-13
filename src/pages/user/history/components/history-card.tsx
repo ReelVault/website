@@ -14,6 +14,7 @@ export function HistoryCard({ item }: { item: HistoryItem }) {
 		<Link
 			to="/details/$id"
 			params={{ id: item.metadata.id }}
+			preloadDelay={250}
 			className="group focus-visible:ring-ring relative block min-h-44 rounded-xl transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3"
 		>
 			<Card variant="interactive" padding="none" className="relative flex h-full min-h-44 overflow-hidden">

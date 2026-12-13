@@ -14,7 +14,12 @@ export function LibraryContentList({ items }: { items: MetadataCardMetadata[] })
 
 				return (
 					<li key={item.id}>
-						<Link to="/details/$id" params={{ id: item.id }} className="-mx-2 flex min-h-16 items-center gap-4 rounded-lg px-2 py-2">
+						<Link
+							to="/details/$id"
+							params={{ id: item.id }}
+							preloadDelay={250}
+							className="-mx-2 flex min-h-16 items-center gap-4 rounded-lg px-2 py-2"
+						>
 							<span className="bg-muted relative size-10 shrink-0 overflow-hidden rounded-md sm:size-12">
 								<ApiImage fileId={poster?.id} cacheKey={poster?.updatedAt} alt={item.title} width={96} />
 							</span>

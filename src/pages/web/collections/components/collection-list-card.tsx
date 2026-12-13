@@ -17,6 +17,7 @@ export function CollectionListCard({ collection }: { collection: CollectionListI
 			<Link
 				to="/collections/$id"
 				params={{ id: collection.id }}
+				preloadDelay={250}
 				aria-label={m.web_open_collection_aria({ name: collection.name })}
 				className="cinema-poster block"
 			>

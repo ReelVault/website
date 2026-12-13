@@ -32,7 +32,7 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 							aria-label={m.admin_people_select_person()}
 						/>
 					</label>
-					<Link to="/person/$id" params={{ id: person.id }} className="group block rounded-xl">
+					<Link to="/person/$id" params={{ id: person.id }} preloadDelay={250} className="group block rounded-xl">
 						<Card padding="none" className="h-full">
 							<div className="bg-muted/40 relative aspect-2/3 w-full overflow-hidden">
 								{person.imageId ? (

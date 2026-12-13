@@ -21,7 +21,7 @@ export function CollectionQueueCard({ movie, order }: CollectionQueueCardProps) 
 
 	return (
 		<article className="min-w-0">
-			<Link to="/details/$id" params={{ id: movie.id }} className="group cinema-poster block">
+			<Link to="/details/$id" params={{ id: movie.id }} preloadDelay={250} className="group cinema-poster block">
 				<AspectRatio ratio={16 / 9}>
 					<div className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.03]">
 						<ApiImage

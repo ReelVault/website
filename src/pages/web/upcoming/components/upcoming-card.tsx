@@ -40,6 +40,7 @@ export function UpcomingCard({ card }: { card: DiscoverCard }) {
 			<Link
 				to="/details/$id"
 				params={{ id: target.detailsId }}
+				preloadDelay={250}
 				aria-label={m.web_upcoming_open_title({ title: card.title })}
 				className={className}
 			>
@@ -52,6 +53,7 @@ export function UpcomingCard({ card }: { card: DiscoverCard }) {
 		<Link
 			to="/search"
 			search={{ q: card.subtitle ?? card.title }}
+			preloadDelay={250}
 			aria-label={m.web_upcoming_search_title({ title: card.title })}
 			className={className}
 		>

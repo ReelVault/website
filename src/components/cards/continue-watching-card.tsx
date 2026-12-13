@@ -79,6 +79,7 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 			<Link
 				to="/details/$id"
 				params={{ id: item.metadata.id }}
+				preloadDelay={250}
 				aria-label={m.components_metadata_card_view_details_title({ title: item.metadata.title })}
 				className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
 			/>
@@ -98,6 +99,7 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 				<Link
 					to="/player/$id"
 					params={{ id: item.mediaFileId }}
+					preloadDelay={250}
 					aria-label={m.components_cw_resume_named({ title: item.metadata.title })}
 					className="bg-primary text-primary-foreground focus-visible:ring-ring pointer-events-auto flex size-14 items-center justify-center rounded-full shadow-2xl transition-transform duration-200 group-hover:scale-105 focus-visible:ring-2 focus-visible:outline-none"
 				>

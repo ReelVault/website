@@ -70,6 +70,7 @@ export default function CompaniesPage() {
 										<Link
 											to="/companies/$id"
 											params={{ id: company.id }}
+											preloadDelay={250}
 											className="group cinema-surface hover:border-primary/50 hover:bg-card flex min-w-0 items-center gap-4 p-3 transition-[border-color,background-color]"
 										>
 											<div className="bg-background text-primary flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl">
