@@ -170,21 +170,12 @@ function AdminBreadcrumb({
 	);
 }
 
-function AdminHeaderActions({ activeWorkers, status, label }: { activeWorkers: number; status: Status; label: string }) {
+function AdminHeaderActions() {
 	return (
 		<div className="flex items-center gap-2.5">
-			{activeWorkers > 0 && (
-				<Link
-					to="/admin/worker"
-					className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors md:flex"
-				>
-					<Zap className="size-3 animate-pulse" />
-					<span className="font-semibold tabular-nums">{activeWorkers}</span>
-					<span className="text-xs">{m.admin_common_in_background()}</span>
-				</Link>
-			)}
+			<AdminActiveWorkersLeaf />
 
-			<StatusBadge status={status} label={label} className="hidden sm:inline-flex" />
+			<AdminApiStatusLeaf />
 
 			<AdminVersionStatus />
 
@@ -195,6 +186,45 @@ function AdminHeaderActions({ activeWorkers, status, label }: { activeWorkers: n
 			</Button>
 		</div>
 	);
+}
+
+function AdminActiveWorkersLeaf() {
+	const { data: stats } = useAdminStats();
+	const activeWorkers = stats?.workers?.active ?? 0;
+	if (activeWorkers <= 0) return null;
+
+	return (
+		<Link
+			to="/admin/worker"
+			className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors md:flex"
+		>
+			<Zap className="size-3 animate-pulse" />
+			<span className="font-semibold tabular-nums">{activeWorkers}</span>
+			<span className="text-xs">{m.admin_common_in_background()}</span>
+		</Link>
+	);
+}
+
+function AdminApiStatusLeaf() {
+	const setupStatus = useSetupStatus();
+	const { status, label } = resolveApiStatus(setupStatus);
+
+	return <StatusBadge status={status} label={label} className="hidden sm:inline-flex" />;
+}
+
+function AdminBreadcrumbLeaf() {
+	// Pathname selector: search-only publishes keep the same string and bail out.
+	const pathname = useLocation({ select: (location) => location.pathname });
+	const { plugins } = useAdminPlugins();
+
+	const segments = pathname.split("/").filter(Boolean);
+	const resourceKey = toAdminResource(segments[1] ?? "dashboard");
+	const subId = segments[2];
+	const breadcrumbId = resolveBreadcrumbId(subId, resourceKey, plugins);
+	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
+	const currentLabel = resolveCurrentLabel(breadcrumbId, subId, resourceKey, segments);
+
+	return <AdminBreadcrumb resourceKey={resourceKey} subId={subId} currentLabel={currentLabel} />;
 }
 
 /** Installed version in the top bar; it turns into a link to the update flow when a newer release exists. */
@@ -216,29 +246,15 @@ function AdminVersionStatus() {
 }
 
 function AdminHeader() {
-	const { pathname } = useLocation();
-	const setupStatus = useSetupStatus();
-	const statsQuery = useAdminStats();
-	const { plugins } = useAdminPlugins();
-
-	const segments = pathname.split("/").filter(Boolean);
-	const resourceKey = toAdminResource(segments[1] ?? "dashboard");
-	const subId = segments[2];
-	const breadcrumbId = resolveBreadcrumbId(subId, resourceKey, plugins);
-	usePageTitle(`${resourceLabels[resourceKey] ?? resourceKey} (admin)`);
-	const currentLabel = resolveCurrentLabel(breadcrumbId, subId, resourceKey, segments);
-	const { status: apiStatus, label: apiLabel } = resolveApiStatus(setupStatus);
-	const activeWorkers = statsQuery.data?.workers?.active ?? 0;
-
 	return (
 		<header className="border-border/80 bg-background/95 sticky top-[var(--announcement-height)] z-(--z-sticky) border-b backdrop-blur-sm">
 			<div className="cinema-workspace flex min-h-14 items-center justify-between gap-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<SidebarTrigger />
-					<AdminBreadcrumb resourceKey={resourceKey} subId={subId} currentLabel={currentLabel} />
+					<AdminBreadcrumbLeaf />
 				</div>
 
-				<AdminHeaderActions activeWorkers={activeWorkers} status={apiStatus} label={apiLabel} />
+				<AdminHeaderActions />
 			</div>
 		</header>
 	);

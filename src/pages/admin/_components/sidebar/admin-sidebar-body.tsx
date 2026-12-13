@@ -1,7 +1,6 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
-import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { usePluginPages, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { usePlugins } from "@/client/hooks/use-plugins";
 import { useViewer } from "@/client/hooks/use-viewer";
@@ -19,11 +18,8 @@ import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";
  * state live here so per-keystroke input does not re-render the sidebar shell.
  */
 export function AdminSidebarBody() {
-	const { pathname } = useLocation();
 	const { navigation, hasPermission } = useViewer();
 	const { plugins } = usePlugins();
-	const statsQuery = useAdminStats();
-	const stats = statsQuery.data;
 	const [searchQuery, setSearchQuery] = useState("");
 	const [pluginsOpen, setPluginsOpen] = useState(true);
 
@@ -58,8 +54,6 @@ export function AdminSidebarBody() {
 	const canManagePlugins = hasPermission("plugin.manage") && isNavigationEntryVisible(navigation, "admin", "admin.plugins");
 	const showPluginsSection = canManagePlugins && (isPluginsMainMatch || filteredPluginPages.length > 0);
 	const hasAnyResults = filteredStaticGroups.length > 0 || showPluginsSection;
-	const isPluginsMainActive =
-		pathname === "/admin/plugins" || (pathname.startsWith("/admin/plugins/") && !pathname.startsWith("/admin/plugins/pages"));
 
 	// Plugins sit after "operations"; while a search hides that group they follow the
 	// nearest visible group before it, or lead the list, so a plugin match always shows.
@@ -72,9 +66,7 @@ export function AdminSidebarBody() {
 		<>
 			<SidebarSeparator />
 			<AdminSidebarPluginsGroup
-				pathname={pathname}
 				isPluginsMainMatch={isPluginsMainMatch}
-				isPluginsMainActive={isPluginsMainActive}
 				filteredPluginPages={filteredPluginPages}
 				pluginSidebarLinksCount={pluginSidebarLinks.length}
 				activePluginsWithViewsCount={activePluginsWithViews.length}
@@ -116,7 +108,7 @@ export function AdminSidebarBody() {
 						{pluginsAnchorId === undefined && pluginsSection}
 						{filteredStaticGroups.map((group, groupIndex) => (
 							<div key={group.id}>
-								<AdminSidebarGroup group={group} pathname={pathname} stats={stats} />
+								<AdminSidebarGroup group={group} />
 								{group.id === pluginsAnchorId && pluginsSection}
 								{groupIndex < filteredStaticGroups.length - 1 && <SidebarSeparator />}
 							</div>
