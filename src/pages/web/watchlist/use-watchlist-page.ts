@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useWatchlist, useWatchlistTypeCounts } from "@/client/hooks/use-watchlist";
 import { useDebounce } from "@/hooks/use-debounce";
 import { detach } from "@/lib/detach";
@@ -8,24 +9,43 @@ import { isWatchlistSort, type WATCHLIST_TYPES, type WatchlistPageSearch, type W
 export type WatchlistTypeFilter = "all" | (typeof WATCHLIST_TYPES)[number];
 
 /**
- * The URL is the source of truth: typing rewrites ?q= (replace), and the query
- * fires on the debounced copy, so Back and refresh restore both. Filter changes
- * reset the page because a later page may no longer exist under the new query.
+ * The search input is local state; the debounced copy writes ?q= (replace) and
+ * feeds the query, so typing does not run a router transaction per keystroke.
+ * Back/refresh restore from the URL and external changes resync the input.
+ * Filter changes reset the page because a later page may no longer exist
+ * under the new query.
  */
 export function useWatchlistPage() {
 	const search = useSearch({ from: "/_web/watchlist" });
 	const navigate = useNavigate({ from: "/watchlist" });
-	const debouncedQ = useDebounce({ value: search.q ?? "", delay: 500 });
+	const urlQ = search.q ?? "";
+	const [inputQ, setInputQ] = useState(urlQ);
+	const lastWrittenQ = useRef(urlQ);
 
-	const setQuery = (value: string) => {
-		detach(
-			navigate({
-				search: (prev) => ({ ...prev, q: value.trim() !== "" ? value : undefined, page: undefined }),
-				replace: true,
-				resetScroll: false,
-			}),
-		);
-	};
+	useEffect(() => {
+		if (urlQ !== lastWrittenQ.current) {
+			lastWrittenQ.current = urlQ;
+			setInputQ(urlQ);
+		}
+	}, [urlQ]);
+
+	const debouncedQ = useDebounce({ value: inputQ, delay: 500 });
+
+	useEffect(() => {
+		const next = debouncedQ.trim() !== "" ? debouncedQ : undefined;
+		if (next !== (urlQ || undefined)) {
+			lastWrittenQ.current = next ?? "";
+			detach(
+				navigate({
+					search: (prev) => ({ ...prev, q: next, page: undefined }),
+					replace: true,
+					resetScroll: false,
+				}),
+			);
+		}
+	}, [debouncedQ, navigate, urlQ]);
+
+	const setQuery = setInputQ;
 	const setType = (value: WatchlistTypeFilter) => {
 		detach(navigate({ search: (prev) => ({ ...prev, type: value === "all" ? undefined : value, page: undefined }), replace: true }));
 	};
@@ -47,7 +67,7 @@ export function useWatchlistPage() {
 		...list,
 		counts,
 		filters: {
-			q: search.q ?? "",
+			q: inputQ,
 			type,
 			sort,
 			page: list.watchlist.page,

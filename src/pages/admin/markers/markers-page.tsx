@@ -2,7 +2,7 @@ import type { MediaMarker } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "@/client/hooks/use-admin-markers";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
@@ -31,16 +31,37 @@ export default function AdminMediaMarkersPage() {
 
 	const searchParams = useSearch({ from: "/admin/markers/" });
 	const navigate = useNavigate({ from: "/admin/markers/" });
-	const search = searchParams.q ?? "";
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. External URL changes resync the input.
+	const urlSearch = searchParams.q ?? "";
+	const [search, setSearch] = useState(urlSearch);
+	const lastWrittenSearch = useRef(urlSearch);
+
+	useEffect(() => {
+		if (urlSearch !== lastWrittenSearch.current) {
+			lastWrittenSearch.current = urlSearch;
+			setSearch(urlSearch);
+		}
+	}, [urlSearch]);
+
 	const typeFilter = searchParams.type ?? "all";
 	const sourceFilter = searchParams.source ?? "all";
-	// The filters run on the server, so the text query waits until typing pauses.
 	const debouncedSearch = useDebounce({ value: search, delay: 300 });
 
-	// A new filter starts again at the first page of its results.
-	const setSearch = (value: string) => {
+	useEffect(() => {
+		const next = debouncedSearch || undefined;
+		if (next !== (urlSearch || undefined)) {
+			lastWrittenSearch.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next }), replace: true }));
+		}
+	}, [debouncedSearch, navigate, urlSearch]);
+
+	// A new text query starts again at the first page of its results (local
+	// state, so this stays free); the URL write follows on the debounced copy.
+	const setSearchText = (value: string) => {
 		setPage(1);
-		detach(() => navigate({ search: (prev) => ({ ...prev, q: value || undefined }), replace: true }));
+		setSearch(value);
 	};
 	const setTypeFilter = (value: string) => {
 		setPage(1);
@@ -118,7 +139,7 @@ export default function AdminMediaMarkersPage() {
 
 			<MarkerFilterBar
 				search={search}
-				onSearchChange={setSearch}
+				onSearchChange={setSearchText}
 				typeFilter={typeFilter}
 				onTypeFilterChange={setTypeFilter}
 				sourceFilter={sourceFilter}

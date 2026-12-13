@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type ADMIN_METADATA_SORTS,
 	type AdminMetadataBrowseFilters,
@@ -143,13 +143,29 @@ function MetadataSelectionBar({
 export default function AdminMetadataPage() {
 	const search = useSearch({ from: "/admin/metadata/" });
 	const navigate = useNavigate({ from: "/admin/metadata/" });
-	// The input is the URL value itself: typing rewrites ?q= (replace) and the
-	// query fires on the debounced copy, so Back and refresh restore both.
-	const searchQuery = search.q ?? "";
-	const setSearchQuery = (value: string) => {
-		detach(navigate({ search: (prev) => ({ ...prev, q: value || undefined, page: undefined }), replace: true }));
-	};
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. Back/refresh restore from the URL; external changes resync.
+	const urlQuery = search.q ?? "";
+	const [searchQuery, setSearchQuery] = useState(urlQuery);
+	const lastWrittenQuery = useRef(urlQuery);
+
+	useEffect(() => {
+		if (urlQuery !== lastWrittenQuery.current) {
+			lastWrittenQuery.current = urlQuery;
+			setSearchQuery(urlQuery);
+		}
+	}, [urlQuery]);
+
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 500 });
+
+	useEffect(() => {
+		const next = debouncedSearch || undefined;
+		if (next !== (urlQuery || undefined)) {
+			lastWrittenQuery.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
+		}
+	}, [debouncedSearch, navigate, urlQuery]);
 	const currentPage = search.page ?? 1;
 	const { hasPermission } = useViewer();
 	const canEditMetadata = hasPermission("metadata.edit");

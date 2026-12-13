@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Captions, FileText, Globe } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type AdminSubtitleSort,
 	useAdminDeleteSubtitle,
@@ -206,8 +206,20 @@ export default function AdminSubtitlesPage() {
 	const { page: urlPage = 1, type, language, q, sort: sortParam } = useSearch({ from: "/admin/subtitles/" });
 	const navigate = useNavigate({ from: "/admin/subtitles/" });
 	const page = urlPage;
-	const searchQuery = q ?? "";
-	// The filter runs on the server, so the text query waits until typing pauses.
+	// The search input is local state; the debounced copy writes ?q= (replace,
+	// via patchSearch below) and feeds the query, so typing does not run a
+	// router transaction per keystroke. External URL changes resync the input.
+	const urlQuery = q ?? "";
+	const [searchQuery, setSearchQuery] = useState(urlQuery);
+	const lastWrittenQuery = useRef(urlQuery);
+
+	useEffect(() => {
+		if (urlQuery !== lastWrittenQuery.current) {
+			lastWrittenQuery.current = urlQuery;
+			setSearchQuery(urlQuery);
+		}
+	}, [urlQuery]);
+
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 300 });
 	const sort = sortParam ?? "added";
 
@@ -255,9 +267,14 @@ export default function AdminSubtitlesPage() {
 		patchSearch({ page: next > 1 ? next : undefined });
 	};
 
-	const setSearchQuery = (value: string) => {
-		patchSearch({ q: value || undefined, page: undefined });
-	};
+	// The settled text query writes ?q= once typing pauses (page reset included).
+	useEffect(() => {
+		const next = debouncedSearch || undefined;
+		if (next !== (urlQuery || undefined)) {
+			lastWrittenQuery.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
+		}
+	}, [debouncedSearch, navigate, urlQuery]);
 
 	// Detail and edit are full pages; the list keeps its filters in the address.
 	const openDetails = (id: string) => {

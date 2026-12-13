@@ -1,7 +1,7 @@
 import type { CurationFinding, CurationItemResult } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { EyeOff, FileQuestion, Lock, LockOpen, RotateCcw, ScanSearch, Upload } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buildBlockBody, buildIgnoreBody, findingKey, selectedPaths } from "@/client/curation-payloads";
 import { useCurationBlock, useCurationFindings, useCurationIgnore, useCurationRuns } from "@/client/hooks/use-admin-curation";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
@@ -217,7 +217,21 @@ function CurationFindingsView({
 export default function CurationPage() {
 	const search = useSearch({ from: "/admin/curation" });
 	const navigate = useNavigate({ from: "/admin/curation" });
-	const debouncedQ = useDebounce({ value: search.q ?? "", delay: 400 });
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. External URL changes resync the input.
+	const urlQ = search.q ?? "";
+	const [inputQ, setInputQ] = useState(urlQ);
+	const lastWrittenQ = useRef(urlQ);
+
+	useEffect(() => {
+		if (urlQ !== lastWrittenQ.current) {
+			lastWrittenQ.current = urlQ;
+			setInputQ(urlQ);
+		}
+	}, [urlQ]);
+
+	const debouncedQ = useDebounce({ value: inputQ, delay: 400 });
 	const filters = buildCurationFilters(search, debouncedQ);
 	const { data, isLoading, isError, error, refetch } = useCurationFindings(filters);
 	const { libraries } = useAdminLibraries();
@@ -238,6 +252,22 @@ export default function CurationPage() {
 
 	const updateFilters = (patch: Partial<CurationPageSearch>) => {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
+	};
+	// The settled text query writes ?q= once typing pauses (page reset included);
+	// discrete selects above keep navigating immediately via updateFilters.
+	useEffect(() => {
+		const next = debouncedQ || undefined;
+		if (next !== (urlQ || undefined)) {
+			lastWrittenQ.current = next ?? "";
+			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
+		}
+	}, [debouncedQ, navigate, urlQ]);
+	const handleFilterChange = (patch: Partial<CurationPageSearch>) => {
+		if ("q" in patch) {
+			setInputQ(patch.q ?? "");
+		} else {
+			updateFilters(patch);
+		}
 	};
 	const changePage = (page: number) => {
 		detach(navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) }));
@@ -274,9 +304,9 @@ export default function CurationPage() {
 			/>
 
 			<CurationFilterBar
-				filters={search}
+				filters={{ ...search, q: inputQ }}
 				libraries={libraries}
-				onChange={updateFilters}
+				onChange={handleFilterChange}
 				onReset={() => detach(navigate({ search: {}, replace: true }))}
 			/>
 
