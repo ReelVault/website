@@ -167,6 +167,41 @@ describe("standalone realtime socket bridge", () => {
 	test("a refused downstream upgrade closes the upstream socket instead of leaking it", async () => {
 		upstream = createStubUpstream();
 		const upstreamPort = portOf(upstream.server);
+
+		// Deterministic pin: swap the global WebSocket constructor (the module
+		// reads it at call time) for a fake that records close() calls, so the
+		// assertion proves closeUpstream ran — not merely that no peer leaked
+		// into the stub within a settle window.
+		const closeCalls: string[] = [];
+		class FakeWebSocket {
+			static CONNECTING = 0;
+			static OPEN = 1;
+			static CLOSING = 2;
+			static CLOSED = 3;
+
+			readyState = FakeWebSocket.CONNECTING;
+
+			constructor(url: string | URL) {
+				closeCalls.push(`open:${String(url)}`);
+			}
+
+			addEventListener(): void {
+				// The bridge registers handshake listeners; the refusal path never fires them.
+			}
+
+			send(): void {
+				// No downstream ever attaches on the refusal path.
+			}
+
+			close(): void {
+				closeCalls.push("close");
+			}
+		}
+		const originalWebSocket = globalThis.WebSocket;
+		// Reflect.set keeps the fake install cast-free: the fake intentionally
+		// does not satisfy the DOM WebSocket constructor type.
+		Reflect.set(globalThis, "WebSocket", FakeWebSocket);
+
 		const refusingProxy = Bun.serve({
 			port: 0,
 			websocket: eventsWebSocketHandlers,
@@ -186,15 +221,21 @@ describe("standalone realtime socket bridge", () => {
 			});
 			expect(response.status).toBe(502);
 
-			// Closing a still-connecting Bun client socket aborts its
-			// handshake, so the stub may legitimately never see the
-			// connection at all. What must not happen is the leaked peer
-			// the pre-fix code left behind: opened and never closed.
-			// A leaked loopback connection would have opened long before
-			// this settle window ends.
+			// Primary pin: with `upgrade === () => false` the upstream socket
+			// the bridge opened received close() exactly once.
+			expect(closeCalls.filter((call) => call.startsWith("open:"))).toHaveLength(1);
+			expect(closeCalls.filter((call) => call === "close")).toHaveLength(1);
+
+			// Secondary pin (kept): no peer is left hanging at the stub upstream.
+			// Closing a still-connecting Bun client socket aborts its handshake,
+			// so the stub may legitimately never see the connection at all; what
+			// must not happen is the leaked peer the pre-fix code left behind:
+			// opened and never closed. A leaked loopback connection would have
+			// opened long before this settle window ends.
 			await sleep(500);
 			expect(upstream.seen.upstreamOpened && !upstream.seen.upstreamClosed).toBe(false);
 		} finally {
+			globalThis.WebSocket = originalWebSocket;
 			await refusingProxy.stop(true);
 		}
 	});
