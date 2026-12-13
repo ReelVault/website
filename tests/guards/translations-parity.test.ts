@@ -28,6 +28,37 @@ const catalogues = LOCALES.map((locale) => [locale, readCatalogue(locale)] as co
 const placeholders = (value: unknown): string[] =>
 	[...new Set([...JSON.stringify(value).matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? ""))].toSorted();
 
+/** Plural categories a variant message declares, or null when the value is not a `cat`-selected variant. */
+function pluralVariants(value: unknown): string[] | null {
+	if (!Array.isArray(value)) return null;
+	const variant: unknown = value[0];
+	if (!(isRecord(variant) && isRecord(variant.match))) return null;
+	if (!(Array.isArray(variant.selectors) && variant.selectors.includes("cat"))) return null;
+
+	return Object.keys(variant.match)
+		.filter((key) => key.startsWith("cat="))
+		.map((key) => key.slice("cat=".length));
+}
+
+const ALL_CATALOGUES = [["en", en], ...catalogues] as const;
+
+describe.each(ALL_CATALOGUES)("plural categories %s", (locale, catalogue) => {
+	// No exceptions: every locale declares its full Intl category set. A missing
+	// category silently falls back to `other`, so new variant keys must declare
+	// every category `Intl.PluralRules(locale)` can resolve to.
+	test("every Intl plural category of the locale has a variant", () => {
+		const required = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
+		const missing = Object.entries(catalogue).flatMap(([key, value]) => {
+			const provided = pluralVariants(value);
+			if (!provided) return [];
+
+			return required.filter((category) => !provided.includes(category)).map((category) => `${key}:${category}`);
+		});
+
+		expect(missing).toEqual([]);
+	});
+});
+
 describe.each(catalogues)("translation catalogue %s", (_locale, catalogue) => {
 	test("defines exactly the same keys as English", () => {
 		expect(Object.keys(en).filter((key) => !(key in catalogue))).toEqual([]);

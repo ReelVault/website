@@ -3514,6 +3514,7 @@
 			"declarations": ["input fileCount", "local cat = fileCount: plural"],
 			"match": {
 				"cat=few": "{fileCount} wersje",
+				"cat=many": "{fileCount} wersji",
 				"cat=one": "{fileCount} wersja",
 				"cat=other": "{fileCount} wersji"
 			},

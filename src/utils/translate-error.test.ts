@@ -49,6 +49,22 @@ describe("codes named in the v1.3.0 changelog", () => {
 	});
 });
 
+describe("curation scan reasons", () => {
+	// Every literal in the SDK's CurationReasonSchema (sdk/common/admin-curation.ts):
+	// the curation UI renders them through `scan_reason_${reason}`, and an unknown
+	// reason would show the raw code, so each one must translate.
+	const REASONS = ["recognition_failed", "type_mismatch", "no_metadata_match", "probe_failed", "suspect_match", "decode_errors"] as const;
+
+	for (const reason of REASONS) {
+		test(`scan_reason_${reason} shows its own message`, () => {
+			const code = `scan_reason_${reason}`;
+
+			expect(translateByKey(code)).not.toBe(code);
+			expect(translateByKey(code).trim()).not.toBe("");
+		});
+	}
+});
+
 describe("server-owned action reasons", () => {
 	const REASONS = [
 		"permission.denied",
