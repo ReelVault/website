@@ -108,6 +108,36 @@ function warmSettingsTabOnIntent(value: SettingsTabDescriptor["value"] | "announ
 	detach(warmSettingsTab(value));
 }
 
+// Pointer traversal of the sticky tab rail crosses every intermediate trigger on
+// the way to a lower tab, so hover warms only after a 250 ms dwell on the target
+// (cancelled on pointer leave). A fast traversal therefore downloads nothing,
+// while a deliberate pause still warms the tab before the click. Focus stays
+// immediate: a focus stop is a deliberate landing, and arrow-key tab activation
+// loads the slice via the panel effect regardless (the warmer dedupes with it).
+const SETTINGS_TAB_DWELL_MS = 250;
+
+let settingsTabDwellTimer: ReturnType<typeof setTimeout> | undefined;
+
+function cancelSettingsTabDwell() {
+	if (settingsTabDwellTimer !== undefined) {
+		clearTimeout(settingsTabDwellTimer);
+		settingsTabDwellTimer = undefined;
+	}
+}
+
+function warmSettingsTabAfterDwell(value: SettingsTabDescriptor["value"] | "announcement") {
+	cancelSettingsTabDwell();
+	settingsTabDwellTimer = setTimeout(() => {
+		settingsTabDwellTimer = undefined;
+		warmSettingsTabOnIntent(value);
+	}, SETTINGS_TAB_DWELL_MS);
+}
+
+function warmSettingsTabOnFocus(value: SettingsTabDescriptor["value"] | "announcement") {
+	cancelSettingsTabDwell();
+	warmSettingsTabOnIntent(value);
+}
+
 function SettingsTabGroupView({
 	tab,
 	items,
@@ -280,13 +310,17 @@ export function SettingsPreviewDialog({
 }
 
 export function SettingsTabList({ descriptors }: { descriptors: SettingsTabDescriptor[] }) {
+	// A pending dwell warm must not fire after the tab list unmounts.
+	useEffect(() => cancelSettingsTabDwell, []);
+
 	return (
 		<TabsList size="lg" className="max-w-full lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:self-start">
 			<TabsTrigger
 				value="announcement"
 				size="comfortable"
-				onPointerEnter={() => warmSettingsTabOnIntent("announcement")}
-				onFocus={() => warmSettingsTabOnIntent("announcement")}
+				onPointerEnter={() => warmSettingsTabAfterDwell("announcement")}
+				onPointerLeave={cancelSettingsTabDwell}
+				onFocus={() => warmSettingsTabOnFocus("announcement")}
 			>
 				<Megaphone className="size-3.5" />
 				<span>{m.admin_announcement_tab()}</span>
@@ -299,8 +333,9 @@ export function SettingsTabList({ descriptors }: { descriptors: SettingsTabDescr
 						key={descriptor.value}
 						value={descriptor.value}
 						size="comfortable"
-						onPointerEnter={() => warmSettingsTabOnIntent(descriptor.value)}
-						onFocus={() => warmSettingsTabOnIntent(descriptor.value)}
+						onPointerEnter={() => warmSettingsTabAfterDwell(descriptor.value)}
+						onPointerLeave={cancelSettingsTabDwell}
+						onFocus={() => warmSettingsTabOnFocus(descriptor.value)}
 					>
 						<Icon className="size-3.5" />
 						<span>{descriptor.label}</span>
