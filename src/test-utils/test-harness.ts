@@ -18,7 +18,7 @@ export interface TestLinkProps {
 }
 
 /** One Link stub: builds the href a test can assert from the router props it received. */
-export function TestLink({ to, params, search, hash, children, ...props }: TestLinkProps) {
+export function TestLink({ to, params, search, hash, preloadDelay: _preloadDelay, children, ...props }: TestLinkProps) {
 	let href = to;
 	for (const [key, value] of Object.entries(params ?? {})) {
 		if (value !== undefined) href = href.replace(`$${key}`, value);

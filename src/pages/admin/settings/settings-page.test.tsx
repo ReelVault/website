@@ -125,7 +125,8 @@ describe("admin settings search UI", () => {
 
 		await waitFor(() => expect(field()).toBeTruthy());
 		fireEvent.change(field(), { target: { value: "my edit" } });
-		expect(field().value).toBe("my edit");
+		// The form store update may land on a later React flush; the same value is still asserted.
+		await waitFor(() => expect(field().value).toBe("my edit"));
 
 		fireEvent.change(view.getByPlaceholderText(m.admin_settings_search_placeholder()), { target: { value: "testSetting" } });
 		expect(field().value).toBe("my edit");
@@ -133,10 +134,10 @@ describe("admin settings search UI", () => {
 		fireEvent.click(view.getByRole("button", { name: m.common_save_changes() }));
 		await waitFor(() => expect(currentValue).toBe("my edit"));
 		view.rerender(<AdminSettingsPage />);
-		expect(field().value).toBe("my edit");
+		await waitFor(() => expect(field().value).toBe("my edit"));
 
 		currentValue = "from-server-again";
 		view.rerender(<AdminSettingsPage />);
-		expect(field().value).toBe("from-server-again");
+		await waitFor(() => expect(field().value).toBe("from-server-again"));
 	});
 });
