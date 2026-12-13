@@ -4,6 +4,7 @@ import {
 	disposeAudioBoost,
 	EQUALIZER_BANDS,
 	getStoredEqualizerConfig,
+	isAudioPipelineActive,
 	isEqualizerActive,
 	MAX_PLAYER_VOLUME,
 	saveStoredEqualizerConfig,
@@ -14,6 +15,21 @@ import {
 const noop = (): void => {
 	// Intentionally empty.
 };
+
+/** A listener registry pair for the fake window/video elements below. */
+function recordListener(map: Map<string, Set<unknown>>) {
+	return (type: string, listener: unknown) => {
+		const set = map.get(type) ?? new Set<unknown>();
+		set.add(listener);
+		map.set(type, set);
+	};
+}
+
+function unrecordListener(map: Map<string, Set<unknown>>) {
+	return (type: string, listener: unknown) => {
+		map.get(type)?.delete(listener);
+	};
+}
 
 describe("player audio boost & equalizer", () => {
 	test("MAX_PLAYER_VOLUME is 2 (200%)", () => {
@@ -283,9 +299,153 @@ describe("player audio boost & equalizer", () => {
 			expect(compressorDestination).toBeNull();
 			expect(volumeGainValue).toBe(1.0);
 
-			// Dispose cleans up
+			// Dispose resets to a flat bypass; the context stays open because a
+			// media element source can only be created once per element.
 			disposeAudioBoost(fakeVideo);
-			expect(contextClosed).toBe(true);
+			expect(contextClosed).toBe(false);
+			expect(filterGains.slice(-5)).toEqual([0, 0, 0, 0, 0]);
+			expect(volumeGainValue).toBe(1);
+		} finally {
+			globalThis.window = originalWindow;
+			globalThis.AudioContext = originalAudioContext;
+		}
+	});
+
+	test("the pipeline survives dispose: re-applying reuses the same nodes, context and listeners are cleaned up", () => {
+		let contextsCreated = 0;
+		let sourcesCreated = 0;
+		let contextClosed = false;
+		const filterGains: number[] = [];
+		let volumeGainValue = 1;
+
+		class MockGainNode {
+			gain = {
+				value: 1,
+				setValueAtTime: (val: number) => {
+					volumeGainValue = val;
+				},
+			};
+			connect() {
+				// No graph assertion needs the destination in this test.
+			}
+			disconnect() {
+				// No graph resources to release in this mock.
+			}
+		}
+
+		class MockBiquadFilterNode {
+			type = "peaking";
+			frequency = { value: 1000 };
+			Q = { value: 1 };
+			gain = {
+				value: 0,
+				setValueAtTime: (val: number) => {
+					filterGains.push(val);
+				},
+			};
+			connect() {
+				// No graph assertion needs the destination in this test.
+			}
+			disconnect() {
+				// No graph resources to release in this mock.
+			}
+		}
+
+		class MockDynamicsCompressorNode {
+			threshold = { value: 0 };
+			knee = { value: 0 };
+			ratio = { value: 0 };
+			attack = { value: 0 };
+			release = { value: 0 };
+			connect() {
+				// No graph assertion needs the destination in this test.
+			}
+			disconnect() {
+				// No graph resources to release in this mock.
+			}
+		}
+
+		class MockSourceNode {
+			connect() {
+				// The source node wiring is internal to the context mock.
+			}
+			disconnect() {
+				// No graph resources to release in this mock.
+			}
+		}
+
+		class MockAudioContext {
+			currentTime = 0;
+			state = "running";
+			destination = { maxChannelCount: 0, channelCount: 2, channelInterpretation: "speakers" };
+			constructor() {
+				contextsCreated += 1;
+			}
+			createMediaElementSource() {
+				sourcesCreated += 1;
+
+				return new MockSourceNode();
+			}
+			createGain() {
+				return new MockGainNode();
+			}
+			createBiquadFilter() {
+				return new MockBiquadFilterNode();
+			}
+			createDynamicsCompressor() {
+				return new MockDynamicsCompressorNode();
+			}
+			resume = () => Promise.resolve();
+			close = () => {
+				contextClosed = true;
+
+				return Promise.resolve();
+			};
+		}
+
+		const windowListeners = new Map<string, Set<unknown>>();
+		const videoListeners = new Map<string, Set<unknown>>();
+
+		const originalWindow = globalThis.window;
+		const originalAudioContext = globalThis.AudioContext;
+
+		globalThis.window = {
+			AudioContext: MockAudioContext as unknown as typeof AudioContext,
+			addEventListener: recordListener(windowListeners),
+			removeEventListener: unrecordListener(windowListeners),
+			localStorage: { getItem: () => null, setItem: noop },
+		} as unknown as Window & typeof globalThis;
+		globalThis.AudioContext = MockAudioContext as unknown as typeof AudioContext;
+
+		try {
+			const fakeVideo = {
+				addEventListener: recordListener(videoListeners),
+				removeEventListener: unrecordListener(videoListeners),
+			} as unknown as HTMLVideoElement;
+
+			applyAudioPipeline(fakeVideo, 1.5, { preset: "dialogue", gains: [-2, -1, 4, 3, 0], compressorEnabled: false });
+			expect(contextsCreated).toBe(1);
+			expect(sourcesCreated).toBe(1);
+			expect(windowListeners.get("pointerdown")?.size).toBe(1);
+			expect(videoListeners.get("play")?.size).toBe(1);
+
+			disposeAudioBoost(fakeVideo);
+
+			// Flat bypass, context alive, gesture listeners detached, graph still owned by the element.
+			expect(contextClosed).toBe(false);
+			expect(filterGains.slice(-5)).toEqual([0, 0, 0, 0, 0]);
+			expect(volumeGainValue).toBe(1);
+			expect(windowListeners.get("pointerdown")?.size ?? 0).toBe(0);
+			expect(windowListeners.get("keydown")?.size ?? 0).toBe(0);
+			expect(videoListeners.get("play")?.size ?? 0).toBe(0);
+			expect(isAudioPipelineActive(fakeVideo)).toBe(true);
+
+			// Re-applying boost reuses the surviving graph instead of failing to re-create the element source.
+			applyAudioPipeline(fakeVideo, 1.5, { preset: "dialogue", gains: [-2, -1, 4, 3, 0], compressorEnabled: false });
+			expect(contextsCreated).toBe(1);
+			expect(sourcesCreated).toBe(1);
+			expect(filterGains.slice(-5)).toEqual([-2, -1, 4, 3, 0]);
+			expect(volumeGainValue).toBe(1.5);
 		} finally {
 			globalThis.window = originalWindow;
 			globalThis.AudioContext = originalAudioContext;

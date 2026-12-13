@@ -199,6 +199,8 @@ interface AudioBoostNodes {
 	compressorNode: DynamicsCompressorNode;
 	gainNode: GainNode;
 	isCompressorConnected: boolean;
+	/** Named so dispose can detach the gesture listeners instead of leaking them. */
+	resumeListener: () => void;
 }
 
 const boostMap = new WeakMap<HTMLVideoElement, AudioBoostNodes>();
@@ -308,6 +310,12 @@ function initAudioNodes(video: HTMLVideoElement): AudioBoostNodes | null {
 
 		gainNode.connect(ctx.destination);
 
+		const resume = () => {
+			if (ctx.state === "suspended") {
+				detach(() => ctx.resume());
+			}
+		};
+
 		const nodes: AudioBoostNodes = {
 			ctx,
 			sourceNode,
@@ -315,14 +323,9 @@ function initAudioNodes(video: HTMLVideoElement): AudioBoostNodes | null {
 			compressorNode,
 			gainNode,
 			isCompressorConnected: false,
+			resumeListener: resume,
 		};
 		boostMap.set(video, nodes);
-
-		const resume = () => {
-			if (nodes.ctx.state === "suspended") {
-				detach(() => nodes.ctx.resume());
-			}
-		};
 
 		window.addEventListener("pointerdown", resume, { capture: true, once: true });
 		window.addEventListener("keydown", resume, { capture: true, once: true });
@@ -389,24 +392,40 @@ export function applyAudioPipeline(video: HTMLVideoElement, volume: number, eqCo
 }
 
 /**
- * Disposes the Web Audio graph for a video element when tearing down.
+ * Resets the Web Audio graph for a video element to a flat bypass when tearing
+ * down. The graph and its context intentionally stay attached: a media element
+ * source can be created only once per element, so closing the context (or
+ * dropping the nodes) would leave the element permanently unprocessable while
+ * the UI still showed boost/EQ active. `applyAudioPipeline` reuses these nodes.
  */
 export function disposeAudioBoost(video: HTMLVideoElement): void {
 	const nodes = boostMap.get(video);
 	if (!nodes) return;
 
-	boostMap.delete(video);
 	try {
-		for (const f of nodes.filters) {
-			f.disconnect();
+		for (const filter of nodes.filters) {
+			try {
+				filter.gain.setValueAtTime(0, nodes.ctx.currentTime);
+			} catch {
+				filter.gain.value = 0;
+			}
 		}
 
-		nodes.compressorNode.disconnect();
-		nodes.gainNode.disconnect();
-		nodes.sourceNode.disconnect();
-		detach(() => nodes.ctx.close());
+		routeCompressor(nodes, false);
+
+		try {
+			nodes.gainNode.gain.setValueAtTime(1, nodes.ctx.currentTime);
+		} catch {
+			nodes.gainNode.gain.value = 1;
+		}
 	} catch (error) {
-		console.warn("Failed to dispose audio graph:", error);
+		console.warn("Failed to reset audio graph:", error);
+	}
+
+	if (typeof window !== "undefined") {
+		window.removeEventListener("pointerdown", nodes.resumeListener, { capture: true });
+		window.removeEventListener("keydown", nodes.resumeListener, { capture: true });
+		video.removeEventListener("play", nodes.resumeListener);
 	}
 }
 
