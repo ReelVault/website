@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { detach } from "@/lib/detach";
 import { canRunDownloadAction } from "@/pages/user/downloads/download-actions";
 import { m } from "@/paraglide/messages";
 
@@ -59,7 +60,8 @@ interface DownloadsManagerControlsProps {
 	selectedJobs: readonly DownloadsListItem[];
 	allOnPageSelected: boolean;
 	onToggleAllOnPage: () => void;
-	onBulkAction: (action: DownloadBulkAction) => void;
+	// May return the bulk promise so the delete confirmation can await it.
+	onBulkAction: (action: DownloadBulkAction) => Promise<void> | void;
 	isBulkBusy: boolean;
 	wifiOnly: boolean;
 	onWifiOnlyChange: (value: boolean) => void;
@@ -102,7 +104,9 @@ export function DownloadsManagerControls({
 							size="sm"
 							className="min-h-10"
 							disabled={isBulkBusy || !selectedJobs.some((job) => canRunDownloadAction(job, "retry"))}
-							onClick={() => onBulkAction("retry")}
+							onClick={() => {
+								detach(Promise.resolve(onBulkAction("retry")));
+							}}
 						>
 							{m.user_retry_download()}
 						</Button>
@@ -111,7 +115,9 @@ export function DownloadsManagerControls({
 							size="sm"
 							className="min-h-10"
 							disabled={isBulkBusy || !selectedJobs.some((job) => canRunDownloadAction(job, "cancel"))}
-							onClick={() => onBulkAction("cancel")}
+							onClick={() => {
+								detach(Promise.resolve(onBulkAction("cancel")));
+							}}
 						>
 							{m.common_cancel()}
 						</Button>

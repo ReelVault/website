@@ -17,7 +17,8 @@ export function CompletedDownloadCard({
 	isPinning = false,
 }: {
 	job: DownloadsListItem;
-	onDelete: (jobId: string) => void;
+	// May return the delete promise so the confirmation dialog can await it.
+	onDelete: (jobId: string) => Promise<void> | void;
 	onTogglePin?: (jobId: string, pinned: boolean) => void;
 	isPinning?: boolean;
 }) {

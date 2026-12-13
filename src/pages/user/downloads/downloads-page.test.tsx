@@ -51,6 +51,13 @@ const batchCalls: Array<{ jobIds: string[]; action: DownloadBulkAction }> = [];
 const deleteCalls: string[] = [];
 let retryPendingFor: string | undefined;
 let pinPendingFor: string | undefined;
+/** When set, the delete/bulk mocks return a promise the test resolves by hand. */
+let gateDeletes = false;
+let gateBulk = false;
+let deleteGateResolve: (() => void) | undefined;
+let bulkGateResolve: (() => void) | undefined;
+/** What the dialog's onConfirm returned when the mock confirm button was clicked. */
+let lastConfirmResult: unknown;
 
 await mock.module("@/client/hooks/use-downloads", () => ({
 	defaultDownloadsListParams: { page: 1, limit: 25, sortBy: "createdAt", sortOrder: "desc" },
@@ -72,6 +79,10 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 	useDeleteDownload: () => ({
 		mutateAsync: (jobId: string) => {
 			deleteCalls.push(jobId);
+			if (gateDeletes)
+				return new Promise<void>((resolve) => {
+					deleteGateResolve = resolve;
+				});
 
 			return Promise.resolve();
 		},
@@ -86,6 +97,10 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 		isPending: false,
 		mutateAsync: (payload: { jobIds: string[]; action: DownloadBulkAction }) => {
 			batchCalls.push(payload);
+			if (gateBulk)
+				return new Promise<{ succeeded: string[]; failed: string[]; failures: DownloadBatchFailure[] }>((resolve) => {
+					bulkGateResolve = () => resolve({ succeeded: payload.jobIds, failed: [], failures: batchFailures });
+				});
 
 			return Promise.resolve({ succeeded: payload.jobIds, failed: [], failures: batchFailures });
 		},
@@ -118,7 +133,7 @@ function MockConfirmAction({ confirmLabel, description, onConfirm, title, trigge
 						type="button"
 						onClick={() => {
 							setOpen(false);
-							onConfirm();
+							lastConfirmResult = onConfirm();
 						}}
 					>
 						{confirmLabel ?? "Confirm"}
@@ -162,6 +177,11 @@ beforeEach(() => {
 	deleteCalls.length = 0;
 	retryPendingFor = undefined;
 	pinPendingFor = undefined;
+	gateDeletes = false;
+	gateBulk = false;
+	deleteGateResolve = undefined;
+	bulkGateResolve = undefined;
+	lastConfirmResult = undefined;
 	localStorage.clear();
 });
 afterEach(() => cleanup());
@@ -243,6 +263,81 @@ describe("downloads manager", () => {
 		});
 
 		expect(deleteCalls).toEqual(["job-1"]);
+	});
+
+	test("the card delete dialog's onConfirm returns the delete promise, settling only after the mutation", async () => {
+		jobs = [job("job-1", "series-a", "failed")];
+		gateDeletes = true;
+		const view = await renderPage();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Delete entry" }));
+		});
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Delete file" }));
+		});
+
+		expect(deleteCalls).toEqual(["job-1"]);
+		expect(lastConfirmResult).toBeInstanceOf(Promise);
+		let settled = false;
+		const confirmPromise = lastConfirmResult as Promise<void>;
+		const confirmSettled = (async () => {
+			await confirmPromise;
+			settled = true;
+		})();
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		// The real ConfirmAction awaits this promise before closing, so the
+		// dialog (and its pending state) must survive until the mutation does.
+		expect(settled).toBe(false);
+
+		await act(async () => {
+			deleteGateResolve?.();
+			await Promise.resolve();
+		});
+		await confirmSettled;
+		expect(settled).toBe(true);
+	});
+
+	test("the bulk delete dialog's onConfirm returns the bulk promise, settling only after the mutation", async () => {
+		jobs = [job("job-1", "series-a")];
+		gateBulk = true;
+		const view = await renderPage();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+			fireEvent.click(view.getByRole("button", { name: "Delete" }));
+		});
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Delete file" }));
+		});
+
+		expect(batchCalls).toEqual([{ jobIds: ["job-1"], action: "delete" }]);
+		expect(lastConfirmResult).toBeInstanceOf(Promise);
+		let settled = false;
+		const confirmPromise = lastConfirmResult as Promise<void>;
+		const confirmSettled = (async () => {
+			await confirmPromise;
+			settled = true;
+		})();
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		expect(settled).toBe(false);
+
+		await act(async () => {
+			bulkGateResolve?.();
+			await Promise.resolve();
+		});
+		await confirmSettled;
+		expect(settled).toBe(true);
 	});
 
 	test("changing page clears the selection instead of carrying it to the next page", async () => {

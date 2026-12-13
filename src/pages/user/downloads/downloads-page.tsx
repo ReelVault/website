@@ -39,7 +39,9 @@ import { groupDownloadsBySeries } from "./download-grouping";
 function renderDownloadCard(
 	job: DownloadsListItem,
 	handlers: {
-		onDelete: (jobId: string) => void;
+		// Dialog paths return the mutation promise so ConfirmAction stays open
+		// (pending, trigger unreachable) until the delete settles.
+		onDelete: (jobId: string) => Promise<void>;
 		onRetry: (jobId: string) => void;
 		onTogglePin: (jobId: string, pinned: boolean) => void;
 		isRetrying: boolean;
@@ -50,7 +52,17 @@ function renderDownloadCard(
 		return (
 			<CompletedDownloadCard job={job} onDelete={handlers.onDelete} onTogglePin={handlers.onTogglePin} isPinning={handlers.isPinning} />
 		);
-	if (job.status === "pending" || job.status === "processing") return <ActiveDownloadCard job={job} onDelete={handlers.onDelete} />;
+	// The active card cancels immediately (no dialog), so its delete is
+	// fire-and-forget here; the dialog cards above await the same handler.
+	if (job.status === "pending" || job.status === "processing")
+		return (
+			<ActiveDownloadCard
+				job={job}
+				onDelete={(jobId) => {
+					detach(handlers.onDelete(jobId));
+				}}
+			/>
+		);
 
 	return <FailedDownloadCard job={job} onDelete={handlers.onDelete} onRetry={handlers.onRetry} isRetrying={handlers.isRetrying} />;
 }
@@ -198,7 +210,7 @@ export default function DownloadsPage() {
 									/>
 									<div className="min-w-0 flex-1">
 										{renderDownloadCard(job, {
-											onDelete: (jobId) => detach(handleDelete(jobId)),
+											onDelete: handleDelete,
 											onRetry: (jobId) => detach(handleRetry(jobId)),
 											onTogglePin: (jobId, pinned) => detach(handleTogglePin(jobId, pinned)),
 											isRetrying: retryMutation.isPending && retryMutation.variables === job.id,
@@ -260,7 +272,7 @@ export default function DownloadsPage() {
 				selectedJobs={selectedJobs}
 				allOnPageSelected={allOnPageSelected}
 				onToggleAllOnPage={toggleAllOnPage}
-				onBulkAction={(action) => detach(handleBulkAction(action))}
+				onBulkAction={handleBulkAction}
 				isBulkBusy={batchMutation.isPending}
 				wifiOnly={wifiOnly}
 				onWifiOnlyChange={handleWifiOnlyChange}
