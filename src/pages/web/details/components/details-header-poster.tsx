@@ -23,13 +23,18 @@ interface DetailsHeaderPosterProps {
 	title?: string | null;
 	posterId?: string;
 	posterUpdatedAt?: string | Date;
-	rating: {
-		avgScore?: number;
-		scores: RatingScore[];
-	};
+	/** Absent when the row no longer carries the rating relation; the badge then hides. */
+	rating?:
+		| {
+				avgScore?: number;
+				scores: RatingScore[];
+		  }
+		| undefined;
 }
 
 export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdatedAt, rating }: DetailsHeaderPosterProps) {
+	const avgScore = rating?.avgScore ?? 0;
+	const scores = rating?.scores ?? [];
 	// The mobile header renders its own poster below `lg`; priority images fetch even
 	// when display:none, so mount this one only where it can actually be seen.
 	const isDesktopPoster = useMediaQuery(DESKTOP_POSTER_QUERY);
@@ -52,12 +57,12 @@ export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdated
 						)}
 					</div>
 
-					{rating.avgScore != null && rating.avgScore > 0 && (
+					{avgScore > 0 && (
 						<div className="absolute bottom-3 left-3">
 							<Tooltip>
-								<TooltipTrigger render={<RatingBadge score={rating.avgScore} size="lg" tabIndex={0} />} />
+								<TooltipTrigger render={<RatingBadge score={avgScore} size="lg" tabIndex={0} />} />
 								<TooltipContent className="flex flex-col items-start justify-center">
-									{rating.scores.map((r) => (
+									{scores.map((r) => (
 										<span key={r.source} className="flex items-center gap-1">
 											{r.url ? (
 												<a

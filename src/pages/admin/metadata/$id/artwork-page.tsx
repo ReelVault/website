@@ -1,4 +1,4 @@
-import type { MetadataImageOption, MetadataWithRelation } from "@reelvault/sdk";
+import type { MetadataImageOption } from "@reelvault/sdk";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, ImageOff, RectangleHorizontal, RectangleVertical, Upload, X } from "lucide-react";
@@ -22,6 +22,7 @@ import type { ArtworkPageType } from "@/types/search-params";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
 import { toast } from "@/utils/toast-facade";
 import type { ArtworkImageData } from "./_components/metadata-artwork-slot";
+import type { MetadataEditorRow } from "./_components/types";
 
 const SKELETON_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 type ArtworkType = MetadataImageOption["type"];
@@ -64,7 +65,7 @@ function MetadataArtworkEditor({
 	onDone,
 }: {
 	metadataId: string;
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	initialType: ArtworkPageType | undefined;
 	onDone: () => void;
 }) {
@@ -188,7 +189,7 @@ function ArtworkPreviewStrip({
 	onSelectType,
 	onResetPending,
 }: {
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	pending: PendingArtwork;
 	selectedType: ArtworkType;
 	onSelectType: (type: ArtworkType) => void;

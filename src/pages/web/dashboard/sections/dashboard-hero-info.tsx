@@ -41,7 +41,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 						{metadata.type === "tv_show" ? m.common_series_word() : m.common_movie_word()}
 					</Badge>
 
-					{metadata.rating.avgScore > 0 && <RatingBadge score={metadata.rating.avgScore} size="lg" />}
+					{(metadata.rating?.avgScore ?? 0) > 0 && <RatingBadge score={metadata.rating?.avgScore ?? 0} size="lg" />}
 				</div>
 
 				<div className="max-w-3xl 2xl:max-w-4xl">
@@ -76,13 +76,13 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 					<WatchlistButton metadataId={metadata.id} isOnWatchlist={isOnWatchlist} appearance="icon" />
 				</div>
 
-				{metadata.collections.length > 0 && (
+				{(metadata.collections?.length ?? 0) > 0 && (
 					<div className="mt-2">
 						<Button
 							tone="muted"
 							variant="ghost"
 							nativeButton={false}
-							render={<Link to="/collections/$id" params={{ id: metadata.collections[0]?.id ?? "#" }} />}
+							render={<Link to="/collections/$id" params={{ id: metadata.collections?.[0]?.id ?? "#" }} />}
 							size="sm"
 						>
 							{m.web_show_collections()}

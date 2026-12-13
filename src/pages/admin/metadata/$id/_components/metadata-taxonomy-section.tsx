@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Building2, Hash, Layers, type LucideIcon, Tag } from "lucide-react";
 import type { ReactNode } from "react";
@@ -6,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { MetadataLockToggle } from "./metadata-lock-toggle";
+import type { MetadataEditorRow } from "./types";
 import type { LockableField } from "./use-metadata-form";
 
 const MAX_VISIBLE_KEYWORDS = 15;
@@ -15,14 +15,14 @@ export function MetadataTaxonomySection({
 	lockedFields,
 	onToggleLock,
 }: {
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	lockedFields: string[];
 	onToggleLock: (field: string) => void;
 }) {
-	const genres = metadata.genres;
-	const companies = metadata.companies;
-	const keywords = metadata.keywords;
-	const collections = metadata.collections;
+	const genres = metadata.genres ?? [];
+	const companies = metadata.companies ?? [];
+	const keywords = metadata.keywords ?? [];
+	const collections = metadata.collections ?? [];
 
 	if (genres.length === 0 && companies.length === 0 && keywords.length === 0 && collections.length === 0) return null;
 

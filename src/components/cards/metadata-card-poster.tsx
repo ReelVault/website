@@ -1,15 +1,14 @@
-import type { MetadataState, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
 import type { getMetadataPoster } from "@/utils/metadata-utils";
-import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
@@ -43,13 +42,12 @@ export function MetadataCardPoster({
 	onRefreshMetadata,
 	onRefreshImages,
 }: {
-	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> &
-		OptionalNewContentFields & { state?: MetadataState | undefined };
+	metadata: MetadataCardMetadata & { state?: MetadataState | undefined };
 	size?: "default" | "lg";
 	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
 	fluid?: boolean;
 	poster?: ReturnType<typeof getMetadataPoster>;
-	genres: NonNullable<RequireFields<MetadataWithRelation, typeof metadataCardFields>["genres"]>;
+	genres: NonNullable<MetadataCardMetadata["genres"]>;
 	/** Server-supplied ranking ribbon; new-content labels are derived from the metadata fields. */
 	callout?: "top10" | undefined;
 	hideGenres?: boolean | undefined;

@@ -36,7 +36,7 @@ export function CollectionFeaturedItem({ movie }: CollectionFeaturedItemProps) {
 					<span>{movie.type === "movie" ? m.common_movie_word() : m.common_series_word()}</span>
 					<Separator orientation="vertical" className="h-4" />
 					<span>{getYearFromDate(movie.releaseDate) || m.web_year_unknown()}</span>
-					{movie.rating.avgScore > 0 && <RatingBadge score={movie.rating.avgScore} />}
+					{(movie.rating?.avgScore ?? 0) > 0 && <RatingBadge score={movie.rating?.avgScore ?? 0} />}
 				</div>
 				<SpoilerText
 					key={movie.id}

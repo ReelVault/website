@@ -40,7 +40,7 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 	const metadataQuery = useQuery({
 		queryKey: companyKeys.metadata(id, { page, limit }),
 		queryFn: async () => {
-			const response = await reelvault.metadata.getAll({ companyIds: id, fields: metadataCardFields, include: "state", page, limit });
+			const response = await reelvault.metadata.getAll({ companyIds: id, fields: metadataCardFields, include: ["state"], page, limit });
 
 			return response;
 		},

@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { ExternalLink, Star, ThumbsUp } from "lucide-react";
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { AppEmptyState } from "@/components/app-states";
@@ -9,10 +8,11 @@ import { Progress } from "@/components/ui/progress";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatNumber, formatRating } from "@/utils/format-utils";
+import type { MetadataEditorRow } from "./types";
 
-export function MetadataRatingsSection({ metadata }: { metadata: MetadataWithRelation }) {
-	const scores = metadata.rating.scores;
-	const avgScore = metadata.rating.avgScore;
+export function MetadataRatingsSection({ metadata }: { metadata: MetadataEditorRow }) {
+	const scores = metadata.rating?.scores ?? [];
+	const avgScore = metadata.rating?.avgScore ?? 0;
 	const formattedAvg = formatRating(avgScore);
 
 	return (
@@ -65,10 +65,10 @@ function RatingCard({
 	score,
 	metadata,
 }: {
-	score: NonNullable<MetadataWithRelation["rating"]>["scores"][number];
-	metadata: MetadataWithRelation;
+	score: NonNullable<MetadataEditorRow["rating"]>["scores"][number];
+	metadata: MetadataEditorRow;
 }) {
-	const matchingProvider = metadata.providers.find((p) => p.name.toLowerCase() === score.source.toLowerCase());
+	const matchingProvider = (metadata.providers ?? []).find((p) => p.name.toLowerCase() === score.source.toLowerCase());
 	const resolvedUrl =
 		score.url ?? (matchingProvider ? getProviderUrl(matchingProvider.name, matchingProvider.externalId, metadata.type) : null);
 	const shortSource = formatProviderShortName(score.source);

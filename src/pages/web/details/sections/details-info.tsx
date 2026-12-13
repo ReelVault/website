@@ -1,7 +1,5 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useMediaFilesByMetadata, useMediaFileTechnical } from "@/client/hooks/use-media";
-import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
-import type { detailsMetadataFields } from "@/client/utils/fields";
+import { type DetailsMetadata, useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { SectionHeading } from "@/components/section-heading";
 import { SpoilerText } from "@/components/spoiler-text";
 import { m } from "@/paraglide/messages";
@@ -9,8 +7,6 @@ import { isTitleWatched } from "@/utils/spoiler-free";
 import { DetailsHeaderSpecs } from "../components/details-header-specs";
 import { extractDirectors, extractStudios } from "../components/details-header-utils";
 import { DetailsRatingSources } from "../components/details-rating-sources";
-
-type DetailsMetadata = RequireFields<MetadataWithRelation, typeof detailsMetadataFields>;
 
 /** Overview tab: the plot only. Directors and studios are in the Details tab. */
 export function DetailsSummary({ metadata }: { metadata: DetailsMetadata }) {
@@ -42,10 +38,10 @@ export function DetailsInfo({ metadata }: { metadata: DetailsMetadata }) {
 
 	return (
 		<DetailsHeaderSpecs
-			directors={extractDirectors(metadata.crew)}
-			studios={extractStudios(metadata.companies)}
-			keywords={metadata.keywords}
-			providers={metadata.providers}
+			directors={extractDirectors(metadata.crew ?? [])}
+			studios={extractStudios(metadata.companies ?? [])}
+			keywords={metadata.keywords ?? []}
+			providers={metadata.providers ?? []}
 			mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
 			technical={technical}
 		/>

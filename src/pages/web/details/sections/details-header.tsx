@@ -1,10 +1,8 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { useState } from "react";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
-import { useDetailsActions } from "@/client/hooks/use-metadata-queries";
+import { type DetailsMetadata, useDetailsActions } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
-import type { detailsMetadataFields } from "@/client/utils/fields";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -28,7 +26,7 @@ const handleCopyLink = async () => {
 	await copyToClipboard(window.location.href, m.components_collection_card_title_link());
 };
 
-export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsMetadataFields> }) {
+export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
 	const { refreshMetadata, refreshImages, warmRefresh } = useLazyMetadataRefresh(metadata.id);
@@ -75,7 +73,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 						originalTitle={metadata.originalTitle}
 						posterId={primary?.id}
 						posterUpdatedAt={primary?.updatedAt}
-						avgScore={metadata.rating.avgScore}
+						avgScore={metadata.rating?.avgScore ?? 0}
 						year={year}
 						genres={metadata.genres}
 					/>

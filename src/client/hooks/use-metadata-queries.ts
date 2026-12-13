@@ -1,4 +1,4 @@
-import type { MetadataSorting, MetadataState, MetadataType, MetadataWithRelation, SelectFields } from "@reelvault/sdk";
+import type { MetadataSorting, MetadataState, MetadataType, PaginatedResponse } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import {
@@ -8,6 +8,7 @@ import {
 	metadataCastFields,
 	metadataDetailsFields,
 	metadataInfoFields,
+	type SelectListFields,
 } from "../utils/fields";
 import { metadataKeys } from "../utils/query-keys";
 
@@ -27,7 +28,7 @@ export function useMetadata(metadataId: string) {
  * `include=actions` query below; smart play, playback progress and the viewer's rating are
  * separate small queries owned by their sections, so the hero paints on this row alone.
  */
-export type DetailsMetadata = SelectFields<MetadataWithRelation, typeof detailsMetadataFields> & {
+export type DetailsMetadata = SelectListFields<typeof detailsMetadataFields> & {
 	state?: MetadataState;
 };
 
@@ -84,7 +85,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 			const page = await reelvault.metadata.getAll({
 				castIds: actorId,
 				fields: metadataCardFields,
-				include: "state",
+				include: ["state"],
 				sortBy: "castOrder",
 				sortOrder: "asc",
 			});
@@ -96,6 +97,9 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 	});
 }
 
+/** A collection row projected like a card, plus the profile state and the relations a legacy server still sends. */
+export type CollectionMetadataRow = SelectListFields<typeof metadataInfoFields> & { state?: MetadataState };
+
 export const metadataCollectionQueryOptions = (
 	collectionId?: string,
 	sort?: { sortBy?: NonNullable<MetadataSorting["sortBy"]>; sortOrder?: "asc" | "desc" },
@@ -105,11 +109,11 @@ export const metadataCollectionQueryOptions = (
 
 	return queryOptions({
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
-		queryFn: async () => {
+		queryFn: async (): Promise<PaginatedResponse<CollectionMetadataRow>> => {
 			const page = await reelvault.metadata.getAll({
 				collectionIds: collectionId,
 				fields: metadataInfoFields,
-				include: "state",
+				include: ["state"],
 				sortBy,
 				sortOrder,
 			});
@@ -139,7 +143,7 @@ export const metadataPersonQueryOptions = (personId: string) =>
 			const page = await reelvault.metadata.getAll({
 				personIds: personId,
 				fields: metadataCardFields,
-				include: "state",
+				include: ["state"],
 				sortBy: "releaseDate",
 				sortOrder: "desc",
 				limit: 100,
@@ -161,7 +165,7 @@ export const metadataPopularQueryOptions = (limit = 10) =>
 		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: metadataInfoFields,
-				include: "state",
+				include: ["state"],
 				sortBy: "popularity",
 				sortOrder: "desc",
 				limit,
@@ -182,7 +186,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		queryFn: async () => {
 			const page = await reelvault.metadata.getAll({
 				fields: discoverCardFields,
-				include: "state",
+				include: ["state"],
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",
 				sortOrder: "desc",
@@ -209,7 +213,7 @@ export function useMetadataCards(ids: readonly string[]) {
 			const page = await reelvault.metadata.getAll({
 				metadataIds: ids.join(","),
 				fields: metadataCardFields,
-				include: "state",
+				include: ["state"],
 				limit: ids.length,
 			});
 

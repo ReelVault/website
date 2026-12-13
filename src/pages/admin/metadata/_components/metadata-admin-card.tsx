@@ -33,7 +33,7 @@ interface MetadataAdminCardProps {
 
 export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, selected, onToggleSelect }: MetadataAdminCardProps) {
 	const poster = getMetadataPoster(item);
-	const rating = formatRating(item.rating.avgScore);
+	const rating = formatRating(item.rating?.avgScore ?? 0);
 	const isMovie = item.type === "movie";
 	const year = item.releaseDate ? getYearFromDate(item.releaseDate) : "—";
 	const lowConfidence = item.matchScore !== null && item.matchScore < 0.75;

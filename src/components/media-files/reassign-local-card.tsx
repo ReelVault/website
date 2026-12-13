@@ -1,10 +1,11 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
+import type { MetadataListItem } from "@reelvault/sdk";
 import { Check, Film, Tv } from "lucide-react";
 import { SelectableCard } from "@/components/selectable-card";
 import { m } from "@/paraglide/messages";
 
 interface ReassignLocalCardProps {
-	item: MetadataWithRelation;
+	/** Only the row fields this card draws; the list endpoint returns the metadata list item. */
+	item: Pick<MetadataListItem, "id" | "releaseDate" | "title" | "type">;
 	isSelected: boolean;
 	onSelect: (metadataId: string) => void;
 }

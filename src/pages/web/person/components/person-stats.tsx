@@ -1,14 +1,12 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Calendar, Clapperboard, Star } from "lucide-react";
-import { defineFields } from "@/client/utils/fields";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
+import type { PersonMetadataItem } from "./person-filmography-list";
 
-const fields = defineFields<MetadataWithRelation>()("releaseDate", "rating");
-
-export function PersonStats({ metadata }: { metadata: Array<RequireFields<MetadataWithRelation, typeof fields>> }) {
-	const averageRating = metadata.length > 0 ? metadata.reduce((sum, item) => sum + item.rating.avgScore, 0) / metadata.length : null;
+export function PersonStats({ metadata }: { metadata: PersonMetadataItem[] }) {
+	const rated = metadata.filter((item) => item.rating !== undefined);
+	const averageRating = rated.length > 0 ? rated.reduce((sum, item) => sum + (item.rating?.avgScore ?? 0), 0) / rated.length : null;
 	const debutYear = metadata.reduce<number | null>((year, item) => {
 		const currentYear = item.releaseDate ? new Date(item.releaseDate).getFullYear() : null;
 

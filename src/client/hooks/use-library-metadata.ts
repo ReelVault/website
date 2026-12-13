@@ -2,24 +2,21 @@ import type {
 	CatalogGroup,
 	MetadataFilters,
 	MetadataGrouping,
+	MetadataListInclude,
 	MetadataSorting,
 	MetadataState,
 	MetadataType,
-	MetadataWithRelation,
 	PaginatedResponse,
-	RequireFields,
 } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
-import { metadataCardFields } from "../utils/fields";
+import { type MetadataCardMetadata, metadataCardFields } from "../utils/fields";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
 /** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. Rows carry the profile `state` (`include=state`). */
-export type LibraryMetadataResponse = PaginatedResponse<
-	RequireFields<MetadataWithRelation, typeof metadataCardFields> & { state?: MetadataState }
-> & {
+export type LibraryMetadataResponse = PaginatedResponse<MetadataCardMetadata & { state?: MetadataState }> & {
 	groups?: CatalogGroup[];
 };
 
@@ -69,7 +66,7 @@ export function buildLibraryRequestParams(
 ) {
 	return {
 		fields: metadataCardFields,
-		include: "state",
+		include: ["state"] satisfies MetadataListInclude[],
 		// The library grid and list draw a poster per title, so the backdrops and logos stay on the server.
 		imageTypes: "poster",
 		// A cursor with page > 1 is a mode conflict on the server; page one is the cursor's first page.

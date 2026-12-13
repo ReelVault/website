@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Globe, Info, Sparkles, TrendingUp } from "lucide-react";
 import { formatProviderShortName } from "@/client/utils/provider-links";
 import { CopyIcon } from "@/components/copy-icon";
@@ -9,8 +8,9 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
+import type { MetadataEditorRow } from "./types";
 
-export function MetadataTechnicalSection({ metadata }: { metadata: MetadataWithRelation }) {
+export function MetadataTechnicalSection({ metadata }: { metadata: MetadataEditorRow }) {
 	return (
 		<AdminSection title={m.admin_metadata_system_info_section()}>
 			<div className="flex flex-col gap-3">

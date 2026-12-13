@@ -1,13 +1,13 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Clapperboard, ExternalLink, Lock, Radio, Star, Tv, Unlock } from "lucide-react";
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages";
 import { formatNumber, formatRating } from "@/utils/format-utils";
+import type { MetadataEditorRow } from "./types";
 
 interface MetadataHeroBadgesProps {
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	releaseYear: string | number;
 	rating: string;
 	lockedCount: number;
@@ -44,8 +44,8 @@ export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount 
 						<div className="border-border/50 text-foreground border-b pb-1 font-semibold">
 							{m.admin_metadata_average_rating({ rating })}
 						</div>
-						{metadata.rating.scores.length > 0 ? (
-							metadata.rating.scores.map((s) => (
+						{(metadata.rating?.scores.length ?? 0) > 0 ? (
+							(metadata.rating?.scores ?? []).map((s) => (
 								<div key={s.source} className="flex items-center justify-between gap-3">
 									<span className="text-muted-foreground">
 										{m.admin_metadata_rating_source_label({ source: s.label ?? formatProviderShortName(s.source) })}
@@ -81,7 +81,7 @@ export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount 
 				</Tooltip>
 			)}
 
-			{metadata.providers.map((p) => {
+			{(metadata.providers ?? []).map((p) => {
 				const short = formatProviderShortName(p.name);
 				const url = getProviderUrl(p.name, p.externalId, metadata.type);
 

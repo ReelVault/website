@@ -7,9 +7,11 @@ import type {
 	Library,
 	MediaFileListItem,
 	MediaFileWithRelation,
+	MetadataListItem,
 	MetadataWithRelation,
 	Person,
 	Profile,
+	RequireFields,
 	Season,
 	SelectFields,
 	WatchedHistoryWithRelations,
@@ -36,6 +38,40 @@ export function defineFields<T>() {
 
 /** The optional new-content fields are ignored by older servers and read by newer ones. */
 type MetadataCardProjection = MetadataWithRelation & OptionalNewContentFields;
+
+/**
+ * The row a metadata list endpoint returns: the list item. Relations the list row no
+ * longer carries stay in the projection strings (the server drops unknown paths) and
+ * here as optional legacy fields, so a row that still sends them renders as before
+ * and one that does not degrades instead of claiming they exist.
+ */
+type NewContentFields = Pick<OptionalNewContentFields, "latestMediaCreatedAt" | "newContent">;
+type MetadataListRow = MetadataListItem & NewContentFields;
+
+export type LegacyMetadataRelations = Partial<
+	Pick<MetadataWithRelation, "cast" | "collections" | "companies" | "crew" | "keywords" | "lockedFields" | "providers" | "rating">
+>;
+
+/** A list projection plus the relations a legacy server may still send. */
+export type SelectListFields<F extends string> = SelectFields<MetadataListRow, F> & LegacyMetadataRelations;
+
+/** The metadata a card renders, from a list row or a richer details row. */
+export type MetadataCardMetadata = Omit<
+	RequireFields<MetadataListRow, typeof metadataCardFields>,
+	keyof NewContentFields | "genres" | "images"
+> &
+	LegacyMetadataRelations &
+	NewContentFields & {
+		/** `genres` is an include fragment on list rows: present rows render their chips, absent rows render none. */
+		genres?: Array<Pick<MetadataWithRelation["genres"][number], "id" | "name">> | undefined;
+		/** `images` is an include fragment too; the poster lookup already treats it as optional. */
+		images?:
+			| Array<{
+					imageType: string;
+					data: Pick<NonNullable<MetadataWithRelation["images"][number]["data"]>, "id" | "updatedAt"> | null;
+			  }>
+			| undefined;
+	};
 
 export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"id",
@@ -87,10 +123,10 @@ export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 );
 
 /** The row shape of a discover shelf: what a card renders and nothing else. */
-export type DiscoverCardMetadata = SelectFields<MetadataWithRelation, typeof discoverCardFields>;
+export type DiscoverCardMetadata = SelectListFields<typeof discoverCardFields>;
 
 /** The row shape of a hero slide. */
-export type DiscoverMetadata = SelectFields<MetadataWithRelation, typeof discoverHeroFields>;
+export type DiscoverMetadata = SelectListFields<typeof discoverHeroFields>;
 
 export const metadataInfoFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
 	"id",
@@ -215,7 +251,7 @@ export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
 	"images.data.updatedAt",
 );
 
-export type AdminMetadataListItem = SelectFields<MetadataWithRelation, typeof adminMetadataListFields>;
+export type AdminMetadataListItem = SelectListFields<typeof adminMetadataListFields>;
 
 export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
 

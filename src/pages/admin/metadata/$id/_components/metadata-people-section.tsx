@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { ChevronDown, ChevronUp, Clapperboard, User, Users } from "lucide-react";
 import { useState } from "react";
 import { ApiImage } from "@/components/ui/api-image";
@@ -6,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AdminSection, AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import type { MetadataEditorRow } from "./types";
 
 const INITIAL_LIMIT = 12;
 
-export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRelation }) {
-	const cast = metadata.cast;
-	const crew = metadata.crew;
+export function MetadataPeopleSection({ metadata }: { metadata: MetadataEditorRow }) {
+	const cast = metadata.cast ?? [];
+	const crew = metadata.crew ?? [];
 
 	const [showAllCast, setShowAllCast] = useState(false);
 	const [showAllCrew, setShowAllCrew] = useState(false);
@@ -49,23 +49,13 @@ export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRela
 						))}
 					</div>
 
-					{cast.length > INITIAL_LIMIT && (
-						<div className="mt-4 flex justify-center">
-							<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCast((prev) => !prev)}>
-								{showAllCast ? (
-									<>
-										<ChevronUp className="size-3.5" />
-										<span>{m.admin_metadata_collapse_cast({ INITIAL_LIMIT })}</span>
-									</>
-								) : (
-									<>
-										<ChevronDown className="size-3.5" />
-										<span>{m.admin_metadata_show_all_cast({ castCount: cast.length })}</span>
-									</>
-								)}
-							</Button>
-						</div>
-					)}
+					<ExpandToggle
+						expanded={showAllCast}
+						count={cast.length}
+						onToggle={() => setShowAllCast((prev) => !prev)}
+						expandLabel={m.admin_metadata_show_all_cast({ castCount: cast.length })}
+						collapseLabel={m.admin_metadata_collapse_cast({ INITIAL_LIMIT })}
+					/>
 				</div>
 			)}
 
@@ -87,26 +77,51 @@ export function MetadataPeopleSection({ metadata }: { metadata: MetadataWithRela
 						))}
 					</div>
 
-					{crew.length > INITIAL_LIMIT && (
-						<div className="mt-4 flex justify-center">
-							<Button type="button" variant="outline" size="sm" onClick={() => setShowAllCrew((prev) => !prev)}>
-								{showAllCrew ? (
-									<>
-										<ChevronUp className="size-3.5" />
-										<span>{m.admin_metadata_collapse_people({ INITIAL_LIMIT })}</span>
-									</>
-								) : (
-									<>
-										<ChevronDown className="size-3.5" />
-										<span>{m.admin_metadata_show_full_crew({ crewCount: crew.length })}</span>
-									</>
-								)}
-							</Button>
-						</div>
-					)}
+					<ExpandToggle
+						expanded={showAllCrew}
+						count={crew.length}
+						onToggle={() => setShowAllCrew((prev) => !prev)}
+						expandLabel={m.admin_metadata_show_full_crew({ crewCount: crew.length })}
+						collapseLabel={m.admin_metadata_collapse_people({ INITIAL_LIMIT })}
+					/>
 				</div>
 			)}
 		</AdminSection>
+	);
+}
+
+/** The "show all / collapse" control under a people grid; hidden while the list fits. */
+function ExpandToggle({
+	expanded,
+	count,
+	onToggle,
+	expandLabel,
+	collapseLabel,
+}: {
+	expanded: boolean;
+	count: number;
+	onToggle: () => void;
+	expandLabel: string;
+	collapseLabel: string;
+}) {
+	if (count <= INITIAL_LIMIT) return null;
+
+	return (
+		<div className="mt-4 flex justify-center">
+			<Button type="button" variant="outline" size="sm" onClick={onToggle}>
+				{expanded ? (
+					<>
+						<ChevronUp className="size-3.5" />
+						<span>{collapseLabel}</span>
+					</>
+				) : (
+					<>
+						<ChevronDown className="size-3.5" />
+						<span>{expandLabel}</span>
+					</>
+				)}
+			</Button>
+		</div>
 	);
 }
 

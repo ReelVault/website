@@ -189,7 +189,7 @@ export default function DownloadsPage() {
 										type="checkbox"
 										className="accent-primary mt-5 size-4 shrink-0"
 										checked={selectedIds.has(job.id)}
-										aria-label={m.user_downloads_select_job({ name: job.title })}
+										aria-label={m.user_downloads_select_job({ name: job.title ?? job.fileName ?? job.id })}
 										onChange={() => toggleJob(job.id)}
 									/>
 									<div className="min-w-0 flex-1">

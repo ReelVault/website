@@ -65,7 +65,7 @@ export function seedFromMetadata(metadata: MetadataQueryData): {
 			revenue: metadata.revenue?.toString() ?? "",
 		},
 		overview: metadata.overview ?? "",
-		lockedFields: metadata.lockedFields,
+		lockedFields: metadata.lockedFields ?? [],
 	};
 }
 

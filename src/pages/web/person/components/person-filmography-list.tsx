@@ -1,11 +1,10 @@
-import type { MetadataWithRelation, SelectFields } from "@reelvault/sdk";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
 import { m } from "@/paraglide/messages";
 
-type PersonMetadataItem = SelectFields<MetadataWithRelation, typeof metadataCardFields>;
+export type PersonMetadataItem = MetadataCardMetadata;
 
 export function PersonFilmographyList({ metadataList }: { metadataList: PersonMetadataItem[] }) {
 	if (metadataList.length === 0) {

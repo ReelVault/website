@@ -1,4 +1,4 @@
-import type { AdminCreateAnnouncement, AdminUpdateAnnouncement, Announcement, AnnouncementLevel } from "@reelvault/sdk";
+import type { AdminUpdateAnnouncement, Announcement, AnnouncementLevel } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
@@ -87,7 +87,7 @@ export function AnnouncementEditor() {
 }
 
 function AnnouncementForm({ controller }: { controller: Controller }) {
-	const { announcement, create, update, remove } = controller;
+	const { announcement, update, remove } = controller;
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const id = useId();
@@ -109,15 +109,15 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 			};
 
 			try {
-				if (announcement) await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
-				else await create.mutateAsync(body satisfies AdminCreateAnnouncement);
+				// The single banner is upserted by the update route: it creates it when none exists.
+				await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
 			} catch (saveError) {
 				setSubmitError(getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
 			}
 		},
 	});
 
-	const isSaving = create.isPending || update.isPending;
+	const isSaving = update.isPending;
 
 	return (
 		<form

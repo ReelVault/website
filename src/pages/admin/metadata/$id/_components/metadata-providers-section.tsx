@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Database, ExternalLink, Link2, Radio, Search } from "lucide-react";
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { AppEmptyState } from "@/components/app-states";
@@ -11,6 +10,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDate } from "@/utils/format-utils";
+import type { MetadataEditorRow } from "./types";
 
 function getEntityTypeLabel(entityType: string): string {
 	if (entityType === "movie") return m.common_movie_word();
@@ -20,8 +20,8 @@ function getEntityTypeLabel(entityType: string): string {
 	return entityType;
 }
 
-export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadata: MetadataWithRelation; onOpenIdentify: () => void }) {
-	const providers = metadata.providers;
+export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadata: MetadataEditorRow; onOpenIdentify: () => void }) {
+	const providers = metadata.providers ?? [];
 	const primaryId = metadata.primaryProviderId;
 
 	return (
@@ -94,7 +94,13 @@ export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadat
 	);
 }
 
-function ProviderCard({ provider, metadata }: { provider: MetadataWithRelation["providers"][number]; metadata: MetadataWithRelation }) {
+function ProviderCard({
+	provider,
+	metadata,
+}: {
+	provider: NonNullable<MetadataEditorRow["providers"]>[number];
+	metadata: MetadataEditorRow;
+}) {
 	const { hasCopied, copy } = useCopyToClipboard();
 	const isPrimary = provider.name.toLowerCase() === metadata.primaryProviderId?.toLowerCase() || provider.id === metadata.primaryProviderId;
 	const externalUrl = getProviderUrl(provider.name, provider.externalId, metadata.type);

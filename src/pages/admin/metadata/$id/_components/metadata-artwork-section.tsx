@@ -1,10 +1,10 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { ArtworkPageType } from "@/types/search-params";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
 import { ArtworkSlot } from "./metadata-artwork-slot";
 import { MetadataLockToggle } from "./metadata-lock-toggle";
+import type { MetadataEditorRow } from "./types";
 
 export function MetadataArtworkSection({
 	metadata,
@@ -14,7 +14,7 @@ export function MetadataArtworkSection({
 	onRemoveImage,
 	isDeletingImage,
 }: {
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	lockedFields: string[];
 	onToggleLock: (field: string) => void;
 	onOpenPage: (type: ArtworkPageType) => void;

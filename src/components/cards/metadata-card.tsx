@@ -1,15 +1,13 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
 import { startTransition } from "react";
 import { useHideRatingOverlay } from "@/client/hooks/use-profiles";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
-import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
 import { MetadataCardPoster } from "./metadata-card-poster";
@@ -25,7 +23,7 @@ export function MetadataCard({
 	hideGenres = false,
 	accessibleLabel,
 }: {
-	metadata: RequireFields<MetadataWithRelation, typeof metadataCardFields> & OptionalNewContentFields;
+	metadata: MetadataCardMetadata;
 	size?: "default" | "lg";
 	/** Fills the parent grid cell instead of holding a fixed width — for poster grids. */
 	fluid?: boolean;
@@ -43,7 +41,8 @@ export function MetadataCard({
 	const hideRatingOverlay = useHideRatingOverlay();
 	const longPress = useLongPressContextMenu();
 
-	const genres = metadata.genres;
+	const genres = metadata.genres ?? [];
+	const rating = metadata.rating?.avgScore ?? 0;
 	const poster = getMetadataPoster(metadata);
 	const year = getYearFromDate(metadata.releaseDate);
 
@@ -114,10 +113,10 @@ export function MetadataCard({
 						</h3>
 						<div className="flex items-center gap-2">
 							<span className="text-muted-foreground text-xs font-bold">{year}</span>
-							{!hideRatingOverlay && metadata.rating.avgScore > 0 && (
+							{!hideRatingOverlay && rating > 0 && (
 								<>
 									<div className="bg-border h-1 w-1 rounded-full" />
-									<RatingBadge score={metadata.rating.avgScore} />
+									<RatingBadge score={rating} />
 								</>
 							)}
 						</div>

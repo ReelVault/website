@@ -7,8 +7,9 @@ import { formatRating } from "@/utils/format-utils";
 type RatingScore = MetadataWithRelation["rating"]["scores"][number];
 
 /** Every provider score the details DTO sends, each with its own server label and value. */
-export function DetailsRatingSources({ rating }: { rating: { avgScore?: number | null; scores: readonly RatingScore[] } }) {
-	const { scores, avgScore } = rating;
+export function DetailsRatingSources({ rating }: { rating?: { avgScore?: number | null; scores: readonly RatingScore[] } | undefined }) {
+	const scores = rating?.scores ?? [];
+	const avgScore = rating?.avgScore;
 	let breakdown: ReactNode = null;
 
 	if (scores.length > 0) {

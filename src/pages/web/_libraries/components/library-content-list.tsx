@@ -1,14 +1,11 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { ApiImage } from "@/components/ui/api-image";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 
-type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardFields>;
-
 /** Compact rows use the same server-provided titles as the grid; no client-side paging or filtering. */
-export function LibraryContentList({ items }: { items: CardMetadata[] }) {
+export function LibraryContentList({ items }: { items: MetadataCardMetadata[] }) {
 	return (
 		<ul className="cinema-canvas flex flex-col divide-y py-6">
 			{items.map((item) => {
@@ -25,11 +22,11 @@ export function LibraryContentList({ items }: { items: CardMetadata[] }) {
 								<span className="truncate text-sm font-semibold sm:text-base">{item.title}</span>
 								<span className="text-muted-foreground truncate text-xs">
 									{year}
-									{item.genres.length > 0 && ` · ${item.genres.map((genre) => genre.name).join(", ")}`}
+									{(item.genres?.length ?? 0) > 0 && ` · ${(item.genres ?? []).map((genre) => genre.name).join(", ")}`}
 								</span>
 							</span>
 							<span className="text-muted-foreground hidden text-xs tabular-nums sm:block">
-								{item.rating.avgScore > 0 ? item.rating.avgScore.toFixed(1) : ""}
+								{(item.rating?.avgScore ?? 0) > 0 ? (item.rating?.avgScore ?? 0).toFixed(1) : ""}
 							</span>
 						</Link>
 					</li>

@@ -1,11 +1,10 @@
-import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
-import type { detailsMetadataFields } from "@/client/utils/fields";
+import type { DetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
 import { DetailsInfo, DetailsRatings, DetailsSummary } from "../sections/details-info";
 
 /** Overview, details and ratings tabs under the hero. Only the active tab's content is mounted. */
-export function DetailsFactsTabs({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsMetadataFields> }) {
+export function DetailsFactsTabs({ metadata }: { metadata: DetailsMetadata }) {
 	return (
 		<Tabs defaultValue="overview" className="flex flex-col gap-8">
 			<TabsList variant="line" aria-label={m.common_details()}>

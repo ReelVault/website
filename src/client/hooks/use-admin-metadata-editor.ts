@@ -1,5 +1,6 @@
 import type { MetadataImageOption, UpdateMetadata } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { MetadataEditorRow } from "@/pages/admin/metadata/$id/_components/types";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
@@ -13,9 +14,10 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const metadataQuery = useQuery({
 		queryKey: metadataKeys.adminEditor(metadataId),
 		enabled: Boolean(metadataId),
-		// The editor needs the full relation row (crew/providers/rating/locked fields), which the
-		// by-id core response no longer carries — the single-id list read still returns it whole.
-		queryFn: async () => (await reelvault.metadata.getAll({ metadataIds: metadataId, limit: 1 })).data[0],
+		// The editor reads the relations a pre-1.7 server still returns on the single-id list read;
+		// the row type marks them optional because the 1.7 contract moves them behind includes.
+		queryFn: async (): Promise<MetadataEditorRow | undefined> =>
+			(await reelvault.metadata.getAll({ metadataIds: metadataId, limit: 1 })).data[0],
 		staleTime: 300_000,
 	});
 	// Metadata edits surface in every domain view (lists, search, details,

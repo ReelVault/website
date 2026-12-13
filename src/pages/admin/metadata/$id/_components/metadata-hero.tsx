@@ -1,4 +1,3 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
 import { Pencil } from "lucide-react";
 import { ApiImage } from "@/components/ui/api-image";
 import { Card } from "@/components/ui/card";
@@ -8,6 +7,7 @@ import { formatRating } from "@/utils/format-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 import { MetadataHeroActions } from "./metadata-hero-actions";
 import { MetadataHeroBadges } from "./metadata-hero-badges";
+import type { MetadataEditorRow } from "./types";
 
 const NO_LOCKED_FIELDS: string[] = [];
 
@@ -30,7 +30,7 @@ export function MetadataHero({
 	isSaving,
 	isDeleting,
 }: {
-	metadata: MetadataWithRelation;
+	metadata: MetadataEditorRow;
 	lockedFields?: string[];
 	onLockAll?: () => void;
 	onUnlockAll?: () => void;
@@ -48,7 +48,7 @@ export function MetadataHero({
 	isSaving: boolean;
 	isDeleting: boolean;
 }) {
-	const rating = formatRating(metadata.rating.avgScore);
+	const rating = formatRating(metadata.rating?.avgScore ?? 0);
 	const releaseYear = metadata.releaseDate ? getYearFromDate(metadata.releaseDate) : "—";
 	const poster = getMetadataPoster(metadata);
 	const lockedCount = lockedFields.length;

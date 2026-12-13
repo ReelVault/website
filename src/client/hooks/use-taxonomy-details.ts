@@ -28,7 +28,7 @@ export function useTaxonomyDetails(kind: TaxonomyDetailsKind, id: string, page =
 		queryFn: async () => {
 			const filter = kind === "genre" ? { genreIds: id } : { keywordIds: id };
 
-			return await reelvault.metadata.getAll({ ...filter, fields: metadataCardFields, include: "state", page, limit });
+			return await reelvault.metadata.getAll({ ...filter, fields: metadataCardFields, include: ["state"], page, limit });
 		},
 		staleTime: 600_000,
 		enabled: Boolean(id),

@@ -15,11 +15,13 @@ export function groupDownloadsBySeries(jobs: readonly DownloadsListItem[]): Down
 	const byKey = new Map<string, DownloadGroup>();
 
 	for (const job of jobs) {
-		const key = job.metadataId ?? job.title;
+		// Metadata id first, then the server's display title; a bare file has neither.
+		const title = job.title ?? job.fileName ?? job.id;
+		const key = job.metadataId ?? title;
 		let group = byKey.get(key);
 
 		if (!group) {
-			group = { key, metadataId: job.metadataId, title: job.title, type: job.type, jobs: [] };
+			group = { key, metadataId: job.metadataId, title, type: job.type, jobs: [] };
 			groups.push(group);
 			byKey.set(key, group);
 		}

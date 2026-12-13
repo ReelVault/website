@@ -1,4 +1,4 @@
-import type { AdminCreateAnnouncement, AdminUpdateAnnouncement } from "@reelvault/sdk";
+import type { AdminUpdateAnnouncement } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -22,15 +22,6 @@ export function useAdminAnnouncement() {
 			queryClient.invalidateQueries({ queryKey: viewerKeys.all }),
 		]);
 	};
-
-	const create = useMutation({
-		mutationFn: (body: AdminCreateAnnouncement) => reelvault.admin.createAnnouncement(body),
-		onSuccess: async () => {
-			toast.success(m.toast_announcement_saved());
-			await refresh();
-		},
-		onError: (error) => toastError(m.toast_announcement_save_error(), error),
-	});
 
 	const update = useMutation({
 		mutationFn: (body: AdminUpdateAnnouncement) => reelvault.admin.updateAnnouncement(body),
@@ -56,7 +47,6 @@ export function useAdminAnnouncement() {
 		isFetching: query.isFetching,
 		error: query.error,
 		refetch: query.refetch,
-		create,
 		update,
 		remove,
 	};

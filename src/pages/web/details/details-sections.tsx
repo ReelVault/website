@@ -108,7 +108,7 @@ export function DetailsSections({
 			<LazyRender minHeight={260} rootMargin="400px 0px">
 				{() => (
 					<Suspense fallback={null}>
-						<LazyDetailsCollections collections={metadata.collections} metadataId={id} />
+						<LazyDetailsCollections collections={metadata.collections ?? []} metadataId={id} />
 					</Suspense>
 				)}
 			</LazyRender>

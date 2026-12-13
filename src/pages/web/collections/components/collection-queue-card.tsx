@@ -40,7 +40,7 @@ export function CollectionQueueCard({ movie, order }: CollectionQueueCardProps) 
 			</Link>
 			<div className="text-muted-foreground mt-3 flex items-center gap-3 px-1 text-sm">
 				<span>{getYearFromDate(movie.releaseDate) || m.web_year_unknown()}</span>
-				{movie.rating.avgScore > 0 && <RatingBadge score={movie.rating.avgScore} />}
+				{(movie.rating?.avgScore ?? 0) > 0 && <RatingBadge score={movie.rating?.avgScore ?? 0} />}
 			</div>
 		</article>
 	);

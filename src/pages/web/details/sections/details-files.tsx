@@ -62,7 +62,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 		else groups.set(key, [file]);
 	}
 	const versions = [...groups.values()].flatMap((group) => {
-		const file = group.find((candidate) => playback?.fileProgress[candidate.id] !== undefined) ?? group[0];
+		const file = group.find((candidate) => playback?.fileProgress?.[candidate.id] !== undefined) ?? group[0];
 		if (!file) return [];
 
 		return [{ file, copies: group.length, paths: group.map((candidate) => parentFolderPath(candidate.filePath)) }];
@@ -76,7 +76,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 					const parentPath = paths[0] ?? "";
 
 					// Server returns per-file playback status (fileProgress) — index by file id.
-					const progress = playback?.fileProgress[file.id];
+					const progress = playback?.fileProgress?.[file.id];
 					const progressPercent = progress?.progress?.duration
 						? Math.round((progress.progress.position / progress.progress.duration) * 100)
 						: 0;

@@ -83,16 +83,17 @@ afterAll(() => {
 registerDomSuite();
 
 describe("AnnouncementEditor", () => {
-	test("creates an announcement with SDK-shaped payload fields", async () => {
+	test("creates an announcement through the upsert with SDK-shaped payload fields", async () => {
 		const view = renderEditor();
 		await waitForEditor(view);
 		fillValidForm(view);
 		fireEvent.change(view.getByLabelText("Link (optional)"), { target: { value: "https://example.com/status" } });
 		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
 
-		await waitFor(() => expect(requests.some(({ method }) => method === "POST")).toBe(true));
-		const post = requests.find(({ method }) => method === "POST");
-		expect(JSON.parse(post?.body ?? "{}")).toEqual({
+		// The server's announcement write is one PUT upsert: it creates when none exists.
+		await waitFor(() => expect(requests.some(({ method }) => method === "PUT")).toBe(true));
+		const put = requests.find(({ method }) => method === "PUT");
+		expect(JSON.parse(put?.body ?? "{}")).toEqual({
 			title: "Maintenance window",
 			message: "The server will restart soon.",
 			link: "https://example.com/status",
@@ -129,9 +130,9 @@ describe("AnnouncementEditor", () => {
 		fireEvent.change(view.getByLabelText("Link (optional)"), { target: { value: "/admin/settings?tab=announcement" } });
 		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
 
-		await waitFor(() => expect(requests.some(({ method }) => method === "POST")).toBe(true));
-		const post = requests.find(({ method }) => method === "POST");
-		expect(JSON.parse(post?.body ?? "{}")).toHaveProperty("link", "/admin/settings?tab=announcement");
+		await waitFor(() => expect(requests.some(({ method }) => method === "PUT")).toBe(true));
+		const put = requests.find(({ method }) => method === "PUT");
+		expect(JSON.parse(put?.body ?? "{}")).toHaveProperty("link", "/admin/settings?tab=announcement");
 	});
 
 	test("rejects unsafe and non-root-relative links before sending a request", async () => {

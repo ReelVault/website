@@ -13,11 +13,14 @@ interface CollectionTimelineProps {
 
 export function CollectionTimeline({ items }: CollectionTimelineProps) {
 	let ratingSum = 0;
+	let ratedCount = 0;
 	for (const item of items) {
+		if (item.rating === undefined) continue;
 		ratingSum += item.rating.avgScore;
+		ratedCount += 1;
 	}
 
-	const averageRating = items.length > 0 ? ratingSum / items.length : null;
+	const averageRating = ratedCount > 0 ? ratingSum / ratedCount : null;
 	const [first, ...rest] = items;
 
 	return (

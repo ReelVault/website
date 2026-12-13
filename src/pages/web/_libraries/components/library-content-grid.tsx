@@ -1,7 +1,7 @@
-import type { CatalogGroup, MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import type { CatalogGroup } from "@reelvault/sdk";
 import { RefreshCw, Search } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
-import type { metadataCardFields } from "@/client/utils/fields";
+import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { LazyRender } from "@/components/lazy-render";
@@ -41,7 +41,7 @@ function LoadMoreFeedback({
 	);
 }
 
-type CardMetadata = RequireFields<MetadataWithRelation, typeof metadataCardFields>;
+type CardMetadata = MetadataCardMetadata;
 
 function GroupHeading({ label, count }: { label: string; count: number }) {
 	return (

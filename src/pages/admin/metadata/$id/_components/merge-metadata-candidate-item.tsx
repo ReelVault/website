@@ -1,4 +1,4 @@
-import type { MetadataWithRelation } from "@reelvault/sdk";
+import type { MetadataListItem } from "@reelvault/sdk";
 import { Check } from "lucide-react";
 import { SelectableCard } from "@/components/selectable-card";
 import { ApiImage } from "@/components/ui/api-image";
@@ -8,7 +8,7 @@ import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 
 interface MergeMetadataCandidateItemProps {
-	candidate: MetadataWithRelation;
+	candidate: MetadataListItem;
 	isSelected: boolean;
 	onSelect: (id: string) => void;
 }
