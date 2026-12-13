@@ -1,7 +1,10 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import type { PluginUiContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+import { detach } from "@/lib/detach";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { toast } from "@/utils/toast-facade";
 import type { SchemaScope } from "./binding";
+import type { SchemaRuntime } from "./use-schema-runtime";
 
 /**
  * A schema-declared navigate action is untrusted: only root-relative app paths
@@ -56,10 +59,16 @@ afterEach(() => {
 	cleanup();
 	navigateMock.mockClear();
 	callMock.mockClear();
+	callMock.mockImplementation(() => Promise.resolve(undefined));
 });
 
 function renderRuntime(schema: PluginUiSchemaSurface = SCHEMA) {
 	return renderHook(() => useSchemaRuntime("fixture", schema, CONTEXT, undefined));
+}
+
+/** Fire-and-forget action call for tests that do not observe the returned promise. */
+function fireAction(runtime: SchemaRuntime, action: Parameters<SchemaRuntime["runAction"]>[0], scope: SchemaScope) {
+	detach(Promise.resolve(runtime.runAction(action, scope)));
 }
 
 const VALIDATION_SCHEMA: PluginUiSchemaSurface = {
@@ -75,7 +84,7 @@ describe("schema runtime navigate action", () => {
 	test("follows root-relative app paths", () => {
 		const { result } = renderRuntime();
 
-		act(() => result.current.runAction({ type: "navigate", to: "/fixture" }, SCOPE));
+		act(() => fireAction(result.current, { type: "navigate", to: "/fixture" }, SCOPE));
 
 		expect(navigateMock).toHaveBeenCalledWith({ href: "/fixture" });
 	});
@@ -83,7 +92,7 @@ describe("schema runtime navigate action", () => {
 	test("hands the router the trimmed path, not the raw destination", () => {
 		const { result } = renderRuntime();
 
-		act(() => result.current.runAction({ type: "navigate", to: "  /fixture  " }, SCOPE));
+		act(() => fireAction(result.current, { type: "navigate", to: "  /fixture  " }, SCOPE));
 
 		expect(navigateMock).toHaveBeenCalledWith({ href: "/fixture" });
 	});
@@ -92,7 +101,7 @@ describe("schema runtime navigate action", () => {
 		const { result } = renderRuntime();
 
 		for (const to of ["https://evil.example/phish", "//evil.example", SCRIPT_URL, "/\\evil.example", "fixture"]) {
-			act(() => result.current.runAction({ type: "navigate", to }, SCOPE));
+			act(() => fireAction(result.current, { type: "navigate", to }, SCOPE));
 		}
 
 		expect(navigateMock).not.toHaveBeenCalled();
@@ -108,7 +117,7 @@ describe("schema runtime submit validation", () => {
 		const { result } = renderRuntime(VALIDATION_SCHEMA);
 
 		act(() => {
-			result.current.runAction(submitAction, scopeWith({ title: "  ", count: 5, mode: "a" }));
+			fireAction(result.current, submitAction, scopeWith({ title: "  ", count: 5, mode: "a" }));
 		});
 
 		expect(callMock).not.toHaveBeenCalled();
@@ -119,7 +128,7 @@ describe("schema runtime submit validation", () => {
 		const { result } = renderRuntime(VALIDATION_SCHEMA);
 
 		act(() => {
-			result.current.runAction(submitAction, scopeWith({ title: "x", count: 99, mode: "a" }));
+			fireAction(result.current, submitAction, scopeWith({ title: "x", count: 99, mode: "a" }));
 		});
 
 		expect(callMock).not.toHaveBeenCalled();
@@ -130,7 +139,7 @@ describe("schema runtime submit validation", () => {
 		const { result } = renderRuntime(VALIDATION_SCHEMA);
 
 		act(() => {
-			result.current.runAction(submitAction, scopeWith({ title: "x", count: 5, mode: "a" }));
+			fireAction(result.current, submitAction, scopeWith({ title: "x", count: 5, mode: "a" }));
 		});
 
 		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
@@ -155,7 +164,7 @@ describe("schema runtime submit validation", () => {
 		expect(navigateMock).not.toHaveBeenCalled();
 
 		// The same call still runs when the user triggers it explicitly.
-		act(() => result.current.runAction({ type: "call", path: "/fixture/call", method: "POST" }, SCOPE));
+		act(() => fireAction(result.current, { type: "call", path: "/fixture/call", method: "POST" }, SCOPE));
 		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
 	});
 
@@ -188,9 +197,121 @@ describe("schema runtime submit validation", () => {
 		const { result } = renderRuntime(schema);
 
 		act(() => {
-			result.current.runAction(submitAction, scopeWith({ hide: true }));
+			fireAction(result.current, submitAction, scopeWith({ hide: true }));
 		});
 
 		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
+	});
+});
+
+/** A plugin call held open until the test releases it — the in-flight window. */
+function gateCall() {
+	let release!: (value: undefined) => void;
+	let fail!: (error: unknown) => void;
+	const gate = new Promise<undefined>((resolve, reject) => {
+		release = resolve;
+		fail = reject;
+	});
+	callMock.mockImplementation(() => gate);
+
+	return { release: () => release(undefined), fail };
+}
+
+describe("schema runtime request actions wait for the mutation", () => {
+	const callAction = { type: "call", path: "/fixture/call" } as const;
+
+	test("runAction(call) returns a promise that settles only with the plugin call, with actionPending up in flight", async () => {
+		const gate = gateCall();
+		const { result } = renderRuntime();
+		let settled = false;
+
+		act(() => {
+			const flight = result.current.runAction(callAction, SCOPE);
+			expect(flight).toBeInstanceOf(Promise);
+			detach(async () => {
+				await flight;
+				settled = true;
+			});
+		});
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(result.current.actionPending).toBe(true);
+
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(settled).toBe(false);
+
+		await act(async () => {
+			gate.release();
+			await Promise.resolve();
+		});
+		await waitFor(() => expect(settled).toBe(true));
+		expect(result.current.actionPending).toBe(false);
+	});
+
+	test("a second submit/call/delete in flight does not call the plugin again, and the guard frees after settle", async () => {
+		const gate = gateCall();
+		const { result } = renderRuntime(VALIDATION_SCHEMA);
+
+		act(() => {
+			fireAction(result.current, callAction, SCOPE);
+			fireAction(result.current, callAction, SCOPE);
+			fireAction(result.current, { type: "delete", path: "/fixture/item/1" }, SCOPE);
+			fireAction(result.current, { type: "submit", path: "/fixture/submit" }, scopeWith({ title: "x", count: 5, mode: "a" }));
+		});
+
+		expect(callMock).toHaveBeenCalledTimes(1);
+		expect(result.current.actionPending).toBe(true);
+
+		await act(async () => {
+			gate.release();
+			await Promise.resolve();
+		});
+		await waitFor(() => expect(result.current.actionPending).toBe(false));
+
+		act(() => {
+			fireAction(result.current, callAction, SCOPE);
+		});
+		expect(callMock).toHaveBeenCalledTimes(2);
+	});
+
+	test("a failed request toasts once, resolves (never rejects) and frees the guard", async () => {
+		const errorSpy = spyOn(toast, "error").mockImplementation(() => undefined);
+		const gate = gateCall();
+		const { result } = renderRuntime();
+		let settled = false;
+		let rejected = false;
+
+		try {
+			act(() => {
+				detach(async () => {
+					try {
+						await result.current.runAction(callAction, SCOPE);
+						settled = true;
+					} catch {
+						rejected = true;
+					}
+				});
+			});
+			expect(result.current.actionPending).toBe(true);
+
+			await act(async () => {
+				gate.fail(new Error("boom"));
+				await Promise.resolve();
+			});
+
+			await waitFor(() => expect(settled).toBe(true));
+			expect(rejected).toBe(false);
+			expect(errorSpy).toHaveBeenCalledTimes(1);
+			expect(result.current.actionPending).toBe(false);
+
+			callMock.mockImplementation(() => Promise.resolve(undefined));
+			act(() => {
+				fireAction(result.current, callAction, SCOPE);
+			});
+			await waitFor(() => expect(callMock).toHaveBeenCalledTimes(2));
+		} finally {
+			errorSpy.mockRestore();
+		}
 	});
 });

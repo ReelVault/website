@@ -23,8 +23,9 @@ export interface SchemaRuntime {
 	scope: SchemaScope;
 	dataLoading: boolean;
 	dataErrors: Record<string, string>;
+	actionPending: boolean;
 	setField: (name: string, value: unknown) => void;
-	runAction: (action: PluginSchemaAction, scope: SchemaScope) => void;
+	runAction: (action: PluginSchemaAction, scope: SchemaScope) => Promise<void> | void;
 }
 
 function toStringRecord(value: unknown): Record<string, string> | undefined {
@@ -128,6 +129,10 @@ export function useSchemaRuntime(
 	// The surface is keyed by plugin, so the mount-time load starts already in the loading state.
 	const [dataLoading, setDataLoading] = useState(() => Object.keys(schema.data ?? {}).length > 0);
 	const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
+	const [actionPending, setActionPending] = useState(false);
+	// Synchronous mirror of actionPending: a second submit/call/delete in the
+	// same tick (before the disabled state commits) must already be blocked.
+	const activeActionRequestsRef = useRef(0);
 	const scopeRef = useRef<SchemaScope>({ form: formValues, data: dataValues, context });
 	const contextRef = useRef(context);
 	const isMountedRef = useRef(true);
@@ -226,39 +231,46 @@ export function useSchemaRuntime(
 		reloadSources(sources && sources.length > 0 ? sources : allSourceNames, scope);
 	};
 
-	/** Shared request lifecycle: call the plugin, report, refresh this and sibling surfaces, then close. */
-	const runRequest = (
+	/**
+	 * Shared request lifecycle: call the plugin, report, refresh this and
+	 * sibling surfaces, then close. Resolves only after the mutation settles
+	 * (errors are toasted here, never rethrown) so a confirmation dialog can
+	 * await it and stay open — with its pending state — for the whole flight.
+	 * While one request is in flight, parallel submit/call/delete are blocked.
+	 */
+	const runRequest = async (
 		path: string,
 		callOptions: NonNullable<Parameters<typeof reelvault.plugins.call>[2]>,
 		action: Extract<PluginSchemaAction, { type: "submit" | "call" | "delete" }>,
 		scope: SchemaScope,
-	): void => {
-		detach(
-			(async () => {
-				try {
-					await reelvault.plugins.call(pluginId, path, callOptions);
-					if (action.successToast) toast.success(toastText(action.successToast, scope));
+	): Promise<void> => {
+		if (activeActionRequestsRef.current > 0) return;
 
-					refresh(scope, action.refresh);
-					bumpSchemaRefresh(surfaceToken);
-					if (action.close) onClose?.();
-				} catch (error) {
-					// The surface can close while the catalog loads; do not toast
-					// into a detached view.
-					const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_request_failed(), () => isMountedRef.current);
-					if (message === null) return;
+		activeActionRequestsRef.current += 1;
+		setActionPending(true);
+		try {
+			await reelvault.plugins.call(pluginId, path, callOptions);
+			if (action.successToast) toast.success(toastText(action.successToast, scope));
 
-					toast.error(message);
-				}
-			})(),
-		);
+			refresh(scope, action.refresh);
+			bumpSchemaRefresh(surfaceToken);
+			if (action.close) onClose?.();
+		} catch (error) {
+			// The surface can close while the catalog loads; do not toast
+			// into a detached view.
+			const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_request_failed(), () => isMountedRef.current);
+			if (message !== null) toast.error(message);
+		} finally {
+			activeActionRequestsRef.current -= 1;
+			if (activeActionRequestsRef.current === 0) setActionPending(false);
+		}
 	};
 
 	/**
 	 * The host owns the schema's `required` contract: an empty required field
 	 * blocks the request and names the fields in the surface alert.
 	 */
-	const runSubmit = (action: Extract<PluginSchemaAction, { type: "submit" }>, scope: SchemaScope): void => {
+	const runSubmit = (action: Extract<PluginSchemaAction, { type: "submit" }>, scope: SchemaScope): Promise<void> | void => {
 		const validationError = submitValidationError(schema, scope);
 		setDataErrors((previous) => {
 			if (validationError !== undefined) return { ...previous, [REQUIRED_ERROR_KEY]: validationError };
@@ -269,7 +281,8 @@ export function useSchemaRuntime(
 		if (validationError !== undefined) return;
 
 		const body = resolveTemplate({ ...scope.form, ...action.body }, scope);
-		runRequest(
+
+		return runRequest(
 			String(resolveTemplate(action.path, scope)),
 			{
 				method: action.method ?? "POST",
@@ -280,12 +293,10 @@ export function useSchemaRuntime(
 		);
 	};
 
-	const runAction = (action: PluginSchemaAction, scope: SchemaScope): void => {
+	const runAction = (action: PluginSchemaAction, scope: SchemaScope): Promise<void> | void => {
 		switch (action.type) {
 			case "submit":
-				runSubmit(action, scope);
-
-				return;
+				return runSubmit(action, scope);
 			case "call":
 			case "delete": {
 				const method = action.type === "delete" ? "DELETE" : (action.method ?? "POST");
@@ -293,7 +304,8 @@ export function useSchemaRuntime(
 				const path = String(resolveTemplate(action.path, scope));
 				const query = action.type === "call" ? toStringRecord(resolveTemplate(action.query ?? {}, scope)) : undefined;
 				const body = action.type === "call" && action.body ? resolveTemplate(action.body, scope) : undefined;
-				runRequest(
+
+				return runRequest(
 					path,
 					{
 						method,
@@ -303,8 +315,6 @@ export function useSchemaRuntime(
 					action,
 					scope,
 				);
-
-				return;
 			}
 			case "navigate":
 				navigateToInternalPath(navigate, String(resolveTemplate(action.to, scope)));
@@ -353,7 +363,7 @@ export function useSchemaRuntime(
 		// action — submit/call/delete included, with or without a confirmation text — waits for
 		// the user: merely opening a surface must never mutate server state.
 		for (const action of schema.onMount ?? []) {
-			if (action.type === "refresh") runActionRef.current(action, scope);
+			if (action.type === "refresh") detach(Promise.resolve(runActionRef.current(action, scope)));
 		}
 	};
 	const refreshSources = () => {
@@ -381,6 +391,7 @@ export function useSchemaRuntime(
 		scope: { form: formValues, data: dataValues, context },
 		dataLoading,
 		dataErrors,
+		actionPending,
 		setField,
 		runAction,
 	};

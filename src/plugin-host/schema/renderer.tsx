@@ -9,6 +9,7 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isRecord } from "@/utils/type-guards";
 import { EMBED_ALLOW, embedReferrerPolicy, embedSandbox } from "../embed-policy";
@@ -369,14 +370,15 @@ function SchemaAlertNode({ node, scope }: SchemaNodeProps<"alert">) {
 function SchemaButtonNode({ node, scope, runtime }: SchemaNodeProps<"button">) {
 	if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) return null;
 
-	const disabled = node.disabledIf ? evaluateCondition(node.disabledIf, scope) : false;
+	const isRequestAction = node.action.type === "submit" || node.action.type === "call" || node.action.type === "delete";
+	const disabled = (node.disabledIf ? evaluateCondition(node.disabledIf, scope) : false) || (isRequestAction && runtime.actionPending);
 	const confirmation = actionConfirmation(node.action);
 	const button = (
 		<Button
 			type="button"
 			variant={node.variant ?? "default"}
 			disabled={disabled}
-			onClick={confirmation === undefined ? () => runtime.runAction(node.action, scope) : undefined}
+			onClick={confirmation === undefined ? () => detach(Promise.resolve(runtime.runAction(node.action, scope))) : undefined}
 			className="w-fit"
 		>
 			{node.icon ? <PluginIcon name={node.icon} className="size-4" /> : null}
