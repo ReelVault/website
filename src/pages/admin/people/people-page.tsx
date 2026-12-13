@@ -23,25 +23,46 @@ export default function AdminPeoplePage() {
 	const searchQuery = q ?? "";
 	const [inputSearch, setInputSearch] = useState(searchQuery);
 	const lastWrittenSearch = useRef(searchQuery);
+	// Bumped by the resync effect in the same batch as setInputSearch: the
+	// commit carrying an external value primes the debounced copy with it,
+	// so the results follow the URL immediately instead of trailing the
+	// debounce.
+	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
+	// Set by the resync effect and consumed by the write-back effect below
+	// in the same commit: that commit still renders the pre-resync input,
+	// so its write-back must stand down instead of reverting the URL.
+	const resyncPending = useRef(false);
 
 	useEffect(() => {
 		if (searchQuery !== lastWrittenSearch.current) {
 			lastWrittenSearch.current = searchQuery;
+			setResyncPrimeKey((key) => key + 1);
+			resyncPending.current = true;
 			setInputSearch(searchQuery);
 		}
 	}, [searchQuery]);
 	const page = urlPage;
 	// Selection spans the pages shown while it lasts, like the admin media list.
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const debouncedSearch = useDebounce({ value: inputSearch, delay: 400 });
+	const debouncedSearch = useDebounce({ value: inputSearch, delay: 400, primeKey: resyncPrimeKey });
 
 	useEffect(() => {
+		if (resyncPending.current) {
+			resyncPending.current = false;
+
+			return;
+		}
+
+		// Only a settled debounced value may write: while it still trails the
+		// input, writing it would revert an external URL change.
+		if (debouncedSearch !== inputSearch) return;
+
 		const next = debouncedSearch || undefined;
 		if (next !== (searchQuery || undefined)) {
 			lastWrittenSearch.current = next ?? "";
 			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
 		}
-	}, [debouncedSearch, navigate, searchQuery]);
+	}, [debouncedSearch, inputSearch, navigate, searchQuery]);
 	const { people, totalPages, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
