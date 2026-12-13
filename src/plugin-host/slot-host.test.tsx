@@ -12,7 +12,9 @@ registerDomSuite(() => mock.restore());
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
 	...router,
-	useLocation: () => ({ pathname: "/dashboard" }),
+	// Honor the select contract: a selector call returns the selected value, not the location.
+	useLocation: (options?: { select?: (location: { pathname: string }) => unknown }) =>
+		options?.select ? options.select({ pathname: "/dashboard" }) : { pathname: "/dashboard" },
 	useNavigate: () => mock(),
 }));
 

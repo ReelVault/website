@@ -56,10 +56,14 @@ export function PluginSlotHost({ name, variant, buttonClassName, menuItemSize, p
 	const { contributions } = usePluginSlots(name);
 	const { data: manifest } = usePluginUiManifest();
 	const navigate = useNavigate();
-	const { pathname } = useLocation();
+	// Boolean selector: the host re-renders only when crossing an excluded
+	// prefix, not on every location publish (search-only changes included).
+	const isExcluded = useLocation({
+		select: (location) => excludePaths?.some((prefix) => location.pathname.startsWith(prefix)) ?? false,
+	});
 	const { openDialog } = usePluginDialogController();
 
-	if (excludePaths?.some((prefix) => pathname.startsWith(prefix))) return null;
+	if (isExcluded) return null;
 
 	if (contributions.length === 0) return null;
 
