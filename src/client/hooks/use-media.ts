@@ -4,6 +4,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { mediaFileListFields, mediaFileTechnicalFields } from "../utils/fields";
+import { fetchAllPages } from "../utils/query-helpers";
 import { mediaKeys, mePlaybackKeys, metadataKeys } from "../utils/query-keys";
 
 export function useMediaFilesByMetadata(metadataId: string | null | undefined, options?: { enabled?: boolean }) {
@@ -12,11 +13,14 @@ export function useMediaFilesByMetadata(metadataId: string | null | undefined, o
 		queryFn: async () => {
 			if (!metadataId) return [];
 
-			const res = await reelvault.media.getAll({
-				metadataId,
-				limit: 100,
-				fields: mediaFileListFields,
-			});
+			const res = await fetchAllPages((page) =>
+				reelvault.media.getAll({
+					metadataId,
+					limit: 100,
+					page,
+					fields: mediaFileListFields,
+				}),
+			);
 
 			return res.data;
 		},
@@ -45,10 +49,13 @@ export function useMediaFilesByEpisode(episodeId: string | null | undefined, opt
 		queryFn: async () => {
 			if (!episodeId) return [];
 
-			const res = await reelvault.media.getAll({
-				episodeId,
-				limit: 50,
-			});
+			const res = await fetchAllPages((page) =>
+				reelvault.media.getAll({
+					episodeId,
+					limit: 100,
+					page,
+				}),
+			);
 
 			return res.data;
 		},

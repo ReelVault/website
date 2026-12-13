@@ -21,6 +21,7 @@ import {
 	metadataInfoFields,
 	type SelectListFields,
 } from "../utils/fields";
+import { fetchAllPages } from "../utils/query-helpers";
 import { metadataKeys } from "../utils/query-keys";
 
 /** Every list row that renders a card asks for its images and genres; `state` is the profile watch state. */
@@ -169,18 +170,20 @@ export function useMetadataCollection(
 export const metadataPersonQueryOptions = (personId: string) =>
 	queryOptions({
 		queryKey: metadataKeys.person(personId),
-		queryFn: async () => {
-			const page = await reelvault.metadata.getAll({
-				personIds: personId,
-				fields: metadataCardFields,
-				include: CARD_INCLUDES,
-				sortBy: "releaseDate",
-				sortOrder: "desc",
-				limit: 100,
-			});
-
-			return page;
-		},
+		// The filmography renders as the person's complete output (counts and
+		// stats included), so a `limit: 100` first page must not truncate it.
+		queryFn: () =>
+			fetchAllPages((page) =>
+				reelvault.metadata.getAll({
+					personIds: personId,
+					fields: metadataCardFields,
+					include: CARD_INCLUDES,
+					sortBy: "releaseDate",
+					sortOrder: "desc",
+					limit: 100,
+					page,
+				}),
+			),
 		enabled: Boolean(personId),
 		staleTime: 1000 * 60 * 60,
 	});
