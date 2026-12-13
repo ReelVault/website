@@ -24,20 +24,59 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 	);
 
 	// Adopt fresh server preferences while rendering (React's documented
-	// "adjust state when props change" pattern): the identity of
-	// serverPreferences changes whenever preferences are re-fetched.
+	// "adjust state when props change" pattern), but per field: a field the
+	// user edited since the last sync keeps its unsaved value, while
+	// untouched fields follow the server — the general-preferences pattern.
+	// A fresh preferences identity (another session saved, a refetch landed)
+	// must not discard edits still waiting for this form's Save.
 	const [lastSyncedPreferences, setLastSyncedPreferences] = useState(serverPreferences);
 	if (serverPreferences && serverPreferences !== lastSyncedPreferences) {
 		setLastSyncedPreferences(serverPreferences);
-		setPreferences(toPreferencesState(serverPreferences));
+		const next = toPreferencesState(serverPreferences);
+		if (!lastSyncedPreferences) {
+			setPreferences(next);
+		} else {
+			const previous = toPreferencesState(lastSyncedPreferences);
+			const pick = <K extends keyof ProfilePreferencesState>(key: K) => (preferences[key] === previous[key] ? next[key] : preferences[key]);
+			setPreferences({
+				language: pick("language"),
+				theme: pick("theme"),
+				autoplay: pick("autoplay"),
+				autoSkipIntro: pick("autoSkipIntro"),
+				autoSkipCredits: pick("autoSkipCredits"),
+				autoSkipRecap: pick("autoSkipRecap"),
+				audioLanguage: pick("audioLanguage"),
+				audioLanguageMode: pick("audioLanguageMode"),
+				subtitleLanguage: pick("subtitleLanguage"),
+				subtitleFallbackLanguages: pick("subtitleFallbackLanguages"),
+				subtitlesEnabled: pick("subtitlesEnabled"),
+				forcedSubtitlesOnly: pick("forcedSubtitlesOnly"),
+				autoForcedSubtitles: pick("autoForcedSubtitles"),
+				preferHearingImpaired: pick("preferHearingImpaired"),
+				continueWatchingMinutes: pick("continueWatchingMinutes"),
+				resumeRewindSeconds: pick("resumeRewindSeconds"),
+				watchlistAutoRemoveWatched: pick("watchlistAutoRemoveWatched"),
+				hideRatingOverlay: pick("hideRatingOverlay"),
+				hdrMode: pick("hdrMode"),
+				maxStreamingBitrateKbps: pick("maxStreamingBitrateKbps"),
+				mutedNotificationTypes: pick("mutedNotificationTypes"),
+				hiddenPages: pick("hiddenPages"),
+				subtitleSize: pick("subtitleSize"),
+				subtitlePosition: pick("subtitlePosition"),
+				subtitleColor: pick("subtitleColor"),
+				subtitleBackground: pick("subtitleBackground"),
+			});
+		}
 	}
 
-	// Apply the server-assigned theme whenever fresh server preferences arrive.
+	// Apply the server-assigned theme whenever fresh server preferences
+	// arrive — unless the user has an unsaved theme edit diverging from
+	// the server one, which a resync must not silently revert.
 	useEffect(() => {
-		if (serverPreferences) {
+		if (serverPreferences && preferences.theme === serverPreferences.theme) {
 			setTheme(serverPreferences.theme);
 		}
-	}, [serverPreferences, setTheme]);
+	}, [preferences, serverPreferences, setTheme]);
 
 	const updatePreferencesPatch = (patch: Partial<ProfilePreferencesState>) => {
 		setPreferences((current) => ({ ...current, ...patch }));
