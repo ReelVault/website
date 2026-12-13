@@ -1,4 +1,4 @@
-import type { CollectionSortMode } from "@reelvault/sdk";
+import type { CollectionByIdResponse, CollectionSortMode, SelectFields } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -83,10 +83,15 @@ export function useAdminCollections(search?: string, page = 1, sort: AdminCollec
 	};
 }
 
+/** The detail row plus the include fragments the editor asks for (the SDK types them optional). */
+export type AdminCollectionDetail = SelectFields<CollectionByIdResponse, typeof collectionDetailFields> &
+	Partial<Pick<CollectionByIdResponse, "metadataCount" | "providers">>;
+
 export function useAdminCollection(collectionId: string) {
 	return useQuery({
 		queryKey: adminKeys.collectionDetail(collectionId),
-		queryFn: () => reelvault.collections.getById(collectionId, { fields: collectionDetailFields, include: ["providers", "metadataCount"] }),
+		queryFn: async (): Promise<AdminCollectionDetail> =>
+			await reelvault.collections.getById(collectionId, { fields: collectionDetailFields, include: ["providers", "metadataCount"] }),
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 5,
 	});
