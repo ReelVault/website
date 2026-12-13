@@ -1,6 +1,7 @@
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
-import { AppErrorState, AppLoadingState } from "@/components/app-states";
+import { AppErrorState } from "@/components/app-states";
+import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { DashboardAuditFeed } from "./components/dashboard-audit-feed";
@@ -11,51 +12,93 @@ import { DashboardServerResources } from "./components/dashboard-server-resource
 import { DashboardStorageBreakdown } from "./components/dashboard-storage-breakdown";
 import { DashboardWorkerQueue } from "./components/dashboard-worker-queue";
 
-export default function AdminDashboardPage() {
-	const statsQuery = useAdminStats();
-	const librariesQuery = useAdminLibraries();
-	const stats = statsQuery.data;
-	const libraries = librariesQuery.libraries;
+const KPI_SKELETON_KEYS = ["one", "two", "three", "four"] as const;
 
-	const error = statsQuery.error ?? librariesQuery.error;
-	if (error) {
+function SectionError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+	return <AppErrorState title={m.admin_dashboard_failed_to_fetch_data()} error={error} onRetry={onRetry} />;
+}
+
+function DashboardHeaderGate() {
+	const librariesQuery = useAdminLibraries();
+
+	if (librariesQuery.error) {
+		return <SectionError error={librariesQuery.error} onRetry={() => detach(librariesQuery.refetch())} />;
+	}
+	if (librariesQuery.isLoading) {
+		return <Skeleton className="h-16 w-full" />;
+	}
+
+	return <DashboardHeader libraries={librariesQuery.libraries} />;
+}
+
+function DashboardKpiGate() {
+	const statsQuery = useAdminStats();
+
+	if (statsQuery.error) {
+		return <SectionError error={statsQuery.error} onRetry={() => detach(statsQuery.refetch())} />;
+	}
+	if (statsQuery.isPending) {
 		return (
-			<div className="flex flex-col gap-6">
-				<AppErrorState
-					title={m.admin_dashboard_failed_to_fetch_data()}
-					error={error}
-					onRetry={() => detach(Promise.all([statsQuery.refetch(), librariesQuery.refetch()]))}
-				/>
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+				{KPI_SKELETON_KEYS.map((key) => (
+					<Skeleton key={key} className="h-28 w-full" />
+				))}
 			</div>
 		);
 	}
 
-	if (statsQuery.isPending || librariesQuery.isLoading) {
-		return <AppLoadingState className="min-h-[32rem]" />;
-	}
-
-	const totalMediaSize = stats?.media?.totalSize ?? 0;
-
-	const activeJobs = stats?.workers?.active ?? 0;
-	const waitingJobs = stats?.workers?.waiting ?? 0;
-	const failedJobs = stats?.workers?.failed ?? 0;
+	const stats = statsQuery.data;
 
 	return (
-		<div className="flex flex-col gap-6">
-			<DashboardHeader libraries={libraries} />
+		<DashboardKpiStats
+			stats={stats}
+			totalMediaSize={stats.media?.totalSize ?? 0}
+			activeJobs={stats.workers?.active ?? 0}
+			waitingJobs={stats.workers?.waiting ?? 0}
+			failedJobs={stats.workers?.failed ?? 0}
+		/>
+	);
+}
 
-			<DashboardKpiStats
-				stats={stats}
-				totalMediaSize={totalMediaSize}
-				activeJobs={activeJobs}
-				waitingJobs={waitingJobs}
-				failedJobs={failedJobs}
-			/>
+function DashboardResourcesGate() {
+	const statsQuery = useAdminStats();
+
+	if (statsQuery.error) {
+		return <SectionError error={statsQuery.error} onRetry={() => detach(statsQuery.refetch())} />;
+	}
+	if (statsQuery.isPending) {
+		return <Skeleton className="h-64 w-full" aria-busy="true" />;
+	}
+
+	return <DashboardServerResources stats={statsQuery.data} />;
+}
+
+function DashboardStorageGate() {
+	const librariesQuery = useAdminLibraries();
+	const statsQuery = useAdminStats();
+	const error = librariesQuery.error ?? statsQuery.error;
+
+	if (error) {
+		return <SectionError error={error} onRetry={() => detach(Promise.all([librariesQuery.refetch(), statsQuery.refetch()]))} />;
+	}
+	if (librariesQuery.isLoading || statsQuery.isPending) {
+		return <Skeleton className="h-64 w-full" aria-busy="true" />;
+	}
+
+	return <DashboardStorageBreakdown libraries={librariesQuery.libraries} totalMediaSize={statsQuery.data?.media?.totalSize ?? 0} />;
+}
+
+export default function AdminDashboardPage() {
+	return (
+		<div className="flex flex-col gap-6">
+			<DashboardHeaderGate />
+
+			<DashboardKpiGate />
 
 			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-				<DashboardServerResources stats={stats} />
+				<DashboardResourcesGate />
 
-				<DashboardStorageBreakdown libraries={libraries} totalMediaSize={totalMediaSize} />
+				<DashboardStorageGate />
 			</div>
 
 			<div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
