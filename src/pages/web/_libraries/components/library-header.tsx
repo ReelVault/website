@@ -96,6 +96,7 @@ export function LibraryHeader({
 										<Link
 											to={LIBRARY_DETAIL_ROUTES[currentLibrary.type]}
 											params={{ id: library.id }}
+											preloadDelay={250}
 											aria-current={isCurrent ? "page" : undefined}
 											className={cn(
 												"flex min-h-10 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors",
