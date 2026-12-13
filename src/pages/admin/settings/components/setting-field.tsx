@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
-import { getSettingDescription, getSettingLabel, getSettingOptionLabel } from "./settings-i18n";
+import { getSettingDescription, getSettingLabel, getSettingOptionLabel } from "./settings-i18n-registry";
 
 /** Renders a setting value as text; objects are JSON-stringified to avoid "[object Object]". */
 function settingValueToText(value: unknown): string {

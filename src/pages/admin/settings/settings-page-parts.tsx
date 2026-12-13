@@ -1,16 +1,16 @@
+import type { SystemSettingItemView } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Download, Megaphone, RefreshCw, RotateCcw, Upload } from "lucide-react";
-import { type ChangeEvent, lazy, type ReactNode, type RefObject, Suspense } from "react";
+import { type ChangeEvent, lazy, type ReactNode, type RefObject, Suspense, useEffect, useState } from "react";
 import type { settingsPlanRows, settingsPlanSummary } from "@/client/hooks/use-admin-maintenance";
+import { AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { detach } from "@/lib/detach";
 import { AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { AnnouncementEditor } from "./components/announcement-editor";
 import { ConfirmPreviewDialog } from "./components/confirm-preview-dialog";
-import { NotificationSettingsForm } from "./components/notification-settings-form";
-import { RemoteAccessCard } from "./components/remote-access-card";
 import { SettingsGroupView } from "./components/settings-group-view";
 import type { PendingSettingsPreview } from "./settings-import";
 import type { SettingsTabDescriptor } from "./settings-tabs";
@@ -25,6 +25,123 @@ const LazyPluginTabContents = lazy(async () => {
 
 	return { default: mod.PluginTabContents };
 });
+
+// Tab-only panels load with their tab: a cold settings visit lands on resources and
+// must not fetch the announcement editor, the notifications form or the remote-access
+// card (and, through them, the full error-message catalog) up front.
+const LazyAnnouncementEditor = lazy(async () => {
+	const mod = await import("./components/announcement-editor");
+
+	return { default: mod.AnnouncementEditor };
+});
+const LazyNotificationSettingsForm = lazy(async () => {
+	const mod = await import("./components/notification-settings-form");
+
+	return { default: mod.NotificationSettingsForm };
+});
+const LazyRemoteAccessCard = lazy(async () => {
+	const mod = await import("./components/remote-access-card");
+
+	return { default: mod.RemoteAccessCard };
+});
+
+// Each generic tab's labels/descriptions live in that tab's settings-i18n slice;
+// importing the slice registers it (see settings-i18n-registry). The notifications
+// form reads its own labels, so its slice is intentionally not loaded here.
+const SETTINGS_SLICE_LOADERS: Partial<Record<SettingsTabDescriptor["value"], () => Promise<unknown>>> = {
+	resources: () => import("./components/settings-i18n-resources"),
+	workers: () => import("./components/settings-i18n-workers"),
+	streaming: () => import("./components/settings-i18n-streaming"),
+	scanning: () => import("./components/settings-i18n-scanning"),
+	images: () => import("./components/settings-i18n-images"),
+	markers: () => import("./components/settings-i18n-markers"),
+	trickplay: () => import("./components/settings-i18n-trickplay"),
+	playback_defaults: () => import("./components/settings-i18n-playback-defaults"),
+	downloads: () => import("./components/settings-i18n-downloads"),
+	network: () => import("./components/settings-i18n-network"),
+	system: () => import("./components/settings-i18n-system"),
+};
+
+const slicePromises = new Map<string, Promise<unknown>>();
+const readySlices = new Set<string>();
+
+async function loadSliceModule(tab: SettingsTabDescriptor["value"], loader: () => Promise<unknown>): Promise<unknown> {
+	try {
+		const mod = await loader();
+		readySlices.add(tab);
+
+		return mod;
+	} catch (error) {
+		// Do not cache a failed chunk — the next visit to the tab retries the import.
+		slicePromises.delete(tab);
+		throw error;
+	}
+}
+
+function loadSettingsSlice(tab: SettingsTabDescriptor["value"]): Promise<unknown> {
+	const existing = slicePromises.get(tab);
+	if (existing) return existing;
+
+	const loader = SETTINGS_SLICE_LOADERS[tab];
+	const promise = loader ? loadSliceModule(tab, loader) : Promise.resolve();
+	slicePromises.set(tab, promise);
+
+	return promise;
+}
+
+function SettingsTabGroupView({
+	tab,
+	items,
+	onSave,
+	onResetKeys,
+	isSaving,
+	isResetting,
+	searchQuery,
+}: {
+	tab: SettingsTabDescriptor["value"];
+	items: SystemSettingItemView[];
+	onSave: (updates: Record<string, unknown>) => Promise<unknown>;
+	onResetKeys: (keys: string[]) => Promise<unknown>;
+	isSaving: boolean;
+	isResetting: boolean;
+	searchQuery?: string;
+}) {
+	// Loads this tab's i18n slice (registering its labels/descriptions) before the
+	// group view reads any labels. A failed chunk leaves the loading state in place;
+	// leaving and re-entering the tab retries the import (the promise cache is
+	// cleared on failure in loadSettingsSlice).
+	const [sliceReady, setSliceReady] = useState(() => readySlices.has(tab));
+	useEffect(() => {
+		let live = true;
+		if (!sliceReady) {
+			detach(async () => {
+				try {
+					await loadSettingsSlice(tab);
+					if (live) setSliceReady(true);
+				} catch {
+					// Fall through with the loading state; remounting retries.
+				}
+			});
+		}
+
+		return () => {
+			live = false;
+		};
+	}, [tab, sliceReady]);
+
+	if (!sliceReady) return <AppLoadingState />;
+
+	return (
+		<SettingsGroupView
+			items={items}
+			onSave={onSave}
+			onResetKeys={onResetKeys}
+			isSaving={isSaving}
+			isResetting={isResetting}
+			searchQuery={searchQuery}
+		/>
+	);
+}
 
 export function SettingsHeaderActions({
 	searchQuery,
@@ -187,7 +304,9 @@ export function SettingsTabPanels({
 		<>
 			<TabsContent value="announcement">
 				<AdminSection title={m.admin_announcement_heading()}>
-					<AnnouncementEditor />
+					<Suspense fallback={<AppLoadingState />}>
+						<LazyAnnouncementEditor />
+					</Suspense>
 				</AdminSection>
 			</TabsContent>
 
@@ -195,16 +314,19 @@ export function SettingsTabPanels({
 				<TabsContent key={descriptor.value} value={descriptor.value}>
 					<AdminSection title={descriptor.title} description={descriptor.description}>
 						{descriptor.isNotifications ? (
-							<NotificationSettingsForm
-								searchQuery={searchQuery}
-								items={descriptor.items}
-								onSave={onSave}
-								onResetKeys={onResetKeys}
-								isSaving={isSaving}
-								isResetting={isResetting}
-							/>
+							<Suspense fallback={<AppLoadingState />}>
+								<LazyNotificationSettingsForm
+									searchQuery={searchQuery}
+									items={descriptor.items}
+									onSave={onSave}
+									onResetKeys={onResetKeys}
+									isSaving={isSaving}
+									isResetting={isResetting}
+								/>
+							</Suspense>
 						) : (
-							<SettingsGroupView
+							<SettingsTabGroupView
+								tab={descriptor.value}
 								searchQuery={searchQuery}
 								items={descriptor.items}
 								onSave={onSave}
@@ -216,7 +338,9 @@ export function SettingsTabPanels({
 					</AdminSection>
 					{descriptor.value === "network" && (
 						<AdminSection title={m.admin_settings_remote_access()} description={m.admin_settings_remote_ready_hint()}>
-							<RemoteAccessCard />
+							<Suspense fallback={<AppLoadingState />}>
+								<LazyRemoteAccessCard />
+							</Suspense>
 						</AdminSection>
 					)}
 				</TabsContent>

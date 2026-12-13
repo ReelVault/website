@@ -3,7 +3,6 @@ import { useForm } from "@tanstack/react-form";
 import { Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useAdminAnnouncement } from "@/client/hooks/use-admin-announcement";
-import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
@@ -39,6 +38,15 @@ const LEVEL_MESSAGE: Record<AnnouncementLevel, () => string> = {
 };
 
 const EMPTY_VALUES: FormValues = { title: "", message: "", link: "", level: "info", active: false };
+
+/** The full error-message catalog loads only when a save actually fails. */
+async function loadSdkErrorMessage() {
+	try {
+		return await import("@/client/sdk-error-message");
+	} catch {
+		return null;
+	}
+}
 
 function toFormValues(announcement: Announcement | null): FormValues {
 	if (!announcement) return EMPTY_VALUES;
@@ -112,7 +120,8 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 				// The single banner is upserted by the update route: it creates it when none exists.
 				await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
 			} catch (saveError) {
-				setSubmitError(getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
+				const mod = await loadSdkErrorMessage();
+				setSubmitError(mod?.getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
 			}
 		},
 	});
