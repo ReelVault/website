@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Download, History, RefreshCw } from "lucide-react";
-import type { ReactNode } from "react";
-import { Suspense } from "react";
+import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { type AdminAuditAction, useAdminAudit, useAdminAuditOptions } from "@/client/hooks/use-admin-audit";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -109,6 +108,9 @@ function AuditFilters({
 	from,
 	to,
 	onPatch,
+	onQueryChange,
+	onIpAddressChange,
+	onRequestIdChange,
 }: {
 	query: string;
 	action: string;
@@ -121,6 +123,10 @@ function AuditFilters({
 	from: string;
 	to: string;
 	onPatch: (patch: Partial<AdminAuditSearch>) => void;
+	/** Text filters are local state; the URL write is debounced by the page. */
+	onQueryChange: (value: string) => void;
+	onIpAddressChange: (value: string) => void;
+	onRequestIdChange: (value: string) => void;
 }) {
 	const handleActionChange = (value: string[]) => {
 		const next = resolveAuditAction(value);
@@ -160,13 +166,7 @@ function AuditFilters({
 			</div>
 
 			<div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-				<Input
-					value={query}
-					placeholder={m.admin_audit_filter_query()}
-					onChange={(event) => {
-						onPatch({ q: event.target.value === "" ? undefined : event.target.value, page: undefined });
-					}}
-				/>
+				<Input value={query} placeholder={m.admin_audit_filter_query()} onChange={(event) => onQueryChange(event.target.value)} />
 				<Select
 					value={actorUserId}
 					onValueChange={(value) => onPatch({ actorUserId: value == null || value === "" ? undefined : value, page: undefined })}
@@ -185,20 +185,8 @@ function AuditFilters({
 						</SelectGroup>
 					</SelectContent>
 				</Select>
-				<Input
-					value={ipAddress}
-					placeholder={m.admin_audit_filter_ip()}
-					onChange={(event) => {
-						onPatch({ ipAddress: event.target.value || undefined, page: undefined });
-					}}
-				/>
-				<Input
-					value={requestId}
-					placeholder={m.admin_audit_filter_request()}
-					onChange={(event) => {
-						onPatch({ requestId: event.target.value || undefined, page: undefined });
-					}}
-				/>
+				<Input value={ipAddress} placeholder={m.admin_audit_filter_ip()} onChange={(event) => onIpAddressChange(event.target.value)} />
+				<Input value={requestId} placeholder={m.admin_audit_filter_request()} onChange={(event) => onRequestIdChange(event.target.value)} />
 				<Input
 					type="datetime-local"
 					value={from}
@@ -264,9 +252,9 @@ function AdminAuditContent() {
 	const action = search.action ?? "all";
 	const resourceType = search.resourceType ?? "";
 	const actorUserId = search.actorUserId ?? "";
-	const ipAddress = search.ipAddress ?? "";
-	const requestId = search.requestId ?? "";
-	const query = search.q ?? "";
+	const urlIpAddress = search.ipAddress ?? "";
+	const urlRequestId = search.requestId ?? "";
+	const urlQuery = search.q ?? "";
 	const from = search.from ?? "";
 	const to = search.to ?? "";
 	const page = search.page ?? 1;
@@ -275,11 +263,56 @@ function AdminAuditContent() {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true }));
 	};
 
-	// Text filters are debounced copies of the URL values — otherwise every
-	// keystroke fired an audit request.
-	const debouncedIpAddress = useDebounce({ value: ipAddress, delay: 400 });
-	const debouncedRequestId = useDebounce({ value: requestId, delay: 400 });
-	const debouncedQuery = useDebounce({ value: query, delay: 400 });
+	// The three text filters own their input locally; the URL (and therefore
+	// the fetch) follows the debounced copy, so typing runs one router
+	// transaction per settled burst instead of one per keystroke. Discrete
+	// controls keep immediate navigate. External URL changes (Back/forward,
+	// palette jump) resync the local text via the last-written refs.
+	const [inputQuery, setInputQuery] = useState(urlQuery);
+	const [inputIpAddress, setInputIpAddress] = useState(urlIpAddress);
+	const [inputRequestId, setInputRequestId] = useState(urlRequestId);
+	const lastWrittenQuery = useRef(urlQuery);
+	const lastWrittenIpAddress = useRef(urlIpAddress);
+	const lastWrittenRequestId = useRef(urlRequestId);
+
+	useEffect(() => {
+		if (urlQuery !== lastWrittenQuery.current) {
+			lastWrittenQuery.current = urlQuery;
+			setInputQuery(urlQuery);
+		}
+		if (urlIpAddress !== lastWrittenIpAddress.current) {
+			lastWrittenIpAddress.current = urlIpAddress;
+			setInputIpAddress(urlIpAddress);
+		}
+		if (urlRequestId !== lastWrittenRequestId.current) {
+			lastWrittenRequestId.current = urlRequestId;
+			setInputRequestId(urlRequestId);
+		}
+	}, [urlQuery, urlIpAddress, urlRequestId]);
+
+	const debouncedQuery = useDebounce({ value: inputQuery, delay: 400 });
+	const debouncedIpAddress = useDebounce({ value: inputIpAddress, delay: 400 });
+	const debouncedRequestId = useDebounce({ value: inputRequestId, delay: 400 });
+
+	useEffect(() => {
+		const patch: Partial<AdminAuditSearch> = {};
+		if ((debouncedQuery || undefined) !== (urlQuery || undefined)) {
+			patch.q = debouncedQuery === "" ? undefined : debouncedQuery;
+			lastWrittenQuery.current = debouncedQuery;
+		}
+		if ((debouncedIpAddress || undefined) !== (urlIpAddress || undefined)) {
+			patch.ipAddress = debouncedIpAddress === "" ? undefined : debouncedIpAddress;
+			lastWrittenIpAddress.current = debouncedIpAddress;
+		}
+		if ((debouncedRequestId || undefined) !== (urlRequestId || undefined)) {
+			patch.requestId = debouncedRequestId === "" ? undefined : debouncedRequestId;
+			lastWrittenRequestId.current = debouncedRequestId;
+		}
+		if (Object.keys(patch).length > 0) {
+			detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
+		}
+	}, [debouncedQuery, debouncedIpAddress, debouncedRequestId, urlQuery, urlIpAddress, urlRequestId, navigate]);
+
 	const { data: options } = useAdminAuditOptions();
 	const resourceTypes = options?.resourceTypes ?? [];
 	const actors = options?.actors ?? [];
@@ -287,24 +320,27 @@ function AdminAuditContent() {
 		action,
 		resourceType,
 		actorUserId,
-		ipAddress: debouncedIpAddress,
-		requestId: debouncedRequestId,
-		q: debouncedQuery,
+		ipAddress: urlIpAddress,
+		requestId: urlRequestId,
+		q: urlQuery,
 		from: toIsoDateTime(from),
 		to: toIsoDateTime(to),
 		page,
 		limit: 25,
 	});
 
-	/** Opens the export for the filters in the URL, so the file matches what the page shows. */
+	/**
+	 * Opens the export for the current filters. Text filters export the visible
+	 * input values, so typed-but-not-yet-settled text is included.
+	 */
 	const handleExport = (format: "csv" | "jsonl") => {
 		const url = buildExportUrl({
 			action,
 			resourceType,
 			actorUserId,
-			ipAddress,
-			requestId,
-			q: query,
+			ipAddress: inputIpAddress,
+			requestId: inputRequestId,
+			q: inputQuery,
 			from: toIsoDateTime(from) ?? "",
 			to: toIsoDateTime(to) ?? "",
 			format,
@@ -328,17 +364,20 @@ function AdminAuditContent() {
 			/>
 
 			<AuditFilters
-				query={query}
+				query={inputQuery}
 				action={action}
 				resourceType={resourceType}
 				resourceTypes={resourceTypes}
 				actorUserId={actorUserId}
 				actors={actors}
-				ipAddress={ipAddress}
-				requestId={requestId}
+				ipAddress={inputIpAddress}
+				requestId={inputRequestId}
 				from={from}
 				to={to}
 				onPatch={patchSearch}
+				onQueryChange={setInputQuery}
+				onIpAddressChange={setInputIpAddress}
+				onRequestIdChange={setInputRequestId}
 			/>
 
 			<AuditActorSummary
@@ -346,9 +385,9 @@ function AdminAuditContent() {
 					action,
 					resourceType,
 					actorUserId,
-					ipAddress: debouncedIpAddress,
-					requestId: debouncedRequestId,
-					q: debouncedQuery,
+					ipAddress: urlIpAddress,
+					requestId: urlRequestId,
+					q: urlQuery,
 					from: toIsoDateTime(from),
 					to: toIsoDateTime(to),
 				}}
