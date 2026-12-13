@@ -31,6 +31,7 @@ export function TwoFactorPasswordStep({ isPending, onSubmit, onCancel }: TwoFact
 					<Input
 						id="2fa-setup-password"
 						type="password"
+						autoComplete="current-password"
 						required
 						placeholder={m.user_your_password()}
 						value={password}

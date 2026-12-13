@@ -100,6 +100,9 @@ export function PlayerChrome({
 	episodesTrigger,
 }: PlayerChromeProps) {
 	const [equalizerOpen, setEqualizerOpen] = useState(false);
+	// The settings button both opens the settings dialog and (through its menu)
+	// the equalizer drawer, so closing the drawer returns focus to it.
+	const settingsTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const [focusWithin, setFocusWithin] = useState(false);
 	// A focused control keeps the whole chrome on screen: blurring it on auto-hide
 	// would lose the keyboard position (and leave arrow keys moving among hidden buttons).
@@ -177,6 +180,7 @@ export function PlayerChrome({
 						<PlayerAudioSubtitlesTrigger />
 						<PlayerSleepTimerTrigger />
 						<PlayerSettingsTrigger
+							triggerRef={settingsTriggerRef}
 							onOpenShortcuts={() => onShortcutsOpenChange(true)}
 							onOpenEqualizer={() => setEqualizerOpen(true)}
 							shortcutsDisabled={shortcutsDisabled}
@@ -187,7 +191,7 @@ export function PlayerChrome({
 			</div>
 
 			<Suspense fallback={null}>
-				<PlayerEqualizerDrawer open={equalizerOpen} onOpenChange={setEqualizerOpen} />
+				<PlayerEqualizerDrawer open={equalizerOpen} onOpenChange={setEqualizerOpen} finalFocusRef={settingsTriggerRef} />
 			</Suspense>
 
 			{shortcutsOpen && (
@@ -483,17 +487,21 @@ function PlayerSleepTimerTrigger() {
 }
 
 function PlayerSettingsTrigger({
+	triggerRef,
 	onOpenShortcuts,
 	onOpenEqualizer,
 	shortcutsDisabled,
 	onShortcutsDisabledChange,
 }: {
+	/** Shared with the equalizer drawer, whose close returns focus to this button. */
+	triggerRef?: RefObject<HTMLButtonElement | null>;
 	onOpenShortcuts?: () => void;
 	onOpenEqualizer?: () => void;
 	shortcutsDisabled?: boolean;
 	onShortcutsDisabledChange?: (disabled: boolean) => void;
 }) {
 	const shell = useLazyDialogShell(preloadSettingsMenu);
+	const dialogTriggerRef = triggerRef ?? shell.triggerRef;
 
 	return (
 		<>
@@ -502,7 +510,7 @@ function PlayerSettingsTrigger({
 				ariaLabel={m.player_settings_heading()}
 				haspopup="dialog"
 				open={shell.open}
-				triggerRef={shell.triggerRef}
+				triggerRef={dialogTriggerRef}
 				onOpen={shell.openNow}
 				onWarm={shell.warm}
 			>
@@ -513,7 +521,7 @@ function PlayerSettingsTrigger({
 					<PlayerSettingsMenu
 						open={shell.open}
 						onOpenChange={shell.setOpen}
-						finalFocusRef={shell.triggerRef}
+						finalFocusRef={dialogTriggerRef}
 						onOpenShortcuts={onOpenShortcuts}
 						onOpenEqualizer={onOpenEqualizer}
 						shortcutsDisabled={shortcutsDisabled}

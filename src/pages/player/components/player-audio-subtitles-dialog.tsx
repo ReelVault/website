@@ -2,7 +2,7 @@ import type { ClientCapabilities } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Check, Eye, EyeOff, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Subtitles, Timer } from "lucide-react";
 import type { RefObject } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -365,13 +365,16 @@ function AudioTrackRow({
 	return (
 		<button
 			type="button"
+			aria-pressed={selected}
 			onClick={onSelect}
 			className={cn(
 				"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
 				selected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
 			)}
 		>
-			<div className="flex size-4 shrink-0 items-center justify-center">{selected ? <Check className="text-primary size-4" /> : null}</div>
+			<div className="flex size-4 shrink-0 items-center justify-center">
+				{selected ? <Check className="text-primary size-4" aria-hidden="true" /> : null}
+			</div>
 			<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-1.5">
 					<span className="min-w-0 break-words">{formatAudioLabel(stream)}</span>
@@ -449,25 +452,39 @@ function AudioColumn({
 
 function SubtitleTrackRow({ subtitle, selected, onSelect }: { subtitle: SubtitleOption; selected: boolean; onSelect: () => void }) {
 	const isBitmap = isBitmapSubtitle(subtitle.format);
+	const reasonId = useId();
 
 	return (
-		<button
-			type="button"
-			disabled={isBitmap}
-			onClick={onSelect}
-			className={cn(
-				"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
-				selected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
-				isBitmap && "hover:text-muted-foreground cursor-not-allowed opacity-50 hover:bg-transparent",
+		<>
+			<button
+				type="button"
+				aria-pressed={selected}
+				aria-disabled={isBitmap || undefined}
+				aria-describedby={isBitmap ? reasonId : undefined}
+				onClick={() => {
+					// A bitmap track stays focusable so its reason is announced; it never selects.
+					if (!isBitmap) onSelect();
+				}}
+				className={cn(
+					"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
+					selected ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+					isBitmap && "hover:text-muted-foreground cursor-not-allowed opacity-50 hover:bg-transparent",
+				)}
+			>
+				<div className="flex size-4 shrink-0 items-center justify-center">
+					{selected ? <Check className="text-primary size-4" aria-hidden="true" /> : null}
+				</div>
+				<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+					<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
+					<SubtitleTrackBadges subtitle={subtitle} />
+				</div>
+			</button>
+			{isBitmap && (
+				<span id={reasonId} className="sr-only">
+					{m.player_pgs_vobsub_unsupported()}
+				</span>
 			)}
-			title={isBitmap ? m.player_pgs_vobsub_unsupported() : undefined}
-		>
-			<div className="flex size-4 shrink-0 items-center justify-center">{selected ? <Check className="text-primary size-4" /> : null}</div>
-			<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-				<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
-				<SubtitleTrackBadges subtitle={subtitle} />
-			</div>
-		</button>
+		</>
 	);
 }
 
@@ -527,6 +544,7 @@ function SubtitlesColumn({
 			<div className="custom-scrollbar divide-border/15 mt-3 max-h-[48vh] divide-y overflow-y-auto pr-1">
 				<button
 					type="button"
+					aria-pressed={!selectedSubtitleId}
 					onClick={() => onSelect()}
 					className={cn(
 						"group hover:bg-muted/40 flex w-full items-center gap-3 px-3 py-3 text-left text-sm transition-colors",
@@ -534,7 +552,7 @@ function SubtitlesColumn({
 					)}
 				>
 					<div className="flex size-4 shrink-0 items-center justify-center">
-						{!selectedSubtitleId ? <Check className="text-primary size-4" /> : null}
+						{!selectedSubtitleId ? <Check className="text-primary size-4" aria-hidden="true" /> : null}
 					</div>
 					<span>{m.common_disabled()}</span>
 				</button>

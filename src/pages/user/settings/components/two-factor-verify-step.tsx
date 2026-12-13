@@ -82,7 +82,11 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 				</label>
 				<Input
 					id="2fa-verify-code"
+					name="otp"
 					type="text"
+					inputMode="numeric"
+					pattern="[0-9]*"
+					autoComplete="one-time-code"
 					required
 					maxLength={6}
 					placeholder={m.auth_two_factor_code_placeholder()}

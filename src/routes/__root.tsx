@@ -49,7 +49,7 @@ export async function ensureSetupComplete(queryClient: QueryClient, includeAnnou
 	}
 
 	if (setup.next === "setup") {
-		redirect({ to: "/setup", throw: true });
+		redirect({ to: "/setup", replace: true, throw: true });
 	}
 }
 

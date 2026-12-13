@@ -61,6 +61,7 @@ export function TwoFactorDisableDialog({ open, onOpenChange }: TwoFactorDisableD
 						<Input
 							id="2fa-disable-password"
 							type="password"
+							autoComplete="current-password"
 							required
 							placeholder={m.user_your_password()}
 							value={password}

@@ -95,6 +95,7 @@ export function PluginRepositoryForm({ initial, onSubmit, onCancel, isBusy }: Pl
 				<Input
 					id="plugin-repo-token"
 					type="password"
+					autoComplete="off"
 					value={token}
 					onChange={(event) => setToken(event.target.value)}
 					placeholder={m.admin_plugins_repositories_token_placeholder()}

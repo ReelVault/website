@@ -179,8 +179,10 @@ export function usePlayerShortcuts({
 				}
 			}
 
-			// Also check if any modal or drawer is currently open in the document
-			const openModal = document.querySelector('[role="dialog"][data-state="open"]');
+			// Also check if any modal dialog is currently open in the document. The
+			// equalizer drawer is non-modal (marked `data-player-nonmodal`), so
+			// playback shortcuts keep working while it is being tuned.
+			const openModal = document.querySelector('[role="dialog"][data-state="open"]:not([data-player-nonmodal])');
 			if (openModal) {
 				return;
 			}

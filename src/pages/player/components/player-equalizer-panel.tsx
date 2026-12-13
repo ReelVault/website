@@ -109,6 +109,7 @@ export function PlayerEqualizerPanel() {
 							<button
 								key={p.id}
 								type="button"
+								aria-pressed={isSelected}
 								onClick={() => selectPreset(p.id)}
 								className={cn(
 									"flex flex-col items-start rounded-lg border p-3 text-left transition-colors",
@@ -119,7 +120,7 @@ export function PlayerEqualizerPanel() {
 							>
 								<div className="flex w-full items-center justify-between gap-1 text-xs font-medium">
 									<span className={cn(isSelected && "text-primary font-semibold")}>{p.label}</span>
-									{isSelected && <Check className="text-primary size-3.5 shrink-0" />}
+									{isSelected && <Check className="text-primary size-3.5 shrink-0" aria-hidden="true" />}
 								</div>
 								<span className="text-muted-foreground mt-1 line-clamp-2 text-[11px] leading-tight">{p.description}</span>
 							</button>

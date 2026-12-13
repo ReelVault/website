@@ -78,8 +78,22 @@ afterAll(() => {
 	document.hasFocus = originalHasFocus;
 });
 
+const openDialogs: HTMLElement[] = [];
+
+/** Appends a fake open Base UI dialog popup to the document for the modal guard. */
+function openDialog(nonmodal: boolean): void {
+	const dialog = document.createElement("div");
+	dialog.setAttribute("role", "dialog");
+	dialog.setAttribute("data-state", "open");
+	if (nonmodal) dialog.setAttribute("data-player-nonmodal", "true");
+	document.body.appendChild(dialog);
+	openDialogs.push(dialog);
+}
+
 afterEach(() => {
 	cleanup();
+	for (const dialog of openDialogs) dialog.remove();
+	openDialogs.length = 0;
 	state.isTv = true;
 	state.mode = 30;
 	state.chapters = [];
@@ -132,5 +146,40 @@ describe("player-shortcuts-repeat", () => {
 
 			expect(state.seek).toHaveBeenCalledTimes(2);
 		});
+	});
+});
+
+/** The non-modal equalizer drawer must not swallow playback shortcuts; a modal dialog still does. */
+describe("player shortcuts with an open dialog", () => {
+	beforeEach(() => {
+		state.isTv = false;
+	});
+
+	test("shortcuts reach the controller while only the equalizer drawer is open", () => {
+		render(<ShortcutsHarness />);
+		openDialog(true);
+
+		fireEvent.keyDown(window, { key: "m" });
+
+		expect(state.setMuted).toHaveBeenCalledTimes(1);
+	});
+
+	test("an open modal dialog still blocks shortcuts", () => {
+		render(<ShortcutsHarness />);
+		openDialog(false);
+
+		fireEvent.keyDown(window, { key: "m" });
+
+		expect(state.setMuted).not.toHaveBeenCalled();
+	});
+
+	test("a modal dialog blocks shortcuts even beside the equalizer drawer", () => {
+		render(<ShortcutsHarness />);
+		openDialog(true);
+		openDialog(false);
+
+		fireEvent.keyDown(window, { key: "m" });
+
+		expect(state.setMuted).not.toHaveBeenCalled();
 	});
 });
