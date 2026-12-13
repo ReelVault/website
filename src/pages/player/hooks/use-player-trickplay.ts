@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { getReelVaultApiUrl, reelvault } from "@/client/client";
 import { mediaKeys } from "@/client/utils/query-keys";
@@ -91,8 +91,25 @@ export function parseTrickplayVtt(vttContent: string): TrickplayCue[] {
 	return cues;
 }
 
+async function refreshTrickplayArtifacts(
+	queryClient: QueryClient,
+	mediaFileId: string,
+	trickplayVttArtifactId: string | undefined,
+	onSettled: () => void,
+): Promise<void> {
+	try {
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: mediaKeys.artifacts(mediaFileId) }),
+			queryClient.invalidateQueries({ queryKey: mediaKeys.artifactContent(mediaFileId, trickplayVttArtifactId) }),
+		]);
+	} finally {
+		onSettled();
+	}
+}
+
 export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: boolean }) {
 	const enabled = options?.enabled !== false;
+	const queryClient = useQueryClient();
 
 	// 1. Fetch artifacts list
 	const artifactsQuery = useQuery({
@@ -135,9 +152,22 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 	// A cached VTT can point at sprites removed by a regeneration; once a sprite
 	// fails to load, stop asking for it until the artifact list refreshes.
 	const [unavailableSprites, setUnavailableSprites] = useState<ReadonlySet<string>>(() => new Set());
+	const refreshingSpritesRef = useRef(false);
 
 	const markSpriteUnavailable = (url: string) => {
 		setUnavailableSprites((previous) => (previous.has(url) ? previous : new Set(previous).add(url)));
+
+		// A deleted sprite means the cached list/VTT is stale (a regeneration
+		// assigns new artifact ids): refetch both so the next hover uses the
+		// fresh sprites instead of 404ing on every stale cue. The ref allows
+		// one refresh per failure window, not one per failed sprite.
+		if (!(enabled && mediaFileId) || refreshingSpritesRef.current) return;
+		refreshingSpritesRef.current = true;
+		detach(
+			refreshTrickplayArtifacts(queryClient, mediaFileId, trickplayVttArtifact?.id, () => {
+				refreshingSpritesRef.current = false;
+			}),
+		);
 	};
 
 	const getThumbnailAt = (timeSeconds: number): TrickplayFrame => {
