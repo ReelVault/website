@@ -49,6 +49,36 @@ export function buildNotificationFormValues(items: readonly SystemSettingItemVie
 	};
 }
 
+/**
+ * Per-field resync: a field whose draft still equals the previously synced
+ * server value adopts the new server value, while an edited field keeps its
+ * unsaved draft.
+ */
+export function mergeNotificationFormValues(
+	previousItems: readonly SystemSettingItemView[],
+	currentValues: NotificationFormValues,
+	nextItems: readonly SystemSettingItemView[],
+): NotificationFormValues {
+	const previous = buildNotificationFormValues(previousItems).notifications;
+	const next = buildNotificationFormValues(nextItems).notifications;
+	const current = currentValues.notifications;
+
+	return {
+		notifications: {
+			disabledCategories:
+				current.disabledCategories.join(",") === previous.disabledCategories.join(",")
+					? next.disabledCategories
+					: current.disabledCategories,
+			digestWindowMinutes:
+				current.digestWindowMinutes === previous.digestWindowMinutes ? next.digestWindowMinutes : current.digestWindowMinutes,
+			quietHoursStart: current.quietHoursStart === previous.quietHoursStart ? next.quietHoursStart : current.quietHoursStart,
+			quietHoursEnd: current.quietHoursEnd === previous.quietHoursEnd ? next.quietHoursEnd : current.quietHoursEnd,
+			channelLimitPerHour:
+				current.channelLimitPerHour === previous.channelLimitPerHour ? next.channelLimitPerHour : current.channelLimitPerHour,
+		},
+	};
+}
+
 export function notificationSettingBounds(
 	items: readonly SystemSettingItemView[],
 	field: "digestWindowMinutes" | "channelLimitPerHour",

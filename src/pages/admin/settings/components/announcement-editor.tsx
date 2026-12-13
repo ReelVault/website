@@ -1,7 +1,7 @@
 import type { AdminUpdateAnnouncement, Announcement, AnnouncementLevel } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useAdminAnnouncement } from "@/client/hooks/use-admin-announcement";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -48,6 +48,16 @@ async function loadSdkErrorMessage() {
 	}
 }
 
+function sameFormValues(left: FormValues, right: FormValues): boolean {
+	return (
+		left.title === right.title &&
+		left.message === right.message &&
+		left.link === right.link &&
+		left.level === right.level &&
+		left.active === right.active
+	);
+}
+
 function toFormValues(announcement: Announcement | null): FormValues {
 	if (!announcement) return EMPTY_VALUES;
 
@@ -90,8 +100,9 @@ export function AnnouncementEditor() {
 	if (controller.isLoading) return <AppLoadingState />;
 	if (controller.error) return <AppErrorState error={controller.error} onRetry={() => detach(controller.refetch())} />;
 
-	// A new updatedAt re-seeds the form after a save without a reset effect.
-	return <AnnouncementForm key={controller.announcement?.updatedAt ?? "new"} controller={controller} />;
+	// No remount key on updatedAt: the form itself decides whether a server
+	// change re-seeds it (clean) or preserves unsaved edits (dirty).
+	return <AnnouncementForm controller={controller} />;
 }
 
 function AnnouncementForm({ controller }: { controller: Controller }) {
@@ -99,6 +110,8 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const id = useId();
+	const syncedValuesRef = useRef(toFormValues(announcement));
+	const lastUpdatedAtRef = useRef(announcement?.updatedAt ?? "new");
 
 	const form = useForm({
 		defaultValues: toFormValues(announcement),
@@ -119,12 +132,35 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 			try {
 				// The single banner is upserted by the update route: it creates it when none exists.
 				await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
+				// The submitted values are the new sync baseline: a later server
+				// change re-seeds this form unless the user edits again.
+				syncedValuesRef.current = {
+					title: body.title,
+					message: body.message,
+					link: body.link ?? "",
+					level: body.level,
+					active: body.active,
+				};
 			} catch (saveError) {
 				const mod = await loadSdkErrorMessage();
 				setSubmitError(mod?.getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
 			}
 		},
 	});
+
+	// A new updatedAt means the server announcement changed (another admin
+	// saved, or our own save landed). Re-seed only a clean form — one whose
+	// values still match the last synced server values — so unsaved edits
+	// survive an external change, mirroring the other settings forms.
+	useEffect(() => {
+		const updatedAt = announcement?.updatedAt ?? "new";
+		if (lastUpdatedAtRef.current === updatedAt) return;
+		lastUpdatedAtRef.current = updatedAt;
+		const serverValues = toFormValues(announcement);
+		const isClean = sameFormValues(form.state.values, syncedValuesRef.current);
+		syncedValuesRef.current = serverValues;
+		if (isClean) form.reset(serverValues);
+	}, [announcement, form]);
 
 	// A corrected field stops showing its submit-time error immediately,
 	// instead of until the next submit.

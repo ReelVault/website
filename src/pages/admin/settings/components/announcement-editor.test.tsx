@@ -11,7 +11,7 @@ import { translateByKey } from "@/utils/translate-error";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { AnnouncementEditor } = await import("@/pages/admin/settings/components/announcement-editor");
 
 const originalFetch = globalThis.fetch;
@@ -46,9 +46,9 @@ globalThis.fetch = mock((_input: string | URL | Request, init?: RequestInit) => 
 	return Promise.resolve(method === "GET" ? jsonResponse(existing) : jsonResponse(writeBody, writeStatus));
 }) as unknown as typeof fetch;
 
-function renderEditor() {
+function renderEditor(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
 	return render(
-		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+		<QueryClientProvider client={client}>
 			<AnnouncementEditor />
 		</QueryClientProvider>,
 	);
@@ -184,6 +184,42 @@ describe("AnnouncementEditor", () => {
 		expect(view.queryByText("Enter a title.")).toBeNull();
 		expect(title.getAttribute("aria-invalid")).toBe("false");
 		expect(requests.some(({ method }) => method === "PUT")).toBe(false);
+	});
+
+	// Announcements re-seed only a clean form: while any edit is unsaved, an
+	// external save changes nothing on screen. Once the edit is withdrawn
+	// (back to the synced server value), the next external save re-seeds.
+	test("an external save keeps unsaved edits and re-seeds once the form is clean again", async () => {
+		existing = stored;
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderEditor(client);
+		await waitForEditor(view);
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Existing title"));
+
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "My unsaved edit" } });
+
+		// Another admin saves: the refetch lands a new updatedAt mid-edit.
+		existing = { ...stored, title: "Changed elsewhere", message: "Changed message", updatedAt: "2026-11-29T01:00:00.000Z" };
+		await act(async () => {
+			await client.invalidateQueries();
+		});
+
+		// The dirty form is not re-seeded: both fields keep their current values.
+		await waitFor(() => expect(requests.filter(({ method }) => method === "GET")).toHaveLength(2));
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "My unsaved edit"));
+		expect(view.getByLabelText("Message")).toHaveProperty("value", "Existing message");
+
+		// Withdrawing the edits back to the synced (new) server values makes
+		// the form clean again, so the next external save re-seeds every field.
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "Changed elsewhere" } });
+		fireEvent.change(view.getByLabelText("Message"), { target: { value: "Changed message" } });
+		existing = { ...stored, title: "Third title", message: "Third message", updatedAt: "2026-11-29T02:00:00.000Z" };
+		await act(async () => {
+			await client.invalidateQueries();
+		});
+
+		await waitFor(() => expect(view.getByLabelText("Message")).toHaveProperty("value", "Third message"));
+		expect(view.getByLabelText("Title")).toHaveProperty("value", "Third title");
 	});
 
 	test("both announcement validation codes are in the translation catalog", () => {

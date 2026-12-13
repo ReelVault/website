@@ -125,12 +125,17 @@ describe("notification settings form UI", () => {
 		expect(digest.getAttribute("aria-invalid")).toBe("false");
 	});
 
-	test("keeps a numeric draft while searching and re-seeds when the server value changes", () => {
+	// Behavior change (R14-001): a server-side change no longer overwrites an
+	// unsaved draft — the re-seed merges per field, so only untouched fields
+	// adopt the new server value. This replaces the old pin that expected the
+	// draft `30` to be discarded for the server's `45`.
+	test("keeps a numeric draft while searching and across a server change, adopting untouched fields", () => {
 		const view = renderForm(
 			() => Promise.resolve(),
 			() => Promise.resolve(),
 		);
 		const field = () => view.getByLabelText(m.admin_notifications_digest_window()) as HTMLInputElement;
+		const limit = () => view.getByLabelText(m.admin_notifications_channel_limit()) as HTMLInputElement;
 
 		fireEvent.change(field(), { target: { value: "30" } });
 		expect(field().value).toBe("30");
@@ -149,12 +154,38 @@ describe("notification settings form UI", () => {
 
 		view.rerender(
 			<NotificationSettingsForm
-				items={notificationItems().map((entry) => (entry.key === "notifications.digestWindowMinutes" ? { ...entry, value: 45 } : entry))}
+				items={notificationItems().map((entry) => {
+					if (entry.key === "notifications.digestWindowMinutes") return { ...entry, value: 45 };
+					if (entry.key === "notifications.channelLimitPerHour") return { ...entry, value: 7 };
+
+					return entry;
+				})}
 				onSave={() => Promise.resolve()}
 				onResetKeys={() => Promise.resolve()}
 				isSaving={false}
 				isResetting={false}
 				searchQuery="digest"
+			/>,
+		);
+		// The edited digest draft survives; the untouched limit adopts `7`.
+		expect(field().value).toBe("30");
+		expect(limit().value).toBe("7");
+	});
+
+	test("a clean form adopts the new server values on a server change", () => {
+		const view = renderForm(
+			() => Promise.resolve(),
+			() => Promise.resolve(),
+		);
+		const field = () => view.getByLabelText(m.admin_notifications_digest_window()) as HTMLInputElement;
+
+		view.rerender(
+			<NotificationSettingsForm
+				items={notificationItems().map((entry) => (entry.key === "notifications.digestWindowMinutes" ? { ...entry, value: 45 } : entry))}
+				onSave={() => Promise.resolve()}
+				onResetKeys={() => Promise.resolve()}
+				isSaving={false}
+				isResetting={false}
 			/>,
 		);
 		expect(field().value).toBe("45");

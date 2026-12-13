@@ -1,0 +1,105 @@
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import type { SystemSettingItemView } from "@reelvault/sdk";
+import { cloneElement, type ReactElement, useState } from "react";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
+/**
+ * A server-side settings change (e.g. another admin saved) must re-seed only
+ * the fields the user has not edited; unsaved edits survive the refresh.
+ */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+
+interface ConfirmProps {
+	trigger: ReactElement<{ onClick?: () => void }>;
+	onConfirm: () => unknown;
+	confirmLabel: string;
+}
+
+function MockConfirmAction({ trigger, onConfirm, confirmLabel }: ConfirmProps) {
+	const [open, setOpen] = useState(false);
+
+	return (
+		<div>
+			{cloneElement(trigger, { onClick: () => setOpen(true) })}
+			{open ? (
+				<button type="button" onClick={() => onConfirm()}>
+					{confirmLabel}
+				</button>
+			) : null}
+		</div>
+	);
+}
+
+await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
+await mock.module("@/hooks/use-unsaved-changes-guard", () => ({
+	useUnsavedChangesGuard: () => ({ leaveRequested: false, answerLeave: () => undefined }),
+}));
+await mock.module("@/components/unsaved-changes-dialog", () => ({ UnsavedChangesDialog: () => null }));
+
+const { SettingsGroupView } = await import("@/pages/admin/settings/components/settings-group-view");
+
+function item(key: string, value: unknown, overrides: Partial<SystemSettingItemView> = {}): SystemSettingItemView {
+	return { key, group: "system", type: typeof value, value, default: value, isCustom: false, ...overrides };
+}
+
+function groupItems(greeting: string, enabled: boolean): SystemSettingItemView[] {
+	return [item("fixture.greeting", greeting, { type: "string" }), item("fixture.enabled", enabled, { type: "boolean" })];
+}
+
+function renderGroup(items: SystemSettingItemView[]) {
+	return render(
+		<SettingsGroupView
+			items={items}
+			onSave={() => Promise.resolve()}
+			onResetKeys={() => Promise.resolve()}
+			isSaving={false}
+			isResetting={false}
+		/>,
+	);
+}
+
+function rerenderGroup(view: ReturnType<typeof renderGroup>, items: SystemSettingItemView[]) {
+	view.rerender(
+		<SettingsGroupView
+			items={items}
+			onSave={() => Promise.resolve()}
+			onResetKeys={() => Promise.resolve()}
+			isSaving={false}
+			isResetting={false}
+		/>,
+	);
+}
+
+afterEach(cleanup);
+registerDomSuite(() => mock.restore());
+
+describe("SettingsGroupView server re-seed", () => {
+	test("keeps an unsaved edit while untouched fields adopt the new server values", async () => {
+		const view = renderGroup(groupItems("hello", true));
+		const greeting = () => view.getByLabelText("Greeting") as HTMLInputElement;
+		const enabled = () => view.getByRole("switch", { name: "Enabled" });
+
+		fireEvent.change(greeting(), { target: { value: "my draft" } });
+		expect(greeting().value).toBe("my draft");
+
+		rerenderGroup(view, groupItems("changed elsewhere", false));
+
+		await waitFor(() => expect(enabled().getAttribute("aria-checked")).toBe("false"));
+		expect(greeting().value).toBe("my draft");
+	});
+
+	test("adopts every new server value while the form is clean", async () => {
+		const view = renderGroup(groupItems("hello", true));
+		const greeting = () => view.getByLabelText("Greeting") as HTMLInputElement;
+
+		rerenderGroup(view, groupItems("changed elsewhere", false));
+
+		await waitFor(() => expect(greeting().value).toBe("changed elsewhere"));
+		expect(view.getByRole("switch", { name: "Enabled" }).getAttribute("aria-checked")).toBe("false");
+	});
+});

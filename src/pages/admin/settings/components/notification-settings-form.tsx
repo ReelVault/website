@@ -13,6 +13,7 @@ import { MUTABLE_NOTIFICATION_CATEGORIES, type MutableNotificationCategory } fro
 import {
 	buildNotificationFormValues,
 	buildNotificationSettingsPayload,
+	mergeNotificationFormValues,
 	type NotificationSettingErrors,
 	notificationSettingBounds,
 	notificationSettingKeys,
@@ -57,12 +58,17 @@ export function NotificationSettingsForm({
 		},
 	});
 	// Reset on a real server change only; a parent re-render with a fresh array keeps the drafts.
+	// The reset merges per field: untouched fields adopt the new server value,
+	// edited fields keep their unsaved draft.
 	const revision = settingsRevision(items);
 	const lastRevision = useRef(revision);
+	const lastItems = useRef(items);
 	useEffect(() => {
 		if (lastRevision.current === revision) return;
 		lastRevision.current = revision;
-		form.reset(buildNotificationFormValues(items));
+		const previousItems = lastItems.current;
+		lastItems.current = items;
+		form.reset(mergeNotificationFormValues(previousItems, form.state.values, items));
 	}, [revision, form, items]);
 
 	// A corrected field stops showing its submit-time error immediately,

@@ -42,6 +42,30 @@ export function buildInitial(items: SystemSettingItemView[]): Record<string, unk
 	return initial;
 }
 
+/**
+ * Per-field resync (the `9d0ca15` pattern): a field whose local value still
+ * equals the previously synced server value adopts the new server value,
+ * while a field the user edited since then keeps its unsaved edit. Keys new
+ * to `next` adopt outright; keys dropped from `next` disappear.
+ */
+export function mergeSettingValues(
+	previousItems: readonly SystemSettingItemView[],
+	currentValues: Record<string, unknown>,
+	nextItems: readonly SystemSettingItemView[],
+): Record<string, unknown> {
+	const merged = buildInitial([...nextItems]);
+	const previousByKey = new Map(previousItems.map((item) => [item.key, item]));
+	for (const item of nextItems) {
+		const previous = previousByKey.get(item.key);
+		const current = readItemValue(currentValues, item.key);
+		if (previous && current !== undefined && isItemModified(previous, current)) {
+			setNestedValue(merged, item.key.split("."), current);
+		}
+	}
+
+	return merged;
+}
+
 /** Reads a dotted setting key from the nested form values. */
 export function readItemValue(values: Record<string, unknown>, key: string): unknown {
 	let cursor: unknown = values;

@@ -15,6 +15,7 @@ import {
 	hasModifiedItems,
 	isItemModified,
 	matchesSettingSearch,
+	mergeSettingValues,
 	readItemValue,
 	resolveFieldValue,
 	settingsRevision,
@@ -55,12 +56,18 @@ export function SettingsGroupView({
 
 	// Settings arrive async — re-seed only when the server contents actually change,
 	// not when the parent re-renders with a freshly filtered array of the same values.
+	// The re-seed merges per field: untouched fields adopt the new server value,
+	// fields with unsaved edits keep them (another admin's save must not discard
+	// work still waiting for this form's Save).
 	const revision = settingsRevision(items);
 	const lastRevision = useRef(revision);
+	const lastItems = useRef(items);
 	useEffect(() => {
 		if (lastRevision.current === revision) return;
 		lastRevision.current = revision;
-		form.reset(buildInitial(items));
+		const previousItems = lastItems.current;
+		lastItems.current = items;
+		form.reset(mergeSettingValues(previousItems, form.state.values, items));
 	}, [revision, form, items]);
 
 	const [hasChanges, setHasChanges] = useState(false);
