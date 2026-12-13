@@ -34,7 +34,7 @@ export function useProviderSearch(options: {
 export function useProviderConfigurations() {
 	return useQuery({
 		queryKey: providersKeys.configurations(),
-		queryFn: () => reelvault.providers.getConfigurations(),
+		queryFn: () => reelvault.providers.list(),
 		staleTime: 1000 * 60 * 5,
 	});
 }
