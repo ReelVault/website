@@ -1598,56 +1598,10 @@ export function usePlayerController({
 		close: () => setIsDiagnosticsOpen(false),
 	};
 
-	const [clientMetrics, setClientMetrics] = useState<{
-		videoWidth: number;
-		videoHeight: number;
-		totalFrames: number;
-		droppedFrames: number;
-		corruptedFrames: number;
-		bandwidthEstimate?: number;
-		bufferedSeconds: number;
-	} | null>(null);
-
-	useEffect(() => {
-		if (!isDiagnosticsOpen) return noopCleanup;
-
-		const updateMetrics = () => {
-			const video = videoRef.current;
-			if (!video) return;
-
-			let clientBufferAhead = 0;
-			const pos = video.currentTime;
-			for (let i = 0; i < video.buffered.length; i++) {
-				if (video.buffered.start(i) <= pos && video.buffered.end(i) >= pos) {
-					clientBufferAhead = video.buffered.end(i) - pos;
-					break;
-				}
-			}
-
-			const quality =
-				"getVideoPlaybackQuality" in video && typeof video.getVideoPlaybackQuality === "function" ? video.getVideoPlaybackQuality() : null;
-			setClientMetrics({
-				videoWidth: video.videoWidth || 0,
-				videoHeight: video.videoHeight || 0,
-				totalFrames: quality?.totalVideoFrames ?? 0,
-				droppedFrames: quality?.droppedVideoFrames ?? 0,
-				corruptedFrames: quality?.corruptedVideoFrames ?? 0,
-				bandwidthEstimate: hlsRef.current?.bandwidthEstimate,
-				bufferedSeconds: Math.max(0, Number(clientBufferAhead.toFixed(2))),
-			});
-		};
-
-		updateMetrics();
-		const interval = setInterval(updateMetrics, 1000);
-
-		return () => clearInterval(interval);
-	}, [isDiagnosticsOpen, videoRef]);
-
 	const diagnosticsData = {
 		diagnostics: diagnosticsQuery.data,
 		isPending: diagnosticsQuery.isPending,
 		isError: diagnosticsQuery.isError,
-		clientMetrics,
 	};
 
 	const nextEpisodeValue = {

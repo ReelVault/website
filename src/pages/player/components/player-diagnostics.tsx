@@ -1,21 +1,31 @@
 import type { PlaybackDiagnostics } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Activity, Cpu, Film, Layers, Monitor, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { detach } from "@/lib/detach";
+import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatTimestamp } from "@/utils/format-utils";
 import { toast } from "@/utils/toast-facade";
-import { usePlayerDiagnosticsData, usePlayerDiagnosticsToggle } from "../player-context";
+import { usePlayerActions, usePlayerDiagnosticsData, usePlayerDiagnosticsToggle } from "../player-context";
 import { formatTranscodeReasons } from "../utils/player-transcode-reason";
 
 type DiagnosticsData = ReturnType<typeof usePlayerDiagnosticsData>;
 type PlayerSessionState = DiagnosticsData["session"];
-type ClientMetrics = DiagnosticsData["clientMetrics"];
+
+type ClientMetrics = {
+	videoWidth: number;
+	videoHeight: number;
+	totalFrames: number;
+	droppedFrames: number;
+	corruptedFrames: number;
+	bandwidthEstimate?: number;
+	bufferedSeconds: number;
+} | null;
 
 function formatBytes(bytes?: number | null): string {
 	if (!bytes || bytes <= 0) return m.player_no_data();
@@ -269,8 +279,49 @@ function Html5Section({ session, clientMetrics }: { session: PlayerSessionState;
 
 export function PlayerDiagnostics() {
 	const { isOpen, close } = usePlayerDiagnosticsToggle();
-	const { diagnostics, isPending, isError, session, clientMetrics } = usePlayerDiagnosticsData();
+	const { diagnostics, isPending, isError, session } = usePlayerDiagnosticsData();
 	const { hasCopied, markCopied } = useCopyToClipboard();
+	const { videoRef, hlsRef } = usePlayerActions();
+
+	// Client metrics tick (relocated verbatim from the player controller): the
+	// 1 Hz sampling lives here so panel-open updates re-render only this leaf,
+	// not the controller/provider/header subtree above it.
+	const [clientMetrics, setClientMetrics] = useState<ClientMetrics>(null);
+
+	useEffect(() => {
+		if (!isOpen) return noopCleanup;
+
+		const updateMetrics = () => {
+			const video = videoRef.current;
+			if (!video) return;
+
+			let clientBufferAhead = 0;
+			const pos = video.currentTime;
+			for (let i = 0; i < video.buffered.length; i++) {
+				if (video.buffered.start(i) <= pos && video.buffered.end(i) >= pos) {
+					clientBufferAhead = video.buffered.end(i) - pos;
+					break;
+				}
+			}
+
+			const quality: { totalVideoFrames: number; droppedVideoFrames: number; corruptedVideoFrames: number } | null =
+				"getVideoPlaybackQuality" in video && typeof video.getVideoPlaybackQuality === "function" ? video.getVideoPlaybackQuality() : null;
+			setClientMetrics({
+				videoWidth: video.videoWidth || 0,
+				videoHeight: video.videoHeight || 0,
+				totalFrames: quality?.totalVideoFrames ?? 0,
+				droppedFrames: quality?.droppedVideoFrames ?? 0,
+				corruptedFrames: quality?.corruptedVideoFrames ?? 0,
+				bandwidthEstimate: hlsRef.current?.bandwidthEstimate,
+				bufferedSeconds: Math.max(0, Number(clientBufferAhead.toFixed(2))),
+			});
+		};
+
+		updateMetrics();
+		const interval = setInterval(updateMetrics, 1000);
+
+		return () => clearInterval(interval);
+	}, [isOpen, videoRef, hlsRef]);
 
 	if (!isOpen) return null;
 

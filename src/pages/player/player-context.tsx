@@ -220,15 +220,6 @@ interface PlayerDiagnosticsValue {
 	isPending: boolean;
 	isError: boolean;
 	session: SessionQueueResponse;
-	clientMetrics?: {
-		videoWidth: number;
-		videoHeight: number;
-		totalFrames: number;
-		droppedFrames: number;
-		corruptedFrames: number;
-		bandwidthEstimate?: number;
-		bufferedSeconds: number;
-	} | null;
 }
 
 const PlayerDiagnosticsContext = createPlayerContext<PlayerDiagnosticsValue>("usePlayerDiagnostics");
@@ -251,7 +242,6 @@ export function usePlayerDiagnosticsData() {
 		isPending: value.isPending,
 		isError: value.isError,
 		session: value.session,
-		clientMetrics: value.clientMetrics,
 	};
 }
 
