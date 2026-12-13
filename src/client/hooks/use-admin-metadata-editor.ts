@@ -7,6 +7,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
 import { metadataKeys } from "../utils/query-keys";
+import { invalidateMetadataEntities } from "./metadata-entity-refresh";
 import { useRefreshMetadata, useRefreshMetadataImages } from "./use-admin-metadata";
 
 export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void) {
@@ -21,9 +22,10 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 			}),
 		staleTime: 300_000,
 	});
-	// Metadata edits surface in every domain view (lists, search, details,
-	// related) — a domain-wide invalidation is the correct scope here.
-	const invalidateMetadata = () => queryClient.invalidateQueries({ queryKey: metadataKeys.all });
+	// One title's edits invalidate only that title's cached shapes (plus the
+	// admin list) — see invalidateMetadataEntities. Other titles' grids/rails
+	// keep their own staleTime instead of refetching on every editor save.
+	const invalidateMetadata = () => invalidateMetadataEntities(queryClient, [metadataId]);
 	const updateMutation = useMutation({
 		mutationFn: (body: UpdateMetadata) => reelvault.metadata.update(metadataId, body),
 		onSuccess: async () => {
@@ -36,6 +38,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		mutationFn: () => reelvault.metadata.delete(metadataId),
 		onSuccess: async () => {
 			purgeMetadataCaches(queryClient, metadataId);
+			queryClient.removeQueries({ queryKey: metadataKeys.adminEditor(metadataId) });
 			await invalidateMetadata();
 			toast.success(m.toast_metadata_deleted_editor());
 			onDeleted();

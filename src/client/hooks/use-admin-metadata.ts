@@ -221,6 +221,8 @@ export function useAdminMetadata(
 		},
 		onSuccess: async () => {
 			toast.success(m.toast_artwork_job_scheduled());
+			// Refresh-all rewrites every title by definition, so the domain-wide
+			// invalidation is the correct scope here (unlike per-title refreshes).
 			await queryClient.invalidateQueries({ queryKey: metadataKeys.all });
 		},
 		onError: (error) => {

@@ -39,13 +39,19 @@ export function usePersonData(personId: string) {
 export function useRefreshPerson() {
 	return useEntityRefreshMutation({
 		mutationFn: (personId: string) => reelvault.people.refresh(personId),
-		invalidationKeys: [personKeys.all, metadataKeys.all, adminKeys.people()],
+		// One person's refresh touches only their detail, their titles list and
+		// the admin people list — not every cached title/cast in the app.
+		invalidationKeys: (personId) => [personKeys.detail(personId), metadataKeys.person(personId), adminKeys.people()],
 		successMessage: m.toast_person_refreshed(),
 		errorMessage: m.toast_person_refresh_failed(),
 	});
 }
 
-/** Refreshes the selected people, in requests of up to 50 ids. */
+/**
+ * Refreshes the selected people, in requests of up to 50 ids. A bulk refresh
+ * changes cast imagery across many titles by definition, so the wider
+ * invalidation stays here (unlike the single-person refresh above).
+ */
 export function useBulkRefreshPeople() {
 	return useBulkRefresh({
 		send: (personIds) => reelvault.people.bulkRefresh(personIds),
@@ -57,7 +63,7 @@ export function useBulkRefreshPeople() {
 export function useRefreshPersonImage() {
 	return useEntityRefreshMutation({
 		mutationFn: (personId: string) => reelvault.people.refreshImage(personId),
-		invalidationKeys: [personKeys.all, metadataKeys.all, adminKeys.people()],
+		invalidationKeys: (personId) => [personKeys.detail(personId), metadataKeys.person(personId), adminKeys.people()],
 		successMessage: m.toast_person_photo_forced(),
 		errorMessage: m.toast_person_photo_failed(),
 	});

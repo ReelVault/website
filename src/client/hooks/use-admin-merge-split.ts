@@ -5,17 +5,24 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { episodeKeys, mediaKeys, metadataKeys, seasonKeys } from "../utils/query-keys";
+import { episodeKeys, mediaKeys, seasonKeys } from "../utils/query-keys";
+import { invalidateMetadataEntities } from "./metadata-entity-refresh";
 
-/** A merge or split rewrites titles, files and seasons, so the affected domains are refreshed after the write. */
+/**
+ * A merge or split rewrites the involved titles, files and seasons, so those
+ * titles' shapes refresh after the write — target, merge sources and split-off
+ * titles by id, never the domain-wide metadata blast.
+ */
 export function useAdminMergeSplit(metadataId: string) {
 	const queryClient = useQueryClient();
-	const invalidateAffected = () =>
+	const invalidateAffected = (metadataIds: readonly string[]) =>
 		Promise.all([
-			queryClient.invalidateQueries({ queryKey: metadataKeys.all }),
-			queryClient.invalidateQueries({ queryKey: mediaKeys.byMetadata(metadataId) }),
-			queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),
-			queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
+			invalidateMetadataEntities(queryClient, metadataIds),
+			...metadataIds.flatMap((id) => [
+				queryClient.invalidateQueries({ queryKey: mediaKeys.byMetadata(id) }),
+				queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(id) }),
+				queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(id) }),
+			]),
 		]);
 
 	const mergePreviewMutation = useMutation({
@@ -25,9 +32,9 @@ export function useAdminMergeSplit(metadataId: string) {
 
 	const mergeMutation = useMutation({
 		mutationFn: (body: MetadataMergeBody) => reelvault.admin.mergeMetadata(metadataId, body),
-		onSuccess: async () => {
+		onSuccess: async (_data, body) => {
 			toast.success(m.toast_admin_metadata_merge_done());
-			await invalidateAffected();
+			await invalidateAffected([metadataId, ...body.sourceIds]);
 		},
 		onError: (error) => toastError(m.toast_admin_metadata_merge_failed(), error),
 	});
@@ -39,9 +46,9 @@ export function useAdminMergeSplit(metadataId: string) {
 
 	const splitMutation = useMutation({
 		mutationFn: (body: MetadataSplitBody) => reelvault.admin.splitMetadata(metadataId, body),
-		onSuccess: async () => {
+		onSuccess: async (data) => {
 			toast.success(m.toast_admin_metadata_split_done());
-			await invalidateAffected();
+			await invalidateAffected([metadataId, ...data.newMetadataIds]);
 		},
 		onError: (error) => toastError(m.toast_admin_metadata_split_failed(), error),
 	});

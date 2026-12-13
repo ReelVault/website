@@ -5,7 +5,11 @@ import { toastError } from "@/utils/toast-utils";
 
 interface UseEntityRefreshMutationOptions<TData, TError, TVariables>
 	extends Omit<UseMutationOptions<TData, TError, TVariables>, "onSuccess" | "onError"> {
-	invalidationKeys: ReadonlyArray<readonly unknown[]>;
+	/**
+	 * Keys to invalidate on success — a fixed list, or derived from the mutation
+	 * variables when the narrowed scope depends on the refreshed entity's id.
+	 */
+	invalidationKeys: ReadonlyArray<readonly unknown[]> | ((variables: TVariables) => ReadonlyArray<readonly unknown[]>);
 	successMessage: string;
 	errorMessage: string;
 	onSuccess?: UseMutationOptions<TData, TError, TVariables>["onSuccess"];
@@ -25,7 +29,8 @@ export function useEntityRefreshMutation<TData, TError, TVariables>({
 	return useMutation({
 		...mutationOptions,
 		onSuccess: async (...args) => {
-			await Promise.all(invalidationKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
+			const keys = typeof invalidationKeys === "function" ? invalidationKeys(args[1]) : invalidationKeys;
+			await Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
 			toast.success(successMessage);
 			onSuccessCallback?.(...args);
 		},

@@ -24,6 +24,26 @@ function invalidateEntity(queryClient: QueryClient, metadataId: string): Promise
 	]);
 }
 
+/**
+ * Synchronous per-title invalidation for writes that already landed (editor
+ * save/delete, merge, split): every cached query whose key carries one of the
+ * ids as a segment — byId/details/cast/related/person/collection shapes, the
+ * admin editor, and cross-domain keys keyed by the title — plus the admin
+ * list. Untouched titles and domain-wide lists are left alone, unlike a
+ * `metadataKeys.all` blast. List queries keyed by a library/filter object do
+ * not carry the id as a segment and refresh on their own staleTime instead.
+ */
+export function invalidateMetadataEntities(queryClient: QueryClient, metadataIds: readonly string[]): Promise<unknown[]> {
+	const ids = new Set(metadataIds);
+
+	return Promise.all([
+		queryClient.invalidateQueries({
+			predicate: (query) => query.queryKey.some((part) => typeof part === "string" && ids.has(part)),
+		}),
+		queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
+	]);
+}
+
 export async function refreshMetadataEntity(queryClient: QueryClient, metadataId: string): Promise<void> {
 	try {
 		await reelvault.admin.refreshMetadata(metadataId);
