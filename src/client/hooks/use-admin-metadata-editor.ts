@@ -77,7 +77,7 @@ export function useMetadataArtwork(metadataId: string, type: MetadataImageOption
 	const optionsQuery = useQuery({
 		queryKey: metadataKeys.imageOptions(metadataId, type),
 		enabled: open,
-		queryFn: () => reelvault.metadata.getImageOptions(metadataId),
+		queryFn: () => reelvault.metadata.getImageCandidates(metadataId),
 		staleTime: 600_000,
 	});
 	const selectMutation = useMutation({

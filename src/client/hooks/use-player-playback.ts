@@ -105,7 +105,7 @@ export function useSubtitleDownload(mediaFileId: string, onDownloaded: (subtitle
 
 	return useMutation({
 		mutationFn: ({ providerId, subtitleId }: { providerId: string; subtitleId: string }) =>
-			reelvault.subtitles.downloadFromProvider(providerId, { mediaFileId, subtitleId }),
+			reelvault.subtitles.downloadFromProvider({ mediaFileId, providerId, resultId: subtitleId }),
 		onSuccess: async (subtitle) => {
 			onDownloaded(subtitle.id);
 			await queryClient.invalidateQueries({ queryKey: playbackSessionKeys.playbackView(mediaFileId) });
