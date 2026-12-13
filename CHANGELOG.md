@@ -11,12 +11,15 @@
 ### UI
 
 - **User ratings are the three buckets only** — the exact 0–10 score, the rating-scale setting (like / 1–5 / 1–10) and its numeric readout are gone. The details page offers dislike, like and love (0–2), the rated shelf on the home page and the library "my rating" filter describe the same buckets, and catalog ratings from providers are unchanged.
+- **Audio channels and bitrates speak the interface language** — stream specs no longer print the English "Stereo", "Mono" or "5.1 Surround" in every locale, a missing year no longer prints "N/A", and bitrates use the locale decimal separator (12,0 Mbps in Polish) instead of a fixed dot.
 
 ### Fixes
 
 - **A profile switch clears every profile-scoped cache** — title history, episode progress/up-next and search results now reset together with the rest, so a switched profile cannot read the previous profile's data; the watch-status batch resets too. Pinned by a mutation-checked test.
 
 - **Search no longer says "no results" while a plugin search is still running** — the native and plugin searches shared one content switch: the native empty state painted while the plugin query was pending (5 false-empty samples, visible ≈800 ms) and arrived plugin rows stayed hidden behind a slow native search (plugin paint ≈930 ms after its data). The plugin section now renders on its own arrival and the empty state waits for the plugin search for the same term, including its 500 ms debounce window: false-empty samples 5 → 0, plugin paint lag 34/61 ms after its data in both delay orders, request counts and the settled HTML identical.
+
+- **Deep page links stop at the server offset ceiling** — collections, the watchlist and the admin lists accepted any `?page=` value and sent offsets past the server's 10,000-row ceiling, which answered with an error instead of a page; a page past the ceiling now falls back to the first page, as the search and upcoming validators already did.
 ### Performance
 
 - **A playlist page loads in one request** — the playlist page asked for the items and then the cards of its titles in batches of 100; it now reads both in one request. For a playlist of 250 titles that is 4 requests → 1.
