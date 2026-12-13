@@ -96,6 +96,10 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 	const closeDownstream = () => {
 		if (downstreamClosed) return;
 		downstreamClosed = true;
+		// The pair is dead: drop any handshake-queued frames instead of
+		// holding them until the bridge state is collected.
+		queuedForDownstream.splice(0);
+		queuedForUpstream.splice(0);
 		downstream?.close();
 	};
 
@@ -118,6 +122,15 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 
 	return {
 		attachDownstream(ws) {
+			// The upstream already went away before this socket attached
+			// (e.g. a fast refusal racing the downstream handshake): there
+			// is no peer left to bridge to, so close instead of attaching
+			// a zombie and flushing into the void.
+			if (downstreamClosed) {
+				ws.close();
+
+				return;
+			}
 			downstream = ws;
 			for (const data of queuedForDownstream.splice(0)) ws.send(data);
 		},
@@ -127,6 +140,8 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 			// CLOSING/CLOSED: the peer is gone; dropping is the only option.
 		},
 		closeUpstream() {
+			queuedForDownstream.splice(0);
+			queuedForUpstream.splice(0);
 			upstream.close();
 		},
 	};
@@ -147,7 +162,13 @@ export function proxyWebSocketUpgrade(req: Request, server: WsUpgradeServer, pro
 
 	const socket = openUpstreamWebSocket(req, proxyTarget, clientIp);
 
-	return server.upgrade(req, { data: socket });
+	const upgraded = server.upgrade(req, { data: socket });
+	// A refused upgrade answers 502 to the client, but the upstream socket
+	// opened above must not linger peerless (its frames would also pile up
+	// in the downstream queue forever).
+	if (!upgraded) socket.closeUpstream();
+
+	return upgraded;
 }
 
 /** `Bun.serve` websocket handlers that forward every event to the bridged upstream socket. */

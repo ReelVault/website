@@ -20,15 +20,17 @@ interface StubSeen {
 	xForwardedFor: string | null;
 	xForwardedHost: string | null;
 	xForwardedProto: string | null;
+	upstreamOpened: boolean;
 	upstreamClosed: boolean;
 }
 
-function createStubUpstream() {
+function createStubUpstream(options: { closeOnOpen?: boolean } = {}) {
 	const seen: StubSeen = {
 		cookie: null,
 		xForwardedFor: null,
 		xForwardedHost: null,
 		xForwardedProto: null,
+		upstreamOpened: false,
 		upstreamClosed: false,
 	};
 	const server = Bun.serve({
@@ -45,7 +47,9 @@ function createStubUpstream() {
 		},
 		websocket: {
 			open(ws) {
-				ws.send("welcome");
+				seen.upstreamOpened = true;
+				if (options.closeOnOpen) ws.close();
+				else ws.send("welcome");
 			},
 			message(ws, message) {
 				ws.send(`echo:${String(message)}`);
@@ -141,6 +145,58 @@ describe("standalone realtime socket bridge", () => {
 		// Closing the client closes the upstream socket (no leaked pair).
 		client.close();
 		await waitFor(() => upstream?.seen.upstreamClosed === true);
+	});
+
+	test("an upstream that closes on open closes the client instead of leaving it peerless", async () => {
+		upstream = createStubUpstream({ closeOnOpen: true });
+		const proxyServer = createProxyServer(portOf(upstream.server));
+		proxy = proxyServer;
+
+		const closed = new Promise<void>((resolve) => {
+			client = openWebSocketWithHeaders(`ws://127.0.0.1:${String(proxyServer.port)}${EVENTS_WS_PATH}?compact=1`, {});
+			client.addEventListener("close", () => resolve(), { once: true });
+		});
+
+		// Whether the upstream close lands before or after the downstream
+		// attaches, the browser socket must end up closed, never attached
+		// to a dead peer.
+		await closed;
+		expect(upstream.seen.upstreamOpened).toBe(true);
+	});
+
+	test("a refused downstream upgrade closes the upstream socket instead of leaking it", async () => {
+		upstream = createStubUpstream();
+		const upstreamPort = portOf(upstream.server);
+		const refusingProxy = Bun.serve({
+			port: 0,
+			websocket: eventsWebSocketHandlers,
+			fetch(req) {
+				const url = new URL(req.url);
+				if (url.pathname !== EVENTS_WS_PATH) return new Response("no", { status: 404 });
+				if (!isWebSocketUpgrade(req)) return new Response("not an upgrade", { status: 400 });
+
+				const upgraded = proxyWebSocketUpgrade(req, { upgrade: () => false }, `http://127.0.0.1:${String(upstreamPort)}`, "127.0.0.1");
+
+				return upgraded ? undefined : new Response("Bad Gateway", { status: 502 });
+			},
+		});
+		try {
+			const response = await fetch(`http://127.0.0.1:${String(refusingProxy.port)}${EVENTS_WS_PATH}`, {
+				headers: { connection: "Upgrade", upgrade: "websocket" },
+			});
+			expect(response.status).toBe(502);
+
+			// Closing a still-connecting Bun client socket aborts its
+			// handshake, so the stub may legitimately never see the
+			// connection at all. What must not happen is the leaked peer
+			// the pre-fix code left behind: opened and never closed.
+			// A leaked loopback connection would have opened long before
+			// this settle window ends.
+			await sleep(500);
+			expect(upstream.seen.upstreamOpened && !upstream.seen.upstreamClosed).toBe(false);
+		} finally {
+			await refusingProxy.stop(true);
+		}
 	});
 
 	test("a plain HTTP request to the events path is not upgraded", async () => {
