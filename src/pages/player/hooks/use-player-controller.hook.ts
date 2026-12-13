@@ -1,11 +1,11 @@
-import type { MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { CollectionSortMode, MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
-import { useCollectionDetails } from "@/client/hooks/use-collections";
+import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
 import { savePlaybackProgress, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { playbackViewQueryOptions } from "@/client/hooks/use-playback-session";
@@ -192,7 +192,8 @@ function resolveResumeSource(
 	};
 }
 
-function resolveSortMode(data: { sortMode?: string | null } | undefined): string {
+function resolveSortMode(data: { sortMode?: CollectionSortMode | null } | undefined): CollectionSortMode {
+	// Fallback only for missing data; a loaded collection's mode is typed.
 	return data?.sortMode ?? "release_date";
 }
 
@@ -1282,10 +1283,7 @@ export function usePlayerController({
 
 	const collectionDetailsQuery = useCollectionDetails(collectionId ?? "");
 	const sortMode = resolveSortMode(collectionDetailsQuery.data);
-	const collectionQuery = useMetadataCollection(collectionId ?? undefined, {
-		sortBy: sortMode === "manual" ? "collectionOrder" : "releaseDate",
-		sortOrder: "asc",
-	});
+	const collectionQuery = useMetadataCollection(collectionId ?? undefined, COLLECTION_ITEMS_SORT[sortMode]);
 	const collectionItems = resolveCollectionItems(collectionQuery.data);
 
 	const currentMovieIndex = currentMovieIndexIn(isCollectionMode, collectionItems, mediaFile.metadataId);

@@ -1,4 +1,5 @@
 import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
+import { COLLECTION_ITEMS_SORT } from "@/client/hooks/use-collections";
 import { m } from "@/paraglide/messages";
 
 export const COLLECTION_SORT_OPTIONS: Array<{
@@ -59,15 +60,10 @@ export const COLLECTION_SORT_LABELS: Record<CollectionSortMode, string> = {
 	},
 };
 
+/** Delegates to the single collection-items sort map in `use-collections`. */
 export function getCollectionSortConfig(mode: CollectionSortMode): {
 	sortBy: NonNullable<MetadataSorting["sortBy"]>;
 	sortOrder: "asc" | "desc";
 } {
-	if (mode === "manual") return { sortBy: "collectionOrder", sortOrder: "asc" };
-
-	if (mode === "alphabetical") return { sortBy: "title", sortOrder: "asc" };
-
-	if (mode === "recently_added") return { sortBy: "createdAt", sortOrder: "desc" };
-
-	return { sortBy: "releaseDate", sortOrder: "asc" };
+	return COLLECTION_ITEMS_SORT[mode];
 }

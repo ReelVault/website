@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Check, Layers, Play, SquareStack, Tv } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
-import { useCollectionDetails } from "@/client/hooks/use-collections";
+import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodes } from "@/client/hooks/use-episodes";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
@@ -51,10 +51,6 @@ interface DrawerPlayback {
 
 type Seasons = ReturnType<typeof usePlayerEpisodes>["seasons"];
 type CurrentEpisode = ReturnType<typeof usePlayerNextEpisode>["currentEpisode"];
-
-function collectionSortFor(sortMode: string): { sortBy: "collectionOrder" | "releaseDate"; sortOrder: "asc" } {
-	return { sortBy: sortMode === "manual" ? "collectionOrder" : "releaseDate", sortOrder: "asc" as const };
-}
 
 function hasDrawerTarget(episodeId: string | null | undefined, isCollectionMode: boolean, collectionId: string | undefined): boolean {
 	return (episodeId !== null && episodeId !== undefined) || (isCollectionMode && Boolean(collectionId));
@@ -318,7 +314,7 @@ export function PlayerEpisodesDrawer({
 	// Collection queries only while the drawer is open (like useEpisodes below).
 	const collectionDetailsQuery = useCollectionDetails(collectionId ?? "", { enabled: isOpen });
 	const sortMode = collectionDetailsQuery.data?.sortMode ?? "release_date";
-	const collectionQuery = useMetadataCollection(collectionId ?? undefined, collectionSortFor(sortMode), { enabled: isOpen });
+	const collectionQuery = useMetadataCollection(collectionId ?? undefined, COLLECTION_ITEMS_SORT[sortMode], { enabled: isOpen });
 	const collectionItems = collectionQuery.data?.data ?? [];
 	// ONE batched call for every collection item's smart-play suggestion + watchlist
 	// flag — per-item hooks fired N requests the moment the drawer opened.
