@@ -6,7 +6,9 @@ import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import type { PlayerActionsValue } from "../player-context";
+import { applyRecoveryProgress, type HlsRecoveryState, hasRecoveryProgress, planHlsRecovery } from "../utils/hls-recovery-policy";
 import { isAudioPipelineActive } from "../utils/player-audio-boost";
+import { AUTO_DEGRADE_HD_TARGET_KBPS, planAutoDegrade } from "../utils/player-auto-degrade";
 import { toPlaybackError } from "../utils/player-preferences.storage";
 import { toggleFullscreen } from "../utils/player-utils";
 import { usePlayerTouchGestures } from "./use-player-touch-gestures";
@@ -79,7 +81,7 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 	sessionId,
 	actionsRef,
 	playerSettingsRef,
-	mediaRecoveryAttemptsRef,
+	hlsRecoveryStateRef,
 	wasPlayingBeforeReloadRef,
 }: {
 	hlsModule: { cls: typeof Hls } | null;
@@ -87,7 +89,7 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 	sessionId: string;
 	actionsRef: RefObject<PlayerActionsValue>;
 	playerSettingsRef: RefObject<S>;
-	mediaRecoveryAttemptsRef: RefObject<number>;
+	hlsRecoveryStateRef: RefObject<HlsRecoveryState>;
 	wasPlayingBeforeReloadRef: RefObject<boolean>;
 }) {
 	const autoDegradeUsedRef = useRef(false);
@@ -105,19 +107,26 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 		// "Auto" quality + a stall caused by low bandwidth — degrade once instead
 		// of stuttering until the user finds the quality menu themselves.
 		const degradeOnStall = (data: HlsErrorData) => {
-			if (data.details !== HlsClass.ErrorDetails.BUFFER_STALLED_ERROR || autoDegradeUsedRef.current) return;
+			if (data.details !== HlsClass.ErrorDetails.BUFFER_STALLED_ERROR) return;
 
-			if (playerSettingsRef.current.maxBitrate) return;
+			// The estimate is checked before the one-shot degrade is spent:
+			// a stall with no usable estimate must not burn the only shot.
+			const estimateKbps = Math.round((hls?.bandwidthEstimate ?? 0) / 1000);
+			const plan = planAutoDegrade({
+				used: autoDegradeUsedRef.current,
+				maxBitrateSet: Boolean(playerSettingsRef.current.maxBitrate),
+				estimateKbps,
+			});
+			if (!plan.consume || plan.target === undefined) return;
 
 			autoDegradeUsedRef.current = true;
+			playerSettingsRef.current.onQualityChange(plan.target);
 
-			const estimateKbps = Math.round((hls?.bandwidthEstimate ?? 0) / 1000);
-			if (estimateKbps <= 0 || estimateKbps >= 4800) return;
-
-			const target = estimateKbps >= 2500 ? 2500 : 1200;
-			playerSettingsRef.current.onQualityChange(target);
-
-			toast.info(m.player_slow_connection_quality({ target: target === 2500 ? m.player_quality_hd() : m.player_quality_saver_genitive() }));
+			toast.info(
+				m.player_slow_connection_quality({
+					target: plan.target === AUTO_DEGRADE_HD_TARGET_KBPS ? m.player_quality_hd() : m.player_quality_saver_genitive(),
+				}),
+			);
 		};
 
 		const onError = (_event: unknown, data: HlsErrorData) => {
@@ -135,13 +144,24 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 
 			if (data.type === HlsClass.ErrorTypes.NETWORK_ERROR) {
 				if (!data.context?.url || data.context.url.includes(sessionId)) {
-					detach(() => actionsRef.current.reconnectAfterSessionExpiry());
+					// Bounded recovery: one `startLoad` retry before a full session
+					// reconnect (POST + playlist reload + teardown) is paid for.
+					const plan = planHlsRecovery("network", hlsRecoveryStateRef.current, video.currentTime);
+					hlsRecoveryStateRef.current = plan.state;
+					if (plan.action === "startLoad") hls?.startLoad();
+					else detach(() => actionsRef.current.reconnectAfterSessionExpiry());
 				}
 			} else if (data.type === HlsClass.ErrorTypes.MEDIA_ERROR) {
-				// Bound recovery — repeated decode errors mean the session itself is bad;
-				// a fresh session is the actual fix. Progressing playback resets the counter.
-				if (mediaRecoveryAttemptsRef.current < 2) {
-					mediaRecoveryAttemptsRef.current += 1;
+				// Bounded recovery: recover in place, then swap the audio codec
+				// and recover again; repeated decode errors mean the session
+				// itself is bad, and a fresh session is the actual fix. The
+				// counters reset only after real progress (see onTimeUpdate).
+				const plan = planHlsRecovery("media", hlsRecoveryStateRef.current, video.currentTime);
+				hlsRecoveryStateRef.current = plan.state;
+				if (plan.action === "recover") {
+					hls?.recoverMediaError();
+				} else if (plan.action === "swapAndRecover") {
+					hls?.swapAudioCodec();
 					hls?.recoverMediaError();
 				} else {
 					detach(() => actionsRef.current.reconnectAfterSessionExpiry());
@@ -230,7 +250,7 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 				hlsRef.current = null;
 			}
 		};
-	}, [playlistUrl, sessionId, hlsModule, actionsRef, playerSettingsRef, mediaRecoveryAttemptsRef, wasPlayingBeforeReloadRef]);
+	}, [playlistUrl, sessionId, hlsModule, actionsRef, playerSettingsRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef]);
 
 	// One bandwidth-triggered quality drop per session — reconnects start fresh.
 	useEffect(() => {
@@ -245,15 +265,18 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 export function useNativeVideoEvents({
 	actionsRef,
 	statusRef,
-	mediaRecoveryAttemptsRef,
+	hlsRecoveryStateRef,
 	wasPlayingBeforeReloadRef,
 }: {
 	actionsRef: RefObject<PlayerActionsValue>;
 	statusRef: RefObject<{ volume: number }>;
-	mediaRecoveryAttemptsRef: RefObject<number>;
+	hlsRecoveryStateRef: RefObject<HlsRecoveryState>;
 	wasPlayingBeforeReloadRef: RefObject<boolean>;
 }) {
 	const nativeRecoveryAttemptsRef = useRef(0);
+	// Playhead position of the last native error; the counter resets only
+	// after playback advances past it (same rule as the hls.js counters).
+	const nativeErrorPositionRef = useRef<number | null>(null);
 	const hasStartedInitialPlayRef = useRef(false);
 
 	useEffect(() => {
@@ -317,9 +340,15 @@ export function useNativeVideoEvents({
 		};
 
 		const onTimeUpdate = () => {
-			mediaRecoveryAttemptsRef.current = 0;
-			nativeRecoveryAttemptsRef.current = 0;
-			actionsRef.current.updatePlaybackTime(video.currentTime);
+			const position = video.currentTime;
+			// Counters reset only after real progress past the error anchor —
+			// a bare timeupdate between repeated errors must not forgive them.
+			hlsRecoveryStateRef.current = applyRecoveryProgress(hlsRecoveryStateRef.current, position);
+			if (hasRecoveryProgress(nativeErrorPositionRef.current, position)) {
+				nativeRecoveryAttemptsRef.current = 0;
+				nativeErrorPositionRef.current = null;
+			}
+			actionsRef.current.updatePlaybackTime(position);
 			actionsRef.current.refreshBufferedRanges();
 		};
 
@@ -336,6 +365,7 @@ export function useNativeVideoEvents({
 				return;
 			}
 
+			nativeErrorPositionRef.current = video.currentTime;
 			if (nativeRecoveryAttemptsRef.current < 2) {
 				nativeRecoveryAttemptsRef.current += 1;
 				// Re-fetch the same playlist source. The controller's existing reload
@@ -394,7 +424,7 @@ export function useNativeVideoEvents({
 			video.removeEventListener("volumechange", onVolumeChange);
 			video.removeEventListener("ratechange", onRateChange);
 		};
-	}, [actionsRef, statusRef, mediaRecoveryAttemptsRef, wasPlayingBeforeReloadRef]);
+	}, [actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef]);
 }
 
 const CONTROLS_HIDE_DELAY_MS = 3000;

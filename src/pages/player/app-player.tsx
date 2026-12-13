@@ -36,6 +36,7 @@ import {
 	usePlayerSubtitles,
 	usePlayerVolume,
 } from "./player-context";
+import { createHlsRecoveryState, type HlsRecoveryState } from "./utils/hls-recovery-policy";
 import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 import { aspectModeClass } from "./utils/player-aspect";
 import { parseFrameRate } from "./utils/player-fps";
@@ -170,7 +171,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	const playlistUrl = getPlaybackPlaylistUrl(info.sessionId, `${info.playbackConfigKey}:${info.playlistRevision}`);
 
-	const mediaRecoveryAttemptsRef = useRef(0);
+	const hlsRecoveryStateRef = useRef<HlsRecoveryState>(createHlsRecoveryState());
 	const wasPlayingBeforeReloadRef = useRef(false);
 
 	useHlsMediaInitialization({
@@ -179,11 +180,11 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 		sessionId: info.sessionId,
 		actionsRef,
 		playerSettingsRef,
-		mediaRecoveryAttemptsRef,
+		hlsRecoveryStateRef,
 		wasPlayingBeforeReloadRef,
 	});
 
-	useNativeVideoEvents({ actionsRef, statusRef, mediaRecoveryAttemptsRef, wasPlayingBeforeReloadRef });
+	useNativeVideoEvents({ actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef });
 
 	const { forceHide, effectiveControlsVisible, showControls, hideControls, keepControlsVisible, handleSurfaceMouseMove } =
 		useControlsVisibility(status.isPaused, shortcutsOpen, diagnosticsToggle.isOpen);
