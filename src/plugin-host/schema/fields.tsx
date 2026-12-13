@@ -1,5 +1,5 @@
 import type { PluginSchemaFieldNode } from "@reelvault/sdk/plugin";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -25,6 +25,11 @@ interface FieldHeadingProps {
 	label: string;
 	description?: string | undefined;
 	requiredMark: ReactNode;
+	/** Id of the labelled control (text/select/number fields). */
+	htmlFor?: string | undefined;
+	/** Id of the label element itself, referenced by the switch via `aria-labelledby`. */
+	labelId?: string | undefined;
+	required?: boolean;
 }
 
 function asText(value: unknown): string {
@@ -37,10 +42,10 @@ function asText(value: unknown): string {
 	return "";
 }
 
-function FieldHeading({ label, description, requiredMark }: FieldHeadingProps) {
+function FieldHeading({ label, description, requiredMark, htmlFor, labelId }: FieldHeadingProps) {
 	return (
 		<>
-			<Label>
+			<Label htmlFor={htmlFor} id={labelId}>
 				{label}
 				{requiredMark}
 			</Label>
@@ -53,15 +58,22 @@ function BooleanField({
 	label,
 	description,
 	requiredMark,
+	labelId,
+	required,
 	value,
 	onChange,
 }: FieldHeadingProps & { value: unknown; onChange: (value: unknown) => void }) {
 	return (
 		<div className="border-border/70 bg-card flex items-center justify-between gap-3 rounded-lg border p-3">
 			<div className="space-y-0.5">
-				<FieldHeading label={label} description={description} requiredMark={requiredMark} />
+				<FieldHeading label={label} description={description} requiredMark={requiredMark} labelId={labelId} />
 			</div>
-			<Switch checked={value === true} onCheckedChange={(checked) => onChange(checked)} />
+			<Switch
+				checked={value === true}
+				onCheckedChange={(checked) => onChange(checked)}
+				aria-labelledby={labelId}
+				aria-required={required ? true : undefined}
+			/>
 		</div>
 	);
 }
@@ -71,6 +83,8 @@ function SelectField({
 	label,
 	description,
 	requiredMark,
+	htmlFor,
+	required,
 	placeholder,
 	value,
 	scope,
@@ -78,9 +92,9 @@ function SelectField({
 }: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "scope" | "onChange"> & { placeholder?: string | undefined }) {
 	return (
 		<div>
-			<FieldHeading label={label} description={description} requiredMark={requiredMark} />
+			<FieldHeading label={label} description={description} requiredMark={requiredMark} htmlFor={htmlFor} />
 			<Select value={asText(value)} onValueChange={(next) => onChange(next)}>
-				<SelectTrigger className="mt-1.5 w-full">
+				<SelectTrigger id={htmlFor} aria-required={required ? true : undefined} className="mt-1.5 w-full">
 					<SelectValue placeholder={placeholder ?? "—"} />
 				</SelectTrigger>
 				<SelectContent>
@@ -100,6 +114,8 @@ function StandardField({
 	label,
 	description,
 	requiredMark,
+	htmlFor,
+	required,
 	placeholder,
 	value,
 	onChange,
@@ -110,6 +126,8 @@ function StandardField({
 	if (node.input === "textarea") {
 		inputControl = (
 			<Textarea
+				id={htmlFor}
+				aria-required={required ? true : undefined}
 				className="mt-1.5"
 				value={asText(value)}
 				placeholder={placeholder}
@@ -121,6 +139,8 @@ function StandardField({
 		inputControl = (
 			<NumberFieldInput
 				key={typeof value === "number" ? String(value) : ""}
+				id={htmlFor}
+				required={required}
 				value={value}
 				placeholder={placeholder}
 				min={node.min}
@@ -132,6 +152,8 @@ function StandardField({
 	} else {
 		inputControl = (
 			<Input
+				id={htmlFor}
+				aria-required={required ? true : undefined}
 				className="mt-1.5"
 				type={type}
 				value={asText(value)}
@@ -143,7 +165,7 @@ function StandardField({
 
 	return (
 		<div>
-			<FieldHeading label={label} description={description} requiredMark={requiredMark} />
+			<FieldHeading label={label} description={description} requiredMark={requiredMark} htmlFor={htmlFor} />
 			{inputControl}
 		</div>
 	);
@@ -151,15 +173,34 @@ function StandardField({
 
 /** Renders one form field with the host's input components. */
 export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) {
+	const controlId = useId();
+
 	if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) return null;
 
 	const label = resolveLabel(node.label, scope);
 	const description = node.description ? resolveLabel(node.description, scope) : undefined;
 	const placeholder = node.placeholder ? resolveLabel(node.placeholder, scope) : undefined;
-	const requiredMark = node.required ? <span className="text-destructive">{m.common_required_mark()}</span> : null;
+	const requiredMark = node.required ? (
+		<>
+			<span className="text-destructive" aria-hidden="true">
+				{m.common_required_mark()}
+			</span>
+			<span className="sr-only">{`(${m.common_required()})`}</span>
+		</>
+	) : null;
 
 	if (node.input === "switch" || node.input === "checkbox") {
-		return <BooleanField label={label} description={description} requiredMark={requiredMark} value={value} onChange={onChange} />;
+		return (
+			<BooleanField
+				label={label}
+				description={description}
+				requiredMark={requiredMark}
+				labelId={`${controlId}-label`}
+				required={node.required}
+				value={value}
+				onChange={onChange}
+			/>
+		);
 	}
 
 	if (node.input === "select") {
@@ -172,6 +213,8 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 				label={label}
 				description={description}
 				requiredMark={requiredMark}
+				htmlFor={controlId}
+				required={node.required}
 				placeholder={placeholder}
 			/>
 		);
@@ -185,6 +228,8 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 			label={label}
 			description={description}
 			requiredMark={requiredMark}
+			htmlFor={controlId}
+			required={node.required}
 			placeholder={placeholder}
 		/>
 	);
@@ -193,6 +238,8 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 /** Number fields keep a text draft and commit only a finite value on blur/Enter
  * — `Number("")` was 0 and partial input produced NaN. */
 function NumberFieldInput({
+	id,
+	required,
 	value,
 	placeholder,
 	min,
@@ -200,6 +247,8 @@ function NumberFieldInput({
 	step,
 	onChange,
 }: {
+	id?: string | undefined;
+	required?: boolean;
 	value: unknown;
 	placeholder?: string | undefined;
 	min?: number | undefined;
@@ -223,6 +272,8 @@ function NumberFieldInput({
 
 	return (
 		<Input
+			id={id}
+			aria-required={required ? true : undefined}
 			className="mt-1.5"
 			type="number"
 			value={draft}

@@ -1,4 +1,10 @@
-import type { PluginLocalizedText, PluginSchemaAction, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+import type {
+	PluginLocalizedText,
+	PluginSchemaAction,
+	PluginSchemaFieldNode,
+	PluginSchemaNode,
+	PluginUiSchemaSurface,
+} from "@reelvault/sdk/plugin";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
@@ -9,9 +15,9 @@ import { toast } from "@/utils/toast-facade";
 import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
-import { actionConfirmation, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
+import { actionConfirmation, evaluateCondition, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
 import { bumpSchemaRefresh, subscribeSchemaRefresh } from "./refresh-bus";
-import { collectSchemaDefaults, mergeSchemaDefaults } from "./schema-defaults";
+import { childLists, collectSchemaDefaults, mergeSchemaDefaults } from "./schema-defaults";
 
 export interface SchemaRuntime {
 	scope: SchemaScope;
@@ -43,6 +49,68 @@ type NavigateFn = ReturnType<typeof useNavigate>;
 function navigateToInternalPath(navigate: NavigateFn, href: string): void {
 	const safeHref = safeInternalPath(href);
 	if (safeHref !== undefined) detach(navigate({ href: safeHref }));
+}
+
+/** `dataErrors` key carrying the submit-validation message into the surface alert. */
+const REQUIRED_ERROR_KEY = "validation";
+
+/** A required number must be finite and inside its declared range; other inputs need a non-blank value. */
+function isMissingRequiredValue(node: PluginSchemaFieldNode, value: unknown): boolean {
+	if (node.input === "number") {
+		let numeric = Number.NaN;
+		if (typeof value === "number") numeric = value;
+		else if (typeof value === "string" && value.trim() !== "") numeric = Number(value);
+
+		if (!Number.isFinite(numeric)) return true;
+		if (node.min !== undefined && numeric < node.min) return true;
+		if (node.max !== undefined && numeric > node.max) return true;
+
+		return false;
+	}
+
+	if (typeof value === "string") return value.trim() === "";
+	if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") return false;
+
+	return value === null || value === undefined;
+}
+
+/**
+ * Labels of the visible required fields a `submit` would send empty. Switches
+ * always carry a value; fields hidden by their own condition or by an untaken
+ * `if` branch are not visible and never block submission.
+ */
+function missingRequiredLabels(nodes: PluginSchemaNode[], scope: SchemaScope): string[] {
+	const labels: string[] = [];
+	const walk = (list: PluginSchemaNode[]): void => {
+		for (const node of list) {
+			if (node.type === "field") {
+				if (!node.required || node.input === "switch" || node.input === "checkbox") continue;
+				if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) continue;
+				if (isMissingRequiredValue(node, scope.form[node.name])) labels.push(resolveLabel(node.label, scope));
+
+				continue;
+			}
+
+			if (node.type === "if") {
+				const branch = evaluateCondition(node.condition, scope) ? node.content : node.otherwise;
+				if (branch) walk(branch);
+
+				continue;
+			}
+
+			for (const children of childLists(node)) walk(children);
+		}
+	};
+	walk(nodes);
+
+	return labels;
+}
+
+/** The alert message for a blocked submit, or `undefined` when every visible required field is valid. */
+function submitValidationError(schema: PluginUiSchemaSurface, scope: SchemaScope): string | undefined {
+	const missing = missingRequiredLabels(schema.body, scope);
+
+	return missing.length > 0 ? m.plugins_schema_required_missing({ fields: missing.join(", ") }) : undefined;
 }
 
 export function useSchemaRuntime(
@@ -186,22 +254,38 @@ export function useSchemaRuntime(
 		);
 	};
 
+	/**
+	 * The host owns the schema's `required` contract: an empty required field
+	 * blocks the request and names the fields in the surface alert.
+	 */
+	const runSubmit = (action: Extract<PluginSchemaAction, { type: "submit" }>, scope: SchemaScope): void => {
+		const validationError = submitValidationError(schema, scope);
+		setDataErrors((previous) => {
+			if (validationError !== undefined) return { ...previous, [REQUIRED_ERROR_KEY]: validationError };
+			if (previous[REQUIRED_ERROR_KEY]) return { ...previous, [REQUIRED_ERROR_KEY]: "" };
+
+			return previous;
+		});
+		if (validationError !== undefined) return;
+
+		const body = resolveTemplate({ ...scope.form, ...action.body }, scope);
+		runRequest(
+			String(resolveTemplate(action.path, scope)),
+			{
+				method: action.method ?? "POST",
+				body: isRecord(body) ? body : undefined,
+			},
+			action,
+			scope,
+		);
+	};
+
 	const runAction = (action: PluginSchemaAction, scope: SchemaScope): void => {
 		switch (action.type) {
-			case "submit": {
-				const body = resolveTemplate({ ...scope.form, ...action.body }, scope);
-				runRequest(
-					String(resolveTemplate(action.path, scope)),
-					{
-						method: action.method ?? "POST",
-						body: isRecord(body) ? body : undefined,
-					},
-					action,
-					scope,
-				);
+			case "submit":
+				runSubmit(action, scope);
 
 				return;
-			}
 			case "call":
 			case "delete": {
 				const method = action.type === "delete" ? "DELETE" : (action.method ?? "POST");
