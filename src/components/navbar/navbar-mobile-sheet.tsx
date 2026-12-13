@@ -12,7 +12,7 @@ import { NavbarSheetLibraries } from "./navbar-library-menu";
 import { NAVBAR_ACTIVE_CLASS } from "./navbar-links";
 import { setNavbarMobileMenuOpen, useNavbarMobileMenu } from "./navbar-mobile-menu-store";
 import { NavbarProfilePolicyHint } from "./navbar-profile-policy-hint";
-import { useNavbarEntries } from "./use-navbar-entries";
+import type { NavbarEntry } from "./use-navbar-entries";
 import { useProfileMenu } from "./use-profile-menu";
 
 /** One row of the sheet: navigation entries, profile destinations and plugin actions share it. */
@@ -29,9 +29,8 @@ function closeSheet() {
  * Mobile and tablet navigation. Everything below xl lives here, including the profile
  * menu, so account pages are one tap away instead of a dropdown nested in the sheet.
  */
-export function NavbarMobileSheet() {
+export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 	const open = useNavbarMobileMenu();
-	const { core, plugins } = useNavbarEntries();
 	const { profileName, avatarUrl, policy, links, logout, isLoggingOut } = useProfileMenu();
 	useOverlayHistory(open, closeSheet);
 
@@ -75,7 +74,7 @@ export function NavbarMobileSheet() {
 				</SheetHeader>
 
 				<nav aria-label={m.components_navbar_catalog_tagline()} className="flex flex-col gap-1 px-4">
-					{[...core, ...plugins].map(({ href, label, Icon, isActive, libraryType }) => (
+					{entries.map(({ href, label, Icon, libraryType }) => (
 						<div key={href} className="flex flex-col gap-1">
 							<SheetClose
 								nativeButton={false}
@@ -83,8 +82,10 @@ export function NavbarMobileSheet() {
 									<Link
 										to={href}
 										preloadDelay={250}
-										aria-current={isActive ? "page" : undefined}
-										className={cn(SHEET_ROW_CLASS, isActive ? NAVBAR_ACTIVE_CLASS : SHEET_ROW_IDLE_CLASS)}
+										className={SHEET_ROW_CLASS}
+										activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
+										inactiveProps={{ className: SHEET_ROW_IDLE_CLASS }}
+										activeOptions={{ includeSearch: false }}
 									/>
 								}
 							>

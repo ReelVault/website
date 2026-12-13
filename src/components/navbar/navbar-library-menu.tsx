@@ -169,13 +169,13 @@ export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
 	return (
 		<NavigationMenu className="ml-8 hidden xl:flex" align="start">
 			<NavigationMenuList>
-				{entries.map(({ href, label, Icon, isActive, libraryType }) => (
+				{entries.map(({ href, label, Icon, libraryType }) => (
 					<NavigationMenuItem key={href}>
 						{libraryType ? (
 							<>
 								<NavigationMenuTrigger
 									nativeButton={false}
-									render={<Link to={href} preloadDelay={250} aria-current={isActive ? "page" : undefined} />}
+									render={<Link to={href} preloadDelay={250} activeOptions={{ includeSearch: false }} />}
 								>
 									<Icon aria-hidden="true" />
 									{label}
@@ -185,7 +185,7 @@ export function NavbarLibraryMenu({ entries }: { entries: NavbarEntry[] }) {
 								</NavigationMenuContent>
 							</>
 						) : (
-							<Link to={href} preloadDelay={250} aria-current={isActive ? "page" : undefined} className={navigationMenuTriggerStyle()}>
+							<Link to={href} preloadDelay={250} activeOptions={{ includeSearch: false }} className={navigationMenuTriggerStyle()}>
 								<Icon aria-hidden="true" />
 								{label}
 							</Link>

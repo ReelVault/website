@@ -1,6 +1,7 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RealtimeStatusIndicator } from "@/components/realtime-status-indicator";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { Logo } from "../logo";
 import { NavbarBottomBar } from "./navbar-bottom-bar";
@@ -15,8 +16,13 @@ import { NavbarSearchGroup } from "./navbar-search-group";
 import { useNavbarEntries } from "./use-navbar-entries";
 
 export function AppNavbar() {
-	const { pathname } = useLocation();
+	// Entries are pathname-free data computed once here; each surface's Links
+	// own their active state, so location publishes re-render no navbar body.
 	const { core, plugins } = useNavbarEntries();
+	const allEntries = [...core, ...plugins];
+	// CSS-hidden representations stay unmounted outside their breakpoint band.
+	const isMdUp = useMediaQuery("(min-width: 768px)");
+	const isXl = useMediaQuery("(min-width: 1280px)");
 
 	return (
 		<>
@@ -35,28 +41,26 @@ export function AppNavbar() {
 						<Logo className="h-7 w-auto transition-transform group-hover:scale-[1.02]" />
 					</Link>
 
-					<div className="ml-8 hidden w-full items-center justify-center gap-1 md:flex xl:hidden">
-						{core.slice(0, PRIMARY_MOBILE_LINK_COUNT).map(({ href, label, Icon, isActive }) => (
-							<Link
-								key={href}
-								to={href}
-								preloadDelay={250}
-								aria-current={isActive ? "page" : undefined}
-								className={cn(
-									"flex min-h-12 max-w-24 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors",
-									{
-										[NAVBAR_ACTIVE_CLASS]: isActive,
-										"text-foreground/80 hover:bg-muted/40 hover:text-foreground": !isActive,
-									},
-								)}
-							>
-								<Icon className="size-5" aria-hidden="true" />
-								<span>{label}</span>
-							</Link>
-						))}
-					</div>
+					{isMdUp && !isXl && (
+						<div className="ml-8 hidden w-full items-center justify-center gap-1 md:flex xl:hidden">
+							{core.slice(0, PRIMARY_MOBILE_LINK_COUNT).map(({ href, label, Icon }) => (
+								<Link
+									key={href}
+									to={href}
+									preloadDelay={250}
+									className="flex min-h-12 max-w-24 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
+									activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
+									inactiveProps={{ className: "text-foreground/80 hover:bg-muted/40 hover:text-foreground" }}
+									activeOptions={{ includeSearch: false }}
+								>
+									<Icon className="size-5" aria-hidden="true" />
+									<span>{label}</span>
+								</Link>
+							))}
+						</div>
+					)}
 
-					<NavbarLibraryMenu entries={[...core, ...plugins]} />
+					{isXl && <NavbarLibraryMenu entries={allEntries} />}
 
 					<div className="ml-auto flex items-center gap-2">
 						<RealtimeStatusIndicator />
@@ -73,13 +77,13 @@ export function AppNavbar() {
 							<NavbarProfile />
 						</div>
 
-						<NavbarMobileSheet />
+						{!isXl && <NavbarMobileSheet entries={allEntries} />}
 					</div>
 				</div>
 			</nav>
 			{/* Bottom navigation bar (below md). Outside <nav>: its backdrop-filter would make the bar
 		    position against the navbar instead of the viewport. */}
-			<NavbarBottomBar pathname={pathname} />
+			<NavbarBottomBar links={core.slice(0, PRIMARY_MOBILE_LINK_COUNT)} />
 		</>
 	);
 }

@@ -14,12 +14,11 @@ const DESKTOP_SEARCH_QUERY = "(min-width: 1536px)";
  * Ctrl/Cmd+K shortcut now opens the command palette, which offers a search jump.
  */
 export function NavbarSearchGroup() {
-	const { pathname } = useLocation();
+	// Boolean selector: this body re-executes only when /search entry flips.
+	const isActive = useLocation({ select: (location) => location.pathname === "/search" });
 	const isDesktopSearch = useMediaQuery(DESKTOP_SEARCH_QUERY);
-	const isActive = pathname === "/search";
 
 	const label = m.components_search_open_shortcut();
-	const activeProps = isActive ? { "aria-current": "page" as const } : {};
 	const handleSearchLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
 		if (!isActive || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
@@ -35,7 +34,7 @@ export function NavbarSearchGroup() {
 				size="icon-lg"
 				className="2xl:hidden"
 				nativeButton={false}
-				render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} {...activeProps} />}
+				render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} activeOptions={{ includeSearch: false }} />}
 			>
 				<Search data-icon="inline-start" aria-hidden="true" />
 			</Button>
@@ -46,7 +45,7 @@ export function NavbarSearchGroup() {
 					size="lg"
 					className="w-64"
 					nativeButton={false}
-					render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} {...activeProps} />}
+					render={<Link to="/search" preloadDelay={250} onClick={handleSearchLinkClick} activeOptions={{ includeSearch: false }} />}
 				>
 					<Search aria-hidden="true" />
 					<span className="flex-1 text-left">{m.components_navbar_search_catalog()}</span>

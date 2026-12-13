@@ -1,5 +1,4 @@
 import type { LibraryType } from "@reelvault/sdk";
-import { useLocation } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { resolvePluginText, usePluginNavPages } from "@/client/hooks/use-plugin-ui";
@@ -10,12 +9,11 @@ import { filterHiddenPages } from "@/utils/hidden-pages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 import { NAVBAR_LINKS } from "./navbar-links";
 
-/** One menu entry, resolved for the current route. Core entries come first, then plugin pages. */
+/** One menu entry. Active state is the router `Link`'s own subscription, not computed here. */
 export interface NavbarEntry {
 	href: string;
 	label: string;
 	Icon: LucideIcon;
-	isActive: boolean;
 	libraryType?: LibraryType;
 }
 
@@ -35,18 +33,15 @@ export function useVisibleNavbarLinks() {
 		.filter((link) => link.libraryType !== "local_videos" || hasLocalVideos);
 }
 
-/** Menu entries shared by the top navbar and the mobile sheet. */
+/** Menu entries shared by the top navbar and the mobile sheet. Pathname-free by design. */
 export function useNavbarEntries(): { core: NavbarEntry[]; plugins: NavbarEntry[] } {
-	const { pathname } = useLocation();
 	const { pages: pluginNavPages } = usePluginNavPages("user");
 	const coreLinks = useVisibleNavbarLinks();
-	const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 	const core = coreLinks.map(({ label, href, icon, libraryType }) => ({
 		href,
 		label,
 		Icon: icon,
-		isActive: isActive(href),
 		libraryType,
 	}));
 
@@ -58,7 +53,6 @@ export function useNavbarEntries(): { core: NavbarEntry[]; plugins: NavbarEntry[
 			href,
 			label: resolvePluginText(page.name, page.defaultLocale),
 			Icon: getPluginIcon(page.icon),
-			isActive: isActive(href),
 		};
 	});
 
