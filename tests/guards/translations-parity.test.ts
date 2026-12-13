@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -21,7 +21,13 @@ function readCatalogue(locale: string): Record<string, unknown> {
 	return parsed;
 }
 
-const LOCALES = ["pl", "es", "de", "fr", "pt", "it"];
+// Derived from the catalogue directory so a new locale file is guarded
+// automatically instead of needing a hand-maintained list entry.
+const LOCALES = readdirSync(MESSAGES)
+	.filter((file) => file.endsWith(".json"))
+	.map((file) => file.slice(0, -".json".length))
+	.filter((locale) => locale !== "en")
+	.toSorted();
 const en = readCatalogue("en");
 const catalogues = LOCALES.map((locale) => [locale, readCatalogue(locale)] as const);
 
