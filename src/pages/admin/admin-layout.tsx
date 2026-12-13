@@ -196,6 +196,7 @@ function AdminActiveWorkersLeaf() {
 	return (
 		<Link
 			to="/admin/worker"
+			preloadDelay={250}
 			className="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors md:flex"
 		>
 			<Zap className="size-3 animate-pulse" />
@@ -236,7 +237,7 @@ function AdminVersionStatus() {
 	const newerVersion = status.serverLatest?.version ?? status.webLatest?.version ?? "";
 
 	return (
-		<Link to="/admin/updates" className="hidden md:inline-flex">
+		<Link to="/admin/updates" preloadDelay={250} className="hidden md:inline-flex">
 			<StatusBadge
 				status={newer ? "warning" : "success"}
 				label={newer ? m.admin_updates_update_available({ version: newerVersion }) : m.admin_updates_up_to_date()}
