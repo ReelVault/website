@@ -89,6 +89,14 @@ export function NavigationFocus() {
 	// keeps a search-only push from leaking into a later popstate to a
 	// different page.
 	const forwardPathnameRef = useRef<string | null>(null);
+	// The landmark on screen when the forward navigation started, captured
+	// synchronously by the history subscriber below — before any commit can
+	// replace it, so it always names the outgoing page's main.
+	const forwardOutgoingMainRef = useRef<HTMLElement | null>(null);
+	// The pathname the router most recently finished rendering, recorded on
+	// every `onRendered` (pending or not): `onRendered` can fire from a layout
+	// effect before this component's passive pathname effect runs.
+	const lastRenderedPathnameRef = useRef<string | null>(null);
 	const previousPathnameRef = useRef<string | null>(null);
 	// A forward navigation whose landmark has not been focused yet. The
 	// outgoing landmark is remembered so the retry loop can tell the new
@@ -100,8 +108,11 @@ export function NavigationFocus() {
 		const unsubscribeHistory = router.history.subscribe(({ action, location }) => {
 			if (action.type === "PUSH" || action.type === "REPLACE") {
 				forwardPathnameRef.current = location.pathname;
+				forwardOutgoingMainRef.current = document.getElementById("main-content");
 			} else {
 				// Popstate owns focus/scroll restoration: drop any pending focus.
+				forwardPathnameRef.current = null;
+				forwardOutgoingMainRef.current = null;
 				pendingFocusRef.current = null;
 				cancelFocusRetry(focusFrameRef);
 			}
@@ -109,6 +120,7 @@ export function NavigationFocus() {
 		// Fires after the new matches commit, so the landmark found here is the
 		// new page's (or the persistent layout main that wraps it).
 		const unsubscribeRendered = router.subscribe("onRendered", (event) => {
+			lastRenderedPathnameRef.current = event.toLocation.pathname;
 			const pending = pendingFocusRef.current;
 			if (!pending || pending.pathname !== event.toLocation.pathname) return;
 
@@ -128,9 +140,23 @@ export function NavigationFocus() {
 		previousPathnameRef.current = pathname;
 		const shouldFocus = forwardPathnameRef.current === pathname && previousPathname !== null && previousPathname !== pathname;
 		forwardPathnameRef.current = null;
+		const outgoingMain = forwardOutgoingMainRef.current;
+		forwardOutgoingMainRef.current = null;
 		if (!shouldFocus) return;
 
-		pendingFocusRef.current = { pathname, outgoingMain: document.getElementById("main-content") };
+		pendingFocusRef.current = { pathname, outgoingMain };
+		// Hot navigation: the new page (or its render event) already committed,
+		// so the landmark on screen is not the outgoing one — focus it now
+		// instead of waiting for an `onRendered` that may already have fired.
+		// A still-pending chunk or a persistent layout main (same node) falls
+		// through to the `onRendered`/retry wait below.
+		const currentMain = document.getElementById("main-content");
+		if (currentMain && (currentMain !== outgoingMain || lastRenderedPathnameRef.current === pathname)) {
+			focusCurrentMain(pendingFocusRef, focusFrameRef);
+
+			return;
+		}
+
 		scheduleFocusRetry(pendingFocusRef, focusFrameRef);
 	}, [pathname]);
 

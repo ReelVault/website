@@ -147,6 +147,29 @@ describe("NavigationFocus", () => {
 		expect(document.activeElement).not.toBe(main);
 	});
 
+	test("an onRendered fired before the passive effects still focuses the new main", () => {
+		const view = render(harness());
+		const outgoing = view.getByText("content");
+
+		// The router emits onRendered from a layout effect, which can beat this
+		// component's passive pathname effect: pendingFocus is not set yet when
+		// the event fires, and the DOM still shows the outgoing page.
+		location.pathname = "/series";
+		location.href = "/series";
+		act(() => historyListener?.({ action: { type: "PUSH" }, location: { pathname: "/series" } }));
+		act(() => renderedListener?.({ toLocation: { pathname: "/series" } }));
+		expect(document.activeElement).not.toBe(outgoing);
+
+		// The commit lands and the passive effect runs: the landmark on screen
+		// is no longer the one captured at history time, so focus moves now
+		// instead of waiting for a second onRendered that never comes.
+		view.rerender(harnessWith("next content"));
+		const incoming = view.getByText("next content");
+
+		expect(incoming).not.toBe(outgoing);
+		expect(document.activeElement).toBe(incoming);
+	});
+
 	test("a search-only push does not move focus, nor leak into a later popstate", () => {
 		const view = render(harness());
 		const main = view.getByText("content");
