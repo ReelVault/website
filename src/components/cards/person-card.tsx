@@ -2,7 +2,7 @@ import type { RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, ImageDown, RefreshCw, Shield, User } from "lucide-react";
 import { useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import {
 	ContextMenu,
@@ -31,7 +31,7 @@ export function PersonContextMenuContent({
 	onRefresh: (id: string) => void;
 	onRefreshImage: (id: string) => void;
 }) {
-	const { hasPermission } = useViewer();
+	const { hasPermission } = useMePermissions();
 	const canManage = hasPermission("metadata.edit");
 
 	return (

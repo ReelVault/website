@@ -5,7 +5,7 @@ import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
@@ -41,7 +41,7 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const [isInteracted, setIsInteracted] = useState(false);
 
 	// Cards have no per-item action block; the viewer is the only source of permissions.
-	const { hasPermission } = useViewer();
+	const { hasPermission } = useMePermissions();
 	const canEdit = hasPermission("metadata.edit");
 	const canRefresh = hasPermission("metadata.refresh");
 

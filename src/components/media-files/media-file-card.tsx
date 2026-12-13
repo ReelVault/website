@@ -4,7 +4,7 @@ import { Clock, Download, FileVideo, FolderOpen, HardDrive, Layers, Monitor, Pla
 import { Suspense, startTransition, useState } from "react";
 import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { CopyIcon } from "@/components/copy-icon";
 import { preloadOfflineDownloadDialog, preloadReassignMediaFileDialog } from "@/components/lazy-dialog-preloads";
 import { LazyOfflineDownloadDialog, LazyReassignMediaFileDialog } from "@/components/lazy-dialogs";
@@ -370,7 +370,7 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 	const { hasCopied: copied, copy } = useCopyToClipboard();
 	const [showDownloadDialog, setShowDownloadDialog] = useState(false);
 	const [showReassignDialog, setShowReassignDialog] = useState(false);
-	const { hasPermission, capabilities } = useViewer();
+	const { hasPermission, capabilities } = useMePermissions();
 	const canManageFiles = hasPermission("media.manage");
 	const downloadsEnabled = capabilities.downloads !== false;
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);

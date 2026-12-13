@@ -2,7 +2,7 @@ import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Copy, Eye, Shield } from "lucide-react";
-import { useViewer } from "@/client/hooks/use-viewer";
+import { useMePermissions } from "@/client/hooks/use-viewer";
 import { defineFields } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +37,7 @@ export function CollectionCard({
 	highlight: boolean;
 	metadata: RequireFields<MetadataWithRelation, typeof collectionFields>;
 }) {
-	const { hasPermission } = useViewer();
+	const { hasPermission } = useMePermissions();
 	const canManage = hasPermission("metadata.edit");
 	const backdropId = getMetadataBackdrop(metadata)?.id;
 
