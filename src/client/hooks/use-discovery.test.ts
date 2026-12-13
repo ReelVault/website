@@ -59,7 +59,7 @@ describe("discover shelves", () => {
 		await run(discoveryShelfQueryOptions("trending"));
 
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: CARD_FIELDS, include: "reasons" }],
+			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons"] }],
 			["trending", { limit: 12, fields: CARD_FIELDS }],
 		]);
 	});

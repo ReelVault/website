@@ -5,6 +5,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
+import { libraryDetailQueryOptions } from "../library-queries";
 import { adminMediaFileFields } from "../utils/fields";
 import { pollWhile } from "../utils/poll-while";
 import { emptyToUndefined } from "../utils/query-helpers";
@@ -101,6 +102,14 @@ export function useAdminMediaFile(mediaFileId: string) {
 		enabled: Boolean(mediaFileId),
 		queryFn: () => reelvault.media.getById(mediaFileId),
 		staleTime: 120_000,
+	});
+}
+
+/** The library of one media file: the by-id response carries only `libraryId`. */
+export function useMediaFileLibrary(libraryId: string | undefined) {
+	return useQuery({
+		...libraryDetailQueryOptions(libraryId ?? ""),
+		enabled: Boolean(libraryId),
 	});
 }
 

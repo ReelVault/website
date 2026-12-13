@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { useAdminMediaFile, useAdminRefreshMediaFile, useAdminUpdateMediaFile } from "@/client/hooks/use-admin-media";
+import { useAdminMediaFile, useAdminRefreshMediaFile, useAdminUpdateMediaFile, useMediaFileLibrary } from "@/client/hooks/use-admin-media";
 import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
@@ -29,6 +29,9 @@ export default function MediaFileEditor() {
 	const [form, setForm] = useState<FormState>(emptyForm);
 
 	const mediaQuery = useAdminMediaFile(mediaFileId);
+	// `GET /media-files/:id` returns `libraryId`, not the library relation; resolve it for the
+	// header/sidebar that read the library name and type.
+	const libraryQuery = useMediaFileLibrary(mediaQuery.data?.libraryId);
 	const { updateMediaFile, isUpdating } = useAdminUpdateMediaFile();
 	const { refreshMediaFile, isRefreshing, refreshStatus } = useAdminRefreshMediaFile();
 
@@ -55,7 +58,7 @@ export default function MediaFileEditor() {
 
 	if (!mediaFileId) return <AppErrorState title={m.admin_media_no_identifier_back_to_list()} />;
 
-	if (mediaQuery.isLoading) {
+	if (mediaQuery.isLoading || libraryQuery.isLoading) {
 		return (
 			<div className="flex flex-col gap-6">
 				<EditorHeaderSkeleton />
@@ -72,7 +75,11 @@ export default function MediaFileEditor() {
 		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
 	}
 
-	const file = mediaQuery.data;
+	if (libraryQuery.isError || !libraryQuery.data) {
+		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={libraryQuery.error} />;
+	}
+
+	const file = { ...mediaQuery.data, library: libraryQuery.data };
 	const set = <K extends keyof FormState>(field: K, value: FormState[K]) => setForm((current) => ({ ...current, [field]: value }));
 
 	const save = () => {

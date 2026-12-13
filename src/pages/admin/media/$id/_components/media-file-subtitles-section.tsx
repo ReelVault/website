@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { FileText, Subtitles, Upload } from "lucide-react";
 import { useState } from "react";
 import { CopyIcon } from "@/components/copy-icon";
@@ -13,14 +13,14 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { MediaFileSubtitleUploadForm } from "./media-file-subtitle-upload-form";
 
-const EMPTY_SUBTITLES: MediaFileWithRelation["subtitles"] = [];
+const EMPTY_SUBTITLES: NonNullable<AdminMediaFile["subtitles"]> = [];
 
 export function MediaFileSubtitlesSection({
 	mediaFileId,
 	subtitles,
 }: {
 	mediaFileId: string;
-	subtitles?: MediaFileWithRelation["subtitles"];
+	subtitles?: AdminMediaFile["subtitles"];
 }) {
 	const subtitleList = subtitles ?? EMPTY_SUBTITLES;
 	const [uploadOpen, setUploadOpen] = useState(false);
@@ -52,7 +52,7 @@ export function MediaFileSubtitlesSection({
 	);
 }
 
-function SubtitleRow({ subtitle }: { subtitle: NonNullable<MediaFileWithRelation["subtitles"]>[number] }) {
+function SubtitleRow({ subtitle }: { subtitle: NonNullable<AdminMediaFile["subtitles"]>[number] }) {
 	const { hasCopied, copy } = useCopyToClipboard();
 	const isEmbedded = subtitle.type === "embedded";
 

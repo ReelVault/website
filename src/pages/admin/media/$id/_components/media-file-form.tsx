@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { MediaFileDiagnosticsSection } from "./media-file-diagnostics-section";
 import { MediaFileLocationSection } from "./media-file-location-section";
 import { MediaFileParamsSection } from "./media-file-params-section";
@@ -19,7 +19,7 @@ export interface FormState {
 
 interface MediaFileFormProps {
 	form: FormState;
-	file?: MediaFileWithRelation;
+	file?: AdminMediaFile;
 	onChange: <K extends keyof FormState>(field: K, value: FormState[K]) => void;
 }
 

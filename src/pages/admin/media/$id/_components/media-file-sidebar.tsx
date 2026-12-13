@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { useNavigate } from "@tanstack/react-router";
 import { detach } from "@/lib/detach";
 import { MediaFileMetadataCard } from "./media-file-metadata-card";
@@ -7,7 +7,7 @@ import { MediaFileStreamsSection } from "./media-file-streams-section";
 import { MediaFileSubtitlesSection } from "./media-file-subtitles-section";
 
 interface MediaFileSidebarProps {
-	file: MediaFileWithRelation;
+	file: AdminMediaFile;
 }
 
 export function MediaFileSidebar({ file }: MediaFileSidebarProps) {

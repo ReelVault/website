@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { Link } from "@tanstack/react-router";
 import { Clapperboard, ExternalLink, Layers, Tv } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,7 +13,7 @@ import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 
-export function MediaFileMetadataCard({ file, onOpenReassign }: { file: MediaFileWithRelation; onOpenReassign: () => void }) {
+export function MediaFileMetadataCard({ file, onOpenReassign }: { file: AdminMediaFile; onOpenReassign: () => void }) {
 	const isMovie = file.library.type === "movies";
 
 	const { data: metadata, isLoading } = useMetadata(file.metadataId);

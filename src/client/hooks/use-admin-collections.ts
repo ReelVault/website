@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { collectionAdminFields } from "../utils/fields";
+import { collectionAdminFields, collectionDetailFields } from "../utils/fields";
 import { adminKeys, collectionKeys, metadataKeys } from "../utils/query-keys";
 
 export const COLLECTIONS_PAGE_SIZE = 25;
@@ -86,7 +86,7 @@ export function useAdminCollections(search?: string, page = 1, sort: AdminCollec
 export function useAdminCollection(collectionId: string) {
 	return useQuery({
 		queryKey: adminKeys.collectionDetail(collectionId),
-		queryFn: () => reelvault.collections.getById(collectionId, { fields: collectionAdminFields }),
+		queryFn: () => reelvault.collections.getById(collectionId, { fields: collectionDetailFields }),
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 5,
 	});

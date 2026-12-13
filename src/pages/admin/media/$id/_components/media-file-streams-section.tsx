@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { AudioLines, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -7,8 +7,8 @@ import { m } from "@/paraglide/messages";
 import { formatNumber } from "@/utils/format-utils";
 
 interface MediaFileStreamsSectionProps {
-	videoStreams?: MediaFileWithRelation["videoStreams"];
-	audioStreams?: MediaFileWithRelation["audioStreams"];
+	videoStreams?: AdminMediaFile["videoStreams"];
+	audioStreams?: AdminMediaFile["audioStreams"];
 }
 
 export function MediaFileStreamsSection({ videoStreams, audioStreams }: MediaFileStreamsSectionProps) {

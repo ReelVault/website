@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Clapperboard, Clock, FileVideo, HardDrive, Layers, RefreshCw, Save, Search, ShieldCheck, Trash2, Tv } from "lucide-react";
 import { useDeleteTrickplay } from "@/client/hooks/use-admin-trickplay";
@@ -14,7 +14,7 @@ import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 
 interface MediaFileHeaderProps {
-	file: MediaFileWithRelation;
+	file: AdminMediaFile;
 	mediaFileId: string;
 	isRefreshing: boolean;
 	isUpdating: boolean;

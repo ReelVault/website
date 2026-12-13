@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useAdminMediaFile } from "@/client/hooks/use-admin-media";
+import { useAdminMediaFile, useMediaFileLibrary } from "@/client/hooks/use-admin-media";
 import { useMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { IdentifyPanel } from "@/components/identify/identify-panel";
@@ -12,8 +12,9 @@ export default function MediaFileReidentifyPage() {
 	const { id: mediaFileId } = useParams({ from: "/admin/media/$id_/reidentify" });
 	const navigate = useNavigate();
 	const mediaQuery = useAdminMediaFile(mediaFileId);
+	const libraryQuery = useMediaFileLibrary(mediaQuery.data?.libraryId);
 
-	if (mediaQuery.isLoading) return <AppLoadingState label={m.components_media_file_reidentify()} className="min-h-screen" />;
+	if (mediaQuery.isLoading || libraryQuery.isLoading) return <AppLoadingState label={m.components_media_file_reidentify()} className="min-h-screen" />;
 	if (mediaQuery.isError || !mediaQuery.data) {
 		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
 	}
@@ -25,7 +26,7 @@ export default function MediaFileReidentifyPage() {
 			key={mediaFileId}
 			mediaFileId={mediaFileId}
 			metadataId={file.metadataId}
-			mediaType={file.library.type === "movies" ? "movie" : "tv_show"}
+			mediaType={libraryQuery.data?.type === "movies" ? "movie" : "tv_show"}
 			onDone={() => detach(() => navigate({ to: "/admin/media/$id", params: { id: mediaFileId } }))}
 		/>
 	);

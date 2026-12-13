@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { Link } from "@tanstack/react-router";
 import { Layers, LucideLink } from "lucide-react";
 import { CopyIcon } from "@/components/copy-icon";
@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 
 interface MediaFileRelationsSectionProps {
-	file: MediaFileWithRelation;
+	file: AdminMediaFile;
 	onOpenReassign: () => void;
 }
 

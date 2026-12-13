@@ -158,7 +158,9 @@ export default function AdminCollectionEditorPage() {
 
 			<CollectionNameCard name={name} onNameChange={handleNameChange} />
 
-			<CollectionProvidersCard providers={collection.providers} />
+			{/* API gap: GET /collections/:id no longer returns providers (the server prunes them from the
+			    detail response). The card keeps its empty state until the API exposes them again. */}
+			<CollectionProvidersCard providers={undefined} />
 
 			<CollectionSortCard sortMode={sortMode} onSortOptionClick={handleSortOptionClick} />
 

@@ -110,7 +110,9 @@ describe("server-owned next episode", () => {
 		const controller = readFileSync(join(SRC, "pages", "player", "hooks", "use-player-controller.hook.ts"), "utf8");
 
 		expect(episodesHook).not.toContain("useNextEpisode");
-		expect(episodesHook).not.toContain("episodeKeys.byMetadata(metadataId");
+		// The drawer's paged episodes query is not a next-episode source: the resolver receives
+		// only the server's next episode plus collection-mode movie data.
+		expect(controller).not.toMatch(/resolveNextEpisode\(\{[^}]*episodes/s);
 		expect(controller).not.toContain("useNextEpisode(");
 		expect(controller).toContain("toNextEpisodeInfo(viewQuery.data?.nextEpisode)");
 	});

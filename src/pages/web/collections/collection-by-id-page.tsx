@@ -66,7 +66,11 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	}
 
 	const collectionName = collectionDetailsQuery.data?.name ?? m.web_collection_fallback_name();
-	const posterImages = collectionDetailsQuery.data?.posterImages;
+	// `GET /collections/:id` returns images under `include=images`; the collage wants
+	// the poster variants with their version for cache busting.
+	const posterImages = collectionDetailsQuery.data?.images?.flatMap((image) =>
+		image.imageType === "poster" && image.data ? [{ imageId: image.data.id, updatedAt: image.data.updatedAt }] : [],
+	);
 
 	return (
 		<div className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)">

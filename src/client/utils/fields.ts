@@ -192,6 +192,19 @@ export const collectionListFields = defineFields<CollectionList>()(
 	"posterImages.updatedAt",
 );
 
+/** `GET /collections/:id` core row; `providers`, `metadataCount` and `posterImages` are not part of this response. */
+export const collectionDetailFields = defineFields<Collection>()("id", "name", "sortMode");
+
+/** The same detail row plus the `include=images` fragment the collection hero collage renders. */
+export const collectionWithImagesFields = defineFields<Collection & { images?: Array<{ imageType: string; data: { id: string; updatedAt: Date } | null }> }>()(
+	"id",
+	"name",
+	"sortMode",
+	"images.imageType",
+	"images.data.id",
+	"images.data.updatedAt",
+);
+
 /** Admin catalog grid: the columns and badges rendered by MetadataAdminCard. */
 export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
 	"id",

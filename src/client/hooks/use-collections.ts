@@ -2,7 +2,7 @@ import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import type { CollectionSort, CollectionsPageSearch } from "@/types/search-params";
 import { reelvault } from "../client";
-import { collectionListFields } from "../utils/fields";
+import { collectionListFields, collectionWithImagesFields } from "../utils/fields";
 import { collectionKeys } from "../utils/query-keys";
 
 const COLLECTIONS_PAGE_LIMIT = 12;
@@ -51,7 +51,7 @@ export function useCollections(search: CollectionsPageSearch = {}) {
 export const collectionDetailsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: collectionKeys.detail(id),
-		queryFn: () => reelvault.collections.getById(id, { fields: collectionListFields }),
+		queryFn: () => reelvault.collections.getById(id, { fields: collectionWithImagesFields, include: ["images"] }),
 		enabled: Boolean(id),
 		staleTime: 1000 * 60 * 120,
 	});

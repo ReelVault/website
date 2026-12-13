@@ -55,11 +55,12 @@ await mock.module("@/client/hooks/use-admin-media", () => ({
 			id: "file-1",
 			fileName: "Show S01E01.mkv",
 			metadataId: "meta-1",
-			library: { type: "tv_shows" },
+			libraryId: "library-1",
 		},
 		isLoading: false,
 		isError: false,
 	}),
+	useMediaFileLibrary: () => ({ data: { id: "library-1", name: "Shows", type: "tv_shows" }, isLoading: false, isError: false }),
 	useAdminScanMediaFile: () => ({
 		scanMediaFile: (value: unknown) => {
 			scanCalls.push(value);

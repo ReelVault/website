@@ -37,7 +37,7 @@ await mock.module("@/client/hooks/use-admin-media", () => ({
 			id: "file-1",
 			fileName: "Show S01E01.mkv",
 			metadataId: "meta-1",
-			library: { type: "tv_shows" },
+			library: { id: "library-1", name: "Shows", type: "tv_shows" },
 		},
 		isLoading: false,
 		isError: false,
@@ -97,7 +97,7 @@ describe("media pages", () => {
 			id: "file-1",
 			fileName: "Show S01E01.mkv",
 			metadataId: "meta-1",
-			library: { type: "tv_shows" },
+			library: { id: "library-1", name: "Shows", type: "tv_shows" },
 		};
 		const view = render(
 			<MediaFileHeader

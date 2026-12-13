@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation } from "@reelvault/sdk";
+import type { AdminMediaFile } from "./admin-media-file";
 import { Calendar, Clock, HardDrive, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
@@ -14,7 +14,7 @@ interface MediaFileDiagnosticsSectionProps {
 	duration: string;
 	size: string;
 	bitRate: string;
-	file?: MediaFileWithRelation;
+	file?: AdminMediaFile;
 }
 
 function DiagnosticTile({ icon, label, value, detail }: { icon: ReactNode; label: string; value: ReactNode; detail: string }) {

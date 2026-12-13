@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useAdminMediaFile } from "@/client/hooks/use-admin-media";
+import { useAdminMediaFile, useMediaFileLibrary } from "@/client/hooks/use-admin-media";
 import { AppErrorState } from "@/components/app-states";
 import { ReassignMediaFilePanel } from "@/components/media-files/reassign-media-file-panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,8 +11,9 @@ export default function MediaReassignPage() {
 	const { id: mediaFileId } = useParams({ from: "/admin/media/$id_/reassign" });
 	const navigate = useNavigate();
 	const mediaQuery = useAdminMediaFile(mediaFileId);
+	const libraryQuery = useMediaFileLibrary(mediaQuery.data?.libraryId);
 
-	if (mediaQuery.isLoading) {
+	if (mediaQuery.isLoading || libraryQuery.isLoading) {
 		return (
 			<div className="flex flex-col gap-4">
 				<Skeleton className="h-8 w-32" />
@@ -27,7 +28,7 @@ export default function MediaReassignPage() {
 	}
 
 	const file = mediaQuery.data;
-	const mediaType = file.library.type === "movies" ? "movie" : "tv_show";
+	const mediaType = libraryQuery.data?.type === "movies" ? "movie" : "tv_show";
 
 	return (
 		<div className="flex flex-col gap-6">
