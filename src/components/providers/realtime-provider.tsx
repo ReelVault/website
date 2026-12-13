@@ -30,6 +30,7 @@ import {
 	notificationKeys,
 	playbackSessionKeys,
 	seasonKeys,
+	viewerKeys,
 } from "@/client/utils/query-keys";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -253,14 +254,34 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 	});
 
 	// Progress ticks (≤1/s per job, throttled server-side) keep the operations
-	// list fresh between the poll fallbacks — lighter than shortening the poll.
+	// list and the single-operation header (which carries the operation's own
+	// percent) fresh — the per-job list keeps its gated poll, see use-admin-jobs.
 	useRealtimeEvent("worker:progress", () => {
-		invalidateCoalesced([adminKeys.workerOperations()]);
+		invalidateCoalesced([adminKeys.workerOperations(), adminKeys.workerOperationPrefix()]);
 	});
 
-	// Another administrator saved or reset settings: reload them so this page does not show stale values.
+	// Watch progress saved on another device: the payload names a media file,
+	// not the metadata row the progress cache keys by, so refresh the progress
+	// and continue-watching views instead of waiting out their stale time.
+	useRealtimeEvent("playback:progress:updated", () => {
+		invalidateCoalesced([mePlaybackKeys.progressAll(), mePlaybackKeys.continueWatching()]);
+	});
+
+	// Resource alerts and rescue state ride along with the resources response
+	// (their payloads stay untyped in the SDK, so nothing is read from them).
+	useRealtimeEvent("system.resource_alert", () => {
+		invalidateCoalesced([adminKeys.resources()]);
+	});
+
+	useRealtimeEvent("system.rescue_state", () => {
+		invalidateCoalesced([adminKeys.resources()]);
+	});
+
+	// Another administrator saved or reset settings: reload them so this page
+	// does not show stale values — and the announcement banner with them, since
+	// the announcement is a system setting read through its own viewer slice.
 	useRealtimeEvent("settings:changed", () => {
-		invalidateCoalesced([adminSettingsKeys.all]);
+		invalidateCoalesced([adminSettingsKeys.all, viewerKeys.announcement()]);
 	});
 
 	useRealtimeEvent("maintenance:progress", (data) => {

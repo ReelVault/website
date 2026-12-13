@@ -2,7 +2,15 @@ import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } 
 import type { TranscodeProgressResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setRealtimeConnectionAllowed } from "@/client/hooks/use-realtime";
-import { downloadKeys, libraryKeys, playbackSessionKeys } from "@/client/utils/query-keys";
+import {
+	adminKeys,
+	adminSettingsKeys,
+	downloadKeys,
+	libraryKeys,
+	mePlaybackKeys,
+	playbackSessionKeys,
+	viewerKeys,
+} from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -136,6 +144,75 @@ describe("realtime provider progress events", () => {
 		act(() => socket.receive(frame("download:progress", { jobId: "job-1", percent: 42, state: "processing" })));
 
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: downloadKeys.all }), { timeout: 3000 });
+	});
+
+	test("a download updated event invalidates the download keys", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("download:updated", { jobId: "job-1", state: "completed" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: downloadKeys.all }), { timeout: 3000 });
+	});
+
+	test("a library scan started event invalidates the scan-progress key", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("library:scan:started", { libraryId: "lib-1" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: libraryKeys.scanProgress() }), { timeout: 3000 });
+	});
+
+	test("worker failure and creation events invalidate the operations keys", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("worker:job:failed", { jobId: "job-1", workerId: "scan", type: "library-scan", errorCode: "boom" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workerOperationPrefix() }), { timeout: 3000 });
+
+		act(() => socket.receive(frame("worker:operation:created", { operationId: "op-1", type: "library-scan", status: "queued" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workerOperations() }), { timeout: 3000 });
+	});
+
+	test("a worker progress event invalidates the operations list and the single-operation prefix", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("worker:progress", { jobId: "job-1", operationId: "op-1", workerId: "scan", percent: 40 })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workerOperations() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workerOperationPrefix() }), { timeout: 3000 });
+	});
+
+	test("a playback progress event invalidates progress and continue-watching", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() =>
+			socket.receive(frame("playback:progress:updated", { mediaFileId: "file-1", position: 120, duration: 600, completed: false })),
+		);
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: mePlaybackKeys.progressAll() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: mePlaybackKeys.continueWatching() }), { timeout: 3000 });
+	});
+
+	test("system resource events invalidate the resources prefix", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("system.resource_alert", { cpu: 99 })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.resources() }), { timeout: 3000 });
+
+		act(() => socket.receive(frame("system.rescue_state", { active: true })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.resources() }), { timeout: 3000 });
+	});
+
+	test("a settings change also invalidates the announcement slice", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(frame("settings:changed", { keys: ["system.announcement"], updatedAt: "2023-11-14T22:13:20.000Z" })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminSettingsKeys.all }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.announcement() }), { timeout: 3000 });
 	});
 
 	test("a library scan progress event invalidates the scan-progress key", async () => {

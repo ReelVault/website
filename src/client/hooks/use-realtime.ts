@@ -1,4 +1,4 @@
-import type { RealtimeEnvelope, RealtimeEventMap, RealtimeResyncFrame } from "@reelvault/sdk";
+import type { RealtimeEnvelope, RealtimeEventMap, RealtimeEventName, RealtimeResyncFrame } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
 import { reelvault } from "../client";
 
@@ -494,7 +494,15 @@ export function setRealtimeConnectionAllowed(allowed: boolean): void {
 	if (!allowed) realtimeConnection.disconnect();
 }
 
-export function useRealtimeEvent<T = undefined, E extends string = string>(
+/**
+ * Names a listener may subscribe to: the SDK's declared events, plus the one
+ * carve-out the markers page listens for before the SDK declares it and the
+ * server broadcasts it (see the listener in `markers-page.tsx`). A typo'd name
+ * outside this union fails compilation instead of silently never firing.
+ */
+export type WebsiteRealtimeEventName = RealtimeEventName | "media-markers:changed";
+
+export function useRealtimeEvent<T = undefined, E extends WebsiteRealtimeEventName = WebsiteRealtimeEventName>(
 	eventType: E,
 	callback: EventCallback<[T] extends [undefined] ? (E extends keyof RealtimeEventMap ? RealtimeEventMap[E] : unknown) : T>,
 ): void {

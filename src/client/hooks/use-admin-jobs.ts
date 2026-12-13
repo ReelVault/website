@@ -1,5 +1,5 @@
-import type { PurgeWorkerHistoryOptions, WorkerJob, WorkerOperation } from "@reelvault/sdk";
-import type { QueryClient } from "@tanstack/react-query";
+import type { PurgeWorkerHistoryOptions, WorkerJob } from "@reelvault/sdk";
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -9,7 +9,20 @@ import { pollWhile } from "../utils/poll-while";
 import { adminKeys } from "../utils/query-keys";
 import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
 
-const ACTIVE_OPERATION_STATUSES = new Set(["pending", "running", "queued"]);
+/**
+ * Realtime worker events (created/progress/completed/failed) drive the
+ * operations list, the active-operations badge and the single-operation
+ * header, so those views do not poll while healthy. The interval is only a
+ * slow safety net after repeated fetch failures, then it stops entirely.
+ */
+function realtimeDrivenRefetchInterval<TData>(enabled: boolean) {
+	return (query: Query<TData>) => {
+		if (!enabled || query.state.fetchFailureCount >= 3) return false;
+		if (query.state.fetchFailureCount >= 2) return 30_000;
+
+		return false;
+	};
+}
 
 export function invalidateWorkerQueries(queryClient: QueryClient, operationId?: string) {
 	return Promise.all([
@@ -36,6 +49,9 @@ export function useAdminOperationJobs(
 		enabled: Boolean(operationId),
 		queryFn: operationId ? () => reelvault.admin.getWorkerOperationJobs(operationId, options) : skipToken,
 		staleTime: 15_000,
+		// Deliberate exception: per-job percent is not in the `worker:progress`
+		// invalidation payload, and adding the jobs prefix there would refetch
+		// this list on every coalesce window (≤400 ms) instead of every 5 s.
 		refetchInterval: pollWhile({
 			enabled: autoRefresh,
 			isActive: (data) => data?.data.some((i: WorkerJob) => i.status === "pending" || i.status === "running") ?? false,
@@ -65,16 +81,9 @@ export function useAdminActiveOperations(autoRefresh = true) {
 		queryKey: adminKeys.workerOperations({ page: 1, limit: 50, status: "active" }),
 		queryFn: () => reelvault.admin.getWorkerOperations({ page: 1, limit: 50, status: "active" }),
 		staleTime: 5_000,
-		// Fast while work is running; back off when empty so an idle admin page is
-		// not polling every 3 s (a new operation is still noticed within 15 s).
-		refetchInterval: pollWhile({
-			enabled: autoRefresh,
-			isActive: (data) => (data?.data.length ?? 0) > 0,
-			activeMs: 3_000,
-			idleMs: 15_000,
-			stopAfterFailures: 3,
-			failureMs: 30_000,
-		}),
+		// Realtime operation events drive this list; no steady poll (see
+		// realtimeDrivenRefetchInterval).
+		refetchInterval: realtimeDrivenRefetchInterval(autoRefresh),
 	});
 }
 
@@ -136,13 +145,8 @@ export function useAdminJobs(
 		placeholderData: keepPreviousData,
 		queryFn: () => reelvault.admin.getWorkerOperations({ page, limit, status }),
 		staleTime: 15_000,
-		refetchInterval: pollWhile({
-			enabled: autoRefresh,
-			isActive: (data) => data?.data.some((op: WorkerOperation) => ACTIVE_OPERATION_STATUSES.has(op.status)) ?? false,
-			activeMs: 5_000,
-			stopAfterFailures: 3,
-			failureMs: 30_000,
-		}),
+		// Realtime operation events drive this list; no steady poll.
+		refetchInterval: realtimeDrivenRefetchInterval(autoRefresh),
 	});
 
 	const operationQuery = useQuery({
@@ -150,17 +154,9 @@ export function useAdminJobs(
 		enabled: Boolean(operationId),
 		queryFn: operationId ? () => reelvault.admin.getWorkerOperation(operationId) : skipToken,
 		staleTime: 15_000,
-		refetchInterval: pollWhile({
-			enabled: autoRefresh,
-			isActive: (data) => {
-				const opStatus = data?.status;
-
-				return Boolean(opStatus && !TERMINAL_OPERATION_STATUSES.has(opStatus));
-			},
-			activeMs: 5_000,
-			stopAfterFailures: 3,
-			failureMs: 30_000,
-		}),
+		// The header percent rides on `worker:progress` (which invalidates the
+		// operation prefix); no steady poll.
+		refetchInterval: realtimeDrivenRefetchInterval(autoRefresh),
 	});
 
 	const operationItemsQuery = useQuery({
@@ -168,6 +164,8 @@ export function useAdminJobs(
 		enabled: Boolean(operationId),
 		queryFn: operationId ? () => reelvault.admin.getWorkerOperationJobs(operationId) : skipToken,
 		staleTime: 15_000,
+		// Same deliberate exception as useAdminOperationJobs above: per-job
+		// percent stays on a gated 5 s poll while the operation runs.
 		refetchInterval: pollWhile({
 			enabled: autoRefresh,
 			isActive: () => {
