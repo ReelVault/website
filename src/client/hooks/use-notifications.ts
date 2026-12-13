@@ -1,3 +1,4 @@
+import type { Notification, PaginatedResponse } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -34,6 +35,19 @@ export function useReceivedNotificationTypes() {
 	};
 }
 
+/** Cache-entry shape guards for the optimistic mark-all patch (entries under one prefix hold three different shapes). */
+function isNotificationArray(data: unknown): data is Notification[] {
+	return Array.isArray(data);
+}
+
+function isNotificationPage(data: unknown): data is PaginatedResponse<Notification> {
+	return typeof data === "object" && data !== null && Array.isArray(Reflect.get(data, "data"));
+}
+
+function isUnreadCount(data: unknown): data is { count: number } {
+	return typeof data === "object" && data !== null && typeof Reflect.get(data, "count") === "number";
+}
+
 export function useNotifications(unreadOnly = false, options?: { enabled?: boolean }) {
 	const queryClient = useQueryClient();
 	const query = useQuery({ ...notificationsQueryOptions(unreadOnly), enabled: options?.enabled ?? true });
@@ -46,11 +60,57 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 	});
 	const markAllReadMutation = useMutation({
 		mutationFn: (type?: string) => reelvault.notifications.markAllRead(type),
-		onSuccess: async () => {
-			await invalidateNotifications();
-			toast.success(m.hooks_all_notifications_marked());
+		// Optimistic: every cached list/page under the notifications prefix marks
+		// the affected rows read at once (type-scoped when a type is given, and
+		// rows leave unread-only lists), and an unscoped mark-all zeroes the
+		// unread count. A type-scoped count cannot be derived provably from a
+		// cached page, so it stays for the refetch to correct. Failure restores
+		// the whole snapshot.
+		onMutate: async (type?: string) => {
+			await queryClient.cancelQueries({ queryKey: notificationKeys.all });
+			const previous = queryClient.getQueriesData({ queryKey: notificationKeys.all });
+			const isAffected = (notification: Notification) => notification.readAt === null && (type === undefined || notification.type === type);
+			const markRead = (notification: Notification): Notification =>
+				isAffected(notification) ? { ...notification, readAt: new Date() } : notification;
+
+			for (const [queryKey, data] of previous) {
+				const kind = queryKey[1];
+				if (kind === "list" && isNotificationArray(data)) {
+					const onlyUnread = queryKey[2] === true;
+					queryClient.setQueryData(
+						queryKey,
+						onlyUnread ? data.filter((notification) => !isAffected(notification)) : data.map((notification) => markRead(notification)),
+					);
+				} else if (kind === "page" && isNotificationPage(data)) {
+					const pageParams = queryKey[2] ?? {};
+					const onlyUnread = typeof pageParams === "object" && Reflect.get(pageParams, "unreadOnly") === true;
+					const removed = data.data.filter((notification) => isAffected(notification)).length;
+					queryClient.setQueryData(queryKey, {
+						...data,
+						data: onlyUnread
+							? data.data.filter((notification) => !isAffected(notification))
+							: data.data.map((notification) => markRead(notification)),
+						total: onlyUnread ? data.total - removed : data.total,
+					});
+				} else if (kind === "unread-count" && type === undefined && isUnreadCount(data)) {
+					queryClient.setQueryData(queryKey, { ...data, count: 0 });
+				}
+			}
+
+			return { previous };
 		},
-		onError: (error) => toastError(m.toast_notifications_mark_failed(), error),
+		onSuccess: async () => {
+			toast.success(m.hooks_all_notifications_marked());
+			await invalidateNotifications();
+		},
+		onError: (error, _type, context) => {
+			if (context?.previous) {
+				for (const [queryKey, data] of context.previous) {
+					queryClient.setQueryData(queryKey, data);
+				}
+			}
+			toastError(m.toast_notifications_mark_failed(), error);
+		},
 	});
 
 	const deleteMutation = useMutation({

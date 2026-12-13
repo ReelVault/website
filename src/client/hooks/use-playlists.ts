@@ -149,14 +149,24 @@ export function useRemovePlaylistItem() {
 
 	return useMutation({
 		mutationFn: ({ playlistId, itemId }: { playlistId: string; itemId: string }) => reelvault.playlists.removeItem(playlistId, itemId),
-		// The items cache still holds the row before the removal, so its title id is kept for the undo.
-		onMutate: ({ playlistId, itemId }) => {
-			const cached = queryClient.getQueryData(playlistItemsQueryOptions(playlistId).queryKey);
+		// Optimistic removal: the row leaves before the server answers; a failure
+		// restores the snapshot. The items cache still holds the row before the
+		// removal, so its title id is kept for the undo.
+		onMutate: async ({ playlistId, itemId }) => {
+			const queryKey = playlistItemsQueryOptions(playlistId).queryKey;
+			await queryClient.cancelQueries({ queryKey });
+			const previous = queryClient.getQueryData(queryKey);
+			const metadataId = previous?.data.find((item) => item.id === itemId)?.metadataId;
 
-			return { metadataId: cached?.data.find((item) => item.id === itemId)?.metadataId };
+			if (previous) {
+				queryClient.setQueryData(queryKey, (current) =>
+					current ? { ...current, data: current.data.filter((item) => item.id !== itemId), total: current.total - 1 } : current,
+				);
+			}
+
+			return { metadataId, previous };
 		},
 		onSuccess: async (_, { playlistId }, context) => {
-			await invalidatePlaylistAfterItemChange(queryClient, playlistId);
 			const { metadataId } = context;
 			toast.success(m.toast_playlist_item_removed(), {
 				duration: 8000,
@@ -176,8 +186,14 @@ export function useRemovePlaylistItem() {
 						}
 					: undefined,
 			});
+			await invalidatePlaylistAfterItemChange(queryClient, playlistId);
 		},
-		onError: (error) => toastError(m.toast_playlist_item_remove_failed(), error),
+		onError: (error, { playlistId }, context) => {
+			if (context?.previous) {
+				queryClient.setQueryData(playlistItemsQueryOptions(playlistId).queryKey, context.previous);
+			}
+			toastError(m.toast_playlist_item_remove_failed(), error);
+		},
 	});
 }
 

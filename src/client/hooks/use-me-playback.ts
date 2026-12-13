@@ -72,8 +72,8 @@ export function usePlaybackMutations(metadataId?: string) {
 		mutationFn: ({ mediaFileId, scope }: { mediaFileId: string; scope?: WatchStateScope }) =>
 			reelvault.me.resetPlaybackProgress(mediaFileId, { scope }),
 		onSuccess: async () => {
-			await invalidatePlayback();
 			toast.success(m.toast_me_playback_progress_reset());
+			await invalidatePlayback();
 		},
 		onError: (error) => toastError(m.toast_me_playback_reset_progress_failed(), error),
 	});
@@ -84,8 +84,8 @@ export function usePlaybackMutations(metadataId?: string) {
 				position: duration && duration > 0 ? duration : Number.MAX_SAFE_INTEGER,
 			}),
 		onSuccess: async () => {
-			await invalidatePlayback();
 			toast.success(m.toast_me_playback_marked_watched());
+			await invalidatePlayback();
 		},
 		onError: (error) => toastError(m.toast_me_playback_mark_watched_failed(), error),
 	});
@@ -94,8 +94,8 @@ export function usePlaybackMutations(metadataId?: string) {
 	const unmarkWatchedMutation = useMutation({
 		mutationFn: (mediaFileId: string) => reelvault.me.resetPlaybackProgress(mediaFileId, { scope: "file" }),
 		onSuccess: async () => {
-			await invalidatePlayback();
 			toast.success(m.toast_me_playback_unmarked_watched());
+			await invalidatePlayback();
 		},
 		onError: (error) => toastError(m.toast_me_playback_unmark_watched_failed(), error),
 	});
@@ -103,8 +103,8 @@ export function usePlaybackMutations(metadataId?: string) {
 	const setWatchStateMutation = useMutation({
 		mutationFn: (input: WatchStateBulk) => reelvault.me.setWatchStateBulk(input),
 		onSuccess: async (_result, input) => {
-			await invalidatePlayback();
 			toast.success(input.watched ? m.toast_me_playback_marked_watched() : m.toast_me_playback_unmarked_watched());
+			await invalidatePlayback();
 		},
 		onError: (error, input) =>
 			toastError(input.watched ? m.toast_me_playback_mark_watched_failed() : m.toast_me_playback_unmark_watched_failed(), error),
