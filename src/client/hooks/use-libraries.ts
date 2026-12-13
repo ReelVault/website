@@ -6,6 +6,7 @@ import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "../library-queries";
 import { libraryListFields } from "../utils/fields";
+import { fetchAllPages } from "../utils/query-helpers";
 import { adminKeys, libraryKeys } from "../utils/query-keys";
 
 export function useLibrariesQuery(type: LibraryType) {
@@ -19,7 +20,7 @@ export function useLibrariesQuery(type: LibraryType) {
 export function useLibraryLookup(options?: { enabled?: boolean }) {
 	const query = useQuery({
 		queryKey: libraryKeys.catalog(),
-		queryFn: () => reelvault.libraries.getAll({ limit: 100, fields: libraryListFields }),
+		queryFn: () => fetchAllPages((page) => reelvault.libraries.getAll({ limit: 100, page, fields: libraryListFields })),
 		enabled: options?.enabled ?? true,
 		staleTime: 1000 * 60 * 10,
 	});
@@ -97,7 +98,7 @@ export function useAdminLibraries() {
 		queryFn: async () => {
 			// Paths are an opt-in fragment now; the admin list renders them, so they are
 			// requested and normalized to an array once here instead of at every consumer.
-			const res = await reelvault.libraries.getAll({ include: ["paths"], limit: 100 });
+			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["paths"], limit: 100, page }));
 			return { ...res, data: res.data.map((library) => ({ ...library, paths: library.paths ?? [] })) };
 		},
 	});
@@ -300,7 +301,7 @@ export function useLibraryHealth() {
 		queryKey: libraryKeys.health(),
 		queryFn: async () => {
 			// The dedicated health read is gone: each library row carries its health fragment on request.
-			const res = await reelvault.libraries.getAll({ include: ["health"], limit: 100 });
+			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["health"], limit: 100, page }));
 			return { data: res.data.flatMap((library) => (library.health ? [library.health] : [])) };
 		},
 	});
@@ -325,7 +326,7 @@ export function useLibraryScanProgress() {
 		queryKey: libraryKeys.scanProgress(),
 		queryFn: async () => {
 			// The dedicated scan-progress read is gone: `scan` is null unless a scan is queued or running.
-			const res = await reelvault.libraries.getAll({ include: ["scan"], limit: 100 });
+			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["scan"], limit: 100, page }));
 			return { data: res.data.flatMap((library) => (library.scan ? [library.scan] : [])) };
 		},
 		refetchInterval: (query) => {

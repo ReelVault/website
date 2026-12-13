@@ -12,6 +12,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
 import { type MetadataCardMetadata, metadataCardFields } from "../utils/fields";
+import { fetchAllPages } from "../utils/query-helpers";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
@@ -167,7 +168,7 @@ export function useNewIn7DaysCount({
 export function useLibraryGenres() {
 	return useQuery({
 		queryKey: genreKeys.list(),
-		queryFn: () => reelvault.genres.getAll({ limit: 100, sortBy: "name", sortOrder: "asc" }),
+		queryFn: () => fetchAllPages((page) => reelvault.genres.getAll({ limit: 100, page, sortBy: "name", sortOrder: "asc" })),
 		staleTime: 1000 * 60 * 10,
 	});
 }

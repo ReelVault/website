@@ -38,6 +38,8 @@ const TOTAL_PAGES = 7; // 260 titles — the old client cap stopped at page 5 (2
 const TOTAL_ITEMS = LIMIT * (TOTAL_PAGES - 1) + LIMIT / 2;
 const PAGE_CURSORS: Array<string | undefined> = [undefined, "cursor-2", "cursor-3", "cursor-4", "cursor-5", "cursor-6", "cursor-7"];
 const requests: Array<{ cursor: string | undefined; page: number }> = [];
+const genreRequests: number[] = [];
+const GENRE_TOTAL = 130;
 
 function envelopeFor<F extends string>(
 	query: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
@@ -70,14 +72,32 @@ function installClientMock() {
 				Promise.resolve(envelopeFor(query ?? {})),
 		},
 		genres: {
-			getAll: () => Promise.resolve({ page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false, data: [] }),
+			getAll: (query?: { page?: number }) => {
+				const page = query?.page ?? 1;
+				genreRequests.push(page);
+				const limit = 100;
+				const start = (page - 1) * limit;
+				const count = Math.max(0, Math.min(limit, GENRE_TOTAL - start));
+
+				return Promise.resolve({
+					page,
+					limit,
+					total: GENRE_TOTAL,
+					totalPages: Math.ceil(GENRE_TOTAL / limit),
+					hasMore: start + count < GENRE_TOTAL,
+					data: Array.from({ length: count }, (_, index) => ({
+						id: `genre-${start + index + 1}`,
+						name: `Genre ${start + index + 1}`,
+					})),
+				});
+			},
 		},
 	});
 }
 
 await installClientMock();
 
-const { DEFAULT_LIBRARY_FILTERS, buildLibraryRequestParams, useLibraryMetadataInfinite } = await import(
+const { DEFAULT_LIBRARY_FILTERS, buildLibraryRequestParams, useLibraryGenres, useLibraryMetadataInfinite } = await import(
 	"@/client/hooks/use-library-metadata"
 );
 
@@ -94,6 +114,7 @@ beforeAll(async () => {
 afterEach(() => {
 	cleanup();
 	requests.length = 0;
+	genreRequests.length = 0;
 });
 
 registerDomSuite();
@@ -134,6 +155,17 @@ describe("library infinite paging", () => {
 
 		expect(requests).toEqual(Array.from({ length: TOTAL_PAGES }, (_, index) => ({ cursor: undefined, page: index + 1 })));
 		expect(result.current.hasNextPage).toBe(false);
+	});
+});
+
+describe("library genres catalog", () => {
+	test("reads past the first 100 genres to the end of the catalog", async () => {
+		const { result } = renderHook(() => useLibraryGenres(), { wrapper });
+
+		await waitFor(() => expect(result.current.data?.data).toHaveLength(GENRE_TOTAL));
+		expect(result.current.data?.total).toBe(GENRE_TOTAL);
+		expect(result.current.data?.data.at(-1)?.id).toBe(`genre-${GENRE_TOTAL}`);
+		expect(genreRequests).toEqual([1, 2]);
 	});
 });
 
