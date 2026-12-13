@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { usePlayerCast, usePlayerInfo, usePlayerStatus, usePlayerTime } from "../player-context";
+import { useSleepTimer } from "../utils/player-sleep-timer";
 import { formatTime } from "../utils/player-utils";
 import { PlayerControlButton } from "./player-control-button";
 import { useLeavePlayer } from "./player-header";
@@ -18,6 +19,7 @@ export function PlayerCastOverlay() {
 	const info = usePlayerInfo();
 	const { isPaused } = usePlayerStatus();
 	const { currentTime } = usePlayerTime();
+	const sleepTimer = useSleepTimer();
 	const leavePlayer = useLeavePlayer();
 	// The slider shows the drag position until release; the TV seeks once on release.
 	const [draftTime, setDraftTime] = useState<number | null>(null);
@@ -85,6 +87,8 @@ export function PlayerCastOverlay() {
 					/>
 					<span className="text-muted-foreground font-mono text-xs tabular-nums">{formatTime(info.duration, info.duration)}</span>
 				</div>
+
+				{sleepTimer.kind === "episode" && <p className="text-muted-foreground text-xs">{m.player_sleep_timer_episode_cast_notice()}</p>}
 
 				<p className="text-muted-foreground text-xs">{m.player_cast_hint()}</p>
 			</div>

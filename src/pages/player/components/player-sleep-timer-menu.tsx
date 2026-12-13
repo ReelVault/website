@@ -10,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
+import { usePlayerCast } from "../player-context";
 import { setSleepTimer, useSleepTimer } from "../utils/player-sleep-timer";
 import { PlayerControlButton } from "./player-control-button";
 
@@ -32,6 +33,10 @@ export function PlayerSleepTimerMenu({
 	anchorRef?: RefObject<HTMLElement | null>;
 } = {}) {
 	const sleepTimer = useSleepTimer();
+	// The end-of-episode mode watches the local element, which never ends while
+	// the receiver plays; while casting it is not offered (the cast overlay
+	// carries the notice when the mode was armed before casting started).
+	const casting = usePlayerCast().phase !== "idle";
 	const [internalOpen, setInternalOpen] = useState(false);
 	const isControlled = openProp !== undefined;
 	const open = openProp ?? internalOpen;
@@ -56,7 +61,14 @@ export function PlayerSleepTimerMenu({
 				</PlayerControlButton>
 			)}
 			<DropdownMenuContent anchor={anchorRef} side="top" align="end" className="w-60">
-				<DropdownMenuRadioGroup value={value} onValueChange={(next) => select(String(next))}>
+				<DropdownMenuRadioGroup
+					value={value}
+					onValueChange={(next) => {
+						if (String(next) === "episode" && casting) return;
+
+						select(String(next));
+					}}
+				>
 					<DropdownMenuLabel>{stopsAt ? m.player_sleep_timer_stops_at({ time: stopsAt }) : m.player_sleep_timer()}</DropdownMenuLabel>
 					<DropdownMenuRadioItem value="off">{m.player_sleep_timer_off()}</DropdownMenuRadioItem>
 					{TIMER_MINUTES.map((minutes) => (
@@ -64,7 +76,9 @@ export function PlayerSleepTimerMenu({
 							{m.player_sleep_timer_minutes({ minutes })}
 						</DropdownMenuRadioItem>
 					))}
-					<DropdownMenuRadioItem value="episode">{m.player_sleep_timer_end_of_episode()}</DropdownMenuRadioItem>
+					<DropdownMenuRadioItem value="episode" disabled={casting}>
+						{m.player_sleep_timer_end_of_episode()}
+					</DropdownMenuRadioItem>
 				</DropdownMenuRadioGroup>
 			</DropdownMenuContent>
 		</DropdownMenu>
