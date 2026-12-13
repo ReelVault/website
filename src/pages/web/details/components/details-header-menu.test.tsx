@@ -41,12 +41,17 @@ const REGULAR_USER_ACTIONS: ResourceActions = {
 	manage: { allowed: false, reason: "permission.denied" },
 };
 
-function renderMenu(actions: ResourceActions) {
+function renderMenu(
+	actions: ResourceActions,
+	playableMediaFileId: string | null = "file-1",
+	suggestionState?: "pending" | "failed" | "ready",
+) {
 	return render(
 		<DropdownMenu>
 			<DetailsHeaderMenuContent
 				metadataId="title-1"
-				playableMediaFileId="file-1"
+				playableMediaFileId={playableMediaFileId ?? undefined}
+				suggestionState={suggestionState}
 				actions={actions}
 				onCopyLink={() => undefined}
 				onDownloadOpen={() => undefined}
@@ -82,5 +87,15 @@ describe("details header menu", () => {
 		expect(view.container.textContent).not.toContain("Administrator tools");
 		expect(view.container.textContent).not.toContain("Edit");
 		expect(view.container.querySelector('[title="Downloads are turned off on this server."][data-disabled]')).not.toBeNull();
+	});
+
+	test("an allowed download settled without a playable file disables the item with the no-file reason", () => {
+		const view = renderMenu(ADMIN_ACTIONS, null, "ready");
+		expect(view.container.querySelector('[title="This title has no file to download."][data-disabled]')).not.toBeNull();
+	});
+
+	test("an allowed download with a failed suggestion read disables the item with the connection reason", () => {
+		const view = renderMenu(ADMIN_ACTIONS, null, "failed");
+		expect(view.container.querySelector('[title="Check the connection and try again."][data-disabled]')).not.toBeNull();
 	});
 });

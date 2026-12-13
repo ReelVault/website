@@ -17,7 +17,7 @@ import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
 import { DetailsHeaderMenu } from "../components/details-header-menu";
 import { DetailsHeaderMobile } from "../components/details-header-mobile";
 import { DetailsHeaderPoster } from "../components/details-header-poster";
-import { DetailsPlayButton } from "../components/details-play-button";
+import { DetailsPlayButton, type DetailsSuggestionState } from "../components/details-play-button";
 import { DetailsSeriesProgress } from "../components/details-series-progress";
 import { DetailsUserRating } from "../components/details-user-rating";
 import { DetailsWatchlistButton } from "../components/details-watchlist-button";
@@ -33,7 +33,10 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 
 	// Action decisions come from the by-id `include=actions` query; smart play is the viewer's own suggestion query.
 	const { data: actions } = useDetailsActions(metadata.id);
-	const { data: suggestionData } = usePlaybackSuggestion(metadata.id);
+	const { data: suggestionData, isPending: suggestionPending, isError: suggestionFailed } = usePlaybackSuggestion(metadata.id);
+	let suggestionState: DetailsSuggestionState = "ready";
+	if (suggestionPending) suggestionState = "pending";
+	else if (suggestionFailed) suggestionState = "failed";
 	const playableMediaFileId = suggestionData?.suggestion?.mediaFileId;
 
 	const blurred = useBackdropBlur();
@@ -96,7 +99,7 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 						/>
 
 						<div className="mb-8 flex flex-wrap items-center gap-3">
-							<DetailsPlayButton suggestion={suggestionData?.suggestion} decision={actions?.play} />
+							<DetailsPlayButton suggestion={suggestionData?.suggestion} decision={actions?.play} suggestionState={suggestionState} />
 							<DetailsWatchlistButton metadataId={metadata.id} />
 							{metadata.type === "movie" && <DetailsAddToPlaylist metadataId={metadata.id} />}
 							<PluginSlotHost
@@ -113,6 +116,7 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 							<DetailsHeaderMenu
 								metadataId={metadata.id}
 								playableMediaFileId={playableMediaFileId}
+								suggestionState={suggestionState}
 								actions={actions}
 								pluginParams={{
 									metadataId: metadata.id,

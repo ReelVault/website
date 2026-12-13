@@ -19,6 +19,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { actionDecision, actionReason, isActionAllowed } from "@/utils/action-utils";
+import type { DetailsSuggestionState } from "./details-play-button";
 
 /** Intent warmers: fetch the lazy dialog chunks on item hover/focus. */
 const warmOfflineDownloadDialog = () => detach(preloadOfflineDownloadDialog());
@@ -27,6 +28,8 @@ const warmIdentifyDialog = () => detach(preloadIdentifyDialog());
 interface DetailsHeaderMenuProps {
 	metadataId: string;
 	playableMediaFileId?: string;
+	/** Suggestion query state; explains a download disabled for a missing playable file. */
+	suggestionState?: DetailsSuggestionState;
 	/** Server-owned policy for this title; a missing action is not offered. */
 	actions?: ResourceActions;
 	/** Ambient values forwarded to plugin contributions in the details-dropdown slot. */
@@ -80,6 +83,7 @@ interface DetailsHeaderMenuContentProps extends DetailsHeaderMenuProps {
 export function DetailsHeaderMenuContent({
 	metadataId,
 	playableMediaFileId,
+	suggestionState,
 	actions,
 	pluginParams,
 	onCopyLink,
@@ -99,6 +103,18 @@ export function DetailsHeaderMenuContent({
 	const warmDownload = warmOfflineDownloadDialog;
 	const warmIdentify = warmIdentifyDialog;
 
+	// Why the download item is disabled: the server refusal when policy denies
+	// it; when policy allows it but no playable file arrived, the suggestion
+	// state decides — a settled read has no file to download, a failed read is
+	// a connection problem, and a pending one settles before the menu closes.
+	let downloadReason: string | undefined;
+	if (download && !download.allowed) {
+		downloadReason = actionReason(download);
+	} else if (download?.allowed && !playableMediaFileId) {
+		if (suggestionState === "failed") downloadReason = m.web_check_connection();
+		else if (suggestionState !== "pending") downloadReason = m.downloads_no_media_file();
+	}
+
 	return (
 		<>
 			<DropdownMenuGroup>
@@ -115,7 +131,7 @@ export function DetailsHeaderMenuContent({
 				{download && (
 					<DropdownMenuItem
 						disabled={!(download.allowed && playableMediaFileId)}
-						title={download.allowed ? undefined : actionReason(download)}
+						title={downloadReason}
 						onClick={onDownloadOpen}
 						onPointerEnter={warmDownload}
 						onFocus={warmDownload}

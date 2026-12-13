@@ -38,4 +38,25 @@ describe("details play button", () => {
 		const link = view.getByRole("link");
 		expect(link.getAttribute("href")).toBe("/player/file-1");
 	});
+
+	test("an allowed decision with a pending suggestion renders nothing yet", () => {
+		const view = render(<DetailsPlayButton decision={{ allowed: true }} suggestionState="pending" />);
+		expect(view.container.textContent).toBe("");
+		expect(view.queryByRole("button")).toBeNull();
+		expect(view.queryByRole("link")).toBeNull();
+	});
+
+	test("an allowed decision settled without a suggestion disables play with the no-file reason", () => {
+		const view = render(<DetailsPlayButton decision={{ allowed: true }} suggestion={null} suggestionState="ready" />);
+		const button = view.getByRole("button") as HTMLButtonElement;
+		expect(button.disabled).toBe(true);
+		expect(button.getAttribute("title")).toBe("No playable file is available for this title.");
+	});
+
+	test("an allowed decision with a failed suggestion read disables play with the connection reason", () => {
+		const view = render(<DetailsPlayButton decision={{ allowed: true }} suggestionState="failed" />);
+		const button = view.getByRole("button") as HTMLButtonElement;
+		expect(button.disabled).toBe(true);
+		expect(button.getAttribute("title")).toBe("Check the connection and try again.");
+	});
 });

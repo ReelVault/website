@@ -5222,6 +5222,7 @@
 	"web_title_history_remove_title": "Usunąć to oglądanie?",
 	"web_title_history_source_event": "Z odtwarzania",
 	"web_title_history_whole_title": "Cały tytuł",
+	"web_title_no_playable_file": "Brak pliku gotowego do odtworzenia dla tego tytułu.",
 	"web_title_custom_order": "Tytuł (własna kolejność)",
 	"web_titles_fetch_failed": "Nie udało się pobrać tytułów.",
 	"web_titles_in_genre": "Tytuły w gatunku",

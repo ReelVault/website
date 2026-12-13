@@ -5170,6 +5170,7 @@
 	"web_title_history_remove_title": "Remove this viewing?",
 	"web_title_history_source_event": "From playback",
 	"web_title_history_whole_title": "Whole title",
+	"web_title_no_playable_file": "No playable file is available for this title.",
 	"web_title_custom_order": "Title (custom order)",
 	"web_titles_fetch_failed": "Could not fetch titles.",
 	"web_titles_in_genre": "Titles in the genre",
