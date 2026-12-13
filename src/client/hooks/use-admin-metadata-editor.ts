@@ -18,7 +18,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		// The editor draws these relations; 1.7 returns them only when included.
 		queryFn: async (): Promise<MetadataEditorRow> =>
 			await reelvault.metadata.getById(metadataId, {
-				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating"],
+				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating", "externalIds"],
 			}),
 		staleTime: 300_000,
 	});

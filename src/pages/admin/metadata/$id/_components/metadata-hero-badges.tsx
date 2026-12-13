@@ -81,7 +81,7 @@ export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount 
 				</Tooltip>
 			)}
 
-			{(metadata.providers ?? []).map((p) => {
+			{(metadata.externalIds ?? []).map((p) => {
 				const short = formatProviderShortName(p.name);
 				const url = getProviderUrl(p.name, p.externalId, metadata.type);
 

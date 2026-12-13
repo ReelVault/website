@@ -21,7 +21,7 @@ function getEntityTypeLabel(entityType: string): string {
 }
 
 export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadata: MetadataEditorRow; onOpenIdentify: () => void }) {
-	const providers = metadata.providers ?? [];
+	const providers = metadata.externalIds ?? [];
 	const primaryId = metadata.primaryProviderId;
 
 	return (
@@ -98,7 +98,7 @@ function ProviderCard({
 	provider,
 	metadata,
 }: {
-	provider: NonNullable<MetadataEditorRow["providers"]>[number];
+	provider: NonNullable<MetadataEditorRow["externalIds"]>[number];
 	metadata: MetadataEditorRow;
 }) {
 	const { hasCopied, copy } = useCopyToClipboard();

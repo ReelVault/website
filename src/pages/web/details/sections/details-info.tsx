@@ -41,7 +41,7 @@ export function DetailsInfo({ metadata }: { metadata: DetailsMetadata }) {
 			directors={extractDirectors(metadata.crew ?? [])}
 			studios={extractStudios(metadata.companies ?? [])}
 			keywords={metadata.keywords ?? []}
-			providers={metadata.providers ?? []}
+			providers={metadata.externalIds ?? []}
 			mediaType={metadata.type === "tv_show" ? "tv_show" : "movie"}
 			technical={technical}
 		/>

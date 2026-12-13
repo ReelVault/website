@@ -5,6 +5,7 @@ import type {
 	MetadataSorting,
 	MetadataState,
 	MetadataType,
+	MetadataWithRelation,
 	PaginatedResponse,
 	SelectFields,
 } from "@reelvault/sdk";
@@ -44,10 +45,22 @@ export function useMetadata(metadataId: string) {
 export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> &
 	LegacyMetadataDetailFields & {
 		state?: MetadataState;
+		/** The provider rows ride `include=externalIds`; the SDK types the fragment optional. */
+		externalIds?: MetadataWithRelation["providers"];
 	};
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
-const DETAILS_INCLUDES: MetadataInclude[] = ["state", "images", "genres", "collections", "companies", "crew", "keywords", "rating"];
+const DETAILS_INCLUDES: MetadataInclude[] = [
+	"state",
+	"images",
+	"genres",
+	"collections",
+	"companies",
+	"crew",
+	"keywords",
+	"rating",
+	"externalIds",
+];
 
 export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({

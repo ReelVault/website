@@ -31,7 +31,7 @@ describe("details hero query", () => {
 				query: {
 					fields:
 						"id,type,title,originalTitle,overview,releaseDate,genres.id,genres.name,collections.id,collections.name,companies.id,companies.name,companies.imageId,crew.job,crew.data.id,crew.data.name,images.imageType,images.data.id,images.data.updatedAt,rating,keywords.id,keywords.name,providers.id,providers.name,providers.externalId",
-					include: ["state", "images", "genres", "collections", "companies", "crew", "keywords", "rating"],
+					include: ["state", "images", "genres", "collections", "companies", "crew", "keywords", "rating", "externalIds"],
 				},
 			},
 		]);
