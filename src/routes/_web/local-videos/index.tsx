@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_web/local-videos/")({
 		const res = await queryClient.query({ ...librariesQueryOptions("local_videos"), staleTime: "static" });
 		const first = res.data[0];
 		if (first?.id) {
-			redirect({ to: "/local-videos/$id", params: { id: first.id }, search, throw: true });
+			redirect({ to: "/local-videos/$id", params: { id: first.id }, search, replace: true, throw: true });
 		}
 	},
 	component: LocalVideosPage,

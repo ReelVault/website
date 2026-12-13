@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_web/movies/")({
 		const res = await queryClient.query({ ...librariesQueryOptions("movies"), staleTime: "static" });
 		const first = res.data[0];
 		if (first?.id) {
-			redirect({ to: "/movies/$id", params: { id: first.id }, search, throw: true });
+			redirect({ to: "/movies/$id", params: { id: first.id }, search, replace: true, throw: true });
 		}
 	},
 	component: MoviesPage,

@@ -226,3 +226,32 @@ describe("responsive-height-guard", () => {
 		});
 	});
 });
+
+/**
+ * Index routes only redirect to their landing page. Without `replace` the
+ * redirect is pushed onto history, and going Back re-runs `beforeLoad`, which
+ * redirects again — the Back button can never leave the landing page.
+ */
+const INDEX_REDIRECT_FILES = [
+	"routes/index.tsx",
+	"routes/admin/index.tsx",
+	"routes/_web/details/index.tsx",
+	"routes/_web/movies/index.tsx",
+	"routes/_web/series/index.tsx",
+	"routes/_web/local-videos/index.tsx",
+	"routes/__root.tsx",
+];
+const REDIRECT_CALL = /redirect\(\{[\s\S]*?throw: true \}\)/g;
+
+describe("index redirect guard", () => {
+	test("every index redirect replaces the history entry", () => {
+		const offenders: string[] = [];
+		for (const file of INDEX_REDIRECT_FILES) {
+			const source = readFileSync(join(SRC, file), "utf8");
+			for (const match of source.matchAll(REDIRECT_CALL)) {
+				if (!match[0].includes("replace: true")) offenders.push(`${file}: ${match[0]}`);
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+});
