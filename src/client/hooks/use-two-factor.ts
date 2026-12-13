@@ -1,12 +1,11 @@
+import type { TwoFactorEnrollment } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
 import { useInvalidateSession } from "./use-auth";
 
-export interface TwoFactorEnableResult {
-	totpURI: string;
-	backupCodes: string[];
-}
+/** SDK-shaped enrollment result of `me.startTwoFactor` (otpauth URI + one-time backup codes). */
+export type TwoFactorEnableResult = TwoFactorEnrollment;
 
 export function useTwoFactor() {
 	const queryClient = useQueryClient();

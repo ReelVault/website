@@ -1,4 +1,14 @@
-import type { ContinueWatchingSortBy, ContinueWatchingSortOrder, LibraryType, MetadataType, WatchlistSorting } from "@reelvault/sdk";
+import type {
+	CollectionSorting,
+	ContinueWatchingSortBy,
+	ContinueWatchingSortOrder,
+	LibraryType,
+	MediaFileSorting,
+	MetadataSorting,
+	MetadataType,
+	SubtitleSorting,
+	WatchlistSorting,
+} from "@reelvault/sdk";
 import type { Top10Window } from "@reelvault/sdk/client";
 import type { UniversalSearchRequest } from "./search-request";
 
@@ -11,11 +21,15 @@ export const metadataKeys = {
 	statuses: () => [...metadataKeys.all, "filter-options", "statuses"] as const,
 	related: (id: string) => [...metadataKeys.all, "related", id] as const,
 	similarByActor: (id?: string) => [...metadataKeys.all, "similar_by_actor", id] as const,
-	collection: (id?: string, sortBy?: string, sortOrder?: string) => [...metadataKeys.all, "collection", id, sortBy, sortOrder] as const,
+	collection: (id?: string, sortBy?: NonNullable<MetadataSorting["sortBy"]>, sortOrder?: NonNullable<MetadataSorting["sortOrder"]>) =>
+		[...metadataKeys.all, "collection", id, sortBy, sortOrder] as const,
 	/** Every sort of one collection's order (prefix of `collectionOrder`). */
 	collectionOrderAll: (collectionId: string) => [...metadataKeys.all, "collection-order", collectionId] as const,
-	collectionOrder: (collectionId: string, sortBy?: string, sortOrder?: string) =>
-		[...metadataKeys.collectionOrderAll(collectionId), sortBy, sortOrder] as const,
+	collectionOrder: (
+		collectionId: string,
+		sortBy?: NonNullable<MetadataSorting["sortBy"]>,
+		sortOrder?: NonNullable<MetadataSorting["sortOrder"]>,
+	) => [...metadataKeys.collectionOrderAll(collectionId), sortBy, sortOrder] as const,
 	/** One server-filtered "watch again" page; the params are the endpoint contract. */
 	watchAgain: (params: object) => [...metadataKeys.all, "watch-again", params] as const,
 	person: (id: string) => [...metadataKeys.all, "person", id] as const,
@@ -128,8 +142,14 @@ export const subtitleKeys = {
 	all: ["subtitles"] as const,
 	content: (subtitleId: string | undefined) => [...subtitleKeys.all, "content", subtitleId] as const,
 	adminAll: () => [...subtitleKeys.all, "admin"] as const,
-	admin: (params: { page: number; limit: number; mediaFileId?: string; language?: string; sortBy?: string; sortOrder?: "asc" | "desc" }) =>
-		[...subtitleKeys.all, "admin", params] as const,
+	admin: (params: {
+		page: number;
+		limit: number;
+		mediaFileId?: string;
+		language?: string;
+		sortBy?: NonNullable<SubtitleSorting["sortBy"]>;
+		sortOrder?: NonNullable<SubtitleSorting["sortOrder"]>;
+	}) => [...subtitleKeys.all, "admin", params] as const,
 	adminDetail: (id: string) => [...subtitleKeys.all, "admin", id] as const,
 	providers: () => [...subtitleKeys.all, "providers"] as const,
 };
@@ -228,8 +248,14 @@ export const mediaKeys = {
 	technical: (mediaFileId: string | null | undefined) => ["media-files", mediaFileId, "technical"] as const,
 	artifacts: (mediaFileId?: string) => ["media-files", mediaFileId, "artifacts"] as const,
 	artifactContent: (mediaFileId?: string, artifactId?: string) => ["media-files", mediaFileId, "artifacts", artifactId, "vtt"] as const,
-	adminFiles: (params?: { page?: number; limit?: number; fileName?: string; libraryId?: string; sortBy?: string; sortOrder?: string }) =>
-		params ? (["admin", "media-files", params] as const) : (["admin", "media-files"] as const),
+	adminFiles: (params?: {
+		page?: number;
+		limit?: number;
+		fileName?: string;
+		libraryId?: string;
+		sortBy?: NonNullable<MediaFileSorting["sortBy"]>;
+		sortOrder?: NonNullable<MediaFileSorting["sortOrder"]>;
+	}) => (params ? (["admin", "media-files", params] as const) : (["admin", "media-files"] as const)),
 	adminFile: (id: string) => ["admin", "media-file", id] as const,
 	adminByMetadata: (metadataId: string) => ["admin", "media-files", "by-metadata", metadataId] as const,
 	detailsModal: (params: { metadataId?: string; episodeId?: string }) => ["media-files", "details-modal", params] as const,
@@ -253,7 +279,10 @@ export const adminKeys = {
 	profilePolicyTemplates: () => [...adminKeys.all, "profile-policies", "templates"] as const,
 	contentRatings: () => [...adminKeys.all, "profile-policies", "ratings"] as const,
 	usersAll: () => [...adminKeys.all, "users"] as const,
-	users: (search: string, params?: { page?: number; limit?: number; role?: string | undefined; status?: string | undefined }) => {
+	users: (
+		search: string,
+		params?: { page?: number; limit?: number; role?: "admin" | "user" | undefined; status?: "active" | "blocked" | undefined },
+	) => {
 		const base = [...adminKeys.all, "users", search] as const;
 
 		return params ? ([...base, params] as const) : base;
@@ -312,7 +341,15 @@ export const adminKeys = {
 
 		return params ? ([...base, params] as const) : base;
 	},
-	collections: (search?: string, params?: { page?: number; limit?: number; sortBy?: string; sortOrder?: string }) => {
+	collections: (
+		search?: string,
+		params?: {
+			page?: number;
+			limit?: number;
+			sortBy?: NonNullable<CollectionSorting["sortBy"]>;
+			sortOrder?: NonNullable<CollectionSorting["sortOrder"]>;
+		},
+	) => {
 		const base = search ? (["admin-collections", search] as const) : (["admin-collections"] as const);
 
 		return params ? ([...base, params] as const) : base;

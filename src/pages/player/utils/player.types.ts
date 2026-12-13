@@ -1,4 +1,4 @@
-import type { MediaFile, MediaFileWithRelation } from "@reelvault/sdk";
+import type { MediaFile, MediaFileWithRelation, Subtitle } from "@reelvault/sdk";
 
 /**
  * Single source of truth for the media file shape the player needs.
@@ -28,19 +28,18 @@ export interface PlaybackSettingsActions {
 	onAudioStreamChange: (audioStreamIndex?: number) => void;
 }
 
-export interface SubtitleOption {
-	id: string;
-	label?: string | null;
-	language: string;
-	type?: "embedded" | "external";
-	format?: string;
-	isDefault?: boolean;
-	isForced?: boolean;
-	isHearingImpaired?: boolean;
-	machineTranslated?: boolean;
-	foreignPartsOnly?: boolean;
-	fps?: number | null;
-}
+/**
+ * Player subtitle entry, derived from the SDK `Subtitle` contract: identity
+ * fields are required, descriptive flags stay optional because the player
+ * also synthesizes options that did not come from a media file.
+ */
+export type SubtitleOption = Pick<Subtitle, "id" | "language"> &
+	Partial<
+		Pick<
+			Subtitle,
+			"label" | "type" | "format" | "isDefault" | "isForced" | "isHearingImpaired" | "machineTranslated" | "foreignPartsOnly" | "fps"
+		>
+	>;
 
 export interface SubtitleCandidate {
 	providerId: string;
