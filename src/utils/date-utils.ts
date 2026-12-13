@@ -1,11 +1,12 @@
+import { m } from "@/paraglide/messages";
 import { getAppLocale } from "@/utils/locale";
 
-export function getYearFromDate(date: string | null | undefined) {
-	if (!date) return "N/A";
+export function getYearFromDate(date: string | null | undefined): string | number {
+	if (!date) return m.common_not_available();
 
 	const parsed = new Date(date);
 
-	return Number.isNaN(parsed.getTime()) ? "N/A" : parsed.getFullYear();
+	return Number.isNaN(parsed.getTime()) ? m.common_not_available() : parsed.getFullYear();
 }
 
 /** Wrapped so calling it during render stays opaque to the React purity lint. */

@@ -114,6 +114,7 @@ function isInvalidDate(value: Date | number): boolean {
 const SHORT_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ timeStyle: "medium" });
 const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium" });
 const RATING_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const BITRATE_OPTIONS: Intl.NumberFormatOptions = internFormatterOptions({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium", timeStyle: "short" });
 const FULL_DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium", timeStyle: "medium" });
 const WEEKDAY_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ weekday: "short" });
@@ -228,23 +229,21 @@ export function formatTimeAgo(value: Date | string | number | null | undefined):
 export function formatBitrate(bitRate: number | null | undefined): string | null {
 	if (!bitRate) return null;
 
-	const mbps = (bitRate / 1000 / 1000).toFixed(1);
-
-	return `${mbps} Mbps`;
+	return `${formatNumber(bitRate / 1000 / 1000, BITRATE_OPTIONS)} Mbps`;
 }
 
 export function formatAudioChannels(channels: number | null | undefined, layout: string | null | undefined): string {
 	if (layout) return layout;
 
-	if (!channels) return "Stereo";
+	if (!channels) return m.common_audio_stereo();
 
-	if (channels === 1) return "Mono";
+	if (channels === 1) return m.common_audio_mono();
 
-	if (channels === 2) return "Stereo (2.0)";
+	if (channels === 2) return m.common_audio_stereo_2_0();
 
-	if (channels === 6) return "5.1 Surround";
+	if (channels === 6) return m.common_audio_surround_5_1();
 
-	if (channels === 8) return "7.1 Surround";
+	if (channels === 8) return m.common_audio_surround_7_1();
 
 	return `${channels} ch`;
 }

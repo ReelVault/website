@@ -2,6 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { checkProperty, custom } from "@/test-utils/property.helper";
 import {
+	formatAudioChannels,
+	formatBitrate,
 	formatCountdown,
 	formatDate,
 	formatDateTime,
@@ -46,6 +48,23 @@ describe("formatCountdown", () => {
 	it("does not pad minutes", () => {
 		expect(formatCountdown(9)).toBe("0:09");
 		expect(formatCountdown(600)).toBe("10:00");
+	});
+});
+
+describe("formatBitrate and formatAudioChannels", () => {
+	it("formats bitrate with a locale decimal separator and keeps absent values empty", () => {
+		expect(formatBitrate(12_000_000)).toBe("12.0 Mbps");
+		expect(formatBitrate(1_500_000)).toBe("1.5 Mbps");
+		expect(formatBitrate(null)).toBeNull();
+		expect(formatBitrate(0)).toBeNull();
+	});
+
+	it("labels channel layouts and falls back to the probed layout", () => {
+		expect(formatAudioChannels(1, null)).toBe("Mono");
+		expect(formatAudioChannels(2, null)).toBe("Stereo (2.0)");
+		expect(formatAudioChannels(6, null)).toBe("5.1 Surround");
+		expect(formatAudioChannels(8, null)).toBe("7.1 Surround");
+		expect(formatAudioChannels(2, "5.1")).toBe("5.1");
 	});
 });
 

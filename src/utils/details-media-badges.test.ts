@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import { type DetailsMediaTechnical, getMediaSpecBadges, getMediaSpecBitrates } from "@/utils/details-media-badges";
+
+// Bitrates format through the locale-aware number formatter; pin English so
+// the "25.0 Mbps" expectation does not follow the shell locale.
+overwriteGetLocale(() => "en");
 
 const video = (overrides: Partial<NonNullable<DetailsMediaTechnical["videoStreams"]>[number]> = {}) => ({
 	mediaFileId: "file-1",
