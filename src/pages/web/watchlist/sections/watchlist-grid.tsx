@@ -50,7 +50,7 @@ export function WatchlistGrid({
 	onPageChange: (page: number) => void;
 }) {
 	return (
-		<main className="flex min-w-0 flex-1 flex-col gap-10">
+		<main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-10">
 			<div className="cinema-surface flex flex-col gap-3 p-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 				<Tabs
 					value={filter}

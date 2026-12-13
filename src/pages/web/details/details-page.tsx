@@ -33,7 +33,7 @@ function DetailsContent({ id }: { id: string }) {
 
 	if (detailsQuery.isError || !detailsQuery.data) {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-shell">
 					<AppErrorState
 						title={m.web_details_fetch_failed()}
@@ -42,16 +42,16 @@ function DetailsContent({ id }: { id: string }) {
 						onRetry={() => detach(detailsQuery.refetch())}
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
 	const metadata = detailsQuery.data;
 
 	return (
-		<div className="cinema-page">
+		<main id="main-content" tabIndex={-1} className="cinema-page">
 			<DetailsHeader metadata={metadata} />
 			<DetailsSections metadata={metadata} id={id} layout={layout} actions={actionsQuery.data} />
-		</div>
+		</main>
 	);
 }

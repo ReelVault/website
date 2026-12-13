@@ -255,8 +255,20 @@ describe("player-chapters", () => {
 			const ticks = view.container.querySelectorAll("[data-player-chapter-tick]");
 
 			expect(ticks.length).toBe(3);
-			expect([...ticks].map((tick) => tick.getAttribute("title"))).toEqual(["Cold open · 00:00", "Chapter 2 · 00:30", "Credits · 01:30"]);
+			// The ticks sit under the range input, so a title would never show; the chapter
+			// instead reaches assistive technology through the slider's value text.
+			expect([...ticks].every((tick) => tick.getAttribute("title") === null)).toBe(true);
+			const slider = view.container.querySelector("input[type='range']");
+			expect(slider?.getAttribute("aria-valuetext")).toBe("00:40 of 02:00 · Chapter: Chapter 2");
 			expect(view.container.textContent).toContain("Chapter: Chapter 2");
+			view.unmount();
+		});
+
+		test("hovering a chapter names it in the scrub tooltip caption", () => {
+			const view = render(<PlayerProgressBar />);
+
+			hover(view.container, 15);
+			expect(view.container.textContent).toContain("Cold open");
 			view.unmount();
 		});
 
@@ -266,6 +278,8 @@ describe("player-chapters", () => {
 
 			expect(view.container.querySelectorAll("[data-player-chapter-tick]").length).toBe(0);
 			expect(view.container.textContent).not.toContain("Chapter:");
+			const slider = view.container.querySelector("input[type='range']");
+			expect(slider?.getAttribute("aria-valuetext")).not.toContain("Chapter:");
 			view.unmount();
 		});
 	});

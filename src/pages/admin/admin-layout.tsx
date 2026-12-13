@@ -5,6 +5,7 @@ import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminUpdate } from "@/client/hooks/use-admin-update";
 import { useSetupStatus } from "@/client/hooks/use-setup-status";
 import { RequireAdmin } from "@/components/auth/require-admin";
+import { SkipLink } from "@/components/skip-link";
 import { type Status, StatusBadge } from "@/components/status-badge";
 import {
 	Breadcrumb,
@@ -265,8 +266,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 	return (
 		<RequireAdmin>
 			<SidebarProvider>
+				<SkipLink />
 				<AdminSidebar />
-				<main className="bg-background min-h-svh w-full min-w-0">
+				<main id="main-content" tabIndex={-1} className="bg-background min-h-svh w-full min-w-0">
 					<AdminHeader />
 					<div className="cinema-workspace py-6 sm:py-8">{children}</div>
 				</main>

@@ -5,7 +5,7 @@ export function LoadingScreen() {
 	return (
 		<div
 			role="status"
-			aria-label={m.common_loading()}
+			aria-label={m.components_states_loading()}
 			className="bg-background fixed inset-x-0 top-0 z-(--z-boot) flex h-svh w-full flex-col items-center justify-center overflow-hidden"
 		>
 			{/* <div className="absolute top-1/2 left-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-10 blur-[120px]" />

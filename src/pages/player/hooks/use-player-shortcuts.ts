@@ -68,6 +68,9 @@ const REPEATABLE_KEYS = new Set([
 	"H",
 ]);
 
+/** Keys an equalizer band slider consumes itself; they never become playback shortcuts while the slider has focus. */
+const SLIDER_OWNED_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
+
 function focusFirstPlayerControl(): void {
 	document.querySelector<HTMLElement>("[data-player-chrome] button:not(:disabled)")?.focus();
 }
@@ -168,9 +171,16 @@ export function usePlayerShortcuts({
 					return;
 				}
 
-				// Check if event target is inside an open dialog, drawer, or dropdown
-				if (
-					target.closest('[role="dialog"]') ||
+				const dialog = target.closest('[role="dialog"]');
+				// Inside the non-modal equalizer drawer a focused band slider keeps the playback
+				// shortcuts: letters and Space still reach the player, while the keys the slider
+				// itself owns (arrows, Home, End) keep tuning the band. Every other control in a
+				// dialog (preset buttons included — Space must activate them) stays blocked.
+				const onEqualizerSlider = dialog?.hasAttribute("data-player-nonmodal") && target.closest('[role="slider"]') !== null;
+				if (onEqualizerSlider) {
+					if (SLIDER_OWNED_KEYS.has(e.key)) return;
+				} else if (
+					dialog ||
 					target.closest('[role="menu"]') ||
 					target.closest('[role="listbox"]') ||
 					target.closest("[data-radix-popper-content-wrapper]")

@@ -25,7 +25,7 @@ export default function CompaniesPage() {
 		<div className="cinema-page">
 			<PageHeader title={m.web_studios_and_companies()} />
 
-			<main className="cinema-canvas relative">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas relative">
 				<section aria-labelledby="companies-heading">
 					<div className="mb-6">
 						<SectionHeading

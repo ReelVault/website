@@ -34,7 +34,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 
 	if (collectionDetailsQuery.isError) {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_collection_fetch_failed()}
@@ -43,7 +43,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 						className="max-w-xl"
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
@@ -73,7 +73,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	);
 
 	return (
-		<div className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)">
+		<main id="main-content" tabIndex={-1} className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)">
 			<CollectionHero
 				collectionName={collectionName}
 				posterImages={posterImages}
@@ -83,6 +83,6 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 			/>
 
 			{timelineContent}
-		</div>
+		</main>
 	);
 }

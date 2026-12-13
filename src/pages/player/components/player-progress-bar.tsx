@@ -1,3 +1,4 @@
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cn } from "cn";
 import { Fragment, useRef, useState } from "react";
 import { detach } from "@/lib/detach";
@@ -12,27 +13,12 @@ import { resolveSeekTarget } from "../utils/player-seek-step";
 import { type TimeLabelSegment, timeLabelSegments } from "../utils/player-time-labels";
 import { formatTime } from "../utils/player-utils";
 
-const SEGMENT_COLORS: Record<string, { bg: string; title: string }> = {
-	intro: {
-		bg: "bg-[#00c5ff]",
-		title: m.plugins_markers_intro_word(),
-	},
-	credits: {
-		bg: "bg-[#818cf8]",
-		title: m.plugins_markers_credits_word(),
-	},
-	recap: {
-		bg: "bg-[#a855f7]",
-		title: m.plugins_markers_recap_word(),
-	},
-	chapter: {
-		bg: "bg-[#f1f5f9]",
-		title: m.plugins_markers_chapter(),
-	},
-	highlight: {
-		bg: "bg-[#f43f5e]",
-		title: m.plugins_markers_highlight_word(),
-	},
+const SEGMENT_COLORS: Record<string, string> = {
+	intro: "bg-[#00c5ff]",
+	credits: "bg-[#818cf8]",
+	recap: "bg-[#a855f7]",
+	chapter: "bg-[#f1f5f9]",
+	highlight: "bg-[#f43f5e]",
 };
 
 interface RangeLike {
@@ -127,6 +113,10 @@ function resolveHoveredMarker(time: number | null, markers: MarkerLike[]): Marke
 	return time !== null ? markers.find((segment) => time >= segment.startSeconds && time <= segment.endSeconds) : undefined;
 }
 
+function resolveHoveredChapter(time: number | null, chapters: MediaFileChapter[]): MediaFileChapter | undefined {
+	return time !== null ? chapters[activeChapterIndex(chapters, time)] : undefined;
+}
+
 function resolveHoveredFrame(time: number | null, getThumbnailAt: (time: number) => TrickplayFrame): TrickplayFrame {
 	return time !== null ? getThumbnailAt(time) : { found: false };
 }
@@ -165,8 +155,8 @@ function markerPercents(segment: MarkerLike, safeDuration: number): { start: num
 	return { start: segmentPercent(segment.startSeconds, safeDuration), end: segmentPercent(segment.endSeconds, safeDuration), isPoint };
 }
 
-function markerColor(segment: MarkerLike): { bg: string; title: string } {
-	return SEGMENT_COLORS[segment.type] ?? { bg: "bg-warning", title: segment.type };
+function markerColor(segment: MarkerLike): string {
+	return SEGMENT_COLORS[segment.type] ?? "bg-warning";
 }
 
 function TimeLabelsHeader({
@@ -220,17 +210,17 @@ function TimeLabelsHeader({
 function TooltipCaption({
 	time,
 	duration,
-	markerLabel,
+	captionLabel,
 	preparedPercent,
 }: {
 	time: number;
 	duration: number;
-	markerLabel: string | null | undefined;
+	captionLabel: string | null | undefined;
 	preparedPercent: number | null;
 }) {
 	return (
 		<>
-			{markerLabel && <span className="max-w-36 truncate text-[10px] leading-tight font-medium text-white/70">{markerLabel}</span>}
+			{captionLabel && <span className="max-w-36 truncate text-[10px] leading-tight font-medium text-white/70">{captionLabel}</span>}
 			<span className="font-mono text-xs leading-tight font-bold tracking-tight text-white">{formatTime(time, duration)}</span>
 			{preparedPercent !== null && (
 				<span className="text-[10px] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
@@ -243,14 +233,14 @@ function TrickplayTooltip({
 	frame,
 	time,
 	duration,
-	markerLabel,
+	captionLabel,
 	preparedPercent,
 	onSpriteError,
 }: {
 	frame: TrickplayFrame;
 	time: number;
 	duration: number;
-	markerLabel: string | null | undefined;
+	captionLabel: string | null | undefined;
 	preparedPercent: number | null;
 	onSpriteError: () => void;
 }) {
@@ -272,7 +262,7 @@ function TrickplayTooltip({
 				}}
 			/>
 			<div className="flex flex-col items-center px-1 pb-0.5">
-				<TooltipCaption time={time} duration={duration} markerLabel={markerLabel} preparedPercent={preparedPercent} />
+				<TooltipCaption time={time} duration={duration} captionLabel={captionLabel} preparedPercent={preparedPercent} />
 			</div>
 		</div>
 	);
@@ -281,17 +271,17 @@ function TrickplayTooltip({
 function PlainTooltip({
 	time,
 	duration,
-	markerLabel,
+	captionLabel,
 	preparedPercent,
 }: {
 	time: number;
 	duration: number;
-	markerLabel: string | null | undefined;
+	captionLabel: string | null | undefined;
 	preparedPercent: number | null;
 }) {
 	return (
 		<div className="flex flex-col items-center gap-0.5 rounded-md bg-black/90 px-2.5 py-1 text-white shadow-xl ring-1 ring-white/10">
-			{markerLabel && <span className="max-w-50 truncate text-[10px] leading-tight font-medium text-white/70">{markerLabel}</span>}
+			{captionLabel && <span className="max-w-50 truncate text-[10px] leading-tight font-medium text-white/70">{captionLabel}</span>}
 			<span className="font-mono text-xs leading-tight font-semibold tracking-tight">{formatTime(time, duration)}</span>
 			{preparedPercent !== null && (
 				<span className="text-[10px] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
@@ -305,7 +295,7 @@ function ScrubTooltip({
 	percent,
 	duration,
 	frame,
-	markerLabel,
+	captionLabel,
 	preparedPercent,
 	onSpriteError,
 }: {
@@ -313,7 +303,7 @@ function ScrubTooltip({
 	percent: number;
 	duration: number;
 	frame: TrickplayFrame;
-	markerLabel: string | null | undefined;
+	captionLabel: string | null | undefined;
 	preparedPercent: number | null;
 	onSpriteError: () => void;
 }) {
@@ -329,12 +319,12 @@ function ScrubTooltip({
 					frame={frame}
 					time={time}
 					duration={duration}
-					markerLabel={markerLabel}
+					captionLabel={captionLabel}
 					preparedPercent={preparedPercent}
 					onSpriteError={onSpriteError}
 				/>
 			) : (
-				<PlainTooltip time={time} duration={duration} markerLabel={markerLabel} preparedPercent={preparedPercent} />
+				<PlainTooltip time={time} duration={duration} captionLabel={captionLabel} preparedPercent={preparedPercent} />
 			)}
 		</div>
 	);
@@ -373,13 +363,11 @@ function ChapterTicks({ chapters, safeDuration }: { chapters: ChapterLike[]; saf
 		<>
 			{chapters.map((chapter) => {
 				const start = segmentPercent(chapter.startSeconds, safeDuration);
-				const title = chapter.title ?? m.player_chapter({ index: chapter.index + 1 });
 
 				return (
 					<span
 						key={chapter.id}
 						data-player-chapter-tick
-						title={m.player_chapter_marker({ title, time: formatTime(chapter.startSeconds) })}
 						className="bg-foreground/80 absolute -top-1 z-25 h-2 w-0.5 -translate-x-1/2 rounded-full"
 						style={{ left: `${start}%` }}
 					/>
@@ -391,17 +379,16 @@ function ChapterTicks({ chapters, safeDuration }: { chapters: ChapterLike[]; saf
 
 function MarkerSegment({ segment, safeDuration }: { segment: MarkerLike; safeDuration: number }) {
 	const { start, end, isPoint } = markerPercents(segment, safeDuration);
-	const colorConfig = markerColor(segment);
+	const bg = markerColor(segment);
 
 	if (isPoint) {
 		return (
 			<span
 				key={segment.id}
-				title={`📌 ${segment.label ?? colorConfig.title} (${formatTime(segment.startSeconds)})`}
 				className="group/pin pointer-events-none absolute -top-1 z-25 flex -translate-x-1/2 flex-col items-center"
 				style={{ left: `${start}%` }}
 			>
-				<span className={cn("border-background size-3 rounded-full border-2 shadow-md", colorConfig.bg)} />
+				<span className={cn("border-background size-3 rounded-full border-2 shadow-md", bg)} />
 			</span>
 		);
 	}
@@ -411,8 +398,7 @@ function MarkerSegment({ segment, safeDuration }: { segment: MarkerLike; safeDur
 	return (
 		<span
 			key={segment.id}
-			title={`${segment.label ?? colorConfig.title} (${formatTime(segment.startSeconds)} - ${formatTime(segment.endSeconds)})`}
-			className={cn("absolute inset-y-0 z-20 transition-opacity", colorConfig.bg)}
+			className={cn("absolute inset-y-0 z-20 transition-opacity", bg)}
 			style={{ left: `${start}%`, width: `${width}%` }}
 		/>
 	);
@@ -468,6 +454,9 @@ export function PlayerProgressBar() {
 	const activeTooltipTime = resolveTooltipTime(isScrubbing, scrubTime, hoverTime);
 	const activeTooltipPercent = resolveTooltipPercent(isScrubbing, playedPercent, hoverPercent);
 	const hoveredMarker = resolveHoveredMarker(activeTooltipTime, markers);
+	const hoveredChapter = resolveHoveredChapter(activeTooltipTime, chapters);
+	// A marker label is more specific than the chapter around it; the chapter names the rest of the hover.
+	const captionLabel = hoveredMarker?.label ?? (hoveredChapter ? resolveChapterTitle(hoveredChapter) : undefined);
 	const hoveredFrame = resolveHoveredFrame(activeTooltipTime, getThumbnailAt);
 	// Single-frame mode keeps the first sprite of a hover; the other modes follow the cue under the pointer.
 	const trickplayFrame = resolveTrickplayFrame(previewMode, lockedFrame, hoveredFrame);
@@ -530,6 +519,9 @@ export function PlayerProgressBar() {
 		cancel();
 	};
 
+	const positionText = m.player_progress_position({ position: formatTime(displayedTime), duration: formatTime(safeDuration) });
+	const sliderValueText = activeChapter ? `${positionText} · ${m.player_chapter_current({ title: activeChapterTitle })}` : positionText;
+
 	const labelSegments = timeLabelSegments(timeLabels, displayedTime, duration, finishTime);
 	const leftLabels = labelSegments.filter((segment) => segment.slot !== "end");
 	const endLabel = labelSegments.find((segment) => segment.slot === "end");
@@ -556,7 +548,7 @@ export function PlayerProgressBar() {
 						percent={activeTooltipPercent}
 						duration={duration}
 						frame={trickplayFrame}
-						markerLabel={hoveredMarker?.label}
+						captionLabel={captionLabel}
 						preparedPercent={preparedPercent}
 						onSpriteError={() => markSpriteUnavailable(trickplayFrame.url ?? "")}
 					/>
@@ -586,7 +578,7 @@ export function PlayerProgressBar() {
 					aria-valuemin={0}
 					aria-valuemax={safeDuration}
 					aria-valuenow={displayedTime}
-					aria-valuetext={m.player_progress_position({ position: formatTime(displayedTime), duration: formatTime(safeDuration) })}
+					aria-valuetext={sliderValueText}
 					className="focus-visible:ring-primary [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:bg-primary absolute z-30 h-10 w-full cursor-pointer appearance-none bg-transparent focus-visible:ring-2 focus-visible:outline-none [&::-moz-range-progress]:bg-transparent [&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-1 [&::-webkit-slider-thumb]:size-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:shadow-md"
 					onPointerDown={(event) => {
 						capturePointerSafely(event);

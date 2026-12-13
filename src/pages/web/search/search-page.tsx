@@ -131,7 +131,7 @@ export default function SearchPage() {
 				</search>
 			</PageToolbar>
 
-			<main className="cinema-canvas py-8" aria-busy={isBusy}>
+			<main id="main-content" tabIndex={-1} className="cinema-canvas py-8" aria-busy={isBusy}>
 				{content}
 			</main>
 		</div>

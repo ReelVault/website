@@ -9,7 +9,7 @@ import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
-import { formatTimestamp } from "@/utils/format-utils";
+import { formatNumber, formatTimestamp } from "@/utils/format-utils";
 import { toast } from "@/utils/toast-facade";
 import { usePlayerActions, usePlayerDiagnosticsData, usePlayerDiagnosticsToggle } from "../player-context";
 import { formatTranscodeReasons } from "../utils/player-transcode-reason";
@@ -77,7 +77,7 @@ function SourceSection({ source }: { source: PlaybackDiagnostics["source"] }) {
 				<div className="flex justify-between gap-2">
 					<span>{m.player_total_source_bitrate()}</span>
 					<span className="text-foreground font-medium">
-						{source.bitrateKbps ? `${source.bitrateKbps.toLocaleString()} kbps` : m.player_no_data()}
+						{source.bitrateKbps ? `${formatNumber(source.bitrateKbps)} kbps` : m.player_no_data()}
 					</span>
 				</div>
 				<div className="flex justify-between gap-2">
@@ -261,7 +261,7 @@ function Html5Section({ session, clientMetrics }: { session: PlayerSessionState;
 				<div className="flex justify-between gap-2">
 					<span>{m.player_video_frames()}</span>
 					<span className="text-foreground font-medium">
-						{m.player_rendered_frames_stats({ rendered: clientMetrics?.totalFrames.toLocaleString() ?? "0" })}
+						{m.player_rendered_frames_stats({ rendered: formatNumber(clientMetrics?.totalFrames ?? 0) })}
 						<span className={clientMetrics?.droppedFrames ? "text-destructive" : "text-success"}>{clientMetrics?.droppedFrames ?? 0}</span>
 						{clientMetrics?.totalFrames ? ` (${((clientMetrics.droppedFrames / clientMetrics.totalFrames) * 100).toFixed(2)}%)` : ""}
 					</span>
@@ -361,7 +361,14 @@ export function PlayerDiagnostics() {
 					</Badge>
 				</div>
 				<div className="flex items-center gap-1">
-					<Button type="button" variant="ghost" size="sm" onClick={() => detach(handleCopyJson)} title={m.player_copy_raw_json_hint()}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						aria-label={m.player_copy_json_short()}
+						onClick={() => detach(handleCopyJson)}
+						title={m.player_copy_raw_json_hint()}
+					>
 						<CopyIcon copied={hasCopied} />
 						<span className="hidden sm:inline">{m.player_copy_json_short()}</span>
 					</Button>

@@ -255,3 +255,49 @@ describe("index redirect guard", () => {
 		expect(offenders).toEqual([]);
 	});
 });
+
+/**
+ * Every app layout starts with the skip link, and every page exposes exactly one
+ * `main` landmark anchored at `#main-content` (web pages anchor their own; the
+ * admin and user layouts anchor theirs). A page branch that swaps the landmark
+ * out (loading, error, empty) must keep the anchor so the skip link never dies.
+ */
+const SKIP_LINK_LAYOUTS = ["pages/web/web-layout.tsx", "pages/admin/admin-layout.tsx", "pages/user/user-layout.tsx"];
+const MAIN_CONTENT_FILES = [
+	"pages/admin/admin-layout.tsx",
+	"pages/user/user-layout.tsx",
+	"pages/web/_libraries/components/library-layout.tsx",
+	"pages/web/_libraries/components/library-view.tsx",
+	"pages/web/collections/collection-by-id-page.tsx",
+	"pages/web/collections/collections-page.tsx",
+	"pages/web/collections/components/collection-by-id-skeleton.tsx",
+	"pages/web/companies/companies-page.tsx",
+	"pages/web/dashboard/dashboard-page.tsx",
+	"pages/web/details/components/details-page-skeleton.tsx",
+	"pages/web/details/details-page.tsx",
+	"pages/web/discovery/discovery-page.tsx",
+	"pages/web/media-files/media-files-page.tsx",
+	"pages/web/my/my-page.tsx",
+	"pages/web/person/components/person-page-skeleton.tsx",
+	"pages/web/person/person-page.tsx",
+	"pages/web/playlists/playlist-by-id-page.tsx",
+	"pages/web/playlists/playlists-page.tsx",
+	"pages/web/search/search-page.tsx",
+	"pages/web/taxonomy-page.tsx",
+	"pages/web/upcoming/upcoming-page.tsx",
+	"pages/web/watchlist/components/watchlist-page-skeleton.tsx",
+	"pages/web/watchlist/sections/watchlist-grid.tsx",
+	"pages/web/watchlist/watchlist-page.tsx",
+];
+
+describe("main landmark guard", () => {
+	test("every app layout renders the skip link", () => {
+		const offenders = SKIP_LINK_LAYOUTS.filter((file) => !read(join(SRC, file)).includes("<SkipLink"));
+		expect(offenders).toEqual([]);
+	});
+
+	test("every page anchors its main landmark at #main-content", () => {
+		const offenders = MAIN_CONTENT_FILES.filter((file) => !read(join(SRC, file)).includes('id="main-content"'));
+		expect(offenders).toEqual([]);
+	});
+});

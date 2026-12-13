@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { ReactElement, ReactNode } from "react";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -26,12 +26,7 @@ function MockTooltipTrigger({
 	render?: ReactElement<Record<string, unknown>>;
 	className?: string;
 }) {
-	if (render)
-		return (
-			<button type="button" className={className}>
-				{children}
-			</button>
-		);
+	if (render) return cloneElement(render, { ...render.props, className }, children);
 
 	return (
 		<button type="button" className={className}>
@@ -68,6 +63,13 @@ describe("player queue position", () => {
 
 		expect(badge.textContent).toBe("2 of 5");
 		expect(badge.getAttribute("aria-live")).toBe("polite");
+		cleanup();
+	});
+
+	test("the statistics button carries its accessible name when the label collapses", () => {
+		const view = render(<PlayerHeader />);
+
+		expect(view.getByRole("button", { name: "Show playback statistics" })).toBeTruthy();
 		cleanup();
 	});
 

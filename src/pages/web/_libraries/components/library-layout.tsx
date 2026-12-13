@@ -238,7 +238,9 @@ export function LibraryLayout({
 				onReset={() => runTransition("filter", actions.resetFilters)}
 			/>
 
-			<LibraryInfiniteContent display={display} view={viewPreferences.view} cardSize={viewPreferences.cardSize} />
+			<main id="main-content" tabIndex={-1}>
+				<LibraryInfiniteContent display={display} view={viewPreferences.view} cardSize={viewPreferences.cardSize} />
+			</main>
 		</div>
 	);
 }

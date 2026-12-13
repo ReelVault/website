@@ -25,7 +25,7 @@ export default function UpcomingPage() {
 		<div className="cinema-page">
 			<PageHeader title={m.web_upcoming_title()} />
 
-			<main className="cinema-canvas relative">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas relative">
 				<Card padding="compact" className="mb-6">
 					<form className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => event.preventDefault()}>
 						<div className="flex flex-col gap-1.5">

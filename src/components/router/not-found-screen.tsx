@@ -6,6 +6,9 @@ import { m } from "@/paraglide/messages";
 
 export function NotFoundScreen() {
 	const router = useRouter();
+	// A fresh entry (typed URL, external link) has no in-app page to go back to;
+	// Back would leave the app or do nothing, so only offer it with history to spare.
+	const canGoBack = window.history.length > 1;
 
 	return (
 		<main className="bg-background text-foreground relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-6">
@@ -21,10 +24,12 @@ export function NotFoundScreen() {
 				<p className="text-muted-foreground mt-3 text-sm leading-relaxed">{m.components_not_found_description()}</p>
 
 				<div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-					<Button type="button" variant="outline" onClick={() => router.history.back()}>
-						<ArrowLeftIcon className="size-4" />
-						{m.common_back()}
-					</Button>
+					{canGoBack && (
+						<Button type="button" variant="outline" onClick={() => router.history.back()}>
+							<ArrowLeftIcon className="size-4" />
+							{m.common_back()}
+						</Button>
+					)}
 					<Link to="/dashboard" className={buttonVariants({ className: "gap-2 rounded-xl shadow-lg shadow-primary/20" })}>
 						<HomeIcon className="size-4" />
 						{m.components_go_home()}

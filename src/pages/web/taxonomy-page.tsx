@@ -82,7 +82,7 @@ export function TaxonomyPage({
 
 	return (
 		<div className="cinema-page">
-			<main className="cinema-canvas relative">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas relative">
 				<Link
 					to={backTo}
 					preloadDelay={250}

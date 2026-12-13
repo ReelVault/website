@@ -28,7 +28,7 @@ export default function MediaFilesPage() {
 	const refresh = useMediaFilesRefresh({ metadataId: id, episodeId: episode });
 
 	return (
-		<main className="cinema-page">
+		<main id="main-content" tabIndex={-1} className="cinema-page">
 			<div className="cinema-shell flex flex-col gap-8">
 				<Link
 					to="/details/$id"

@@ -24,7 +24,7 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 	const [first, ...rest] = items;
 
 	return (
-		<main className="cinema-canvas py-10 lg:py-24">
+		<div className="cinema-canvas py-10 lg:py-24">
 			<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
 				<SectionHeading title={m.web_watch_queue()} description={m.web_collection_order_note()} />
 				<div className="flex gap-6 text-sm">
@@ -58,6 +58,6 @@ export function CollectionTimeline({ items }: CollectionTimelineProps) {
 			) : (
 				<AppEmptyState title={m.web_collection_no_titles()} />
 			)}
-		</main>
+		</div>
 	);
 }

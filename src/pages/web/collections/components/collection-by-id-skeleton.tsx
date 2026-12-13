@@ -3,7 +3,9 @@ import { m } from "@/paraglide/messages";
 
 export function CollectionByIdSkeleton() {
 	return (
-		<div
+		<main
+			id="main-content"
+			tabIndex={-1}
 			className="cinema-page pt-(--sticky-top) xl:pt-(--sticky-top)"
 			role="status"
 			aria-busy="true"
@@ -29,13 +31,13 @@ export function CollectionByIdSkeleton() {
 			</section>
 
 			<CollectionTimelineSkeleton />
-		</div>
+		</main>
 	);
 }
 
 export function CollectionTimelineSkeleton() {
 	return (
-		<main className="cinema-canvas py-10 lg:py-24" role="status" aria-busy="true" aria-label={m.web_loading_collection()}>
+		<div className="cinema-canvas py-10 lg:py-24" role="status" aria-busy="true" aria-label={m.web_loading_collection()}>
 			<div className="mb-12 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
 				<div className="space-y-2">
 					<Skeleton className="h-7 w-48" />
@@ -71,6 +73,6 @@ export function CollectionTimelineSkeleton() {
 					))}
 				</div>
 			</div>
-		</main>
+		</div>
 	);
 }

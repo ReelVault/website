@@ -30,7 +30,7 @@ export default function PlaylistsPage() {
 				}
 			/>
 
-			<main className="cinema-canvas py-10">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas py-10">
 				{isPending && <AppLoadingState />}
 
 				{isError && (

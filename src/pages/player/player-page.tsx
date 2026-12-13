@@ -1,6 +1,6 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useSearch } from "@tanstack/react-router";
+import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
@@ -9,6 +9,7 @@ import { usePlaybackPreRoll } from "@/client/hooks/use-plugin-ui";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -102,13 +103,23 @@ function resolvePendingChange(isFetching: boolean, changeKind: PendingChange): P
 }
 
 function PlaybackErrorView({ title, description, onRetry }: { title: string; description: string; onRetry?: () => void }) {
+	// A direct player link opened fresh has no in-app page to go back to; offer the
+	// dashboard instead of a Back button that would leave the app or do nothing.
+	const canGoBack = window.history.length > 1;
+
 	return (
 		<main className="bg-background flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
 			<AppErrorState title={title} description={description} onRetry={onRetry} />
 			<div className="flex flex-wrap justify-center gap-3">
-				<Button type="button" variant="outline" onClick={() => window.history.back()}>
-					<ArrowLeft className="size-4" aria-hidden="true" /> {m.common_back()}
-				</Button>
+				{canGoBack ? (
+					<Button type="button" variant="outline" onClick={() => window.history.back()}>
+						<ArrowLeft className="size-4" aria-hidden="true" /> {m.common_back()}
+					</Button>
+				) : (
+					<Link to="/dashboard" className={buttonVariants({ variant: "outline" })}>
+						{m.components_go_home()}
+					</Link>
+				)}
 			</div>
 		</main>
 	);

@@ -22,7 +22,7 @@ export default function MyPage() {
 		<div className="cinema-page">
 			<PageHeader title={m.navbar_my_reelvault()} />
 
-			<main className="cinema-canvas flex flex-col gap-12 pb-20">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas flex flex-col gap-12 pb-20">
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <ContinueWatchingSection />}</LazyRender>
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <WatchlistSection />}</LazyRender>
 				<LazyRender minHeight={ROW_MIN_HEIGHT}>{() => <WatchAgainSection />}</LazyRender>

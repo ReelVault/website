@@ -142,7 +142,7 @@ export function LibraryContentGrid({
 		}
 
 		return (
-			<main className="cinema-canvas py-8">
+			<div className="cinema-canvas py-8">
 				<div className="flex flex-col gap-10">
 					{sections.map((section) => (
 						<section key={section.key} aria-label={section.label}>
@@ -152,7 +152,7 @@ export function LibraryContentGrid({
 					))}
 				</div>
 				{loadMore(loadMoreRef)}
-			</main>
+			</div>
 		);
 	}
 
@@ -166,9 +166,9 @@ export function LibraryContentGrid({
 	}
 
 	return (
-		<main className="cinema-canvas py-8">
+		<div className="cinema-canvas py-8">
 			<PosterGrid items={validMetadata} cardSize={cardSize} />
 			{loadMore(loadMoreRef)}
-		</main>
+		</div>
 	);
 }

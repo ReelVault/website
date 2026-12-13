@@ -74,6 +74,7 @@ export function PlayerHeader() {
 					render={
 						<button
 							type="button"
+							aria-label={m.player_show_playback_stats()}
 							onClick={diagnosticsToggle.toggle}
 							aria-pressed={diagnosticsToggle.isOpen}
 							data-state={diagnosticsToggle.isOpen ? "open" : "closed"}

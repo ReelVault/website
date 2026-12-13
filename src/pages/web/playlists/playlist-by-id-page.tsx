@@ -78,11 +78,17 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 		hasPlaylist: Boolean(playlist),
 	});
 
-	if (gate === "loading") return <AppLoadingState />;
+	if (gate === "loading") {
+		return (
+			<main id="main-content" tabIndex={-1}>
+				<AppLoadingState />
+			</main>
+		);
+	}
 
 	if (gate === "error") {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_playlists_fetch_failed()}
@@ -92,13 +98,13 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 						className="max-w-xl"
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
 	if (!playlist) {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas py-10">
 					<AppEmptyState
 						icon={ListMusic}
@@ -111,7 +117,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 						className="mx-auto max-w-xl"
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
@@ -136,7 +142,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 				actions={<PlaylistDetailActions playlist={playlist} />}
 			/>
 
-			<main className="cinema-canvas flex flex-col gap-8 py-10">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas flex flex-col gap-8 py-10">
 				{hiddenCount > 0 && (
 					<p role="note" className="border-border bg-muted/30 text-muted-foreground rounded-lg border px-4 py-3 text-sm">
 						{m.web_playlists_hidden_titles({ count: hiddenCount })}

@@ -18,7 +18,7 @@ export function WatchlistPageSkeleton() {
 
 			<div className="cinema-canvas">
 				<div className="flex flex-col gap-10 lg:flex-row">
-					<main className="flex min-w-0 flex-1 flex-col gap-10">
+					<main id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-10">
 						<div className="cinema-surface flex h-14 items-center justify-between p-2">
 							<div className="flex gap-2">
 								<Skeleton className="h-9 w-20" />

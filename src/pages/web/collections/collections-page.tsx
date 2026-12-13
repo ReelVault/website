@@ -26,7 +26,7 @@ export default function CollectionsPage() {
 				/>
 			</PageHeader>
 
-			<main className="cinema-canvas relative">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas relative">
 				<CollectionStates
 					isLoading={isLoading}
 					isError={isError}

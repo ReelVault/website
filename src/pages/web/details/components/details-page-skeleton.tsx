@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 
 export function DetailsPageSkeleton() {
 	return (
-		<div className="cinema-page" role="status" aria-label={m.web_loading_details()}>
+		<main id="main-content" tabIndex={-1} className="cinema-page" role="status" aria-label={m.web_loading_details()}>
 			<div className="relative lg:min-h-[80vh]">
 				<div className="bg-card absolute inset-x-0 -top-20 bottom-0 overflow-hidden xl:-top-28">
 					<div className="from-background via-background/70 to-background/20 absolute inset-0 bg-linear-to-t" />
@@ -53,6 +53,6 @@ export function DetailsPageSkeleton() {
 					</div>
 				))}
 			</div>
-		</div>
+		</main>
 	);
 }

@@ -35,7 +35,7 @@ export function PersonFilmographySkeleton() {
 
 export function PersonPageSkeleton() {
 	return (
-		<div className="cinema-page" role="status" aria-label={m.web_loading_creator_profile()}>
+		<main id="main-content" tabIndex={-1} className="cinema-page" role="status" aria-label={m.web_loading_creator_profile()}>
 			<div className="pointer-events-none absolute top-0 left-1/4 h-125 w-125 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_10%,transparent)_0%,transparent_70%)]" />
 
 			<div className="cinema-shell flex flex-col gap-10 sm:gap-12">
@@ -68,6 +68,6 @@ export function PersonPageSkeleton() {
 					</div>
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }

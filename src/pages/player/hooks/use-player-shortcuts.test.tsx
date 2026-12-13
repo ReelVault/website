@@ -80,14 +80,22 @@ afterAll(() => {
 
 const openDialogs: HTMLElement[] = [];
 
-/** Appends a fake open Base UI dialog popup to the document for the modal guard. */
-function openDialog(nonmodal: boolean): void {
+/** Appends a fake open Base UI dialog popup (with a band slider and a preset button) for the modal guard. */
+function openDialog(nonmodal: boolean): { dialog: HTMLElement; slider: HTMLElement; button: HTMLElement } {
 	const dialog = document.createElement("div");
 	dialog.setAttribute("role", "dialog");
 	dialog.setAttribute("data-state", "open");
 	if (nonmodal) dialog.setAttribute("data-player-nonmodal", "true");
+	const slider = document.createElement("div");
+	slider.setAttribute("role", "slider");
+	slider.tabIndex = -1;
+	const button = document.createElement("button");
+	button.type = "button";
+	dialog.append(slider, button);
 	document.body.appendChild(dialog);
 	openDialogs.push(dialog);
+
+	return { dialog, slider, button };
 }
 
 afterEach(() => {
@@ -131,9 +139,9 @@ describe("player-shortcuts-repeat", () => {
 		test("a held M mutes once", () => {
 			render(<ShortcutsHarness />);
 
-			fireEvent.keyDown(window, { key: "m" });
-			fireEvent.keyDown(window, { key: "m", repeat: true });
-			fireEvent.keyDown(window, { key: "m", repeat: true });
+			fireEvent.keyDown(document.body, { key: "m" });
+			fireEvent.keyDown(document.body, { key: "m", repeat: true });
+			fireEvent.keyDown(document.body, { key: "m", repeat: true });
 
 			expect(state.setMuted).toHaveBeenCalledTimes(1);
 		});
@@ -141,8 +149,8 @@ describe("player-shortcuts-repeat", () => {
 		test("a held right arrow keeps seeking", () => {
 			render(<ShortcutsHarness />);
 
-			fireEvent.keyDown(window, { key: "ArrowRight" });
-			fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+			fireEvent.keyDown(document.body, { key: "ArrowRight" });
+			fireEvent.keyDown(document.body, { key: "ArrowRight", repeat: true });
 
 			expect(state.seek).toHaveBeenCalledTimes(2);
 		});
@@ -155,30 +163,48 @@ describe("player shortcuts with an open dialog", () => {
 		state.isTv = false;
 	});
 
-	test("shortcuts reach the controller while only the equalizer drawer is open", () => {
+	test("shortcuts reach the controller while focus rests on an equalizer slider", () => {
 		render(<ShortcutsHarness />);
-		openDialog(true);
+		const { slider } = openDialog(true);
 
-		fireEvent.keyDown(window, { key: "m" });
+		fireEvent.keyDown(slider, { key: "m" });
 
 		expect(state.setMuted).toHaveBeenCalledTimes(1);
 	});
 
+	test("arrow keys on an equalizer slider tune the band instead of seeking", () => {
+		render(<ShortcutsHarness />);
+		const { slider } = openDialog(true);
+
+		fireEvent.keyDown(slider, { key: "ArrowRight" });
+
+		expect(state.seek).not.toHaveBeenCalled();
+	});
+
+	test("a preset button inside the equalizer drawer still blocks shortcuts", () => {
+		render(<ShortcutsHarness />);
+		const { button } = openDialog(true);
+
+		fireEvent.keyDown(button, { key: "m" });
+
+		expect(state.setMuted).not.toHaveBeenCalled();
+	});
+
 	test("an open modal dialog still blocks shortcuts", () => {
 		render(<ShortcutsHarness />);
-		openDialog(false);
+		const { dialog } = openDialog(false);
 
-		fireEvent.keyDown(window, { key: "m" });
+		fireEvent.keyDown(dialog, { key: "m" });
 
 		expect(state.setMuted).not.toHaveBeenCalled();
 	});
 
 	test("a modal dialog blocks shortcuts even beside the equalizer drawer", () => {
 		render(<ShortcutsHarness />);
-		openDialog(true);
+		const { slider } = openDialog(true);
 		openDialog(false);
 
-		fireEvent.keyDown(window, { key: "m" });
+		fireEvent.keyDown(slider, { key: "m" });
 
 		expect(state.setMuted).not.toHaveBeenCalled();
 	});

@@ -20,7 +20,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 
 	if (personError || !personData) {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-shell">
 					<AppErrorState
 						className="max-w-xl"
@@ -31,7 +31,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 						}}
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
@@ -70,7 +70,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 	}
 
 	return (
-		<div className="cinema-page">
+		<main id="main-content" tabIndex={-1} className="cinema-page">
 			<div className="pointer-events-none absolute top-0 left-1/4 h-125 w-125 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_12%,transparent)_0%,transparent_70%)]" />
 
 			<div className="cinema-canvas flex flex-col gap-10 sm:gap-12">
@@ -82,6 +82,6 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 					<div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12">{filmography}</div>
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }

@@ -23,7 +23,7 @@ function LibraryViewSkeleton() {
 					<Skeleton className="h-10 w-28" />
 				</div>
 			</div>
-			<div className="cinema-canvas py-8">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas py-8">
 				<div className="poster-shelf">
 					{["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].map((placeholder) => (
 						<div key={placeholder} className="flex flex-col gap-3">
@@ -32,7 +32,7 @@ function LibraryViewSkeleton() {
 						</div>
 					))}
 				</div>
-			</div>
+			</main>
 		</div>
 	);
 }
@@ -60,7 +60,7 @@ function LibraryViewGate({ id, libraryType }: { id: string; libraryType: Library
 
 	if (error || !library) {
 		return (
-			<div className="cinema-canvas flex min-h-screen items-center justify-center py-16">
+			<main id="main-content" tabIndex={-1} className="cinema-canvas flex min-h-screen items-center justify-center py-16">
 				{error ? (
 					<AppErrorState
 						title={m.web_library_fetch_failed()}
@@ -73,7 +73,7 @@ function LibraryViewGate({ id, libraryType }: { id: string; libraryType: Library
 				) : (
 					<AppEmptyState title={m.web_library_not_found()} description={m.web_select_other_library()} />
 				)}
-			</div>
+			</main>
 		);
 	}
 

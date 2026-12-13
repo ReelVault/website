@@ -17,7 +17,7 @@ export default function WatchlistPage() {
 
 	if (error) {
 		return (
-			<div className="cinema-page">
+			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas">
 					<AppErrorState
 						title={m.web_watchlist_fetch_failed()}
@@ -26,7 +26,7 @@ export default function WatchlistPage() {
 						onRetry={() => detach(refetch())}
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
