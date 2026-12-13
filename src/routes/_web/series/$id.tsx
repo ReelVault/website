@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "@/client/library-queries";
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
-import { validateLibrarySearch } from "@/routes/-library-search";
+import { cachedLibraryDefaults, validateLibrarySearch } from "@/routes/-library-search";
 
 const SeriesLibraryPage = lazyRouteComponent(() => import("@/pages/web/_libraries/series/series-by-id-page"));
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_web/series/$id")({
 			await Promise.all([
 				queryClient.infiniteQuery(
 					libraryMetadataInfiniteQueryOptions(id, "tv_show", {
-						filters: libraryFiltersFromSearch(validateLibrarySearch(location.search), "tv_show"),
+						filters: libraryFiltersFromSearch(validateLibrarySearch(location.search), "tv_show", cachedLibraryDefaults(queryClient)),
 					}),
 				),
 				queryClient.query(libraryDetailQueryOptions(id)),

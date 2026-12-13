@@ -206,13 +206,14 @@ describe("realtime provider progress events", () => {
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.resources() }), { timeout: 3000 });
 	});
 
-	test("a settings change also invalidates the announcement slice", async () => {
+	test("a settings change also invalidates the announcement slices (viewer and admin editor)", async () => {
 		const { invalidations, socket } = renderProvider();
 
 		act(() => socket.receive(frame("settings:changed", { keys: ["system.announcement"], updatedAt: "2023-11-14T22:13:20.000Z" })));
 
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminSettingsKeys.all }), { timeout: 3000 });
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.announcement() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.announcement() }), { timeout: 3000 });
 	});
 
 	test("a library scan progress event invalidates the scan-progress key", async () => {

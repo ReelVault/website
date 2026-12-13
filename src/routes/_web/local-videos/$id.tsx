@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { librariesQueryOptions, libraryDetailQueryOptions } from "@/client/library-queries";
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
-import { validateLibrarySearch } from "@/routes/-library-search";
+import { cachedLibraryDefaults, validateLibrarySearch } from "@/routes/-library-search";
 
 const LocalVideosLibraryPage = lazyRouteComponent(() => import("@/pages/web/_libraries/local-videos/local-videos-by-id-page"));
 
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_web/local-videos/$id")({
 			await Promise.all([
 				queryClient.infiniteQuery(
 					libraryMetadataInfiniteQueryOptions(id, "movie", {
-						filters: libraryFiltersFromSearch(validateLibrarySearch(location.search), "movie"),
+						filters: libraryFiltersFromSearch(validateLibrarySearch(location.search), "movie", cachedLibraryDefaults(queryClient)),
 					}),
 				),
 				queryClient.query(libraryDetailQueryOptions(id)),

@@ -281,7 +281,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 	// does not show stale values — and the announcement banner with them, since
 	// the announcement is a system setting read through its own viewer slice.
 	useRealtimeEvent("settings:changed", () => {
-		invalidateCoalesced([adminSettingsKeys.all, viewerKeys.announcement()]);
+		invalidateCoalesced([adminSettingsKeys.all, viewerKeys.announcement(), adminKeys.announcement()]);
 	});
 
 	useRealtimeEvent("maintenance:progress", (data) => {

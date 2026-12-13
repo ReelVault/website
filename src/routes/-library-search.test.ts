@@ -1,6 +1,33 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import { QueryClient } from "@tanstack/react-query";
+import { authKeys } from "@/client/utils/query-keys";
 import { buildLibrarySearch, type LibraryFilterState, libraryFiltersFromSearch } from "@/pages/web/_libraries/components/use-library-logic";
-import { validateLibrarySearch } from "@/routes/-library-search";
+import { cachedLibraryDefaults, validateLibrarySearch } from "@/routes/-library-search";
+import { setLibraryViewSort } from "@/utils/library-view-preferences";
+
+const storedValues = new Map<string, string>();
+const storageStub: Storage = {
+	get length() {
+		return storedValues.size;
+	},
+	clear: () => storedValues.clear(),
+	getItem: (key) => storedValues.get(key) ?? null,
+	key: (index) => [...storedValues.keys()][index] ?? null,
+	removeItem: (key) => {
+		storedValues.delete(key);
+	},
+	setItem: (key, value) => {
+		storedValues.set(key, value);
+	},
+};
+
+beforeAll(() => {
+	Object.defineProperty(globalThis, "localStorage", { value: storageStub, configurable: true });
+});
+
+afterEach(() => {
+	storedValues.clear();
+});
 
 const BASE_FILTERS: LibraryFilterState = {
 	debouncedSearch: "",
@@ -84,5 +111,27 @@ describe("library loader filters from search", () => {
 		expect(filters.genreIds).toBeUndefined();
 		expect(filters.type).toBeUndefined();
 		expect(filters.addedFrom).toBeUndefined();
+	});
+});
+
+describe("library loader profile defaults", () => {
+	test("a partial deep link seeds its absent params from the cached profile's defaults", () => {
+		setLibraryViewSort("profile-1", { sortBy: "popularity", sortOrder: "desc" });
+		const queryClient = new QueryClient();
+		queryClient.setQueryData(authKeys.me(), { profile: { id: "profile-1" } });
+
+		const defaults = cachedLibraryDefaults(queryClient);
+		const filters = libraryFiltersFromSearch(validateLibrarySearch({ q: "anna" }), "movie", defaults);
+
+		// Only `q` is in the URL; sort seeds from the profile, like the page.
+		expect(filters).toMatchObject({ q: "anna", sortBy: "popularity", sortOrder: "desc" });
+	});
+
+	test("without a cached profile the loader falls back to the stock defaults", () => {
+		expect(cachedLibraryDefaults(new QueryClient())).toBeUndefined();
+
+		const filters = libraryFiltersFromSearch({}, "movie", cachedLibraryDefaults(new QueryClient()));
+
+		expect(filters).toMatchObject({ sortBy: "title", sortOrder: "asc" });
 	});
 });
