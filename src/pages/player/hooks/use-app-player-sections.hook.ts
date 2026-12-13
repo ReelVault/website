@@ -101,7 +101,7 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 		if (!(video && hlsModule)) return noopCleanup;
 
 		const HlsClass = hlsModule.cls;
-		let hls = actionsRef.current.hlsRef.current;
+		let hls: InstanceType<typeof Hls> | null = null;
 		const { hlsRef } = actionsRef.current;
 
 		// "Auto" quality + a stall caused by low bandwidth — degrade once instead
@@ -172,63 +172,61 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 		};
 
 		if (HlsClass.isSupported()) {
-			if (!hls) {
-				hls = new HlsClass({
-					enableWorker: true,
-					lowLatencyMode: false,
-					// EVENT playlists (our growing transcode manifests, no ENDLIST until the
-					// file ends) classify as `live` in hls.js. With the default startPosition
-					// (-1 = auto), hls.js begins at the live edge — the fast encoder already
-					// wrote many segments before the first manifest load, so playback started
-					// "randomly" tens of seconds to minutes in. Pin the start to the playlist
-					// beginning: local 0 is the session/seek-generation start.
-					startPosition: 0,
-					// Defaults buffer only ~30 s ahead (invisible on a long progress bar)
-					// and keep everything behind the playhead forever. Buffer deeper for
-					// stall resilience + a visible buffer layer; trim old segments.
-					maxBufferLength: 90,
-					maxBufferSize: 150_000_000,
-					backBufferLength: 60,
-					initialLiveManifestSize: 2,
-					// Pass cookies for authenticated endpoints
-					xhrSetup: (xhr, url) => {
-						xhr.withCredentials = true;
-						xhr.onloadend = () => {
-							if (xhr.status === 403) {
-								actionsRef.current.handleSessionTerminated();
+			// Destroy-create per playlist: the cleanup below destroys the instance, so every
+			// playlist change (seek/quality/session) builds a fresh Hls here — there is never
+			// a surviving instance to reuse, and nothing is loading yet to stop.
+			hls = new HlsClass({
+				enableWorker: true,
+				lowLatencyMode: false,
+				// EVENT playlists (our growing transcode manifests, no ENDLIST until the
+				// file ends) classify as `live` in hls.js. With the default startPosition
+				// (-1 = auto), hls.js begins at the live edge — the fast encoder already
+				// wrote many segments before the first manifest load, so playback started
+				// "randomly" tens of seconds to minutes in. Pin the start to the playlist
+				// beginning: local 0 is the session/seek-generation start.
+				startPosition: 0,
+				// Defaults buffer only ~30 s ahead (invisible on a long progress bar)
+				// and keep everything behind the playhead forever. Buffer deeper for
+				// stall resilience + a visible buffer layer; trim old segments.
+				maxBufferLength: 90,
+				maxBufferSize: 150_000_000,
+				backBufferLength: 60,
+				initialLiveManifestSize: 2,
+				// Pass cookies for authenticated endpoints
+				xhrSetup: (xhr, url) => {
+					xhr.withCredentials = true;
+					xhr.onloadend = () => {
+						if (xhr.status === 403) {
+							actionsRef.current.handleSessionTerminated();
 
-								return;
-							}
+							return;
+						}
 
-							if ((xhr.status === 404 || xhr.status === 410) && typeof url === "string" && url.includes(sessionId)) {
-								// A 404 also lands here while the server restarts its stream inside a
-								// live session (seek beyond the transcoded range). Probe the session
-								// first: reconnect only when the server confirms it is gone.
-								const now = Date.now();
-								if (now - lastMissingProbeAtRef.current < 1_000) return;
+						if ((xhr.status === 404 || xhr.status === 410) && typeof url === "string" && url.includes(sessionId)) {
+							// A 404 also lands here while the server restarts its stream inside a
+							// live session (seek beyond the transcoded range). Probe the session
+							// first: reconnect only when the server confirms it is gone.
+							const now = Date.now();
+							if (now - lastMissingProbeAtRef.current < 1_000) return;
 
-								lastMissingProbeAtRef.current = now;
-								detach(async () => {
-									try {
-										await reelvault.playbackSessions.keepAlive(sessionId);
-									} catch (error: unknown) {
-										const probeError = toPlaybackError(error);
-										if (probeError.status === 403) actionsRef.current.handleSessionTerminated();
-										else detach(() => actionsRef.current.reconnectAfterSessionExpiry());
-									}
-								});
-							}
-						};
-					},
-				});
+							lastMissingProbeAtRef.current = now;
+							detach(async () => {
+								try {
+									await reelvault.playbackSessions.keepAlive(sessionId);
+								} catch (error: unknown) {
+									const probeError = toPlaybackError(error);
+									if (probeError.status === 403) actionsRef.current.handleSessionTerminated();
+									else detach(() => actionsRef.current.reconnectAfterSessionExpiry());
+								}
+							});
+						}
+					};
+				},
+			});
 
-				hls.on(HlsClass.Events.ERROR, onError);
-
-				actionsRef.current.hlsRef.current = hls;
-				hls.attachMedia(video);
-			}
-
-			hls.stopLoad();
+			hls.on(HlsClass.Events.ERROR, onError);
+			actionsRef.current.hlsRef.current = hls;
+			hls.attachMedia(video);
 			hls.loadSource(playlistUrl);
 		} else if (video.canPlayType("application/vnd.apple.mpegurl")) {
 			// Native HLS (Safari)
