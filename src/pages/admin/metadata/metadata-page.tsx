@@ -196,6 +196,29 @@ export default function AdminMetadataPage() {
 		isLowConfidence,
 		isMissingTranslation,
 	} = adminMetadataParamsFromSearch(search);
+	// An external change of the result-set params (filter, type or any browse
+	// field — a pasted link, back/forward) starts a new result set just like
+	// the handler-driven changes clear the picks above, so the tuple is
+	// serialized explicitly and the selection dropped when it moves. Page and
+	// sort deliberately keep the picks; q has its own resync above.
+	const selectionViewKey = [
+		mediaFilter,
+		typeFilter ?? "",
+		browse.yearFrom ?? "",
+		browse.yearTo ?? "",
+		browse.minMatchScore ?? "",
+		browse.startsWith ?? "",
+		browse.status ?? "",
+	].join("|");
+	const previousSelectionViewKey = useRef(selectionViewKey);
+
+	useEffect(() => {
+		if (previousSelectionViewKey.current !== selectionViewKey) {
+			previousSelectionViewKey.current = selectionViewKey;
+			setSelectedIds(new Set());
+		}
+	}, [selectionViewKey]);
+
 	const { hasPermission } = useViewer();
 	const canEditMetadata = hasPermission("metadata.edit");
 	const canDeleteMetadata = hasPermission("metadata.delete");

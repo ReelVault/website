@@ -253,6 +253,42 @@ describe("metadata bulk actions", () => {
 		});
 	});
 
+	test("an external filter, type or browse change clears the selection, a page change keeps it", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
+		const makeTree = () => (
+			<QueryClientProvider client={client}>
+				<AdminMetadataPageComponent />
+			</QueryClientProvider>
+		);
+		const view = render(makeTree());
+
+		for (const external of [{ filter: "with_media" }, { type: "movie" }, { yearFrom: 2000, yearTo: 2010 }]) {
+			searchState = {};
+			view.rerender(makeTree());
+			fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+			expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+			searchState = external;
+			view.rerender(makeTree());
+
+			await waitFor(() => {
+				expect(view.queryByRole("button", { name: "Delete selected" })).toBeNull();
+			});
+		}
+
+		// A page change is the same result set: the picks stay.
+		searchState = {};
+		view.rerender(makeTree());
+		fireEvent.click(view.getByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByRole("button", { name: "Delete selected" })).toBeTruthy();
+
+		searchState = { page: 2 };
+		view.rerender(makeTree());
+		expect(view.getByRole("button", { name: "Delete selected" })).toBeTruthy();
+	});
+
 	test("the delete dialog names the selected titles on this page", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const view = renderWithViewer(<AdminMetadataPageComponent />);
