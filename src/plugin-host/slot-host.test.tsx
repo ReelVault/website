@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import type { PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ResolvedPluginSlot } from "@/client/hooks/use-plugin-ui";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -10,12 +10,13 @@ beforeAll(() => ensureDom());
 registerDomSuite(() => mock.restore());
 
 const router = await import("@tanstack/react-router");
+const navigateMock = mock((_options: Record<string, unknown>) => undefined);
 await mock.module("@tanstack/react-router", () => ({
 	...router,
 	// Honor the select contract: a selector call returns the selected value, not the location.
 	useLocation: (options?: { select?: (location: { pathname: string }) => unknown }) =>
 		options?.select ? options.select({ pathname: "/dashboard" }) : { pathname: "/dashboard" },
-	useNavigate: () => mock(),
+	useNavigate: () => navigateMock,
 }));
 
 const dialogContext = await import("@/plugin-host/plugin-dialog-context");
@@ -56,9 +57,19 @@ function setContributions(entries: ResolvedPluginSlot[]): void {
 	contributions = entries;
 }
 
+/** Inert fixture value: a `javascript:` href that must be refused, never executed (assembled so href-linting does not flag test data). */
+const SCRIPT_URL = ["javascript", "alert(1)"].join(":");
+
+function renderAction(action: ResolvedPluginSlot["action"]) {
+	setContributions([{ pluginId: "fixture", label: "Open", action }]);
+
+	return render(<PluginSlotHost name="player-footer" />);
+}
+
 afterEach(() => {
 	cleanup();
 	contributions = [];
+	navigateMock.mockClear();
 });
 
 describe("plugin dashboard section slots", () => {
@@ -82,5 +93,40 @@ describe("plugin dashboard section slots", () => {
 
 		const view = render(<PluginSlotHost name="dashboard-section" />);
 		expect(view.container.textContent).toBe("");
+	});
+});
+
+describe("plugin slot action hrefs", () => {
+	test("navigate action follows root-relative app paths", () => {
+		const view = renderAction({ type: "navigate", href: "/fixture" });
+
+		fireEvent.click(view.getByRole("button", { name: "Open" }));
+
+		expect(navigateMock).toHaveBeenCalledWith({ href: "/fixture" });
+	});
+
+	test("navigate action refuses external and scheme hrefs from the manifest", () => {
+		for (const href of ["https://evil.example/phish", "//evil.example", SCRIPT_URL, "/\\evil.example"]) {
+			const view = renderAction({ type: "navigate", href });
+			fireEvent.click(view.getByRole("button", { name: "Open" }));
+			cleanup();
+		}
+
+		expect(navigateMock).not.toHaveBeenCalled();
+	});
+
+	test("external action opens only http(s) URLs", () => {
+		const open = spyOn(window, "open").mockImplementation(() => null);
+
+		const view = renderAction({ type: "external", href: "https://example.com/page" });
+		fireEvent.click(view.getByRole("button", { name: "Open" }));
+		expect(open).toHaveBeenCalledWith("https://example.com/page", "_blank", "noopener");
+		cleanup();
+
+		open.mockClear();
+		const blocked = renderAction({ type: "external", href: SCRIPT_URL });
+		fireEvent.click(blocked.getByRole("button", { name: "Open" }));
+
+		expect(open).not.toHaveBeenCalled();
 	});
 });

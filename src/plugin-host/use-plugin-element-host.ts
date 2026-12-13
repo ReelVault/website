@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { realtimeConnection } from "@/client/hooks/use-realtime";
 import { detach } from "@/lib/detach";
+import { isInternalPath } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
 import { getPlayerBridgeState, getPlayerState as getPlayerSnapshot, subscribePlayerState } from "./player-bridge-state";
 import { usePluginDialogController } from "./plugin-dialog-context";
@@ -99,7 +100,8 @@ function createHost(pluginId: string, refs: HostRefs): PluginUiHost {
 		},
 		api,
 		navigate(to: string) {
-			detach(refs.navigate.current({ href: to }));
+			// Plugin-supplied destinations stay inside the app: root-relative only.
+			if (isInternalPath(to)) detach(refs.navigate.current({ href: to }));
 		},
 		openDialog(dialog: string, params?: Record<string, string>) {
 			const current = refs.context.current;
