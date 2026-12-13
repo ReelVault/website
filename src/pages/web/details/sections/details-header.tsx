@@ -31,7 +31,7 @@ const handleCopyLink = async () => {
 export default function DetailsHeader({ metadata }: { metadata: RequireFields<MetadataWithRelation, typeof detailsMetadataFields> }) {
 	const [identifyOpen, setIdentifyOpen] = useState(false);
 	const [downloadOpen, setDownloadOpen] = useState(false);
-	const { refreshMetadata, refreshImages } = useLazyMetadataRefresh(metadata.id);
+	const { refreshMetadata, refreshImages, warmRefresh } = useLazyMetadataRefresh(metadata.id);
 
 	// Action decisions come from the by-id `include=actions` query; smart play is the viewer's own suggestion query.
 	const { data: actions } = useDetailsActions(metadata.id);
@@ -127,6 +127,7 @@ export default function DetailsHeader({ metadata }: { metadata: RequireFields<Me
 								}}
 								onDownloadOpen={() => setDownloadOpen(true)}
 								onRefreshMetadata={refreshMetadata}
+								onWarmRefresh={warmRefresh}
 								onRefreshImages={refreshImages}
 								onIdentifyOpen={() => setIdentifyOpen(true)}
 								onCopyId={() => {

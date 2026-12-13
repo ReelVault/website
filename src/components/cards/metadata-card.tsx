@@ -102,6 +102,8 @@ export function MetadataCard({
 						onCopyId={actions.handleCopyId}
 						onOpenFileDetails={actions.handleOpenFileDetails}
 						onOpenIdentify={actions.handleOpenIdentify}
+						onWarmIdentify={actions.handleWarmIdentify}
+						onWarmRefresh={actions.handleWarmRefresh}
 						onRefreshMetadata={actions.handleRefreshMetadata}
 						onRefreshImages={actions.handleRefreshImages}
 					/>
@@ -151,6 +153,8 @@ export function MetadataCard({
 					onCopyId={actions.handleCopyId}
 					onOpenFileDetails={actions.handleOpenFileDetails}
 					onOpenIdentify={actions.handleOpenIdentify}
+					onWarmIdentify={actions.handleWarmIdentify}
+					onWarmRefresh={actions.handleWarmRefresh}
 					onRefreshMetadata={actions.handleRefreshMetadata}
 					onRefreshImages={actions.handleRefreshImages}
 				/>

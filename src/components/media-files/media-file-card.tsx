@@ -5,10 +5,12 @@ import { Suspense, startTransition, useState } from "react";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { CopyIcon } from "@/components/copy-icon";
+import { preloadOfflineDownloadDialog, preloadReassignMediaFileDialog } from "@/components/lazy-dialog-preloads";
 import { LazyOfflineDownloadDialog, LazyReassignMediaFileDialog } from "@/components/lazy-dialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
@@ -16,6 +18,10 @@ import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatAudioChannels, formatBitrate } from "@/utils/format-utils";
 import { formatLanguage } from "./media-file-utils";
+
+/** Intent warmers: fetch the dialog chunks on header-button hover/focus. */
+const warmOfflineDownloadDialog = () => detach(preloadOfflineDownloadDialog());
+const warmReassignMediaFileDialog = () => detach(preloadReassignMediaFileDialog());
 
 interface MediaFileCardProps {
 	file: MediaFileWithRelation;
@@ -36,6 +42,8 @@ function MediaFileHeader({
 	onCopyPath,
 	onOpenDownloadDialog,
 	onOpenReassignDialog,
+	onWarmDownloadDialog,
+	onWarmReassignDialog,
 	onRefresh,
 }: {
 	file: MediaFileWithRelation;
@@ -47,6 +55,8 @@ function MediaFileHeader({
 	onCopyPath: () => void;
 	onOpenDownloadDialog: () => void;
 	onOpenReassignDialog: () => void;
+	onWarmDownloadDialog: () => void;
+	onWarmReassignDialog: () => void;
 	onRefresh: () => void;
 }) {
 	return (
@@ -90,6 +100,8 @@ function MediaFileHeader({
 							disabled={!downloadsEnabled}
 							title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
 							onClick={onOpenDownloadDialog}
+							onPointerEnter={onWarmDownloadDialog}
+							onFocus={onWarmDownloadDialog}
 						>
 							<Download className="text-primary size-3.5" />
 							<span className="hidden sm:inline">{m.components_offline_download_short()}</span>
@@ -101,6 +113,8 @@ function MediaFileHeader({
 								variant="outline"
 								size="icon"
 								onClick={onOpenReassignDialog}
+								onPointerEnter={onWarmReassignDialog}
+								onFocus={onWarmReassignDialog}
 								aria-label={m.components_media_file_change_metadata_assignment()}
 								title={m.components_media_file_change_metadata_assignment()}
 							>
@@ -368,6 +382,8 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 
 	const handleOpenDownloadDialog = () => setShowDownloadDialog(true);
 	const handleOpenReassignDialog = () => setShowReassignDialog(true);
+	const handleWarmDownloadDialog = warmOfflineDownloadDialog;
+	const handleWarmReassignDialog = warmReassignMediaFileDialog;
 	const handleRefresh = () => refreshMediaFile(file.id);
 
 	return (
@@ -383,6 +399,8 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 					onCopyPath={handleCopyPath}
 					onOpenDownloadDialog={handleOpenDownloadDialog}
 					onOpenReassignDialog={handleOpenReassignDialog}
+					onWarmDownloadDialog={handleWarmDownloadDialog}
+					onWarmReassignDialog={handleWarmReassignDialog}
 					onRefresh={handleRefresh}
 				/>
 

@@ -28,6 +28,11 @@ const LazyWorkerHistoryTab = lazy(async () => {
 	return { default: mod.WorkerHistoryTab };
 });
 
+// Module-level warmers (player-chrome precedent) so trigger hover/focus can
+// fetch+parse the tab chunk before the click lands.
+const preloadWorkerActivityTab = () => import("./worker-activity-tab");
+const preloadWorkerHistoryTab = () => import("./worker-history-tab");
+
 const TAB_FALLBACK = <AppLoadingState />;
 
 /**
@@ -84,13 +89,19 @@ export function WorkerTabsSection({
 						value: "activity",
 						label: m.admin_workers_activity_tab(),
 						icon: ListTree,
+						onIntent: () => detach(preloadWorkerActivityTab()),
 						badge: (
 							<Badge variant={activeOperationsTotal > 0 ? "default" : "secondary"} font="mono" size="count">
 								{activeOperationsTotal}
 							</Badge>
 						),
 					},
-					{ value: "history", label: m.admin_workers_history_tab(), icon: History },
+					{
+						value: "history",
+						label: m.admin_workers_history_tab(),
+						icon: History,
+						onIntent: () => detach(preloadWorkerHistoryTab()),
+					},
 				]}
 			/>
 

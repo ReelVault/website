@@ -25,6 +25,9 @@ export interface MetadataCardMenuState {
 	onOpenIdentify: () => void;
 	onRefreshMetadata: () => void;
 	onRefreshImages: () => void;
+	/** Intent warmers fired on menu-item hover/focus (chunk prefetch, no UI change). */
+	onWarmIdentify?: () => void;
+	onWarmRefresh?: () => void;
 }
 
 export interface MetadataCardMenuItem {
@@ -35,6 +38,8 @@ export interface MetadataCardMenuItem {
 	disabled?: boolean;
 	stopPropagation?: boolean;
 	action?: () => void;
+	/** Fired on hover/focus before any click (intent warm); rendering unchanged. */
+	warm?: () => void;
 	link?: { to: "/player/$id" | "/details/$id" | "/admin/metadata/$id"; id: string; newTab?: boolean };
 	showShortcut?: boolean;
 	admin?: boolean;
@@ -148,6 +153,7 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 					stopPropagation: true,
 					admin: true,
 					action: state.onRefreshMetadata,
+					warm: state.onWarmRefresh,
 				},
 				{
 					id: "refresh-images",
@@ -157,6 +163,7 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 					stopPropagation: true,
 					admin: true,
 					action: state.onRefreshImages,
+					warm: state.onWarmRefresh,
 				},
 			);
 		}
@@ -170,6 +177,7 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 					stopPropagation: true,
 					admin: true,
 					action: state.onOpenIdentify,
+					warm: state.onWarmIdentify,
 				},
 				{
 					id: "copy-id",

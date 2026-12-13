@@ -10,6 +10,8 @@ interface MenuItemProps {
 	nativeButton?: boolean | undefined;
 	render?: ReactElement | undefined;
 	onClick?: ((event: { stopPropagation: () => void }) => void) | undefined;
+	onPointerEnter?: (() => void) | undefined;
+	onFocus?: (() => void) | undefined;
 	className?: string;
 	children?: ReactNode;
 }
@@ -51,6 +53,8 @@ function MenuItem({ item, parts }: { item: MetadataCardMenuItem; parts: MenuPart
 						}
 					: undefined
 			}
+			onPointerEnter={item.warm ? () => item.warm?.() : undefined}
+			onFocus={item.warm ? () => item.warm?.() : undefined}
 			className="cursor-pointer"
 		>
 			<item.icon className={cn("size-4", item.iconClassName)} />

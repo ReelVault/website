@@ -38,6 +38,8 @@ export function MetadataCardPoster({
 	onCopyId,
 	onOpenFileDetails,
 	onOpenIdentify,
+	onWarmIdentify,
+	onWarmRefresh,
 	onRefreshMetadata,
 	onRefreshImages,
 }: {
@@ -68,6 +70,9 @@ export function MetadataCardPoster({
 	onOpenIdentify: () => void;
 	onRefreshMetadata: () => void;
 	onRefreshImages: () => void;
+	/** Intent warmers forwarded to the menu items (hover/focus chunk prefetch). */
+	onWarmIdentify?: (() => void) | undefined;
+	onWarmRefresh?: (() => void) | undefined;
 }) {
 	let imageWidth = size === "lg" ? 256 : 208;
 	let imageSizes = `${imageWidth}px`;
@@ -175,6 +180,8 @@ export function MetadataCardPoster({
 							onCopyId={onCopyId}
 							onOpenFileDetails={onOpenFileDetails}
 							onOpenIdentify={onOpenIdentify}
+							onWarmIdentify={onWarmIdentify}
+							onWarmRefresh={onWarmRefresh}
 							onRefreshMetadata={onRefreshMetadata}
 							onRefreshImages={onRefreshImages}
 						/>

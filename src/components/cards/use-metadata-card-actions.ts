@@ -9,6 +9,7 @@ import { useViewer } from "@/client/hooks/use-viewer";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist, useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { mePlaybackKeys } from "@/client/utils/query-keys";
+import { preloadIdentifyDialog } from "@/components/lazy-dialog-preloads";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
@@ -31,6 +32,9 @@ export function copyTitleId(metadataId: string): void {
 	detach(copyToClipboard(metadataId, m.components_copy_metadata_id()));
 }
 
+/** Intent warmer for the Identify menu item: fetch its chunk on hover/focus. */
+const warmIdentifyDialog = () => detach(preloadIdentifyDialog());
+
 export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const navigate = useNavigate();
 	const [identifyOpen, setIdentifyOpen] = useState(false);
@@ -51,7 +55,11 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const queryClient = useQueryClient();
 	const { markAsWatched, unmarkWatched, isMarkingWatched, isUnmarkingWatched } = usePlaybackMutations(metadata.id);
 	const isWatched = useWatchStatus(metadata.id, metadata.state).status === "watched";
-	const { refreshMetadata: refreshMetadataAction, refreshImages: refreshImagesAction } = useLazyMetadataRefresh(metadata.id);
+	const {
+		refreshMetadata: refreshMetadataAction,
+		refreshImages: refreshImagesAction,
+		warmRefresh: warmRefreshAction,
+	} = useLazyMetadataRefresh(metadata.id);
 
 	/** The file a watch-state change applies to: the cached suggestion, else one lookup. */
 	const resolveMediaFileId = async (): Promise<string | undefined> => {
@@ -119,6 +127,8 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	// The file list is a full page now, so the card navigates instead of opening a dialog.
 	const handleOpenFileDetails = () => detach(navigate({ to: "/media-files/$id", params: { id: metadata.id } }));
 	const handleOpenIdentify = () => setIdentifyOpen(true);
+	const handleWarmIdentify = warmIdentifyDialog;
+	const handleWarmRefresh = warmRefreshAction;
 	const handleRefreshMetadata = refreshMetadataAction;
 	const handleRefreshImages = refreshImagesAction;
 
@@ -142,6 +152,8 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		handleCopyId,
 		handleOpenFileDetails,
 		handleOpenIdentify,
+		handleWarmIdentify,
+		handleWarmRefresh,
 		handleRefreshMetadata,
 		handleRefreshImages,
 	};

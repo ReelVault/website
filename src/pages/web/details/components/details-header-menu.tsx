@@ -4,6 +4,7 @@ import { Copy, Download, ImageDown, MoreVertical, Pencil, RefreshCw, RotateCcw, 
 import { useState } from "react";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
 import { ConfirmAction } from "@/components/confirm-action";
+import { preloadIdentifyDialog, preloadOfflineDownloadDialog } from "@/components/lazy-dialog-preloads";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -14,9 +15,14 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { actionDecision, actionReason, isActionAllowed } from "@/utils/action-utils";
+
+/** Intent warmers: fetch the lazy dialog chunks on item hover/focus. */
+const warmOfflineDownloadDialog = () => detach(preloadOfflineDownloadDialog());
+const warmIdentifyDialog = () => detach(preloadIdentifyDialog());
 
 interface DetailsHeaderMenuProps {
 	metadataId: string;
@@ -31,6 +37,8 @@ interface DetailsHeaderMenuProps {
 	onRefreshImages: () => void;
 	onIdentifyOpen: () => void;
 	onCopyId: () => void;
+	/** Fired on refresh-item hover/focus (helper-module prefetch; no UI change). */
+	onWarmRefresh?: () => void;
 }
 
 export function DetailsHeaderMenu(props: DetailsHeaderMenuProps) {
@@ -80,6 +88,7 @@ export function DetailsHeaderMenuContent({
 	onRefreshImages,
 	onIdentifyOpen,
 	onCopyId,
+	onWarmRefresh,
 	onResetTitleRequest,
 }: DetailsHeaderMenuContentProps) {
 	const download = actionDecision(actions, "download");
@@ -87,6 +96,8 @@ export function DetailsHeaderMenuContent({
 	const canRefresh = isActionAllowed(actions, "refresh");
 	const canIdentify = isActionAllowed(actions, "identify");
 	const showAdminTools = canEdit || canRefresh || canIdentify || isActionAllowed(actions, "manage");
+	const warmDownload = warmOfflineDownloadDialog;
+	const warmIdentify = warmIdentifyDialog;
 
 	return (
 		<>
@@ -106,6 +117,8 @@ export function DetailsHeaderMenuContent({
 						disabled={!(download.allowed && playableMediaFileId)}
 						title={download.allowed ? undefined : actionReason(download)}
 						onClick={onDownloadOpen}
+						onPointerEnter={warmDownload}
+						onFocus={warmDownload}
 						className="cursor-pointer"
 					>
 						<Download className={download.allowed ? "text-primary size-4" : "text-muted-foreground size-4"} aria-hidden="true" />
@@ -137,18 +150,28 @@ export function DetailsHeaderMenuContent({
 						)}
 						{canRefresh && (
 							<>
-								<DropdownMenuItem onClick={onRefreshMetadata} className="cursor-pointer">
+								<DropdownMenuItem
+									onClick={onRefreshMetadata}
+									onPointerEnter={onWarmRefresh}
+									onFocus={onWarmRefresh}
+									className="cursor-pointer"
+								>
 									<RefreshCw className="text-primary size-4" aria-hidden="true" />
 									<span>{m.components_metadata_card_refresh_metadata()}</span>
 								</DropdownMenuItem>
-								<DropdownMenuItem onClick={onRefreshImages} className="cursor-pointer">
+								<DropdownMenuItem
+									onClick={onRefreshImages}
+									onPointerEnter={onWarmRefresh}
+									onFocus={onWarmRefresh}
+									className="cursor-pointer"
+								>
 									<ImageDown className="text-primary size-4" aria-hidden="true" />
 									<span>{m.components_metadata_card_force_artwork()}</span>
 								</DropdownMenuItem>
 							</>
 						)}
 						{canIdentify && (
-							<DropdownMenuItem onClick={onIdentifyOpen} className="cursor-pointer">
+							<DropdownMenuItem onClick={onIdentifyOpen} onPointerEnter={warmIdentify} onFocus={warmIdentify} className="cursor-pointer">
 								<Search className="text-primary size-4" aria-hidden="true" />
 								<span>{m.components_metadata_card_change_match()}</span>
 							</DropdownMenuItem>

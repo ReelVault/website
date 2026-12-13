@@ -452,6 +452,8 @@ export interface AdminTabItem<T extends string> {
 	icon?: ComponentType<{ className?: string }>;
 	badge?: ReactNode;
 	disabled?: boolean;
+	/** Fired on trigger hover/focus before activation (intent warm; no UI change). */
+	onIntent?: () => void;
 }
 
 /**
@@ -500,6 +502,8 @@ export function AdminTabs<T extends string>({
 							key={item.value}
 							value={item.value}
 							disabled={item.disabled}
+							onPointerEnter={item.onIntent}
+							onFocus={item.onIntent}
 							className={cn(
 								"text-muted-foreground h-auto min-h-9 flex-none gap-2 rounded-lg px-3 py-0 font-medium shadow-none transition-colors sm:h-auto",
 								"hover:bg-muted/60 hover:text-foreground",
