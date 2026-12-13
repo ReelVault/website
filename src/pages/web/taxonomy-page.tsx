@@ -75,6 +75,10 @@ export function TaxonomyPage({
 }: TaxonomyPageProps) {
 	const item = taxonomyQuery.data;
 	usePageTitle(item?.name);
+	// The titles section follows the metadata query alone (its own loading /
+	// error / empty states below); only a settled entity failure hides it,
+	// matching the previous error-only appearance.
+	const showTitlesSection = !taxonomyQuery.isError && (item !== undefined || taxonomyQuery.isLoading);
 
 	return (
 		<div className="cinema-page">
@@ -86,7 +90,12 @@ export function TaxonomyPage({
 					<ArrowLeft className="size-4" aria-hidden="true" /> {backLabel}
 				</Link>
 				{taxonomyQuery.isLoading && (
-					<div className="mt-8 flex gap-5" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
+					<div
+						className="border-border/70 mt-8 mb-8 flex gap-5 border-b pb-8 sm:mt-10"
+						role="status"
+						aria-busy="true"
+						aria-label={m.components_states_loading()}
+					>
 						<Skeleton className="size-28" />
 						<div className="flex flex-1 flex-col gap-3">
 							<Skeleton className="h-4 w-28" />
@@ -98,64 +107,95 @@ export function TaxonomyPage({
 					<AppErrorState title={errorMessage} description={m.web_check_connection()} onRetry={onTaxonomyRetry} className="mt-8 max-w-xl" />
 				)}
 				{item && (
-					<>
-						<PageHeader
-							contained={false}
-							className="mt-8 sm:mt-10"
-							media={
-								<div className="cinema-surface text-primary flex size-28 shrink-0 items-center justify-center overflow-hidden p-4">
-									{logoImageId ? (
-										<ApiImage
-											fileId={logoImageId}
-											cacheKey={logoUpdatedAt}
-											alt={item.name}
-											width={224}
-											aspectRatio={1}
-											className="object-contain"
-										/>
-									) : (
-										<Icon className="size-9" aria-hidden="true" />
-									)}
-								</div>
-							}
-							title={item.name}
-						/>
-						<section className="mt-10 sm:mt-14">
-							<SectionHeading title={sectionTitle} description={m.web_taxonomy_items_in_catalog({ count: total })} />
-							{metadataQuery.isLoading && (
-								<div className="poster-shelf mt-8" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
-									{TITLE_SKELETONS.map((key) => (
-										<Skeleton key={key} className="aspect-2/3 w-full" />
-									))}
-								</div>
-							)}
-							{metadataQuery.isError && (
-								<AppErrorState title={metadataErrorMessage ?? m.web_titles_fetch_failed()} onRetry={onMetadataRetry} className="mt-8" />
-							)}
-							{!(metadataQuery.isLoading || metadataQuery.isError) && metadata.length === 0 && (
-								<AppEmptyState title={m.web_no_assigned_titles()} className="mt-8" />
-							)}
-							{metadata.length > 0 && !metadataQuery.isLoading && (
-								<>
-									<div className="poster-shelf mt-8">
-										{metadata.map((title) => (
-											<LazyRender key={title.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
-												{() => <MetadataCard metadata={title} fluid />}
-											</LazyRender>
-										))}
-									</div>
-									<SimplePagination
-										currentPage={page}
-										totalPages={totalPages}
-										isLoading={metadataQuery.isFetching}
-										onPageChange={onPageChange}
+					<PageHeader
+						contained={false}
+						className="mt-8 sm:mt-10"
+						media={
+							<div className="cinema-surface text-primary flex size-28 shrink-0 items-center justify-center overflow-hidden p-4">
+								{logoImageId ? (
+									<ApiImage
+										fileId={logoImageId}
+										cacheKey={logoUpdatedAt}
+										alt={item.name}
+										width={224}
+										aspectRatio={1}
+										className="object-contain"
 									/>
-								</>
-							)}
-						</section>
-					</>
+								) : (
+									<Icon className="size-9" aria-hidden="true" />
+								)}
+							</div>
+						}
+						title={item.name}
+					/>
+				)}
+				{showTitlesSection && (
+					<TaxonomyTitlesSection
+						sectionTitle={sectionTitle}
+						metadataQuery={metadataQuery}
+						metadata={metadata}
+						total={total}
+						totalPages={totalPages}
+						page={page}
+						onPageChange={onPageChange}
+						onMetadataRetry={onMetadataRetry}
+						metadataErrorMessage={metadataErrorMessage}
+					/>
 				)}
 			</main>
 		</div>
+	);
+}
+
+function TaxonomyTitlesSection({
+	sectionTitle,
+	metadataQuery,
+	metadata,
+	total,
+	totalPages,
+	page,
+	onPageChange,
+	onMetadataRetry,
+	metadataErrorMessage,
+}: {
+	sectionTitle: string;
+	metadataQuery: MetadataQuery;
+	metadata: MetadataCardItem[];
+	total: number;
+	totalPages: number;
+	page: number;
+	onPageChange: (page: number) => void;
+	onMetadataRetry?: () => void;
+	metadataErrorMessage?: string;
+}) {
+	return (
+		<section className="mt-10 sm:mt-14">
+			<SectionHeading title={sectionTitle} description={m.web_taxonomy_items_in_catalog({ count: total })} />
+			{metadataQuery.isLoading && (
+				<div className="poster-shelf mt-8" role="status" aria-busy="true" aria-label={m.components_states_loading()}>
+					{TITLE_SKELETONS.map((key) => (
+						<Skeleton key={key} className="aspect-2/3 w-full" />
+					))}
+				</div>
+			)}
+			{metadataQuery.isError && (
+				<AppErrorState title={metadataErrorMessage ?? m.web_titles_fetch_failed()} onRetry={onMetadataRetry} className="mt-8" />
+			)}
+			{!(metadataQuery.isLoading || metadataQuery.isError) && metadata.length === 0 && (
+				<AppEmptyState title={m.web_no_assigned_titles()} className="mt-8" />
+			)}
+			{metadata.length > 0 && !metadataQuery.isLoading && (
+				<>
+					<div className="poster-shelf mt-8">
+						{metadata.map((title) => (
+							<LazyRender key={title.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
+								{() => <MetadataCard metadata={title} fluid />}
+							</LazyRender>
+						))}
+					</div>
+					<SimplePagination currentPage={page} totalPages={totalPages} isLoading={metadataQuery.isFetching} onPageChange={onPageChange} />
+				</>
+			)}
+		</section>
 	);
 }
