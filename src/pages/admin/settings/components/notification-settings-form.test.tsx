@@ -4,6 +4,7 @@ import { cloneElement, type ReactElement, useState } from "react";
 import {
 	buildNotificationFormValues,
 	buildNotificationSettingsPayload,
+	hasNotificationChanges,
 	NOTIFICATION_SETTING_KEYS,
 	notificationSettingKeys,
 	validateNotificationSettings,
@@ -41,6 +42,18 @@ function MockConfirmAction({ trigger, onConfirm, confirmLabel }: ConfirmProps) {
 }
 
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
+
+// The guard needs a router; capture the hasChanges it is fed instead — the
+// real interception semantics are pinned in use-unsaved-changes-guard.real-router.test.tsx.
+const guardHasChanges: boolean[] = [];
+await mock.module("@/hooks/use-unsaved-changes-guard", () => ({
+	useUnsavedChangesGuard: (hasChanges: boolean) => {
+		guardHasChanges.push(hasChanges);
+
+		return { leaveRequested: false, answerLeave: () => undefined };
+	},
+}));
+await mock.module("@/components/unsaved-changes-dialog", () => ({ UnsavedChangesDialog: () => null }));
 
 const { NotificationSettingsForm } = await import("@/pages/admin/settings/components/notification-settings-form");
 
@@ -191,6 +204,22 @@ describe("notification settings form UI", () => {
 		expect(field().value).toBe("45");
 	});
 
+	test("the unsaved-changes guard sees clean, then dirty, then clean again", async () => {
+		const view = renderForm(
+			() => Promise.resolve(),
+			() => Promise.resolve(),
+		);
+		const digest = view.getByLabelText(m.admin_notifications_digest_window()) as HTMLInputElement;
+
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(false));
+		fireEvent.change(digest, { target: { value: "30" } });
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(true));
+
+		// Withdrawing the edit back to the server value clears the guard.
+		fireEvent.change(digest, { target: { value: "0" } });
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(false));
+	});
+
 	test("reset confirms with the notification keys only", async () => {
 		const onResetKeys = mock((_keys: string[]) => Promise.resolve());
 		const view = renderForm(() => Promise.resolve(), onResetKeys);
@@ -270,6 +299,20 @@ describe("notification-settings-form", () => {
 				digestWindowMinutes: true,
 				channelLimitPerHour: true,
 			});
+		});
+
+		test("hasNotificationChanges mirrors the merge equalities", () => {
+			const items = notificationItems();
+			const values = buildNotificationFormValues(items);
+
+			expect(hasNotificationChanges(values, items)).toBe(false);
+
+			values.notifications.channelLimitPerHour = "7";
+			expect(hasNotificationChanges(values, items)).toBe(true);
+
+			values.notifications.channelLimitPerHour = "0";
+			values.notifications.disabledCategories = ["playback"];
+			expect(hasNotificationChanges(values, items)).toBe(true);
 		});
 
 		test("reset targets only the notification settings keys", () => {

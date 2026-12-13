@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { MUTABLE_NOTIFICATION_CATEGORIES, type MutableNotificationCategory } from "@/utils/notification-preferences";
 import {
 	buildNotificationFormValues,
 	buildNotificationSettingsPayload,
+	hasNotificationChanges,
 	mergeNotificationFormValues,
 	type NotificationSettingErrors,
 	notificationSettingBounds,
@@ -70,6 +73,18 @@ export function NotificationSettingsForm({
 		lastItems.current = items;
 		form.reset(mergeNotificationFormValues(previousItems, form.state.values, items));
 	}, [revision, form, items]);
+
+	const [hasChanges, setHasChanges] = useState(false);
+	useEffect(() => {
+		const syncHasChanges = () => setHasChanges(hasNotificationChanges(form.state.values, items));
+		syncHasChanges();
+		const subscription = form.store.subscribe(syncHasChanges);
+
+		return () => subscription.unsubscribe();
+	}, [form, items]);
+
+	// Unsaved edits: closing the tab asks the browser, leaving the page asks in the dialog below.
+	const { leaveRequested, answerLeave } = useUnsavedChangesGuard(hasChanges);
 
 	// A corrected field stops showing its submit-time error immediately,
 	// instead of until the next submit.
@@ -293,6 +308,7 @@ export function NotificationSettingsForm({
 					{m.common_save_changes()}
 				</Button>
 			</div>
+			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
 		</form>
 	);
 }

@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isValidAnnouncementLink } from "@/utils/announcement-link";
@@ -110,7 +112,10 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const id = useId();
-	const syncedValuesRef = useRef(toFormValues(announcement));
+	// The last synced server values: the baseline both the clean re-seed and
+	// the unsaved-changes guard diff against. State (not a ref) so a baseline
+	// change after our own save re-evaluates dirty-ness without a form event.
+	const [syncedValues, setSyncedValues] = useState(() => toFormValues(announcement));
 	const lastUpdatedAtRef = useRef(announcement?.updatedAt ?? "new");
 
 	const form = useForm({
@@ -132,15 +137,11 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 			try {
 				// The single banner is upserted by the update route: it creates it when none exists.
 				await update.mutateAsync(body satisfies AdminUpdateAnnouncement);
-				// The submitted values are the new sync baseline: a later server
-				// change re-seeds this form unless the user edits again.
-				syncedValuesRef.current = {
-					title: body.title,
-					message: body.message,
-					link: body.link ?? "",
-					level: body.level,
-					active: body.active,
-				};
+				// The form values at submit are the new sync baseline — not the
+				// trimmed body: the fields keep their untrimmed text, so a
+				// trailing space must not read as an unsaved change (or block
+				// the next clean re-seed) after our own save.
+				setSyncedValues({ ...value });
 			} catch (saveError) {
 				const mod = await loadSdkErrorMessage();
 				setSubmitError(mod?.getSdkErrorMessage(saveError) ?? m.toast_announcement_save_error());
@@ -157,10 +158,22 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 		if (lastUpdatedAtRef.current === updatedAt) return;
 		lastUpdatedAtRef.current = updatedAt;
 		const serverValues = toFormValues(announcement);
-		const isClean = sameFormValues(form.state.values, syncedValuesRef.current);
-		syncedValuesRef.current = serverValues;
+		const isClean = sameFormValues(form.state.values, syncedValues);
+		setSyncedValues(serverValues);
 		if (isClean) form.reset(serverValues);
-	}, [announcement, form]);
+	}, [announcement, form, syncedValues]);
+
+	const [hasChanges, setHasChanges] = useState(false);
+	useEffect(() => {
+		const syncHasChanges = () => setHasChanges(!sameFormValues(form.state.values, syncedValues));
+		syncHasChanges();
+		const subscription = form.store.subscribe(syncHasChanges);
+
+		return () => subscription.unsubscribe();
+	}, [form, syncedValues]);
+
+	// Unsaved edits: closing the tab asks the browser, leaving the page asks in the dialog below.
+	const { leaveRequested, answerLeave } = useUnsavedChangesGuard(hasChanges);
 
 	// A corrected field stops showing its submit-time error immediately,
 	// instead of until the next submit.
@@ -318,6 +331,7 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 					/>
 				)}
 			</div>
+			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
 		</form>
 	);
 }

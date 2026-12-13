@@ -12,6 +12,19 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+
+// The guard needs a router; capture the hasChanges it is fed instead — the
+// real interception semantics are pinned in use-unsaved-changes-guard.real-router.test.tsx.
+const guardHasChanges: boolean[] = [];
+await mock.module("@/hooks/use-unsaved-changes-guard", () => ({
+	useUnsavedChangesGuard: (hasChanges: boolean) => {
+		guardHasChanges.push(hasChanges);
+
+		return { leaveRequested: false, answerLeave: () => undefined };
+	},
+}));
+await mock.module("@/components/unsaved-changes-dialog", () => ({ UnsavedChangesDialog: () => null }));
+
 const { AnnouncementEditor } = await import("@/pages/admin/settings/components/announcement-editor");
 
 const originalFetch = globalThis.fetch;
@@ -70,6 +83,7 @@ beforeEach(() => {
 	writeStatus = 200;
 	writeBody = stored;
 	requests = [];
+	guardHasChanges.length = 0;
 });
 
 afterEach(() => {
@@ -220,6 +234,42 @@ describe("AnnouncementEditor", () => {
 
 		await waitFor(() => expect(view.getByLabelText("Message")).toHaveProperty("value", "Third message"));
 		expect(view.getByLabelText("Title")).toHaveProperty("value", "Third title");
+	});
+
+	test("the unsaved-changes guard sees clean, then dirty, then clean again", async () => {
+		existing = stored;
+		const view = renderEditor();
+		await waitForEditor(view);
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Existing title"));
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(false));
+
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "My unsaved edit" } });
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(true));
+
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "Existing title" } });
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(false));
+	});
+
+	// The post-save baseline is the form values at submit, not the trimmed
+	// body: a title saved with a trailing space stays clean, so the next
+	// external save re-seeds the form instead of being treated as an edit.
+	test("a title saved with a trailing space does not stay dirty afterwards", async () => {
+		existing = stored;
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderEditor(client);
+		await waitForEditor(view);
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Existing title"));
+
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "Maintenance window " } });
+		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
+		await waitFor(() => expect(requests.some(({ method }) => method === "PUT")).toBe(true));
+		await waitFor(() => expect(guardHasChanges.at(-1)).toBe(false));
+
+		existing = { ...stored, title: "Changed elsewhere", updatedAt: "2026-11-29T03:00:00.000Z" };
+		await act(async () => {
+			await client.invalidateQueries();
+		});
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Changed elsewhere"));
 	});
 
 	test("both announcement validation codes are in the translation catalog", () => {

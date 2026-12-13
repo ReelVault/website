@@ -79,6 +79,24 @@ export function mergeNotificationFormValues(
 	};
 }
 
+/**
+ * Whether the draft differs from the server values `items` carries — the
+ * same per-field equalities `mergeNotificationFormValues` uses (categories
+ * by `join(",")`, the text times/numbers by value).
+ */
+export function hasNotificationChanges(values: NotificationFormValues, items: readonly SystemSettingItemView[]): boolean {
+	const baseline = buildNotificationFormValues(items).notifications;
+	const current = values.notifications;
+
+	return (
+		current.disabledCategories.join(",") !== baseline.disabledCategories.join(",") ||
+		current.digestWindowMinutes !== baseline.digestWindowMinutes ||
+		current.quietHoursStart !== baseline.quietHoursStart ||
+		current.quietHoursEnd !== baseline.quietHoursEnd ||
+		current.channelLimitPerHour !== baseline.channelLimitPerHour
+	);
+}
+
 export function notificationSettingBounds(
 	items: readonly SystemSettingItemView[],
 	field: "digestWindowMinutes" | "channelLimitPerHour",
