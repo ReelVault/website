@@ -110,6 +110,11 @@ await mock.module("@/client/hooks/use-admin-settings", () => ({
 
 const { default: AdminSettingsPage } = await import("@/pages/admin/settings/settings-page");
 
+// Preload the resources tab slice so the panel's dynamic import resolves from
+// the module cache instead of parsing the slice graph inside the waitFor
+// budget below (which flakes under full-suite contention).
+await import("./components/settings-i18n-resources");
+
 afterEach(cleanup);
 
 describe("admin settings search UI", () => {
