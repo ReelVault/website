@@ -82,7 +82,6 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
-	"latestMediaCreatedAt",
 	"newContent",
 );
 
@@ -102,7 +101,6 @@ export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
-	"latestMediaCreatedAt",
 	"newContent",
 );
 
@@ -124,7 +122,6 @@ export const metadataInfoFields = defineFields<MetadataWithRelation & MetadataNe
 	"images.data.id",
 	"images.data.updatedAt",
 	"rating",
-	"latestMediaCreatedAt",
 	"newContent",
 );
 

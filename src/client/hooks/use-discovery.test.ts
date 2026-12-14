@@ -38,9 +38,9 @@ async function run(options: { queryFn?: unknown; queryKey: readonly unknown[] })
 }
 
 const CARD_FIELDS =
-	"id,type,title,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
+	"id,type,title,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,newContent";
 const HERO_FIELDS =
-	"id,type,title,overview,releaseDate,rating,genres.id,genres.name,collections.id,images.imageType,images.data.id,images.data.updatedAt,latestMediaCreatedAt,newContent";
+	"id,type,title,overview,releaseDate,rating,genres.id,genres.name,images.imageType,images.data.id,images.data.updatedAt,newContent";
 
 beforeEach(() => {
 	discoverCalls.length = 0;

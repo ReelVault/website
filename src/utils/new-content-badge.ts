@@ -8,7 +8,3 @@ import type { MetadataNewContentFields } from "@reelvault/sdk";
 export function newContentKind(metadata: MetadataNewContentFields): "title" | "episodes" | null {
 	return metadata.newContent ?? null;
 }
-
-export function hasNewContent(metadata: MetadataNewContentFields): boolean {
-	return newContentKind(metadata) !== null;
-}
