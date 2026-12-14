@@ -16,8 +16,14 @@ const regenerateCalls: unknown[] = [];
 const searchTitles = Array.from({ length: 55 }, (_, index) => ({
 	id: `title-${index + 1}`,
 	title: `Title ${index + 1}`,
-	type: "movie" as const,
+	type: index === 0 ? ("tv_show" as const) : ("movie" as const),
 }));
+let librariesMode: "ok" | "loading" | "error" = "ok";
+let librariesRefetchCalls = 0;
+let searchFailed = false;
+let searchRefetchCalls = 0;
+let seasonsFailed = false;
+let seasonsRefetchCalls = 0;
 
 await mock.module("@/client/hooks/use-admin-trickplay", () => ({
 	useRegenerateTrickplay: () => ({
@@ -32,25 +38,68 @@ await mock.module("@/client/hooks/use-admin-trickplay", () => ({
 }));
 
 await mock.module("@/client/hooks/use-libraries", () => ({
-	useAdminLibraries: () => ({ libraries: [] }),
+	useAdminLibraries: () =>
+		librariesMode === "error"
+			? {
+					libraries: [],
+					isLoading: false,
+					error: new Error("offline"),
+					refetch: () => {
+						librariesRefetchCalls += 1;
+
+						return Promise.resolve();
+					},
+				}
+			: {
+					libraries: [],
+					isLoading: librariesMode === "loading",
+					error: null,
+					refetch: () => Promise.resolve(),
+				},
 }));
 
 await mock.module("@/client/hooks/use-title-search", () => ({
 	useTitleSearch: () => ({
 		query: "title",
 		setQuery: () => undefined,
-		titles: searchTitles,
+		titles: searchFailed ? [] : searchTitles,
+		isLoading: false,
+		isFetching: false,
+		isError: searchFailed,
+		hasResults: !searchFailed,
+		refetch: () => {
+			searchRefetchCalls += 1;
+
+			return Promise.resolve();
+		},
 	}),
 }));
 
 await mock.module("@/client/hooks/use-seasons", () => ({
-	useSeasons: () => ({ data: { data: [] } }),
+	useSeasons: () =>
+		seasonsFailed
+			? {
+					data: undefined,
+					isError: true,
+					refetch: () => {
+						seasonsRefetchCalls += 1;
+
+						return Promise.resolve();
+					},
+				}
+			: { data: { data: [] }, isError: false, refetch: () => Promise.resolve() },
 }));
 
 const { TrickplayRegenerationSection } = await import("@/pages/admin/trickplay/trickplay-regeneration-section");
 
 beforeEach(() => {
 	regenerateCalls.length = 0;
+	librariesMode = "ok";
+	librariesRefetchCalls = 0;
+	searchFailed = false;
+	searchRefetchCalls = 0;
+	seasonsFailed = false;
+	seasonsRefetchCalls = 0;
 });
 afterEach(() => cleanup());
 afterAll(() => {
@@ -96,6 +145,46 @@ describe("trickplay bulk title selection", () => {
 		fireEvent.click(view.getByRole("button", { name: "Fill missing for selected" }));
 
 		await waitFor(() => expect(regenerateCalls).toEqual([{ scope: "titles", ids: ["title-3", "title-4"], force: false }]));
+	});
+
+	test("a failed libraries read shows an error with a retry instead of an empty grid", async () => {
+		librariesMode = "error";
+		const view = render(<TrickplayRegenerationSection />);
+
+		expect(await view.findByText("Could not load libraries")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(librariesRefetchCalls).toBe(1));
+	});
+
+	test("a loading libraries read shows skeletons instead of an empty grid", async () => {
+		librariesMode = "loading";
+		const view = render(<TrickplayRegenerationSection />);
+
+		await waitFor(() => expect(view.container.querySelectorAll(".animate-pulse").length).toBeGreaterThan(0));
+		expect(view.queryByText("Could not load libraries")).toBeNull();
+	});
+
+	test("a failed title search shows a retry instead of silently hiding the results", async () => {
+		searchFailed = true;
+		const view = render(<TrickplayRegenerationSection />);
+
+		expect(await view.findByText("Could not load data")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(searchRefetchCalls).toBe(1));
+	});
+
+	test("a failed seasons read for the selected series shows a retry next to its buttons", async () => {
+		seasonsFailed = true;
+		const view = render(<TrickplayRegenerationSection />);
+
+		fireEvent.click(titleButton(view, "Title 1"));
+
+		expect(await view.findByText("Could not fetch seasons.")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(seasonsRefetchCalls).toBe(1));
 	});
 
 	test("clearing the selection empties the count and the pressed states", async () => {

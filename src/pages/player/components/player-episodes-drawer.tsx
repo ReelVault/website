@@ -60,6 +60,11 @@ function hasCollectionItems(isCollectionMode: boolean, count: number): boolean {
 	return isCollectionMode && count > 0;
 }
 
+/** A suggestions failure is announced only when no cached batch exists to act on (mirrors the details gate). */
+function suggestionsReadFailed(query: { isError: boolean; data: unknown }): boolean {
+	return query.isError && query.data === undefined;
+}
+
 function activeSeasonIdFor(seasons: Seasons, selectedSeasonId: string | null, currentEpisode: CurrentEpisode): string | null {
 	return selectedSeasonId ?? seasons.find((s) => s.seasonNumber === currentEpisode?.seasonNumber)?.id ?? seasons[0]?.id ?? null;
 }
@@ -539,7 +544,7 @@ export function PlayerEpisodesDrawer({
 							items={collectionItems}
 							metadataId={metadataId}
 							suggestionsPending={collectionSuggestionsQuery.isPending}
-							suggestionsFailed={collectionSuggestionsQuery.isError}
+							suggestionsFailed={suggestionsReadFailed(collectionSuggestionsQuery)}
 							onRetrySuggestions={() => detach(collectionSuggestionsQuery.refetch())}
 							targetMediaFileIdFor={targetMediaFileIdFor}
 							onSelect={handleSelectEpisode}

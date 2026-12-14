@@ -41,6 +41,7 @@ export function PlayerSubtitleSearchPanel() {
 							type="button"
 							size="sm"
 							variant={code === subtitleLanguage.trim().toLowerCase() ? "default" : "outline"}
+							aria-pressed={code === subtitleLanguage.trim().toLowerCase()}
 							onClick={() => setSubtitleLanguage(code)}
 						>
 							{code}

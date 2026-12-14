@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Check, ImageOff, RectangleHorizontal, RectangleVertical, Upload, X } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
 import { useAdminMetadataEditor, useMetadataArtwork } from "@/client/hooks/use-admin-metadata-editor";
-import { AppEmptyState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
@@ -379,6 +379,8 @@ function ArtworkGallery({
 				))}
 			</div>
 		);
+	} else if (optionsQuery.isError && optionsQuery.data === undefined) {
+		galleryContent = <AppErrorState error={optionsQuery.error} onRetry={() => detach(optionsQuery.refetch())} />;
 	} else if (options.length === 0) {
 		galleryContent = (
 			<AppEmptyState

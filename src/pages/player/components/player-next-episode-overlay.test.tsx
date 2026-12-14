@@ -145,6 +145,18 @@ describe("player up-next overlay", () => {
 		expect(queryByTestId("up-next-empty")).toBeNull();
 	});
 
+	test("keeps the cached queue rows visible when a refetch fails, with no next episode to show", () => {
+		queue = [ENTRY("e-1", 1, { reason: "resume" })];
+		queueFailed = true;
+
+		const view = render(<PlayerNextEpisodeOverlay />);
+
+		const row = view.getAllByRole("button").find((button) => button.getAttribute("aria-label")?.startsWith("S1:E1"));
+		expect(row).toBeTruthy();
+		expect(view.queryByTestId("up-next-empty")).toBeNull();
+		expect(view.queryByText("No upcoming episodes")).toBeNull();
+	});
+
 	test("does not claim an empty queue when the queue read failed", () => {
 		queueFailed = true;
 		nextEpisode = { mediaFileId: "file-next" };

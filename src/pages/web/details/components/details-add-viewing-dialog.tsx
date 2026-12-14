@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,9 +55,15 @@ export function DetailsAddViewingDialog({
 }) {
 	// The dialog mounts only when opened, so its season/episode lists are fetched here on open
 	// (both queries are cache-shared with the seasons section when it has already loaded).
-	const { data: seasonsPage } = useSeasons(metadataId);
-	const { data: episodesPage } = useEpisodesIndex(metadataId);
+	const seasonsQuery = useSeasons(metadataId);
+	const episodesQuery = useEpisodesIndex(metadataId);
+	const seasonsPage = seasonsQuery.data;
+	const episodesPage = episodesQuery.data;
 	const seasons = seasonsPage?.data ?? [];
+	// A failed read keeps the whole-title save available (it needs neither list) but says so with a retry,
+	// instead of hiding the episode picker or leaving it empty without a word.
+	const seasonsFailed = seasonsQuery.isError && seasonsQuery.data === undefined;
+	const episodesFailed = episodesQuery.isError && episodesQuery.data === undefined;
 	const episodesBySeason = new Map<string, Array<{ id: string; title?: string | null; episodeNumber: number }>>();
 	for (const episode of episodesPage?.data ?? []) {
 		const list = episodesBySeason.get(episode.seasonId) ?? [];
@@ -143,6 +150,23 @@ export function DetailsAddViewingDialog({
 									)}
 								</SelectContent>
 							</Select>
+						</div>
+					)}
+
+					{seasonsFailed && (
+						<div className="flex items-center gap-2">
+							<p className="text-destructive text-sm">{m.web_seasons_fetch_failed()}</p>
+							<Button type="button" variant="outline" size="sm" onClick={() => detach(seasonsQuery.refetch())}>
+								{m.common_try_again()}
+							</Button>
+						</div>
+					)}
+					{episodesFailed && (
+						<div className="flex items-center gap-2">
+							<p className="text-destructive text-sm">{m.player_episodes_failed_to_load()}</p>
+							<Button type="button" variant="outline" size="sm" onClick={() => detach(episodesQuery.refetch())}>
+								{m.common_try_again()}
+							</Button>
 						</div>
 					)}
 

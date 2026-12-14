@@ -5,10 +5,12 @@ import { useRegenerateTrickplay, useTrickplayRegenerationReport } from "@/client
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { useSeasons } from "@/client/hooks/use-seasons";
 import { useTitleSearch } from "@/client/hooks/use-title-search";
+import { AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -25,6 +27,8 @@ type QueueTitles = (label: string, ids: string[], force: boolean) => Promise<voi
 /** Most titles one bulk request takes; the server caps a request at the same number. */
 const MAX_BULK_TITLES = 50;
 
+const LIBRARY_SKELETONS = ["library-skeleton-1", "library-skeleton-2", "library-skeleton-3"] as const;
+
 interface QueuedRegeneration {
 	label: string;
 	result: TrickplayRegenerationQueued;
@@ -35,7 +39,10 @@ interface QueuedRegeneration {
  * that pass produced. The report keeps refreshing while any of its jobs is still queued or running.
  */
 export function TrickplayRegenerationSection() {
-	const { libraries } = useAdminLibraries();
+	const { libraries, isLoading: librariesLoading, error: librariesError, refetch: refetchLibraries } = useAdminLibraries();
+	// A failed libraries read must not pose as "no libraries": skeleton while it loads, a retryable
+	// error when it failed without data, and the cards whenever cached libraries exist.
+	const librariesFailed = librariesError !== null && libraries.length === 0;
 	const regenerate = useRegenerateTrickplay();
 	const [queued, setQueued] = useState<QueuedRegeneration | null>(null);
 	const report = useTrickplayRegenerationReport(queued?.result.operationId);
@@ -52,39 +59,50 @@ export function TrickplayRegenerationSection() {
 
 	return (
 		<AdminSection title={m.admin_trickplay_regenerate_section()}>
-			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-				{libraries.map((library) => (
-					<Card key={library.id} variant="subtle" padding="dense" className="flex-col items-start gap-3">
-						<span className="text-sm font-medium break-words">{library.name}</span>
-						<div className="flex flex-wrap items-center gap-2">
-							<ConfirmAction
-								trigger={
-									<Button disabled={regenerate.isPending}>
-										<Plus className="size-4" aria-hidden="true" />
-										{m.admin_trickplay_fill_missing()}
-									</Button>
-								}
-								title={m.admin_trickplay_regenerate_confirm_title({ library: library.name })}
-								description={m.admin_trickplay_regenerate_confirm_description()}
-								confirmLabel={m.admin_trickplay_regenerate_confirm_action()}
-								onConfirm={() => queue(library.name, { scope: "library", id: library.id }, false)}
-							/>
-							<ConfirmAction
-								trigger={
-									<Button variant="outline" disabled={regenerate.isPending}>
-										<RefreshCw className="size-4" aria-hidden="true" />
-										{m.admin_trickplay_regenerate_all()}
-									</Button>
-								}
-								title={m.admin_trickplay_regenerate_confirm_title({ library: library.name })}
-								description={m.admin_trickplay_regenerate_confirm_description()}
-								confirmLabel={m.admin_trickplay_regenerate_confirm_action()}
-								onConfirm={() => queue(library.name, { scope: "library", id: library.id }, true)}
-							/>
-						</div>
-					</Card>
-				))}
-			</div>
+			{librariesLoading && libraries.length === 0 && (
+				<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+					{LIBRARY_SKELETONS.map((key) => (
+						<Skeleton key={key} className="h-28 w-full" />
+					))}
+				</div>
+			)}
+			{librariesFailed ? (
+				<AppErrorState title={m.setup_libraries_failed_to_load()} error={librariesError} onRetry={() => detach(refetchLibraries())} />
+			) : (
+				<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+					{libraries.map((library) => (
+						<Card key={library.id} variant="subtle" padding="dense" className="flex-col items-start gap-3">
+							<span className="text-sm font-medium break-words">{library.name}</span>
+							<div className="flex flex-wrap items-center gap-2">
+								<ConfirmAction
+									trigger={
+										<Button disabled={regenerate.isPending}>
+											<Plus className="size-4" aria-hidden="true" />
+											{m.admin_trickplay_fill_missing()}
+										</Button>
+									}
+									title={m.admin_trickplay_regenerate_confirm_title({ library: library.name })}
+									description={m.admin_trickplay_regenerate_confirm_description()}
+									confirmLabel={m.admin_trickplay_regenerate_confirm_action()}
+									onConfirm={() => queue(library.name, { scope: "library", id: library.id }, false)}
+								/>
+								<ConfirmAction
+									trigger={
+										<Button variant="outline" disabled={regenerate.isPending}>
+											<RefreshCw className="size-4" aria-hidden="true" />
+											{m.admin_trickplay_regenerate_all()}
+										</Button>
+									}
+									title={m.admin_trickplay_regenerate_confirm_title({ library: library.name })}
+									description={m.admin_trickplay_regenerate_confirm_description()}
+									confirmLabel={m.admin_trickplay_regenerate_confirm_action()}
+									onConfirm={() => queue(library.name, { scope: "library", id: library.id }, true)}
+								/>
+							</div>
+						</Card>
+					))}
+				</div>
+			)}
 
 			<TitleRegenerationBlock onQueue={queue} onQueueTitles={queueTitles} disabled={regenerate.isPending} />
 
@@ -204,6 +222,14 @@ function TitleRegenerationBlock({
 				ariaLabel={m.admin_trickplay_regenerate_search_placeholder()}
 				tone="muted"
 			/>
+			{search.isError && search.titles.length === 0 && (
+				<div className="flex items-center gap-2">
+					<p className="text-destructive text-sm">{m.components_states_failed_to_load()}</p>
+					<Button type="button" variant="outline" size="sm" onClick={() => detach(search.refetch())}>
+						{m.common_try_again()}
+					</Button>
+				</div>
+			)}
 			{search.titles.length > 0 && (
 				<div className="flex flex-wrap gap-2">
 					{search.titles.map((title) => {
@@ -254,6 +280,14 @@ function TitleRegenerationBlock({
 			{single && (
 				<div className="flex flex-col gap-3">
 					<RegenerationButtons label={single.title} scope={{ scope: "title", id: single.id }} onQueue={onQueue} disabled={disabled} />
+					{seasons.isError && seasons.data === undefined && (
+						<div className="flex items-center gap-2">
+							<p className="text-destructive text-sm">{m.web_seasons_fetch_failed()}</p>
+							<Button type="button" variant="outline" size="sm" onClick={() => detach(seasons.refetch())}>
+								{m.common_try_again()}
+							</Button>
+						</div>
+					)}
 					{(seasons.data?.data ?? []).map((season) => (
 						<div key={season.id} className="flex flex-wrap items-center gap-3">
 							<span className="text-sm">{m.admin_trickplay_regenerate_season({ number: season.seasonNumber })}</span>

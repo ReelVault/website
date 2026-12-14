@@ -19,6 +19,11 @@ import { useSleepTimer } from "../utils/player-sleep-timer";
 import { UP_NEXT_LIMIT, upNextReasonLabel } from "../utils/player-up-next";
 import { PlayerEpisodeNeighbors } from "./player-episode-neighbors";
 
+/** The queue section renders from cached rows or a successful read; a failed refetch keeps the cached rows, a failed cold read hides the section. */
+function shouldShowUpNextQueue(query: ReturnType<typeof useUpNext>, upNext: UpNextEntry[]): boolean {
+	return query.data !== undefined && (query.isSuccess || upNext.length > 0);
+}
+
 export function PlayerNextEpisodeOverlay() {
 	const { nextEpisode, playNextEpisode, isNextEpisodeDismissed, setIsNextEpisodeDismissed, autoplay } = usePlayerNextEpisode();
 	const { currentTime } = usePlayerTime();
@@ -130,7 +135,7 @@ export function PlayerNextEpisodeOverlay() {
 					</Button>
 				)}
 
-				{upNextQuery.isSuccess && (
+				{shouldShowUpNextQueue(upNextQuery, upNext) && (
 					<div className="border-border/60 flex flex-col gap-1 border-t pt-2">
 						<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_up_next_queue()}</span>
 						{upNext.length === 0 ? (

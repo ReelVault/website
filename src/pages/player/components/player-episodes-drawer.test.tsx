@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource, mockRouter } from "@/test-utils/test-harness";
@@ -23,6 +24,11 @@ let collectionDetailsFailed = false;
 let collectionDetailsRefetchCalls = 0;
 let suggestionsFailed = false;
 let suggestionsBatchCalls = 0;
+let suggestionsData: Array<{
+	metadataId: string;
+	suggestion: { type: "continue" | "next_episode" | "new"; mediaFileId: string } | null;
+	inWatchlist: boolean;
+}> = [];
 let collectionItemsData: Array<{ id: string; title: string; overview: string | null; images: [] }> | undefined;
 
 await mockRouter({
@@ -44,7 +50,7 @@ await mockClientResource({
 
 			if (suggestionsFailed) return Promise.reject(new Error("offline"));
 
-			return Promise.resolve({ suggestions: [] });
+			return Promise.resolve({ suggestions: suggestionsData });
 		},
 	},
 });
@@ -150,6 +156,7 @@ afterEach(() => {
 	collectionDetailsRefetchCalls = 0;
 	suggestionsFailed = false;
 	suggestionsBatchCalls = 0;
+	suggestionsData = [];
 	collectionItemsData = undefined;
 	cleanup();
 });
@@ -226,6 +233,28 @@ describe("episodes drawer current row", () => {
 		const callsBefore = suggestionsBatchCalls;
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(suggestionsBatchCalls).toBeGreaterThan(callsBefore));
+	});
+
+	test("a failed suggestions refetch keeps the cached rows enabled and shows no failure note", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionItemsData = [{ id: "col-item-1", title: "Collection Film", overview: null, images: [] }];
+		suggestionsData = [{ metadataId: "col-item-1", suggestion: { type: "next_episode", mediaFileId: "file-col-1" }, inWatchlist: false }];
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper });
+
+		const view = within(document.body);
+		const row = await view.findByRole("button", { name: COLLECTION_FILM_NAME });
+		await waitFor(() => expect((row as HTMLButtonElement).disabled).toBe(false));
+
+		suggestionsFailed = true;
+		await act(async () => {
+			await client.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsBatch(["col-item-1"]) });
+		});
+
+		expect(view.queryByText("Could not load suggestions.")).toBeNull();
+		const cachedRow = view.getByRole<HTMLButtonElement>("button", { name: COLLECTION_FILM_NAME });
+		expect(cachedRow.disabled).toBe(false);
 	});
 
 	test("a failed collection details read is announced with a retry, not a silent fallback order", async () => {

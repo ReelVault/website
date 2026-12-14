@@ -39,13 +39,34 @@ const artworkSaveCalls: unknown[] = [];
 let artworkSaveFailureUrls = new Set<string>();
 let savedImages: Array<{ imageType: string; data: { id: string; updatedAt: string } }> = [];
 let guardHasChanges = false;
+let artworkOptionsFailed = false;
+let artworkOptionsEmpty = false;
+let artworkRefetchCalls = 0;
 
 await mock.module("@/client/hooks/use-admin-metadata-editor", () => ({
 	useAdminMetadataEditor: () => ({
 		metadataQuery: { data: { ...metadata, images: savedImages }, isLoading: false, isError: false },
 	}),
 	useMetadataArtwork: (_id: string, type: string) => ({
-		optionsQuery: { data: artworkOptions.filter((option) => option.type === type), isLoading: false, isError: false },
+		optionsQuery: artworkOptionsFailed
+			? {
+					data: undefined,
+					isLoading: false,
+					isError: true,
+					error: new Error("offline"),
+					refetch: () => {
+						artworkRefetchCalls += 1;
+
+						return Promise.resolve();
+					},
+				}
+			: {
+					data: artworkOptionsEmpty ? [] : artworkOptions.filter((option) => option.type === type),
+					isLoading: false,
+					isError: false,
+					error: null,
+					refetch: () => Promise.resolve(),
+				},
 		selectMutation: {
 			mutate: (option: unknown) => artworkMutateCalls.push(option),
 			mutateAsync: (option: { url: string }) => {
@@ -96,6 +117,9 @@ beforeEach(() => {
 	artworkSaveFailureUrls = new Set();
 	savedImages = [];
 	guardHasChanges = false;
+	artworkOptionsFailed = false;
+	artworkOptionsEmpty = false;
+	artworkRefetchCalls = 0;
 });
 
 afterEach(cleanup);
@@ -196,6 +220,26 @@ describe("metadata pages", () => {
 		fireEvent.click(view.getByTitle("Choose from TMDB · en"));
 		expect(view.queryByText("Current poster")).toBeNull();
 		expect(view.getByText("Not saved")).toBeTruthy();
+	});
+
+	test("a failed candidates read shows an error with a retry, not a claim of no artwork", async () => {
+		artworkOptionsFailed = true;
+		const view = render(<ArtworkPage />);
+
+		expect(view.getByText("Could not load data")).toBeTruthy();
+		expect(view.queryByText("No artwork available")).toBeNull();
+		expect(view.queryByText("No artwork suggestions of this type from the metadata providers.")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(artworkRefetchCalls).toBeGreaterThan(0));
+	});
+
+	test("a successful empty candidates read still says there is no artwork", () => {
+		artworkOptionsEmpty = true;
+		const view = render(<ArtworkPage />);
+
+		expect(view.getByText("No artwork available")).toBeTruthy();
+		expect(view.queryByText("Could not load data")).toBeNull();
 	});
 
 	test("artwork preselects the backdrop tab when the clicked slot was a backdrop", () => {
