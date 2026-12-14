@@ -431,6 +431,43 @@ describe("downloads manager", () => {
 		expect(view.queryByRole("alert")).toBeNull();
 	});
 
+	test("a bulk action finishing after a view change does not resurrect its failures or clear the new selection", async () => {
+		jobs = [job("job-1", "series-a", "processing")];
+		pageInfo = { page: 1, total: 90, totalPages: 4, hasMore: true };
+		batchFailures = [{ id: "job-1", code: "download.cancel_unavailable" }];
+		gateBulk = true;
+		const view = await renderPage();
+		const cancelButton = view.getAllByRole("button", { name: "Cancel" })[0];
+		if (!cancelButton) throw new Error("no bulk cancel button");
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+			fireEvent.click(cancelButton);
+		});
+		expect(batchCalls).toEqual([{ jobIds: ["job-1"], action: "cancel" }]);
+
+		// While the action is pending the user moves to the next page and
+		// selects a job there; the stale completion must leave both alone.
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+		});
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		await act(async () => {
+			bulkGateResolve?.();
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+
+		expect(view.queryByRole("alert")).toBeNull();
+		expect(view.getByText("1 selected")).toBeTruthy();
+		const checkbox = view.getByRole("checkbox", { name: "Select download: Series A" }) as HTMLInputElement;
+		expect(checkbox.checked).toBe(true);
+	});
+
 	test("a failing next bulk action does not resurrect the previous action's failures", async () => {
 		jobs = [job("job-1", "series-a", "processing")];
 		batchFailures = [{ id: "job-1", code: "download.cancel_unavailable" }];

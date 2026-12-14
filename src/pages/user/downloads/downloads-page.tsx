@@ -1,6 +1,6 @@
 import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
 import { CircleAlert, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
 	defaultDownloadsListParams,
@@ -74,6 +74,9 @@ export default function DownloadsPage() {
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const [searchText, setSearchText] = useState("");
 	const [bulkFailures, setBulkFailures] = useState<readonly DownloadBatchFailure[]>([]);
+	// Bumped on every view change, so a bulk action that finishes after the
+	// view moved on can tell its result no longer belongs to the visible page.
+	const viewGenerationRef = useRef(0);
 	const debouncedSearch = useDebounce({ value: searchText, delay: 300 });
 	const listParams = { ...params, q: debouncedSearch.trim() !== "" ? debouncedSearch : undefined };
 
@@ -123,8 +126,13 @@ export default function DownloadsPage() {
 		// A new action supersedes the previous one's failures, even if this one errors.
 		setBulkFailures([]);
 
+		const generation = viewGenerationRef.current;
+
 		try {
 			const result = await batchMutation.mutateAsync({ jobIds, action });
+			// The view may have changed while the action ran; writing its
+			// failures (or clearing the selection) would corrupt the new view.
+			if (viewGenerationRef.current !== generation) return;
 			setBulkFailures(result.failures);
 			setSelectedIds(new Set());
 		} catch {
@@ -161,12 +169,14 @@ export default function DownloadsPage() {
 	// ids that would silently resurface on a later page. The failure alert
 	// describes that same view, so it drops with the selection.
 	const changeParams = (patch: Partial<DownloadsListParams>) => {
+		viewGenerationRef.current += 1;
 		setSelectedIds(new Set());
 		setBulkFailures([]);
 		setParams((previous) => ({ ...previous, ...patch }));
 	};
 
 	const changeSearch = (value: string) => {
+		viewGenerationRef.current += 1;
 		setSelectedIds(new Set());
 		setBulkFailures([]);
 		setSearchText(value);
