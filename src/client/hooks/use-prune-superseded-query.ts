@@ -16,9 +16,16 @@ export function usePruneSupersededQuery(queryKey: QueryKey): void {
 
 	useEffect(() => {
 		const history = historyRef.current;
-		const known = history.find((entry) => entry.hash === hash);
-		if (known) {
-			known.key = queryKey;
+		const index = history.findIndex((entry) => entry.hash === hash);
+		if (index >= 0) {
+			// A revisit makes this the most recent entry: without the move it
+			// stays at the head and is the first dropped, even though the
+			// user just came back to it.
+			const [entry] = history.splice(index, 1);
+			if (entry) {
+				entry.key = queryKey;
+				history.push(entry);
+			}
 
 			return;
 		}
