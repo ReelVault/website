@@ -1,7 +1,7 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import type { PurgeWorkerHistoryOptions } from "@reelvault/sdk";
 import { AlertTriangle, RefreshCw, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { usePurgeWorkerHistory, useWorkerHistoryPurgePreview } from "@/client/hooks/use-admin-jobs";
 import { useDialogForm } from "@/client/hooks/use-dialog-form";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,8 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 		status: "all_terminal",
 		olderThanDays: "0",
 	});
+	const recordTypeId = useId();
+	const recordAgeId = useId();
 	const purgeMutation = usePurgeWorkerHistory();
 	const preview = useWorkerHistoryPurgePreview(
 		{ status: formState.status, olderThanDays: Number.parseInt(formState.olderThanDays, 10) },
@@ -69,7 +71,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 
 				<div className="flex flex-col gap-4 py-2">
 					<div className="flex flex-col gap-2">
-						<Label weight="semibold" size="xs">
+						<Label weight="semibold" size="xs" htmlFor={recordTypeId}>
 							{m.admin_worker_record_type()}
 						</Label>
 						<Select
@@ -78,7 +80,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 								if (val) setFormState((prev) => ({ ...prev, status: val }));
 							}}
 						>
-							<SelectTrigger className="w-full">
+							<SelectTrigger id={recordTypeId} className="w-full">
 								<SelectValue placeholder={m.common_select_status()} />
 							</SelectTrigger>
 							<SelectContent>
@@ -91,7 +93,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 					</div>
 
 					<div className="flex flex-col gap-2">
-						<Label weight="semibold" size="xs">
+						<Label weight="semibold" size="xs" htmlFor={recordAgeId}>
 							{m.admin_worker_record_age()}
 						</Label>
 						<Select
@@ -100,7 +102,7 @@ export function PurgeHistoryDialog({ isOpen, onClose }: PurgeHistoryDialogProps)
 								if (val !== null) setFormState((prev) => ({ ...prev, olderThanDays: val }));
 							}}
 						>
-							<SelectTrigger className="w-full">
+							<SelectTrigger id={recordAgeId} className="w-full">
 								<SelectValue placeholder={m.common_select_age()} />
 							</SelectTrigger>
 							<SelectContent>

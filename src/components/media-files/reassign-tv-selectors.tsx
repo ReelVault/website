@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useEpisodes } from "@/client/hooks/use-episodes";
 import { useSeasons } from "@/client/hooks/use-seasons";
 import { Label } from "@/components/ui/label";
@@ -19,6 +20,8 @@ export function ReassignTvSelectors({
 	selectedEpisodeId,
 	onEpisodeChange,
 }: ReassignTvSelectorsProps) {
+	const seasonId = useId();
+	const episodeId = useId();
 	const seasonsQuery = useSeasons(metadataId);
 	const localSeasons = seasonsQuery.data?.data ?? [];
 
@@ -28,9 +31,11 @@ export function ReassignTvSelectors({
 	return (
 		<div className="border-border/80 bg-muted/20 grid grid-cols-2 gap-3 rounded-lg border p-3">
 			<div className="space-y-1.5">
-				<Label size="xs">{m.components_select_season_label()}</Label>
+				<Label size="xs" htmlFor={seasonId}>
+					{m.components_select_season_label()}
+				</Label>
 				<Select value={selectedSeasonId ?? ""} onValueChange={onSeasonChange}>
-					<SelectTrigger density="compact">
+					<SelectTrigger id={seasonId} density="compact">
 						<SelectValue placeholder={m.common_select_season()} />
 					</SelectTrigger>
 					<SelectContent>
@@ -46,9 +51,11 @@ export function ReassignTvSelectors({
 			</div>
 
 			<div className="space-y-1.5">
-				<Label size="xs">{m.components_select_episode_label()}</Label>
+				<Label size="xs" htmlFor={episodeId}>
+					{m.components_select_episode_label()}
+				</Label>
 				<Select value={selectedEpisodeId ?? ""} onValueChange={onEpisodeChange} disabled={!selectedSeasonId || localEpisodes.length === 0}>
-					<SelectTrigger density="compact">
+					<SelectTrigger id={episodeId} density="compact">
 						<SelectValue placeholder={selectedSeasonId ? m.common_select_episode() : m.common_select_season_first()} />
 					</SelectTrigger>
 					<SelectContent>

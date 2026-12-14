@@ -153,7 +153,7 @@ export function PreferenceLanguageList({
 			)}
 			{remaining.length > 0 && (
 				<Select value="" onValueChange={(code) => code !== null && code !== "" && commit([...selected, code])}>
-					<SelectTrigger className="w-full">
+					<SelectTrigger aria-label={label} className="w-full">
 						<SelectValue placeholder={m.user_language_list_add()} />
 					</SelectTrigger>
 					<SelectContent>
