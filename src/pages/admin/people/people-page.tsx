@@ -71,7 +71,7 @@ export default function AdminPeoplePage() {
 			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
 		}
 	}, [debouncedSearch, inputSearch, navigate, searchQuery]);
-	const { people, totalPages, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
+	const { people, totalPages, hasData, isLoading, error, refetch } = useAdminPeople(debouncedSearch, page, 48);
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
 	const bulkRefreshPeople = useBulkRefreshPeople();
@@ -127,7 +127,7 @@ export default function AdminPeoplePage() {
 	};
 
 	let peopleContent: ReactNode;
-	if (error) {
+	if (error && !hasData) {
 		peopleContent = <AppErrorState error={error} onRetry={handleRetry} />;
 	} else if (people.length === 0 && !isLoading) {
 		peopleContent = (

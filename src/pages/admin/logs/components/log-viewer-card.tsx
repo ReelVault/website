@@ -24,6 +24,7 @@ interface LogViewerCardProps {
 	isDeleting: boolean;
 	isLoading: boolean;
 	error: LogsResult["error"];
+	hasData: boolean;
 	logs: LogsResult["logs"];
 	page: number;
 	totalPages: number;
@@ -44,6 +45,7 @@ export function LogViewerCard({
 	isDeleting,
 	isLoading,
 	error,
+	hasData,
 	logs,
 	page,
 	totalPages,
@@ -60,7 +62,7 @@ export function LogViewerCard({
 				<SkeletonList count={8} itemClassName="h-10" />
 			</div>
 		);
-	} else if (error) {
+	} else if (error && !hasData) {
 		cardContent = <AppErrorState title={m.admin_logs_fetch_error()} error={error} onRetry={onRefetchLogs} />;
 	} else if (logs.length === 0) {
 		cardContent = <AppEmptyState icon={Server} title={m.admin_logs_no_entries()} description={m.admin_logs_no_matching_lines()} />;

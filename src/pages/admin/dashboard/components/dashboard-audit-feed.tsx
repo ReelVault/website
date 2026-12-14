@@ -13,12 +13,12 @@ import { auditActionLabel, auditEntryLabel, auditResourceTypeLabel } from "../..
 import { auditDateFormatter } from "./dashboard-utils";
 
 export function DashboardAuditFeed() {
-	const { entries, isLoading, error, refetch } = useAdminAudit({ limit: 6 });
+	const { entries, hasData, isLoading, error, refetch } = useAdminAudit({ limit: 6 });
 
 	let feedContent: ReactNode;
 	if (isLoading) {
 		feedContent = <SkeletonList count={3} className="flex flex-col gap-3" />;
-	} else if (error) {
+	} else if (error && !hasData) {
 		feedContent = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else if (entries.length === 0) {
 		feedContent = (

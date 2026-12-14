@@ -21,7 +21,7 @@ function SectionError({ error, onRetry }: { error: Error; onRetry: () => void })
 function DashboardHeaderGate() {
 	const librariesQuery = useAdminLibraries();
 
-	if (librariesQuery.error) {
+	if (librariesQuery.error && !librariesQuery.hasData) {
 		return <SectionError error={librariesQuery.error} onRetry={() => detach(librariesQuery.refetch())} />;
 	}
 	if (librariesQuery.isLoading) {
@@ -34,7 +34,7 @@ function DashboardHeaderGate() {
 function DashboardKpiGate() {
 	const statsQuery = useAdminStats();
 
-	if (statsQuery.error) {
+	if (statsQuery.error && statsQuery.data === undefined) {
 		return <SectionError error={statsQuery.error} onRetry={() => detach(statsQuery.refetch())} />;
 	}
 	if (statsQuery.isPending) {
@@ -63,7 +63,7 @@ function DashboardKpiGate() {
 function DashboardResourcesGate() {
 	const statsQuery = useAdminStats();
 
-	if (statsQuery.error) {
+	if (statsQuery.error && statsQuery.data === undefined) {
 		return <SectionError error={statsQuery.error} onRetry={() => detach(statsQuery.refetch())} />;
 	}
 	if (statsQuery.isPending) {
@@ -76,7 +76,9 @@ function DashboardResourcesGate() {
 function DashboardStorageGate() {
 	const librariesQuery = useAdminLibraries();
 	const statsQuery = useAdminStats();
-	const error = librariesQuery.error ?? statsQuery.error;
+	const error =
+		(librariesQuery.error && !librariesQuery.hasData ? librariesQuery.error : null) ??
+		(statsQuery.error && statsQuery.data === undefined ? statsQuery.error : null);
 
 	if (error) {
 		return <SectionError error={error} onRetry={() => detach(Promise.all([librariesQuery.refetch(), statsQuery.refetch()]))} />;

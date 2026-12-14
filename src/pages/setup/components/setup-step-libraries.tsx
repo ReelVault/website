@@ -14,8 +14,9 @@ import { m } from "@/paraglide/messages";
  * duplicated here. The step is optional — "Next" advances with zero libraries.
  */
 export function SetupStepLibraries() {
-	const { libraries, isLoading, error, refetch, scanLibrary, isScanning } = useAdminLibraries();
+	const { libraries, hasData, isLoading, error, refetch, scanLibrary, isScanning } = useAdminLibraries();
 	const [isCreating, setIsCreating] = useState(false);
+	const showError = error !== null && !hasData;
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -26,13 +27,15 @@ export function SetupStepLibraries() {
 
 			{isLoading && <AppLoadingState label={m.setup_libraries_loading()} className="min-h-32" />}
 
-			{!isLoading && error && <AppErrorState title={m.setup_libraries_failed_to_load()} error={error} onRetry={() => detach(refetch())} />}
+			{!isLoading && showError && (
+				<AppErrorState title={m.setup_libraries_failed_to_load()} error={error} onRetry={() => detach(refetch())} />
+			)}
 
-			{!(isLoading || error) && libraries.length === 0 && (
+			{!(isLoading || showError) && libraries.length === 0 && (
 				<AppEmptyState title={m.setup_libraries_empty_title()} description={m.setup_libraries_empty_desc()} className="min-h-32" />
 			)}
 
-			{!(isLoading || error) && libraries.length > 0 && (
+			{!(isLoading || showError) && libraries.length > 0 && (
 				<ul className="flex flex-col gap-2">
 					{libraries.map((library) => (
 						<li key={library.id} className="border-border bg-muted/20 flex items-center justify-between gap-3 rounded-lg border px-4 py-3">

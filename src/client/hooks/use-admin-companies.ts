@@ -16,6 +16,7 @@ export function useAdminCompanies(search?: string, page = 1, limit = 48) {
 		companies: query.data?.data ?? [],
 		total: query.data?.total ?? 0,
 		totalPages: query.data?.totalPages ?? 1,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,

@@ -116,6 +116,7 @@ export function useAdminLogs(params: UseAdminLogsParams = {}, autoRefresh = true
 		totalPages: logsQuery.data?.totalPages ?? empty.totalPages,
 		truncated: logsQuery.data?.truncated ?? false,
 		windowBytes: logsQuery.data?.windowBytes ?? 0,
+		hasData: logsQuery.data !== undefined,
 		isLoading: logsQuery.isLoading,
 		isFetching: logsQuery.isFetching,
 		error: logsQuery.error,

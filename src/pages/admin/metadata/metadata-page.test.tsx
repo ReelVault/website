@@ -26,9 +26,9 @@ function TestLink({ children }: { children: ReactNode }) {
 	return <span>{children}</span>;
 }
 
-function TestMetadataList({ onResetSearch }: { onResetSearch?: () => void }) {
+function TestMetadataList({ isLoading, onResetSearch }: { isLoading?: boolean; onResetSearch?: () => void }) {
 	return (
-		<div data-testid="metadata-list">
+		<div data-testid="metadata-list" data-loading={isLoading ? "true" : "false"}>
 			{onResetSearch ? (
 				<button type="button" onClick={onResetSearch}>
 					reset search
@@ -76,6 +76,10 @@ function TestBrowseFilters({ onChange }: { onChange?: (patch: Record<string, unk
 }
 
 let permissions: Permission[] = [];
+let metadataError: Error | null = null;
+let metadataHasData = true;
+let metadataIsFetching = false;
+let metadataIsPlaceholderData = false;
 let AdminMetadataPageComponent: typeof AdminMetadataPageType;
 /** Mutable stand-in for the route search, so a test can simulate an external URL change. */
 let searchState: Record<string, unknown> = {};
@@ -113,9 +117,11 @@ beforeAll(async () => {
 				total: 1,
 				totalPages: 1,
 			},
+			hasData: metadataHasData,
 			isLoading: false,
-			isFetching: false,
-			error: null,
+			isFetching: metadataIsFetching,
+			isPlaceholderData: metadataIsPlaceholderData,
+			error: metadataError,
 			refetch: noop,
 			deletingIds: new Set<string>(),
 			deleteMetadata: noop,
@@ -148,6 +154,10 @@ beforeAll(async () => {
 afterEach(() => {
 	cleanup();
 	searchState = {};
+	metadataError = null;
+	metadataHasData = true;
+	metadataIsFetching = false;
+	metadataIsPlaceholderData = false;
 });
 // Flushes pending React work before the DOM globals go away (the delete
 // dialog test leaves scheduler work queued behind it).
@@ -297,6 +307,31 @@ describe("metadata bulk actions", () => {
 		fireEvent.click(await view.findByRole("button", { name: "Delete selected" }));
 
 		expect(await view.findByText("Example")).toBeTruthy();
+	});
+
+	// A failed background refetch (resync after a scan, a stale remount) must
+	// keep the cached grid instead of swapping it for the error screen, and a
+	// same-key refetch must not blank the grid behind the skeleton — only a
+	// placeholder (page/filter change) may.
+	test("a failed refetch with cached data keeps the grid, and a same-key refetch shows no skeleton", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		metadataError = new Error("refetch failed");
+		metadataIsFetching = true;
+		const view = renderWithViewer(<AdminMetadataPageComponent />);
+
+		const list = await view.findByTestId("metadata-list");
+		expect(list.getAttribute("data-loading")).toBe("false");
+		expect(view.queryByText("Could not load data")).toBeNull();
+	});
+
+	test("a placeholder page still reports loading to the list", async () => {
+		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
+		metadataIsFetching = true;
+		metadataIsPlaceholderData = true;
+		const view = renderWithViewer(<AdminMetadataPageComponent />);
+
+		const list = await view.findByTestId("metadata-list");
+		expect(list.getAttribute("data-loading")).toBe("true");
 	});
 
 	test("a regular viewer sees no metadata bulk controls", () => {

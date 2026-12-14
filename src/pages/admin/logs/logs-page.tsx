@@ -152,6 +152,7 @@ export default function AdminLogsPage() {
 						isDeleting={c.isDeleting}
 						isLoading={c.isLoading}
 						error={c.error}
+						hasData={c.hasData}
 						logs={c.logs}
 						page={c.page}
 						totalPages={c.totalPages}

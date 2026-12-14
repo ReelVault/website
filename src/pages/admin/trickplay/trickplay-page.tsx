@@ -40,7 +40,7 @@ export default function AdminTrickplayPage() {
 	let content: ReactNode;
 	if (isLoading) {
 		content = <AppLoadingState />;
-	} else if (error) {
+	} else if (error && !stats) {
 		content = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else {
 		content = (
@@ -53,8 +53,8 @@ export default function AdminTrickplayPage() {
 	}
 
 	let artifactContent: ReactNode;
-	if (artifactStats.error) {
-		artifactContent = <AppErrorState error={artifactStats.error} />;
+	if (artifactStats.error && !artifactStats.hasData) {
+		artifactContent = <AppErrorState error={artifactStats.error} onRetry={() => detach(artifactStats.refetch())} />;
 	} else if (artifactStats.isLoading) {
 		artifactContent = <AppLoadingState />;
 	} else if (artifactStats.artifacts.length === 0) {

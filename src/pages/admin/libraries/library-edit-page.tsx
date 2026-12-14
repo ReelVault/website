@@ -3,7 +3,7 @@ import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-librarie
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminEditorLoadingFrame, AdminEditorPage } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminEditorLoadingFrame, AdminEditorPage, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { EditLibraryForm } from "./components/edit-library-form";
 import { invalidLibraryPathCount, libraryPathHealthById } from "./components/library-health-utils";
@@ -11,7 +11,7 @@ import { invalidLibraryPathCount, libraryPathHealthById } from "./components/lib
 export default function LibraryEditPage() {
 	const { id } = useParams({ from: "/admin/libraries/$id/" });
 	const navigate = useNavigate();
-	const { libraries, isLoading, error, refetch } = useAdminLibraries();
+	const { libraries, hasData, isLoading, error, refetch } = useAdminLibraries();
 	const healthQuery = useLibraryHealth();
 	const health = healthQuery.data?.data.find((item) => item.libraryId === id);
 	const library = libraries.find((lib) => lib.id === id);
@@ -31,7 +31,7 @@ export default function LibraryEditPage() {
 		);
 	}
 
-	if (error) {
+	if (error && !hasData) {
 		return (
 			<div className="flex flex-col gap-6">
 				<AdminBackLink to="/admin/libraries" label={m.admin_libraries_back_to_list()} />
@@ -51,6 +51,7 @@ export default function LibraryEditPage() {
 
 	return (
 		<AdminEditorPage backTo="/admin/libraries" backLabel={m.admin_libraries_back_to_list()} title={m.admin_libraries_edit_library()}>
+			{error && <EditorMessage message={m.admin_libraries_failed_to_fetch()} onRetry={() => detach(refetch())} />}
 			{healthQuery.isError && (
 				<AppErrorState
 					title={m.admin_libraries_health_failed_fetch()}

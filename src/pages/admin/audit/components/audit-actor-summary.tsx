@@ -16,7 +16,7 @@ export function AuditActorSummary({ filters }: { filters: AdminAuditSummaryFilte
 	let content: ReactNode;
 	if (isLoading) {
 		content = <Skeleton className="h-16 w-full" />;
-	} else if (error) {
+	} else if (error && data === undefined) {
 		content = <AppErrorState title={m.admin_audit_failed_to_fetch()} error={error} onRetry={() => detach(refetch)} />;
 	} else if (actors.length === 0) {
 		content = <p className="text-muted-foreground text-sm">{m.admin_audit_no_changes_for_filters()}</p>;

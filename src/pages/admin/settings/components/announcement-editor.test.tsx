@@ -44,6 +44,7 @@ const stored: Announcement = {
 };
 
 let existing: Announcement | null = null;
+let getFails = false;
 let writeStatus = 200;
 let writeBody: unknown = stored;
 let requests: Array<{ method: string; body?: string }> = [];
@@ -56,7 +57,9 @@ globalThis.fetch = mock((_input: string | URL | Request, init?: RequestInit) => 
 	const method = init?.method ?? "GET";
 	requests.push({ method, body: typeof init?.body === "string" ? init.body : undefined });
 
-	return Promise.resolve(method === "GET" ? jsonResponse(existing) : jsonResponse(writeBody, writeStatus));
+	return Promise.resolve(
+		method === "GET" ? jsonResponse(getFails ? { message: "boom" } : existing, getFails ? 400 : 200) : jsonResponse(writeBody, writeStatus),
+	);
 }) as unknown as typeof fetch;
 
 function renderEditor(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
@@ -80,6 +83,7 @@ function fillValidForm(view: ReturnType<typeof renderEditor>) {
 
 beforeEach(() => {
 	existing = null;
+	getFails = false;
 	writeStatus = 200;
 	writeBody = stored;
 	requests = [];
@@ -270,6 +274,42 @@ describe("AnnouncementEditor", () => {
 			await client.invalidateQueries();
 		});
 		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Changed elsewhere"));
+	});
+
+	// A refetch that fails after the announcement was read (the post-save
+	// refresh, a resync) must not swap the form — and its unsaved edits —
+	// for the error screen; the form stays under a retry banner.
+	test("a failed refetch with the announcement cached keeps the draft under a retry banner", async () => {
+		existing = stored;
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderEditor(client);
+		await waitForEditor(view);
+		await waitFor(() => expect(view.getByLabelText("Title")).toHaveProperty("value", "Existing title"));
+
+		fireEvent.change(view.getByLabelText("Title"), { target: { value: "My unsaved edit" } });
+
+		getFails = true;
+		await act(async () => {
+			await client.invalidateQueries();
+		});
+
+		await waitFor(() => expect(view.getByText("Could not fetch the announcement")).toBeTruthy());
+		expect(view.getByLabelText("Title")).toHaveProperty("value", "My unsaved edit");
+
+		// The banner's retry refetches the announcement.
+		getFails = false;
+		const getsBeforeRetry = requests.filter(({ method }) => method === "GET").length;
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(requests.filter(({ method }) => method === "GET")).toHaveLength(getsBeforeRetry + 1));
+		expect(view.getByLabelText("Title")).toHaveProperty("value", "My unsaved edit");
+	});
+
+	test("a failed first read without cached data shows the full error state", async () => {
+		getFails = true;
+		const view = renderEditor();
+
+		await waitFor(() => expect(view.getByText("Could not load data")).toBeTruthy());
+		expect(view.queryByLabelText("Title")).toBeNull();
 	});
 
 	test("both announcement validation codes are in the translation catalog", () => {

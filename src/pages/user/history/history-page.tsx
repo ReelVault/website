@@ -12,7 +12,7 @@ import { HistoryExportSection } from "./components/history-export-section";
 import { HistorySkeleton } from "./components/history-skeleton";
 
 export default function HistoryPage() {
-	const { history, total, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
+	const { history, total, hasData, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
 
 	if (isLoading) {
 		return (
@@ -23,7 +23,7 @@ export default function HistoryPage() {
 		);
 	}
 
-	if (error) {
+	if (error && !hasData) {
 		return (
 			<div className="flex flex-col gap-10">
 				<UserPageHeader title={m.user_history_heading()} description={m.user_history_description()} />

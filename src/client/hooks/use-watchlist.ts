@@ -64,6 +64,7 @@ export function useWatchlist(search: WatchlistPageSearch = {}) {
 	return {
 		watchlist,
 		metadata,
+		hasData: watchlistQuery.data !== undefined,
 		isLoading: watchlistQuery.isLoading,
 		error: watchlistQuery.error,
 		refetch: async () => {

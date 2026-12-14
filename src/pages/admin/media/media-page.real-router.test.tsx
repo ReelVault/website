@@ -30,9 +30,14 @@ let AdminMediaPageComponent: typeof AdminMediaPageType;
 
 const SHOW_ALL_LIBRARIES_NAME = /Show all libraries/;
 
-function TestMediaList() {
-	return <div data-testid="media-list" />;
+function TestMediaList({ isLoading }: { isLoading?: boolean }) {
+	return <div data-testid="media-list" data-loading={isLoading ? "true" : "false"} />;
 }
+
+let mediaError: Error | null = null;
+let mediaHasData = true;
+let mediaIsFetching = false;
+let mediaIsPlaceholderData = false;
 
 function TestMediaSearchSortBar(props: {
 	searchQuery?: string;
@@ -64,9 +69,11 @@ beforeAll(async () => {
 				mediaFiles: [{ id: "file-1", episodeId: null }],
 				total: 1,
 				totalPages: 1,
+				hasData: mediaHasData,
 				isLoading: false,
-				isFetching: false,
-				error: null,
+				isFetching: mediaIsFetching,
+				isPlaceholderData: mediaIsPlaceholderData,
+				error: mediaError,
 				refetch: noop,
 				deletingIds: new Set<string>(),
 				deleteMediaFile: noopVoid,
@@ -111,6 +118,10 @@ beforeAll(async () => {
 afterEach(() => {
 	cleanup();
 	requests.length = 0;
+	mediaError = null;
+	mediaHasData = true;
+	mediaIsFetching = false;
+	mediaIsPlaceholderData = false;
 });
 registerDomSuite(() => mock.restore());
 
@@ -326,5 +337,19 @@ describe("admin media page ?q= resync (real router)", () => {
 		await waitFor(() => {
 			expect(view.queryByText("1 selected")).toBeNull();
 		});
+	});
+
+	// A background refetch after a scan (or a stale remount) must keep the
+	// cached grid: only a failed read without data is the error screen, and
+	// only a placeholder page (not a same-key refetch) reports loading.
+	test("a failed refetch with cached data keeps the grid and shows no skeleton", async () => {
+		mediaError = new Error("refetch failed");
+		mediaIsFetching = true;
+		const router = createProbeRouter("/admin/media/");
+		const view = renderPage(router);
+
+		const list = await view.findByTestId("media-list");
+		expect(list.getAttribute("data-loading")).toBe("false");
+		expect(view.queryByText("Could not load data")).toBeNull();
 	});
 });

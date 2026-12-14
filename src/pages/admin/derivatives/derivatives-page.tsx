@@ -65,7 +65,7 @@ export default function AdminDerivativesPage() {
 	let summaryContent: ReactNode;
 	if (isLoading) {
 		summaryContent = <AppLoadingState />;
-	} else if (error) {
+	} else if (error && !summary) {
 		summaryContent = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else {
 		summaryContent = (

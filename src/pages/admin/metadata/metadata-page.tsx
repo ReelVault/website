@@ -255,8 +255,10 @@ export default function AdminMetadataPage() {
 
 	const {
 		data,
+		hasData,
 		isLoading,
 		isFetching,
+		isPlaceholderData,
 		error,
 		refetch,
 		deletingIds,
@@ -384,7 +386,7 @@ export default function AdminMetadataPage() {
 
 			<MetadataStats stats={statsQuery.data?.metadata} total={data.total} />
 
-			{error ? (
+			{error && !hasData ? (
 				<AppErrorState error={error} onRetry={() => detach(refetch)} />
 			) : (
 				<AdminSection title={getSectionTitle(mediaFilter, data.total)}>
@@ -408,7 +410,7 @@ export default function AdminMetadataPage() {
 						/>
 						<MetadataList
 							metadata={data.data}
-							isLoading={isLoading || isFetching}
+							isLoading={isLoading || isPlaceholderData}
 							deletingIds={deletingIds}
 							isOrphanView={mediaFilter === "without_media"}
 							onDelete={handleDelete}
@@ -424,7 +426,7 @@ export default function AdminMetadataPage() {
 							variant="admin"
 							currentPage={currentPage}
 							totalPages={data.totalPages}
-							isLoading={isLoading || isFetching}
+							isLoading={isLoading || isPlaceholderData}
 							onPageChange={handlePageChange}
 						/>
 					</div>

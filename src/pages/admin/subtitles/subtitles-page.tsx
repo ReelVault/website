@@ -44,6 +44,7 @@ type SubtitleRow = NonNullable<ReturnType<typeof useAdminSubtitles>["data"]>["da
 
 function SubtitleListContent({
 	error,
+	hasData,
 	refetch,
 	isLoading,
 	subtitles,
@@ -55,6 +56,7 @@ function SubtitleListContent({
 	onToggleSelect,
 }: {
 	error: Error | null;
+	hasData: boolean;
 	refetch: () => void;
 	isLoading: boolean;
 	subtitles: SubtitleRow[];
@@ -65,7 +67,7 @@ function SubtitleListContent({
 	onDelete: (id: string) => void;
 	onToggleSelect: (id: string) => void;
 }) {
-	if (error) return <AppErrorState error={error} onRetry={refetch} />;
+	if (error && !hasData) return <AppErrorState error={error} onRetry={refetch} />;
 
 	if (isLoading) return <AppLoadingState />;
 
@@ -451,6 +453,7 @@ export default function AdminSubtitlesPage() {
 				)}
 				<SubtitleListContent
 					error={error}
+					hasData={data !== undefined}
 					refetch={() => detach(refetch)}
 					isLoading={isLoading}
 					subtitles={subtitles}

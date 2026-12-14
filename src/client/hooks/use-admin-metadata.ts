@@ -256,8 +256,10 @@ export function useAdminMetadata(
 
 	return {
 		data: query.data ?? { data: [], total: 0, page: currentPage, limit: pageSize, totalPages: 0 },
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
+		isPlaceholderData: query.isPlaceholderData,
 		error: query.error,
 		refetch: query.refetch,
 		deletingIds,

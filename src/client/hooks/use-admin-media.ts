@@ -54,7 +54,7 @@ export function useAdminMediaFiles(params: UseAdminMediaFilesParams = {}) {
 	const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
 	const { page = 1 } = params;
 
-	const { data, isLoading, isFetching, error, refetch } = useQuery(adminMediaFilesQueryOptions(params));
+	const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useQuery(adminMediaFilesQueryOptions(params));
 
 	const deleteMutation = useMutation({
 		mutationFn: async (mediaFileId: string) => {
@@ -87,8 +87,10 @@ export function useAdminMediaFiles(params: UseAdminMediaFilesParams = {}) {
 		total: data?.total ?? 0,
 		totalPages: data?.totalPages ?? 0,
 		currentPage: data?.page ?? page,
+		hasData: data !== undefined,
 		isLoading,
 		isFetching,
+		isPlaceholderData,
 		error,
 		refetch,
 		deletingIds,

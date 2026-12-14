@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
+/**
+ * An empty answer is still an answer: coming back to a term with no hits
+ * after the stale time and failing the refresh must keep the "no results"
+ * state instead of reporting a failed search.
+ */
+
+ensureDom();
+overwriteGetLocale(() => "en");
+
+const { cleanup, render } = await import("@testing-library/react");
+
+let searchError = false;
+let searchHasData = true;
+
+await mock.module("@/pages/web/search/use-search-page", () => ({
+	useSearchPage: () => ({
+		query: "anna",
+		types: undefined,
+		page: 1,
+		results: [],
+		totalPages: 0,
+		isLoading: false,
+		isFetching: false,
+		isError: searchError,
+		hasData: searchHasData,
+		hasResults: false,
+		refetch: () => Promise.resolve(),
+		actions: { setQuery: () => undefined, setTypes: () => undefined, setPage: () => undefined },
+	}),
+}));
+await mock.module("@/client/hooks/use-plugin-ui", () => ({
+	usePluginSearchProvider: () => null,
+	usePluginSearch: () => ({
+		items: [],
+		request: () => undefined,
+		requestingItem: null,
+		isRequesting: false,
+		isFetching: false,
+		isUnsettled: false,
+	}),
+}));
+
+const { default: SearchPage } = await import("@/pages/web/search/search-page");
+
+afterEach(() => {
+	cleanup();
+	searchError = false;
+	searchHasData = true;
+});
+registerDomSuite(() => mock.restore());
+
+describe("search page empty-cache gate", () => {
+	test("empty cached data with a failed refetch keeps the no-results state", () => {
+		searchError = true;
+		const view = render(<SearchPage />);
+
+		expect(view.getByText("No results")).toBeTruthy();
+		expect(view.queryByText("Search failed")).toBeNull();
+	});
+
+	test("a failed read without cached data shows the search failure", () => {
+		searchError = true;
+		searchHasData = false;
+		const view = render(<SearchPage />);
+
+		expect(view.getByText("Search failed")).toBeTruthy();
+		expect(view.queryByText("No results")).toBeNull();
+	});
+});

@@ -63,6 +63,7 @@ export function useAdminUserProfiles(userId: string) {
 
 	return {
 		profiles: profilesQuery.data ?? [],
+		hasData: profilesQuery.data !== undefined,
 		isLoading: profilesQuery.isLoading,
 		error: profilesQuery.error,
 		refetch: profilesQuery.refetch,

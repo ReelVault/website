@@ -58,6 +58,7 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 		total: usersQuery.data?.total ?? 0,
 		totalPages: usersQuery.data?.totalPages ?? 0,
 		page: usersQuery.data?.page ?? page,
+		hasData: usersQuery.data !== undefined,
 		isLoading: usersQuery.isLoading,
 		error: usersQuery.error,
 		refetch: usersQuery.refetch,

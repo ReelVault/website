@@ -82,6 +82,7 @@ export function useAdminAudit(params: UseAdminAuditParams = {}) {
 		entries: query.data?.data ?? [],
 		total: query.data?.total ?? empty.total,
 		totalPages: query.data?.totalPages ?? empty.totalPages,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		error: query.error,

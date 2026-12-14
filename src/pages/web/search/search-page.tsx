@@ -38,6 +38,7 @@ export default function SearchPage() {
 		isLoading,
 		isFetching,
 		isError,
+		hasData,
 		hasResults,
 		refetch,
 		actions: { setQuery, setTypes, setPage },
@@ -73,6 +74,7 @@ export default function SearchPage() {
 	const hasPluginSection = searchProvider !== null && pluginSearchEnabled && pluginItems.length > 0;
 	const content = resolveSearchContent({
 		isError,
+		hasData,
 		isLoading,
 		isNativeFetching: isFetching,
 		hasResults,
@@ -140,6 +142,7 @@ export default function SearchPage() {
 
 function resolveSearchContent({
 	isError,
+	hasData,
 	isLoading,
 	isNativeFetching,
 	hasResults,
@@ -159,6 +162,7 @@ function resolveSearchContent({
 	onRetry,
 }: {
 	isError: boolean;
+	hasData: boolean;
 	isLoading: boolean;
 	isNativeFetching: boolean;
 	hasResults: boolean;
@@ -204,7 +208,7 @@ function resolveSearchContent({
 		);
 	}
 
-	if (isError) {
+	if (isError && !hasData) {
 		return <AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={onRetry} />;
 	}
 

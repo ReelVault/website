@@ -14,6 +14,7 @@ export function useAdminKeywords(search?: string, page = 1, limit = 50) {
 		keywords: query.data?.data ?? [],
 		total: query.data?.total ?? 0,
 		totalPages: query.data?.totalPages ?? 1,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,

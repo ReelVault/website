@@ -73,6 +73,7 @@ export function useAdminCollections(search?: string, page = 1, sort: AdminCollec
 		collections: query.data?.data ?? [],
 		total: query.data?.total ?? 0,
 		totalPages: query.data?.totalPages ?? 0,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,

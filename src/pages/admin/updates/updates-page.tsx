@@ -504,7 +504,7 @@ function UpdateHistorySection() {
 	const entries = data?.data ?? [];
 
 	let body: ReactNode;
-	if (error) body = <AppErrorState error={error} onRetry={() => detach(refetch())} className="m-4" />;
+	if (error && data === undefined) body = <AppErrorState error={error} onRetry={() => detach(refetch())} className="m-4" />;
 	else if (!isLoading && entries.length === 0)
 		body = <p className="text-muted-foreground p-4 text-sm">{m.admin_updates_history_empty()}</p>;
 	else {

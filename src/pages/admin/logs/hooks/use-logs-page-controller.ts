@@ -55,7 +55,7 @@ export function useLogsPageController() {
 	const activeFile = filteredFiles.find((f) => f.id === selectedFileId) ?? filteredFiles[0] ?? files[0];
 	const effectiveFileId = activeFile ? activeFile.id : "";
 
-	const { logs, total, totalPages, truncated, windowBytes, isLoading, isFetching, error, refetch } = useAdminLogs(
+	const { logs, total, totalPages, truncated, windowBytes, hasData, isLoading, isFetching, error, refetch } = useAdminLogs(
 		{
 			fileId: effectiveFileId,
 			level: selectedLevel,
@@ -164,6 +164,7 @@ export function useLogsPageController() {
 		totalPages,
 		truncated,
 		windowBytes,
+		hasData,
 		isLoading,
 		isFetching,
 		error,

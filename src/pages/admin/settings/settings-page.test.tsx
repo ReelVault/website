@@ -96,30 +96,42 @@ function makeSettings(value: string): SystemSettingsGrouped {
 
 // A fresh response object on every render models a background refetch with the same payload.
 let currentValue = "from-server";
+let settingsAvailable = true;
+let settingsError: Error | null = null;
+let settingsRefetchCalls = 0;
 const settingsHook = await import("@/client/hooks/use-admin-settings");
 await mock.module("@/client/hooks/use-admin-settings", () => ({
 	...settingsHook,
-	useAdminSettings: () => ({
-		settings:
-			currentTab === "workers"
-				? { ...makeSettings(currentValue), workers: [item("custom.workerSetting", "from-server", { type: "string", group: "workers" })] }
-				: makeSettings(currentValue),
-		isLoading: false,
-		isFetching: false,
-		error: null,
-		refetch: () => Promise.resolve(),
-		updateSettings: (updates: Record<string, unknown>) => {
-			currentValue = String(updates["custom.testSetting"]);
+	useAdminSettings: () => {
+		let settings: SystemSettingsGrouped | undefined = makeSettings(currentValue);
+		if (currentTab === "workers") {
+			settings = { ...settings, workers: [item("custom.workerSetting", "from-server", { type: "string", group: "workers" })] };
+		}
+		if (!settingsAvailable) settings = undefined;
 
-			return Promise.resolve(makeSettings(currentValue));
-		},
-		isUpdating: false,
-		resetSettings: () => Promise.resolve(),
-		isResetting: false,
-		exportSettings: () => Promise.resolve({}),
-		importSettings: () => Promise.resolve(),
-		isImporting: false,
-	}),
+		return {
+			settings,
+			isLoading: false,
+			isFetching: false,
+			error: settingsError,
+			refetch: () => {
+				settingsRefetchCalls++;
+
+				return Promise.resolve();
+			},
+			updateSettings: (updates: Record<string, unknown>) => {
+				currentValue = String(updates["custom.testSetting"]);
+
+				return Promise.resolve(makeSettings(currentValue));
+			},
+			isUpdating: false,
+			resetSettings: () => Promise.resolve(),
+			isResetting: false,
+			exportSettings: () => Promise.resolve({}),
+			importSettings: () => Promise.resolve(),
+			isImporting: false,
+		};
+	},
 }));
 
 const { default: AdminSettingsPage } = await import("@/pages/admin/settings/settings-page");
@@ -132,6 +144,9 @@ await import("./components/settings-i18n-resources");
 afterEach(() => {
 	cleanup();
 	currentTab = "resources";
+	settingsAvailable = true;
+	settingsError = null;
+	settingsRefetchCalls = 0;
 });
 
 describe("admin settings search UI", () => {
@@ -156,6 +171,37 @@ describe("admin settings search UI", () => {
 		currentValue = "from-server-again";
 		view.rerender(<AdminSettingsPage />);
 		await waitFor(() => expect(field().value).toBe("from-server-again"));
+	});
+
+	// A failed refetch with the settings still cached must not swap the tabs
+	// (and the unsaved group edits in them) for the error screen: the form
+	// stays under a retry banner.
+	test("a failed refetch with cached settings keeps the unsaved edit under a retry banner", async () => {
+		currentValue = "from-server";
+		const view = render(<AdminSettingsPage />);
+		const field = () => view.getByLabelText("Test Setting") as HTMLInputElement;
+
+		await waitFor(() => expect(field()).toBeTruthy());
+		fireEvent.change(field(), { target: { value: "my edit" } });
+		await waitFor(() => expect(field().value).toBe("my edit"));
+
+		settingsError = new Error("refetch failed");
+		view.rerender(<AdminSettingsPage />);
+
+		await waitFor(() => expect(view.getByText(m.admin_settings_failed_to_fetch())).toBeTruthy());
+		expect(field().value).toBe("my edit");
+
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+		await waitFor(() => expect(settingsRefetchCalls).toBe(1));
+	});
+
+	test("a failed settings read without cached data shows the full error state", async () => {
+		settingsAvailable = false;
+		settingsError = new Error("load failed");
+		const view = render(<AdminSettingsPage />);
+
+		await waitFor(() => expect(view.getByText(m.components_states_failed_to_load())).toBeTruthy());
+		expect(view.queryByLabelText("Test Setting")).toBeNull();
 	});
 
 	// A failed slice chunk must not spin forever: the error state offers a

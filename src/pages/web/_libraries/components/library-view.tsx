@@ -56,7 +56,7 @@ function LibraryViewGate({ id, libraryType }: { id: string; libraryType: Library
 
 	if (isLoading) return <LibraryViewSkeleton />;
 
-	if (error || !library) {
+	if (!library) {
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-canvas flex min-h-screen items-center justify-center py-16">
 				{error ? (

@@ -11,11 +11,11 @@ import { useWatchlistPage } from "./use-watchlist-page";
 
 export default function WatchlistPage() {
 	usePageTitle(m.components_navbar_watchlist_link());
-	const { metadata, counts, filters, actions, isLoading, error, refetch } = useWatchlistPage();
+	const { metadata, counts, filters, actions, hasData, isLoading, error, refetch } = useWatchlistPage();
 
 	if (isLoading) return <WatchlistPageSkeleton />;
 
-	if (error) {
+	if (error && !hasData) {
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas">

@@ -47,6 +47,7 @@ export function useAdminAnnouncement() {
 
 	return {
 		announcement: query.data ?? null,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		error: query.error,

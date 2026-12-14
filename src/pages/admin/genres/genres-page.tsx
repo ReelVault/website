@@ -12,7 +12,7 @@ export default function AdminGenresPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { genres, totalPages, isLoading, error, refetch } = useAdminGenres(debouncedSearch, page);
+	const { genres, totalPages, hasData, isLoading, error, refetch } = useAdminGenres(debouncedSearch, page);
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
 		setPage(1);
@@ -36,7 +36,7 @@ export default function AdminGenresPage() {
 			/>
 
 			<AdminSection title={m.admin_indexed_genres()}>
-				{error ? (
+				{error && !hasData ? (
 					<AppErrorState error={error} onRetry={handleRetry} />
 				) : (
 					<div className="flex flex-wrap gap-2.5">

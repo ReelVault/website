@@ -29,6 +29,7 @@ export function useWatchedHistory() {
 	return {
 		history: data?.data ?? [],
 		total: data?.total ?? 0,
+		hasData: data !== undefined,
 		isLoading,
 		error,
 		refetch,

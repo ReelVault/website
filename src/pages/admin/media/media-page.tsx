@@ -191,14 +191,15 @@ export default function AdminMediaFilesPage() {
 
 	const statsQuery = useAdminStats();
 
-	const { mediaFiles, total, totalPages, isLoading, isFetching, error, refetch, deletingIds, deleteMediaFile } = useAdminMediaFiles({
-		page: currentPage,
-		limit: 20,
-		fileName: debouncedSearch || undefined,
-		libraryId: search.libraryId,
-		sortBy,
-		sortOrder,
-	});
+	const { mediaFiles, total, totalPages, hasData, isLoading, isPlaceholderData, error, refetch, deletingIds, deleteMediaFile } =
+		useAdminMediaFiles({
+			page: currentPage,
+			limit: 20,
+			fileName: debouncedSearch || undefined,
+			libraryId: search.libraryId,
+			sortBy,
+			sortOrder,
+		});
 
 	const toggleSelect = (id: string) => {
 		const episodeId = mediaFiles.find((file) => file.id === id)?.episodeId ?? null;
@@ -269,7 +270,7 @@ export default function AdminMediaFilesPage() {
 	};
 
 	let viewContent: ReactNode;
-	if (error) {
+	if (error && !hasData) {
 		viewContent = <AppErrorState error={error} onRetry={() => detach(refetch)} />;
 	} else {
 		viewContent = (
@@ -311,7 +312,7 @@ export default function AdminMediaFilesPage() {
 					)}
 					<MediaList
 						mediaFiles={mediaFiles}
-						isLoading={isLoading || isFetching}
+						isLoading={isLoading || isPlaceholderData}
 						deletingIds={deletingIds}
 						selectedIds={selectedIds}
 						onToggleSelect={toggleSelect}
@@ -323,7 +324,7 @@ export default function AdminMediaFilesPage() {
 						variant="admin"
 						currentPage={currentPage}
 						totalPages={totalPages}
-						isLoading={isLoading || isFetching}
+						isLoading={isLoading || isPlaceholderData}
 						onPageChange={handlePageChange}
 					/>
 				</div>

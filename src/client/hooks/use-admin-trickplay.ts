@@ -31,7 +31,13 @@ export function useArtifactStats() {
 		staleTime: 15_000,
 	});
 
-	return { artifacts: query.data?.artifacts ?? [], isLoading: query.isLoading, error: query.error };
+	return {
+		artifacts: query.data?.artifacts ?? [],
+		hasData: query.data !== undefined,
+		isLoading: query.isLoading,
+		error: query.error,
+		refetch: query.refetch,
+	};
 }
 
 /** Both delete endpoints change the same two stats caches and report the same toast. */

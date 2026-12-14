@@ -62,6 +62,7 @@ export default function AdminLibrariesPage() {
 		scanningPathIds,
 		deleteLibrary,
 		deletingIds,
+		hasData,
 		isLoading,
 		error,
 		refetch,
@@ -111,7 +112,7 @@ export default function AdminLibrariesPage() {
 	const { movieLibs, tvLibs, localLibs } = countLibraryTypes(libraries);
 	const sortedLibraries = filterAndSortLibraries(libraries, search, typeFilter, sort);
 
-	if (error) {
+	if (error && !hasData) {
 		return <AppErrorState title={m.admin_libraries_failed_to_fetch()} error={error} onRetry={() => detach(refetch())} />;
 	}
 

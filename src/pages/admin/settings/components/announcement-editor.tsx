@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
+import { EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { isValidAnnouncementLink } from "@/utils/announcement-link";
 
@@ -100,11 +101,20 @@ export function AnnouncementEditor() {
 	const controller = useAdminAnnouncement();
 
 	if (controller.isLoading) return <AppLoadingState />;
-	if (controller.error) return <AppErrorState error={controller.error} onRetry={() => detach(controller.refetch())} />;
+	if (controller.error && !controller.hasData) {
+		return <AppErrorState error={controller.error} onRetry={() => detach(controller.refetch())} />;
+	}
 
 	// No remount key on updatedAt: the form itself decides whether a server
-	// change re-seeds it (clean) or preserves unsaved edits (dirty).
-	return <AnnouncementForm controller={controller} />;
+	// change re-seeds it (clean) or preserves unsaved edits (dirty). A failed
+	// refetch with the announcement cached keeps the form (and its draft)
+	// mounted under a retry banner instead of swapping it for the error.
+	return (
+		<div className="flex flex-col gap-4">
+			{controller.error && <EditorMessage message={m.admin_announcement_failed_to_fetch()} onRetry={() => detach(controller.refetch())} />}
+			<AnnouncementForm controller={controller} />
+		</div>
+	);
 }
 
 function AnnouncementForm({ controller }: { controller: Controller }) {

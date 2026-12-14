@@ -24,6 +24,7 @@ export function useUniversalSearch(request: UniversalSearchRequest) {
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		isError: query.isError,
+		hasData: query.data !== undefined,
 		hasResults: results.length > 0,
 		refetch: query.refetch,
 	};

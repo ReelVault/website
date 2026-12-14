@@ -6,7 +6,7 @@ import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppErrorState } from "@/components/app-states";
 import { Tabs } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
-import { AdminPageHeader } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { runTransition } from "@/utils/view-transitions";
 import { downloadSettingsExport, type PendingSettingsPreview, readSettingsFile } from "./settings-import";
@@ -83,7 +83,7 @@ export default function AdminSettingsPage() {
 
 	// The header above paints in every state; only this body swaps below it.
 	let settingsContent: React.ReactNode;
-	if (error) {
+	if (error && settings === undefined) {
 		settingsContent = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else if (isLoading || !settings) {
 		settingsContent = (
@@ -93,26 +93,29 @@ export default function AdminSettingsPage() {
 		);
 	} else {
 		settingsContent = (
-			<Tabs
-				value={activeTab}
-				orientation="vertical"
-				onValueChange={(value: string) => runTransition("tab", () => setActiveTab(value))}
-				className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
-			>
-				<SettingsTabList descriptors={settingsTabs} />
+			<div className="flex flex-col gap-4">
+				{error && <EditorMessage message={m.admin_settings_failed_to_fetch()} onRetry={() => detach(refetch())} />}
+				<Tabs
+					value={activeTab}
+					orientation="vertical"
+					onValueChange={(value: string) => runTransition("tab", () => setActiveTab(value))}
+					className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
+				>
+					<SettingsTabList descriptors={settingsTabs} />
 
-				{/* Panels — animated only on tab change (addTransitionType "tab"). */}
-				<ViewTransition update={{ default: "none", tab: "auto" }}>
-					<SettingsTabPanels
-						descriptors={settingsTabs}
-						searchQuery={searchQuery}
-						onSave={handleSave}
-						onResetKeys={handleResetKeys}
-						isSaving={isUpdating}
-						isResetting={isResetting}
-					/>
-				</ViewTransition>
-			</Tabs>
+					{/* Panels — animated only on tab change (addTransitionType "tab"). */}
+					<ViewTransition update={{ default: "none", tab: "auto" }}>
+						<SettingsTabPanels
+							descriptors={settingsTabs}
+							searchQuery={searchQuery}
+							onSave={handleSave}
+							onResetKeys={handleResetKeys}
+							isSaving={isUpdating}
+							isResetting={isResetting}
+						/>
+					</ViewTransition>
+				</Tabs>
+			</div>
 		);
 	}
 

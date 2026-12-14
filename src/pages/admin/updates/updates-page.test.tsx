@@ -29,6 +29,11 @@ function TestLink({ children, className }: { children: ReactNode; className?: st
 let updateStatusFixture: AdminUpdateStatus;
 let AdminUpdatesPageComponent: typeof AdminUpdatesPageType;
 
+const VERSION_161_TEXT = /1\.6\.1/;
+
+let historyError: Error | null = null;
+let historyData: { data: unknown[]; totalPages: number } | undefined = { data: [], totalPages: 0 };
+
 beforeAll(async () => {
 	const router = await import("@tanstack/react-router");
 	await mock.module("@tanstack/react-router", () => ({
@@ -57,10 +62,10 @@ beforeAll(async () => {
 			dismissStreamBlock: noopVoid,
 		}),
 		useAdminUpdateHistory: () => ({
-			data: { data: [], totalPages: 0 },
+			data: historyData,
 			isLoading: false,
 			isFetching: false,
-			error: null,
+			error: historyError,
 			refetch: noop,
 		}),
 	}));
@@ -82,7 +87,11 @@ beforeAll(async () => {
 	({ default: AdminUpdatesPageComponent } = await import("@/pages/admin/updates/updates-page"));
 });
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	historyError = null;
+	historyData = { data: [], totalPages: 0 };
+});
 afterAll(() => {
 	mock.restore();
 	unregisterDom();
@@ -139,5 +148,38 @@ describe("update actions", () => {
 		expect(install.disabled).toBe(false);
 		expect((view.getByRole("button", { name: "Cancel update" }) as HTMLButtonElement).disabled).toBe(false);
 		expect(view.queryByText("No update is running that can be cancelled.")).toBeNull();
+	});
+
+	// While the server restarts mid-install the history poll fails by design:
+	// the section must keep the last entries instead of flipping to the error.
+	test("a failed history poll with cached entries keeps the entries", () => {
+		historyError = new Error("poll failed");
+		historyData = {
+			data: [
+				{
+					id: "hist-1",
+					action: "install",
+					target: "server",
+					status: "succeeded",
+					fromVersion: "1.6.0",
+					toVersion: "1.6.1",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: null,
+				},
+			],
+			totalPages: 1,
+		};
+		const view = render(<AdminUpdatesPageComponent />);
+
+		expect(view.getByText(VERSION_161_TEXT)).toBeTruthy();
+		expect(view.queryByText("Could not load data")).toBeNull();
+	});
+
+	test("a failed history read without cached data shows the error state", () => {
+		historyError = new Error("load failed");
+		historyData = undefined;
+		const view = render(<AdminUpdatesPageComponent />);
+
+		expect(view.getByText("Could not load data")).toBeTruthy();
 	});
 });

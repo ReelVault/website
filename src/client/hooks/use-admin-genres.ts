@@ -16,6 +16,7 @@ export function useAdminGenres(search: string | undefined, page: number) {
 		genres: query.data?.data ?? [],
 		total: query.data?.total ?? 0,
 		totalPages: query.data?.totalPages ?? 0,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,

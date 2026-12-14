@@ -263,6 +263,7 @@ export function useAdminLibraries() {
 	return {
 		libraries: librariesQuery.data?.data ?? [],
 		total: librariesQuery.data?.total ?? 0,
+		hasData: librariesQuery.data !== undefined,
 		isLoading: librariesQuery.isLoading,
 		error: librariesQuery.error,
 		refetch: librariesQuery.refetch,

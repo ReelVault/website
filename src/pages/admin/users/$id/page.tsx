@@ -18,12 +18,18 @@ import { UserSessionsSection } from "./sections/user-sessions-section";
 
 const SKELETON_KEYS = ["1", "2", "3"] as const;
 
+/** The full error screen belongs only to a read that delivered nothing: neither the composite payload nor the fallback profiles are cached. */
+function shouldShowProfilesError(error: Error | null, hasComposite: boolean, hasFallbackProfiles: boolean): boolean {
+	return error !== null && !hasComposite && !hasFallbackProfiles;
+}
+
 export default function AdminUserProfilesPage() {
 	const params = useParams({ from: "/admin/users/$id" });
 	const navigate = useNavigate();
 	const fullUserQuery = useAdminUserFull(params.id);
 	const {
 		profiles: fallbackProfiles,
+		hasData: profilesHasData,
 		error: profilesError,
 		refetch: refetchProfiles,
 		updateProfile,
@@ -40,6 +46,7 @@ export default function AdminUserProfilesPage() {
 	const isLoading = fullUserQuery.isLoading && !user;
 	const isUserLoading = isLoading;
 	const error = fullUserQuery.error ?? profilesError;
+	const showError = shouldShowProfilesError(error, fullUserQuery.data !== undefined, profilesHasData);
 	const refetch = async () => {
 		await Promise.all([fullUserQuery.refetch(), refetchProfiles()]);
 	};
@@ -100,7 +107,7 @@ export default function AdminUserProfilesPage() {
 			</div>
 
 			<div className="flex min-w-0 flex-col gap-6">
-				{error && <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={error} onRetry={() => detach(refetch)} />}
+				{showError && <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={error} onRetry={() => detach(refetch)} />}
 
 				{isLoading && (
 					<div className="flex flex-col gap-4">
@@ -110,7 +117,7 @@ export default function AdminUserProfilesPage() {
 					</div>
 				)}
 
-				{!(isLoading || error) && profiles.length === 0 && (
+				{!(isLoading || showError) && profiles.length === 0 && (
 					<AppEmptyState
 						title={m.admin_users_no_profiles()}
 						description={m.admin_users_create_first_profile_hint()}

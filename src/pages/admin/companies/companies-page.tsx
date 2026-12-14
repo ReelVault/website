@@ -16,7 +16,7 @@ export default function AdminCompaniesPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { companies, totalPages, isLoading, error, refetch } = useAdminCompanies(debouncedSearch, page, 48);
+	const { companies, totalPages, hasData, isLoading, error, refetch } = useAdminCompanies(debouncedSearch, page, 48);
 
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
@@ -28,7 +28,7 @@ export default function AdminCompaniesPage() {
 	};
 
 	let companiesContent: ReactNode;
-	if (error) {
+	if (error && !hasData) {
 		companiesContent = <AppErrorState error={error} onRetry={handleRetry} />;
 	} else if (companies.length === 0 && !isLoading) {
 		companiesContent = (

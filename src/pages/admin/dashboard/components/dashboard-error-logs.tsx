@@ -14,7 +14,7 @@ import { logTimeFormatter } from "./dashboard-utils";
 export function DashboardErrorLogs() {
 	// No 3 s polling on the dashboard — this is a summary widget; the dedicated
 	// logs page owns live-tail polling behind its explicit toggle.
-	const { logs, isLoading, error, refetch } = useAdminLogs(
+	const { logs, hasData, isLoading, error, refetch } = useAdminLogs(
 		{
 			level: "warn,error,fatal",
 			limit: 6,
@@ -30,7 +30,7 @@ export function DashboardErrorLogs() {
 	let logsContent: ReactNode;
 	if (isLoading) {
 		logsContent = <SkeletonList count={2} className="flex flex-col gap-3" />;
-	} else if (error) {
+	} else if (error && !hasData) {
 		logsContent = <AppErrorState error={error} title={m.admin_dashboard_failed_to_fetch_logs()} onRetry={handleRetry} />;
 	} else if (logs.length === 0) {
 		logsContent = (

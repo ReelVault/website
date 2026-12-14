@@ -14,6 +14,8 @@ overwriteGetLocale(() => "en");
 
 const cleanupCalls: unknown[] = [];
 const migrateCalls: Array<{ to: string; dryRun?: boolean }> = [];
+let summaryError: Error | null = null;
+let summaryPresent = true;
 const FILE_ROW = /file-1/;
 
 function MockAdminPageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
@@ -95,12 +97,14 @@ function MockSelectItem({ children }: { children: ReactNode }) {
 
 await mock.module("@/client/hooks/use-admin-derivatives", () => ({
 	useDerivativesSummary: () => ({
-		summary: {
-			trickplay: { generations: 1, global: 0, sidecar: 2, orphanDirectories: 2, orphanBytes: 10, withManifest: 3 },
-		},
+		summary: summaryPresent
+			? {
+					trickplay: { generations: 1, global: 0, sidecar: 2, orphanDirectories: 2, orphanBytes: 10, withManifest: 3 },
+				}
+			: undefined,
 		isLoading: false,
 		isFetching: false,
-		error: null,
+		error: summaryError,
 		refetch: () => Promise.resolve(),
 	}),
 	useMigrateTrickplayStorage: () => ({
@@ -154,6 +158,8 @@ const { default: AdminDerivativesPage } = await import("@/pages/admin/derivative
 afterEach(() => {
 	cleanupCalls.length = 0;
 	migrateCalls.length = 0;
+	summaryError = null;
+	summaryPresent = true;
 });
 registerDomSuite(() => mock.restore());
 afterAll(() => unregisterDom());
@@ -205,5 +211,26 @@ describe("trickplay storage migration preview", () => {
 		fireEvent.click(view.getAllByRole("button", { name: "Preview" })[0] as HTMLElement);
 		await waitFor(() => expect(view.getByText(FILE_ROW)).toBeTruthy());
 		expect(migrateCalls.at(-1)).toEqual({ to: "global", dryRun: true });
+	});
+});
+
+// The Refresh button is the nominal refetch path on this page: a failed
+// refresh must not delete the summary cards it was meant to refresh.
+describe("derivatives summary cache gate", () => {
+	test("a failed refresh with a cached summary keeps the cards", () => {
+		summaryError = new Error("refetch failed");
+		const view = render(<AdminDerivativesPage />);
+
+		expect(view.getByText("Preview generations: 1")).toBeTruthy();
+		expect(view.queryByText("Could not load data")).toBeNull();
+	});
+
+	test("a failed read without a cached summary shows the error state", () => {
+		summaryError = new Error("load failed");
+		summaryPresent = false;
+		const view = render(<AdminDerivativesPage />);
+
+		expect(view.getByText("Could not load data")).toBeTruthy();
+		expect(view.queryByText("Preview generations: 1")).toBeNull();
 	});
 });

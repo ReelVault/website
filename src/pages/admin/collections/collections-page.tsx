@@ -27,7 +27,7 @@ export default function AdminCollectionsPage() {
 	const [sort, setSort] = useState<AdminCollectionSort>("name");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { collections, totalPages, isLoading, error, refetch } = useAdminCollections(debouncedSearch, page, sort);
+	const { collections, totalPages, hasData, isLoading, error, refetch } = useAdminCollections(debouncedSearch, page, sort);
 	const handleSearchChange = (value: string) => {
 		setSearchQuery(value);
 		setPage(1);
@@ -72,7 +72,7 @@ export default function AdminCollectionsPage() {
 			/>
 
 			<AdminSection title={m.admin_collections_in_library_section()}>
-				{error ? (
+				{error && !hasData ? (
 					<AppErrorState error={error} onRetry={handleRetry} />
 				) : (
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -126,7 +126,7 @@ export default function AdminCollectionsPage() {
 						)}
 					</div>
 				)}
-				{!error && (
+				{!(error && !hasData) && (
 					<div className="mt-4">
 						<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 					</div>

@@ -12,7 +12,7 @@ export default function AdminKeywordsPage() {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [page, setPage] = useState(1);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 400 });
-	const { keywords, totalPages, isLoading, error, refetch } = useAdminKeywords(debouncedSearch, page, 60);
+	const { keywords, totalPages, hasData, isLoading, error, refetch } = useAdminKeywords(debouncedSearch, page, 60);
 	const handleRetry = () => {
 		detach(refetch());
 	};
@@ -37,7 +37,7 @@ export default function AdminKeywordsPage() {
 			/>
 
 			<AdminSection title={m.admin_keywords_section()}>
-				{error ? (
+				{error && !hasData ? (
 					<AppErrorState error={error} onRetry={handleRetry} />
 				) : (
 					<div className="flex flex-col gap-4">

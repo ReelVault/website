@@ -105,10 +105,11 @@ export default function AdminUsersPage() {
 			setSelectedIds(new Set());
 		}
 	}, [selectionViewKey]);
-	const { users, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
+	const { users, totalPages, hasData, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
 		page,
 	);
+	const showError = error !== null && !hasData;
 
 	const toggleSelect = (id: string) => {
 		setSelectedIds((current) => {
@@ -191,6 +192,8 @@ export default function AdminUsersPage() {
 	let listContent: ReactNode;
 	if (isLoading) {
 		listContent = <SkeletonList count={6} className="gap-3" itemClassName="h-20 rounded-lg" />;
+	} else if (showError) {
+		listContent = null;
 	} else if (users.length === 0) {
 		listContent = <AppEmptyState title={m.admin_users_none_found()} description={m.admin_users_change_search_hint()} />;
 	} else {
@@ -222,7 +225,7 @@ export default function AdminUsersPage() {
 				/>
 			</AdminPageHeader>
 
-			{error && (
+			{showError && (
 				<AppErrorState
 					title={m.admin_users_failed_to_fetch_users()}
 					description={m.admin_users_check_permissions()}

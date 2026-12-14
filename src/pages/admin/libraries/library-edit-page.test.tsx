@@ -16,6 +16,7 @@ beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
 let librariesList: Array<{ id: string; name: string }> = [];
+let librariesHasData = false;
 let librariesLoading = false;
 let librariesError: Error | null = null;
 let refetchCalls = 0;
@@ -25,6 +26,7 @@ let healthRefetchCalls = 0;
 await mock.module("@/client/hooks/use-libraries", () => ({
 	useAdminLibraries: () => ({
 		libraries: librariesList,
+		hasData: librariesHasData,
 		isLoading: librariesLoading,
 		error: librariesError,
 		refetch: () => {
@@ -57,6 +59,19 @@ function MockAdminEditorPage({ children }: { children: ReactNode }) {
 	return <div>{children}</div>;
 }
 
+function MockEditorMessage({ message, onRetry }: { message: string; onRetry?: () => void }) {
+	return (
+		<div>
+			{message}
+			{onRetry && (
+				<button type="button" onClick={onRetry}>
+					Try again
+				</button>
+			)}
+		</div>
+	);
+}
+
 function MockEditLibraryForm() {
 	return <div>Edit library form</div>;
 }
@@ -65,6 +80,7 @@ await mock.module("@/pages/admin/admin-ui", () => ({
 	AdminBackLink: MockAdminBackLink,
 	AdminEditorLoadingFrame: MockAdminEditorLoadingFrame,
 	AdminEditorPage: MockAdminEditorPage,
+	EditorMessage: MockEditorMessage,
 }));
 
 await mock.module("@/pages/admin/libraries/components/edit-library-form", () => ({
@@ -81,6 +97,7 @@ const { default: LibraryEditPage } = await import("@/pages/admin/libraries/libra
 
 beforeEach(() => {
 	librariesList = [];
+	librariesHasData = false;
 	librariesLoading = false;
 	librariesError = null;
 	refetchCalls = 0;
@@ -112,14 +129,31 @@ describe("library edit page", () => {
 
 	test("a listed library opens the edit form", () => {
 		librariesList = [{ id: "lib-1", name: "Movies" }];
+		librariesHasData = true;
 		const view = render(<LibraryEditPage />);
 
 		expect(view.getByText("Edit library form")).toBeTruthy();
 		expect(view.queryByText("Library not found.")).toBeNull();
 	});
 
+	// A failed refetch with the list cached (the editor's own save invalidates
+	// it) must keep the form mounted under a retry banner, not swap it out.
+	test("a failed refetch with the list cached keeps the form under a retry banner", async () => {
+		librariesList = [{ id: "lib-1", name: "Movies" }];
+		librariesHasData = true;
+		librariesError = new Error("refetch failed");
+		const view = render(<LibraryEditPage />);
+
+		expect(view.getByText("Edit library form")).toBeTruthy();
+		expect(view.getByText("Could not fetch libraries")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(refetchCalls).toBe(1));
+	});
+
 	test("a failed path-health read shows an error with a retry above the still-open form", async () => {
 		librariesList = [{ id: "lib-1", name: "Movies" }];
+		librariesHasData = true;
 		healthError = new Error("health request failed");
 		const view = render(<LibraryEditPage />);
 

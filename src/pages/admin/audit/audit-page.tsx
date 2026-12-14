@@ -234,11 +234,13 @@ function AuditFilters({
 function AuditEntries({
 	isLoading,
 	error,
+	hasData,
 	entries,
 	onRetry,
 }: {
 	isLoading: boolean;
 	error: Error | null;
+	hasData: boolean;
 	entries: AuditEntry[];
 	onRetry: () => void;
 }) {
@@ -251,7 +253,7 @@ function AuditEntries({
 				))}
 			</div>
 		);
-	} else if (error) {
+	} else if (error && !hasData) {
 		auditContent = <AppErrorState title={m.admin_audit_failed_to_fetch()} error={error} onRetry={onRetry} />;
 	} else if (entries.length === 0) {
 		auditContent = <AppEmptyState icon={History} title={m.admin_audit_no_entries()} description={m.admin_audit_no_changes_for_filters()} />;
@@ -381,7 +383,7 @@ function AdminAuditContent() {
 	const { data: options } = useAdminAuditOptions();
 	const resourceTypes = options?.resourceTypes ?? [];
 	const actors = options?.actors ?? [];
-	const { entries, total, totalPages, isLoading, isFetching, error, refetch } = useAdminAudit({
+	const { entries, total, totalPages, hasData, isLoading, isFetching, error, refetch } = useAdminAudit({
 		action,
 		resourceType,
 		actorUserId,
@@ -467,7 +469,7 @@ function AdminAuditContent() {
 				}
 				contentClassName="p-0"
 			>
-				<AuditEntries isLoading={isLoading} error={error} entries={entries} onRetry={handleRefetch} />
+				<AuditEntries isLoading={isLoading} error={error} hasData={hasData} entries={entries} onRetry={handleRefetch} />
 				<div className="border-border border-t p-3">
 					<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 				</div>
