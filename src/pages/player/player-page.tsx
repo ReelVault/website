@@ -82,7 +82,7 @@ function hasQueryError(hasPreferencesError: boolean, hasPreferencesData: boolean
 function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean } {
 	if (error instanceof ReelVaultError && error.code === "stream.session_terminated") {
 		return {
-			title: error.message || m.player_stopped_by_admin(),
+			title: m.player_stopped_by_admin(),
 			description: m.player_stopped_by_admin_notice(),
 			canRetry: false,
 		};

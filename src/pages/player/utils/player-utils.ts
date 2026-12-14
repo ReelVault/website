@@ -1,5 +1,21 @@
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { translateCode } from "@/utils/translate-error";
+
+/**
+ * Toast text for a playback session the server ended. An administrator stop
+ * uses the player's own wording (both the realtime reason and the HTTP
+ * `stream.session_terminated` code map to the same message); other known
+ * server reason codes translate, and an unknown or free-text reason falls back
+ * instead of surfacing server text.
+ */
+export function sessionTerminatedMessage(reason?: string): string {
+	if (!reason || reason === "admin.terminated" || reason === "stream.session_terminated" || reason === "forbidden") {
+		return m.player_stopped_by_server_admin();
+	}
+
+	return translateCode(reason, m.player_stopped_by_server_admin());
+}
 
 /**
  * Format seconds into mm:ss or hh:mm:ss string.

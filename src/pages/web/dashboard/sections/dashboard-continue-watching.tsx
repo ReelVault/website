@@ -62,9 +62,8 @@ export default function DashboardContinueWatching() {
 		);
 	}
 
-	if (items.length === 0 && pausedItems.length === 0) return null;
-
 	const refreshFailed = query.isError;
+	if (items.length === 0 && pausedItems.length === 0 && !refreshFailed) return null;
 	const sortControl = (
 		<div className="flex items-center gap-2">
 			<Select
@@ -111,6 +110,7 @@ export default function DashboardContinueWatching() {
 					</Button>
 				</div>
 			)}
+			{items.length === 0 && refreshFailed && heading}
 			{items.length > 0 && (
 				<>
 					<DashboardSectionTitle

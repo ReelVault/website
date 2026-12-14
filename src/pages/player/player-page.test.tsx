@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -23,6 +24,9 @@ await mockRouter({
 let viewFails = false;
 let viewCalls = 0;
 let preferencesFailedWithData = false;
+let sessionError: unknown = null;
+
+const TERMINATED_SERVER_TEXT = /Playback session was terminated/;
 
 const VIEW = {
 	metadata: { title: "Test Film" },
@@ -61,7 +65,7 @@ await mock.module("@/client/hooks/use-playback-session", () => {
 		usePlaybackSession: () => ({
 			data: { id: "session-1" },
 			isPending: false,
-			error: null,
+			error: sessionError,
 			isFetching: false,
 			refetch: () => Promise.resolve(),
 			reconnect: () => undefined,
@@ -108,6 +112,7 @@ afterEach(() => {
 	viewFails = false;
 	viewCalls = 0;
 	preferencesFailedWithData = false;
+	sessionError = null;
 	cleanup();
 });
 
@@ -130,6 +135,23 @@ describe("player page gates", () => {
 		viewFails = false;
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(viewCalls).toBeGreaterThan(callsBefore));
+	});
+
+	test("an administrator-terminated session shows the translated title, never the server's English message", async () => {
+		viewFails = true;
+		sessionError = new ReelVaultError(
+			403,
+			"Forbidden",
+			{ code: "stream.session_terminated", detail: "Playback session was terminated" },
+			"https://example.test/v1/playback-sessions",
+		);
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByText("Playback was stopped by the administrator")).toBeTruthy());
+		expect(view.getByText("A server administrator stopped playback for this item.")).toBeTruthy();
+		expect(view.queryByText(TERMINATED_SERVER_TEXT)).toBeNull();
+		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
 	});
 
 	test("a failed refetch of the view and preferences keeps the mounted player", async () => {

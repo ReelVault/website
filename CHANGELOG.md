@@ -19,6 +19,7 @@
 
 ### Fixes
 
+- **Session stops, plugin catalog, update history, live streams and maintenance progress show translated messages** — stopping playback for an administrator now shows the translated administrator-stopped message in the player toast and error screen instead of the raw `admin.terminated` code or the server's English sentence; plugin archive validation and a rolled-back catalog install translate the server code (falling back to a generic translated error) instead of printing validator diagnostics or the raw load error; update history translates known error codes and keeps plain interrupted-run sentences; stopping a single live stream uses the same translated title as the bulk stop instead of interpolating the HTTP error text; and the maintenance progress card shows translated stage labels and code details instead of raw stage codes and English server sentences.
 - **Unchanged data is no longer downloaded again** — the web UI checks each read with the server and reuses its copy when nothing changed.
 - **A profile switch clears every profile-scoped cache** — title history, episode progress/up-next and search results now reset together with the rest, so a switched profile cannot read the previous profile's data; the watch-status batch resets too. Pinned by a mutation-checked test.
 

@@ -192,6 +192,28 @@ describe("continue watching paused section", () => {
 		await waitFor(() => expect(view.queryByText(m.components_states_refresh_failed())).toBeNull());
 	});
 
+	test("a warm refetch failure with an empty cached list still shows the refresh-failed note and retry", async () => {
+		rows = [];
+		const view = renderDashboard();
+		await waitFor(() => expect(view.container.innerHTML).toBe(""));
+
+		listBehavior = "reject";
+		await view.client.invalidateQueries().catch(() => {
+			// The rejected refetch is the scenario under test.
+		});
+
+		await waitFor(() => expect(view.getByRole("status").textContent).toBe(m.components_states_refresh_failed()));
+		expect(view.getByRole("button", { name: m.common_try_again() })).toBeTruthy();
+		expect(view.queryByText(m.my_hub_continue_watching_error())).toBeNull();
+
+		listBehavior = "resolve";
+		const beforeRetry = requests.length;
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+
+		await waitFor(() => expect(requests.length).toBeGreaterThan(beforeRetry));
+		await waitFor(() => expect(view.queryByText(m.components_states_refresh_failed())).toBeNull());
+	});
+
 	test("one includeDismissed request splits visible and paused server rows", async () => {
 		const view = renderDashboard();
 

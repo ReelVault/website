@@ -70,7 +70,7 @@ export function useTerminateLiveStream() {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.liveActivity() });
 		},
 		onError: (error) => {
-			toastError(m.hooks_stream_stop_failed_with({ message: error.message }), error);
+			toastError(m.admin_session_stop_error(), error);
 		},
 	});
 }

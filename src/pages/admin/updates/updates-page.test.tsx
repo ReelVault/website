@@ -183,4 +183,50 @@ describe("update actions", () => {
 
 		expect(view.getByText("Could not load data")).toBeTruthy();
 	});
+
+	test("history translates known error codes, falls back for unknown codes and keeps plain sentences", () => {
+		updateStatusFixture = updateStatus({ install: { allowed: true }, rollback: { allowed: true }, cancel: { allowed: true } });
+		historyData = {
+			data: [
+				{
+					id: "hist-code",
+					action: "install",
+					target: "server",
+					status: "failed",
+					fromVersion: "1.6.0",
+					toVersion: "1.6.1",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: "update.install_already_running",
+				},
+				{
+					id: "hist-unknown",
+					action: "install",
+					target: "web",
+					status: "failed",
+					fromVersion: "1.6.0",
+					toVersion: "1.6.1",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: "update.future_reason",
+				},
+				{
+					id: "hist-sentence",
+					action: "install",
+					target: "server",
+					status: "failed",
+					fromVersion: "1.6.0",
+					toVersion: "1.6.1",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: "Interrupted before it finished",
+				},
+			],
+			totalPages: 1,
+		};
+		const view = render(<AdminUpdatesPageComponent />);
+
+		expect(view.getByText("An update is already in progress.")).toBeTruthy();
+		expect(view.queryByText("update.install_already_running")).toBeNull();
+		expect(view.getAllByText("The update failed.")).toHaveLength(1);
+		expect(view.queryByText("update.future_reason")).toBeNull();
+		expect(view.getByText("Interrupted before it finished")).toBeTruthy();
+	});
 });

@@ -15,6 +15,19 @@ import { DashboardHeroEmpty } from "./dashboard-hero-empty";
 import { DashboardHeroInfo } from "./dashboard-hero-info";
 import { DashboardHeroSkeleton } from "./dashboard-hero-skeleton";
 
+function HeroRefreshFailedNote({ onRetry }: { onRetry: () => void }) {
+	return (
+		<div className="border-border bg-background/90 absolute inset-x-4 top-20 z-50 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center justify-center gap-3 rounded-lg border px-3 py-2 shadow-lg backdrop-blur">
+			<span className="text-destructive text-sm" role="status">
+				{m.components_states_refresh_failed()}
+			</span>
+			<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+				{m.common_try_again()}
+			</Button>
+		</div>
+	);
+}
+
 export default function DashboardHero() {
 	const discoverQuery = useDiscoveryHero();
 	const items = discoverQuery.data ?? [];
@@ -52,13 +65,24 @@ export default function DashboardHero() {
 		);
 	}
 
-	if (items.length === 0) return <DashboardHeroEmpty onRetry={() => discoverQuery.refetch()} />;
+	const refreshFailed = discoverQuery.isError;
+	const retryRefresh = () => detach(discoverQuery.refetch());
+
+	if (items.length === 0) {
+		return (
+			<div className="relative">
+				{refreshFailed && <HeroRefreshFailedNote onRetry={retryRefresh} />}
+				<DashboardHeroEmpty onRetry={() => discoverQuery.refetch()} />
+			</div>
+		);
+	}
 
 	const activeItem = items[current];
 	if (!activeItem) return null;
 
 	return (
 		<section className="bg-background relative h-[82svh] min-h-120 overflow-hidden lg:h-screen lg:min-h-150">
+			{refreshFailed && <HeroRefreshFailedNote onRetry={retryRefresh} />}
 			{/* Backdrops: crossfade, no remount. The rotator steps forward, so only
 			the active and next slides stay mounted — the remaining backdrops are
 			near-viewport-width downloads that first paint would never show. */}

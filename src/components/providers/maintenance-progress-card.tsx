@@ -5,6 +5,7 @@ import { useMaintenanceProgress } from "@/client/hooks/use-admin-maintenance";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
+import { translateCode } from "@/utils/translate-error";
 
 function maintenanceActionLabel(action: MaintenanceAction): string {
 	switch (action) {
@@ -25,11 +26,26 @@ function maintenanceActionLabel(action: MaintenanceAction): string {
 	}
 }
 
+/**
+ * A progress frame carries a stage code and, optionally, a server detail string.
+ * The detail is shown only when it is itself a catalogued code (e.g. a failure
+ * error code); raw English server sentences never reach the admin card.
+ */
+function maintenanceDetailLabel(message: string | undefined): string | null {
+	if (!message) return null;
+
+	const translated = translateCode(message, "");
+
+	return translated.length > 0 ? translated : null;
+}
+
 /** One bounded card for the live destructive operation; terminal states clear themselves. */
 export default function MaintenanceProgressCard() {
 	const status = useMaintenanceProgress();
 	const [dismissed, setDismissed] = useState<string | null>(null);
 	if (!status || dismissed === status.operationId) return null;
+	const stageLabel = translateCode(status.stage, m.components_unknown_reason());
+	const detailLabel = maintenanceDetailLabel(status.message);
 
 	return (
 		<div
@@ -50,8 +66,8 @@ export default function MaintenanceProgressCard() {
 				</Button>
 			</div>
 			<p className="text-muted-foreground line-clamp-2 text-xs">
-				{status.stage}
-				{status.message ? ` — ${status.message}` : ""}
+				{stageLabel}
+				{detailLabel ? ` — ${detailLabel}` : ""}
 			</p>
 			{status.percent !== undefined && <Progress value={status.percent} />}
 			{(status.completed || status.failed) && (

@@ -55,7 +55,7 @@ import { findRecapMarker, shouldAutoSkipMarker } from "../utils/player-recap";
 import { consumeSleepAfterEpisode } from "../utils/player-sleep-timer";
 import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "../utils/player-subtitle-mute";
 import type { PlayerTimeStore } from "../utils/player-time-store";
-import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek } from "../utils/player-utils";
+import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek, sessionTerminatedMessage } from "../utils/player-utils";
 
 // Same for "no markers" — applyTime/markersValue must not get fresh identities
 // on every controller render.
@@ -858,7 +858,7 @@ export function usePlayerController({
 			}
 
 			if (isOnPlayerRouteRef.current) {
-				const message = reason ?? m.player_stopped_by_server_admin();
+				const message = sessionTerminatedMessage(reason);
 				toast.error(message, { duration: 6000 });
 				detach(() => syncPlaybackProgress(true));
 				detach(leavePlayer);
@@ -927,7 +927,7 @@ export function usePlayerController({
 			} catch (err) {
 				const error = toPlaybackError(err);
 				if (isForbiddenPlaybackError(error)) {
-					handleSessionTerminated(error.message);
+					handleSessionTerminated(error.code);
 				} else {
 					surfaceRecoveryFailure();
 				}
@@ -1159,7 +1159,7 @@ export function usePlayerController({
 
 				const error = toPlaybackError(err);
 				if (isForbiddenPlaybackError(error)) {
-					handleSessionTerminated(error.message);
+					handleSessionTerminated(error.code);
 
 					return;
 				}
@@ -1230,7 +1230,7 @@ export function usePlayerController({
 
 						const error = toPlaybackError(err);
 						if (isForbiddenPlaybackError(error)) {
-							handleSessionTerminated(error.message);
+							handleSessionTerminated(error.code);
 
 							return;
 						}

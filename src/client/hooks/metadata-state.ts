@@ -35,8 +35,9 @@ export function waitForStateBatchWindow(): Promise<void> {
 
 // --- Wanted-id registry -------------------------------------------------------
 // Cards register their title while mounted (refcounted: poster and actions of
-// the same card read the same id). The single batch query fetches the wanted
-// ids plus the ids already in its cache, so one entry serves every card.
+// the same card read the same id). The single batch query fetches only the
+// wanted ids and drops rows of unmounted cards, so one entry serves every card
+// without refetching every title the session has seen.
 const wantedTitleIds = new Map<string, number>();
 
 /** Registers one mounted reader of a title's state; the returned cleanup unregisters it. */

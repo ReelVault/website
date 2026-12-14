@@ -458,6 +458,16 @@ function EnvironmentSection({ environment }: { environment: AdminUpdateEnvironme
 	);
 }
 
+// History stores dotted server error codes (e.g. `update.install_failed`) and,
+// for runs interrupted by a restart, a plain sentence. Only codes translate.
+const HISTORY_ERROR_CODE = /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/;
+
+function historyErrorMessage(message: string): string {
+	if (!HISTORY_ERROR_CODE.test(message)) return message;
+
+	return translateCode(message, m.update_install_failed());
+}
+
 const HISTORY_STATUS: Record<AdminUpdateHistoryEntry["status"], { status: Status; label: () => string }> = {
 	running: { status: "running", label: m.admin_updates_history_status_running },
 	cancelled: { status: "cancelled", label: m.admin_updates_history_status_cancelled },
@@ -494,7 +504,7 @@ function HistoryRow({ entry }: { entry: AdminUpdateHistoryEntry }) {
 				{" · "}
 				{m.admin_updates_history_started({ date: formatDateTime(entry.startedAt) })}
 			</p>
-			{entry.errorMessage ? <p className="text-destructive text-xs">{translateCode(entry.errorMessage, entry.errorMessage)}</p> : null}
+			{entry.errorMessage ? <p className="text-destructive text-xs">{historyErrorMessage(entry.errorMessage)}</p> : null}
 		</li>
 	);
 }

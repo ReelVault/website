@@ -78,7 +78,7 @@ function buildArchiveSummary(entries: PluginArchiveEntry[], etaSeconds: number |
 function describeInvalidArchive(issues: PluginValidationIssue[]): string {
 	const reasons = issues
 		.filter((issue) => issue.severity === "error")
-		.map((issue) => translateCode(issue.code, issue.message, issue.params));
+		.map((issue) => translateCode(issue.code, m.components_unknown_error(), issue.params));
 
 	return reasons.length > 0
 		? m.admin_plugins_upload_validation_failed({ reason: reasons.join("; ") })
@@ -120,7 +120,7 @@ export function usePluginCatalog() {
 			await invalidateCatalogViews();
 			if (result.state === "rolled_back") {
 				toast.warning(m.admin_plugins_install_rolled_back({ name: result.pluginId, version: result.version }), {
-					description: result.error,
+					description: translateCode(result.errorCode, m.plugin_load_failed()),
 				});
 
 				return;
