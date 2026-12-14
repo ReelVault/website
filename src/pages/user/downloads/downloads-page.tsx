@@ -22,7 +22,6 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { readDownloadWifiOnly, saveDownloadWifiOnly } from "@/utils/download-wifi-preference";
 import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
 import { translateCode } from "@/utils/translate-error";
@@ -73,7 +72,6 @@ export default function DownloadsPage() {
 
 	const [params, setParams] = useState<DownloadsListParams>({ ...defaultDownloadsListParams });
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const [wifiOnly, setWifiOnly] = useState(readDownloadWifiOnly);
 	const [searchText, setSearchText] = useState("");
 	const [bulkFailures, setBulkFailures] = useState<readonly DownloadBatchFailure[]>([]);
 	const debouncedSearch = useDebounce({ value: searchText, delay: 300 });
@@ -153,11 +151,6 @@ export default function DownloadsPage() {
 		} catch {
 			// Toast is handled by the hook.
 		}
-	};
-
-	const handleWifiOnlyChange = (enabled: boolean) => {
-		saveDownloadWifiOnly(enabled);
-		setWifiOnly(enabled);
 	};
 
 	// Bulk actions only ever run on the visible page, so a view change (page,
@@ -274,8 +267,6 @@ export default function DownloadsPage() {
 				onToggleAllOnPage={toggleAllOnPage}
 				onBulkAction={handleBulkAction}
 				isBulkBusy={batchMutation.isPending}
-				wifiOnly={wifiOnly}
-				onWifiOnlyChange={handleWifiOnlyChange}
 			/>
 
 			{bulkFailures.length > 0 && (

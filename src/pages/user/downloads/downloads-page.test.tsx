@@ -426,18 +426,6 @@ describe("downloads manager", () => {
 		expect(view.getByRole("textbox", { name: "Search downloads" })).toBeTruthy();
 	});
 
-	test("the Wi-Fi-only preference is stored on this device", async () => {
-		jobs = [job("job-1", "series-a")];
-		const view = await renderPage();
-
-		await act(async () => {
-			await Promise.resolve();
-			fireEvent.click(view.getByRole("switch", { name: "Wi-Fi only" }));
-		});
-
-		expect(localStorage.getItem("reelvault:web:downloads:wifiOnly")).toBe("true");
-	});
-
 	test("an empty server page renders the empty state", async () => {
 		const view = await renderPage();
 

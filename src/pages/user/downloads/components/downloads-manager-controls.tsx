@@ -1,5 +1,4 @@
 import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
-import { Wifi } from "lucide-react";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
@@ -7,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { detach } from "@/lib/detach";
 import { canRunDownloadAction } from "@/pages/user/downloads/download-actions";
 import { m } from "@/paraglide/messages";
@@ -63,8 +61,6 @@ interface DownloadsManagerControlsProps {
 	// May return the bulk promise so the delete confirmation can await it.
 	onBulkAction: (action: DownloadBulkAction) => Promise<void> | void;
 	isBulkBusy: boolean;
-	wifiOnly: boolean;
-	onWifiOnlyChange: (value: boolean) => void;
 }
 
 export function DownloadsManagerControls({
@@ -77,8 +73,6 @@ export function DownloadsManagerControls({
 	onToggleAllOnPage,
 	onBulkAction,
 	isBulkBusy,
-	wifiOnly,
-	onWifiOnlyChange,
 }: DownloadsManagerControlsProps) {
 	const sortValue = `${params.sortBy ?? "createdAt"}-${params.sortOrder ?? "desc"}`;
 	const deletableCount = selectedJobs.filter((job) => canRunDownloadAction(job, "delete")).length;
@@ -193,22 +187,6 @@ export function DownloadsManagerControls({
 							</SelectContent>
 						</Select>
 					</div>
-				</div>
-
-				<div className="border-border/60 flex flex-col gap-1 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
-					<div className="flex items-center gap-2">
-						<Wifi className="text-muted-foreground size-4" aria-hidden="true" />
-						<Label htmlFor="downloads-wifi-only" className="cursor-pointer">
-							{m.user_downloads_wifi_only()}
-						</Label>
-						<Switch
-							id="downloads-wifi-only"
-							aria-label={m.user_downloads_wifi_only()}
-							checked={wifiOnly}
-							onCheckedChange={onWifiOnlyChange}
-						/>
-					</div>
-					<p className="text-muted-foreground text-xs">{m.user_downloads_wifi_only_note()}</p>
 				</div>
 			</div>
 		</Card>
