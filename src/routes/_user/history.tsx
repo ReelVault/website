@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_user/history")({
 		detach(async () => {
 			const { watchedHistoryQueryOptions } = await import("@/client/hooks/use-watched-history");
 
-			await queryClient.query({
+			await queryClient.infiniteQuery({
 				...watchedHistoryQueryOptions(100),
 				staleTime: "static",
 			});

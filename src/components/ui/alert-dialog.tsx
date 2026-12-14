@@ -1,11 +1,23 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { usePortalContainer } from "@/components/portal-container-context";
 import { Button } from "@/components/ui/button";
+import { overlayHistoryCloseDetails, useOverlayHistory } from "@/hooks/use-overlay-history";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+function AlertDialog({ open: openProp, defaultOpen, onOpenChange, ...props }: AlertDialogPrimitive.Root.Props) {
+	const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
+	const open = openProp ?? internalOpen;
+	const handleOpenChange = (nextOpen: boolean, details: AlertDialogPrimitive.Root.ChangeEventDetails) => {
+		if (openProp === undefined) setInternalOpen(nextOpen);
+		onOpenChange?.(nextOpen, details);
+	};
+	useOverlayHistory(open, () => {
+		if (openProp === undefined) setInternalOpen(false);
+		onOpenChange?.(false, overlayHistoryCloseDetails());
+	});
+
+	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} open={open} onOpenChange={handleOpenChange} />;
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {

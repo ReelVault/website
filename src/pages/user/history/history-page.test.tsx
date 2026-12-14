@@ -11,9 +11,10 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, render } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
 
 const HISTORY_PAGE = Array.from({ length: 100 }, (_, index) => ({ id: `history-${index + 1}` }));
+const fetchNextPage = mock(() => Promise.resolve());
 
 await mock.module("@/client/hooks/use-watched-history", () => ({
 	useWatchedHistory: () => ({
@@ -22,6 +23,9 @@ await mock.module("@/client/hooks/use-watched-history", () => ({
 		isLoading: false,
 		error: null,
 		refetch: () => Promise.resolve(),
+		hasNextPage: true,
+		isFetchingNextPage: false,
+		fetchNextPage,
 		clearHistory: () => Promise.resolve(),
 		isClearing: false,
 	}),
@@ -46,5 +50,16 @@ describe("history page counter", () => {
 
 		expect(view.getByText("250 items in history")).toBeTruthy();
 		expect(view.queryByText("100 items in history")).toBeNull();
+	});
+
+	test("loads the next page on demand instead of stopping at the first page", () => {
+		fetchNextPage.mockClear();
+		const view = render(<HistoryPage />);
+
+		act(() => {
+			fireEvent.click(view.getByRole("button", { name: "Load more history" }));
+		});
+
+		expect(fetchNextPage).toHaveBeenCalledTimes(1);
 	});
 });

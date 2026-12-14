@@ -4,6 +4,7 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
@@ -12,7 +13,8 @@ import { HistoryExportSection } from "./components/history-export-section";
 import { HistorySkeleton } from "./components/history-skeleton";
 
 export default function HistoryPage() {
-	const { history, total, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
+	const { history, total, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage, clearHistory, isClearing } =
+		useWatchedHistory();
 
 	if (isLoading) {
 		return (
@@ -78,6 +80,14 @@ export default function HistoryPage() {
 							</LazyRender>
 						))}
 					</div>
+					{hasNextPage && (
+						<div className="mt-6 flex justify-center">
+							<Button type="button" variant="outline" disabled={isFetchingNextPage} onClick={() => detach(fetchNextPage())}>
+								{isFetchingNextPage ? <Spinner /> : null}
+								{m.user_history_load_more()}
+							</Button>
+						</div>
+					)}
 				</section>
 			)}
 		</div>

@@ -4662,6 +4662,7 @@
 	"user_history_exporting": "Eksportowanie…",
 	"user_history_fetch_failed": "Nie udało się pobrać historii",
 	"user_history_heading": "Historia",
+	"user_history_load_more": "Wczytaj więcej historii",
 	"user_history_season_episode": "S{season} · E{episode}",
 	"user_history_watched_minutes": "{minutes}m obejrzano",
 	"user_hover_for_time": "Najedź na pole, aby zobaczyć czas",
