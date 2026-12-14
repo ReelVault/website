@@ -104,7 +104,7 @@ export function LibraryCardHeader({
 					nativeButton={false}
 					render={<Link to="/admin/media" search={{ libraryId: lib.id }} preloadDelay={250} />}
 					title={m.admin_libraries_show_files()}
-					aria-label={m.admin_libraries_files_word()}
+					aria-label={m.admin_libraries_files_named({ name: lib.name })}
 				>
 					<FileVideo className="text-primary size-3.5" />
 					<span className="hidden sm:inline">{m.admin_libraries_files_word()}</span>
@@ -124,7 +124,7 @@ export function LibraryCardHeader({
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						render={
-							<Button variant="ghost" size="icon" aria-label={m.plugins_bugs_more_options()}>
+							<Button variant="ghost" size="icon" aria-label={m.admin_libraries_more_options_named({ name: lib.name })}>
 								<MoreVertical className="text-muted-foreground size-4" />
 							</Button>
 						}

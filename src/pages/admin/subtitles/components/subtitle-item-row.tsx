@@ -24,6 +24,8 @@ interface SubtitleItemRowProps {
 }
 
 export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, onToggleSelect }: SubtitleItemRowProps) {
+	const subtitleLabel = subtitle.label ?? subtitle.language;
+
 	return (
 		<div className="border-border/60 bg-muted/20 hover:bg-muted/40 flex items-center gap-4 rounded-lg border p-3 transition-colors">
 			<input
@@ -31,7 +33,7 @@ export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, 
 				className="accent-primary size-4 shrink-0"
 				checked={selected}
 				onChange={() => onToggleSelect(subtitle.id)}
-				aria-label={m.admin_subtitles_select_one_named({ label: subtitle.label ?? subtitle.language })}
+				aria-label={m.admin_subtitles_select_one_named({ label: subtitleLabel })}
 			/>
 			<div className="flex min-w-0 flex-1 items-center gap-3">
 				<div className="border-border/60 bg-muted/40 flex size-9 shrink-0 items-center justify-center rounded-lg border">
@@ -39,7 +41,7 @@ export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, 
 				</div>
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-2">
-						<p className="text-foreground text-sm font-medium">{subtitle.label ?? subtitle.language}</p>
+						<p className="text-foreground text-sm font-medium">{subtitleLabel}</p>
 						<Badge variant="outline" size="sm">
 							{subtitle.format}
 						</Badge>
@@ -74,13 +76,18 @@ export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, 
 			</div>
 
 			<div className="flex items-center gap-1">
-				<Button variant="ghost" size="icon" aria-label={m.admin_subtitles_preview()} onClick={() => onView(subtitle.id)}>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label={m.admin_subtitles_preview_named({ label: subtitleLabel })}
+					onClick={() => onView(subtitle.id)}
+				>
 					<Eye className="text-muted-foreground size-4" />
 				</Button>
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						render={
-							<Button variant="ghost" size="icon" aria-label={m.plugins_bugs_more_options()}>
+							<Button variant="ghost" size="icon" aria-label={m.admin_subtitles_more_options_named({ label: subtitleLabel })}>
 								<MoreVertical className="text-muted-foreground size-4" />
 							</Button>
 						}

@@ -33,7 +33,7 @@ export function ProviderRow({ provider, index, disabled, onToggle }: ProviderRow
 			<button
 				ref={handleRef}
 				type="button"
-				aria-label={m.admin_providers_move()}
+				aria-label={m.admin_providers_move_named({ name: provider.name })}
 				className="text-muted-foreground hover:text-foreground cursor-grab touch-none transition-colors active:cursor-grabbing"
 			>
 				<GripVertical className="size-4" />
@@ -50,7 +50,7 @@ export function ProviderRow({ provider, index, disabled, onToggle }: ProviderRow
 							type="button"
 							onClick={() => detach(copy(provider.id, m.admin_providers_copy_id()))}
 							className="text-muted-foreground hover:text-foreground"
-							aria-label={m.admin_providers_copy_id()}
+							aria-label={m.admin_providers_copy_id_named({ name: provider.name })}
 							title={m.admin_providers_copy_id()}
 						>
 							<CopyIcon copied={hasCopied} className="size-2.5" copiedClassName="text-primary" />
@@ -77,7 +77,12 @@ export function ProviderRow({ provider, index, disabled, onToggle }: ProviderRow
 				<span className="text-muted-foreground text-xs">
 					{provider.enabled ? m.admin_providers_provider_enabled() : m.admin_providers_provider_disabled()}
 				</span>
-				<Switch checked={provider.enabled} disabled={disabled} onCheckedChange={onToggle} />
+				<Switch
+					checked={provider.enabled}
+					disabled={disabled}
+					onCheckedChange={onToggle}
+					aria-label={m.admin_providers_toggle_named({ name: provider.name })}
+				/>
 			</div>
 		</li>
 	);

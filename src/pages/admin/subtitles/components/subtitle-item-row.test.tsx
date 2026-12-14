@@ -5,8 +5,8 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
 
 /**
- * The selection checkbox must carry its own accessible name identifying the
- * subtitle row — a bare "Select subtitle" is identical on every row.
+ * Row actions must carry accessible names identifying the subtitle — a bare
+ * "Select subtitle" / "Subtitle preview" / "More options" is identical on every row.
  */
 ensureDom();
 overwriteGetLocale(() => "en");
@@ -40,7 +40,7 @@ afterAll(() => {
 	unregisterDom();
 });
 
-describe("admin subtitle row selection", () => {
+describe("admin subtitle row accessible names", () => {
 	test("the checkbox is named by the subtitle label it selects", () => {
 		const view = render(
 			<SubtitleItemRow subtitle={subtitleFixture({})} onView={noop} onEdit={noop} onDelete={noop} selected={false} onToggleSelect={noop} />,
@@ -48,6 +48,17 @@ describe("admin subtitle row selection", () => {
 
 		expect(view.getByRole("checkbox", { name: "Select subtitle Polish subs" })).toBeTruthy();
 		expect(view.queryByRole("checkbox", { name: "Select subtitle" })).toBeNull();
+	});
+
+	test("the preview and more-options actions are named by the subtitle label", () => {
+		const view = render(
+			<SubtitleItemRow subtitle={subtitleFixture({})} onView={noop} onEdit={noop} onDelete={noop} selected={false} onToggleSelect={noop} />,
+		);
+
+		expect(view.getByRole("button", { name: "Preview subtitle Polish subs" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "More options for subtitle Polish subs" })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Subtitle preview" })).toBeNull();
+		expect(view.queryByRole("button", { name: "More options" })).toBeNull();
 	});
 
 	test("an unlabelled subtitle falls back to its language in the checkbox name", () => {
