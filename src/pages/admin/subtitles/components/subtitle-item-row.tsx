@@ -31,7 +31,7 @@ export function SubtitleItemRow({ subtitle, onView, onEdit, onDelete, selected, 
 				className="accent-primary size-4 shrink-0"
 				checked={selected}
 				onChange={() => onToggleSelect(subtitle.id)}
-				aria-label={m.admin_subtitles_select_one()}
+				aria-label={m.admin_subtitles_select_one_named({ label: subtitle.label ?? subtitle.language })}
 			/>
 			<div className="flex min-w-0 flex-1 items-center gap-3">
 				<div className="border-border/60 bg-muted/40 flex size-9 shrink-0 items-center justify-center rounded-lg border">

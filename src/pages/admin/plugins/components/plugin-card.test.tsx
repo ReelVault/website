@@ -46,4 +46,31 @@ describe("installed plugin card", () => {
 		expect(view.getByText(CARD_CONSENT)).toBeTruthy();
 		expect(view.getByText("httpPublicRoute").title).toBe("Adds HTTP routes reachable without authentication.");
 	});
+
+	test("the selection checkbox is named by the plugin, while its visible label stays short", () => {
+		const plugin: PluginAdminStatus = {
+			id: "org.example.webhook",
+			name: "Webhook Plugin",
+			version: "1.0.0",
+			updateAvailable: false,
+			state: "disabled",
+			providers: 0,
+			subtitleProviders: 0,
+			jobs: 0,
+			capabilities: [],
+		};
+		const view = render(
+			<PluginCard
+				plugin={plugin}
+				isBusy={false}
+				onEnable={() => undefined}
+				onDisable={() => undefined}
+				onReload={() => undefined}
+				onToggleSelect={() => undefined}
+			/>,
+		);
+
+		expect(view.getByRole("checkbox", { name: "Select plugin Webhook Plugin" })).toBeTruthy();
+		expect(view.queryByRole("checkbox", { name: "Select" })).toBeNull();
+	});
 });

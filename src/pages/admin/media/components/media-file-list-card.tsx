@@ -40,7 +40,7 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 								className="accent-primary size-4 shrink-0"
 								checked={selected}
 								onChange={() => onToggleSelect(file.id)}
-								aria-label={m.admin_media_select_file()}
+								aria-label={m.admin_media_select_file_named({ fileName: file.fileName })}
 							/>
 							<div className="border-border/80 bg-muted/40 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl border shadow-2xs">
 								<FileVideo className="size-5" />

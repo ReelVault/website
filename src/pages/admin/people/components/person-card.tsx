@@ -29,7 +29,7 @@ export function PersonCard({ person, selected, onToggleSelect, onRefresh, onRefr
 							className="accent-primary size-4"
 							checked={selected}
 							onChange={() => onToggleSelect(person.id)}
-							aria-label={m.admin_people_select_person()}
+							aria-label={m.admin_people_select_person_named({ name: person.name })}
 						/>
 					</label>
 					<Link to="/person/$id" params={{ id: person.id }} preloadDelay={250} className="group block rounded-xl">

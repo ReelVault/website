@@ -206,7 +206,13 @@ function PluginSelectionAndUninstall({
 		<div className="ml-auto flex items-center gap-2">
 			{onToggleSelect && (
 				<label className="flex cursor-pointer items-center gap-1.5 text-xs">
-					<input type="checkbox" checked={selected} onChange={onToggleSelect} className="accent-primary size-4" />
+					<input
+						type="checkbox"
+						checked={selected}
+						onChange={onToggleSelect}
+						className="accent-primary size-4"
+						aria-label={m.admin_plugins_select_named({ name: plugin.name })}
+					/>
 					{m.admin_plugins_select()}
 				</label>
 			)}
