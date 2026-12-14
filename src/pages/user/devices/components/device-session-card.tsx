@@ -64,11 +64,16 @@ export function DeviceSessionCard({ session, isRevoking, onRevoke }: DeviceSessi
 					{!session.isCurrent && (
 						<ConfirmAction
 							trigger={
-								<Button variant="destructive-ghost" className="min-h-11" disabled={isRevoking}>
+								<Button
+									variant="destructive-ghost"
+									className="min-h-11"
+									disabled={isRevoking}
+									aria-label={m.user_log_out_device_named({ device: deviceTitle })}
+								>
 									{m.auth_logout()}
 								</Button>
 							}
-							title={m.user_log_out_device()}
+							title={m.user_log_out_device_named({ device: deviceTitle })}
 							description={m.user_terminate_session_immediately()}
 							confirmLabel={m.auth_logout()}
 							onConfirm={() => onRevoke(session.id)}
