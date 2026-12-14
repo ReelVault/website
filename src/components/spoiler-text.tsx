@@ -23,7 +23,17 @@ export function SpoilerText({ text, watched, fallback, className }: SpoilerTextP
 			{hidden ? (
 				<>
 					<span>{m.web_spoiler_hidden()}</span>{" "}
-					<Button type="button" variant="ghost" size="sm" onClick={() => setRevealed(true)}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						onClick={(event) => {
+							// Summaries can sit inside a card link; revealing must never activate that link.
+							event.preventDefault();
+							event.stopPropagation();
+							setRevealed(true);
+						}}
+					>
 						{m.web_spoiler_reveal()}
 					</Button>
 				</>

@@ -1,6 +1,5 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { startTransition } from "react";
 import { useHideRatingOverlay } from "@/client/hooks/use-profiles";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
@@ -10,7 +9,7 @@ import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
-import { MetadataCardPoster } from "./metadata-card-poster";
+import { MetadataCardPoster, MetadataCardPosterActions } from "./metadata-card-poster";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
 
@@ -36,7 +35,6 @@ export function MetadataCard({
 	/** Overrides the card trigger name, e.g. to include a rank and play count. */
 	accessibleLabel?: string | undefined;
 }) {
-	const navigate = useNavigate();
 	const actions = useMetadataCardActions(metadata);
 	const hideRatingOverlay = useHideRatingOverlay();
 	const longPress = useLongPressContextMenu();
@@ -50,89 +48,86 @@ export function MetadataCard({
 	let widthClass = "w-full";
 	if (!fluid) widthClass = size === "lg" ? "w-64" : "w-52";
 
+	const posterActionProps = {
+		isOnWatchlist: actions.isOnWatchlist,
+		isInteracted: actions.isInteracted,
+		isSuggestionLoading: actions.isSuggestionLoading,
+		suggestion: actions.suggestion,
+		canEdit: actions.canEdit,
+		canRefresh: actions.canRefresh,
+		isWatchlistPending: actions.isWatchlistPending,
+		isMarkingWatched: actions.isMarkingWatched,
+		isWatched: actions.isWatched,
+		onAddToWatchlist: actions.handleAddToWatchlist,
+		onMarkWatched: actions.handleMarkWatched,
+		onMarkUnwatched: actions.handleMarkUnwatched,
+		onCopyLink: actions.handleCopyLink,
+		onCopyId: actions.handleCopyId,
+		onOpenFileDetails: actions.handleOpenFileDetails,
+		onOpenIdentify: actions.handleOpenIdentify,
+		onWarmIdentify: actions.handleWarmIdentify,
+		onWarmRefresh: actions.handleWarmRefresh,
+		onRefreshMetadata: actions.handleRefreshMetadata,
+		onRefreshImages: actions.handleRefreshImages,
+	};
+
 	return (
 		<>
 			<ContextMenu>
-				<ContextMenuTrigger
-					onMouseEnter={actions.handleInteract}
-					onFocus={actions.handleInteract}
-					onContextMenu={actions.handleInteract}
-					onPointerDown={longPress.onPointerDown}
-					onPointerMove={longPress.onPointerMove}
-					onPointerUp={longPress.onPointerUp}
-					onPointerCancel={longPress.onPointerCancel}
-					onClickCapture={longPress.onClickCapture}
-					tabIndex={0}
-					role="link"
-					aria-label={accessibleLabel ?? m.components_metadata_card_view_details_title({ title: metadata.title })}
-					data-spatial
-					onKeyDown={(event) => {
-						// Enter on a nested control (play, menu, genre chip) belongs to that control.
-						if (event.target !== event.currentTarget) return;
+				<div className={cn("group relative", widthClass)}>
+					<ContextMenuTrigger
+						render={<Link to="/details/$id" params={{ id: metadata.id }} preloadDelay={250} />}
+						onMouseEnter={actions.handleInteract}
+						onFocus={actions.handleInteract}
+						onContextMenu={actions.handleInteract}
+						onPointerDown={longPress.onPointerDown}
+						onPointerMove={longPress.onPointerMove}
+						onPointerUp={longPress.onPointerUp}
+						onPointerCancel={longPress.onPointerCancel}
+						onClickCapture={longPress.onClickCapture}
+						aria-label={accessibleLabel ?? m.components_metadata_card_view_details_title({ title: metadata.title })}
+						data-spatial
+						onKeyDown={(event) => {
+							// A keydown bubbled from nested content belongs to that control; this handler only activates the card link itself.
+							if (event.target !== event.currentTarget) return;
+							if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-						if (event.key === "Enter") {
-							event.preventDefault();
-							// Transition consumes the navigation promise without leaving it floating.
-							startTransition(() => navigate({ to: "/details/$id", params: { id: metadata.id } }));
-						}
-					}}
-					className={cn("group relative flex flex-col gap-3", widthClass)}
-				>
-					<MetadataCardPoster
-						metadata={metadata}
-						size={size}
-						fluid={fluid}
-						callout={callout}
-						hideGenres={hideGenres}
-						poster={poster}
-						genres={genres}
-						isOnWatchlist={actions.isOnWatchlist}
-						isInteracted={actions.isInteracted}
-						isSuggestionLoading={actions.isSuggestionLoading}
-						suggestion={actions.suggestion}
-						canEdit={actions.canEdit}
-						canRefresh={actions.canRefresh}
-						isWatchlistPending={actions.isWatchlistPending}
-						isMarkingWatched={actions.isMarkingWatched}
-						onAddToWatchlist={actions.handleAddToWatchlist}
-						onMarkWatched={actions.handleMarkWatched}
-						onMarkUnwatched={actions.handleMarkUnwatched}
-						onCopyLink={actions.handleCopyLink}
-						onCopyId={actions.handleCopyId}
-						onOpenFileDetails={actions.handleOpenFileDetails}
-						onOpenIdentify={actions.handleOpenIdentify}
-						onWarmIdentify={actions.handleWarmIdentify}
-						onWarmRefresh={actions.handleWarmRefresh}
-						onRefreshMetadata={actions.handleRefreshMetadata}
-						onRefreshImages={actions.handleRefreshImages}
-					/>
+							if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+								event.preventDefault();
+								event.currentTarget.click();
+							}
+						}}
+						className="group flex flex-col gap-3"
+					>
+						<MetadataCardPoster
+							metadata={metadata}
+							size={size}
+							fluid={fluid}
+							callout={callout}
+							poster={poster}
+							isOnWatchlist={actions.isOnWatchlist}
+						/>
 
-					<div className="flex flex-col gap-0.5 px-1">
-						<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
-							{metadata.title}
-						</h3>
-						<div className="flex items-center gap-2">
-							<span className="text-muted-foreground text-xs font-bold">{year}</span>
-							{!hideRatingOverlay && rating > 0 && (
-								<>
-									<div className="bg-border h-1 w-1 rounded-full" />
-									<RatingBadge score={rating} />
-								</>
-							)}
+						<div className="flex flex-col gap-0.5 px-1">
+							<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
+								{metadata.title}
+							</h3>
+							<div className="flex items-center gap-2">
+								<span className="text-muted-foreground text-xs font-bold">{year}</span>
+								{!hideRatingOverlay && rating > 0 && (
+									<>
+										<div className="bg-border h-1 w-1 rounded-full" />
+										<RatingBadge score={rating} />
+									</>
+								)}
+							</div>
+							{caption && <p className="text-muted-foreground line-clamp-1 text-xs">{caption}</p>}
 						</div>
-						{caption && <p className="text-muted-foreground line-clamp-1 text-xs">{caption}</p>}
-					</div>
+					</ContextMenuTrigger>
 
-					{/* Link covering the whole card — visual hit area; navigation is handled by the named trigger above */}
-					<Link
-						to="/details/$id"
-						params={{ id: metadata.id }}
-						preloadDelay={250}
-						tabIndex={-1}
-						aria-hidden="true"
-						className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
-					/>
-				</ContextMenuTrigger>
+					{/* Play, options and genre controls are siblings of the link, layered over the poster. */}
+					<MetadataCardPosterActions metadata={metadata} genres={genres} hideGenres={hideGenres} {...posterActionProps} />
+				</div>
 
 				<MetadataCardContextMenu
 					title={metadata.title}
