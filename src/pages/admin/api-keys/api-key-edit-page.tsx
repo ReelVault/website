@@ -94,15 +94,16 @@ export default function ApiKeyEditPage() {
 
 			<AdminDangerZone title={m.admin_api_keys_revoke()} description={m.admin_api_keys_revoke_description()}>
 				<ConfirmAction
+					trigger={
+						<Button type="button" variant="destructive" disabled={revokeMutation.isPending}>
+							{m.admin_api_keys_revoke()}
+						</Button>
+					}
 					title={m.admin_api_keys_revoke_title({ name: apiKey.name })}
 					description={m.admin_api_keys_revoke_description()}
 					confirmLabel={m.admin_api_keys_revoke()}
 					onConfirm={() => detach(revoke())}
-				>
-					<Button type="button" variant="destructive" disabled={revokeMutation.isPending}>
-						{m.admin_api_keys_revoke()}
-					</Button>
-				</ConfirmAction>
+				/>
 			</AdminDangerZone>
 		</AdminEditorPage>
 	);
