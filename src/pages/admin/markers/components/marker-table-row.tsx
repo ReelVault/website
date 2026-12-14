@@ -75,6 +75,7 @@ export function MarkerTableRow({ marker, onOpenEdit, onDelete, onCopy }: MarkerT
 							size="icon-sm"
 							onClick={() => onCopy(marker.mediaFileId, m.admin_media_video_id())}
 							title={m.admin_markers_copy_file_id()}
+							aria-label={m.admin_markers_copy_file_id()}
 						>
 							<Copy className="text-muted-foreground size-3" />
 						</Button>
@@ -116,13 +117,27 @@ export function MarkerTableRow({ marker, onOpenEdit, onDelete, onCopy }: MarkerT
 							{m.common_player_word()}
 						</Button>
 
-						<Button size="sm" variant="ghost" onClick={() => onOpenEdit(marker)} className="w-10 sm:w-8" title={m.admin_markers_edit()}>
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => onOpenEdit(marker)}
+							className="w-10 sm:w-8"
+							title={m.admin_markers_edit()}
+							aria-label={m.admin_markers_edit()}
+						>
 							<Edit3 className="text-muted-foreground hover:text-foreground size-3.5" />
 						</Button>
 
 						<ConfirmAction
 							trigger={
-								<Button tone="muted" size="sm" variant="ghost" className="w-10 sm:w-8" title={m.admin_markers_delete_marker()}>
+								<Button
+									tone="muted"
+									size="sm"
+									variant="ghost"
+									className="w-10 sm:w-8"
+									title={m.admin_markers_delete_marker()}
+									aria-label={m.admin_markers_delete_marker()}
+								>
 									<Trash2 className="size-3.5" />
 								</Button>
 							}

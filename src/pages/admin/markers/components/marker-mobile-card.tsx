@@ -88,7 +88,14 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: Marke
 						</Button>
 						<ConfirmAction
 							trigger={
-								<Button tone="muted" size="sm" variant="ghost" className="w-10 sm:w-8">
+								<Button
+									tone="muted"
+									size="sm"
+									variant="ghost"
+									className="w-10 sm:w-8"
+									title={m.admin_markers_delete_marker()}
+									aria-label={m.admin_markers_delete_marker()}
+								>
 									<Trash2 className="size-3.5" />
 								</Button>
 							}
