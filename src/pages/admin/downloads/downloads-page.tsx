@@ -216,7 +216,7 @@ export default function AdminDownloadsPage() {
 												size="icon-sm"
 												disabled={!actionAllowed(job.actions?.delete)}
 												title={actionReason(job.actions?.delete)}
-												aria-label={m.admin_logs_delete_file()}
+												aria-label={m.admin_downloads_delete_job_named({ fileName: job.fileName ?? job.id })}
 											>
 												<Trash2 className="size-4" />
 											</Button>
