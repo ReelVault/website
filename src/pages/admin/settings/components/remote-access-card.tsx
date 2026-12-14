@@ -118,7 +118,7 @@ export function RemoteAccessCard() {
 
 	if (diagnosticsQuery.isPending) return <AppLoadingState label={m.admin_settings_checking_remote_config()} />;
 
-	if (diagnosticsQuery.isError) {
+	if (diagnosticsQuery.data === undefined) {
 		return (
 			<AppErrorState
 				title={m.admin_settings_remote_diagnostics_failed()}

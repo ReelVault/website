@@ -14,7 +14,10 @@ interface CollectionItemsCardProps {
 	orderDirty: boolean;
 	isLoading: boolean;
 	isError: boolean;
+	/** Whether a previous successful read is cached; a failed refetch then keeps the rows. */
+	hasData: boolean;
 	isSubmitting: boolean;
+	onRetry: () => void;
 	onMoveItem: (index: number, direction: -1 | 1) => void;
 }
 
@@ -24,14 +27,16 @@ export function CollectionItemsCard({
 	orderDirty,
 	isLoading,
 	isError,
+	hasData,
 	isSubmitting,
+	onRetry,
 	onMoveItem,
 }: CollectionItemsCardProps) {
 	const currentSortLabel = COLLECTION_SORT_OPTIONS.find((option) => option.value === sortMode)?.label ?? sortMode;
 
 	let itemsContent: ReactNode;
-	if (isError) {
-		itemsContent = <AppErrorState title={m.admin_collections_fetch_failed_retry()} />;
+	if (isError && !hasData) {
+		itemsContent = <AppErrorState title={m.admin_collections_fetch_failed_retry()} onRetry={onRetry} />;
 	} else if (isLoading) {
 		itemsContent = <AppLoadingState />;
 	} else if (orderItems.length === 0) {

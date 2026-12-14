@@ -2300,6 +2300,7 @@
 	"admin_subtitles_appear_automatically": "As legendas aparecerão automaticamente depois que a biblioteca for verificada ou que forem obtidas dos provedores.",
 	"admin_subtitles_default": "Padrão",
 	"admin_subtitles_details": "Detalhes da legenda",
+	"admin_subtitles_failed_to_fetch": "Não foi possível obter as legendas.",
 	"admin_subtitles_edit_dialog": "Editar legenda",
 	"admin_subtitles_edit_metadata": "Edite os metadados da legenda.",
 	"admin_subtitles_embedded": "Incorporada",

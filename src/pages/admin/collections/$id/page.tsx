@@ -185,7 +185,9 @@ export default function AdminCollectionEditorPage() {
 				orderDirty={orderDirty}
 				isLoading={itemsQuery.isLoading}
 				isError={itemsQuery.isError}
+				hasData={itemsQuery.data !== undefined}
 				isSubmitting={isSubmitting}
+				onRetry={() => detach(itemsQuery.refetch())}
 				onMoveItem={moveItem}
 			/>
 

@@ -160,6 +160,19 @@ describe("remote access card", () => {
 		expect(requestCount).toBe(2);
 	});
 
+	test("a failed manual refresh keeps the card built from the cached diagnostics", async () => {
+		const view = renderCard();
+
+		await waitFor(() => expect(view.getByText("https://tv.example.com")).toBeTruthy());
+		nextDiagnostics = () => Promise.reject(new Error("server offline"));
+		fireEvent.click(view.getByRole("button", { name: m.admin_settings_remote_refresh() }));
+
+		await waitFor(() => expect(requestCount).toBe(2));
+		expect(view.getByText("https://tv.example.com")).toBeTruthy();
+		expect(view.getByText(m.admin_settings_remote_checks_heading())).toBeTruthy();
+		expect(view.queryByText(m.admin_settings_remote_diagnostics_failed())).toBeNull();
+	});
+
 	test("shows a loading state while the request is pending", () => {
 		const pending = Promise.withResolvers<RemoteAccessDiagnostics>();
 		nextDiagnostics = () => pending.promise;

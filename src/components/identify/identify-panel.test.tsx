@@ -12,12 +12,15 @@ overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
 let searchFailed = false;
+let searching = false;
+let hasData = false;
 let refetchCalls = 0;
 
 await mock.module("@/client/hooks/use-rematch-metadata", () => ({
 	useRematchMetadata: () => ({
 		searchResults: [],
-		isSearching: false,
+		hasSearchData: hasData,
+		isSearching: searching,
 		isSearchError: searchFailed,
 		refetchSearch: () => {
 			refetchCalls++;
@@ -34,7 +37,15 @@ await mock.module("@/client/hooks/use-rematch-metadata", () => ({
 }));
 await mock.module("@/client/hooks/use-providers", () => ({
 	useProviderConfigurations: () => ({ data: [] }),
-	flattenProviderSearchResults: () => [],
+	flattenProviderSearchResults: () => (hasData ? [{ providerId: "tmdb", externalId: "tt-1", title: "Cached Candidate" }] : []),
+}));
+
+function StubCandidateCard({ candidate }: { candidate: { externalId: string } }) {
+	return <div>{candidate.externalId}</div>;
+}
+
+await mock.module("@/components/provider-candidate-card", () => ({
+	ProviderCandidateCard: StubCandidateCard,
 }));
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
@@ -42,6 +53,8 @@ const { IdentifyPanel } = await import("@/components/identify/identify-panel");
 
 afterEach(() => {
 	searchFailed = false;
+	searching = false;
+	hasData = false;
 	refetchCalls = 0;
 	cleanup();
 });
@@ -73,5 +86,27 @@ describe("identify panel mode groups", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(refetchCalls).toBe(1));
+	});
+
+	test("a refetch of the same search keeps the cached candidates instead of the skeleton", () => {
+		hasData = true;
+		searching = true;
+		const view = render(
+			<IdentifyPanel metadataId="title-1" mediaType="movie" initialTitle="Anthology" variant="dialog" onApplied={() => undefined} />,
+		);
+
+		expect(view.getByText("tt-1")).toBeTruthy();
+		expect(view.queryByText("Provider search error")).toBeNull();
+	});
+
+	test("a failed refetch with cached candidates keeps them instead of the error state", () => {
+		hasData = true;
+		searchFailed = true;
+		const view = render(
+			<IdentifyPanel metadataId="title-1" mediaType="movie" initialTitle="Anthology" variant="dialog" onApplied={() => undefined} />,
+		);
+
+		expect(view.getByText("tt-1")).toBeTruthy();
+		expect(view.queryByText("Provider search error")).toBeNull();
 	});
 });

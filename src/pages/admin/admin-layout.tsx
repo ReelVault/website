@@ -132,7 +132,7 @@ function resolveCurrentLabel(breadcrumbId: string, subId: string | undefined, re
 
 function resolveApiStatus(setupStatus: SetupStatus): { status: Status; label: string } {
 	if (setupStatus.isLoading) return { status: "pending", label: m.admin_common_checking_api() };
-	if (setupStatus.isError) return { status: "error", label: m.admin_nav_api_unavailable() };
+	if (setupStatus.isError && !setupStatus.data) return { status: "error", label: m.admin_nav_api_unavailable() };
 	if (setupStatus.data?.required) return { status: "warning", label: m.admin_workers_requires_config() };
 
 	return { status: "success", label: m.admin_common_server_online() };

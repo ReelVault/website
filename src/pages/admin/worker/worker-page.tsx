@@ -59,7 +59,12 @@ export default function AdminWorkerPage() {
 				isCancellingAll={isCancellingAll}
 			/>
 
-			<WorkerStatsSummaryKpis totals={totals} isLoading={statsQuery.isLoading} isError={statsQuery.isError} />
+			<WorkerStatsSummaryKpis
+				totals={totals}
+				isLoading={statsQuery.isLoading}
+				isError={statsQuery.isError}
+				hasData={statsQuery.data !== undefined}
+			/>
 
 			<WorkerWatchdogNote />
 

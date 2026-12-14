@@ -6,8 +6,9 @@ import { DashboardDiscoverySection } from "../components/dashboard-discovery-sec
 export default function DashboardRecommendations() {
 	const recommendationsQuery = useDiscoveryShelf("recommendations");
 	const recommendations = recommendationsQuery.data?.items ?? [];
-	// Trending is read only for a profile that has no recommendations yet.
-	const needsFallback = recommendationsQuery.isSuccess && recommendations.length === 0;
+	// Trending is read only for a profile that has no recommendations yet. Cached
+	// empty recommendations keep the fallback on a failed refetch too.
+	const needsFallback = recommendationsQuery.data !== undefined && recommendations.length === 0;
 	const trendingQuery = useDiscoveryShelf("trending", { enabled: needsFallback });
 	const trending = trendingQuery.data?.items ?? [];
 	const discoverQuery = needsFallback ? trendingQuery : recommendationsQuery;

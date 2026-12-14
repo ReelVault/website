@@ -45,9 +45,22 @@ const subtitle = {
 
 const updates: Array<{ id: string; body: object }> = [];
 const deletes: string[] = [];
+let subtitleFailedWithoutData = false;
+let subtitleFailedWithData = false;
+let subtitleRefetchCalls = 0;
 
 await mock.module("@/client/hooks/use-admin-subtitles", () => ({
-	useAdminSubtitle: () => ({ data: subtitle, isLoading: false, isError: false, error: null, refetch: () => Promise.resolve() }),
+	useAdminSubtitle: () => ({
+		data: subtitleFailedWithoutData ? undefined : subtitle,
+		isLoading: false,
+		isError: subtitleFailedWithoutData || subtitleFailedWithData,
+		error: subtitleFailedWithoutData || subtitleFailedWithData ? new Error("offline") : null,
+		refetch: () => {
+			subtitleRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 	useAdminUpdateSubtitle: () => ({
 		isPending: false,
 		mutateAsync: (input: { id: string; body: object }) => {
@@ -72,6 +85,9 @@ afterEach(() => {
 	updates.length = 0;
 	deletes.length = 0;
 	navigations.length = 0;
+	subtitleFailedWithoutData = false;
+	subtitleFailedWithData = false;
+	subtitleRefetchCalls = 0;
 	cleanup();
 });
 afterAll(() => {
@@ -107,6 +123,35 @@ describe("subtitle detail page", () => {
 		expect(updates).toEqual([{ id: "sub-1", body: { label: "English SDH (edited)", language: "en", isDefault: true, isForced: false } }]);
 		expect(navigations.length).toBeGreaterThan(0);
 		expect(view.queryByRole("dialog")).toBeNull();
+	});
+
+	test("a failed refetch with cached data keeps the details and the draft, behind a retryable note", () => {
+		editOpen = true;
+		const view = render(<SubtitleDetailPage />);
+
+		const labelInput = view.getByLabelText("Label");
+		fireEvent.change(labelInput, { target: { value: "English SDH (draft)" } });
+
+		subtitleFailedWithData = true;
+		view.rerender(<SubtitleDetailPage />);
+
+		expect(view.getByText("Could not fetch the subtitle.")).toBeTruthy();
+		expect(view.getByRole("heading", { level: 1, name: "English SDH" })).toBeTruthy();
+		expect((view.getByLabelText("Label") as HTMLInputElement).value).toBe("English SDH (draft)");
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(subtitleRefetchCalls).toBe(1);
+	});
+
+	test("a failed first read still shows the full error state with a retry", () => {
+		subtitleFailedWithoutData = true;
+		const view = render(<SubtitleDetailPage />);
+
+		expect(view.queryByRole("heading", { level: 1, name: "English SDH" })).toBeNull();
+		expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(subtitleRefetchCalls).toBe(1);
 	});
 
 	test("deleting still requires a confirmation", async () => {

@@ -14,11 +14,19 @@ import {
 	AdminEditorPage,
 	AdminInfoPanel,
 	AdminSection,
+	EditorMessage,
 } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";
 import { SubtitleEditForm } from "./components/subtitle-edit-form";
+
+/** Retryable note shown above the mounted detail while a refetch with cached data fails. */
+function SubtitleRefetchNote({ isError, onRetry }: { isError: boolean; onRetry: () => void }) {
+	if (!isError) return null;
+
+	return <EditorMessage message={m.admin_subtitles_failed_to_fetch()} onRetry={onRetry} />;
+}
 
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
 	return (
@@ -53,7 +61,7 @@ export default function SubtitleDetailPage() {
 		);
 	}
 
-	if (isError) {
+	if (isError && subtitle === undefined) {
 		return (
 			<div className="flex flex-col gap-6">
 				<AdminBackLink to="/admin/subtitles" label={m.common_back()} />
@@ -75,6 +83,7 @@ export default function SubtitleDetailPage() {
 
 	return (
 		<AdminEditorPage backTo="/admin/subtitles" backLabel={m.common_back()} title={subtitle.label ?? subtitle.language}>
+			<SubtitleRefetchNote isError={isError} onRetry={() => detach(refetch())} />
 			<AdminSection title={m.admin_subtitles_details()}>
 				<div className="flex flex-col gap-4">
 					<div className="flex flex-col gap-1">

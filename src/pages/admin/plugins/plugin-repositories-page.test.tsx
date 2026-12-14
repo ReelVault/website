@@ -11,20 +11,31 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-type RepositoriesState = "pending" | "error" | "empty";
+type RepositoriesState = "pending" | "error" | "empty" | "error-with-cache";
 
 let state: RepositoriesState = "empty";
 let refetchCalls = 0;
 
 const noop = () => Promise.resolve();
 
+const cachedRepository = {
+	id: "repo-1",
+	name: "Main catalog",
+	url: "https://plugins.example.com/index.json",
+	enabled: true,
+	hasToken: false,
+	lastRefreshedAt: null,
+	lastErrorCode: null,
+};
+
 await mock.module("@/client/hooks/use-plugin-catalog", () => ({
 	usePluginCatalog: () => ({
-		repositories: [],
+		repositories: state === "error-with-cache" ? [cachedRepository] : [],
 		repositoriesQuery: {
+			data: state === "error-with-cache" ? [cachedRepository] : undefined,
 			isPending: state === "pending",
-			isError: state === "error",
-			error: state === "error" ? new Error("repositories fetch failed") : null,
+			isError: state === "error" || state === "error-with-cache",
+			error: state === "error" || state === "error-with-cache" ? new Error("repositories fetch failed") : null,
 			refetch: () => {
 				refetchCalls++;
 
@@ -99,6 +110,14 @@ describe("plugin repositories page", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(refetchCalls).toBe(1));
+	});
+
+	test("a failed refetch with cached repositories keeps the rows, not the error state", () => {
+		state = "error-with-cache";
+		const view = render(<PluginRepositoriesPage />);
+
+		expect(view.getByText("Main catalog")).toBeTruthy();
+		expect(view.queryByText("Could not fetch plugin repositories")).toBeNull();
 	});
 
 	test("a successful empty answer still reads as the empty state", () => {

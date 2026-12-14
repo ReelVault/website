@@ -58,8 +58,12 @@ export default function NotificationsPage() {
 				<ViewTransition update={{ default: "none", tab: "auto" }}>
 					<div className="grid gap-4" role="tabpanel" aria-live="polite">
 						{isLoading && <NotificationsLoading />}
-						{error && <AppErrorState title={m.user_notifications_fetch_failed()} error={error} onRetry={() => detach(refetch())} />}
-						{!(isLoading || error) && notifications.length === 0 && <NotificationsEmpty unreadOnly={showUnreadOnly} />}
+						{error && data === undefined && (
+							<AppErrorState title={m.user_notifications_fetch_failed()} error={error} onRetry={() => detach(refetch())} />
+						)}
+						{!(isLoading || (error && data === undefined)) && notifications.length === 0 && (
+							<NotificationsEmpty unreadOnly={showUnreadOnly} />
+						)}
 						{notifications.map((notification) => (
 							<LazyRender key={notification.id} minHeight={120}>
 								{() => (

@@ -2,6 +2,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { SessionResponse, SetupState } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { authKeys } from "@/client/utils/query-keys";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
@@ -48,9 +49,9 @@ await mock.module("@/components/app-states", () => ({
 
 const { RequireAuth } = await import("@/components/auth/require-auth");
 
-function renderGuard(requireProfile = true) {
+function renderGuard(requireProfile = true, client = new QueryClient()) {
 	return render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<RequireAuth requireProfile={requireProfile}>
 				<div data-testid="protected">protected content</div>
 			</RequireAuth>
@@ -147,6 +148,41 @@ describe("RequireAuth", () => {
 		expect(view.getByRole("button", { name: m.common_back() })).toBeTruthy();
 		expect(view.queryByTestId("network-error")).toBeNull();
 		expect(view.queryByTestId("protected")).toBeNull();
+	});
+
+	test("a network failure on a background revalidation keeps the app mounted for a cached session", async () => {
+		stubViewer(bootstrapFixture());
+		const client = new QueryClient();
+		const view = renderGuard(true, client);
+		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));
+
+		reelvault.me.get = () => Promise.reject(new Error("offline"));
+		await client.invalidateQueries({ queryKey: authKeys.me() });
+
+		// The revalidation failure must not replace the tree while the cached
+		// authorization is still known; the next reconnect/resync revalidates.
+		expect(view.getByTestId("protected")).toBeTruthy();
+		expect(view.queryByTestId("network-error")).toBeNull();
+		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	test("an expired session still redirects even with a cached user", async () => {
+		stubViewer(bootstrapFixture());
+		const client = new QueryClient();
+		const view = renderGuard(true, client);
+		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));
+
+		reelvault.me.get = () => Promise.reject(new ReelVaultError(401, "Unauthorized", null, "/v1/server"));
+		await client.invalidateQueries({ queryKey: authKeys.me() });
+
+		await waitFor(() =>
+			expect(navigate).toHaveBeenCalledWith({
+				to: "/auth/login",
+				search: { reason: "session_expired", redirect: "/protected?from=test" },
+				replace: true,
+			}),
+		);
+		expect(view.queryByTestId("network-error")).toBeNull();
 	});
 
 	test("shows the loading state while bootstrap is pending", () => {

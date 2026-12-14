@@ -33,6 +33,7 @@ export function IdentifyPanel({ metadataId, mediaType, initialTitle, initialYear
 
 	const {
 		searchResults,
+		hasSearchData,
 		isSearching,
 		isSearchError,
 		refetchSearch,
@@ -67,13 +68,13 @@ export function IdentifyPanel({ metadataId, mediaType, initialTitle, initialYear
 	const allCandidates = flattenProviderSearchResults(searchResults);
 
 	let resultsContent: ReactNode;
-	if (isSearching) {
+	if (isSearching && !hasSearchData) {
 		resultsContent = (
 			<div className="grid gap-3 sm:grid-cols-2">
 				<CandidateSkeletonList variant="default" keyPrefix="skeleton" />
 			</div>
 		);
-	} else if (isSearchError) {
+	} else if (isSearchError && !hasSearchData) {
 		resultsContent = (
 			<AppEmptyState
 				icon={Search}

@@ -5,7 +5,17 @@ import { m } from "@/paraglide/messages";
 import type { WorkerTotals } from "./worker-utils";
 
 /** KPI strip above the tabs — always visible, one glance for queue health. */
-export function WorkerStatsSummaryKpis({ totals, isLoading, isError }: { totals: WorkerTotals; isLoading: boolean; isError: boolean }) {
+export function WorkerStatsSummaryKpis({
+	totals,
+	isLoading,
+	isError,
+	hasData,
+}: {
+	totals: WorkerTotals;
+	isLoading: boolean;
+	isError: boolean;
+	hasData: boolean;
+}) {
 	if (isLoading) {
 		return (
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -17,8 +27,9 @@ export function WorkerStatsSummaryKpis({ totals, isLoading, isError }: { totals:
 		);
 	}
 
-	// Tab contents carry their own error states; the strip just hides.
-	if (isError) return null;
+	// Tab contents carry their own error states; the strip just hides — but only
+	// when there is nothing cached to total, never on a failed poll with data.
+	if (isError && !hasData) return null;
 
 	return (
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

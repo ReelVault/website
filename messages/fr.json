@@ -2300,6 +2300,7 @@
 	"admin_subtitles_appear_automatically": "Les sous-titres apparaîtront automatiquement après l'analyse de la bibliothèque ou leur récupération auprès des fournisseurs.",
 	"admin_subtitles_default": "Par défaut",
 	"admin_subtitles_details": "Détails du sous-titre",
+	"admin_subtitles_failed_to_fetch": "Impossible de récupérer les sous-titres.",
 	"admin_subtitles_edit_dialog": "Modifier le sous-titre",
 	"admin_subtitles_edit_metadata": "Modifiez les métadonnées du sous-titre.",
 	"admin_subtitles_embedded": "Intégré",

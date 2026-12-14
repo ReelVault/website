@@ -40,12 +40,14 @@ function resolvePlaylistGate(input: {
 	playlistError: unknown;
 	itemsError: boolean;
 	hasPlaylist: boolean;
+	hasItems: boolean;
 }): PlaylistGate {
 	if (input.playlistPending || input.itemsPending) return "loading";
 
 	const notFound = input.playlistError instanceof ReelVaultError && input.playlistError.code === "not_found";
 	if (notFound) return "missing";
-	if (input.playlistError || input.itemsError) return "error";
+	// A failed refetch with cached data keeps the header and the list on screen.
+	if ((input.playlistError && !input.hasPlaylist) || (input.itemsError && !input.hasItems)) return "error";
 	if (!input.hasPlaylist) return "missing";
 
 	return "ready";
@@ -76,6 +78,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 		playlistError: playlistQuery.error,
 		itemsError: itemsQuery.isError,
 		hasPlaylist: Boolean(playlist),
+		hasItems: itemsResponse !== undefined,
 	});
 
 	if (gate === "loading") {

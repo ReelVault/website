@@ -40,7 +40,7 @@ export default function PluginRepositoriesPage() {
 	let repositoriesContent: ReactNode;
 	if (repositoriesQuery.isPending) {
 		repositoriesContent = <AppLoadingState label={m.admin_plugins_loading()} />;
-	} else if (repositoriesQuery.isError) {
+	} else if (repositoriesQuery.isError && repositoriesQuery.data === undefined) {
 		repositoriesContent = (
 			<AppErrorState
 				title={m.admin_plugins_repositories_failed_to_fetch()}

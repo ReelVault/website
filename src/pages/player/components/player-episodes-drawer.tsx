@@ -197,6 +197,7 @@ function CollectionDrawerContent({
 	onRetryDetails,
 	isPending,
 	isError,
+	hasData,
 	onRetry,
 	items,
 	metadataId,
@@ -210,6 +211,7 @@ function CollectionDrawerContent({
 	onRetryDetails: () => void;
 	isPending: boolean;
 	isError: boolean;
+	hasData: boolean;
 	onRetry: () => void;
 	items: CollectionItem[];
 	metadataId: string | undefined;
@@ -225,6 +227,7 @@ function CollectionDrawerContent({
 			<CollectionItemList
 				isPending={isPending}
 				isError={isError}
+				hasData={hasData}
 				onRetry={onRetry}
 				items={items}
 				metadataId={metadataId}
@@ -241,6 +244,7 @@ function CollectionDrawerContent({
 function CollectionItemList({
 	isPending,
 	isError,
+	hasData,
 	onRetry,
 	items,
 	metadataId,
@@ -252,6 +256,8 @@ function CollectionItemList({
 }: {
 	isPending: boolean;
 	isError: boolean;
+	/** A failed refetch with cached rows keeps the list; the error needs no data. */
+	hasData: boolean;
 	onRetry: () => void;
 	items: CollectionItem[];
 	metadataId: string | undefined;
@@ -263,7 +269,7 @@ function CollectionItemList({
 }) {
 	if (isPending) return <DrawerSkeletonList />;
 
-	if (isError) {
+	if (isError && !hasData) {
 		return (
 			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-3 px-4 text-center">
 				<Layers className="size-10 opacity-20" />
@@ -322,6 +328,7 @@ function CollectionItemList({
 function EpisodeItemList({
 	isPending,
 	isError,
+	hasData,
 	onRetry,
 	episodes,
 	playback,
@@ -332,6 +339,8 @@ function EpisodeItemList({
 }: {
 	isPending: boolean;
 	isError: boolean;
+	/** A failed refetch with cached rows keeps the list; the error needs no data. */
+	hasData: boolean;
 	onRetry: () => void;
 	episodes: EpisodeItem[];
 	playback: DrawerPlayback | undefined;
@@ -342,7 +351,7 @@ function EpisodeItemList({
 }) {
 	if (isPending) return <DrawerSkeletonList />;
 
-	if (isError) {
+	if (isError && !hasData) {
 		return (
 			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-3 px-4 text-center">
 				<Tv className="size-10 opacity-20" />
@@ -540,6 +549,7 @@ export function PlayerEpisodesDrawer({
 							onRetryDetails={() => detach(collectionDetailsQuery.refetch())}
 							isPending={collectionQuery.isPending}
 							isError={collectionQuery.isError}
+							hasData={collectionQuery.data !== undefined}
 							onRetry={() => detach(collectionQuery.refetch())}
 							items={collectionItems}
 							metadataId={metadataId}
@@ -553,6 +563,7 @@ export function PlayerEpisodesDrawer({
 						<EpisodeItemList
 							isPending={episodesQuery.isPending}
 							isError={episodesQuery.isError}
+							hasData={episodesQuery.data !== undefined}
 							onRetry={() => detach(episodesQuery.refetch())}
 							episodes={episodes}
 							playback={playback}

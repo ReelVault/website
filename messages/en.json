@@ -2297,6 +2297,7 @@
 	"admin_subtitles_appear_automatically": "Subtitles will appear automatically after the library is scanned or they are fetched from providers.",
 	"admin_subtitles_default": "Default",
 	"admin_subtitles_details": "Subtitle details",
+	"admin_subtitles_failed_to_fetch": "Could not fetch the subtitle.",
 	"admin_subtitles_edit_dialog": "Edit subtitle",
 	"admin_subtitles_edit_metadata": "Edit the subtitle metadata.",
 	"admin_subtitles_embedded": "Embedded",

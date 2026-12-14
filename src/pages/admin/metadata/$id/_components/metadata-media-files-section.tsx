@@ -40,7 +40,7 @@ export function MetadataMediaFilesSection({ metadataId }: { metadataId: string }
 	let sectionBody: ReactNode;
 	if (filesQuery.isLoading) {
 		sectionBody = <SkeletonList count={3} itemClassName="h-16 rounded-lg" aria-busy="true" />;
-	} else if (filesQuery.isError) {
+	} else if (filesQuery.isError && filesQuery.data === undefined) {
 		sectionBody = (
 			<AppErrorState
 				title={m.admin_metadata_failed_to_fetch_files()}

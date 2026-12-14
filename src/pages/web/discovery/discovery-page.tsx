@@ -36,8 +36,9 @@ export default function DiscoveryPage() {
 	const reasons = recommendationReasonMap(recommendations.data?.reasons);
 	const reasonsById = recommendationReasonById(recommendations.data?.reasons);
 	const allSettled = shelves.every((query) => !query.isPending);
-	const allEmpty = allSettled && shelves.every((query) => (query.data?.items.length ?? 0) === 0);
-	const firstScreenFailed = firstScreen.every((query) => query.isError);
+	const failedWithoutData = shelves.some((query) => query.isError && query.data === undefined);
+	const allEmpty = allSettled && !failedWithoutData && shelves.every((query) => (query.data?.items.length ?? 0) === 0);
+	const firstScreenFailed = firstScreen.every((query) => query.isError && query.data === undefined);
 
 	return (
 		<div className="cinema-page">

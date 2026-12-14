@@ -50,6 +50,9 @@ const other: MediaMarker = {
 	pluginId: "org.reelvault.markers",
 };
 let fileMarkers: MediaMarker[] = [];
+let markersFailedWithoutData = false;
+let markersFailedWithData = false;
+let markersRefetchCalls = 0;
 const saved: Array<{ mediaFileId: string; updatedMarkers: object[] }> = [];
 
 await mock.module("@/client/client", () => ({
@@ -61,7 +64,17 @@ await mock.module("@/client/client", () => ({
 }));
 
 await mock.module("@/client/hooks/use-admin-markers", () => ({
-	useAdminFileMarkers: () => ({ data: fileMarkers, isLoading: false, isError: false, error: null, refetch: () => Promise.resolve() }),
+	useAdminFileMarkers: () => ({
+		data: markersFailedWithoutData ? undefined : fileMarkers,
+		isLoading: false,
+		isError: markersFailedWithoutData || markersFailedWithData,
+		error: markersFailedWithoutData || markersFailedWithData ? new Error("offline") : null,
+		refetch: () => {
+			markersRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 	useAdminSetMarkers: () => ({
 		isPending: false,
 		mutateAsync: (input: { mediaFileId: string; updatedMarkers: object[] }) => {
@@ -77,6 +90,9 @@ const { default: MarkerEditPage } = await import("@/pages/admin/markers/marker-e
 
 afterEach(() => {
 	fileMarkers = [];
+	markersFailedWithoutData = false;
+	markersFailedWithData = false;
+	markersRefetchCalls = 0;
 	saved.length = 0;
 	navigations.length = 0;
 	cleanup();
@@ -149,5 +165,33 @@ describe("marker full pages", () => {
 				],
 			},
 		]);
+	});
+
+	test("a failed refetch with cached data keeps the form and its draft behind a retryable note", () => {
+		fileMarkers = [original, other];
+		const view = render(<MarkerEditPage />);
+
+		fireEvent.change(view.getByLabelText("End (seconds)"), { target: { value: "33" } });
+
+		markersFailedWithData = true;
+		view.rerender(<MarkerEditPage />);
+
+		expect(view.getByText("Could not fetch markers")).toBeTruthy();
+		expect(view.getByRole("heading", { level: 1, name: "Editing marker" })).toBeTruthy();
+		expect((view.getByLabelText("End (seconds)") as HTMLInputElement).value).toBe("33");
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(markersRefetchCalls).toBe(1);
+	});
+
+	test("a failed first read still shows the full error state with a retry", () => {
+		markersFailedWithoutData = true;
+		const view = render(<MarkerEditPage />);
+
+		expect(view.queryByRole("heading", { level: 1, name: "Editing marker" })).toBeNull();
+		expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(markersRefetchCalls).toBe(1);
 	});
 });

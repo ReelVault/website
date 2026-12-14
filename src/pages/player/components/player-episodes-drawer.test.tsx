@@ -17,8 +17,10 @@ overwriteGetLocale(() => "en");
 
 const searchState: { value: Record<string, unknown> } = { value: {} };
 let episodesFailed = false;
+let episodesFailedWithData = false;
 let episodesRefetchCalls = 0;
 let collectionFailed = false;
+let collectionFailedWithData = false;
 let collectionRefetchCalls = 0;
 let collectionDetailsFailed = false;
 let collectionDetailsRefetchCalls = 0;
@@ -71,7 +73,7 @@ await mock.module("@/client/hooks/use-collections", () => ({
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
 	useMetadataCollection: () =>
-		collectionFailed
+		collectionFailed && !collectionFailedWithData
 			? {
 					data: undefined,
 					isPending: false,
@@ -85,7 +87,7 @@ await mock.module("@/client/hooks/use-metadata-queries", () => ({
 			: {
 					data: collectionItemsData ? { data: collectionItemsData } : undefined,
 					isPending: false,
-					isError: false,
+					isError: collectionFailedWithData,
 					refetch: () => Promise.resolve(),
 				},
 }));
@@ -96,7 +98,7 @@ await mock.module("@/client/hooks/use-me-playback", () => ({
 
 await mock.module("@/client/hooks/use-episodes", () => ({
 	useEpisodes: () =>
-		episodesFailed
+		episodesFailed && !episodesFailedWithData
 			? {
 					data: undefined,
 					isPending: false,
@@ -129,7 +131,7 @@ await mock.module("@/client/hooks/use-episodes", () => ({
 						],
 					},
 					isPending: false,
-					isError: false,
+					isError: episodesFailedWithData,
 					refetch: () => Promise.resolve(),
 				},
 }));
@@ -149,8 +151,10 @@ function Wrapper({ children }: { children: ReactNode }) {
 afterEach(() => {
 	searchState.value = {};
 	episodesFailed = false;
+	episodesFailedWithData = false;
 	episodesRefetchCalls = 0;
 	collectionFailed = false;
+	collectionFailedWithData = false;
 	collectionRefetchCalls = 0;
 	collectionDetailsFailed = false;
 	collectionDetailsRefetchCalls = 0;
@@ -255,6 +259,32 @@ describe("episodes drawer current row", () => {
 		expect(view.queryByText("Could not load suggestions.")).toBeNull();
 		const cachedRow = view.getByRole<HTMLButtonElement>("button", { name: COLLECTION_FILM_NAME });
 		expect(cachedRow.disabled).toBe(false);
+	});
+
+	test("a failed episodes refetch with cached data keeps the rows clickable", async () => {
+		episodesFailedWithData = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		const episodeButtons = await view.findAllByRole("button", { name: EPISODE_BUTTON_NAME });
+		expect(episodeButtons.some((button) => button.textContent.includes("First episode"))).toBe(true);
+		expect(episodeButtons.some((button) => button.textContent.includes("Second episode"))).toBe(true);
+		expect(view.queryByText("Could not load episodes.")).toBeNull();
+	});
+
+	test("a failed collection refetch with cached data keeps the rows clickable", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionItemsData = [{ id: "col-item-1", title: "Collection Film", overview: null, images: [] }];
+		suggestionsData = [{ metadataId: "col-item-1", suggestion: { type: "next_episode", mediaFileId: "file-col-1" }, inWatchlist: false }];
+		collectionFailedWithData = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		const row = await view.findByRole("button", { name: COLLECTION_FILM_NAME });
+		await waitFor(() => expect((row as HTMLButtonElement).disabled).toBe(false));
+		expect(view.queryByText("Could not load this collection.")).toBeNull();
 	});
 
 	test("a failed collection details read is announced with a retry, not a silent fallback order", async () => {

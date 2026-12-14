@@ -2300,6 +2300,7 @@
 	"admin_subtitles_appear_automatically": "I sottotitoli compariranno automaticamente dopo la scansione della libreria o il recupero dai provider.",
 	"admin_subtitles_default": "Predefinito",
 	"admin_subtitles_details": "Dettagli del sottotitolo",
+	"admin_subtitles_failed_to_fetch": "Impossibile recuperare i sottotitoli.",
 	"admin_subtitles_edit_dialog": "Modifica sottotitolo",
 	"admin_subtitles_edit_metadata": "Modifica i metadati del sottotitolo.",
 	"admin_subtitles_embedded": "Incorporato",

@@ -97,6 +97,9 @@ export function useRematchMetadata({
 
 	return {
 		searchResults: searchResultsQuery.data ?? [],
+		// Content states gate on cached data (mirroring the reassign TMDB tab);
+		// the search form keeps the raw fetching flag for its pending button.
+		hasSearchData: searchResultsQuery.data !== undefined,
 		isSearching: searchResultsQuery.isFetching,
 		isSearchError: searchResultsQuery.isError,
 		refetchSearch: searchResultsQuery.refetch,

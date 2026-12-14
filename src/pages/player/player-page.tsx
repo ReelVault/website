@@ -74,8 +74,9 @@ function shouldShowPreRoll(isBlocking: boolean, entryCount: number): boolean {
 	return isBlocking && entryCount > 0;
 }
 
-function hasQueryError(hasPreferencesError: boolean, hasViewError: boolean): boolean {
-	return hasPreferencesError || hasViewError;
+/** A preferences failure only blocks playback when there is no cached copy to play with. */
+function hasQueryError(hasPreferencesError: boolean, hasPreferencesData: boolean): boolean {
+	return hasPreferencesError && !hasPreferencesData;
 }
 
 function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean } {
@@ -122,6 +123,14 @@ function PlaybackErrorView({ title, description, onRetry }: { title: string; des
 				)}
 			</div>
 		</main>
+	);
+}
+
+function renderPlaybackError(error: unknown, retryPlayback: () => void) {
+	const surface = errorSurface(error);
+
+	return (
+		<PlaybackErrorView title={surface.title} description={surface.description} onRetry={surface.canRetry ? retryPlayback : undefined} />
 	);
 }
 
@@ -207,24 +216,26 @@ export default function PlayerByIdPage() {
 		);
 	}
 
+	const retryPlayback = () => detach(() => Promise.all([profilePreferencesQuery.refetch(), sessionQuery.refetch(), viewQuery.refetch()]));
+
+	// A failed first read of the playback view must surface as an error with a
+	// retry, not as endless "preparing playback": without data the loading gate
+	// below would stay true forever and the error state would never be reached.
+	if (viewQuery.isError && viewQuery.data === undefined) {
+		return renderPlaybackError(sessionQuery.error, retryPlayback);
+	}
+
 	if (isInitialDataLoading || sessionQuery.isPending || !isDefined(viewQuery.data) || !id) {
 		return <AppLoadingState label={m.player_preparing_playback()} className="bg-background min-h-screen" />;
 	}
 
-	if (!(isDefined(profile) && isDefined(sessionQuery.data)) || hasQueryError(Boolean(profilePreferencesQuery.error), viewQuery.isError)) {
-		const surface = errorSurface(sessionQuery.error);
-
-		return (
-			<PlaybackErrorView
-				title={surface.title}
-				description={surface.description}
-				onRetry={
-					surface.canRetry
-						? () => detach(() => Promise.all([profilePreferencesQuery.refetch(), sessionQuery.refetch(), viewQuery.refetch()]))
-						: undefined
-				}
-			/>
-		);
+	// A failed refetch of the view or the preferences keeps the player mounted on
+	// the cached data instead of tearing down the session mid-playback.
+	if (
+		!(isDefined(profile) && isDefined(sessionQuery.data)) ||
+		hasQueryError(Boolean(profilePreferencesQuery.error), isDefined(profilePreferencesQuery.preferences))
+	) {
+		return renderPlaybackError(sessionQuery.error, retryPlayback);
 	}
 
 	return (

@@ -58,7 +58,8 @@ export default function PluginCatalogPage() {
 			</div>
 		);
 	}
-	if (catalogQuery.isError) return <AppErrorState error={catalogQuery.error} onRetry={() => detach(catalogQuery.refetch())} />;
+	if (catalogQuery.isError && catalogQuery.data === undefined)
+		return <AppErrorState error={catalogQuery.error} onRetry={() => detach(catalogQuery.refetch())} />;
 
 	return (
 		<div className="flex flex-col gap-6">

@@ -83,7 +83,10 @@ export function RequireAuth({ children, requireProfile }: { children: ReactNode;
 		}
 	}, [user, profile, isLoading, isFetching, requireProfile, navigate, isAuthorized, failureKind, redirectTarget]);
 
-	if (failureKind === "network") {
+	// A network failure during a background revalidation keeps the app mounted
+	// for a user whose authorization is still cached; only without one does it
+	// replace the tree with the unreachable screen.
+	if (failureKind === "network" && !isAuthorized) {
 		const failureError = me.error ?? (setup.error instanceof Error ? setup.error : null);
 
 		return (

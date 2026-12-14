@@ -2303,6 +2303,7 @@
 	"admin_subtitles_appear_automatically": "Napisy pojawią się automatycznie po przeskanowaniu biblioteki lub pobraniu z dostawców.",
 	"admin_subtitles_default": "Domyślne",
 	"admin_subtitles_details": "Szczegóły napisu",
+	"admin_subtitles_failed_to_fetch": "Nie udało się pobrać napisu.",
 	"admin_subtitles_edit_dialog": "Edytuj napis",
 	"admin_subtitles_edit_metadata": "Zmień metadane napisu.",
 	"admin_subtitles_embedded": "Wbudowane",

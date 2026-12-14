@@ -28,7 +28,7 @@ export default function PluginAdminPage() {
 		);
 	}
 
-	if (pluginsQuery.isError) {
+	if (pluginsQuery.isError && pluginsQuery.data === undefined) {
 		return <AppErrorState error={pluginsQuery.error} onRetry={() => detach(pluginsQuery.refetch())} />;
 	}
 

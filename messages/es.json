@@ -2300,6 +2300,7 @@
 	"admin_subtitles_appear_automatically": "Los subtítulos aparecerán automáticamente después de analizar la biblioteca o de obtenerlos de los proveedores.",
 	"admin_subtitles_default": "Predeterminado",
 	"admin_subtitles_details": "Detalles del subtítulo",
+	"admin_subtitles_failed_to_fetch": "No se pudieron obtener los subtítulos.",
 	"admin_subtitles_edit_dialog": "Editar subtítulo",
 	"admin_subtitles_edit_metadata": "Edita los metadatos del subtítulo.",
 	"admin_subtitles_embedded": "Incrustado",

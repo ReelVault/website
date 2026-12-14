@@ -2297,6 +2297,7 @@
 	"admin_subtitles_appear_automatically": "Untertitel erscheinen automatisch, nachdem die Bibliothek gescannt oder sie von Anbietern abgerufen wurden.",
 	"admin_subtitles_default": "Standard",
 	"admin_subtitles_details": "Untertiteldetails",
+	"admin_subtitles_failed_to_fetch": "Die Untertitel konnten nicht abgerufen werden.",
 	"admin_subtitles_edit_dialog": "Untertitel bearbeiten",
 	"admin_subtitles_edit_metadata": "Bearbeite die Untertitel-Metadaten.",
 	"admin_subtitles_embedded": "Eingebettet",
