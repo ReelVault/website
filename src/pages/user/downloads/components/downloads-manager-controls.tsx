@@ -87,6 +87,11 @@ export function DownloadsManagerControls({
 							type="checkbox"
 							className="accent-primary size-4"
 							checked={allOnPageSelected}
+							ref={(element) => {
+								if (element) {
+									element.indeterminate = selectedJobs.length > 0 && !allOnPageSelected;
+								}
+							}}
 							onChange={onToggleAllOnPage}
 						/>
 						{m.user_downloads_select_all_on_page()}

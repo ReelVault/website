@@ -260,6 +260,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 									key={season.id}
 									onClick={() => handleSelectSeason(season.id)}
 									className="min-w-20"
+									aria-pressed={isSelected}
 									aria-label={seasonWatchedAriaLabel(seasonName, progress)}
 								>
 									<span className="hidden md:inline">{seasonName}</span>

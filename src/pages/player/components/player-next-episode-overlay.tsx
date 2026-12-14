@@ -130,35 +130,37 @@ export function PlayerNextEpisodeOverlay() {
 					</Button>
 				)}
 
-				<div className="border-border/60 flex flex-col gap-1 border-t pt-2">
-					<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_up_next_queue()}</span>
-					{upNext.length === 0 ? (
-						<p className="text-muted-foreground text-xs" data-testid="up-next-empty">
-							{m.player_up_next_empty()}
-						</p>
-					) : (
-						upNext.map((episode) => {
-							const targetMediaFileId = playableMediaFileId(episode);
-							const label = formatEpisodeLabel(episode);
+				{upNextQuery.isSuccess && (
+					<div className="border-border/60 flex flex-col gap-1 border-t pt-2">
+						<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_up_next_queue()}</span>
+						{upNext.length === 0 ? (
+							<p className="text-muted-foreground text-xs" data-testid="up-next-empty">
+								{m.player_up_next_empty()}
+							</p>
+						) : (
+							upNext.map((episode) => {
+								const targetMediaFileId = playableMediaFileId(episode);
+								const label = formatEpisodeLabel(episode);
 
-							return (
-								<button
-									key={episode.episodeId}
-									type="button"
-									disabled={!targetMediaFileId}
-									onClick={() => playQueueEpisode(episode)}
-									className="hover:bg-accent focus-visible:ring-primary flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
-									aria-label={`${label} — ${episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}`}
-								>
-									<span className="text-foreground line-clamp-1 text-xs font-medium">{label}</span>
-									<span className="text-muted-foreground shrink-0 text-[10px] uppercase">
-										{episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}
-									</span>
-								</button>
-							);
-						})
-					)}
-				</div>
+								return (
+									<button
+										key={episode.episodeId}
+										type="button"
+										disabled={!targetMediaFileId}
+										onClick={() => playQueueEpisode(episode)}
+										className="hover:bg-accent focus-visible:ring-primary flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60"
+										aria-label={`${label} — ${episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}`}
+									>
+										<span className="text-foreground line-clamp-1 text-xs font-medium">{label}</span>
+										<span className="text-muted-foreground shrink-0 text-[10px] uppercase">
+											{episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}
+										</span>
+									</button>
+								);
+							})
+						)}
+					</div>
+				)}
 
 				<PlayerEpisodeNeighbors />
 			</div>

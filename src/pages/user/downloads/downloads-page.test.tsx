@@ -154,6 +154,7 @@ await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockCon
 await mockRouter();
 
 const EMPTY_LIST_HINT = /No downloads queued yet/;
+const SERIES_A_NAME = /Series A/;
 const BULK_DELETE_CONFIRMATION = /2 selected The buffered MP4/;
 
 const { default: DownloadsPage } = await import("@/pages/user/downloads/downloads-page");
@@ -202,6 +203,32 @@ describe("downloads manager", () => {
 		expect(view.getAllByRole("heading", { name: "Loose episode" })[0]?.textContent).toBe("Loose episode");
 		expect(view.getByText("2 downloads in this group")).toBeTruthy();
 		expect(view.getAllByRole("checkbox")).toHaveLength(4);
+	});
+
+	test("select all on this page reports a partial selection as indeterminate", async () => {
+		jobs = [job("job-1", "series-a"), job("job-2", "series-a")];
+		const view = await renderPage();
+
+		const selectAll = view.getByRole("checkbox", { name: "Select all on this page" }) as HTMLInputElement;
+		expect(selectAll.checked).toBe(false);
+		expect(selectAll.indeterminate).toBe(false);
+
+		const jobCheckbox = view.getAllByRole("checkbox", { name: SERIES_A_NAME })[0] as HTMLInputElement;
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(jobCheckbox);
+		});
+
+		expect(selectAll.checked).toBe(false);
+		expect(selectAll.indeterminate).toBe(true);
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(selectAll);
+		});
+
+		expect(selectAll.checked).toBe(true);
+		expect(selectAll.indeterminate).toBe(false);
 	});
 
 	test("selecting every job on the page sends one bulk action payload after confirming the delete", async () => {

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
-import { mockRouter } from "@/test-utils/test-harness";
+import { mockClientResource, mockRouter } from "@/test-utils/test-harness";
 
 /**
  * The current episode row must expose programmatic "current" (`aria-current`),
@@ -19,6 +19,11 @@ let episodesFailed = false;
 let episodesRefetchCalls = 0;
 let collectionFailed = false;
 let collectionRefetchCalls = 0;
+let collectionDetailsFailed = false;
+let collectionDetailsRefetchCalls = 0;
+let suggestionsFailed = false;
+let suggestionsBatchCalls = 0;
+let collectionItemsData: Array<{ id: string; title: string; overview: string | null; images: [] }> | undefined;
 
 await mockRouter({
 	useNavigate: () => () => Promise.resolve(),
@@ -32,10 +37,30 @@ await mock.module("@/pages/player/player-context", () => ({
 	usePlayerActions: () => ({ setUserPlayIntent: () => undefined, syncPlaybackProgress: () => Promise.resolve() }),
 }));
 
+await mockClientResource({
+	me: {
+		getPlaybackSuggestionsBatch: () => {
+			suggestionsBatchCalls++;
+
+			if (suggestionsFailed) return Promise.reject(new Error("offline"));
+
+			return Promise.resolve({ suggestions: [] });
+		},
+	},
+});
+
 const collections = await import("@/client/hooks/use-collections");
 await mock.module("@/client/hooks/use-collections", () => ({
 	...collections,
-	useCollectionDetails: () => ({ data: undefined }),
+	useCollectionDetails: () => ({
+		data: undefined,
+		isError: collectionDetailsFailed,
+		refetch: () => {
+			collectionDetailsRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 }));
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
@@ -51,7 +76,12 @@ await mock.module("@/client/hooks/use-metadata-queries", () => ({
 						return Promise.resolve();
 					},
 				}
-			: { data: undefined, isPending: false, isError: false, refetch: () => Promise.resolve() },
+			: {
+					data: collectionItemsData ? { data: collectionItemsData } : undefined,
+					isPending: false,
+					isError: false,
+					refetch: () => Promise.resolve(),
+				},
 }));
 
 await mock.module("@/client/hooks/use-me-playback", () => ({
@@ -102,6 +132,7 @@ const { act, cleanup, fireEvent, render, waitFor, within } = await import("@test
 const { PlayerEpisodesDrawer } = await import("@/pages/player/components/player-episodes-drawer");
 
 const EPISODE_BUTTON_NAME = /episode/;
+const COLLECTION_FILM_NAME = /Collection Film/;
 
 function Wrapper({ children }: { children: ReactNode }) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -115,6 +146,11 @@ afterEach(() => {
 	episodesRefetchCalls = 0;
 	collectionFailed = false;
 	collectionRefetchCalls = 0;
+	collectionDetailsFailed = false;
+	collectionDetailsRefetchCalls = 0;
+	suggestionsFailed = false;
+	suggestionsBatchCalls = 0;
+	collectionItemsData = undefined;
 	cleanup();
 });
 afterAll(async () => {
@@ -163,5 +199,47 @@ describe("episodes drawer current row", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(collectionRefetchCalls).toBe(1));
+	});
+
+	test("an empty collection after a successful read says so instead of rendering a blank body", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionItemsData = [];
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		expect(await view.findByText("This collection is empty.")).toBeTruthy();
+	});
+
+	test("a failed suggestions batch keeps the rows and offers a retry", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionItemsData = [{ id: "col-item-1", title: "Collection Film", overview: null, images: [] }];
+		suggestionsFailed = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		expect(await view.findByText("Could not load suggestions.")).toBeTruthy();
+		const row = view.getByRole("button", { name: COLLECTION_FILM_NAME });
+		expect((row as HTMLButtonElement).disabled).toBe(true);
+
+		const callsBefore = suggestionsBatchCalls;
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(suggestionsBatchCalls).toBeGreaterThan(callsBefore));
+	});
+
+	test("a failed collection details read is announced with a retry, not a silent fallback order", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionItemsData = [{ id: "col-item-1", title: "Collection Film", overview: null, images: [] }];
+		collectionDetailsFailed = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		expect(await view.findByText("Could not load this collection's details. Titles are shown by release date.")).toBeTruthy();
+		expect(view.getByRole("button", { name: COLLECTION_FILM_NAME })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(collectionDetailsRefetchCalls).toBe(1));
 	});
 });

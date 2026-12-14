@@ -176,6 +176,63 @@ function DrawerHeaderContent({
 	);
 }
 
+function CollectionDetailsErrorNote({ onRetry }: { onRetry: () => void }) {
+	return (
+		<div className="flex items-center justify-between gap-3 pb-3">
+			<p className="text-muted-foreground text-sm">{m.player_collection_details_failed_to_load()}</p>
+			<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+				{m.common_try_again()}
+			</Button>
+		</div>
+	);
+}
+
+function CollectionDrawerContent({
+	detailsFailed,
+	onRetryDetails,
+	isPending,
+	isError,
+	onRetry,
+	items,
+	metadataId,
+	suggestionsPending,
+	suggestionsFailed,
+	onRetrySuggestions,
+	targetMediaFileIdFor,
+	onSelect,
+}: {
+	detailsFailed: boolean;
+	onRetryDetails: () => void;
+	isPending: boolean;
+	isError: boolean;
+	onRetry: () => void;
+	items: CollectionItem[];
+	metadataId: string | undefined;
+	suggestionsPending: boolean;
+	suggestionsFailed: boolean;
+	onRetrySuggestions: () => void;
+	targetMediaFileIdFor: (id: string) => string | undefined;
+	onSelect: (mediaFileId: string) => void;
+}) {
+	return (
+		<>
+			{detailsFailed && <CollectionDetailsErrorNote onRetry={onRetryDetails} />}
+			<CollectionItemList
+				isPending={isPending}
+				isError={isError}
+				onRetry={onRetry}
+				items={items}
+				metadataId={metadataId}
+				suggestionsPending={suggestionsPending}
+				suggestionsFailed={suggestionsFailed}
+				onRetrySuggestions={onRetrySuggestions}
+				targetMediaFileIdFor={targetMediaFileIdFor}
+				onSelect={onSelect}
+			/>
+		</>
+	);
+}
+
 function CollectionItemList({
 	isPending,
 	isError,
@@ -183,6 +240,8 @@ function CollectionItemList({
 	items,
 	metadataId,
 	suggestionsPending,
+	suggestionsFailed,
+	onRetrySuggestions,
 	targetMediaFileIdFor,
 	onSelect,
 }: {
@@ -192,6 +251,8 @@ function CollectionItemList({
 	items: CollectionItem[];
 	metadataId: string | undefined;
 	suggestionsPending: boolean;
+	suggestionsFailed: boolean;
+	onRetrySuggestions: () => void;
 	targetMediaFileIdFor: (id: string) => string | undefined;
 	onSelect: (mediaFileId: string) => void;
 }) {
@@ -209,28 +270,47 @@ function CollectionItemList({
 		);
 	}
 
-	return (
-		<div className="flex flex-col gap-2 pb-6">
-			{items.map((movie, index) => {
-				const poster = movie.images.find((img) => img.imageType === "poster")?.data;
-				const targetMediaFileId = targetMediaFileIdFor(movie.id);
+	if (items.length === 0) {
+		return (
+			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center">
+				<Layers className="mb-3 size-10 opacity-20" />
+				<p className="text-sm">{m.player_collection_empty()}</p>
+			</div>
+		);
+	}
 
-				return (
-					<DrawerItemRow
-						key={movie.id}
-						number={index + 1}
-						title={movie.title}
-						overview={movie.overview}
-						imageFileId={poster?.id}
-						imageCacheKey={poster?.updatedAt}
-						imageAlt={movie.title}
-						isCurrent={movie.id === metadataId}
-						isDisabled={!targetMediaFileId || suggestionsPending}
-						onSelect={() => targetMediaFileId && onSelect(targetMediaFileId)}
-					/>
-				);
-			})}
-		</div>
+	return (
+		<>
+			{suggestionsFailed && (
+				<div className="flex items-center justify-between gap-3 pb-3">
+					<p className="text-muted-foreground text-sm">{m.player_suggestions_failed_to_load()}</p>
+					<Button type="button" variant="outline" size="sm" onClick={onRetrySuggestions}>
+						{m.common_try_again()}
+					</Button>
+				</div>
+			)}
+			<div className="flex flex-col gap-2 pb-6">
+				{items.map((movie, index) => {
+					const poster = movie.images.find((img) => img.imageType === "poster")?.data;
+					const targetMediaFileId = targetMediaFileIdFor(movie.id);
+
+					return (
+						<DrawerItemRow
+							key={movie.id}
+							number={index + 1}
+							title={movie.title}
+							overview={movie.overview}
+							imageFileId={poster?.id}
+							imageCacheKey={poster?.updatedAt}
+							imageAlt={movie.title}
+							isCurrent={movie.id === metadataId}
+							isDisabled={!targetMediaFileId || suggestionsPending}
+							onSelect={() => targetMediaFileId && onSelect(targetMediaFileId)}
+						/>
+					);
+				})}
+			</div>
+		</>
 	);
 }
 
@@ -450,13 +530,17 @@ export function PlayerEpisodesDrawer({
 
 				<div className="custom-scrollbar flex-1 overflow-y-auto px-4 py-3">
 					{isCollectionMode ? (
-						<CollectionItemList
+						<CollectionDrawerContent
+							detailsFailed={collectionDetailsQuery.isError && collectionDetailsQuery.data === undefined}
+							onRetryDetails={() => detach(collectionDetailsQuery.refetch())}
 							isPending={collectionQuery.isPending}
 							isError={collectionQuery.isError}
 							onRetry={() => detach(collectionQuery.refetch())}
 							items={collectionItems}
 							metadataId={metadataId}
 							suggestionsPending={collectionSuggestionsQuery.isPending}
+							suggestionsFailed={collectionSuggestionsQuery.isError}
+							onRetrySuggestions={() => detach(collectionSuggestionsQuery.refetch())}
 							targetMediaFileIdFor={targetMediaFileIdFor}
 							onSelect={handleSelectEpisode}
 						/>

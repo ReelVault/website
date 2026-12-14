@@ -15,6 +15,8 @@ const syncPlaybackProgress = mock(() => Promise.resolve());
 const setUserPlayIntent = mock((_playing: boolean) => undefined);
 const playNextEpisode = mock(() => undefined);
 let queue: UpNextEntry[] = [];
+let queuePending = false;
+let queueFailed = false;
 let nextEpisode: { mediaFileId: string } | null = null;
 let pathname = "/player/file-0";
 let currentTimeValue = 110;
@@ -28,7 +30,12 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 await mock.module("@/client/hooks/use-episode-navigation", () => ({
-	useUpNext: () => ({ data: { data: queue }, isPending: false }),
+	useUpNext: () => ({
+		data: { data: queue },
+		isPending: queuePending,
+		isError: queueFailed,
+		isSuccess: !(queuePending || queueFailed),
+	}),
 	useEpisodeNeighbors: () => ({ data: undefined, isPending: true }),
 }));
 
@@ -73,6 +80,8 @@ afterEach(() => {
 	setUserPlayIntent.mockClear();
 	playNextEpisode.mockClear();
 	queue = [];
+	queuePending = false;
+	queueFailed = false;
 	nextEpisode = null;
 	pathname = "/player/file-0";
 	currentTimeValue = 110;
@@ -124,5 +133,25 @@ describe("player up-next overlay", () => {
 		const { getByTestId } = render(<PlayerNextEpisodeOverlay />);
 
 		expect(getByTestId("up-next-empty").textContent).toBe("No upcoming episodes");
+	});
+
+	test("does not claim an empty queue while the queue read is pending", () => {
+		queuePending = true;
+		nextEpisode = { mediaFileId: "file-next" };
+
+		const { queryByTestId, queryByText } = render(<PlayerNextEpisodeOverlay />);
+
+		expect(queryByText("No upcoming episodes")).toBeNull();
+		expect(queryByTestId("up-next-empty")).toBeNull();
+	});
+
+	test("does not claim an empty queue when the queue read failed", () => {
+		queueFailed = true;
+		nextEpisode = { mediaFileId: "file-next" };
+
+		const { queryByTestId, queryByText } = render(<PlayerNextEpisodeOverlay />);
+
+		expect(queryByText("No upcoming episodes")).toBeNull();
+		expect(queryByTestId("up-next-empty")).toBeNull();
 	});
 });

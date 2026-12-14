@@ -35,6 +35,7 @@ const { overwriteGetLocale } = await import("@/paraglide/runtime");
 
 overwriteGetLocale(() => "en");
 
+const SEASON_ONE_NAME = /Season 1/;
 const SEASON_TWO_NAME = /Season 2/;
 const SEASON_ONE_WATCHED = /Season 1: 1 of 1 episodes watched/;
 const SEASON_TWO_WATCHED = /Season 2: 1 of 2 episodes watched/;
@@ -200,6 +201,23 @@ describe("details seasons", () => {
 		fireEvent.click(view.getByRole("button", { name: SEASON_TWO_NAME }));
 
 		expect(episodeLists(view.container)).toEqual(["S2E1"]);
+	});
+
+	test("the picked season button announces itself as pressed, the others do not", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1"])];
+
+		const view = renderSeasons("title-multi-pressed");
+
+		const first = view.getByRole("button", { name: SEASON_ONE_NAME });
+		const second = view.getByRole("button", { name: SEASON_TWO_NAME });
+
+		expect(first.getAttribute("aria-pressed")).toBe("true");
+		expect(second.getAttribute("aria-pressed")).toBe("false");
+
+		fireEvent.click(second);
+
+		expect(first.getAttribute("aria-pressed")).toBe("false");
+		expect(second.getAttribute("aria-pressed")).toBe("true");
 	});
 
 	test("specials stay in a separate section next to the flat regular season", () => {
