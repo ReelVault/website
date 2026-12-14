@@ -1,6 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
-import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -26,7 +25,7 @@ afterAll(() => {
 const stream = { sessionId: "session-1", title: "A title", profileName: "Ada" } as unknown as AdminLiveStreamItem;
 
 describe("LiveStreamCardControls accessible names", () => {
-	test("pause, resume, log download and stop are named by their collapsed labels", () => {
+	test("all five controls are named by the stream's profile and title", () => {
 		const view = render(
 			<LiveStreamCardControls
 				stream={stream}
@@ -39,9 +38,20 @@ describe("LiveStreamCardControls accessible names", () => {
 			/>,
 		);
 
-		for (const name of [m.admin_logs_paused(), m.admin_resume(), m.admin_live_download_log(), m.admin_workers_stop_word()]) {
+		for (const name of [
+			"Pause stream for Ada: A title",
+			"Resume stream for Ada: A title",
+			"Stream details for Ada: A title",
+			"Download log of stream for Ada: A title",
+			"Stop stream for Ada: A title",
+		]) {
 			const button = view.getByRole("button", { name });
 			expect(button.getAttribute("aria-label")).toBe(name);
 		}
+
+		expect(view.queryByRole("button", { name: "Paused" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Details" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Resume" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Stop" })).toBeNull();
 	});
 });
