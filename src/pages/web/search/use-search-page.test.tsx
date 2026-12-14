@@ -4,11 +4,11 @@ import { ensureDom, registerDomSuite, unregisterDom } from "@/test-utils/registe
 import { searchPageSearchValidator } from "@/types/search-params";
 
 /**
- * With a real router: an external change of `?q=` (back/forward, a pasted
- * link) must resync the input and the search request immediately, without
- * the debounced write-back first reverting the URL to the previous query.
- * The data hook is mocked; its captured request is the observable "results"
- * side, navigate attempts and resolved URLs are the URL side.
+ * With a real router: the URL owns `?q=`. An external change (back/forward, a
+ * pasted link) adopts the input and primes the search request at once, and
+ * typing navigates at once while only the debounced URL value feeds the
+ * request. The data hook is mocked; its captured request is the observable
+ * "results" side, navigate attempts and resolved URLs are the URL side.
  */
 
 ensureDom();
@@ -147,12 +147,17 @@ describe("useSearchPage URL resync (real router)", () => {
 		expect(primedQ).toBe("external");
 	});
 
-	test("ordinary typing still debounces into the URL and the request", async () => {
+	test("ordinary typing navigates at once but debounces into the request", async () => {
 		const router = createProbeRouter("/search");
 		const attempts = trackNavigateAttempts(router);
 		const view = await renderSettled(router, "");
 
 		fireEvent.click(view.getByRole("button", { name: "type query" }));
+		// The navigate fired with the keystroke; the request still carries the
+		// previous (empty) debounced URL value.
+		expect(attempts).toHaveLength(1);
+		expect(requests.at(-1)?.q).toBe("");
+		await waitFor(() => expect(router.state.location.searchStr).toContain("q=typed"));
 		expect(requests.at(-1)?.q).toBe("");
 
 		await act(async () => {
@@ -161,6 +166,7 @@ describe("useSearchPage URL resync (real router)", () => {
 
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(requests.at(-1)?.q).toBe("typed");
+		// No second navigate: the debounced value only feeds the request.
 		expect(attempts).toHaveLength(1);
 	});
 });

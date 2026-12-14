@@ -4,11 +4,12 @@ import { validateCollectionsSearch } from "@/routes/-collections-search";
 import { ensureDom, registerDomSuite, unregisterDom } from "@/test-utils/register-dom";
 
 /**
- * With a real router: an external change of `?q=` (back/forward, a pasted
- * link) and the page's own clearFilters must resync the input and the data
- * request immediately, without the debounced write-back first reverting the
- * URL to the previous query. The data hook is mocked; its captured request
- * is the observable "results" side, the memory history is the URL side.
+ * With a real router: the URL owns `?q=`. An external change (back/forward, a
+ * pasted link) and the page's own clearFilters adopt the input and prime the
+ * data request immediately, and typing navigates at once while only the
+ * debounced URL value feeds the request. The data hook is mocked; its
+ * captured request is the observable "results" side, the memory history is
+ * the URL side.
  */
 
 ensureDom();
@@ -83,7 +84,7 @@ function trackSearches(router: ReturnType<typeof createProbeRouter>) {
 }
 
 /**
- * Counts navigate *attempts* (the hook's write-back goes through
+ * Counts navigate *attempts* (the hook's typing navigate goes through
  * `router.navigate`); committed URLs alone would hide attempts that a later
  * navigation coalesces away before they land.
  */
@@ -102,7 +103,7 @@ function trackNavigateAttempts(router: ReturnType<typeof createProbeRouter>) {
 async function renderSettled(router: ReturnType<typeof createProbeRouter>, settledQ: string) {
 	const view = render(<RouterProvider router={router} />);
 	await waitFor(() => expect(view.getByTestId("input-q").textContent).toBe(settledQ));
-	// Let the 300 ms debounce settle so the URL write-back is done.
+	// Let the 300 ms debounce settle so the debounced URL value is current.
 	await act(async () => {
 		await sleep(400);
 	});
@@ -139,15 +140,15 @@ describe("useCollectionsPage URL resync (real router)", () => {
 		});
 
 		expect(router.state.location.searchStr).toContain("q=external");
-		// The only post-push URL is the external one itself: the write-back
-		// never reverted it to the previous query in between — and it never
-		// even attempted a navigate of its own.
+		// The only post-push URL is the external one itself: nothing reverted
+		// it to the previous query in between — and the page never attempted
+		// a navigate of its own.
 		expect(seen.slice(mark)).toEqual(["?q=external"]);
 		expect(attempts).toEqual([]);
 		expect(primedQ).toBe("external");
 	});
 
-	test("clearFilters leaves a clean URL that the write-back does not revert", async () => {
+	test("clearFilters leaves a clean URL that nothing reverts", async () => {
 		const router = createProbeRouter("/collections/?q=anna&sort=name-desc");
 		const view = await renderSettled(router, "anna");
 		const seen = trackSearches(router);
@@ -163,17 +164,23 @@ describe("useCollectionsPage URL resync (real router)", () => {
 
 		expect(router.state.location.searchStr).not.toContain("q=");
 		expect(seen.slice(mark).some((entry) => entry.includes("q=anna"))).toBe(false);
-		// The only navigate attempt is clearFilters' own; the debounced
-		// write-back never fired a reverting one behind it.
+		// The only navigate attempt is clearFilters' own; the hook never fired
+		// a reverting one behind it.
 		expect(attempts).toHaveLength(1);
 	});
 
-	test("ordinary typing still debounces into the URL and the request", async () => {
+	test("ordinary typing navigates at once but debounces into the request", async () => {
 		const router = createProbeRouter("/collections/");
 		const attempts = trackNavigateAttempts(router);
 		const view = await renderSettled(router, "");
 
 		fireEvent.click(view.getByRole("button", { name: "type query" }));
+		// The navigate fired with the keystroke (this also proves the attempt
+		// tracker above observes hook navigates); the request still carries
+		// the previous (empty) debounced URL value.
+		expect(attempts).toHaveLength(1);
+		expect(requests.at(-1)?.q).toBeUndefined();
+		await waitFor(() => expect(router.state.location.searchStr).toContain("q=typed"));
 		expect(requests.at(-1)?.q).toBeUndefined();
 
 		await act(async () => {
@@ -182,8 +189,7 @@ describe("useCollectionsPage URL resync (real router)", () => {
 
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(requests.at(-1)?.q).toBe("typed");
-		// Exactly one write-back navigate carries the settled query (this also
-		// proves the attempt tracker above actually observes hook navigates).
+		// No second navigate: the debounced value only feeds the request.
 		expect(attempts).toHaveLength(1);
 	});
 });
