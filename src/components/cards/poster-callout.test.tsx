@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { resolvePosterCallout } from "@/components/cards/poster-callout.utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
@@ -13,21 +13,18 @@ const { Top10Rank } = await import("@/components/cards/top10-rank");
 afterEach(() => cleanup());
 registerDomSuite();
 
-const NOW = Date.parse("2026-11-29T00:00:00.000Z");
-const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
-
 describe("poster call-out labels", () => {
 	test("only the three server-backed labels exist, with Top 10 winning over new content", () => {
-		const freshShow = { type: "tv_show", newContent: "episodes" as const };
+		const freshShow = { newContent: "episodes" as const };
 
 		expect(resolvePosterCallout("top10", { ...freshShow, newContent: "title" })).toBe("top10");
 		expect(resolvePosterCallout(undefined, freshShow)).toBe("new_season");
-		expect(resolvePosterCallout(undefined, { type: "movie", newContent: "title" })).toBe("recently_added");
-		expect(resolvePosterCallout(undefined, { type: "movie" })).toBeNull();
+		expect(resolvePosterCallout(undefined, { newContent: "title" })).toBe("recently_added");
+		expect(resolvePosterCallout(undefined, {})).toBeNull();
 	});
 
 	test("one absolute ribbon renders at a time without role=img", () => {
-		const top10 = render(<PosterCallout callout="top10" metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
+		const top10 = render(<PosterCallout callout="top10" metadata={{ title: "Film", newContent: "title" }} />);
 		expect(top10.getByText("Top 10")).not.toBeNull();
 		expect(top10.queryByText("Recently added")).toBeNull();
 		expect(top10.container.querySelector('[role="img"]')).toBeNull();
@@ -35,11 +32,11 @@ describe("poster call-out labels", () => {
 		expect(top10.container.firstElementChild?.className).toContain("pointer-events-none");
 		cleanup();
 
-		const empty = render(<PosterCallout metadata={{ type: "movie", title: "Old film" }} />);
+		const empty = render(<PosterCallout metadata={{ title: "Old film" }} />);
 		expect(empty.container.textContent).toBe("");
 		cleanup();
 
-		const show = render(<PosterCallout metadata={{ type: "tv_show", title: "Series", newContent: "episodes" }} />);
+		const show = render(<PosterCallout metadata={{ title: "Series", newContent: "episodes" }} />);
 		expect(show.getByText("New season")).not.toBeNull();
 		expect(show.getByText("New content in Series")).not.toBeNull();
 	});
@@ -58,23 +55,28 @@ describe("poster call-out labels", () => {
 describe("new-content-badge", () => {
 	describe("optional new-content field", () => {
 		test("series get a New season ribbon and movies get Recently added", () => {
-			// PosterCallout resolves the 14-day window against the real clock; pin it to NOW so the fixture does not age out.
-			const now = spyOn(Date, "now").mockReturnValue(NOW);
-			const show = render(<PosterCallout metadata={{ type: "tv_show", title: "Series", latestMediaCreatedAt: daysAgo(2) }} />);
+			const show = render(<PosterCallout metadata={{ title: "Series", newContent: "episodes" }} />);
 			expect(show.getByText("New season")).not.toBeNull();
 			expect(show.getByText("New content in Series")).not.toBeNull();
 			expect(show.container.querySelector('[role="img"]')).toBeNull();
 			expect(show.getByText("New season").parentElement?.className).toContain("absolute");
 			cleanup();
 
-			const movie = render(<PosterCallout metadata={{ type: "movie", title: "Film", newContent: "title" }} />);
+			const movie = render(<PosterCallout metadata={{ title: "Film", newContent: "title" }} />);
 			expect(movie.getByText("Recently added")).not.toBeNull();
 			expect(movie.getByText("New content in Film")).not.toBeNull();
-			now.mockRestore();
 		});
 
 		test("cards without the field render no ribbon", () => {
-			const view = render(<PosterCallout metadata={{ type: "movie", title: "Old film" }} />);
+			const view = render(<PosterCallout metadata={{ title: "Old film" }} />);
+
+			expect(view.container.textContent).toBe("");
+		});
+
+		test("an explicit null from the server renders no ribbon, even with a fresh media date", () => {
+			const view = render(
+				<PosterCallout metadata={{ title: "Old film", newContent: null, latestMediaCreatedAt: "2026-11-28T00:00:00.000Z" }} />,
+			);
 
 			expect(view.container.textContent).toBe("");
 		});

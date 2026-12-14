@@ -95,6 +95,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 								}}
 								className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 								title={m.admin_audit_copy_resource_id()}
+								aria-label={m.admin_audit_copy_resource_id()}
 							>
 								<CopyIcon copied={resourceCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
 							</button>
@@ -118,6 +119,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 									}}
 									className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 									title={m.admin_audit_copy_actor_id()}
+									aria-label={m.admin_audit_copy_actor_id()}
 								>
 									<CopyIcon copied={actorCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
 								</button>
@@ -141,6 +143,7 @@ export function AuditDetailInspector({ entry }: { entry: AuditEntryItem }) {
 									}}
 									className="hover:text-foreground pointer-coarse:-my-3.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
 									title={m.admin_audit_copy_ip()}
+									aria-label={m.admin_audit_copy_ip()}
 								>
 									<CopyIcon copied={ipCopy.hasCopied} className="size-3" copiedClassName="text-primary" />
 								</button>

@@ -202,6 +202,7 @@ export function WorkerOperationCard({ operation, cancelling, resuming, resumeOpe
 									onClick={() => detach(() => copy(operation.id, m.admin_worker_operation_id_word()))}
 									className="text-muted-foreground hover:text-foreground"
 									title={m.admin_worker_copy_operation_id()}
+									aria-label={m.admin_worker_copy_operation_id()}
 								>
 									<CopyIcon copied={hasCopied} className="size-2.5" copiedClassName="text-primary" />
 								</button>

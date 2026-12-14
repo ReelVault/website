@@ -9,5 +9,9 @@ export function CopyIcon({
 	className?: string;
 	copiedClassName?: string;
 }) {
-	return copied ? <Check className={`${className} ${copiedClassName}`} /> : <Copy className={className} />;
+	return copied ? (
+		<Check className={`${className} ${copiedClassName}`} aria-hidden="true" />
+	) : (
+		<Copy className={className} aria-hidden="true" />
+	);
 }

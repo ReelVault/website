@@ -1,5 +1,5 @@
+import type { MetadataNewContentFields } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
-import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 import { resolvePosterCallout } from "./poster-callout.utils";
 
 /** One Netflix-style ribbon at the bottom of a poster; new-content detection stays in the shared util. */
@@ -7,7 +7,7 @@ export function PosterCallout({
 	metadata,
 	callout,
 }: {
-	metadata: { title: string } & OptionalNewContentFields;
+	metadata: { title: string } & MetadataNewContentFields;
 	callout?: "top10" | undefined;
 }) {
 	const kind = resolvePosterCallout(callout, metadata);
