@@ -129,7 +129,7 @@ function NotificationItem({
 					size="icon-xs"
 					className="absolute top-2 right-2"
 					title={m.components_navbar_mark_read()}
-					aria-label={m.components_navbar_mark_read()}
+					aria-label={m.components_navbar_mark_read_named({ title })}
 					disabled={isMarkingRead}
 					onClick={() => onMarkRead(notification.id)}
 				>
