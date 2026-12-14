@@ -197,8 +197,6 @@ export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
 	"title",
 	"releaseDate",
 	"rating",
-	"matchScore",
-	"hasMissingTranslation",
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
@@ -256,7 +254,6 @@ export const mediaFileListFields = defineFields<MediaFileListItem>()(
 	"movieId",
 	"isDefault",
 	"fileName",
-	"filePath",
 	"size",
 	"duration",
 	"bitRate",
@@ -309,7 +306,16 @@ export type EpisodeDetailsItem = SelectFields<EpisodeWithRelations, typeof episo
 
 export const personDetailsFields = defineFields<Person>()("id", "name", "imageId", "biography", "birthday", "knownCredits", "updatedAt");
 
-export const profileListFields = defineFields<Profile>()("id", "userId", "name", "avatarUrl", "pin", "policyId", "createdAt", "updatedAt");
+export const profileListFields = defineFields<Profile>()(
+	"id",
+	"userId",
+	"name",
+	"avatarUrl",
+	"hasPin",
+	"policyId",
+	"createdAt",
+	"updatedAt",
+);
 
 /** History card leaves only: title/backdrop identity, watched stamp, minutes, season/episode numbers. */
 export const watchedHistoryFields = defineFields<WatchedHistoryWithRelations>()(
@@ -351,7 +357,6 @@ export const personAdminFields = defineFields<Person>()("id", "name", "imageId")
 export const adminMediaFileFields = defineFields<MediaFileListItem>()(
 	"id",
 	"fileName",
-	"filePath",
 	"formatName",
 	"duration",
 	"size",

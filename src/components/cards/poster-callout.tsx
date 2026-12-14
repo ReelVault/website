@@ -7,7 +7,7 @@ export function PosterCallout({
 	metadata,
 	callout,
 }: {
-	metadata: { title: string } & MetadataNewContentFields;
+	metadata: { title: string } & Partial<MetadataNewContentFields>;
 	callout?: "top10" | undefined;
 }) {
 	const kind = resolvePosterCallout(callout, metadata);

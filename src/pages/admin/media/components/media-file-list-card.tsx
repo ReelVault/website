@@ -14,7 +14,7 @@ import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { MediaFileListContextMenu } from "./media-file-list-context-menu";
 
-type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields> & Pick<MediaFileListItem, "configuration">;
 
 interface MediaFileListCardProps {
 	file: MediaListRow;
@@ -47,7 +47,7 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 							</div>
 							<div className="min-w-0">
 								<p className="text-foreground truncate text-sm font-semibold tracking-tight">{file.fileName}</p>
-								<p className="text-muted-foreground mt-0.5 truncate font-mono text-xs">{file.filePath}</p>
+								<p className="text-muted-foreground mt-0.5 truncate font-mono text-xs">{file.configuration?.filePath}</p>
 							</div>
 						</div>
 

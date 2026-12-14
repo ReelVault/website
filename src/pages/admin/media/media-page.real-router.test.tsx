@@ -121,7 +121,7 @@ function bootstrapFor(granted: Permission[]): Viewer {
 			apiContractVersion: "1.4.0",
 			minWebVersion: "1.4.0",
 			status: "ok",
-			capabilities: { trickplay: true, downloads: true },
+			capabilities: { trickplay: true, downloads: true, cast: false, discovery: false },
 		},
 		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
@@ -138,7 +138,7 @@ function bootstrapFor(granted: Permission[]): Viewer {
 			},
 			profile: null,
 			permissions: granted,
-			capabilities: { trickplay: true, downloads: true },
+			capabilities: { trickplay: true, downloads: true, cast: false, discovery: false },
 			profileSelectionRequired: false,
 		},
 		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },

@@ -19,15 +19,22 @@ type MutationParam = Parameters<typeof useMetadataForm>[1];
 
 const metadata = {
 	title: "A title",
-	sortTitle: null,
-	numberingMode: null,
 	originalTitle: null,
 	tagline: null,
 	status: null,
 	releaseDate: "",
-	budget: null,
-	revenue: null,
 	overview: null,
+	configuration: {
+		stableKey: "title-key",
+		primaryProviderId: null,
+		sortTitle: null,
+		numberingMode: null,
+		budget: null,
+		revenue: null,
+		popularity: 0,
+		matchScore: null,
+		hasMissingTranslation: false,
+	},
 } as unknown as MetadataParam;
 
 afterEach(() => {

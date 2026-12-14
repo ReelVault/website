@@ -106,6 +106,7 @@ function updateStatus(actions: NonNullable<AdminUpdateStatus["actions"]>, job: A
 		webLastErrorCode: null,
 		lastCheckedAt: null,
 		webRequiresServerUpdate: false,
+		contractCompatibility: "matching",
 		actions,
 	};
 }

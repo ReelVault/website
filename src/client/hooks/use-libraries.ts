@@ -96,9 +96,9 @@ export function useAdminLibraries() {
 	const librariesQuery = useQuery({
 		queryKey: libraryKeys.admin(),
 		queryFn: async () => {
-			// Paths are an opt-in fragment now; the admin list renders them, so they are
-			// requested and normalized to an array once here instead of at every consumer.
-			const res = await fetchAllPages((page) => reelvault.libraries.list({ include: ["paths"], limit: 100, page }));
+			// Paths and policy are opt-in fragments now; the admin list renders them, so they
+			// are requested and paths normalized to an array once here instead of at every consumer.
+			const res = await fetchAllPages((page) => reelvault.libraries.list({ include: ["paths", "configuration"], limit: 100, page }));
 			return { ...res, data: res.data.map((library) => ({ ...library, paths: library.paths ?? [] })) };
 		},
 	});

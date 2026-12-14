@@ -50,6 +50,12 @@ await mockClientResource({
 					cancelledItems: 0,
 					progressPercent: operationStatus === "completed" ? 100 : 50,
 					etaMs: null,
+					scanPhase: null,
+					totalFiles: 0,
+					analyzedFiles: 0,
+					changedFiles: 0,
+					skippedFiles: 0,
+					failedFiles: 0,
 					createdAt: "2026-01-01T00:00:00.000Z",
 					updatedAt: "2026-01-01T00:00:00.000Z",
 				} satisfies WorkerOperation);
@@ -128,7 +134,7 @@ describe("admin-metadata-projection", () => {
 
 			expect(getAllCalls).toHaveLength(1);
 			expect(getAllCalls[0]).toMatchObject({
-				fields: "id,type,title,releaseDate,rating,matchScore,hasMissingTranslation,images.imageType,images.data.id,images.data.updatedAt",
+				fields: "id,type,title,releaseDate,rating,images.imageType,images.data.id,images.data.updatedAt",
 				page: 1,
 				limit: 20,
 				sortBy: "createdAt",

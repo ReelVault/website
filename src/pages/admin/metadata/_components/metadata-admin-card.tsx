@@ -41,7 +41,6 @@ export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, se
 	const rating = formatRating(item.rating?.avgScore ?? 0);
 	const isMovie = item.type === "movie";
 	const year = item.releaseDate ? getYearFromDate(item.releaseDate) : "—";
-	const lowConfidence = item.matchScore !== null && item.matchScore < 0.75;
 	const refreshMetadataMutation = useRefreshMetadata();
 	const refreshImagesMutation = useRefreshMetadataImages();
 
@@ -78,26 +77,12 @@ export function MetadataAdminCard({ item, isOrphanView, isDeleting, onDelete, se
 							className="object-cover group-hover:scale-[1.03] group-hover:opacity-50"
 						/>
 
-						{(Boolean(isOrphanView) || lowConfidence || item.hasMissingTranslation) && (
+						{isOrphanView && (
 							<div className="absolute top-2 left-2 flex flex-col items-start gap-1.5">
-								{isOrphanView && (
-									<Badge variant="warning-outline">
-										<AlertTriangle className="size-2.5" />
-										{m.admin_metadata_no_file_chip()}
-									</Badge>
-								)}
-								{lowConfidence && (
-									<Badge variant="warning-outline">
-										<AlertTriangle className="size-2.5" />
-										{m.common_percent_value({ value: Math.round((item.matchScore ?? 0) * 100) })}
-									</Badge>
-								)}
-								{item.hasMissingTranslation && (
-									<Badge variant="warning-outline">
-										<AlertTriangle className="size-2.5" />
-										{m.admin_metadata_no_pl_fallback()}
-									</Badge>
-								)}
+								<Badge variant="warning-outline">
+									<AlertTriangle className="size-2.5" />
+									{m.admin_metadata_no_file_chip()}
+								</Badge>
 							</div>
 						)}
 					</AspectRatio>

@@ -156,7 +156,10 @@ describe("quick-connect-code-switch", () => {
 		});
 
 		test("a login code the approval itself refuses is redeemed only after the user confirms the sign-in", async () => {
-			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({ code: CODE });
+			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({
+				code: CODE,
+				initiator: { userAgent: null, address: null, initiatedAt: new Date().toISOString() },
+			});
 			spyOn(reelvault.auth, "authorizeQuickConnect").mockRejectedValue(
 				new ReelVaultError(400, "Bad Request", { code: "quick_connect.code_requires_redeem" }, AUTHORIZE_URL),
 			);
@@ -187,7 +190,10 @@ describe("quick-connect-code-switch", () => {
 		});
 
 		test("any other refusal keeps the approve error and redeems nothing", async () => {
-			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({ code: CODE });
+			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({
+				code: CODE,
+				initiator: { userAgent: null, address: null, initiatedAt: new Date().toISOString() },
+			});
 			const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockRejectedValue(
 				new ReelVaultError(500, "Internal Server Error", {}, AUTHORIZE_URL),
 			);

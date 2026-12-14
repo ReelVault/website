@@ -45,7 +45,7 @@ export default function MediaFileEditor() {
 				qualityTag: mediaFile.qualityTag ?? "",
 				source: mediaFile.source ?? "",
 				fileName: mediaFile.fileName,
-				filePath: mediaFile.filePath,
+				filePath: mediaFile.configuration?.filePath ?? "",
 				formatName: mediaFile.formatName ?? "",
 				duration: mediaFile.duration?.toString() ?? "",
 				size: mediaFile.size?.toString() ?? "",

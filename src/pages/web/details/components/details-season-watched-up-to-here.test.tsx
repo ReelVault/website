@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
+import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

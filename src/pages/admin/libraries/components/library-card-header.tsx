@@ -50,7 +50,7 @@ export function LibraryCardHeader({
 }: LibraryCardHeaderProps) {
 	const { hasCopied, copy } = useCopyToClipboard();
 	const isMovie = lib.type === "movies";
-	const globalStorageMode = formatStorageMode(lib.metadataStorageMode);
+	const globalStorageMode = formatStorageMode(lib.configuration?.metadataStorageMode);
 
 	const handleCopyId = () => copy(lib.id, m.admin_libraries_library_id());
 

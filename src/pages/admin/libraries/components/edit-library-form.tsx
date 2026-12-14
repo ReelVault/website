@@ -39,14 +39,17 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	const { updateLibrary, deleteLibrary, isUpdating: isSubmitting } = useAdminLibraries();
 	const providerRowId = useId();
 
+	const configuration = library.configuration;
 	const [name, setName] = useState(library.name);
 	const [type, setType] = useState<LibraryWithRelations["type"]>(library.type);
 	const [icon, setIcon] = useState<string | null>(library.icon);
-	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(library.sidecarFlavor);
-	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(library.metadataLanguage ?? null);
-	const [trickplayStorageMode, setTrickplayStorageMode] = useState<TrickplayStorageMode | null>(library.trickplayStorageMode ?? null);
-	const [trickplayAutoOnRefresh, setTrickplayAutoOnRefresh] = useState<boolean | null>(library.trickplayAutoOnRefresh ?? null);
-	const [subtitleStorageMode, setSubtitleStorageMode] = useState<TrickplayStorageMode | null>(library.subtitleStorageMode ?? null);
+	const [sidecarFlavor, setSidecarFlavor] = useState<SidecarFlavor>(configuration?.sidecarFlavor ?? "reelvault");
+	const [metadataLanguage, setMetadataLanguage] = useState<string | null>(configuration?.metadataLanguage ?? null);
+	const [trickplayStorageMode, setTrickplayStorageMode] = useState<TrickplayStorageMode | null>(
+		configuration?.trickplayStorageMode ?? null,
+	);
+	const [trickplayAutoOnRefresh, setTrickplayAutoOnRefresh] = useState<boolean | null>(configuration?.trickplayAutoOnRefresh ?? null);
+	const [subtitleStorageMode, setSubtitleStorageMode] = useState<TrickplayStorageMode | null>(configuration?.subtitleStorageMode ?? null);
 	const [paths, setPaths] = useState<PathField[]>(() =>
 		library.paths.map((p) =>
 			createPathField(

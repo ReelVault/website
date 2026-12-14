@@ -1,11 +1,10 @@
 import type { MediaFileListItem } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Clock, Download, FileVideo, FolderOpen, HardDrive, Layers, Monitor, Play, RefreshCw, Subtitles, Volume2 } from "lucide-react";
-import { Suspense, startTransition, useState } from "react";
+import { Suspense, useState } from "react";
 import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useMePermissions } from "@/client/hooks/use-viewer";
-import { CopyIcon } from "@/components/copy-icon";
 import { preloadOfflineDownloadDialog, preloadReassignMediaFileDialog } from "@/components/lazy-dialog-preloads";
 import { LazyOfflineDownloadDialog, LazyReassignMediaFileDialog } from "@/components/lazy-dialogs";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +13,6 @@ import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
-import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatAudioChannels, formatBitrate } from "@/utils/format-utils";
@@ -38,9 +36,7 @@ function MediaFileHeader({
 	canPlay,
 	canManageFiles,
 	downloadsEnabled,
-	copied,
 	isRefreshing,
-	onCopyPath,
 	onOpenDownloadDialog,
 	onOpenReassignDialog,
 	onWarmDownloadDialog,
@@ -51,9 +47,7 @@ function MediaFileHeader({
 	canPlay: boolean;
 	canManageFiles: boolean;
 	downloadsEnabled: boolean;
-	copied: boolean;
 	isRefreshing: boolean;
-	onCopyPath: () => void;
 	onOpenDownloadDialog: () => void;
 	onOpenReassignDialog: () => void;
 	onWarmDownloadDialog: () => void;
@@ -61,110 +55,89 @@ function MediaFileHeader({
 	onRefresh: () => void;
 }) {
 	return (
-		<>
-			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-				<div className="flex min-w-0 flex-1 items-start gap-3.5">
-					<div className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl shadow-xs">
-						<FileVideo className="size-5" />
-					</div>
-					<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-						<div className="flex flex-wrap items-center gap-2">
-							<h4 className="text-foreground text-base font-bold tracking-tight">
-								{file.edition ?? (file.qualityTag ? m.web_episode_version_version({ qualityTag: file.qualityTag }) : file.fileName)}
-							</h4>
-							{file.qualityTag !== null && <Badge size="sm">{file.qualityTag}</Badge>}
-							{file.isDefault && (
-								<Badge variant="secondary" size="sm">
-									{m.admin_users_default()}
-								</Badge>
-							)}
-							{file.source !== null && (
-								<Badge variant="outline" size="sm" font="mono">
-									{file.source}
-								</Badge>
-							)}
-							{file.formatName !== null && (
-								<Badge variant="outline" size="sm" font="mono">
-									{file.formatName}
-								</Badge>
-							)}
-						</div>
-						<p className="text-muted-foreground/90 truncate font-mono text-xs">{file.fileName}</p>
-					</div>
+		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex min-w-0 flex-1 items-start gap-3.5">
+				<div className="bg-primary/10 text-primary flex size-11 shrink-0 items-center justify-center rounded-xl shadow-xs">
+					<FileVideo className="size-5" />
 				</div>
-
-				<div className="flex shrink-0 items-center gap-2">
-					{canPlay && (
-						<Button
-							variant="outline"
-							size="sm"
-							disabled={!downloadsEnabled}
-							title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
-							aria-label={m.components_media_file_download_named({ fileName: file.fileName })}
-							onClick={onOpenDownloadDialog}
-							onPointerEnter={onWarmDownloadDialog}
-							onFocus={onWarmDownloadDialog}
-						>
-							<Download className="text-primary size-3.5" />
-							<span className="hidden sm:inline">{m.components_offline_download_short()}</span>
-						</Button>
-					)}
-					{canManageFiles && (
-						<>
-							<Button
-								variant="outline"
-								size="icon"
-								onClick={onOpenReassignDialog}
-								onPointerEnter={onWarmReassignDialog}
-								onFocus={onWarmReassignDialog}
-								aria-label={m.components_media_file_change_metadata_assignment_named({ fileName: file.fileName })}
-								title={m.components_media_file_change_metadata_assignment()}
-							>
-								<Layers className="text-primary size-4" />
-							</Button>
-							<Button
-								variant="outline"
-								size="icon"
-								disabled={isRefreshing}
-								onClick={onRefresh}
-								aria-label={m.components_media_file_refresh_ffprobe_named({ fileName: file.fileName })}
-								title={m.components_media_file_refresh_ffprobe()}
-							>
-								<RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
-							</Button>
-						</>
-					)}
-					<PluginSlotHost name="media-file-card-actions" params={{ mediaFileId: file.id }} />
-					<Button
-						nativeButton={false}
-						render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
-						aria-label={m.components_metadata_card_play_title({ title: file.fileName })}
-					>
-						<Play data-icon="inline-start" className="size-4 fill-current" aria-hidden="true" />
-						{m.components_metadata_card_play()}
-					</Button>
+				<div className="flex min-w-0 flex-1 flex-col gap-1.5">
+					<div className="flex flex-wrap items-center gap-2">
+						<h4 className="text-foreground text-base font-bold tracking-tight">
+							{file.edition ?? (file.qualityTag ? m.web_episode_version_version({ qualityTag: file.qualityTag }) : file.fileName)}
+						</h4>
+						{file.qualityTag !== null && <Badge size="sm">{file.qualityTag}</Badge>}
+						{file.isDefault && (
+							<Badge variant="secondary" size="sm">
+								{m.admin_users_default()}
+							</Badge>
+						)}
+						{file.source !== null && (
+							<Badge variant="outline" size="sm" font="mono">
+								{file.source}
+							</Badge>
+						)}
+						{file.formatName !== null && (
+							<Badge variant="outline" size="sm" font="mono">
+								{file.formatName}
+							</Badge>
+						)}
+					</div>
+					<p className="text-muted-foreground/90 truncate font-mono text-xs">{file.fileName}</p>
 				</div>
 			</div>
 
-			<div className="flex flex-col gap-1.5">
-				<span className="text-muted-foreground text-xs font-semibold">{m.components_media_file_disk_path()}</span>
-				<div className="border-border/70 bg-background flex items-center justify-between gap-3 rounded-lg border p-3">
-					<span className="text-foreground/90 flex-1 font-mono text-xs break-all select-all" title={file.filePath}>
-						{file.filePath}
-					</span>
+			<div className="flex shrink-0 items-center gap-2">
+				{canPlay && (
 					<Button
 						variant="outline"
-						size="xs"
-						onClick={onCopyPath}
-						className="shrink-0"
-						aria-label={m.components_media_file_copy_path_named({ fileName: file.fileName })}
+						size="sm"
+						disabled={!downloadsEnabled}
+						title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
+						aria-label={m.components_media_file_download_named({ fileName: file.fileName })}
+						onClick={onOpenDownloadDialog}
+						onPointerEnter={onWarmDownloadDialog}
+						onFocus={onWarmDownloadDialog}
 					>
-						<CopyIcon copied={copied} className="size-3" />
-						<span>{copied ? m.common_copied() : m.common_copy()}</span>
+						<Download className="text-primary size-3.5" />
+						<span className="hidden sm:inline">{m.components_offline_download_short()}</span>
 					</Button>
-				</div>
+				)}
+				{canManageFiles && (
+					<>
+						<Button
+							variant="outline"
+							size="icon"
+							onClick={onOpenReassignDialog}
+							onPointerEnter={onWarmReassignDialog}
+							onFocus={onWarmReassignDialog}
+							aria-label={m.components_media_file_change_metadata_assignment_named({ fileName: file.fileName })}
+							title={m.components_media_file_change_metadata_assignment()}
+						>
+							<Layers className="text-primary size-4" />
+						</Button>
+						<Button
+							variant="outline"
+							size="icon"
+							disabled={isRefreshing}
+							onClick={onRefresh}
+							aria-label={m.components_media_file_refresh_ffprobe_named({ fileName: file.fileName })}
+							title={m.components_media_file_refresh_ffprobe()}
+						>
+							<RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
+						</Button>
+					</>
+				)}
+				<PluginSlotHost name="media-file-card-actions" params={{ mediaFileId: file.id }} />
+				<Button
+					nativeButton={false}
+					render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
+					aria-label={m.components_metadata_card_play_title({ title: file.fileName })}
+				>
+					<Play data-icon="inline-start" className="size-4 fill-current" aria-hidden="true" />
+					{m.components_metadata_card_play()}
+				</Button>
 			</div>
-		</>
+		</div>
 	);
 }
 
@@ -378,7 +351,6 @@ function SubtitleStreams({ subtitles }: { subtitles: SubtitleStream[] }) {
 }
 
 export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
-	const { hasCopied: copied, copy } = useCopyToClipboard();
 	const [showDownloadDialog, setShowDownloadDialog] = useState(false);
 	const [showReassignDialog, setShowReassignDialog] = useState(false);
 	const { hasPermission, capabilities } = useMePermissions();
@@ -388,13 +360,6 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 	const { library } = useLibraryLookup();
 	const isMovie = library(file.libraryId)?.type === "movies";
 	const isRefreshing = refreshingMediaFileId === file.id;
-
-	const handleCopyPath = () => {
-		// startTransition consumes the async work without a floating promise chain.
-		startTransition(async () => {
-			await copy(file.filePath, m.components_media_file_path_word());
-		});
-	};
 
 	const handleOpenDownloadDialog = () => setShowDownloadDialog(true);
 	const handleOpenReassignDialog = () => setShowReassignDialog(true);
@@ -410,9 +375,7 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 					canPlay={hasPermission("playback.play")}
 					canManageFiles={canManageFiles}
 					downloadsEnabled={downloadsEnabled}
-					copied={copied}
 					isRefreshing={isRefreshing}
-					onCopyPath={handleCopyPath}
 					onOpenDownloadDialog={handleOpenDownloadDialog}
 					onOpenReassignDialog={handleOpenReassignDialog}
 					onWarmDownloadDialog={handleWarmDownloadDialog}

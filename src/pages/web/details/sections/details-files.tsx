@@ -1,7 +1,7 @@
 import type { ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { Clock, FileVideo, Folder, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
+import { Clock, FileVideo, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
 import { useId } from "react";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMediaFilesByMetadata, useRefreshMediaFile } from "@/client/hooks/use-media";
@@ -25,7 +25,7 @@ import { getVersionLabel } from "@/pages/player/utils/player-utils";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
 import { formatDuration } from "@/utils/duration-utils";
-import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
+import { formatFileSize } from "@/utils/file-utils";
 import { formatBitrate } from "@/utils/format-utils";
 import { DetailsSection } from "../components/details-section";
 
@@ -80,15 +80,14 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 		const file = group.find((candidate) => playback?.fileProgress?.[candidate.id] !== undefined) ?? group[0];
 		if (!file) return [];
 
-		return [{ file, copies: group.length, paths: group.map((candidate) => parentFolderPath(candidate.filePath)) }];
+		return [{ file, copies: group.length }];
 	});
 
 	return (
 		<DetailsSection title={m.web_available_video_versions()}>
 			<div className="flex flex-col gap-3">
-				{versions.map(({ file, copies, paths }, index) => {
+				{versions.map(({ file, copies }, index) => {
 					const versionTitle = getVersionLabel(file.edition, file.qualityTag, index);
-					const parentPath = paths[0] ?? "";
 
 					// Server returns per-file playback status (fileProgress) — index by file id.
 					const progress = playback?.fileProgress?.[file.id];
@@ -156,12 +155,6 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 													</Badge>
 												)}
 											</div>
-											{parentPath && (
-												<span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs" title={parentPath}>
-													<Folder className="size-3.5 shrink-0" aria-hidden="true" />
-													<span className="truncate">{m.web_file_folder_line({ folder: parentPath })}</span>
-												</span>
-											)}
 										</div>
 									</div>
 

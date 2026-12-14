@@ -295,7 +295,20 @@ export function useBulkDeleteMetadata() {
 /** Force-refreshes the artwork of the selected titles in requests of at most 50 (see `useBulkRefresh`). */
 export function useBulkRefreshMetadataImages() {
 	return useBulkRefresh({
-		send: (metadataIds) => reelvault.metadata.bulkRefreshImages(metadataIds),
+		send: async (metadataIds) => {
+			const results: Array<{ id: string; status: "ok" | "error" }> = [];
+			for (const id of metadataIds) {
+				try {
+					await reelvault.metadata.refresh(id, { scope: "images" });
+					results.push({ id, status: "ok" });
+				} catch {
+					results.push({ id, status: "error" });
+				}
+			}
+			const ok = results.filter((result) => result.status === "ok").length;
+
+			return { dryRun: false, summary: { ok, failed: results.length - ok, skipped: 0 }, results };
+		},
 		invalidationKeys: [metadataKeys.adminAll()],
 		successMessage: (count) => m.admin_bulk_metadata_artwork_refreshed({ count }),
 	});

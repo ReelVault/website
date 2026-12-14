@@ -36,7 +36,7 @@ await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackProgress
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { DetailsFiles } = await import("@/pages/web/details/sections/details-files");
 
-function makeFile(id: string, filePath: string, fileName = "movie.mkv", edition = "Remux"): MediaFile {
+function makeFile(id: string, fileName = "movie.mkv", edition = "Remux"): MediaFile {
 	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
@@ -48,7 +48,6 @@ function makeFile(id: string, filePath: string, fileName = "movie.mkv", edition 
 		edition,
 		episodeId: null,
 		fileName,
-		filePath,
 		formatName: "matroska",
 		isDefault: false,
 		isEnabled: true,
@@ -68,19 +67,12 @@ registerDomSuite(() => {
 });
 
 describe("duplicate video versions", () => {
-	test("copies with the same name and size get a badge and distinct parent folders", () => {
-		files = [
-			makeFile("file-a", "/media/primary/Anthology/movie.mkv"),
-			makeFile("file-b", "/media/backup/Anthology/movie.mkv"),
-			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv", "Extended"),
-		];
+	test("copies with the same name and size collapse into one row with a copies badge", () => {
+		files = [makeFile("file-a"), makeFile("file-b"), makeFile("file-c", "other.mkv", "Extended")];
 
 		const view = render(<DetailsFiles metadataId="title-1" />);
 
 		expect(view.getAllByText("2 copies")).toHaveLength(1);
-		expect(view.getAllByText("Folder: /media/primary/Anthology")).toHaveLength(1);
-		expect(view.getAllByText("Folder: /media/primary/Extras")).toHaveLength(1);
-		expect(view.queryByText("Folder: /media/backup/Anthology")).toBeNull();
 		expect(view.queryByText("2 copies", { selector: "h3" })).toBeNull();
 		expect(view.getAllByRole("link", { name: PLAY_LINK }).map((link) => link.getAttribute("href"))).toEqual([
 			"/player/file-a",
@@ -92,7 +84,7 @@ describe("duplicate video versions", () => {
 	});
 
 	test("a single version keeps no copies badge", () => {
-		files = [makeFile("file-a", "/media/primary/Anthology/movie.mkv")];
+		files = [makeFile("file-a")];
 
 		const view = render(<DetailsFiles metadataId="title-1" />);
 
@@ -114,10 +106,7 @@ describe("duplicate video versions", () => {
 	});
 
 	test("a server play refusal stays visible at every version play action", () => {
-		files = [
-			makeFile("file-a", "/media/primary/Anthology/movie.mkv"),
-			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv", "Extended"),
-		];
+		files = [makeFile("file-a"), makeFile("file-c", "other.mkv", "Extended")];
 
 		const view = render(<DetailsFiles metadataId="title-1" actions={{ play: { allowed: false, code: "play.no_files" } }} />);
 

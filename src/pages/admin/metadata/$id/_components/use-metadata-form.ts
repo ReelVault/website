@@ -56,17 +56,19 @@ export function seedFromMetadata(metadata: MetadataQueryData): {
 	overview: string;
 	lockedFields: string[];
 } {
+	const configuration = metadata.configuration;
+
 	return {
 		basic: {
 			title: metadata.title,
-			sortTitle: metadata.sortTitle ?? "",
-			numberingMode: metadata.numberingMode ?? "",
+			sortTitle: configuration?.sortTitle ?? "",
+			numberingMode: configuration?.numberingMode ?? "",
 			originalTitle: metadata.originalTitle ?? "",
 			tagline: metadata.tagline ?? "",
 			status: metadata.status ?? "",
 			releaseDate: normalizeReleaseDateSeed(metadata.releaseDate),
-			budget: metadata.budget?.toString() ?? "",
-			revenue: metadata.revenue?.toString() ?? "",
+			budget: configuration?.budget?.toString() ?? "",
+			revenue: configuration?.revenue?.toString() ?? "",
 		},
 		overview: metadata.overview ?? "",
 		lockedFields: [],

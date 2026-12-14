@@ -67,7 +67,7 @@ export async function refreshMetadataEntity(queryClient: QueryClient, metadataId
 
 export async function refreshMetadataImagesEntity(queryClient: QueryClient, metadataId: string): Promise<void> {
 	try {
-		await reelvault.metadata.refreshImages(metadataId, { force: true });
+		await reelvault.metadata.refresh(metadataId, { scope: "images" });
 	} catch (error) {
 		toastError(m.toast_artwork_fetch_failed(), error);
 

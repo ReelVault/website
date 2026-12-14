@@ -32,7 +32,6 @@ function fakeFile(index: number) {
 	return {
 		id: `file-${index + 1}`,
 		fileName: index === TOTAL - 1 ? "needle-second-page.mkv" : `file-${index + 1}.mkv`,
-		filePath: `/library/file-${index + 1}.mkv`,
 		edition: null,
 		qualityTag: null,
 		source: null,

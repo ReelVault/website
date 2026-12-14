@@ -53,7 +53,7 @@ function bootstrapFor(role: string, permissions: Permission[]): Viewer {
 			apiContractVersion: "1.4.0",
 			minWebVersion: "1.4.0",
 			status: "ok",
-			capabilities: { trickplay: true, downloads: true },
+			capabilities: { trickplay: true, downloads: true, cast: false, discovery: false },
 		},
 		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {

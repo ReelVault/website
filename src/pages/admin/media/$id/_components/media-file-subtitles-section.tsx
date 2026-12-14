@@ -1,27 +1,18 @@
-import type { AdminMediaFile } from "./admin-media-file";
-import { FileText, Subtitles, Upload } from "lucide-react";
+import { Subtitles, Upload } from "lucide-react";
 import { useState } from "react";
-import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { SubtitleTrackBadges } from "@/pages/player/components/player-subtitle-track-badges";
 import { isBitmapSubtitle } from "@/pages/player/utils/player.types";
 import { m } from "@/paraglide/messages";
-import { useCopyToClipboard } from "@/utils/clipboard-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 import { MediaFileSubtitleUploadForm } from "./media-file-subtitle-upload-form";
 
 const EMPTY_SUBTITLES: NonNullable<AdminMediaFile["subtitles"]> = [];
 
-export function MediaFileSubtitlesSection({
-	mediaFileId,
-	subtitles,
-}: {
-	mediaFileId: string;
-	subtitles?: AdminMediaFile["subtitles"];
-}) {
+export function MediaFileSubtitlesSection({ mediaFileId, subtitles }: { mediaFileId: string; subtitles?: AdminMediaFile["subtitles"] }) {
 	const subtitleList = subtitles ?? EMPTY_SUBTITLES;
 	const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -53,7 +44,6 @@ export function MediaFileSubtitlesSection({
 }
 
 function SubtitleRow({ subtitle }: { subtitle: NonNullable<AdminMediaFile["subtitles"]>[number] }) {
-	const { hasCopied, copy } = useCopyToClipboard();
 	const isEmbedded = subtitle.type === "embedded";
 
 	return (
@@ -101,30 +91,6 @@ function SubtitleRow({ subtitle }: { subtitle: NonNullable<AdminMediaFile["subti
 					<SubtitleTrackBadges subtitle={subtitle} />
 				</div>
 			</div>
-
-			{subtitle.filePath && (
-				<div className="border-border/50 bg-background/50 mt-0.5 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5">
-					<div className="text-muted-foreground flex min-w-0 items-center gap-1.5 font-mono text-xs">
-						<FileText className="text-primary size-3 shrink-0" />
-						<span className="truncate" title={subtitle.filePath}>
-							{subtitle.filePath}
-						</span>
-					</div>
-
-					<Button
-						tone="muted"
-						type="button"
-						variant="ghost"
-						size="icon"
-						className="shrink-0"
-						onClick={() => detach(copy(subtitle.filePath ?? "", m.admin_media_subtitle_path_word()))}
-						title={m.admin_media_copy_file_path()}
-						aria-label={m.admin_media_copy_file_path()}
-					>
-						<CopyIcon copied={hasCopied} className="size-3" />
-					</Button>
-				</div>
-			)}
 		</Card>
 	);
 }

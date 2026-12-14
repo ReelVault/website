@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { AddTitleHistoryEntry, SeasonWithEpisodes, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
+import type { AddTitleHistoryEntry, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
+import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { m } from "@/paraglide/messages";

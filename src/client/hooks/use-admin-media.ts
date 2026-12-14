@@ -45,6 +45,7 @@ export const adminMediaFilesQueryOptions = ({
 			// The admin list card renders these only — dropping videoStreams and
 			// metadata skips the widest relation hydration server-side.
 			fields: adminMediaFileFields,
+			include: ["configuration"],
 		}),
 	staleTime: 15_000,
 });
@@ -100,8 +101,9 @@ export function useAdminMediaFile(mediaFileId: string) {
 	return useQuery({
 		queryKey: mediaKeys.adminFile(mediaFileId),
 		enabled: Boolean(mediaFileId),
-		// The sidebar draws the video/audio streams, an opt-in fragment in 1.7.
-		queryFn: () => reelvault.media.get(mediaFileId, { include: ["streams"] }),
+		// The sidebar draws the video/audio streams and the editor shows the server path,
+		// opt-in fragments in 1.7.
+		queryFn: () => reelvault.media.get(mediaFileId, { include: ["streams", "configuration"] }),
 		staleTime: 120_000,
 	});
 }

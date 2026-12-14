@@ -21,14 +21,14 @@ await mock.module("@/pages/admin/media/components/media-file-list-context-menu",
 const { cleanup, render } = await import("@testing-library/react");
 const { MediaFileListCard } = await import("@/pages/admin/media/components/media-file-list-card");
 
-type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields> & Pick<MediaFileListItem, "configuration">;
 
 const noop = () => undefined;
 
 const file = {
 	id: "file-1",
 	fileName: "movie.mkv",
-	filePath: "/media/movie.mkv",
+	configuration: { filePath: "/media/movie.mkv" },
 	libraryId: "library-1",
 	episodeId: null,
 	qualityTag: null,
