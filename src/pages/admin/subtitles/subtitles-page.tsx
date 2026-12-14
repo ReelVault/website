@@ -222,17 +222,40 @@ export default function AdminSubtitlesPage() {
 	// so its write-back must stand down instead of reverting the URL.
 	const resyncPending = useRef(false);
 
+	// Selection spans the pages shown while it lasts, like the admin media list,
+	// but a search, type, language or sort change starts a new result set and
+	// clears the picks, so a bulk delete never touches subtitles the current
+	// view no longer shows.
+	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+	const clearSelection = () => setSelectedIds(new Set());
+
 	useEffect(() => {
 		if (urlQuery !== lastWrittenQuery.current) {
 			lastWrittenQuery.current = urlQuery;
 			setResyncPrimeKey((key) => key + 1);
 			resyncPending.current = true;
 			setSearchQuery(urlQuery);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelectedIds(new Set());
 		}
 	}, [urlQuery]);
 
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 300, primeKey: resyncPrimeKey });
 	const sort = sortParam ?? "added";
+	// An external change of the type, language or sort (a pasted link,
+	// back/forward) starts a new result set just like the handlers below, so
+	// the picks are dropped when it moves. Page changes keep them; q has its
+	// own resync above.
+	const selectionViewKey = [type ?? "", language ?? "", sort].join("|");
+	const previousSelectionViewKey = useRef(selectionViewKey);
+
+	useEffect(() => {
+		if (previousSelectionViewKey.current !== selectionViewKey) {
+			previousSelectionViewKey.current = selectionViewKey;
+			setSelectedIds(new Set());
+		}
+	}, [selectionViewKey]);
 
 	const filters = { type, language, q: debouncedSearch.trim() || undefined };
 	const { data, isLoading, error, refetch } = useAdminSubtitles(page, 50, filters, sort);
@@ -241,9 +264,6 @@ export default function AdminSubtitlesPage() {
 	const { data: providers } = useAdminSubtitleProviders();
 	const deleteMutation = useAdminDeleteSubtitle();
 	const bulkDeleteMutation = useBulkDeleteSubtitles();
-	// Selection spans the pages shown while it lasts, like the admin media list.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-
 	const subtitles = data?.data ?? [];
 	const total = data?.total ?? 0;
 	const totalPages = data?.totalPages ?? 1;
@@ -261,16 +281,27 @@ export default function AdminSubtitlesPage() {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true }));
 	};
 
+	// Typing a new query starts a new result set, so the picks go with the old
+	// one (the debounced URL write then carries the change; selection clearing
+	// itself happens here, in the event, not in that effect).
+	const handleSearchChange = (value: string) => {
+		setSearchQuery(value);
+		clearSelection();
+	};
+
 	const setType = (value: SubtitleTypeFilter) => {
+		clearSelection();
 		patchSearch({ type: value === "all" ? undefined : value, page: undefined });
 	};
 
 	const setLanguage = (value: string) => {
+		clearSelection();
 		patchSearch({ language: value || undefined, page: undefined });
 	};
 
 	// The default sort stays out of the URL, like the default type filter.
 	const setSort = (value: AdminSubtitleSort) => {
+		clearSelection();
 		patchSearch({ sort: value === "added" ? undefined : value, page: undefined });
 	};
 
@@ -333,8 +364,6 @@ export default function AdminSubtitlesPage() {
 	const allOnPageSelected = subtitles.length > 0 && subtitles.every((subtitle) => selectedIds.has(subtitle.id));
 	const someOnPageSelected = subtitles.some((subtitle) => selectedIds.has(subtitle.id));
 
-	const clearSelection = () => setSelectedIds(new Set());
-
 	const deleteSelected = async () => {
 		try {
 			await bulkDeleteMutation.mutateAsync([...selectedIds]);
@@ -366,7 +395,7 @@ export default function AdminSubtitlesPage() {
 					<div className="flex flex-wrap items-center gap-2">
 						<AdminSearch
 							value={searchQuery}
-							onChange={setSearchQuery}
+							onChange={handleSearchChange}
 							placeholder={m.admin_subtitles_search()}
 							className="w-full sm:max-w-xs"
 						/>

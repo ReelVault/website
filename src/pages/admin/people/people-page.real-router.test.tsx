@@ -43,12 +43,33 @@ function TestAdminSection({ children }: { children?: ReactNode }) {
 	return <div>{children}</div>;
 }
 
-function TestAdminSelectAll() {
-	return null;
+function TestAdminSelectAll(props: { checked?: boolean; onChange?: () => void; label?: string }) {
+	return (
+		<input type="checkbox" aria-label={props.label ?? "select all"} checked={props.checked ?? false} onChange={() => props.onChange?.()} />
+	);
 }
 
-function TestAdminSelectionBar({ children }: { children?: ReactNode }) {
-	return <div>{children}</div>;
+function TestAdminSelectionBar({ countLabel, children }: { countLabel?: ReactNode; children?: ReactNode }) {
+	return (
+		<div>
+			{countLabel}
+			{children}
+		</div>
+	);
+}
+
+const ANNA_TOGGLE_NAME = /toggle Anna Kowalska:false/;
+
+function TestLazyRender({ children }: { children: () => ReactNode }) {
+	return <>{children()}</>;
+}
+
+function TestPersonCard(props: { person: { id: string; name: string }; selected?: boolean; onToggleSelect?: (id: string) => void }) {
+	return (
+		<button type="button" onClick={() => props.onToggleSelect?.(props.person.id)}>
+			{`toggle ${props.person.name}:${String(props.selected)}`}
+		</button>
+	);
 }
 
 beforeAll(async () => {
@@ -58,7 +79,14 @@ beforeAll(async () => {
 		useAdminPeople: (search?: string) => {
 			requests.push({ search: search ?? "" });
 
-			return { people: [], total: 0, totalPages: 1, isLoading: false, error: null, refetch: noop };
+			return {
+				people: [{ id: "person-1", name: "Anna Kowalska", imageId: null }],
+				total: 1,
+				totalPages: 1,
+				isLoading: false,
+				error: null,
+				refetch: noop,
+			};
 		},
 	}));
 
@@ -78,7 +106,8 @@ beforeAll(async () => {
 		AdminSelectionBar: TestAdminSelectionBar,
 	}));
 
-	await mock.module("@/pages/admin/people/components/person-card", () => ({ PersonCard: () => null }));
+	await mock.module("@/components/lazy-render", () => ({ LazyRender: TestLazyRender }));
+	await mock.module("@/pages/admin/people/components/person-card", () => ({ PersonCard: TestPersonCard }));
 
 	({ default: AdminPeoplePageComponent } = await import("@/pages/admin/people/people-page"));
 });
@@ -181,6 +210,50 @@ describe("admin people page ?q= resync (real router)", () => {
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(requests.at(-1)?.search).toBe("typed");
 		expect(attempts).toHaveLength(1);
+	});
+
+	test("typing a new query clears the selection from the previous result set", async () => {
+		const router = createProbeRouter("/admin/people");
+		const view = render(<RouterProvider router={router} />);
+		const input = await view.findByLabelText("people search");
+
+		fireEvent.click(await view.findByRole("button", { name: ANNA_TOGGLE_NAME }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.change(input, { target: { value: "bartek" } });
+
+		// Cleared in the input event itself, before the debounce settles.
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("an external ?q= change clears the selection, a page change keeps it", async () => {
+		const router = createProbeRouter("/admin/people?q=anna");
+		const view = render(<RouterProvider router={router} />);
+		await view.findByLabelText("people search");
+
+		fireEvent.click(await view.findByRole("button", { name: ANNA_TOGGLE_NAME }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/people?q=anna&page=2");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("page=2");
+		});
+		await act(async () => {
+			await sleep(0);
+		});
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/people?q=external");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("q=external");
+		});
+		await waitFor(() => {
+			expect(view.queryByText("1 selected")).toBeNull();
+		});
 	});
 
 	test("the search input follows an external ?q= change", async () => {

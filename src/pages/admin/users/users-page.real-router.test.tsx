@@ -24,9 +24,30 @@ const noop = () => Promise.resolve();
 
 let AdminUsersPageComponent: typeof AdminUsersPageType;
 
-function TestUserFilterBar(props: { search?: string; onSearchChange?: (value: string) => void }) {
+function TestUserFilterBar(props: {
+	search?: string;
+	onSearchChange?: (value: string) => void;
+	onRoleChange?: (value: "admin" | "user" | undefined) => void;
+	onStatusChange?: (value: "active" | "blocked" | undefined) => void;
+}) {
 	return (
-		<input aria-label="users search" value={props.search ?? ""} onChange={(event) => props.onSearchChange?.(event.currentTarget.value)} />
+		<div>
+			<input aria-label="users search" value={props.search ?? ""} onChange={(event) => props.onSearchChange?.(event.currentTarget.value)} />
+			<button type="button" onClick={() => props.onRoleChange?.("admin")}>
+				set role admin
+			</button>
+			<button type="button" onClick={() => props.onStatusChange?.("blocked")}>
+				set status blocked
+			</button>
+		</div>
+	);
+}
+
+function TestUserTable(props: { users?: Array<{ id: string }>; onToggleSelectAll?: (ids: string[]) => void }) {
+	return (
+		<button type="button" onClick={() => props.onToggleSelectAll?.((props.users ?? []).map((user) => user.id))}>
+			select all users
+		</button>
 	);
 }
 
@@ -57,8 +78,8 @@ beforeAll(async () => {
 			requests.push({ search: filters.search });
 
 			return {
-				users: [],
-				total: 0,
+				users: [{ id: "user-1", name: "Anna" }],
+				total: 1,
 				totalPages: 1,
 				page: 1,
 				isLoading: false,
@@ -85,7 +106,7 @@ beforeAll(async () => {
 	}));
 
 	await mock.module("@/pages/admin/users/components/user-filter-bar", () => ({ UserFilterBar: TestUserFilterBar }));
-	await mock.module("@/pages/admin/users/components/user-table", () => ({ UserTable: () => null }));
+	await mock.module("@/pages/admin/users/components/user-table", () => ({ UserTable: TestUserTable }));
 	await mock.module("@/pages/admin/users/components/ban-user-dialog", () => ({ BanUserDialog: () => null }));
 	await mock.module("@/pages/admin/users/components/delete-user-dialog", () => ({ DeleteUserDialog: () => null }));
 	await mock.module("@/pages/admin/users/user-account-actions", () => ({
@@ -209,5 +230,67 @@ describe("admin users page ?q= resync (real router)", () => {
 		});
 
 		await waitFor(() => expect((input as HTMLInputElement).value).toBe("external"));
+	});
+
+	test("typing a new query clears the selection from the previous result set", async () => {
+		const router = createProbeRouter("/admin/users/");
+		const view = render(<RouterProvider router={router} />);
+		const input = await view.findByLabelText("users search");
+
+		fireEvent.click(await view.findByRole("button", { name: "select all users" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.change(input, { target: { value: "other" } });
+
+		// Cleared in the input event itself, before the debounce settles.
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("changing the role or status filter clears the selection", async () => {
+		const router = createProbeRouter("/admin/users/");
+		const view = render(<RouterProvider router={router} />);
+		await view.findByLabelText("users search");
+
+		fireEvent.click(await view.findByRole("button", { name: "select all users" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.click(await view.findByRole("button", { name: "set role admin" }));
+		expect(view.queryByText("1 selected")).toBeNull();
+
+		fireEvent.click(await view.findByRole("button", { name: "select all users" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.click(await view.findByRole("button", { name: "set status blocked" }));
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("an external ?role= change clears the selection, a page change keeps it", async () => {
+		const router = createProbeRouter("/admin/users/");
+		const view = render(<RouterProvider router={router} />);
+		await view.findByLabelText("users search");
+
+		fireEvent.click(await view.findByRole("button", { name: "select all users" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/users/?page=2");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("page=2");
+		});
+		await act(async () => {
+			await sleep(0);
+		});
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/users/?role=admin");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("role=admin");
+		});
+		await waitFor(() => {
+			expect(view.queryByText("1 selected")).toBeNull();
+		});
 	});
 });

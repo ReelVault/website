@@ -21,6 +21,8 @@ const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-libr
 const requests: Array<{ q: string }> = [];
 const noop = () => Promise.resolve();
 
+const EMBEDDED_NAME = /Embedded/;
+
 let AdminSubtitlesPageComponent: typeof AdminSubtitlesPageType;
 
 beforeAll(async () => {
@@ -33,7 +35,27 @@ beforeAll(async () => {
 			// external counter calls pass type-only filters.
 			if (filters && "q" in filters) requests.push({ q: filters.q ?? "" });
 
-			return { data: { data: [], total: 0, totalPages: 1 }, isLoading: false, error: null, refetch: noop };
+			return {
+				data: {
+					data: [
+						{
+							id: "sub-1",
+							label: "Polish subs",
+							language: "pl",
+							format: "srt",
+							type: "external",
+							isDefault: false,
+							isForced: false,
+							mediaFileId: "file-12345678",
+						},
+					],
+					total: 1,
+					totalPages: 1,
+				},
+				isLoading: false,
+				error: null,
+				refetch: noop,
+			};
 		},
 		useAdminSubtitleProviders: () => ({ data: undefined }),
 		useAdminDeleteSubtitle: () => ({ mutateAsync: noop }),
@@ -159,5 +181,61 @@ describe("admin subtitles page ?q= resync (real router)", () => {
 		});
 
 		await waitFor(() => expect((input as HTMLInputElement).value).toBe("external"));
+	});
+
+	test("typing a new query clears the selection from the previous result set", async () => {
+		const router = createProbeRouter("/admin/subtitles/");
+		const view = render(<RouterProvider router={router} />);
+		const input = await view.findByPlaceholderText("Search subtitles…");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.change(input, { target: { value: "other" } });
+
+		// Cleared in the input event itself, before the debounce settles.
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("changing the type filter clears the selection", async () => {
+		const router = createProbeRouter("/admin/subtitles/");
+		const view = render(<RouterProvider router={router} />);
+		await view.findByPlaceholderText("Search subtitles…");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.click(await view.findByRole("button", { name: EMBEDDED_NAME }));
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("an external ?type= change clears the selection, a page change keeps it", async () => {
+		const router = createProbeRouter("/admin/subtitles/");
+		const view = render(<RouterProvider router={router} />);
+		await view.findByPlaceholderText("Search subtitles…");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/subtitles/?page=2");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("page=2");
+		});
+		await act(async () => {
+			await sleep(0);
+		});
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/subtitles/?type=embedded");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("type=embedded");
+		});
+		await waitFor(() => {
+			expect(view.queryByText("1 selected")).toBeNull();
+		});
 	});
 });

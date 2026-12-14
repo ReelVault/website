@@ -33,17 +33,25 @@ export default function AdminPeoplePage() {
 	// so its write-back must stand down instead of reverting the URL.
 	const resyncPending = useRef(false);
 
+	// Selection spans the pages shown while it lasts, like the admin media list,
+	// but a new search query starts a new result set: picks from the previous
+	// one are cleared so a bulk refresh never touches people the current
+	// query no longer shows.
+	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+	const clearSelection = () => setSelectedIds(new Set());
+
 	useEffect(() => {
 		if (searchQuery !== lastWrittenSearch.current) {
 			lastWrittenSearch.current = searchQuery;
 			setResyncPrimeKey((key) => key + 1);
 			resyncPending.current = true;
 			setInputSearch(searchQuery);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelectedIds(new Set());
 		}
 	}, [searchQuery]);
 	const page = urlPage;
-	// Selection spans the pages shown while it lasts, like the admin media list.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const debouncedSearch = useDebounce({ value: inputSearch, delay: 400, primeKey: resyncPrimeKey });
 
 	useEffect(() => {
@@ -93,8 +101,6 @@ export default function AdminPeoplePage() {
 		});
 	};
 
-	const clearSelection = () => setSelectedIds(new Set());
-
 	const refreshSelectedPeople = async () => {
 		try {
 			await bulkRefreshPeople.mutateAsync([...selectedIds]);
@@ -110,6 +116,14 @@ export default function AdminPeoplePage() {
 
 	const handleRetry = () => {
 		detach(refetch());
+	};
+
+	// Typing a new query starts a new result set, so the picks go with the old
+	// one (the debounced URL write then carries the change; selection clearing
+	// itself happens here, in the event, not in that effect).
+	const handleSearchChange = (value: string) => {
+		setInputSearch(value);
+		clearSelection();
 	};
 
 	let peopleContent: ReactNode;
@@ -173,7 +187,12 @@ export default function AdminPeoplePage() {
 			<AdminPageHeader
 				title={m.admin_nav_people()}
 				actions={
-					<AdminSearch value={inputSearch} onChange={setInputSearch} placeholder={m.admin_people_search()} className="w-full sm:max-w-xs" />
+					<AdminSearch
+						value={inputSearch}
+						onChange={handleSearchChange}
+						placeholder={m.admin_people_search()}
+						className="w-full sm:max-w-xs"
+					/>
 				}
 			/>
 

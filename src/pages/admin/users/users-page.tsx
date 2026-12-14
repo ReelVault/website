@@ -24,7 +24,11 @@ export default function AdminUsersPage() {
 	const navigate = useNavigate({ from: "/admin/users/" });
 	const [banTarget, setBanTarget] = useState<AdminUser | null>(null);
 	const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+	// Selection spans the pages shown while it lasts, but a search, role or
+	// status change starts a new result set and clears the picks, so signing
+	// out sessions never touches users the current view no longer shows.
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	const clearSelection = () => setSelectedIds(new Set());
 	const revokeSessions = useRevokeUsersSessions();
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -48,12 +52,24 @@ export default function AdminUsersPage() {
 			setResyncPrimeKey((key) => key + 1);
 			resyncPending.current = true;
 			setInputSearch(search);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelectedIds(new Set());
 		}
 	}, [search]);
+	// Typing a new query starts a new result set, so the picks go with the old
+	// one (the debounced URL write then carries the change; selection clearing
+	// itself happens here, in the event, not in that effect).
+	const handleSearchChange = (value: string) => {
+		setInputSearch(value);
+		clearSelection();
+	};
 	const setRole = (value: "admin" | "user" | undefined) => {
+		clearSelection();
 		detach(navigate({ search: (prev) => ({ ...prev, role: value, page: undefined }), replace: true }));
 	};
 	const setStatus = (value: "active" | "blocked" | undefined) => {
+		clearSelection();
 		detach(navigate({ search: (prev) => ({ ...prev, status: value, page: undefined }), replace: true }));
 	};
 	const debouncedSearch = useDebounce({ value: inputSearch, delay: 500, primeKey: resyncPrimeKey });
@@ -76,6 +92,19 @@ export default function AdminUsersPage() {
 		}
 	}, [debouncedSearch, inputSearch, navigate, search]);
 	const page = urlPage;
+	// An external change of the role or status filter (a pasted link,
+	// back/forward) starts a new result set just like the handlers above, so
+	// the picks are dropped when it moves. Page changes keep them; q has its
+	// own resync above.
+	const selectionViewKey = `${role ?? ""}|${status ?? ""}`;
+	const previousSelectionViewKey = useRef(selectionViewKey);
+
+	useEffect(() => {
+		if (previousSelectionViewKey.current !== selectionViewKey) {
+			previousSelectionViewKey.current = selectionViewKey;
+			setSelectedIds(new Set());
+		}
+	}, [selectionViewKey]);
 	const { users, totalPages, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
 		page,
@@ -185,7 +214,7 @@ export default function AdminUsersPage() {
 			<AdminPageHeader title={m.admin_nav_users()}>
 				<UserFilterBar
 					search={inputSearch}
-					onSearchChange={setInputSearch}
+					onSearchChange={handleSearchChange}
 					role={role}
 					onRoleChange={setRole}
 					status={status}

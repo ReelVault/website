@@ -28,17 +28,28 @@ const noopVoid = () => undefined;
 
 let AdminMediaPageComponent: typeof AdminMediaPageType;
 
+const SHOW_ALL_LIBRARIES_NAME = /Show all libraries/;
+
 function TestMediaList() {
 	return <div data-testid="media-list" />;
 }
 
-function TestMediaSearchSortBar(props: { searchQuery?: string; onSearchChange?: (value: string) => void }) {
+function TestMediaSearchSortBar(props: {
+	searchQuery?: string;
+	onSearchChange?: (value: string) => void;
+	onSortChange?: (value: string | null) => void;
+}) {
 	return (
-		<input
-			aria-label="media search"
-			value={props.searchQuery ?? ""}
-			onChange={(event) => props.onSearchChange?.(event.currentTarget.value)}
-		/>
+		<div>
+			<input
+				aria-label="media search"
+				value={props.searchQuery ?? ""}
+				onChange={(event) => props.onSearchChange?.(event.currentTarget.value)}
+			/>
+			<button type="button" onClick={() => props.onSortChange?.("fileName:asc")}>
+				change sort
+			</button>
+		</div>
 	);
 }
 
@@ -50,8 +61,8 @@ beforeAll(async () => {
 			requests.push({ fileName: params.fileName });
 
 			return {
-				mediaFiles: [],
-				total: 0,
+				mediaFiles: [{ id: "file-1", episodeId: null }],
+				total: 1,
 				totalPages: 1,
 				isLoading: false,
 				isFetching: false,
@@ -253,5 +264,67 @@ describe("admin media page ?q= resync (real router)", () => {
 		});
 
 		await waitFor(() => expect((input as HTMLInputElement).value).toBe("external"));
+	});
+
+	test("typing a new query clears the selection from the previous result set", async () => {
+		const router = createProbeRouter("/admin/media/");
+		const view = renderPage(router);
+		const input = await view.findByLabelText("media search");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.change(input, { target: { value: "other" } });
+
+		// Cleared in the input event itself, before the debounce settles.
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("changing the sort or clearing the library filter clears the selection", async () => {
+		const router = createProbeRouter("/admin/media/?libraryId=library-1");
+		const view = renderPage(router);
+		await view.findByLabelText("media search");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.click(await view.findByRole("button", { name: "change sort" }));
+		expect(view.queryByText("1 selected")).toBeNull();
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		fireEvent.click(await view.findByRole("button", { name: SHOW_ALL_LIBRARIES_NAME }));
+		expect(view.queryByText("1 selected")).toBeNull();
+	});
+
+	test("an external ?sort= change clears the selection, a page change keeps it", async () => {
+		const router = createProbeRouter("/admin/media/");
+		const view = renderPage(router);
+		await view.findByLabelText("media search");
+
+		fireEvent.click(await view.findByRole("checkbox", { name: "Select all on this page" }));
+		expect(await view.findByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/media/?page=2");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("page=2");
+		});
+		await act(async () => {
+			await sleep(0);
+		});
+		expect(view.getByText("1 selected")).toBeTruthy();
+
+		act(() => {
+			router.history.push("/admin/media/?sort=fileName:asc");
+		});
+		await waitFor(() => {
+			expect(router.state.location.searchStr).toContain("sort=fileName");
+		});
+		await waitFor(() => {
+			expect(view.queryByText("1 selected")).toBeNull();
+		});
 	});
 });

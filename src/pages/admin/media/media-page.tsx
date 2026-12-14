@@ -125,12 +125,23 @@ export default function AdminMediaFilesPage() {
 	// so its write-back must stand down instead of reverting the URL.
 	const resyncPending = useRef(false);
 
+	// Bulk selection spans the pages shown while it lasts; the toolbar says how many files it holds. Each selected
+	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
+	// A search, sort or library change starts a new result set and clears the picks, so a bulk action
+	// never touches files the current view no longer shows.
+	const [selection, setSelection] = useState<Selection>(() => new Map());
+	const selectedIds: ReadonlySet<string> = new Set(selection.keys());
+	const clearSelection = () => setSelection(new Map());
+
 	useEffect(() => {
 		if (urlQuery !== lastWrittenQuery.current) {
 			lastWrittenQuery.current = urlQuery;
 			setResyncPrimeKey((key) => key + 1);
 			resyncPending.current = true;
 			setSearchQuery(urlQuery);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelection(new Map());
 		}
 	}, [urlQuery]);
 
@@ -155,19 +166,26 @@ export default function AdminMediaFilesPage() {
 	}, [debouncedSearch, navigate, searchQuery, urlQuery]);
 	// The builder the route loader prefetches with: same validated search, same params.
 	const { sortOption, page: currentPage, sortBy, sortOrder } = adminMediaFilesParamsFromSearch(search);
+	// An external change of the sort or library filter (a pasted link,
+	// back/forward) starts a new result set just like the handlers below, so
+	// the picks are dropped when it moves. Page changes keep them; q has its
+	// own resync above.
+	const selectionViewKey = `${search.libraryId ?? ""}|${search.sort ?? ""}`;
+	const previousSelectionViewKey = useRef(selectionViewKey);
+
+	useEffect(() => {
+		if (previousSelectionViewKey.current !== selectionViewKey) {
+			previousSelectionViewKey.current = selectionViewKey;
+			setSelection(new Map());
+		}
+	}, [selectionViewKey]);
 	const { hasPermission } = useViewer();
 	const canManageMedia = hasPermission("media.manage");
 
-	// Bulk selection spans the pages shown while it lasts; the toolbar says how many files it holds. Each selected
-	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
-	const [selection, setSelection] = useState<Selection>(() => new Map());
-	const selectedIds: ReadonlySet<string> = new Set(selection.keys());
 	const deleteTrickplayMany = useDeleteTrickplayMany();
 	const bulkRefreshFiles = useBulkRefreshMediaFiles();
 	const bulkDeleteFiles = useBulkDeleteMediaFiles();
 	const bulkRefreshEpisodes = useBulkRefreshEpisodes();
-
-	const clearSelection = () => setSelection(new Map());
 
 	const { refreshAllMediaFiles, isRefreshingAll } = useAdminRefreshAllMediaFiles();
 
@@ -226,13 +244,23 @@ export default function AdminMediaFilesPage() {
 
 	const handleDelete = (mediaFileId: string) => deleteMediaFile(mediaFileId);
 
+	// Typing a new query starts a new result set, so the picks go with the old
+	// one (the debounced URL write then carries the change; selection clearing
+	// itself happens here, in the event, not in that effect).
+	const handleSearchChange = (value: string) => {
+		setSearchQuery(value);
+		clearSelection();
+	};
+
 	const handleSortChange = (value: string | null) => {
 		if (!(value && isSortOptionValue(value))) return;
 
+		clearSelection();
 		detach(() => navigate({ search: (prev) => ({ ...prev, sort: value, page: undefined }), replace: true }));
 	};
 
 	const handleClearLibrary = () => {
+		clearSelection();
 		detach(() => navigate({ search: (prev) => ({ ...prev, libraryId: undefined, page: undefined }), replace: true }));
 	};
 
@@ -288,7 +316,7 @@ export default function AdminMediaFilesPage() {
 						selectedIds={selectedIds}
 						onToggleSelect={toggleSelect}
 						onDelete={handleDelete}
-						onResetSearch={() => setSearchQuery("")}
+						onResetSearch={() => handleSearchChange("")}
 					/>
 
 					<SimplePagination
@@ -319,7 +347,7 @@ export default function AdminMediaFilesPage() {
 				actions={
 					<MediaSearchSortBar
 						searchQuery={searchQuery}
-						onSearchChange={setSearchQuery}
+						onSearchChange={handleSearchChange}
 						sortOption={sortOption}
 						onSortChange={handleSortChange}
 						isRefreshingAll={isRefreshingAll}
