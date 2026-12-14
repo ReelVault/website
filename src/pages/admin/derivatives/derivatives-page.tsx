@@ -50,7 +50,11 @@ export default function AdminDerivativesPage() {
 	}
 
 	async function deleteOrphans(): Promise<void> {
-		setOrphans(await cleanup.mutateAsync({ paths: orphans?.paths ?? [] }));
+		const result = await cleanup.mutateAsync({ paths: orphans?.paths ?? [] });
+		// The server echoes the deleted paths back with `dryRun: false`; the
+		// preview is spent, so drop it instead of offering the same
+		// directories for deletion again.
+		if (!result.dryRun) setOrphans(undefined);
 	}
 
 	let summaryContent: ReactNode;
@@ -139,7 +143,7 @@ export default function AdminDerivativesPage() {
 					</Button>
 					<ConfirmAction
 						trigger={
-							<Button size="sm" variant="destructive" disabled={cleanup.isPending || orphans?.paths.length === 0}>
+							<Button size="sm" variant="destructive" disabled={cleanup.isPending || orphans === undefined || orphans.paths.length === 0}>
 								{m.admin_derivatives_delete()}
 							</Button>
 						}
