@@ -177,10 +177,6 @@ function resolveSearchContent({
 	onPluginRequest: (item: PluginSearchItem) => void;
 	onRetry: () => void;
 }) {
-	if (isError) {
-		return <AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={onRetry} />;
-	}
-
 	if (isLoading && !hasPluginSection) {
 		return <AppLoadingState label={m.components_navbar_searching_catalog()} />;
 	}
@@ -206,6 +202,10 @@ function resolveSearchContent({
 				)}
 			</div>
 		);
+	}
+
+	if (isError) {
+		return <AppErrorState title={m.components_search_failed()} description={m.web_check_connection()} onRetry={onRetry} />;
 	}
 
 	if (hasMinimumQuery && isPluginUnsettled) {

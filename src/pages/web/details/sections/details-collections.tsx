@@ -22,7 +22,7 @@ export function DetailsCollections({
 
 	if (collections.length === 0 || !collection) return null;
 
-	if (isError) {
+	if (isError && results === undefined) {
 		return (
 			<DetailsSection title={m.web_series_collection_section()}>
 				<AppErrorState

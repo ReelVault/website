@@ -5,7 +5,14 @@ import { useAdminMediaFile, useAdminScanMediaFile } from "@/client/hooks/use-adm
 import { AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { AdminEditorLoadingFrame, AdminEditorPage, AdminInfoPanel, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
+import {
+	AdminEditorLoadingFrame,
+	AdminEditorPage,
+	AdminInfoPanel,
+	AdminSection,
+	AdminStickyActions,
+	EditorMessage,
+} from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { type DurationPreset, MediaFileScanConfig } from "./_components/media-file-scan-config";
 import { MediaFileScanResults } from "./_components/media-file-scan-results";
@@ -53,8 +60,10 @@ export default function MediaFileScanPage() {
 			/>
 		);
 	}
-	if (mediaQuery.isError || !mediaQuery.data) {
-		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
+	if (!mediaQuery.data) {
+		return (
+			<AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} onRetry={() => detach(mediaQuery.refetch())} />
+		);
 	}
 
 	return (
@@ -64,6 +73,7 @@ export default function MediaFileScanPage() {
 			backLabel={m.common_back()}
 			title={m.admin_media_integrity_scan()}
 		>
+			{mediaQuery.isError && <EditorMessage message={m.admin_media_failed_to_fetch_info()} onRetry={() => detach(mediaQuery.refetch())} />}
 			<AdminInfoPanel title={m.admin_media_scan_file()} defaultOpen={!scanResult}>
 				<MediaFileScanConfig
 					durationPreset={durationPreset}

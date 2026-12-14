@@ -51,13 +51,13 @@ export function ReassignTmdbTab({ mediaFileId, mediaType, initialTitle, initialY
 	const tmdbCandidates = flattenProviderSearchResults(tmdbQuery.data);
 
 	let tmdbContent: ReactNode;
-	if (tmdbQuery.isFetching) {
+	if (tmdbQuery.isFetching && tmdbQuery.data === undefined) {
 		tmdbContent = (
 			<div className="grid gap-3 sm:grid-cols-2">
 				<CandidateSkeletonList variant="default" keyPrefix="tmdb-skel" />
 			</div>
 		);
-	} else if (tmdbQuery.isError) {
+	} else if (tmdbQuery.isError && tmdbQuery.data === undefined) {
 		tmdbContent = (
 			<AppEmptyState
 				icon={Search}

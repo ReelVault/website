@@ -26,6 +26,7 @@ interface MetadataQuery {
 	isLoading: boolean;
 	isError: boolean;
 	isFetching: boolean;
+	data?: unknown;
 }
 
 interface TaxonomyPageProps {
@@ -76,9 +77,9 @@ export function TaxonomyPage({
 	const item = taxonomyQuery.data;
 	usePageTitle(item?.name);
 	// The titles section follows the metadata query alone (its own loading /
-	// error / empty states below); only a settled entity failure hides it,
-	// matching the previous error-only appearance.
-	const showTitlesSection = !taxonomyQuery.isError && (item !== undefined || taxonomyQuery.isLoading);
+	// error / empty states below); a settled entity failure without data hides
+	// it, while a failed refetch with the entity in cache keeps it.
+	const showTitlesSection = item !== undefined || taxonomyQuery.isLoading;
 
 	return (
 		<div className="cinema-page">
@@ -104,7 +105,7 @@ export function TaxonomyPage({
 						</div>
 					</div>
 				)}
-				{!taxonomyQuery.isLoading && (taxonomyQuery.isError || !item) && (
+				{!(taxonomyQuery.isLoading || item) && (
 					<AppErrorState title={errorMessage} description={m.web_check_connection()} onRetry={onTaxonomyRetry} className="mt-8 max-w-xl" />
 				)}
 				{item && (
@@ -179,10 +180,10 @@ function TaxonomyTitlesSection({
 					))}
 				</div>
 			)}
-			{metadataQuery.isError && (
+			{metadataQuery.isError && metadataQuery.data === undefined && metadata.length === 0 && (
 				<AppErrorState title={metadataErrorMessage ?? m.web_titles_fetch_failed()} onRetry={onMetadataRetry} className="mt-8" />
 			)}
-			{!(metadataQuery.isLoading || metadataQuery.isError) && metadata.length === 0 && (
+			{!(metadataQuery.isLoading || (metadataQuery.isError && metadataQuery.data === undefined)) && metadata.length === 0 && (
 				<AppEmptyState title={m.web_no_assigned_titles()} className="mt-8" />
 			)}
 			{metadata.length > 0 && !metadataQuery.isLoading && (

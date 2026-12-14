@@ -88,7 +88,7 @@ export default function AdminCollectionEditorPage() {
 		// Gate on the collection detail: sortMode only syncs from it after it
 		// loads, so firing earlier fetches the items under the wrong sort and
 		// then again under the real one.
-		enabled: Boolean(collectionId) && collectionQuery.isSuccess,
+		enabled: Boolean(collectionId) && collectionQuery.data !== undefined,
 		staleTime: 1000 * 60 * 5,
 	});
 
@@ -132,8 +132,8 @@ export default function AdminCollectionEditorPage() {
 		return <CollectionEditorSkeleton />;
 	}
 
-	if (collectionQuery.isError || !collection) {
-		return <EditorMessage message={m.admin_collections_failed_to_fetch()} />;
+	if (!collection) {
+		return <EditorMessage message={m.admin_collections_failed_to_fetch()} onRetry={() => detach(collectionQuery.refetch())} />;
 	}
 
 	const hasNameChange = name.trim() !== collection.name;
@@ -166,6 +166,9 @@ export default function AdminCollectionEditorPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			{collectionQuery.isError && (
+				<EditorMessage message={m.admin_collections_failed_to_fetch()} onRetry={() => detach(collectionQuery.refetch())} />
+			)}
 			<CollectionEditorHeader />
 
 			<CollectionNameCard name={name} onNameChange={handleNameChange} />

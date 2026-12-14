@@ -55,16 +55,23 @@ export default function MetadataArtworkPage() {
 			/>
 		);
 	}
-	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
+	if (!metadataQuery.data) {
+		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />;
+	}
 
 	return (
-		<MetadataArtworkEditor
-			key={metadataId}
-			metadataId={metadataId}
-			metadata={metadataQuery.data}
-			initialType={initialType}
-			onDone={() => detach(() => navigate({ to: "/admin/metadata/$id", params: { id: metadataId } }))}
-		/>
+		<div className="flex flex-col gap-6">
+			{metadataQuery.isError && (
+				<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />
+			)}
+			<MetadataArtworkEditor
+				key={metadataId}
+				metadataId={metadataId}
+				metadata={metadataQuery.data}
+				initialType={initialType}
+				onDone={() => detach(() => navigate({ to: "/admin/metadata/$id", params: { id: metadataId } }))}
+			/>
+		</div>
 	);
 }
 

@@ -44,6 +44,8 @@ function job(id: string, metadataId: string | null, status: DownloadsListItem["s
 
 let jobs: DownloadsListItem[] = [];
 let failedList = false;
+/** Whether the list query holds no data at all (cold failure) instead of cached rows. */
+let listMissing = false;
 let pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 let batchFailures: DownloadBatchFailure[] = [];
 let batchRejects = false;
@@ -65,7 +67,7 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 	useUserDownloads: (params: DownloadsListParams) => {
 		listParams.push(params);
 
-		return { data: jobs, isLoading: false, isError: failedList, error: new Error("boom"), refetch: mock() };
+		return { data: listMissing ? undefined : jobs, isLoading: false, isError: failedList, error: new Error("boom"), refetch: mock() };
 	},
 	useUserDownloadsPageInfo: () => ({ data: pageInfo }),
 	useUserDownloadQuota: () => ({ data: { usedBytes: 10, maxBytes: 100 } }),
@@ -173,6 +175,7 @@ async function renderPage() {
 beforeEach(() => {
 	jobs = [];
 	failedList = false;
+	listMissing = false;
 	pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 	batchFailures = [];
 	batchRejects = false;
@@ -548,9 +551,20 @@ describe("downloads manager", () => {
 
 	test("a failed list request renders the error state with a retry", async () => {
 		failedList = true;
+		listMissing = true;
 		const view = await renderPage();
 
 		expect(view.getByText("Could not fetch the download task list.")).toBeTruthy();
 		expect(view.getByRole("button", { name: "Retry" })).toBeTruthy();
+	});
+
+	test("a failed refetch keeps the cached downloads instead of replacing them with the error", async () => {
+		jobs = [job("job-a", "series-a")];
+		failedList = true;
+		const view = await renderPage();
+
+		expect(view.getAllByText("Series A").length).toBeGreaterThan(0);
+		expect(view.queryByText("Could not fetch the download task list.")).toBeNull();
+		expect(view.getByRole("checkbox", { name: SERIES_A_NAME })).toBeTruthy();
 	});
 });

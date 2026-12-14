@@ -34,6 +34,7 @@ export function DetailsSimilarByActor({
 				items={inView ? filteredMovies : []}
 				isLoading={inView && isLoading}
 				isError={isError}
+				hasData={result !== undefined}
 				onRetry={() => detach(refetch())}
 				errorMessage={m.web_related_fetch_failed()}
 				loadingLabel={m.web_loading_titles_from({ name: actorData.name })}

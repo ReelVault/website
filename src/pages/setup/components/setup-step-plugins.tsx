@@ -140,15 +140,15 @@ export function SetupStepPlugins() {
 
 			{catalogQuery.isLoading && <AppLoadingState label={m.setup_plugins_loading()} className="min-h-32" />}
 
-			{!catalogQuery.isLoading && catalogQuery.isError && (
+			{!catalogQuery.isLoading && catalogQuery.isError && catalogQuery.data === undefined && (
 				<AppErrorState title={m.setup_plugins_failed_to_load()} error={catalogQuery.error} onRetry={() => detach(catalogQuery.refetch())} />
 			)}
 
-			{!(catalogQuery.isLoading || catalogQuery.isError) && available.length === 0 && (
+			{!(catalogQuery.isLoading || (catalogQuery.isError && catalogQuery.data === undefined)) && available.length === 0 && (
 				<AppEmptyState title={m.setup_plugins_empty_title()} description={m.setup_plugins_empty_desc()} className="min-h-32" />
 			)}
 
-			{!(catalogQuery.isLoading || catalogQuery.isError) && available.length > 0 && (
+			{!(catalogQuery.isLoading || (catalogQuery.isError && catalogQuery.data === undefined)) && available.length > 0 && (
 				<>
 					<ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
 						{available.map((entry) => {

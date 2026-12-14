@@ -33,7 +33,7 @@ export function DetailsHistory({ metadataId, isSeries }: { metadataId: string; i
 		);
 	}
 
-	if (history.isError || !firstPage) {
+	if (!firstPage) {
 		return (
 			<DetailsSection title={m.user_history_heading()}>
 				<AppErrorState

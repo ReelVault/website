@@ -80,7 +80,8 @@ export default function DownloadsPage() {
 	const debouncedSearch = useDebounce({ value: searchText, delay: 300 });
 	const listParams = { ...params, q: debouncedSearch.trim() !== "" ? debouncedSearch : undefined };
 
-	const { data: downloads = [], isLoading, isError, error, refetch } = useUserDownloads(listParams);
+	const { data: downloadsData, isLoading, isError, error, refetch } = useUserDownloads(listParams);
+	const downloads = downloadsData ?? [];
 	const { data: pageInfo } = useUserDownloadsPageInfo(listParams);
 	const deleteMutation = useDeleteDownload();
 	const retryMutation = useRetryDownload();
@@ -194,7 +195,7 @@ export default function DownloadsPage() {
 			);
 		}
 
-		if (isError) {
+		if (isError && downloadsData === undefined) {
 			return <AppErrorState title={m.user_download_list_fetch_failed()} error={error} onRetry={() => detach(refetch())} />;
 		}
 

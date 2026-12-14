@@ -5,6 +5,7 @@ import { AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { EditorHeaderSkeleton } from "@/pages/admin/_components/editor-header-skeleton";
+import { EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { type FormState, MediaFileForm } from "./_components/media-file-form";
 import { MediaFileHeader } from "./_components/media-file-header";
@@ -71,13 +72,26 @@ export default function MediaFileEditor() {
 		);
 	}
 
-	if (mediaQuery.isError || !mediaQuery.data) {
-		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
+	if (!mediaQuery.data) {
+		return (
+			<AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} onRetry={() => detach(mediaQuery.refetch())} />
+		);
 	}
 
-	if (libraryQuery.isError || !libraryQuery.data) {
-		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={libraryQuery.error} />;
+	if (!libraryQuery.data) {
+		return (
+			<AppErrorState
+				title={m.admin_media_failed_to_fetch_info()}
+				error={libraryQuery.error}
+				onRetry={() => detach(libraryQuery.refetch())}
+			/>
+		);
 	}
+
+	const refetchFailed = () => {
+		if (mediaQuery.isError) detach(mediaQuery.refetch());
+		if (libraryQuery.isError) detach(libraryQuery.refetch());
+	};
 
 	const file = { ...mediaQuery.data, library: libraryQuery.data };
 	const set = <K extends keyof FormState>(field: K, value: FormState[K]) => setForm((current) => ({ ...current, [field]: value }));
@@ -99,6 +113,9 @@ export default function MediaFileEditor() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			{(mediaQuery.isError || libraryQuery.isError) && (
+				<EditorMessage message={m.admin_media_failed_to_fetch_info()} onRetry={refetchFailed} />
+			)}
 			<MediaFileHeader
 				file={file}
 				mediaFileId={mediaFileId}

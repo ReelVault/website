@@ -13,7 +13,7 @@ export function AutoDeletePreviewSection() {
 	let countView: ReactNode;
 
 	if (isLoading) countView = <Skeleton className="h-4 w-48" />;
-	else if (isError)
+	else if (isError && data === undefined)
 		countView = (
 			<p className="text-muted-foreground text-xs" role="status">
 				{m.user_downloads_auto_delete_unavailable()}

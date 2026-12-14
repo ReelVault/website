@@ -4,7 +4,7 @@ import { AppErrorState } from "@/components/app-states";
 import { ReassignMediaFilePanel } from "@/components/media-files/reassign-media-file-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
-import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
+import { AdminBackLink, AdminPageHeader, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 
 export default function MediaReassignPage() {
@@ -23,8 +23,10 @@ export default function MediaReassignPage() {
 		);
 	}
 
-	if (mediaQuery.isError || !mediaQuery.data) {
-		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
+	if (!mediaQuery.data) {
+		return (
+			<AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} onRetry={() => detach(mediaQuery.refetch())} />
+		);
 	}
 
 	const file = mediaQuery.data;
@@ -32,6 +34,7 @@ export default function MediaReassignPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			{mediaQuery.isError && <EditorMessage message={m.admin_media_failed_to_fetch_info()} onRetry={() => detach(mediaQuery.refetch())} />}
 			<AdminBackLink to="/admin/media/$id" label={m.common_back()} params={{ id: mediaFileId }} />
 			<AdminPageHeader title={m.components_reassign_dialog_title()} />
 

@@ -88,10 +88,20 @@ describe("auto-delete preview", () => {
 	});
 
 	test("shows an unavailable state when the preview request fails", async () => {
+		preview = undefined;
 		previewFailed = true;
 		const view = await renderPreview();
 
 		expect(view.getByText("The cleanup preview is unavailable right now.")).toBeTruthy();
+	});
+
+	test("a failed refetch keeps the cached count and delay note", async () => {
+		preview = { count: 3, retentionDays: 14 };
+		previewFailed = true;
+		const view = await renderPreview();
+
+		expect(view.getByText("Downloads the cleanup would remove now: 3")).toBeTruthy();
+		expect(view.queryByText("The cleanup preview is unavailable right now.")).toBeNull();
 	});
 
 	test("a failed request with no data does not claim the cleanup is off", async () => {

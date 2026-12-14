@@ -19,7 +19,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	// Items are keyed by the collection's real sort mode, so they start only once the details have named it —
 	// never under a guessed default sort that would be fetched again under the right key.
 	const collectionQuery = useMetadataCollection(id, COLLECTION_ITEMS_SORT[sortMode], {
-		enabled: collectionDetailsQuery.isSuccess,
+		enabled: collectionDetailsQuery.data !== undefined,
 	});
 	const items = collectionQuery.data?.data ?? [];
 
@@ -32,7 +32,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 		return <CollectionByIdSkeleton />;
 	}
 
-	if (collectionDetailsQuery.isError) {
+	if (collectionDetailsQuery.isError && collectionDetailsQuery.data === undefined) {
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-canvas">
@@ -48,9 +48,9 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	}
 
 	let timelineContent: ReactNode;
-	if (collectionDetailsQuery.isSuccess && collectionQuery.isPending) {
+	if (collectionDetailsQuery.data !== undefined && collectionQuery.isPending) {
 		timelineContent = <CollectionTimelineSkeleton />;
-	} else if (collectionQuery.isError) {
+	} else if (collectionQuery.isError && collectionQuery.data === undefined) {
 		timelineContent = (
 			<AppErrorState
 				title={m.web_collection_fetch_failed()}
@@ -68,7 +68,7 @@ export default function CollectionByIdPage({ id = "" }: { id?: string }) {
 	const collectionName = collectionDetailsQuery.data?.name ?? m.web_collection_fallback_name();
 	// `GET /collections/:id` returns images under `include=images`; the collage wants
 	// the poster variants with their version for cache busting.
-	const posterImages = collectionDetailsQuery.data?.images?.flatMap((image) =>
+	const posterImages = collectionDetailsQuery.data?.images.flatMap((image) =>
 		image.imageType === "poster" && image.data ? [{ imageId: image.data.id, updatedAt: image.data.updatedAt }] : [],
 	);
 

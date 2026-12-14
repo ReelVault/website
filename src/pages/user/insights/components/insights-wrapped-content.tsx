@@ -109,7 +109,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 			return <AppLoadingState label={m.user_generating_yearly_summary()} />;
 		}
 
-		if (wrappedQuery.isError) {
+		if (wrappedQuery.isError && !data) {
 			return <AppErrorState error={wrappedQuery.error} onRetry={() => detach(wrappedQuery.refetch())} />;
 		}
 

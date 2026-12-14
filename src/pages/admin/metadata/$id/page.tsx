@@ -44,8 +44,8 @@ export default function MetadataEditor() {
 		return <MetadataEditorSkeleton />;
 	}
 
-	if (editor.metadataQuery.isError || !editor.metadataQuery.data) {
-		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
+	if (!editor.metadataQuery.data) {
+		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(editor.metadataQuery.refetch())} />;
 	}
 
 	const metadata = editor.metadataQuery.data;
@@ -54,7 +54,14 @@ export default function MetadataEditor() {
 	// the loaded metadata (TanStack Form `update` must never race an async reset).
 	const versionKey = new Date(metadata.updatedAt).getTime();
 
-	return <MetadataEditorContent key={`${metadata.id}:${versionKey}`} metadataId={metadataId} metadata={metadata} editor={editor} />;
+	return (
+		<div className="flex flex-col gap-6">
+			{editor.metadataQuery.isError && (
+				<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(editor.metadataQuery.refetch())} />
+			)}
+			<MetadataEditorContent key={`${metadata.id}:${versionKey}`} metadataId={metadataId} metadata={metadata} editor={editor} />
+		</div>
+	);
 }
 
 function MetadataEditorContent({

@@ -11,14 +11,16 @@ interface DetailsRailProps {
 	items: RailMetadata[];
 	isLoading: boolean;
 	isError: boolean;
+	/** Whether the query already holds data; a failed refetch keeps the cached row instead of replacing it. */
+	hasData: boolean;
 	onRetry: () => void;
 	errorMessage: string;
 	loadingLabel: string;
 }
 
 /** A titled row of title cards with its loading and retry states; renders nothing without items. */
-export function DetailsRail({ title, items, isLoading, isError, onRetry, errorMessage, loadingLabel }: DetailsRailProps) {
-	if (isError) {
+export function DetailsRail({ title, items, isLoading, isError, hasData, onRetry, errorMessage, loadingLabel }: DetailsRailProps) {
+	if (isError && !hasData) {
 		return (
 			<DetailsSection title={title}>
 				<AppErrorState title={errorMessage} onRetry={onRetry} />

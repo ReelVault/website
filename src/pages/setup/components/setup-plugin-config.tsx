@@ -13,17 +13,35 @@ import { m } from "@/paraglide/messages";
  * be configured before finishing setup instead of only afterwards.
  */
 export function SetupPluginConfig({ pluginId }: { pluginId: string }) {
-	const { configDetails, isLoading, isError, updateConfig, isUpdating } = useAdminPluginConfig(pluginId);
+	const { configDetails, isLoading, isError, refetch, updateConfig, isUpdating } = useAdminPluginConfig(pluginId);
 
 	if (isLoading) return <p className="text-muted-foreground text-xs">{m.admin_plugins_loading_config()}</p>;
 
-	if (isError || !configDetails) return <p className="text-destructive text-xs">{m.admin_plugins_failed_to_load_config()}</p>;
+	if (!configDetails) {
+		return (
+			<p className="text-destructive text-xs">
+				{m.admin_plugins_failed_to_load_config()}{" "}
+				<button
+					type="button"
+					onClick={() => detach(() => refetch())}
+					className="hover:text-destructive/80 font-medium underline underline-offset-2"
+				>
+					{m.common_try_again()}
+				</button>
+			</p>
+		);
+	}
 
 	if (configDetails.fields.length === 0) return <p className="text-muted-foreground text-xs">{m.setup_plugins_configure_hint()}</p>;
 
 	// Mount the form only once the config has loaded so its state can be
 	// initialized during render (no setState-in-effect).
-	return <SetupPluginConfigFields configDetails={configDetails} isUpdating={isUpdating} updateConfig={updateConfig} />;
+	return (
+		<div className="flex flex-col gap-2">
+			{isError && <p className="text-destructive text-xs">{m.admin_plugins_failed_to_load_config()}</p>}
+			<SetupPluginConfigFields configDetails={configDetails} isUpdating={isUpdating} updateConfig={updateConfig} />
+		</div>
+	);
 }
 
 function SetupPluginConfigFields({

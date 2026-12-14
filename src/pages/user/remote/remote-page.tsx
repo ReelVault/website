@@ -71,7 +71,7 @@ export default function RemotePage() {
 			);
 		}
 
-		if (sessionsQuery.isError) {
+		if (sessionsQuery.isError && sessionsQuery.data === undefined) {
 			return <AppErrorState title={m.user_playback_sessions_fetch_failed()} error={sessionsQuery.error} onRetry={refreshSessions} />;
 		}
 

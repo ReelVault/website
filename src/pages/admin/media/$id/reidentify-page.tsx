@@ -30,20 +30,25 @@ export default function MediaFileReidentifyPage() {
 		);
 	}
 
-	if (mediaQuery.isError || !mediaQuery.data) {
-		return <AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} />;
+	if (!mediaQuery.data) {
+		return (
+			<AppErrorState title={m.admin_media_failed_to_fetch_info()} error={mediaQuery.error} onRetry={() => detach(mediaQuery.refetch())} />
+		);
 	}
 
 	const file = mediaQuery.data;
 
 	return (
-		<ReidentifyEditor
-			key={mediaFileId}
-			mediaFileId={mediaFileId}
-			metadataId={file.metadataId}
-			mediaType={libraryQuery.data?.type === "movies" ? "movie" : "tv_show"}
-			onDone={() => detach(() => navigate({ to: "/admin/media/$id", params: { id: mediaFileId } }))}
-		/>
+		<div className="flex flex-col gap-6">
+			{mediaQuery.isError && <EditorMessage message={m.admin_media_failed_to_fetch_info()} onRetry={() => detach(mediaQuery.refetch())} />}
+			<ReidentifyEditor
+				key={mediaFileId}
+				mediaFileId={mediaFileId}
+				metadataId={file.metadataId}
+				mediaType={libraryQuery.data?.type === "movies" ? "movie" : "tv_show"}
+				onDone={() => detach(() => navigate({ to: "/admin/media/$id", params: { id: mediaFileId } }))}
+			/>
+		</div>
 	);
 }
 
@@ -68,10 +73,13 @@ function ReidentifyEditor({
 			title={m.components_media_file_reidentify()}
 		>
 			{metadataQuery.isLoading && <AppLoadingState label={m.components_media_file_reidentify()} />}
-			{metadataQuery.isError || !metadataQuery.data ? (
-				<EditorMessage message={m.admin_metadata_failed_to_fetch()} />
+			{!metadataQuery.data ? (
+				<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />
 			) : (
 				<AdminSection title={metadataQuery.data.title}>
+					{metadataQuery.isError && (
+						<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />
+					)}
 					<IdentifyPanel
 						key={`${metadataId}:${mediaType}`}
 						metadataId={metadataId}

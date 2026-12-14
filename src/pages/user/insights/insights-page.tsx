@@ -31,7 +31,7 @@ export default function InsightsPage() {
 	let content: ReactNode;
 	if (insightsQuery.isLoading) {
 		content = <InsightsSkeleton />;
-	} else if (insightsQuery.isError || !insight) {
+	} else if (!insight) {
 		content = (
 			<AppErrorState
 				title={m.user_stats_fetch_failed()}

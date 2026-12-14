@@ -46,7 +46,7 @@ export default function AdminProvidersPage() {
 
 			<AdminSection title={m.admin_providers_order_availability()} description={m.admin_providers_drag_hint()}>
 				{providersQuery.isLoading && <AppLoadingState label={m.admin_providers_loading()} className="min-h-40" />}
-				{providersQuery.isError && (
+				{providersQuery.isError && providersQuery.data === undefined && (
 					<AppErrorState
 						title={m.admin_providers_failed_to_fetch()}
 						error={providersQuery.error}
@@ -54,11 +54,11 @@ export default function AdminProvidersPage() {
 					/>
 				)}
 
-				{!(providersQuery.isLoading || providersQuery.isError) && items.length === 0 && (
+				{!(providersQuery.isLoading || (providersQuery.isError && providersQuery.data === undefined)) && items.length === 0 && (
 					<AppEmptyState title={m.admin_providers_none()} description={m.admin_providers_install_hint()} />
 				)}
 
-				{!(providersQuery.isLoading || providersQuery.isError) && items.length > 0 && (
+				{!(providersQuery.isLoading || (providersQuery.isError && providersQuery.data === undefined)) && items.length > 0 && (
 					<DragDropProvider onDragEnd={handleDragEnd}>
 						<ul aria-busy={reorderProviders.isPending} className="flex flex-col gap-2">
 							{items.map((provider, index) => (

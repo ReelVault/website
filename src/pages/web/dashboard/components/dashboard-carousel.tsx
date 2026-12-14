@@ -4,7 +4,7 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
 import { detach } from "@/lib/detach";
 
-type RailQuery = Pick<UseQueryResult, "isPending" | "isError" | "error" | "refetch">;
+type RailQuery = Pick<UseQueryResult, "isPending" | "isError" | "error" | "refetch" | "data">;
 
 interface DashboardCarouselProps {
 	items: ComponentProps<typeof PosterRow>["items"];
@@ -20,7 +20,7 @@ interface DashboardCarouselProps {
 export function DashboardCarousel({ items, query, errorTitle, errorDescription, emptyTitle, emptyDescription }: DashboardCarouselProps) {
 	if (query.isPending) return <PosterRowSkeleton />;
 
-	if (query.isError) {
+	if (query.isError && query.data === undefined) {
 		return <AppErrorState title={errorTitle} description={errorDescription} error={query.error} onRetry={() => detach(query.refetch())} />;
 	}
 

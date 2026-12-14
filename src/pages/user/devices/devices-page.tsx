@@ -63,7 +63,7 @@ export default function DevicesPage() {
 					);
 				}
 
-				if (sessionsQuery.isError) {
+				if (sessionsQuery.isError && sessionsQuery.data === undefined) {
 					return (
 						<AppErrorState
 							title={m.user_active_sessions_fetch_failed()}

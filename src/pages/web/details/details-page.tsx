@@ -31,7 +31,7 @@ function DetailsContent({ id }: { id: string }) {
 
 	if (detailsQuery.isLoading) return <DetailsPageSkeleton />;
 
-	if (detailsQuery.isError || !detailsQuery.data) {
+	if (!detailsQuery.data) {
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-shell">

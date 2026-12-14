@@ -54,7 +54,7 @@ export function SmartDownloadsSection({ metadataId }: { metadataId: string }) {
 	let planView: ReactNode = null;
 
 	if (isLoading) planView = <Skeleton className="h-12 w-full" />;
-	else if (isError)
+	else if (isError && plan === undefined)
 		planView = (
 			<div role="alert" className="flex flex-wrap items-center gap-3">
 				<p className="text-destructive text-xs">{translateError(error, m.user_downloads_smart_error())}</p>

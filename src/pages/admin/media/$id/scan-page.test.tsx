@@ -30,6 +30,9 @@ const adminMediaHookModule = await import("@/client/hooks/use-admin-media");
 const scanCalls: unknown[] = [];
 let scanResult: unknown = null;
 let isScanning = false;
+/** Simulates a failed refetch while the media file stays in the query cache. */
+let mediaRefetchFailed = false;
+const mediaRefetches: unknown[] = [];
 await mock.module("@/client/hooks/use-admin-media", () => ({
 	...adminMediaHookModule,
 	useAdminMediaFile: () => ({
@@ -40,7 +43,13 @@ await mock.module("@/client/hooks/use-admin-media", () => ({
 			library: { type: "tv_shows" },
 		},
 		isLoading: false,
-		isError: false,
+		isError: mediaRefetchFailed,
+		error: null,
+		refetch: () => {
+			mediaRefetches.push(null);
+
+			return Promise.resolve();
+		},
 	}),
 	useAdminScanMediaFile: () => ({
 		scanMediaFile: (value: unknown) => {
@@ -83,6 +92,8 @@ beforeEach(() => {
 	routeSearch = {};
 	scanResult = null;
 	isScanning = false;
+	mediaRefetchFailed = false;
+	mediaRefetches.length = 0;
 });
 
 afterEach(cleanup);
@@ -107,5 +118,15 @@ describe("media pages", () => {
 		fireEvent.click(view.getByRole("button", { name: "Run scan" }));
 
 		await waitFor(() => expect(scanCalls).toEqual([{ mediaFileId: "file-1", durationSeconds: 120 }]));
+	});
+
+	test("a failed refetch keeps the scan form from the cache and offers a retry", () => {
+		mediaRefetchFailed = true;
+		const view = render(<ScanPage />);
+
+		expect(view.getByText("Could not fetch the file information.")).toBeTruthy();
+		expect(view.getByRole("button", { name: "Run scan" })).toBeTruthy();
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(mediaRefetches.length).toBe(1);
 	});
 });

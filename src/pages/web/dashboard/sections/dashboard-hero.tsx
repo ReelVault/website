@@ -54,7 +54,7 @@ export default function DashboardHero() {
 		);
 	}
 
-	if (discoverQuery.isError) {
+	if (discoverQuery.isError && discoverQuery.data === undefined) {
 		return (
 			<section className="relative h-[82svh] min-h-120 overflow-hidden lg:h-screen lg:min-h-150">
 				<div className="flex h-full items-center justify-center p-6">

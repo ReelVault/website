@@ -79,7 +79,7 @@ export function ReassignLocalTab({ mediaFileId, mediaType, variant, onSuccess }:
 				<CandidateSkeletonList variant="compact" keyPrefix="local-skel" />
 			</div>
 		);
-	} else if (localQuery.isError) {
+	} else if (localQuery.isError && localQuery.data === undefined) {
 		localContent = (
 			<AppEmptyState
 				icon={FolderSearch}

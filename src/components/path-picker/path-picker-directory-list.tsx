@@ -28,7 +28,7 @@ export function PathPickerDirectoryList({ data, isPending, isError, error, onRet
 				<AppLoadingState label={m.components_path_picker_loading()} className="border-border min-h-64 rounded-xl border border-dashed" />
 			)}
 
-			{isError && (
+			{isError && data === undefined && (
 				<AppErrorState
 					title={m.components_path_picker_fetch_failed()}
 					description={m.components_path_picker_permissions_hint()}
@@ -37,9 +37,9 @@ export function PathPickerDirectoryList({ data, isPending, isError, error, onRet
 				/>
 			)}
 
-			{!(isPending || isError) && (
+			{data !== undefined && (
 				<div className="flex flex-col gap-2">
-					{data?.parentPath !== null && data?.parentPath !== undefined && (
+					{data.parentPath !== null && (
 						<button
 							type="button"
 							data-path={data.parentPath}
@@ -52,11 +52,11 @@ export function PathPickerDirectoryList({ data, isPending, isError, error, onRet
 					)}
 
 					<ScrollArea className="h-80 w-full p-1.5">
-						{data?.directories.length === 0 ? (
+						{data.directories.length === 0 ? (
 							<AppEmptyState title={m.components_path_picker_no_subdirs()} />
 						) : (
 							<div className="flex flex-col gap-1">
-								{data?.directories.map((dir: AdminFilesystemDirectory) => (
+								{data.directories.map((dir: AdminFilesystemDirectory) => (
 									<button
 										key={dir.path}
 										type="button"

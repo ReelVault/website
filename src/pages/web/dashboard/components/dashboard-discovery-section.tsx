@@ -31,7 +31,7 @@ export function DashboardDiscoverySection({
 	query,
 	...copy
 }: DashboardDiscoverySectionProps) {
-	if (!(query.isPending || query.isError) && items.length === 0) {
+	if (!(query.isPending || (query.isError && query.data === undefined)) && items.length === 0) {
 		return null;
 	}
 

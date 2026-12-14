@@ -15,6 +15,7 @@ export function DetailsRelated({ metadataId }: { metadataId: string }) {
 				items={results?.data ?? []}
 				isLoading={inView && isLoading}
 				isError={isError}
+				hasData={results !== undefined}
 				onRetry={() => detach(refetch())}
 				errorMessage={m.web_similar_fetch_failed()}
 				loadingLabel={m.web_loading_similar()}

@@ -16,7 +16,7 @@ import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
-import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
+import { AdminPageHeader, AdminSection, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { toast } from "@/utils/toast-facade";
@@ -205,7 +205,7 @@ export default function AdminPluginSettingsPage() {
 		);
 	}
 
-	if (isError || !configDetails) {
+	if (!configDetails) {
 		return (
 			<AppErrorState
 				title={m.admin_plugins_failed_to_load_config()}
@@ -220,6 +220,7 @@ export default function AdminPluginSettingsPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			{isError && <EditorMessage message={m.admin_plugins_failed_to_load_config()} onRetry={() => detach(refetch)} />}
 			<AdminPageHeader
 				title={m.admin_plugins_settings_for({ name: configDetails.name })}
 				actions={

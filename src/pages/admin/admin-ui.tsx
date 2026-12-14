@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { m } from "@/paraglide/messages";
 
 /** Detail pages and their sub-flows may return to any admin list or parent detail. */
 const ADMIN_BACK_LINK_ROUTES = [
@@ -377,10 +378,15 @@ export function AdminStatCard({
 	);
 }
 
-export function EditorMessage({ message }: { message: string }) {
+export function EditorMessage({ message, onRetry }: { message: string; onRetry?: () => void }) {
 	return (
 		<Card variant="danger" padding="compact" orientation="horizontal" className="items-center gap-3">
-			{message}
+			<span className="flex-1">{message}</span>
+			{onRetry !== undefined && (
+				<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+					{m.common_try_again()}
+				</Button>
+			)}
 		</Card>
 	);
 }

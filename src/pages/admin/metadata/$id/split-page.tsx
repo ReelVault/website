@@ -40,9 +40,18 @@ export default function MetadataSplitPage() {
 			/>
 		);
 	}
-	if (metadataQuery.isError || !metadataQuery.data) return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
+	if (!metadataQuery.data) {
+		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />;
+	}
 
-	return <MetadataSplitEditor key={metadataId} metadataId={metadataId} onDone={backToTitle} />;
+	return (
+		<div className="flex flex-col gap-6">
+			{metadataQuery.isError && (
+				<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />
+			)}
+			<MetadataSplitEditor key={metadataId} metadataId={metadataId} onDone={backToTitle} />
+		</div>
+	);
 }
 
 function MetadataSplitEditor({ metadataId, onDone }: { metadataId: string; onDone: () => void }) {

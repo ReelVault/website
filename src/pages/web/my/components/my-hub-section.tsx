@@ -34,6 +34,7 @@ export function MyHubSection({
 		isError: boolean;
 		error: Error | null;
 		refetch: () => Promise<unknown>;
+		data?: unknown;
 	};
 	isEmpty: boolean;
 	emptyTitle: string;
@@ -44,7 +45,8 @@ export function MyHubSection({
 }) {
 	let content: ReactNode;
 	if (query.isPending) content = skeleton;
-	else if (query.isError) content = <AppErrorState title={errorTitle} error={query.error} onRetry={() => detach(query.refetch())} />;
+	else if (query.isError && query.data === undefined)
+		content = <AppErrorState title={errorTitle} error={query.error} onRetry={() => detach(query.refetch())} />;
 	else if (isEmpty) content = <AppEmptyState title={emptyTitle} description={emptyDescription} />;
 	else content = children;
 

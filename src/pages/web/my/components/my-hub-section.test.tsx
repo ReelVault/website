@@ -43,6 +43,14 @@ describe("my hub section states", () => {
 		expect(view.getByRole("heading", { name: "Rated titles" })).toBeTruthy();
 	});
 
+	test("keeps the cached rows when a refetch fails", () => {
+		const query = queryState({ isError: true, error: null, data: { data: [1] } });
+		const view = renderSection(query);
+
+		expect(view.getByTestId("content")).toBeTruthy();
+		expect(view.queryByText(m.my_hub_rated_error())).toBeNull();
+	});
+
 	test("offers a retry that refetches only this section", () => {
 		const query = queryState({ isError: true, error: null });
 		const view = renderSection(query);

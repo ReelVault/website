@@ -21,8 +21,8 @@ export default function MetadataIdentifyPage() {
 		);
 	}
 
-	if (metadataQuery.isError || !metadataQuery.data) {
-		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} />;
+	if (!metadataQuery.data) {
+		return <EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />;
 	}
 
 	const metadata = metadataQuery.data;
@@ -30,6 +30,9 @@ export default function MetadataIdentifyPage() {
 
 	return (
 		<div className="flex flex-col gap-6">
+			{metadataQuery.isError && (
+				<EditorMessage message={m.admin_metadata_failed_to_fetch()} onRetry={() => detach(metadataQuery.refetch())} />
+			)}
 			<AdminBackLink to="/admin/metadata/$id" label={m.common_back()} params={{ id: metadataId }} />
 			<AdminPageHeader title={m.identify_dialog_change_match()} />
 

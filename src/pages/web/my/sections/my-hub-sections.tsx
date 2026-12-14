@@ -233,6 +233,7 @@ export function RatedTitlesSection() {
 		isPending: ratingsQuery.isPending || (ids.length > 0 && cardsQuery.isPending),
 		isError: ratingsQuery.isError || cardsQuery.isError,
 		error: ratingsQuery.error ?? cardsQuery.error,
+		data: ratingsQuery.data,
 		refetch: async () => {
 			await Promise.all([ratingsQuery.refetch(), cardsQuery.refetch()]);
 		},

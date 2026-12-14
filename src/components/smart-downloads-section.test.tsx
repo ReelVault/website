@@ -136,10 +136,20 @@ describe("smart downloads section", () => {
 	});
 
 	test("shows an error with a retry when the plan request fails", async () => {
+		plan = undefined;
 		planFailed = true;
 		const view = await renderSection();
 
 		expect(view.getByRole("alert").textContent).toContain("The smart download plan could not be loaded.");
 		expect(view.getByRole("button", { name: "Retry preview" })).toBeTruthy();
+	});
+
+	test("a failed refetch keeps the cached plan and its start action", async () => {
+		plan = examplePlan();
+		planFailed = true;
+		const view = await renderSection();
+
+		expect(view.queryByRole("alert")).toBeNull();
+		expect(view.getByRole("button", { name: "Continue smart downloads" })).toBeTruthy();
 	});
 });
