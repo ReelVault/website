@@ -35,6 +35,8 @@ export function ScheduledTaskActions({
 	const [isPayloadOpen, setIsPayloadOpen] = useState(false);
 	const [payloadDraft, setPayloadDraft] = useState("");
 	const [isPayloadInvalid, setIsPayloadInvalid] = useState(false);
+	const payloadInputId = `scheduled-task-payload-${taskId}`;
+	const payloadErrorId = `scheduled-task-payload-error-${taskId}`;
 
 	const runWithPayload = () => {
 		const trimmed = payloadDraft.trim();
@@ -66,6 +68,7 @@ export function ScheduledTaskActions({
 					variant="outline"
 					size="sm"
 					disabled={isBusy}
+					aria-label={scheduleEnabled ? m.admin_workers_pause_named({ task: taskName }) : m.admin_workers_resume_named({ task: taskName })}
 					onClick={() => onToggleSchedule(taskId, !scheduleEnabled)}
 				>
 					{scheduleEnabled ? <PauseCircle className="size-3.5" /> : <PlayCircle className="size-3.5" />}
@@ -78,13 +81,21 @@ export function ScheduledTaskActions({
 					size="sm"
 					onClick={() => onConfigureTriggers(taskId)}
 					title={m.admin_workers_edit_trigger_schedule()}
+					aria-label={m.admin_workers_schedule_named({ task: taskName })}
 				>
 					<Settings2 className="size-3.5" />
 					<span>{m.admin_workers_schedule_word()}</span>
 				</Button>
 
 				{isRunning || isQueued ? (
-					<Button type="button" variant="destructive" size="sm" disabled={isBusy} onClick={() => onCancelTask(taskId)}>
+					<Button
+						type="button"
+						variant="destructive"
+						size="sm"
+						disabled={isBusy}
+						aria-label={m.admin_workers_stop_named({ task: taskName })}
+						onClick={() => onCancelTask(taskId)}
+					>
 						<Square className="size-3.5 fill-current" />
 						<span>{m.admin_workers_stop_word()}</span>
 					</Button>
@@ -99,11 +110,18 @@ export function ScheduledTaskActions({
 							onClick={() => setIsPayloadOpen(true)}
 							className="w-8.5"
 							title={m.admin_workers_run_with_payload()}
-							aria-label={m.admin_workers_run_with_payload()}
+							aria-label={m.admin_workers_run_with_payload_named({ task: taskName })}
 						>
 							<Braces className="size-3.5" />
 						</Button>
-						<Button type="button" variant="default" size="sm" disabled={isBusy} onClick={() => onRunTask(taskId)}>
+						<Button
+							type="button"
+							variant="default"
+							size="sm"
+							disabled={isBusy}
+							aria-label={m.admin_workers_run_named({ task: taskName })}
+							onClick={() => onRunTask(taskId)}
+						>
 							<Play className="size-3.5 fill-current" />
 							<span>{m.admin_workers_run_word()}</span>
 						</Button>
@@ -117,17 +135,20 @@ export function ScheduledTaskActions({
 							<p className="text-muted-foreground text-xs">{m.admin_workers_run_payload_description()}</p>
 						</div>
 						<Textarea
+							id={payloadInputId}
 							value={payloadDraft}
 							onChange={(event) => {
 								setPayloadDraft(event.target.value);
 								setIsPayloadInvalid(false);
 							}}
 							placeholder={m.admin_workers_run_payload_placeholder()}
+							aria-label={m.admin_workers_run_payload_title({ task: taskName })}
 							aria-invalid={isPayloadInvalid}
+							aria-describedby={isPayloadInvalid ? payloadErrorId : undefined}
 							className="min-h-28"
 						/>
 						{isPayloadInvalid && (
-							<p role="alert" className="text-destructive text-xs">
+							<p id={payloadErrorId} role="alert" className="text-destructive text-xs">
 								{m.admin_workers_run_payload_invalid()}
 							</p>
 						)}
@@ -135,7 +156,7 @@ export function ScheduledTaskActions({
 							<Button type="button" variant="outline" onClick={() => setIsPayloadOpen(false)}>
 								{m.common_cancel()}
 							</Button>
-							<Button type="button" onClick={runWithPayload}>
+							<Button type="button" aria-label={m.admin_workers_run_named({ task: taskName })} onClick={runWithPayload}>
 								<Play className="size-3.5 fill-current" />
 								{m.admin_workers_run_word()}
 							</Button>

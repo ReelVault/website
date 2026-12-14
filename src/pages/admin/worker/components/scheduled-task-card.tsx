@@ -200,7 +200,7 @@ export function ScheduledTaskCard({
 
 				<ScheduledTaskActions
 					taskId={task.id}
-					taskName={task.name}
+					taskName={taskTitle}
 					isRunning={isRunning}
 					isQueued={isQueued}
 					isBusy={isBusy}

@@ -112,4 +112,16 @@ describe("worker page quick filters", () => {
 
 		expect(view.getByText("No jobs match this filter.")).toBeTruthy();
 	});
+
+	test("task actions and run-all are named by the displayed task title and category", () => {
+		const view = renderList();
+
+		expect(view.getByRole("button", { name: "Run all tasks in category Library" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Pause task “Task nightly”" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Run task “Task nightly”" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Stop task “Task rescan”" })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Run all" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Run" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Pause" })).toBeNull();
+	});
 });

@@ -74,6 +74,7 @@ export function ScheduledTasksCategoryGroup({
 						onClick={() => detach(onRunCategory(category))}
 						className="shrink-0"
 						title={m.admin_workers_run_all()}
+						aria-label={m.admin_workers_run_all_named({ category: meta.title })}
 					>
 						{isRunningCategory ? <Spinner size="sm" /> : <Play className="size-3.5 fill-current" />}
 						<span>{m.admin_workers_run_all()}</span>
