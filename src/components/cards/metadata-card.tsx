@@ -1,28 +1,21 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { startTransition } from "react";
-import { useHideRatingOverlay } from "@/client/hooks/use-profiles";
+import { startTransition, useContext } from "react";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+import { MetadataCardActionsContext } from "./metadata-card-actions-context";
+import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
 import { MetadataCardPoster } from "./metadata-card-poster";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
 
-export function MetadataCard({
-	metadata,
-	size = "default",
-	fluid = false,
-	caption,
-	callout,
-	hideGenres = false,
-	accessibleLabel,
-}: {
+interface MetadataCardProps {
 	metadata: MetadataCardMetadata;
 	size?: "default" | "lg";
 	/** Fills the parent grid cell instead of holding a fixed width — for poster grids. */
@@ -35,10 +28,35 @@ export function MetadataCard({
 	hideGenres?: boolean | undefined;
 	/** Overrides the card trigger name, e.g. to include a rank and play count. */
 	accessibleLabel?: string | undefined;
-}) {
+}
+
+/**
+ * A title card. Inside a `MetadataCardActionsProvider` grid every card shares
+ * one mutation set and one title-state entry; a standalone card wraps itself
+ * in a private provider, which is the same one-card host it had before.
+ */
+export function MetadataCard(props: MetadataCardProps) {
+	const host = useContext(MetadataCardActionsContext);
+	if (host) return <MetadataCardBody {...props} />;
+
+	return (
+		<MetadataCardActionsProvider>
+			<MetadataCardBody {...props} />
+		</MetadataCardActionsProvider>
+	);
+}
+
+function MetadataCardBody({
+	metadata,
+	size = "default",
+	fluid = false,
+	caption,
+	callout,
+	hideGenres = false,
+	accessibleLabel,
+}: MetadataCardProps) {
 	const navigate = useNavigate();
 	const actions = useMetadataCardActions(metadata);
-	const hideRatingOverlay = useHideRatingOverlay();
 	const longPress = useLongPressContextMenu();
 
 	const genres = metadata.genres ?? [];
@@ -113,7 +131,7 @@ export function MetadataCard({
 						</h3>
 						<div className="flex items-center gap-2">
 							<span className="text-muted-foreground text-xs font-bold">{year}</span>
-							{!hideRatingOverlay && rating > 0 && (
+							{!actions.hideRatingOverlay && rating > 0 && (
 								<>
 									<div className="bg-border h-1 w-1 rounded-full" />
 									<RatingBadge score={rating} />

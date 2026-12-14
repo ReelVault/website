@@ -102,7 +102,6 @@ export const watchlistKeys = {
 	itemsAll: () => [...watchlistKeys.all, "items"] as const,
 	count: (params: { q?: string; type: MetadataType }) => [...watchlistKeys.all, "count", params] as const,
 	countsAll: () => [...watchlistKeys.all, "count"] as const,
-	status: (metadataId: string) => [...watchlistKeys.all, "status", metadataId] as const,
 };
 
 export const playbackSessionKeys = {
@@ -125,8 +124,12 @@ export const mePlaybackKeys = {
 	suggestionsBatch: (metadataIds: readonly string[]) => [...mePlaybackKeys.suggestionsAll(), "batch", metadataIds] as const,
 	progress: (metadataId: string) => [...mePlaybackKeys.all, "progress", metadataId] as const,
 	progressAll: () => [...mePlaybackKeys.all, "progress"] as const,
-	// Nested under `progressAll` so every progress / mark-watched invalidation refreshes the card badges too.
-	watchStatus: (metadataId: string) => [...mePlaybackKeys.progressAll(), "watch-status", metadataId] as const,
+	/**
+	 * The one shared entry holding every mounted card's profile state (`Record<metadataId, MetadataState>`),
+	 * fed by a single batched `GET /metadata?include=state` request. Nested under `progressAll` so every
+	 * progress / mark-watched invalidation refreshes all card badges with that one refetch.
+	 */
+	titleStates: () => [...mePlaybackKeys.progressAll(), "title-state"] as const,
 	/** No args keeps the prefix used by cross-domain invalidations; a sort pair is one endpoint shape. */
 	continueWatching: (sortBy?: ContinueWatchingSortBy, sortOrder?: ContinueWatchingSortOrder) =>
 		sortBy === undefined

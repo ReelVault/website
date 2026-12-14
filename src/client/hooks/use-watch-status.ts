@@ -1,35 +1,16 @@
 import type { MetadataState } from "@reelvault/sdk";
-import { useQuery } from "@tanstack/react-query";
-import { mePlaybackKeys } from "../utils/query-keys";
-import { scheduleMetadataStates } from "./metadata-state";
-
-// Batched watch status: every card that mounts within one 25 ms window joins the
-// shared state batch (see metadata-state.ts) — the same single
-// `GET /metadata?include=state` request also feeds the watchlist flags.
+import { UNWATCHED_TITLE_STATE, useTitleState } from "./use-title-state";
 
 type WatchStatusEntry = Pick<MetadataState, "status" | "progressPercent">;
 
-const UNWATCHED: WatchStatusEntry = { status: "unwatched", progressPercent: null };
-
 /**
- * Watched / in-progress / unwatched state of one title for the active profile.
+ * Watched / in-progress / unwatched state of one title for the active profile,
+ * read from the shared title-state batch entry (see use-title-state.ts).
  * `state` seeds the first mount from the row the card already carries
- * (`include=state`); it never replaces the query — invalidations and toggles
- * still refetch through the shared batch above.
+ * (`include=state`); invalidations still refetch through the one batch entry.
  */
-export function useWatchStatus(metadataId: string, state?: MetadataState) {
-	const query = useQuery({
-		queryKey: mePlaybackKeys.watchStatus(metadataId),
-		queryFn: async () => {
-			const states = await scheduleMetadataStates(metadataId);
-			const fetched = states.get(metadataId);
+export function useWatchStatus(metadataId: string, state?: MetadataState): WatchStatusEntry {
+	const entry = useTitleState(metadataId, state);
 
-			return fetched ? { status: fetched.status, progressPercent: fetched.progressPercent } : UNWATCHED;
-		},
-		initialData: state ? { status: state.status, progressPercent: state.progressPercent } : undefined,
-		enabled: Boolean(metadataId),
-		staleTime: 30_000,
-	});
-
-	return query.data ?? UNWATCHED;
+	return entry ? { status: entry.status, progressPercent: entry.progressPercent } : UNWATCHED_TITLE_STATE;
 }

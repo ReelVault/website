@@ -5,8 +5,9 @@ import type { WatchlistPageSearch, WatchlistSort } from "@/types/search-params";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchlistFields } from "../utils/fields";
-import { metadataKeys, watchlistKeys } from "../utils/query-keys";
-import { resetMetadataStateBatch, scheduleMetadataStates } from "./metadata-state";
+import { mePlaybackKeys, metadataKeys, watchlistKeys } from "../utils/query-keys";
+import { resetMetadataStateBatch } from "./metadata-state";
+import { getTitleState, patchTitleState, restoreTitleState, useTitleStateQuery } from "./use-title-state";
 
 // One page per request: filters, sorting and paging all run in SQL. The server
 // hydrates each item's metadata card, so a page still costs a single request.
@@ -92,12 +93,11 @@ export function useWatchlistTypeCounts(q?: string) {
 
 export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
 
-// --- Batchowany status watchlisty ---
-// Cards (library grid, rails, collections) mount at once and each joins the shared
-// state batch (see metadata-state.ts): one 25 ms window fires ONE
-// `GET /metadata?include=state` request for watchlist flags and watch statuses
-// together, and the result feeds every per-card queryFn. Result: 1 request for a
-// full grid instead of N (per hook).
+// --- Watchlist flag from the shared title-state batch ---
+// Cards (library grid, rails, collections) mount at once and read their row
+// from the one batch entry (see use-title-state.ts): one 25 ms window fires
+// ONE `GET /metadata?include=state` request for watchlist flags and watch
+// statuses together. Result: 1 request and 1 cache entry for a full grid.
 
 /** Clears the shared batch state on logout / profile switch. */
 export function resetWatchlistBatch(): void {
@@ -105,24 +105,13 @@ export function resetWatchlistBatch(): void {
 }
 
 export function useIsOnWatchlist(metadataId: string, state?: MetadataState) {
-	// Server-owned boolean (GET /metadata?include=state batch / GET /me/watchlist/:id) —
-	// fetching the whole watchlist and matching client-side misses items beyond the page limit.
-	// `state` seeds the first mount from the row the card already carries, like useWatchStatus.
-	const query = useQuery({
-		queryKey: watchlistKeys.status(metadataId),
-		queryFn: async () => {
-			const states = await scheduleMetadataStates(metadataId);
-
-			return { inWatchlist: states.get(metadataId)?.inWatchlist ?? false };
-		},
-		initialData: state ? { inWatchlist: state.inWatchlist } : undefined,
-		enabled: Boolean(metadataId),
-		staleTime: 30_000,
-		select: (response) => response.inWatchlist,
-	});
+	// Server-owned boolean from the shared batch — fetching the whole watchlist
+	// and matching client-side misses items beyond the page limit. `state`
+	// seeds the first mount from the row the card already carries.
+	const query = useTitleStateQuery(metadataId, state);
 
 	return {
-		isOnWatchlist: query.data ?? false,
+		isOnWatchlist: query.data?.inWatchlist ?? state?.inWatchlist ?? false,
 		isLoading: query.isLoading,
 	};
 }
@@ -141,18 +130,14 @@ export function useWatchlistToggle() {
 			if (inWatchlist) await reelvault.me.removeFromWatchlist(metadataId);
 			else await reelvault.me.addToWatchlist(metadataId);
 		},
-		// Optimistic flip: the card heart reacts instantly; the server response is
-		// the source of truth and a failure rolls the flip back (with a toast).
+		// Optimistic flip in the shared batch entry: the card heart reacts
+		// instantly; the server response is the source of truth and a failure
+		// rolls the flip back (with a toast).
 		onMutate: async ({ metadataId }) => {
-			await queryClient.cancelQueries({ queryKey: watchlistKeys.status(metadataId) });
+			await queryClient.cancelQueries({ queryKey: mePlaybackKeys.titleStates() });
 
-			const previous = queryClient.getQueryData<{ inWatchlist: boolean }>(watchlistKeys.status(metadataId));
-
-			if (previous) {
-				queryClient.setQueryData<{ inWatchlist: boolean }>(watchlistKeys.status(metadataId), {
-					inWatchlist: !previous.inWatchlist,
-				});
-			}
+			const current = getTitleState(queryClient, metadataId);
+			const previous = current ? patchTitleState(queryClient, metadataId, { inWatchlist: !current.inWatchlist }) : undefined;
 
 			return { previous };
 		},
@@ -167,14 +152,15 @@ export function useWatchlistToggle() {
 		},
 		onError: (error, { metadataId }, context) => {
 			if (context?.previous) {
-				queryClient.setQueryData(watchlistKeys.status(metadataId), context.previous);
+				restoreTitleState(queryClient, metadataId, context.previous);
 			}
 
 			toastError(m.components_metadata_card_list_update_failed(), error);
 		},
-		onSettled: async (_, __, { metadataId }) => {
-			// The server response wins over the optimistic flip either way.
-			await queryClient.invalidateQueries({ queryKey: watchlistKeys.status(metadataId) });
+		onSettled: async () => {
+			// The server response wins over the optimistic flip either way: the
+			// shared batch entry refetches once for every mounted card.
+			await queryClient.invalidateQueries({ queryKey: mePlaybackKeys.titleStates() });
 		},
 	});
 }

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { mockClientResource, mockRouter } from "@/test-utils/test-harness";
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
@@ -60,8 +61,27 @@ await mock.module("@/client/hooks/use-top10", () => ({
 
 await mock.module("@/components/cards/metadata-card", () => ({ MetadataCard: CardStub }));
 
+// The carousel hosts the shared card-action provider, which reads permissions
+// and the current profile once for the row — stub those reads and the router.
+await mockRouter({ useNavigate: () => () => Promise.resolve() });
+await mockClientResource({
+	me: {
+		get: () => Promise.resolve({ user: null, profile: null }),
+		getPermissions: () => Promise.resolve({ permissions: [], capabilities: {} }),
+	},
+});
+
 const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { Top10Row } = await import("@/pages/web/discovery/components/top10-row");
+
+function renderRow() {
+	return render(
+		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}>
+			<Top10Row />
+		</QueryClientProvider>,
+	);
+}
 
 beforeEach(() => {
 	variant = "success";
@@ -77,7 +97,7 @@ registerDomSuite();
 
 describe("Top 10 row", () => {
 	test("renders the server order with ranks and plays in each accessible name", () => {
-		const view = render(<Top10Row />);
+		const view = renderRow();
 
 		expect(cards.map((card) => card.metadata.id)).toEqual(["c", "a", "b"]);
 		expect(["3", "1", "2"].map((rank) => view.getByText(rank).closest("svg")?.getAttribute("aria-hidden"))).toEqual([
@@ -93,7 +113,7 @@ describe("Top 10 row", () => {
 	});
 
 	test("switching the window asks the server for the month", () => {
-		const view = render(<Top10Row />);
+		const view = renderRow();
 
 		fireEvent.click(view.getByRole("button", { name: "Month" }));
 
@@ -103,7 +123,7 @@ describe("Top 10 row", () => {
 
 	test("empty payload shows an empty state instead of cards", () => {
 		variant = "empty";
-		const view = render(<Top10Row />);
+		const view = renderRow();
 
 		expect(view.getByText("Nothing in the ranking yet")).not.toBeNull();
 		expect(cards).toEqual([]);
@@ -113,7 +133,7 @@ describe("Top 10 row", () => {
 		variant = "error";
 		let view!: ReturnType<typeof render>;
 		await act(async () => {
-			view = render(<Top10Row />);
+			view = renderRow();
 			await Promise.resolve();
 		});
 
@@ -124,7 +144,7 @@ describe("Top 10 row", () => {
 
 	test("pending payload shows a skeleton, never a card", () => {
 		variant = "pending";
-		const view = render(<Top10Row />);
+		const view = renderRow();
 
 		expect(view.container.querySelector('[aria-busy="true"]')).not.toBeNull();
 		expect(cards).toEqual([]);

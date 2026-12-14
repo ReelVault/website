@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowLeft } from "lucide-react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
@@ -187,13 +188,15 @@ function TaxonomyTitlesSection({
 			)}
 			{metadata.length > 0 && !metadataQuery.isLoading && (
 				<>
-					<div className="poster-shelf mt-8">
-						{metadata.map((title) => (
-							<LazyRender key={title.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
-								{() => <MetadataCard metadata={title} fluid />}
-							</LazyRender>
-						))}
-					</div>
+					<MetadataCardActionsProvider>
+						<div className="poster-shelf mt-8">
+							{metadata.map((title) => (
+								<LazyRender key={title.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
+									{() => <MetadataCard metadata={title} fluid />}
+								</LazyRender>
+							))}
+						</div>
+					</MetadataCardActionsProvider>
 					<SimplePagination currentPage={page} totalPages={totalPages} isLoading={metadataQuery.isFetching} onPageChange={onPageChange} />
 				</>
 			)}

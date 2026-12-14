@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
-import { episodeKeys, metadataKeys, viewerKeys, watchlistKeys } from "@/client/utils/query-keys";
+import { episodeKeys, mePlaybackKeys, metadataKeys, viewerKeys } from "@/client/utils/query-keys";
 import { invalidateMetadataEntities } from "./metadata-entity-refresh";
 
 /**
@@ -24,7 +24,7 @@ function seededClient(): QueryClient {
 		metadataKeys.cards([TITLE_B]),
 		metadataKeys.admin(1, 20, ""),
 		episodeKeys.byMetadata(TITLE_A, 500),
-		watchlistKeys.status(TITLE_A),
+		mePlaybackKeys.titleStates(),
 		metadataKeys.byId(TITLE_B),
 		metadataKeys.details(TITLE_B),
 		metadataKeys.library("library-1", "movie", 24, {}),
@@ -55,7 +55,8 @@ describe("invalidateMetadataEntities", () => {
 		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_A]))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.admin(1, 20, ""))).toBe(true);
 		expect(isInvalidated(queryClient, episodeKeys.byMetadata(TITLE_A, 500))).toBe(true);
-		expect(isInvalidated(queryClient, watchlistKeys.status(TITLE_A))).toBe(true);
+		// The shared card-state entry has no per-title segment; it invalidates explicitly.
+		expect(isInvalidated(queryClient, mePlaybackKeys.titleStates())).toBe(true);
 
 		// Other titles, id-less list keys and unrelated domains stay untouched.
 		expect(isInvalidated(queryClient, metadataKeys.byId(TITLE_B))).toBe(false);

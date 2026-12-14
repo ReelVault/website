@@ -24,8 +24,38 @@ export async function fetchMetadataStates(ids: string[]): Promise<Map<string, Me
 	return states;
 }
 
-const STATE_BATCH_WINDOW_MS = 25;
+export const STATE_BATCH_WINDOW_MS = 25;
 
+/** Waits one batch window so every card of a mount wave registers before the shared request snapshot. */
+export function waitForStateBatchWindow(): Promise<void> {
+	return new Promise((resolve) => {
+		setTimeout(resolve, STATE_BATCH_WINDOW_MS);
+	});
+}
+
+// --- Wanted-id registry -------------------------------------------------------
+// Cards register their title while mounted (refcounted: poster and actions of
+// the same card read the same id). The single batch query fetches the wanted
+// ids plus the ids already in its cache, so one entry serves every card.
+const wantedTitleIds = new Map<string, number>();
+
+/** Registers one mounted reader of a title's state; the returned cleanup unregisters it. */
+export function registerTitleStateId(metadataId: string): () => void {
+	wantedTitleIds.set(metadataId, (wantedTitleIds.get(metadataId) ?? 0) + 1);
+
+	return () => {
+		const count = (wantedTitleIds.get(metadataId) ?? 1) - 1;
+		if (count <= 0) wantedTitleIds.delete(metadataId);
+		else wantedTitleIds.set(metadataId, count);
+	};
+}
+
+/** Titles with at least one mounted state reader right now. */
+export function getWantedTitleStateIds(): string[] {
+	return [...wantedTitleIds.keys()];
+}
+
+// --- Batched fetch scheduler --------------------------------------------------
 let pendingStateIds = new Set<string>();
 let stateBatchPromise: Promise<Map<string, MetadataState>> | null = null;
 
@@ -45,11 +75,10 @@ function scheduleStateBatch(): Promise<Map<string, MetadataState>> {
 }
 
 /**
- * Queue one title's state in the shared 25 ms batch that both card hooks (watch status,
- * watchlist flag) join — one request per mount wave in total, instead of one
- * duplicate request per hook. Rows that already carry `state` seed the hooks'
- * first mount via `initialData` instead, so no entry is created for rows
- * whose cards never mount.
+ * Queue one title's state in the shared 25 ms batch — one request per mount
+ * wave in total. Used to fill ids the shared batch entry does not carry yet
+ * (a card mounting under a fresh entry). Rows that already carry `state` seed
+ * the entry at mount instead, so no fetch is queued for them.
  */
 export function scheduleMetadataStates(metadataId: string): Promise<Map<string, MetadataState>> {
 	pendingStateIds.add(metadataId);
@@ -61,4 +90,5 @@ export function scheduleMetadataStates(metadataId: string): Promise<Map<string, 
 export function resetMetadataStateBatch(): void {
 	pendingStateIds = new Set();
 	stateBatchPromise = null;
+	wantedTitleIds.clear();
 }
