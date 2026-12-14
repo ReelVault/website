@@ -13,13 +13,17 @@ const DASHBOARD_OPTION = /Dashboard/;
 const SEARCH_OPTION = /Search for/;
 const CATALOG_OPTION = /Search the catalog/;
 const RANDOM_OPTION = /Random unwatched/;
+const WATCHED_OPTION = /Mark current title as watched/;
+const UNWATCHED_OPTION = /Mark current title as unwatched/;
 
+let palettePathname = "/dashboard";
+let paletteSuggestionFileId: string | null = null;
 const navigate = mock((_options: unknown) => Promise.resolve());
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({
 	...router,
 	useLocation: (options?: { select?: (location: { pathname: string }) => unknown }) =>
-		options?.select ? options.select({ pathname: "/dashboard" }) : { pathname: "/dashboard" },
+		options?.select ? options.select({ pathname: palettePathname }) : { pathname: palettePathname },
 	useNavigate: () => navigate,
 }));
 
@@ -81,7 +85,7 @@ await mock.module("@/client/hooks/use-library-view-preferences", () => ({
 const playbackHooks = await import("@/client/hooks/use-me-playback");
 await mock.module("@/client/hooks/use-me-playback", () => ({
 	...playbackHooks,
-	usePlaybackSuggestion: () => ({ data: { suggestion: null } }),
+	usePlaybackSuggestion: () => ({ data: { suggestion: paletteSuggestionFileId ? { mediaFileId: paletteSuggestionFileId } : null } }),
 	usePlaybackMutations: () => ({ setWatchState: mock() }),
 }));
 
@@ -111,6 +115,8 @@ afterEach(() => {
 	setCommandPaletteOpen(false);
 	closeRandomPick();
 	navigate.mockClear();
+	palettePathname = "/dashboard";
+	paletteSuggestionFileId = null;
 });
 
 afterAll(() => {
@@ -176,5 +182,51 @@ describe("command palette interaction", () => {
 		// The typed query still offers a server search jump, but no other command matches.
 		expect(screen.queryByRole("option", { name: DASHBOARD_OPTION })).toBeNull();
 		expect(screen.getByRole("option", { name: SEARCH_OPTION })).toBeDefined();
+	});
+
+	test("arrow navigation scrolls the newly active option into view", async () => {
+		render(<CommandPalette open />, { wrapper });
+		const input = await screen.findByRole("combobox");
+		const target = screen.getAllByRole("option").at(1);
+		expect(target).toBeDefined();
+		if (!target) return;
+
+		const scrolledToIds: string[] = [];
+		target.scrollIntoView = () => {
+			scrolledToIds.push(target.id);
+		};
+
+		act(() => {
+			fireEvent.keyDown(input, { key: "ArrowDown" });
+		});
+
+		expect(input.getAttribute("aria-activedescendant")).toBe(target.id);
+		expect(scrolledToIds).toEqual([target.id]);
+	});
+
+	test("ASCII Polish keywords find the current-title commands", async () => {
+		palettePathname = "/details/title-1";
+		paletteSuggestionFileId = "file-1";
+		render(<CommandPalette open />, { wrapper });
+		const input = await screen.findByRole("combobox");
+
+		act(() => {
+			fireEvent.change(input, { target: { value: "ukonczone" } });
+		});
+		expect(screen.getByRole("option", { name: WATCHED_OPTION })).toBeDefined();
+
+		act(() => {
+			fireEvent.change(input, { target: { value: "nieobejrzany" } });
+		});
+		expect(screen.getByRole("option", { name: UNWATCHED_OPTION })).toBeDefined();
+	});
+
+	test("options stay out of the tab order while the combobox owns navigation", async () => {
+		render(<CommandPalette open />, { wrapper });
+		await screen.findByRole("combobox");
+
+		for (const option of screen.getAllByRole("option")) {
+			expect(option.getAttribute("tabindex")).toBe("-1");
+		}
 	});
 });

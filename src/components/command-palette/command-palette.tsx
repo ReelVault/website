@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { CornerDownLeft, Search } from "lucide-react";
-import { type KeyboardEvent, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
@@ -148,7 +148,7 @@ function buildPaletteCommands({
 			id: "title-watched",
 			label: m.settings_command_mark_watched(),
 			group: "title",
-			keywords: "watched complete",
+			keywords: "watched complete obejrzany ukonczone",
 			run: () => {
 				closePalette();
 				detach(setWatchState({ mediaFileIds: [mediaFileId], watched: true }));
@@ -158,7 +158,7 @@ function buildPaletteCommands({
 			id: "title-unwatched",
 			label: m.settings_command_mark_unwatched(),
 			group: "title",
-			keywords: "unwatched reset",
+			keywords: "unwatched reset nieobejrzany",
 			run: () => {
 				closePalette();
 				detach(setWatchState({ mediaFileIds: [mediaFileId], watched: false }));
@@ -222,6 +222,7 @@ function PaletteResults({
 									type="button"
 									role="option"
 									aria-selected={active}
+									tabIndex={-1}
 									variant={active ? "secondary" : "ghost"}
 									className="w-full justify-start"
 									onMouseEnter={() => onSelect(index)}
@@ -281,6 +282,13 @@ export default function CommandPalette({ open }: { open: boolean }) {
 	});
 	const results = filterPaletteCommands(commands, query);
 	const activeIndex = Math.min(selected, Math.max(0, results.length - 1));
+	const activeCommandId = results[activeIndex]?.id;
+
+	// Arrow navigation only moves the index; keep the active option inside the scrollable list.
+	useEffect(() => {
+		if (!activeCommandId) return;
+		document.getElementById(`command-${activeCommandId}`)?.scrollIntoView({ block: "nearest" });
+	}, [activeCommandId]);
 
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
 		if (event.key === "ArrowDown") {
