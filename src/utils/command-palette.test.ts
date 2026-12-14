@@ -25,6 +25,26 @@ describe("command palette filtering and keyboard navigation", () => {
 		]);
 	});
 
+	test("filtering folds diacritics on both the query and the label", () => {
+		const polishCommands: PaletteCommand[] = [
+			{ id: "playback", label: "Odtwórz / wstrzymaj", group: "player", run: noopCleanup },
+			{
+				id: "watched",
+				label: "Oznacz bieżący tytuł jako obejrzany",
+				group: "title",
+				keywords: "watched complete obejrzany ukonczone",
+				run: noopCleanup,
+			},
+			{ id: "palette-title", label: "Paleta poleceń", group: "navigation", run: noopCleanup },
+		];
+
+		expect(filterPaletteCommands(polishCommands, "odtworz").map((command) => command.id)).toEqual(["playback"]);
+		expect(filterPaletteCommands(polishCommands, "obejrzany").map((command) => command.id)).toEqual(["watched"]);
+		expect(filterPaletteCommands(polishCommands, "ukonczone").map((command) => command.id)).toEqual(["watched"]);
+		expect(filterPaletteCommands(polishCommands, "ukończone").map((command) => command.id)).toEqual(["watched"]);
+		expect(filterPaletteCommands(polishCommands, "polecen").map((command) => command.id)).toEqual(["palette-title"]);
+	});
+
 	test("arrow selection wraps and an empty result stays at zero", () => {
 		expect(movePaletteSelection(0, 3, -1)).toBe(2);
 		expect(movePaletteSelection(2, 3, 1)).toBe(0);

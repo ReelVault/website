@@ -11,8 +11,11 @@ export interface PaletteCommand {
 	run: () => void;
 }
 
+const DIACRITIC_MARKS = /\p{Diacritic}/gu;
+
+/** Lowercase with combining diacritic marks removed, so queries match labels with or without them. */
 function normalized(value: string): string {
-	return value.toLocaleLowerCase().trim();
+	return value.normalize("NFD").replace(DIACRITIC_MARKS, "").toLocaleLowerCase().trim();
 }
 
 /** Matches labels, group names and keywords; the order of commands is preserved. */
