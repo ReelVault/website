@@ -181,7 +181,8 @@ describe("plugin repositories page", () => {
 		expect(view.getByText("https://example.com/catalog.json")).toBeTruthy();
 		expect(view.queryByRole("dialog")).toBeNull();
 
-		fireEvent.click(view.getByRole("button", { name: "Edit" }));
+		fireEvent.click(view.getByRole("button", { name: "Edit repository Community" }));
+		expect(view.queryByRole("button", { name: "Edit" })).toBeNull();
 		const forms = [...view.container.querySelectorAll("form")];
 		const editForm = forms.find((form) => within(form).queryByDisplayValue("Community") !== null);
 		expect(editForm).toBeDefined();
@@ -218,9 +219,11 @@ describe("plugin repositories page", () => {
 
 	test("enable and refresh act on the selected repository", () => {
 		const view = render(<PluginRepositoriesPage />);
-		const toggle = view.getByRole("switch", { name: "Repository enabled" });
+		const toggle = view.getByRole("switch", { name: "Turn Community on or off" });
+		expect(view.queryByRole("switch", { name: "Repository enabled" })).toBeNull();
 		fireEvent.click(toggle);
-		fireEvent.click(view.getByRole("button", { name: "Refresh now" }));
+		fireEvent.click(view.getByRole("button", { name: "Refresh repository Community" }));
+		expect(view.queryByRole("button", { name: "Refresh now" })).toBeNull();
 
 		expect(calls.updateRepository).toEqual([{ id: "repo-1", body: { enabled: false } }]);
 		expect(calls.refreshRepository).toEqual(["repo-1"]);
@@ -229,7 +232,8 @@ describe("plugin repositories page", () => {
 	test("remove still goes through a confirmation dialog", async () => {
 		const view = render(<PluginRepositoriesPage />);
 		// The confirmation is a lazy chunk: the trigger renders once it has loaded.
-		fireEvent.click(await view.findByRole("button", { name: "Remove repository" }));
+		// The trigger is named by its repository; the dialog's confirm stays generic.
+		fireEvent.click(await view.findByRole("button", { name: "Remove repository Community" }));
 
 		const dialog = await screen.findByRole("alertdialog");
 		await act(async () => {

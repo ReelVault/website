@@ -134,7 +134,7 @@ function RepositoryRow({
 					<Switch
 						checked={repository.enabled}
 						disabled={isBusy}
-						aria-label={m.admin_plugins_repositories_enabled()}
+						aria-label={m.admin_plugins_repositories_toggle_named({ name: repository.name })}
 						onCheckedChange={(enabled) => onUpdate({ enabled })}
 					/>
 					<Button
@@ -142,7 +142,7 @@ function RepositoryRow({
 						variant={isEditing ? "secondary" : "ghost"}
 						size="icon"
 						disabled={isBusy}
-						aria-label={m.admin_plugins_repositories_edit()}
+						aria-label={m.admin_plugins_repositories_edit_named({ name: repository.name })}
 						title={m.admin_plugins_repositories_edit()}
 						onClick={onEdit}
 					>
@@ -152,7 +152,7 @@ function RepositoryRow({
 						variant="ghost"
 						size="icon"
 						disabled={isBusy}
-						aria-label={m.admin_plugins_repositories_refresh()}
+						aria-label={m.admin_plugins_repositories_refresh_named({ name: repository.name })}
 						title={m.admin_plugins_repositories_refresh()}
 						onClick={onRefresh}
 					>
@@ -164,7 +164,7 @@ function RepositoryRow({
 								variant="destructive-ghost"
 								size="icon"
 								disabled={isBusy}
-								aria-label={m.admin_plugins_repositories_remove()}
+								aria-label={m.admin_plugins_repositories_remove_named({ name: repository.name })}
 								title={m.admin_plugins_repositories_remove()}
 							>
 								<Trash2 className="size-3.5" />
