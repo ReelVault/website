@@ -228,12 +228,16 @@ export function withPlaybackProgressKeepalive(url: string, options: RequestInit)
 	return { url, options: { ...options, keepalive: true } };
 }
 
-/** Shared transport for the SDK client and the few endpoints that are not SDK resources yet. */
+/**
+ * Shared transport for the SDK client and the few endpoints that are not SDK resources yet.
+ * `no-cache` revalidates every read by ETag, so a write is visible at once, on older servers too,
+ * and an unchanged body costs only a 304.
+ */
 export const apiFetcher: Fetcher = async (url, init) => {
 	const response = await fetch(url, {
 		...init,
 		credentials: "include",
-		cache: "no-store",
+		cache: "no-cache",
 	});
 	if (response.status === 401)
 		detach(async () => {
@@ -295,7 +299,7 @@ async function handleUnauthorized(requestUrl: string): Promise<void> {
 	try {
 		const response = await fetch(`${getReelVaultApiUrl()}/v1/me`, {
 			credentials: "include",
-			cache: "no-store",
+			cache: "no-cache",
 		});
 		if (response.ok) {
 			const payload: unknown = await response.json();

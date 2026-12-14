@@ -16,6 +16,7 @@
 
 ### Fixes
 
+- **Unchanged data is no longer downloaded again** — the web UI checks each read with the server and reuses its copy when nothing changed.
 - **A profile switch clears every profile-scoped cache** — title history, episode progress/up-next and search results now reset together with the rest, so a switched profile cannot read the previous profile's data; the watch-status batch resets too. Pinned by a mutation-checked test.
 
 - **Search no longer says "no results" while a plugin search is still running** — the native and plugin searches shared one content switch: the native empty state painted while the plugin query was pending (5 false-empty samples, visible ≈800 ms) and arrived plugin rows stayed hidden behind a slow native search (plugin paint ≈930 ms after its data). The plugin section now renders on its own arrival and the empty state waits for the plugin search for the same term, including its 500 ms debounce window: false-empty samples 5 → 0, plugin paint lag 34/61 ms after its data in both delay orders, request counts and the settled HTML identical.
