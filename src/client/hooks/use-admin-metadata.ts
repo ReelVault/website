@@ -349,12 +349,18 @@ export function useBulkRefreshMetadataImages() {
 				}
 			}
 
+			// A run abandoned by leaving the page drops everything it gathered,
+			// including queue failures from before the exit: reporting partial
+			// counts on the next page would describe an action the user left.
+			if (cancelledRef.current) return { dryRun: false, summary: { ok: 0, failed: 0, skipped: 0 }, results: [] };
+
 			const ok = results.filter((result) => result.status === "ok").length;
 
 			return { dryRun: false, summary: { ok, failed: results.length - ok, skipped: 0 }, results };
 		},
 		invalidationKeys: [metadataKeys.adminAll()],
 		successMessage: (count) => m.admin_bulk_metadata_artwork_refreshed({ count }),
+		isCancelled: () => cancelledRef.current,
 	});
 }
 

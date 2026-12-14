@@ -48,6 +48,15 @@ describe("metadata card menu permissions", () => {
 		expect(refreshMetadata?.disabled).toBeUndefined();
 	});
 
+	test("a running metadata refresh disables only the refresh-metadata item", () => {
+		const items = buildMetadataCardMenuItems(cardState({ canRefresh: true, isRefreshingMetadata: true }));
+		const refreshImages = items.find((item) => item.id === "refresh-images");
+		const refreshMetadata = items.find((item) => item.id === "refresh-metadata");
+
+		expect(refreshMetadata?.disabled).toBe(true);
+		expect(refreshImages?.disabled).toBe(false);
+	});
+
 	test("refresh alone does not reveal edit or identify", () => {
 		const ids = buildMetadataCardMenuItems(cardState({ canRefresh: true })).map((item) => item.id);
 		expect(ids).toContain("refresh-metadata");

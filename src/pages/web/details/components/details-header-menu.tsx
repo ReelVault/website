@@ -38,6 +38,8 @@ interface DetailsHeaderMenuProps {
 	onDownloadOpen: () => void;
 	onRefreshMetadata: () => void;
 	onRefreshImages: () => void;
+	/** A metadata refresh for this title is already running; its item stays disabled until it settles. */
+	isRefreshingMetadata?: boolean;
 	/** An artwork refresh for this title is already running; its item stays disabled until it settles. */
 	isRefreshingImages?: boolean;
 	onIdentifyOpen: () => void;
@@ -92,6 +94,7 @@ export function DetailsHeaderMenuContent({
 	onDownloadOpen,
 	onRefreshMetadata,
 	onRefreshImages,
+	isRefreshingMetadata,
 	isRefreshingImages,
 	onIdentifyOpen,
 	onCopyId,
@@ -171,6 +174,7 @@ export function DetailsHeaderMenuContent({
 						{canRefresh && (
 							<>
 								<DropdownMenuItem
+									disabled={isRefreshingMetadata === true}
 									onClick={onRefreshMetadata}
 									onPointerEnter={onWarmRefresh}
 									onFocus={onWarmRefresh}

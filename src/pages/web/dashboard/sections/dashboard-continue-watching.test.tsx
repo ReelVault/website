@@ -69,6 +69,7 @@ function makeItem(id: string, title: string, dismissedAt?: string): ContinueWatc
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
+		pinned: false,
 		...(dismissedAt === undefined ? {} : { dismissedAt }),
 	};
 }
@@ -77,6 +78,7 @@ const FIRST = makeItem("a", "First title");
 const PAUSED = makeItem("b", "Paused title", "2026-11-28T10:00:00.000Z");
 
 let rows: ContinueWatchingItem[] = [FIRST, PAUSED];
+let listBehavior: "resolve" | "pending" | "reject" = "resolve";
 const requests: ContinueWatchingQuery[] = [];
 const restoreCalls: Array<[string, { dismissed?: boolean }]> = [];
 const resetCalls: string[] = [];
@@ -85,6 +87,12 @@ await mockClientResource({
 	me: {
 		listContinueWatching: (query?: ContinueWatchingQuery | number) => {
 			requests.push(typeof query === "number" ? { limit: query } : (query ?? {}));
+			if (listBehavior === "pending") {
+				return new Promise<never>(() => {
+					// Keep the request pending for the loading-state test.
+				});
+			}
+			if (listBehavior === "reject") return Promise.reject(new Error("offline"));
 			return Promise.resolve({ data: rows.map((row) => ({ ...row })) });
 		},
 		updateContinueWatchingState: (metadataId: string, state: { dismissed?: boolean }) => {
@@ -124,6 +132,7 @@ function pausedContent(view: { container: HTMLElement }): HTMLElement {
 beforeEach(() => {
 	localStorage.clear();
 	rows = [FIRST, PAUSED];
+	listBehavior = "resolve";
 	requests.length = 0;
 	restoreCalls.length = 0;
 	resetCalls.length = 0;
@@ -141,6 +150,27 @@ registerDomSuite(() => {
 });
 
 describe("continue watching paused section", () => {
+	test("shows a loading skeleton while the first request is pending", () => {
+		listBehavior = "pending";
+		const view = renderDashboard();
+
+		expect(view.getByRole("status")).toBeTruthy();
+		expect(view.queryByText(m.my_hub_continue_watching_error())).toBeNull();
+	});
+
+	test("a cold failure offers retry and recovers into the cards", async () => {
+		listBehavior = "reject";
+		const view = renderDashboard();
+
+		await waitFor(() => expect(view.getByText(m.my_hub_continue_watching_error())).toBeTruthy());
+		expect(view.queryByTestId("card-file-a")).toBeNull();
+
+		listBehavior = "resolve";
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
+		expect(requests).toHaveLength(2);
+	});
+
 	test("one includeDismissed request splits visible and paused server rows", async () => {
 		const view = renderDashboard();
 

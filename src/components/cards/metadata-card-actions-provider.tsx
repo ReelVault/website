@@ -50,8 +50,9 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 	const hideRatingOverlay = useHideRatingOverlay();
 	const watchlistToggle = useWatchlistToggle();
 	const playback = usePlaybackMutations();
-	// Titles whose artwork refresh is still running: their menu item stays
-	// disabled, and leaving the grid's page cancels the background waits.
+	// Titles whose metadata or artwork refresh is still running: their menu
+	// item stays disabled, and leaving the grid's page cancels the background waits.
+	const [refreshingMetadataIds, setRefreshingMetadataIds] = useState<ReadonlySet<string>>(new Set());
 	const [refreshingImageIds, setRefreshingImageIds] = useState<ReadonlySet<string>>(new Set());
 	const cancelledRef = useRef(false);
 
@@ -114,9 +115,27 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 				case "openFileDetails":
 					detach(navigate({ to: "/media-files/$id", params: { id: metadataId } }));
 					break;
-				case "refreshMetadata":
-					refreshMetadataForId(queryClient, metadataId);
+				case "refreshMetadata": {
+					setRefreshingMetadataIds((previous) => new Set(previous).add(metadataId));
+					const task = refreshMetadataForId(queryClient, metadataId, { isCancelled: () => cancelledRef.current });
+					detach(
+						(async () => {
+							try {
+								await task;
+							} catch {
+								// The failure already reported where it happened.
+							}
+							if (cancelledRef.current) return;
+							setRefreshingMetadataIds((previous) => {
+								const next = new Set(previous);
+								next.delete(metadataId);
+
+								return next;
+							});
+						})(),
+					);
 					break;
+				}
 				case "refreshImages": {
 					setRefreshingImageIds((previous) => new Set(previous).add(metadataId));
 					const task = refreshImagesForId(queryClient, metadataId, { isCancelled: () => cancelledRef.current });
@@ -160,9 +179,10 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 			isMarkingWatchedFor: (metadataId: string) =>
 				(playback.isMarkingWatched && playback.markingMetadataId === metadataId) ||
 				(playback.isUnmarkingWatched && playback.unmarkingMetadataId === metadataId),
+			isRefreshingMetadataFor: (metadataId: string) => refreshingMetadataIds.has(metadataId),
 			isRefreshingImagesFor: (metadataId: string) => refreshingImageIds.has(metadataId),
 		}),
-		[run, canEdit, canRefresh, hideRatingOverlay, watchlistToggle, playback, refreshingImageIds],
+		[run, canEdit, canRefresh, hideRatingOverlay, watchlistToggle, playback, refreshingMetadataIds, refreshingImageIds],
 	);
 
 	return <MetadataCardActionsContext.Provider value={value}>{children}</MetadataCardActionsContext.Provider>;

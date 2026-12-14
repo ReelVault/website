@@ -43,6 +43,8 @@ export function MyHubSection({
 	skeleton: ReactNode;
 	children: ReactNode;
 }) {
+	const hasRefreshNote = !query.isPending && query.isError && query.data !== undefined;
+
 	let content: ReactNode;
 	if (query.isPending) content = skeleton;
 	else if (query.isError && query.data === undefined)
@@ -69,6 +71,16 @@ export function MyHubSection({
 				}
 			/>
 
+			{hasRefreshNote && (
+				<div className="flex flex-wrap items-center gap-3">
+					<span className="text-destructive text-sm" role="status">
+						{m.components_states_refresh_failed()}
+					</span>
+					<Button type="button" variant="outline" size="sm" onClick={() => detach(query.refetch())}>
+						{m.common_try_again()}
+					</Button>
+				</div>
+			)}
 			{content}
 		</section>
 	);

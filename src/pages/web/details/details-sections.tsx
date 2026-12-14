@@ -109,8 +109,8 @@ function CastSection({ metadataId }: { metadataId: string }) {
 	);
 }
 
-/** One "more with this actor" shelf per leading actor; shares the cast request of the cast section, whose section shows the one refresh note for it. */
-function ActorShelves({ metadataId }: { metadataId: string }) {
+/** One "more with this actor" shelf per leading actor; shares the cast request of the cast section, whose section shows the one refresh note for it when that section is visible. */
+function ActorShelves({ metadataId, showRefreshNote }: { metadataId: string; showRefreshNote: boolean }) {
 	const { data: cast, isPending, isError, error, refetch } = useMetadataCast(metadataId);
 
 	return (
@@ -120,7 +120,7 @@ function ActorShelves({ metadataId }: { metadataId: string }) {
 			isError={isError}
 			error={error}
 			onRetry={() => detach(refetch())}
-			refreshNote={false}
+			refreshNote={showRefreshNote}
 			errorTitle={m.web_cast_fetch_failed()}
 			errorDescription={m.web_check_connection()}
 			isEmpty={(loadedCast) => leadingActors(loadedCast).length === 0}
@@ -221,7 +221,7 @@ export function DetailsSections({
 
 			{isDetailsSectionVisible(layout, "similar") && (
 				<LazyRender minHeight={320} rootMargin="400px 0px">
-					{() => <ActorShelves metadataId={id} />}
+					{() => <ActorShelves metadataId={id} showRefreshNote={!isDetailsSectionVisible(layout, "cast")} />}
 				</LazyRender>
 			)}
 

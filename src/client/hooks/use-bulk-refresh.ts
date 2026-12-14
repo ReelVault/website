@@ -22,13 +22,15 @@ interface UseBulkRefreshOptions {
 	send: (ids: string[]) => Promise<BulkResult>;
 	invalidationKeys: ReadonlyArray<readonly unknown[]>;
 	successMessage: (count: number) => string;
+	/** Checked before reporting the outcome; a run the user abandoned stays silent. */
+	isCancelled?: () => boolean;
 }
 
 /**
  * Refreshes the selected ids in requests of at most 50, one request after another. A request that fails stops
  * the run; otherwise the toast counts the ids that succeeded and the ones that failed.
  */
-export function useBulkRefresh({ send, invalidationKeys, successMessage }: UseBulkRefreshOptions) {
+export function useBulkRefresh({ send, invalidationKeys, successMessage, isCancelled }: UseBulkRefreshOptions) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
@@ -47,10 +49,12 @@ export function useBulkRefresh({ send, invalidationKeys, successMessage }: UseBu
 		onSuccess: ({ succeeded, failed }) => {
 			// An outcome with nothing settled (no ids, or a run abandoned by
 			// leaving the page) claims neither success nor failure.
+			if (isCancelled?.()) return;
 			if (failed > 0) toast.error(m.admin_bulk_refresh_partial({ succeeded, failed }));
 			else if (succeeded > 0) toast.success(successMessage(succeeded));
 		},
 		onError: (error) => {
+			if (isCancelled?.()) return;
 			toastError(m.admin_bulk_refresh_failed(), error);
 		},
 		// A failed request stops the run after earlier chunks went through, so the

@@ -65,6 +65,7 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 		isOnWatchlist,
 		isWatchlistPending: actions.isWatchlistPendingFor(metadata.id),
 		isMarkingWatched: actions.isMarkingWatchedFor(metadata.id),
+		isRefreshingMetadata: actions.isRefreshingMetadataFor(metadata.id),
 		isRefreshingImages: actions.isRefreshingImagesFor(metadata.id),
 		isWatched,
 		handleMarkWatched: () => actions.run("markWatched", metadata.id),

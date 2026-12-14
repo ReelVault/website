@@ -156,6 +156,7 @@ function MetadataCardBody({
 					isOnWatchlist={actions.isOnWatchlist}
 					isWatchlistPending={actions.isWatchlistPending}
 					isMarkingWatched={actions.isMarkingWatched}
+					isRefreshingMetadata={actions.isRefreshingMetadata}
 					isRefreshingImages={actions.isRefreshingImages}
 					canEdit={actions.canEdit}
 					canRefresh={actions.canRefresh}

@@ -223,6 +223,27 @@ describe("bulk artwork refresh completion", () => {
 		expect(refreshCalls).toEqual(["m1"]);
 	});
 
+	test("leaving the page after a queue failure shows no partial toast and returns a zero outcome", async () => {
+		refreshGate = new Promise<void>((resolve) => {
+			releaseRefreshGate = resolve;
+		});
+		refreshQueueFailures.add("m1");
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcomePromise: Promise<Awaited<ReturnType<typeof result.current.mutateAsync>>> | undefined;
+		act(() => {
+			outcomePromise = result.current.mutateAsync(["m1", "m2"]);
+		});
+
+		await waitFor(() => expect(refreshCalls).toEqual(["m1"]));
+		unmount();
+		releaseRefreshGate?.();
+
+		const outcome = await outcomePromise;
+		expect(outcome).toEqual({ succeeded: 0, failed: 0 });
+		expect(toasts).toEqual([]);
+	});
+
 	test("a title that cannot be queued counts as failed while the queued one completes", async () => {
 		refreshQueueFailures.add("m1");
 		operationStatusById.set("op-m2", "completed");

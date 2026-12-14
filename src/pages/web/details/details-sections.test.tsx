@@ -157,6 +157,21 @@ describe("details cast sections", () => {
 		expect(castRefetches).toBe(1);
 	});
 
+	test("an actor shelf shows the one refresh note when the cast section is hidden", async () => {
+		castMode = "warm-error";
+		const hiddenCastLayout = { ...LAYOUT, hiddenSections: [...LAYOUT.hiddenSections, "cast" as const] };
+
+		const view = render(<DetailsSections metadata={METADATA} id="title-1" layout={hiddenCastLayout} />);
+
+		await waitFor(() => expect(view.getByText("more-Ada Actor")).toBeTruthy());
+		expect(view.queryByText("cast-2")).toBeNull();
+		expect(view.getAllByRole("status")).toHaveLength(1);
+		expect(view.queryByRole("alert")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: TRY_AGAIN_LINK }));
+		expect(castRefetches).toBe(1);
+	});
+
 	test("an empty cast renders no cast section and no actor shelves", () => {
 		castMode = "empty";
 

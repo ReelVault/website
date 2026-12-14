@@ -1,6 +1,8 @@
 import { ChevronRight, Play } from "lucide-react";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
+import { AppErrorState } from "@/components/app-states";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
+import { PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -12,6 +14,7 @@ import DashboardSectionTitle from "../components/dashboard-section-title";
 
 export default function DashboardContinueWatching() {
 	const {
+		query,
 		items,
 		pausedItems,
 		sort,
@@ -25,6 +28,39 @@ export default function DashboardContinueWatching() {
 		markAsWatched,
 		markingMediaFileId,
 	} = useContinueWatching();
+
+	const heading = (
+		<DashboardSectionTitle
+			icon={Play}
+			category={m.web_watched_status_in_progress()}
+			title={m.common_continue()}
+			subtitle={m.web_continue_watching_subtitle()}
+			size="compact"
+		/>
+	);
+
+	if (query.isPending) {
+		return (
+			<section className="flex flex-col gap-6">
+				{heading}
+				<PosterRowSkeleton />
+			</section>
+		);
+	}
+
+	if (query.isError && query.data === undefined) {
+		return (
+			<section className="flex flex-col gap-6">
+				{heading}
+				<AppErrorState
+					title={m.my_hub_continue_watching_error()}
+					description={m.web_check_connection()}
+					error={query.error}
+					onRetry={() => detach(query.refetch())}
+				/>
+			</section>
+		);
+	}
 
 	if (items.length === 0 && pausedItems.length === 0) return null;
 

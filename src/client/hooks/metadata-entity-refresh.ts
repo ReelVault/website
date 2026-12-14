@@ -53,15 +53,29 @@ export function invalidateMetadataEntities(queryClient: QueryClient, metadataIds
 	]);
 }
 
-export async function refreshMetadataEntity(queryClient: QueryClient, metadataId: string): Promise<void> {
+export interface RefreshMetadataOptions {
+	/** Checked after the request settles so a caller that left gets no toast and no revalidation. */
+	isCancelled?: () => boolean;
+}
+
+export async function refreshMetadataEntity(
+	queryClient: QueryClient,
+	metadataId: string,
+	options: RefreshMetadataOptions = {},
+): Promise<void> {
+	const isCancelled = options.isCancelled ?? (() => false);
 	try {
 		await reelvault.admin.sidecars.refreshMetadata(metadataId);
 	} catch (error) {
+		// The caller left while the request was in flight: its outcome is
+		// not a failure to report on the page it moved to.
+		if (isCancelled()) return;
 		toastError(m.toast_metadata_refresh_schedule_failed(), error);
 
 		return;
 	}
 
+	if (isCancelled()) return;
 	toast.success(m.toast_metadata_refresh_scheduled());
 	await invalidateEntity(queryClient, metadataId);
 }

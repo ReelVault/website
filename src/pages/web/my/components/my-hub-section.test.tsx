@@ -43,12 +43,24 @@ describe("my hub section states", () => {
 		expect(view.getByRole("heading", { name: "Rated titles" })).toBeTruthy();
 	});
 
-	test("keeps the cached rows when a refetch fails", () => {
+	test("keeps the cached rows under the refresh-failed note with retry when a refetch fails", () => {
 		const query = queryState({ isError: true, error: null, data: { data: [1] } });
 		const view = renderSection(query);
 
 		expect(view.getByTestId("content")).toBeTruthy();
 		expect(view.queryByText(m.my_hub_rated_error())).toBeNull();
+		expect(view.getByRole("status").textContent).toBe(m.components_states_refresh_failed());
+
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+		expect(query.refetch).toHaveBeenCalledTimes(1);
+	});
+
+	test("a cold failure shows the error state without the refresh-failed note", () => {
+		const query = queryState({ isError: true, error: null });
+		const view = renderSection(query);
+
+		expect(view.queryByText(m.components_states_refresh_failed())).toBeNull();
+		expect(view.getByText(m.my_hub_rated_error())).toBeTruthy();
 	});
 
 	test("offers a retry that refetches only this section", () => {

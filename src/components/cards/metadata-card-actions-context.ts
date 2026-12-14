@@ -24,6 +24,7 @@ export interface MetadataCardActionsContextValue {
 	hideRatingOverlay: boolean;
 	isWatchlistPendingFor: (metadataId: string) => boolean;
 	isMarkingWatchedFor: (metadataId: string) => boolean;
+	isRefreshingMetadataFor: (metadataId: string) => boolean;
 	isRefreshingImagesFor: (metadataId: string) => boolean;
 }
 

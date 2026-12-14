@@ -10,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
+import { useMetadataCardActionsContext } from "./metadata-card-actions-context";
 import type { MetadataCardMenuState } from "./metadata-card-menu-items";
 import { type MenuParts, MetadataCardMenuSections } from "./metadata-card-menu-sections";
 import { MetadataCardPlaylistDropdownSubmenu } from "./metadata-card-playlist-dropdown-submenu";
@@ -22,6 +23,11 @@ const BASE_PARTS: MenuParts = {
 };
 
 export function MetadataCardDropdownMenu(state: MetadataCardMenuState) {
+	const actions = useMetadataCardActionsContext();
+	const menuState: MetadataCardMenuState = {
+		...state,
+		isRefreshingMetadata: state.isRefreshingMetadata ?? actions.isRefreshingMetadataFor(state.metadataId),
+	};
 	const parts: MenuParts = { ...BASE_PARTS, playlist: <MetadataCardPlaylistDropdownSubmenu metadataId={state.metadataId} /> };
 
 	return (
@@ -34,7 +40,7 @@ export function MetadataCardDropdownMenu(state: MetadataCardMenuState) {
 				<MoreVertical className="text-foreground size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-64">
-				<MetadataCardMenuSections state={state} parts={parts} />
+				<MetadataCardMenuSections state={menuState} parts={parts} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
