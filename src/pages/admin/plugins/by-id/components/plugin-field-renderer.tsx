@@ -1,6 +1,6 @@
 import type { PluginConfigDetails } from "@reelvault/sdk";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { resolvePluginText } from "@/client/hooks/use-plugin-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,18 +46,23 @@ function FieldHeading({
 	beforeLabel,
 	afterLabel,
 	showDefault = true,
+	htmlFor,
 }: {
 	field: FieldType;
 	beforeLabel?: ReactNode;
 	afterLabel?: ReactNode;
 	showDefault?: boolean;
+	/** Id of the labelled control; the switch row references the label id instead. */
+	htmlFor?: string | undefined;
 }) {
 	return (
 		<div className="flex items-center justify-between">
 			<div className="flex flex-col gap-0.5">
 				<div className="flex items-center gap-2">
 					{beforeLabel}
-					<Label weight="semibold">{resolvePluginText(field.label)}</Label>
+					<Label weight="semibold" htmlFor={htmlFor}>
+						{resolvePluginText(field.label)}
+					</Label>
 					{field.required && (
 						<Badge tone="destructive" variant="outline">
 							{m.common_required()}
@@ -80,13 +85,14 @@ function FieldHeading({
 function BooleanFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 	const fallbackDefault = field.default === true;
 	const isChecked = typeof value === "boolean" ? value : fallbackDefault;
+	const labelId = `${useId()}-label`;
 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<div className="flex flex-col gap-1">
 					<div className="flex items-center gap-2">
-						<Label weight="semibold" className="cursor-pointer">
+						<Label weight="semibold" className="cursor-pointer" id={labelId}>
 							{resolvePluginText(field.label)}
 						</Label>
 						{field.required && (
@@ -97,7 +103,12 @@ function BooleanFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 					</div>
 					{field.description && <p className="text-muted-foreground text-xs">{resolvePluginText(field.description)}</p>}
 				</div>
-				<Switch checked={isChecked} onCheckedChange={onChange} />
+				<Switch
+					checked={isChecked}
+					onCheckedChange={onChange}
+					aria-labelledby={labelId}
+					aria-required={field.required ? true : undefined}
+				/>
 			</CardContent>
 		</Card>
 	);
@@ -110,12 +121,15 @@ function NumberFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 	// The box keeps its own text, so it can be cleared and retyped; only a finite
 	// number reaches the form (Number("") would commit 0).
 	const [draft, setDraft] = useState(String(numValue));
+	const controlId = useId();
 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<FieldHeading field={field} />
+				<FieldHeading field={field} htmlFor={controlId} />
 				<Input
+					id={controlId}
+					aria-required={field.required ? true : undefined}
 					type="number"
 					value={draft}
 					min={field.min}
@@ -144,13 +158,14 @@ interface SelectFieldRendererProps extends FieldRendererProps {
 function SelectFieldRenderer({ field, options, value, onChange }: SelectFieldRendererProps) {
 	const stringDefault = typeof field.default === "string" ? field.default : "";
 	const strValue = typeof value === "string" ? value : stringDefault;
+	const controlId = useId();
 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<FieldHeading field={field} />
+				<FieldHeading field={field} htmlFor={controlId} />
 				<Select value={strValue} onValueChange={(val) => onChange(val)}>
-					<SelectTrigger className="max-w-xs">
+					<SelectTrigger id={controlId} aria-required={field.required ? true : undefined} className="max-w-xs">
 						<SelectValue placeholder={m.admin_settings_select_option()} />
 					</SelectTrigger>
 					<SelectContent>
@@ -177,12 +192,14 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 	const strValue = typeof value === "string" ? value : stringDefault;
 	const isSecret = field.type === "secret";
 	const secretPlaceholder = field.hasValue ? m.admin_plugins_secret_stored() : m.admin_plugins_enter_secret();
+	const controlId = useId();
 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
 				<FieldHeading
 					field={field}
+					htmlFor={controlId}
 					beforeLabel={isSecret ? <KeyRound className="text-warning size-3.5" /> : undefined}
 					afterLabel={
 						isSecret ? (
@@ -197,6 +214,8 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 
 				<div className="relative">
 					<Input
+						id={controlId}
+						aria-required={field.required ? true : undefined}
 						type={isSecret && !showSecret ? "password" : "text"}
 						value={strValue}
 						onChange={(e) => onChange(e.target.value)}
@@ -212,6 +231,7 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 							size="icon-sm"
 							onClick={onToggleSecret}
 							className="absolute top-1/2 right-1 -translate-y-1/2"
+							aria-label={showSecret ? m.admin_plugins_hide_secret() : m.admin_plugins_show_secret()}
 							title={showSecret ? m.admin_plugins_hide_secret() : m.admin_plugins_show_secret()}
 						>
 							{showSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
