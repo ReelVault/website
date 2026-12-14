@@ -18,7 +18,13 @@ export function DetailsEpisodePlaylistSubmenu({ episodeId }: { episodeId: string
 			<ContextMenuSubContent className="w-64">
 				<EpisodePlaylistOptions
 					isAdding={addItem.isPending}
-					onAdd={(playlist) => addItem.mutate({ playlistId: playlist.id, playlistName: playlist.name, metadataId: episodeId })}
+					onAdd={(playlist) =>
+						addItem.mutate({
+							playlistId: playlist.id,
+							playlistName: playlist.name ?? m.components_navbar_watchlist_link(),
+							metadataId: episodeId,
+						})
+					}
 				/>
 			</ContextMenuSubContent>
 		</ContextMenuSub>
@@ -26,7 +32,13 @@ export function DetailsEpisodePlaylistSubmenu({ episodeId }: { episodeId: string
 }
 
 /** Rendered only while the submenu is open, so the playlist list is fetched on demand. */
-function EpisodePlaylistOptions({ isAdding, onAdd }: { isAdding: boolean; onAdd: (playlist: { id: string; name: string }) => void }) {
+function EpisodePlaylistOptions({
+	isAdding,
+	onAdd,
+}: {
+	isAdding: boolean;
+	onAdd: (playlist: { id: string; name: string | null; kind: string }) => void;
+}) {
 	const { playlists, isPending, isError, hasData, refetch } = usePlaylists();
 
 	if (isPending) return <ContextMenuItem disabled>{m.components_states_loading()}</ContextMenuItem>;
@@ -45,11 +57,11 @@ function EpisodePlaylistOptions({ isAdding, onAdd }: { isAdding: boolean; onAdd:
 	if (playlists.length === 0) return <ContextMenuItem disabled>{m.web_playlists_add_none()}</ContextMenuItem>;
 
 	return playlists.map((playlist) => {
-		const isFull = playlist.itemCount >= MAX_PLAYLIST_ITEMS;
+		const isFull = playlist.kind !== "watchlist" && playlist.itemCount >= MAX_PLAYLIST_ITEMS;
 
 		return (
 			<ContextMenuItem key={playlist.id} disabled={isFull || isAdding} onClick={() => onAdd(playlist)} className="cursor-pointer">
-				<span className="min-w-0 flex-1 truncate">{playlist.name}</span>
+				<span className="min-w-0 flex-1 truncate">{playlist.name ?? m.components_navbar_watchlist_link()}</span>
 				<span className="text-muted-foreground shrink-0 text-xs">
 					{isFull ? m.web_playlists_full() : m.common_items_count({ count: playlist.itemCount })}
 				</span>

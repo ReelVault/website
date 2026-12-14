@@ -2,12 +2,10 @@ import type {
 	MetadataByIdResponse,
 	MetadataInclude,
 	MetadataListInclude,
+	MetadataListItem,
 	MetadataSorting,
-	MetadataState,
 	MetadataType,
-	MetadataWithRelation,
-	PaginatedResponse,
-	SelectFields,
+	Page,
 } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
@@ -18,7 +16,6 @@ import {
 	metadataCastFields,
 	metadataDetailsFields,
 	metadataInfoFields,
-	type SelectListFields,
 } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { metadataKeys } from "../utils/query-keys";
@@ -29,7 +26,7 @@ const CARD_INCLUDES: MetadataListInclude[] = ["state", "images", "genres", "rati
 export function useMetadata(metadataId: string) {
 	return useQuery({
 		queryKey: metadataKeys.byId(metadataId),
-		queryFn: () => reelvault.metadata.getById(metadataId, { fields: metadataDetailsFields, include: ["images", "genres"] }),
+		queryFn: () => reelvault.metadata.get(metadataId, { fields: metadataDetailsFields, include: ["images", "genres"] }),
 		enabled: Boolean(metadataId),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
@@ -40,13 +37,11 @@ export function useMetadata(metadataId: string) {
  * companies, keywords and images included) plus the profile `state`, via the by-id read. Action
  * decisions come from their own by-id `include=actions` query below; smart play, playback progress
  * and the viewer's rating are separate small queries owned by their sections, so the hero paints on
- * this row alone. The provider rows ride `include=externalIds`.
+ * this row alone. The provider rows ride `include=externalIds`. `fields`
+ * projects only the core row, while every `include` fragment rides in full
+ * and stays optional in the type — it is present only when asked for.
  */
-export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> & {
-	state?: MetadataState;
-	/** The provider rows ride `include=externalIds`; the SDK types the fragment optional. */
-	externalIds?: MetadataWithRelation["providers"];
-};
+export type DetailsMetadata = MetadataByIdResponse<typeof detailsMetadataFields>;
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
 const DETAILS_INCLUDES: MetadataInclude[] = [
@@ -65,7 +60,7 @@ export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.details(id),
 		queryFn: async (): Promise<DetailsMetadata> =>
-			await reelvault.metadata.getById(id, { fields: detailsMetadataFields, include: DETAILS_INCLUDES }),
+			await reelvault.metadata.get(id, { fields: detailsMetadataFields, include: DETAILS_INCLUDES }),
 		staleTime: 30_000,
 	});
 
@@ -77,7 +72,7 @@ export function useDetailsMetadata(id: string) {
 export const detailsActionsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.detailsActions(id),
-		queryFn: async () => (await reelvault.metadata.getById(id, { include: ["actions"] })).actions,
+		queryFn: async () => (await reelvault.metadata.get(id, { include: ["actions"] })).actions,
 		staleTime: 30_000,
 	});
 
@@ -89,7 +84,7 @@ export function useDetailsActions(id: string) {
 export function useMetadataCast(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.cast(metadataId),
-		queryFn: async () => (await reelvault.metadata.getById(metadataId, { fields: metadataCastFields, include: ["cast"] })).cast,
+		queryFn: async () => (await reelvault.metadata.get(metadataId, { fields: metadataCastFields, include: ["cast"] })).cast,
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 5 * 60_000,
 	});
@@ -99,7 +94,7 @@ export function useMetadataRelated(metadataId: string, options?: { enabled?: boo
 	return useQuery({
 		queryKey: metadataKeys.related(metadataId),
 		// `getSimilar` carries no `state` yet; mounted cards join the shared state batch themselves.
-		queryFn: () => reelvault.metadata.getSimilar(metadataId, { fields: metadataCardFields }),
+		queryFn: () => reelvault.metadata.listSimilar(metadataId, { fields: metadataCardFields }),
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -114,7 +109,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 			// The rail presents the actor's filmography in full, so a default
 			// first page must not truncate it.
 			return fetchAllPages((page) =>
-				reelvault.metadata.getAll({
+				reelvault.metadata.list({
 					castIds: actorId,
 					fields: metadataCardFields,
 					include: CARD_INCLUDES,
@@ -130,8 +125,12 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 	});
 }
 
-/** A collection row projected like a card, plus the profile state. */
-export type CollectionMetadataRow = SelectListFields<typeof metadataInfoFields> & { state?: MetadataState };
+/**
+ * A collection row projected like a card: the SDK list row under the info
+ * fields, with its `include` fragments (`state`, `genres`, `images`, `rating`)
+ * optional in the type and present when asked for.
+ */
+export type CollectionMetadataRow = MetadataListItem<typeof metadataInfoFields>;
 
 export const metadataCollectionQueryOptions = (
 	collectionId?: string,
@@ -144,9 +143,9 @@ export const metadataCollectionQueryOptions = (
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
 		// The collection page, timeline and playback order all treat this as
 		// the whole collection, so a default first page must not truncate it.
-		queryFn: async (): Promise<PaginatedResponse<CollectionMetadataRow>> =>
+		queryFn: async (): Promise<Page<CollectionMetadataRow>> =>
 			fetchAllPages((page) =>
-				reelvault.metadata.getAll({
+				reelvault.metadata.list({
 					collectionIds: collectionId,
 					fields: metadataInfoFields,
 					include: CARD_INCLUDES,
@@ -179,7 +178,7 @@ export const metadataPersonQueryOptions = (personId: string) =>
 		// stats included), so a `limit: 100` first page must not truncate it.
 		queryFn: () =>
 			fetchAllPages((page) =>
-				reelvault.metadata.getAll({
+				reelvault.metadata.list({
 					personIds: personId,
 					fields: metadataCardFields,
 					include: CARD_INCLUDES,
@@ -201,7 +200,7 @@ export const metadataPopularQueryOptions = (limit = 10) =>
 	queryOptions({
 		queryKey: metadataKeys.popular(limit),
 		queryFn: async () => {
-			const page = await reelvault.metadata.getAll({
+			const page = await reelvault.metadata.list({
 				fields: metadataInfoFields,
 				include: CARD_INCLUDES,
 				sortBy: "popularity",
@@ -222,7 +221,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 	return useQuery({
 		queryKey: metadataKeys.recentlyAdded(limit, type),
 		queryFn: async () => {
-			const page = await reelvault.metadata.getAll({
+			const page = await reelvault.metadata.list({
 				fields: discoverCardFields,
 				include: CARD_INCLUDES,
 				// Last file added, so a show with new episodes moves to the front.
@@ -248,7 +247,7 @@ export function useMetadataCards(ids: readonly string[]) {
 	return useQuery({
 		queryKey: metadataKeys.cards(ids),
 		queryFn: async () => {
-			const page = await reelvault.metadata.getAll({
+			const page = await reelvault.metadata.list({
 				metadataIds: ids.join(","),
 				fields: metadataCardFields,
 				include: CARD_INCLUDES,

@@ -1,4 +1,4 @@
-import type { Notification, PaginatedResponse } from "@reelvault/sdk";
+import type { Notification, Page } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -9,7 +9,7 @@ import { notificationKeys } from "../utils/query-keys";
 export const notificationsQueryOptions = (unreadOnly = false) =>
 	queryOptions({
 		queryKey: notificationKeys.list(unreadOnly),
-		queryFn: async () => (await reelvault.notifications.getPage({ page: 1, limit: 50, unreadOnly })).data,
+		queryFn: async () => (await reelvault.notifications.list({ page: 1, limit: 50, unreadOnly })).data,
 		staleTime: 1000 * 60 * 5,
 	});
 
@@ -19,7 +19,7 @@ export function useNotificationsPage(params: { page: number; limit?: number; unr
 
 	return useQuery({
 		queryKey: notificationKeys.page({ page, limit, unreadOnly, type }),
-		queryFn: () => reelvault.notifications.getPage({ page, limit, unreadOnly, type }),
+		queryFn: () => reelvault.notifications.list({ page, limit, unreadOnly, type }),
 		placeholderData: keepPreviousData,
 		staleTime: 1000 * 60 * 5,
 	});
@@ -29,7 +29,7 @@ export function useNotificationsPage(params: { page: number; limit?: number; unr
 export function useReceivedNotificationTypes() {
 	const query = useQuery({
 		queryKey: notificationKeys.types(),
-		queryFn: () => reelvault.notifications.getTypes(),
+		queryFn: () => reelvault.notifications.listTypes(),
 		staleTime: 1000 * 60 * 5,
 	});
 
@@ -48,7 +48,7 @@ function isNotificationArray(data: unknown): data is Notification[] {
 	return Array.isArray(data);
 }
 
-function isNotificationPage(data: unknown): data is PaginatedResponse<Notification> {
+function isNotificationPage(data: unknown): data is Page<Notification> {
 	return typeof data === "object" && data !== null && Array.isArray(Reflect.get(data, "data"));
 }
 
@@ -79,7 +79,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 			const previous = queryClient.getQueriesData({ queryKey: notificationKeys.all });
 			const isAffected = (notification: Notification) => notification.readAt === null && (type === undefined || notification.type === type);
 			const markRead = (notification: Notification): Notification =>
-				isAffected(notification) ? { ...notification, readAt: new Date() } : notification;
+				isAffected(notification) ? { ...notification, readAt: new Date().toISOString() } : notification;
 
 			for (const [queryKey, data] of previous) {
 				const kind = queryKey[1];
@@ -98,7 +98,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 						data: onlyUnread
 							? data.data.filter((notification) => !isAffected(notification))
 							: data.data.map((notification) => markRead(notification)),
-						total: onlyUnread ? data.total - removed : data.total,
+						total: onlyUnread && data.total !== null ? data.total - removed : data.total,
 					});
 				} else if (kind === "unread-count" && type === undefined && isUnreadCount(data)) {
 					queryClient.setQueryData(queryKey, { ...data, count: 0 });
@@ -127,7 +127,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 		onError: (error) => toastError(m.toast_notification_dismiss_failed(), error),
 	});
 	const deleteManyMutation = useMutation({
-		mutationFn: (ids: string[]) => reelvault.notifications.deleteMany(ids),
+		mutationFn: (ids: string[]) => reelvault.notifications.bulkDelete(ids),
 		onSuccess: invalidateNotifications,
 		onError: (error) => toastError(m.toast_notification_dismiss_failed(), error),
 	});

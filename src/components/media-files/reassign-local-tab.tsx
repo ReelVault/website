@@ -37,7 +37,7 @@ export function ReassignLocalTab({ mediaFileId, mediaType, variant, onSuccess }:
 		queryKey: metadataKeys.reassignSearch(mediaType, debouncedLocalSearch),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.metadata.getAll({
+			reelvault.metadata.list({
 				page: 1,
 				limit: 15,
 				title: debouncedLocalSearch.trim() || undefined,

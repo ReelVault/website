@@ -8,7 +8,7 @@ export function useAdminPeople(search?: string, page = 1, limit = 48) {
 		queryKey: adminKeys.people(search, { page, limit }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.people.getAll({ limit, page, name: search === "" ? undefined : search, fields: personAdminFields, include: ["image"] }),
+			reelvault.people.list({ limit, page, name: search === "" ? undefined : search, fields: personAdminFields, include: ["image"] }),
 		staleTime: 120_000,
 	});
 

@@ -16,7 +16,7 @@ export function useContinueWatching() {
 	// server stamps the latter with `dismissedAt` and keeps its server-side order.
 	const query = useQuery({
 		queryKey: continueWatchingKey,
-		queryFn: () => reelvault.me.getContinueWatching({ ...sort, includeDismissed: true, limit: 12 }),
+		queryFn: () => reelvault.me.listContinueWatching({ ...sort, includeDismissed: true, limit: 12 }),
 		staleTime: 15_000,
 	});
 
@@ -46,10 +46,8 @@ export function useContinueWatching() {
 		onError: (error) => toastError(m.toast_me_playback_reset_progress_failed(), error),
 	});
 
-	// Writing progress after the dismissal is the server's existing way to bring
-	// a dismissed title back (the new timestamp outranks the dismissal stamp).
 	const restoreMutation = useMutation({
-		mutationFn: (item: ContinueWatchingItem) => reelvault.me.updatePlaybackProgress(item.mediaFileId, { position: item.position }),
+		mutationFn: (item: ContinueWatchingItem) => reelvault.me.updateContinueWatchingState(item.metadata.id, { dismissed: false }),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
 			toast.success(m.toast_me_playback_restored());
@@ -58,7 +56,7 @@ export function useContinueWatching() {
 	});
 
 	const dismissMutation = useMutation({
-		mutationFn: (item: ContinueWatchingItem) => reelvault.me.dismissContinueWatching(item.metadata.id),
+		mutationFn: (item: ContinueWatchingItem) => reelvault.me.updateContinueWatchingState(item.metadata.id, { dismissed: true }),
 		onSuccess: async (_, item) => {
 			// The dismissed row stays in the same response with a `dismissedAt` stamp.
 			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
@@ -68,19 +66,6 @@ export function useContinueWatching() {
 			});
 		},
 		onError: (error) => toastError(m.toast_me_playback_dismiss_failed(), error),
-	});
-
-	const pinMutation = useMutation({
-		mutationFn: async ({ metadataId, pinned }: { metadataId: string; pinned: boolean }) => {
-			if (pinned) await reelvault.me.unpinContinueWatching(metadataId);
-			else await reelvault.me.pinContinueWatching(metadataId);
-		},
-		onSuccess: async (_, { pinned }) => {
-			// The server returns pinned titles first; refetching keeps that order authoritative.
-			await queryClient.invalidateQueries({ queryKey: continueWatchingKey });
-			toast.success(pinned ? m.toast_me_cw_unpinned() : m.toast_me_cw_pinned());
-		},
-		onError: (error) => toastError(m.toast_me_cw_pin_failed(), error),
 	});
 
 	const markAsWatchedMutation = useMutation({
@@ -113,8 +98,6 @@ export function useContinueWatching() {
 		dismissingMetadataId: dismissMutation.variables?.metadata.id,
 		restore: restoreMutation.mutateAsync,
 		restoringMediaFileId: restoreMutation.variables?.mediaFileId,
-		togglePin: pinMutation.mutate,
-		pinningMetadataId: pinMutation.variables?.metadataId,
 		markAsWatched: markAsWatchedMutation.mutateAsync,
 		isMarkingWatched: markAsWatchedMutation.isPending,
 		markingMediaFileId: markAsWatchedMutation.variables?.mediaFileId,

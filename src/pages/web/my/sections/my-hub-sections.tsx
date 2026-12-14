@@ -1,5 +1,5 @@
 import type { DownloadStatus } from "@reelvault/sdk/common";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
@@ -7,6 +7,7 @@ import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
 import { watchedHistoryQueryOptions } from "@/client/hooks/use-watched-history";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,18 +66,8 @@ function ratingBucketLabel(rating: number): string {
 }
 
 export function ContinueWatchingSection() {
-	const {
-		query,
-		items,
-		resetProgress,
-		resettingMediaFileId,
-		dismiss,
-		dismissingMetadataId,
-		markAsWatched,
-		markingMediaFileId,
-		togglePin,
-		pinningMetadataId,
-	} = useContinueWatching();
+	const { query, items, resetProgress, resettingMediaFileId, dismiss, dismissingMetadataId, markAsWatched, markingMediaFileId } =
+		useContinueWatching();
 
 	return (
 		<MyHubSection
@@ -107,10 +98,6 @@ export function ContinueWatchingSection() {
 							onMarkWatched={(watchItem) => {
 								detach(markAsWatched(watchItem));
 							}}
-							isPinning={pinningMetadataId === item.metadata.id}
-							onTogglePin={(pinItem) => {
-								togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned });
-							}}
 						/>
 					</div>
 				))}
@@ -121,7 +108,7 @@ export function ContinueWatchingSection() {
 
 export function WatchlistSection() {
 	const query = useQuery(watchlistPreviewQueryOptions());
-	const items = query.data?.data.map((item) => item.metadata) ?? [];
+	const items = query.data?.data.flatMap((item) => (item.metadata ? [item.metadata] : [])) ?? [];
 
 	return (
 		<MyHubSection
@@ -194,8 +181,8 @@ export function DownloadsSection() {
 }
 
 export function HistorySection() {
-	const query = useQuery(watchedHistoryQueryOptions(MY_HUB_HISTORY_LIMIT));
-	const items = query.data?.data ?? [];
+	const query = useInfiniteQuery(watchedHistoryQueryOptions(MY_HUB_HISTORY_LIMIT));
+	const items = query.data?.pages[0]?.data ?? [];
 
 	return (
 		<MyHubSection
@@ -250,11 +237,13 @@ export function RatedTitlesSection() {
 			errorTitle={m.my_hub_rated_error()}
 			skeleton={<PosterRowSkeleton />}
 		>
-			<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-				{items.map(({ card, rating }) => (
-					<MetadataCard key={card.id} metadata={card} fluid caption={ratingBucketLabel(rating)} />
-				))}
-			</div>
+			<MetadataCardActionsProvider>
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+					{items.map(({ card, rating }) => (
+						<MetadataCard key={card.id} metadata={card} fluid caption={ratingBucketLabel(rating)} />
+					))}
+				</div>
+			</MetadataCardActionsProvider>
 		</MyHubSection>
 	);
 }

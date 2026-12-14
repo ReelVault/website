@@ -389,7 +389,7 @@ export default function AdminMetadataPage() {
 			{error && !hasData ? (
 				<AppErrorState error={error} onRetry={() => detach(refetch)} />
 			) : (
-				<AdminSection title={getSectionTitle(mediaFilter, data.total)}>
+				<AdminSection title={getSectionTitle(mediaFilter, data.total ?? data.data.length)}>
 					<div className="flex flex-col gap-4">
 						<MetadataSelectionBar
 							itemCount={data.data.length}

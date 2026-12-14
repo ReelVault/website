@@ -35,7 +35,9 @@ export function CollectionCard({
 	metadata,
 }: {
 	highlight: boolean;
-	metadata: RequireFields<MetadataWithRelation, typeof collectionFields>;
+	metadata: Omit<RequireFields<MetadataWithRelation, typeof collectionFields>, "images"> & {
+		images?: RequireFields<MetadataWithRelation, typeof collectionFields>["images"] | undefined;
+	};
 }) {
 	const { hasPermission } = useMePermissions();
 	const canManage = hasPermission("metadata.edit");

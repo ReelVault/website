@@ -97,8 +97,8 @@ describe("admin download actions", () => {
 		downloadJobsFixture = [
 			downloadJob(
 				{
-					delete: { allowed: false, reason: "permission.denied" },
-					refresh: { allowed: false, reason: "download.not_retryable" },
+					delete: { allowed: false, code: "permission.denied" },
+					refresh: { allowed: false, code: "download.not_retryable" },
 				},
 				"failed",
 			),

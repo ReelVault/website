@@ -18,7 +18,7 @@ export default function CollectionsPage() {
 					sort={filters.sort}
 					minItems={filters.minItems}
 					hasFilters={filters.hasFilters}
-					counts={collections ? { shown: collections.data.length, total: collections.total } : undefined}
+					counts={collections ? { shown: collections.data.length, total: collections.total ?? collections.data.length } : undefined}
 					onQueryChange={actions.setQuery}
 					onSortChange={actions.setSort}
 					onMinItemsChange={actions.setMinItems}

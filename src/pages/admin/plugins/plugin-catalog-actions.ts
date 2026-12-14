@@ -1,8 +1,8 @@
-import type { ActionDecision, PluginAdminStatus } from "@reelvault/sdk";
+import type { ActionDecision, ErrorCode, PluginAdminStatus } from "@reelvault/sdk";
 import { useViewer } from "@/client/hooks/use-viewer";
 
-function decision(allowed: boolean, reason?: string): ActionDecision {
-	return reason === undefined ? { allowed } : { allowed, reason };
+function decision(allowed: boolean, code?: ErrorCode): ActionDecision {
+	return allowed ? { allowed: true } : { allowed: false, code: code ?? "permission.denied" };
 }
 
 /**

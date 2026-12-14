@@ -1,4 +1,4 @@
-import type { CreateMediaMarker, MediaMarker, MediaMarkerFilters, PaginatedResponse } from "@reelvault/sdk";
+import type { CreateMediaMarker, MediaMarker, MediaMarkerFilters, Page } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -11,10 +11,10 @@ export const MARKERS_PAGE_SIZE = 50;
 
 /** One page of markers in the library (admin list). Filters run on the server; without them every marker is listed. */
 export function useAdminMediaMarkers(filters: MediaMarkerFilters & { page?: number; limit?: number } = {}) {
-	return useQuery<PaginatedResponse<MediaMarker>>({
+	return useQuery<Page<MediaMarker>>({
 		queryKey: adminKeys.mediaMarkersList(filters),
 		placeholderData: keepPreviousData,
-		queryFn: () => reelvault.media.getAllMarkers(filters),
+		queryFn: () => reelvault.media.listMarkers(filters),
 		staleTime: 60_000,
 	});
 }
@@ -23,7 +23,7 @@ export function useAdminMediaMarkers(filters: MediaMarkerFilters & { page?: numb
 export function useAdminFileMarkers(mediaFileId: string, enabled: boolean) {
 	return useQuery<MediaMarker[]>({
 		queryKey: adminKeys.mediaMarkersForFile(mediaFileId),
-		queryFn: () => reelvault.media.getMarkers(mediaFileId),
+		queryFn: () => reelvault.media.listMarkersForMediaFile(mediaFileId),
 		enabled,
 		staleTime: 60_000,
 	});
@@ -51,7 +51,7 @@ export function useAdminSetMarkers() {
 
 	return useMutation({
 		mutationFn: ({ mediaFileId, updatedMarkers }: { mediaFileId: string; updatedMarkers: CreateMediaMarker[] }) =>
-			reelvault.media.setMarkers(mediaFileId, updatedMarkers),
+			reelvault.media.updateMarkers(mediaFileId, updatedMarkers),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.mediaMarkers() });
 			toast.success(m.admin_markers_saved());

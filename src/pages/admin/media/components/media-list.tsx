@@ -12,7 +12,7 @@ import { MediaFileListCard } from "./media-file-list-card";
 /** The exact projection the admin list requests (see use-admin-media.ts) —
  * rendering needs these only; videoStreams and the rare root columns stay
  * unfetched. */
-type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields> & Pick<MediaFileListItem, "configuration">;
 
 export function MediaList({
 	mediaFiles,

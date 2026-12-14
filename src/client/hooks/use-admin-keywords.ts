@@ -6,7 +6,7 @@ export function useAdminKeywords(search?: string, page = 1, limit = 50) {
 	const query = useQuery({
 		queryKey: adminKeys.keywords(search, { page, limit }),
 		placeholderData: keepPreviousData,
-		queryFn: () => reelvault.keywords.getAll({ limit, page, name: search === "" ? undefined : search }),
+		queryFn: () => reelvault.keywords.list({ limit, page, name: search === "" ? undefined : search }),
 		staleTime: 120_000,
 	});
 

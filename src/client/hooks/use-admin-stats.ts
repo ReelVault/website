@@ -6,7 +6,7 @@ import { adminKeys } from "../utils/query-keys";
 
 export const adminStatsQueryOptions = () => ({
 	queryKey: adminKeys.stats(),
-	queryFn: () => reelvault.admin.getStats(),
+	queryFn: () => reelvault.admin.settings.getStats(),
 	// Poll fast only while the server is actually working (active streams or
 	// worker jobs); otherwise back off to a minute. A flat 15 s interval kept
 	// every admin page hitting the API forever, even fully idle.

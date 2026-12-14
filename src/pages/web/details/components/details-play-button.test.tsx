@@ -27,7 +27,7 @@ afterAll(() => {
 
 describe("details play button", () => {
 	test("play is disabled with the no-files reason when the server refuses it", () => {
-		const view = render(<DetailsPlayButton decision={{ allowed: false, reason: "play.no_files" }} />);
+		const view = render(<DetailsPlayButton decision={{ allowed: false, code: "play.no_files" }} />);
 		const button = view.getByRole("button") as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute("title")).toBe("No media files");

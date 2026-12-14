@@ -13,10 +13,9 @@ import type {
 	Person,
 	Profile,
 	RequireFields,
-	Season,
+	SeasonListItem,
 	SelectFields,
 	WatchedHistoryWithRelations,
-	Watchlist,
 } from "@reelvault/sdk";
 
 type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
@@ -172,7 +171,7 @@ export const metadataCastFields = defineFields<MetadataWithRelation>()(
 );
 
 export const companyListFields = defineFields<Company>()("id", "name", "originalName", "imageId", "updatedAt");
-type CollectionList = Collection & { metadataCount: number; posterImages: Array<{ imageId: string; updatedAt: Date }> };
+type CollectionList = Collection & { metadataCount: number; posterImages: Array<{ imageId: string; updatedAt: string }> };
 
 export const collectionListFields = defineFields<CollectionList>()(
 	"id",
@@ -188,7 +187,7 @@ export const collectionDetailFields = defineFields<Collection>()("id", "name", "
 
 /** The same detail row plus the `include=images` fragment the collection hero collage renders. */
 export const collectionWithImagesFields = defineFields<
-	Collection & { images?: Array<{ imageType: string; data: { id: string; updatedAt: Date } | null }> }
+	Collection & { images?: Array<{ imageType: string; data: { id: string; updatedAt: string } | null }> }
 >()("id", "name", "sortMode", "images.imageType", "images.data.id", "images.data.updatedAt");
 
 /** Admin catalog grid: the columns and badges rendered by MetadataAdminCard. */
@@ -198,8 +197,6 @@ export const adminMetadataListFields = defineFields<MetadataWithRelation>()(
 	"title",
 	"releaseDate",
 	"rating",
-	"matchScore",
-	"hasMissingTranslation",
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
@@ -210,9 +207,26 @@ export type AdminMetadataListItem = SelectListFields<typeof adminMetadataListFie
 export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
 
 export const libraryDetailFields = libraryListFields;
-type SeasonView = Season & { title: string | null; posterId: string | null };
+type SeasonView = SeasonListItem & { title: string | null; posterId: string | null };
 
-export const seasonFields = defineFields<SeasonView>()("id", "metadataId", "seasonNumber", "title", "overview", "posterId");
+export const seasonFields = defineFields<SeasonView>()(
+	"id",
+	"metadataId",
+	"seasonNumber",
+	"title",
+	"overview",
+	"posterId",
+	"progress.watchedCount",
+	"progress.totalCount",
+	"progress.percent",
+);
+
+/**
+ * A season list row projected by `seasonFields`: `progress` rides the `include`
+ * fragment rather than the projection, so it stays the SDK list item's optional
+ * fragment instead of a projected required key (present only when requested).
+ */
+export type SeasonListRow = Omit<SelectFields<SeasonListItem, typeof seasonFields>, "progress"> & Pick<SeasonListItem, "progress">;
 
 export const episodeFields = defineFields<EpisodeWithRelations>()(
 	"id",
@@ -240,7 +254,6 @@ export const mediaFileListFields = defineFields<MediaFileListItem>()(
 	"movieId",
 	"isDefault",
 	"fileName",
-	"filePath",
 	"size",
 	"duration",
 	"bitRate",
@@ -293,9 +306,16 @@ export type EpisodeDetailsItem = SelectFields<EpisodeWithRelations, typeof episo
 
 export const personDetailsFields = defineFields<Person>()("id", "name", "imageId", "biography", "birthday", "knownCredits", "updatedAt");
 
-export const profileListFields = defineFields<Profile>()("id", "userId", "name", "avatarUrl", "pin", "policyId", "createdAt", "updatedAt");
-
-export const watchlistFields = defineFields<Watchlist>()("id", "metadataId", "createdAt");
+export const profileListFields = defineFields<Profile>()(
+	"id",
+	"userId",
+	"name",
+	"avatarUrl",
+	"hasPin",
+	"policyId",
+	"createdAt",
+	"updatedAt",
+);
 
 /** History card leaves only: title/backdrop identity, watched stamp, minutes, season/episode numbers. */
 export const watchedHistoryFields = defineFields<WatchedHistoryWithRelations>()(
@@ -337,7 +357,6 @@ export const personAdminFields = defineFields<Person>()("id", "name", "imageId")
 export const adminMediaFileFields = defineFields<MediaFileListItem>()(
 	"id",
 	"fileName",
-	"filePath",
 	"formatName",
 	"duration",
 	"size",

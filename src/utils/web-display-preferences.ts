@@ -40,6 +40,13 @@ export function getImageWidthLimit(): number {
 	return cachedWidthLimit;
 }
 
+/** Back to the defaults (backdrops unblurred, full image width). */
+export function resetWebDisplayPreferences(): void {
+	channel.write(BLUR_STORAGE_KEY, null);
+	channel.write(WIDTH_STORAGE_KEY, null);
+	channel.emit();
+}
+
 export function setImageWidthLimit(width: number): void {
 	const supported = IMAGE_SUPPORTED_WIDTHS.find((candidate) => candidate === width);
 	if (supported === undefined) return;

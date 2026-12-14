@@ -10,7 +10,7 @@ export interface ContinueWatchingSort {
 export const DEFAULT_CONTINUE_WATCHING_SORT: ContinueWatchingSort = { sortBy: "lastWatched", sortOrder: "desc" };
 
 export function isContinueWatchingSortBy(value: unknown): value is ContinueWatchingSortBy {
-	return value === "lastWatched" || value === "title" || value === "addedAt" || value === "pinned";
+	return value === "lastWatched" || value === "title" || value === "addedAt";
 }
 
 export function isContinueWatchingSortOrder(value: unknown): value is ContinueWatchingSortOrder {

@@ -49,7 +49,7 @@ describe("profile switch cache purge", () => {
 		client.setQueryData(episodeKeys.seriesProgress("series-1"), { completedEpisodes: 3 });
 		client.setQueryData(episodeKeys.upNext("series-1", 10), { data: [{ id: "ep-1" }] });
 		client.setQueryData(searchKeys.universal(searchRequest), { data: [{ id: "title-1" }] });
-		client.setQueryData(mePlaybackKeys.watchStatus("title-1"), { status: "watched", progressPercent: null });
+		client.setQueryData(mePlaybackKeys.titleStates(), { "title-1": { inDefaultList: false, status: "watched", progressPercent: null } });
 		// Keyed by profile id on purpose: another profile's entry must survive.
 		client.setQueryData(profileKeys.preferences("p1"), { language: "en" });
 
@@ -69,7 +69,7 @@ describe("profile switch cache purge", () => {
 		expect(client.getQueryData(episodeKeys.seriesProgress("series-1"))).toBeUndefined();
 		expect(client.getQueryData(episodeKeys.upNext("series-1", 10))).toBeUndefined();
 		expect(client.getQueryData(searchKeys.universal(searchRequest))).toBeUndefined();
-		expect(client.getQueryData(mePlaybackKeys.watchStatus("title-1"))).toBeUndefined();
+		expect(client.getQueryData(mePlaybackKeys.titleStates())).toBeUndefined();
 		expect(client.getQueryData(profileKeys.preferences("p1"))).toEqual({ language: "en" });
 	});
 });

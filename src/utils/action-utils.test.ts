@@ -13,13 +13,13 @@ const ALLOWED: ResourceActions = {
 };
 
 const REGULAR_USER: ResourceActions = {
-	play: { allowed: false, reason: "play.no_files" },
-	download: { allowed: false, reason: "download.disabled" },
-	edit: { allowed: false, reason: "permission.denied" },
-	delete: { allowed: false, reason: "permission.denied" },
-	refresh: { allowed: false, reason: "permission.denied" },
-	identify: { allowed: false, reason: "permission.denied" },
-	manage: { allowed: false, reason: "permission.denied" },
+	play: { allowed: false, code: "play.no_files" },
+	download: { allowed: false, code: "downloads.disabled" },
+	edit: { allowed: false, code: "permission.denied" },
+	delete: { allowed: false, code: "permission.denied" },
+	refresh: { allowed: false, code: "permission.denied" },
+	identify: { allowed: false, code: "permission.denied" },
+	manage: { allowed: false, code: "permission.denied" },
 };
 
 describe("server-owned details actions", () => {
@@ -47,16 +47,12 @@ describe("server-owned details actions", () => {
 		expect(isActionAllowed(REGULAR_USER, "refresh")).toBe(false);
 	});
 
-	test("a refusal without a reason explains itself with the generic denial", () => {
-		expect(actionReason({ allowed: false })).toBe("You don't have permission to do this.");
-	});
-
-	test("a refusal with a code outside the core catalog falls back instead of showing the raw code", () => {
-		expect(actionReason({ allowed: false, reason: "play.brand_new_reason" })).toBe("You don't have permission to do this.");
+	test("a refusal with a code outside the catalog falls back instead of showing the raw code", () => {
+		expect(actionReason({ allowed: false, code: "auth.user_required" })).toBe("You don't have permission to do this.");
 	});
 
 	test("an allowed or missing decision has no reason to show", () => {
-		expect(actionReason({ allowed: true, reason: "play.no_files" })).toBeUndefined();
+		expect(actionReason({ allowed: true })).toBeUndefined();
 		expect(actionReason(undefined)).toBeUndefined();
 	});
 

@@ -1,9 +1,36 @@
 import { useEffect, useRef, useState } from "react";
+import { noopCleanup } from "@/lib/detach";
 import { safeUuid } from "@/utils/id-utils";
 
 /** History state carrying the synthetic overlay marker pushed while open. */
 interface OverlayHistoryState {
 	overlayId?: string;
+}
+
+/** Change details handed to a wrapper's `onOpenChange` when Back closes its overlay. */
+export interface OverlayHistoryCloseDetails {
+	reason: "none";
+	event: Event;
+	cancel: () => void;
+	allowPropagation: () => void;
+	isCanceled: boolean;
+	isPropagationAllowed: boolean;
+	trigger: Element | undefined;
+	preventUnmountOnClose: () => void;
+}
+
+/** Synthetic `onOpenChange` details for a close requested by the browser Back gesture, not by Base UI itself. */
+export function overlayHistoryCloseDetails(): OverlayHistoryCloseDetails {
+	return {
+		reason: "none",
+		event: new Event("popstate"),
+		cancel: noopCleanup,
+		allowPropagation: noopCleanup,
+		isCanceled: false,
+		isPropagationAllowed: false,
+		trigger: undefined,
+		preventUnmountOnClose: noopCleanup,
+	};
 }
 
 function isOverlayHistoryState(value: unknown): value is OverlayHistoryState {
@@ -38,6 +65,9 @@ function isTopOverlay(id: string): boolean {
  * pushed; popping it (Back gesture) closes the overlay. Closing via the UI
  * consumes the synthetic entry so the stack stays balanced.
  *
+ * The shared Dialog/Sheet/AlertDialog wrappers register here, so every
+ * overlay built on them gets the behavior without a per-overlay call.
+ *
  * Tradeoff: if the user navigates programmatically while the overlay is open
  * (e.g. picks a search result), the synthetic entry stays behind — one extra
  * Back press on that page. Safe by design: never closes mid-navigation.
@@ -51,10 +81,13 @@ export function useOverlayHistory(isOpen: boolean, onClose: () => void) {
 	});
 
 	useEffect(() => {
+		if (!isOpen) return noopCleanup;
 		closedByPopRef.current = false;
+		pushOverlay(overlayId);
+		window.history.pushState({ ...window.history.state, overlayId }, "");
+
 		const onPopState = () => {
-			// The listener lives across open/close cycles; ignore pops while closed.
-			if (!(isOpen && isTopOverlay(overlayId))) return;
+			if (!isTopOverlay(overlayId)) return;
 
 			// A UI close of the overlay above already consumed this pop.
 			if (suppressPopFor === overlayId) {
@@ -68,11 +101,6 @@ export function useOverlayHistory(isOpen: boolean, onClose: () => void) {
 			onCloseRef.current();
 		};
 
-		if (isOpen) {
-			pushOverlay(overlayId);
-			window.history.pushState({ ...window.history.state, overlayId }, "");
-		}
-
 		window.addEventListener("popstate", onPopState);
 
 		return () => {
@@ -81,12 +109,7 @@ export function useOverlayHistory(isOpen: boolean, onClose: () => void) {
 
 			// Closing via the UI consumes the synthetic entry, but a pop that
 			// returns to a lower overlay must not close that lower overlay.
-			if (
-				isOpen &&
-				!closedByPopRef.current &&
-				isOverlayHistoryState(window.history.state) &&
-				window.history.state.overlayId === overlayId
-			) {
+			if (!closedByPopRef.current && isOverlayHistoryState(window.history.state) && window.history.state.overlayId === overlayId) {
 				// Only a still-open lower overlay needs to ignore this programmatic pop.
 				suppressPopFor = openOverlayIds.at(-1) ?? null;
 				window.history.back();

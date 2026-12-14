@@ -66,6 +66,12 @@ const operation: WorkerOperation = {
 	cancelledItems: 0,
 	progressPercent: 0,
 	etaMs: null,
+	scanPhase: null,
+	totalFiles: 0,
+	analyzedFiles: 0,
+	changedFiles: 0,
+	skippedFiles: 0,
+	failedFiles: 0,
 	createdAt: "2026-01-01T10:00:00Z",
 	updatedAt: "2026-01-01T10:00:00Z",
 };

@@ -14,6 +14,12 @@ export function setSpoilerFree(profileId: string, enabled: boolean): void {
 	channel.emit();
 }
 
+/** Back to the unset default (spoilers shown). */
+export function resetSpoilerFree(profileId: string): void {
+	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
+	channel.emit();
+}
+
 export function subscribeSpoilerFree(listener: () => void): () => void {
 	return channel.subscribe(listener);
 }

@@ -7,7 +7,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useAdminPluginContributions(pluginId: string) {
 	const contributionsQuery = useQuery<PluginContributionsView>({
 		queryKey: adminKeys.pluginContributions(pluginId),
-		queryFn: async () => await reelvault.admin.getPluginContributions(pluginId),
+		queryFn: async () => await reelvault.admin.plugins.getContributions(pluginId),
 		enabled: Boolean(pluginId),
 		staleTime: 30_000,
 	});

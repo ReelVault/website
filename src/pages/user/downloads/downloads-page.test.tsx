@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
-import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -32,7 +32,11 @@ function job(id: string, metadataId: string | null, status: DownloadsListItem["s
 		createdAt: "2026-11-01T10:00:00.000Z",
 		updatedAt: "2026-11-01T11:00:00.000Z",
 		pinned: false,
-		actions: { delete: { allowed: true }, refresh: { allowed: status === "failed" }, cancel: { allowed: status === "processing" } },
+		actions: {
+			delete: { allowed: true },
+			refresh: status === "failed" ? { allowed: true } : { allowed: false, code: "permission.denied" },
+			cancel: status === "processing" ? { allowed: true } : { allowed: false, code: "permission.denied" },
+		},
 		type: "series",
 		mediaType: "tv_show",
 		title,

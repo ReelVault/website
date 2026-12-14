@@ -12,7 +12,7 @@ const requests: string[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		metadata: {
-			getAll: (query: { metadataIds?: string }) => {
+			list: (query: { metadataIds?: string }) => {
 				requests.push(query.metadataIds ?? "");
 				const ids = (query.metadataIds ?? "").split(",").filter(Boolean);
 

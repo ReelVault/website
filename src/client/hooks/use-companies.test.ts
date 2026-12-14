@@ -6,7 +6,7 @@ const companyCalls: unknown[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		companies: {
-			getAll: (query: { cursor?: string }) => {
+			list: (query: { cursor?: string }) => {
 				companyCalls.push(query);
 
 				return Promise.resolve(

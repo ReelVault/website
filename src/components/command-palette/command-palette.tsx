@@ -151,7 +151,7 @@ function buildPaletteCommands({
 			keywords: "watched complete obejrzany ukonczone",
 			run: () => {
 				closePalette();
-				detach(setWatchState({ mediaFileIds: [mediaFileId], watched: true }));
+				detach(setWatchState({ ids: [mediaFileId], watched: true }));
 			},
 		});
 		commands.push({
@@ -161,7 +161,7 @@ function buildPaletteCommands({
 			keywords: "unwatched reset nieobejrzany",
 			run: () => {
 				closePalette();
-				detach(setWatchState({ mediaFileIds: [mediaFileId], watched: false }));
+				detach(setWatchState({ ids: [mediaFileId], watched: false }));
 			},
 		});
 	}

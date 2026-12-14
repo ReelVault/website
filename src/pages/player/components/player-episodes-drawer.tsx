@@ -302,7 +302,7 @@ function CollectionItemList({
 			)}
 			<div className="flex flex-col gap-2 pb-6">
 				{items.map((movie, index) => {
-					const poster = movie.images.find((img) => img.imageType === "poster")?.data;
+					const poster = (movie.images ?? []).find((img) => img.imageType === "poster")?.data;
 					const targetMediaFileId = targetMediaFileIdFor(movie.id);
 
 					return (

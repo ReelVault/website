@@ -11,30 +11,37 @@ import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
 import type { MetadataEditorRow } from "./types";
 
 export function MetadataTechnicalSection({ metadata }: { metadata: MetadataEditorRow }) {
+	const configuration = metadata.configuration;
+	const primaryProviderId = configuration?.primaryProviderId;
+
 	return (
 		<AdminSection title={m.admin_metadata_system_info_section()}>
 			<div className="flex flex-col gap-3">
 				<IdRow label={m.admin_metadata_internal_id()} value={metadata.id} />
-				<IdRow label={m.admin_metadata_stable_key_label()} value={metadata.stableKey} />
+				<IdRow label={m.admin_metadata_stable_key_label()} value={configuration?.stableKey ?? m.common_no_data()} />
 
 				<div className="border-border/50 grid grid-cols-2 gap-2.5 border-t pt-2">
 					<DetailItem
 						icon={Sparkles}
 						label={m.admin_metadata_main_provider()}
-						value={metadata.primaryProviderId ? formatProviderShortName(metadata.primaryProviderId) : m.common_no_data()}
+						value={primaryProviderId ? formatProviderShortName(primaryProviderId) : m.common_no_data()}
 					/>
 					<DetailItem icon={Globe} label={m.admin_metadata_origin_country()} value={metadata.originCountry ?? m.common_no_data()} />
 					<DetailItem
 						icon={Info}
 						label={m.admin_metadata_match_indicator()}
-						value={metadata.matchScore != null ? `${Math.round(metadata.matchScore * 100)}%` : m.common_no_data()}
+						value={configuration?.matchScore != null ? `${Math.round(configuration.matchScore * 100)}%` : m.common_no_data()}
 					/>
-					<DetailItem icon={TrendingUp} label={m.admin_metadata_popularity()} value={metadata.popularity.toFixed(1)} />
+					<DetailItem
+						icon={TrendingUp}
+						label={m.admin_metadata_popularity()}
+						value={configuration ? configuration.popularity.toFixed(1) : m.common_no_data()}
+					/>
 				</div>
 
 				<div className="border-border/60 bg-muted/20 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs">
 					<span className="text-muted-foreground">{m.admin_metadata_translation_state()}</span>
-					{metadata.hasMissingTranslation ? (
+					{configuration?.hasMissingTranslation ? (
 						<Badge variant="warning" size="sm">
 							{m.admin_metadata_no_translation()}
 						</Badge>

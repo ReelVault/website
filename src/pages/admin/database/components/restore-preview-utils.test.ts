@@ -33,11 +33,11 @@ const row = (id: string, from: string, to: string): RemapRow => ({ id, from, to 
 
 describe("database restore preview", () => {
 	test("preview and restore send the server's fileName, force and pathRemap shape", async () => {
-		await reelvault.admin.previewDatabaseRestore({
+		await reelvault.admin.database.previewRestore({
 			fileName: "backup.sqlite",
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});
-		await reelvault.admin.restoreDatabase("backup.sqlite", {
+		await reelvault.admin.database.restore("backup.sqlite", {
 			force: true,
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});

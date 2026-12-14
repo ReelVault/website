@@ -25,7 +25,7 @@ interface ProfileFixture {
 	id: string;
 	name: string;
 	avatarUrl: string | null;
-	pin: string | null;
+	hasPin: boolean;
 	policyId?: string | null;
 }
 
@@ -146,11 +146,17 @@ await mock.module("@/components/app-states", () => ({
 
 const { default: ProfilesSelectionPage } = await import("@/pages/auth/profiles/profiles-page");
 
-const ANNA: ProfileFixture = { id: "profile-anna", name: "Anna", avatarUrl: null, pin: null };
-const MAX: ProfileFixture = { id: "profile-max", name: "Max", avatarUrl: null, pin: null };
-const ANNA_WITH_PIN: ProfileFixture = { ...ANNA, pin: "1234" };
-const KIDS: ProfileFixture = { id: "profile-kids", name: "Kids", avatarUrl: null, pin: "2468", policyId: "policy-kids" };
-const KIDS_WITHOUT_PIN: ProfileFixture = { id: "profile-kids-2", name: "Little Max", avatarUrl: null, pin: null, policyId: "policy-kids" };
+const ANNA: ProfileFixture = { id: "profile-anna", name: "Anna", avatarUrl: null, hasPin: false };
+const MAX: ProfileFixture = { id: "profile-max", name: "Max", avatarUrl: null, hasPin: false };
+const ANNA_WITH_PIN: ProfileFixture = { ...ANNA, hasPin: true };
+const KIDS: ProfileFixture = { id: "profile-kids", name: "Kids", avatarUrl: null, hasPin: true, policyId: "policy-kids" };
+const KIDS_WITHOUT_PIN: ProfileFixture = {
+	id: "profile-kids-2",
+	name: "Little Max",
+	avatarUrl: null,
+	hasPin: false,
+	policyId: "policy-kids",
+};
 const ANNA_BUTTON = /Anna/;
 const MAX_BUTTON = /Max/;
 const KIDS_BUTTON = /Kids/;

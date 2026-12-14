@@ -2,7 +2,7 @@ import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { useWatchStatus } from "@/client/hooks/use-watch-status";
+import { useTitleState } from "@/client/hooks/use-title-state";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
@@ -14,63 +14,23 @@ import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";
 import { PosterCallout } from "./poster-callout";
 
+/** Poster artwork only: the play, menu and genre controls live in MetadataCardPosterActions, outside the card link. */
 export function MetadataCardPoster({
 	metadata,
 	size = "default",
 	fluid = false,
 	poster,
-	genres,
 	callout,
-	hideGenres = false,
 	isOnWatchlist,
-	isInteracted,
-	isSuggestionLoading,
-	suggestion,
-	canEdit,
-	canRefresh,
-	isWatchlistPending,
-	isMarkingWatched,
-	onAddToWatchlist,
-	onMarkWatched,
-	onMarkUnwatched,
-	onCopyLink,
-	onCopyId,
-	onOpenFileDetails,
-	onOpenIdentify,
-	onWarmIdentify,
-	onWarmRefresh,
-	onRefreshMetadata,
-	onRefreshImages,
 }: {
 	metadata: MetadataCardMetadata & { state?: MetadataState | undefined };
 	size?: "default" | "lg";
 	/** Grid-cell width: request a larger image since the cell grows with the viewport. */
 	fluid?: boolean;
 	poster?: ReturnType<typeof getMetadataPoster>;
-	genres: NonNullable<MetadataCardMetadata["genres"]>;
 	/** Server-supplied ranking ribbon; new-content labels are derived from the metadata fields. */
 	callout?: "top10" | undefined;
-	hideGenres?: boolean | undefined;
 	isOnWatchlist?: boolean;
-	isInteracted: boolean;
-	isSuggestionLoading: boolean;
-	suggestion?: { mediaFileId?: string } | null;
-	canEdit: boolean;
-	canRefresh: boolean;
-	isWatchlistPending: boolean;
-	isMarkingWatched?: boolean;
-	onAddToWatchlist: () => void;
-	onMarkWatched?: () => void;
-	onMarkUnwatched?: () => void;
-	onCopyLink: () => void;
-	onCopyId: () => void;
-	onOpenFileDetails: () => void;
-	onOpenIdentify: () => void;
-	onRefreshMetadata: () => void;
-	onRefreshImages: () => void;
-	/** Intent warmers forwarded to the menu items (hover/focus chunk prefetch). */
-	onWarmIdentify?: (() => void) | undefined;
-	onWarmRefresh?: (() => void) | undefined;
 }) {
 	let imageWidth = size === "lg" ? 256 : 208;
 	let imageSizes = `${imageWidth}px`;
@@ -79,31 +39,9 @@ export function MetadataCardPoster({
 		imageSizes = "(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 300px";
 	}
 
-	const watchStatus = useWatchStatus(metadata.id, metadata.state);
+	const watchStatus = useTitleState(metadata.id, metadata.state) ?? { status: "unwatched" as const, progressPercent: null };
 	const onWatchlistTitle = isOnWatchlist === true ? m.components_on_watchlist_title() : undefined;
 	const watchedTitle = watchStatus.status === "watched" ? m.components_watched_title() : undefined;
-
-	let overlayAction: ReactNode = null;
-	if (suggestion?.mediaFileId) {
-		overlayAction = (
-			<Button
-				shape="pill"
-				size="icon-xl"
-				aria-label={m.components_metadata_card_play_title({ title: metadata.title })}
-				className="pointer-events-auto group-hover:scale-105"
-				nativeButton={false}
-				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} preloadDelay={250} />}
-			>
-				<Play className="size-6 fill-current pl-0.5" aria-hidden="true" />
-			</Button>
-		);
-	} else if (isInteracted && isSuggestionLoading) {
-		overlayAction = (
-			<Button shape="pill" size="icon-lg" disabled aria-label={m.components_metadata_card_loading_player()} className="pointer-events-auto">
-				<RefreshCw className="size-5 animate-spin" aria-hidden="true" />
-			</Button>
-		);
-	}
 
 	return (
 		<div className="cinema-poster pointer-events-none z-20 group-focus-visible:ring-2">
@@ -151,7 +89,88 @@ export function MetadataCardPoster({
 						className="absolute inset-x-0 bottom-0 z-30"
 					/>
 				)}
+			</AspectRatio>
+		</div>
+	);
+}
 
+/** Genre chips, play button and options menu, layered over the poster as siblings of the card link (never inside it). */
+export function MetadataCardPosterActions({
+	metadata,
+	genres,
+	hideGenres = false,
+	isInteracted,
+	isSuggestionLoading,
+	suggestion,
+	canEdit,
+	canRefresh,
+	isOnWatchlist,
+	isWatchlistPending,
+	isMarkingWatched,
+	isWatched,
+	onAddToWatchlist,
+	onMarkWatched,
+	onMarkUnwatched,
+	onCopyLink,
+	onCopyId,
+	onOpenFileDetails,
+	onOpenIdentify,
+	onWarmIdentify,
+	onWarmRefresh,
+	onRefreshMetadata,
+	onRefreshImages,
+}: {
+	metadata: MetadataCardMetadata;
+	genres: NonNullable<MetadataCardMetadata["genres"]>;
+	/** Omits the genre chips, for rows that draw their own marker beside the poster. */
+	hideGenres?: boolean | undefined;
+	isInteracted: boolean;
+	isSuggestionLoading: boolean;
+	suggestion?: { mediaFileId?: string } | null;
+	canEdit: boolean;
+	canRefresh: boolean;
+	isOnWatchlist?: boolean;
+	isWatchlistPending: boolean;
+	isMarkingWatched?: boolean;
+	isWatched: boolean;
+	onAddToWatchlist: () => void;
+	onMarkWatched?: () => void;
+	onMarkUnwatched?: () => void;
+	onCopyLink: () => void;
+	onCopyId: () => void;
+	onOpenFileDetails: () => void;
+	onOpenIdentify: () => void;
+	onRefreshMetadata: () => void;
+	onRefreshImages: () => void;
+	/** Intent warmers forwarded to the menu items (hover/focus chunk prefetch). */
+	onWarmIdentify?: (() => void) | undefined;
+	onWarmRefresh?: (() => void) | undefined;
+}) {
+	let overlayAction: ReactNode = null;
+	if (suggestion?.mediaFileId) {
+		overlayAction = (
+			<Button
+				shape="pill"
+				size="icon-xl"
+				aria-label={m.components_metadata_card_play_title({ title: metadata.title })}
+				className="pointer-events-auto group-hover:scale-105"
+				nativeButton={false}
+				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} preloadDelay={250} />}
+			>
+				<Play className="size-6 fill-current pl-0.5" aria-hidden="true" />
+			</Button>
+		);
+	} else if (isInteracted && isSuggestionLoading) {
+		overlayAction = (
+			<Button shape="pill" size="icon-lg" disabled aria-label={m.components_metadata_card_loading_player()} className="pointer-events-auto">
+				<RefreshCw className="size-5 animate-spin" aria-hidden="true" />
+			</Button>
+		);
+	}
+
+	return (
+		<div className="pointer-events-none absolute inset-x-0 top-0 z-30">
+			<AspectRatio ratio={2 / 3}>
 				{/* Genre Tags (Clean static badges, non-jittery) */}
 				{!hideGenres && <MetadataCardGenreBadges genres={genres} />}
 
@@ -170,7 +189,7 @@ export function MetadataCardPoster({
 							canEdit={canEdit}
 							canRefresh={canRefresh}
 							onAddToWatchlist={onAddToWatchlist}
-							isWatched={watchStatus.status === "watched"}
+							isWatched={isWatched}
 							canAddToPlaylist={metadata.type === "movie"}
 							onMarkWatched={onMarkWatched}
 							onMarkUnwatched={onMarkUnwatched}

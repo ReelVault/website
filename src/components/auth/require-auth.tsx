@@ -1,40 +1,22 @@
-import type { SetupState } from "@reelvault/sdk";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, startTransition, useEffect } from "react";
+import { type ReactNode, startTransition } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { setupQueryOptions } from "@/client/hooks/use-viewer";
-import { AccessDeniedState, ServerUnreachableState } from "@/components/auth/auth-state-screens";
+import { AuthOutcomeScreen } from "@/components/auth/auth-outcome-screen";
 import { LoadingScreen } from "@/components/loading-screen";
 import { detach } from "@/lib/detach";
-import { guardFailureKind } from "@/utils/auth-error-state";
+import { resolveAuthOutcome } from "@/utils/auth-outcome";
 import { safeInternalPath } from "@/utils/safe-link";
 
-type MeState = ReturnType<typeof useCurrentUser>;
-
 /**
- * `next` login/setup is the settled signed-out answer (plain login, no
- * expired notice): a 401 from `/me` underneath it must not be reclassified
- * as an expired session. Same discriminator as the router guard.
+ * Live layout guard. The router's `beforeLoad` already resolved the same
+ * `resolveAuthOutcome` verdict before this layout rendered (deep links and
+ * in-app transitions alike); this component only re-renders that verdict
+ * when the cached identity changes underneath an open page — an expired
+ * session, a removed profile, a refused read. It renders the outcome via
+ * `AuthOutcomeScreen` and never navigates imperatively from an effect.
  */
-function authStateOf(setup: UseQueryResult<SetupState, unknown>, me: MeState, requireProfile: boolean | undefined) {
-	const noSessionScreen = setup.data?.next === "login" || setup.data?.next === "setup";
-
-	let failureKind: ReturnType<typeof guardFailureKind> | null = null;
-	if (!noSessionScreen && me.isError) {
-		failureKind = guardFailureKind(me.error);
-	} else if (!noSessionScreen && setup.isError) {
-		failureKind = guardFailureKind(setup.error);
-	}
-
-	return {
-		isAuthorized: Boolean(me.user && (!requireProfile || me.profile)),
-		failureKind,
-		isLoading: setup.isLoading || me.isLoading,
-		isFetching: setup.isFetching || me.isFetching,
-	};
-}
-
 export function RequireAuth({ children, requireProfile }: { children: ReactNode; requireProfile?: boolean }) {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -43,73 +25,42 @@ export function RequireAuth({ children, requireProfile }: { children: ReactNode;
 	const redirectTarget = safeInternalPath(location.href);
 	const setup = useQuery(setupQueryOptions());
 	const me = useCurrentUser();
-	const user = me.user;
-	const profile = me.profile;
-	const { failureKind, isAuthorized, isLoading, isFetching } = authStateOf(setup, me, requireProfile);
 
-	useEffect(() => {
-		if (isLoading || (!isAuthorized && isFetching)) return;
-
-		// Three distinct states: a network failure keeps the user on a retry
-		// screen, an expired session goes to login with a translated notice, and
-		// a settled access refusal shows the no-access screen. None of them
-		// treats "server unreachable" as a signed-out visitor.
-		if (failureKind === "network" || failureKind === "denied") return;
-
-		if (failureKind === "expired") {
-			startTransition(() =>
-				navigate({
-					to: "/auth/login",
-					search: { reason: "session_expired", ...(redirectTarget === undefined ? {} : { redirect: redirectTarget }) },
-					replace: true,
-				}),
-			);
-
-			return;
-		}
-
-		if (!user) {
-			startTransition(() =>
-				navigate({ to: "/auth/login", ...(redirectTarget === undefined ? {} : { search: { redirect: redirectTarget } }), replace: true }),
-			);
-		} else if (requireProfile && !profile) {
-			startTransition(() =>
-				navigate({
-					to: "/auth/profiles",
-					...(redirectTarget === undefined ? {} : { search: { redirect: redirectTarget } }),
-					replace: true,
-				}),
-			);
-		}
-	}, [user, profile, isLoading, isFetching, requireProfile, navigate, isAuthorized, failureKind, redirectTarget]);
-
-	// A network failure during a background revalidation keeps the app mounted
-	// for a user whose authorization is still cached; only without one does it
-	// replace the tree with the unreachable screen.
-	if (failureKind === "network" && !isAuthorized) {
-		const failureError = me.error ?? (setup.error instanceof Error ? setup.error : null);
-
-		return (
-			<ServerUnreachableState
-				error={failureError}
-				onRetry={() =>
-					detach(
-						(async () => {
-							await Promise.all([setup.refetch(), me.refetch()]);
-						})(),
-					)
-				}
-			/>
-		);
+	// Identity failures take precedence over the setup read (the `/me` error
+	// is the one the visitor's session actually turned on); the resolver
+	// still lets a settled setup login/setup answer win over both.
+	let failureError: unknown;
+	if (me.isError) {
+		failureError = me.error;
+	} else if (setup.isError) {
+		failureError = setup.error;
 	}
+	const outcome = resolveAuthOutcome({
+		setup: setup.data ?? null,
+		me: { user: me.user, profile: me.profile },
+		error: failureError,
+		requireProfile,
+	});
 
-	if (failureKind === "denied") {
-		return <AccessDeniedState onBack={() => startTransition(() => navigate({ to: "/dashboard", replace: true }))} />;
-	}
-
-	if (isLoading || (!isAuthorized && isFetching) || !isAuthorized) {
+	if (setup.isLoading || me.isLoading) {
 		return <LoadingScreen />;
 	}
 
-	return <>{children}</>;
+	return (
+		<AuthOutcomeScreen
+			outcome={outcome}
+			redirectTarget={redirectTarget}
+			error={failureError instanceof Error ? failureError : null}
+			onRetry={() =>
+				detach(
+					(async () => {
+						await Promise.all([setup.refetch(), me.refetch()]);
+					})(),
+				)
+			}
+			onBack={() => startTransition(() => navigate({ to: "/dashboard", replace: true }))}
+		>
+			{children}
+		</AuthOutcomeScreen>
+	);
 }

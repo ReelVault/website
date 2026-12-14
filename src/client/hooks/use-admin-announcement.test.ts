@@ -17,20 +17,22 @@ let getAnnouncementCalls = 0;
 
 await mockClientResource({
 	admin: {
-		getAnnouncement: () => {
-			getAnnouncementCalls += 1;
+		settings: {
+			getAnnouncement: () => {
+				getAnnouncementCalls += 1;
 
-			return Promise.resolve({
-				id: "announcement-1",
-				title: "Banner",
-				message: `banner v${getAnnouncementCalls}`,
-				level: "info",
-				active: true,
-				updatedAt: "2026-01-01T00:00:00Z",
-			});
+				return Promise.resolve({
+					id: "announcement-1",
+					title: "Banner",
+					message: `banner v${getAnnouncementCalls}`,
+					level: "info",
+					active: true,
+					updatedAt: "2026-01-01T00:00:00Z",
+				});
+			},
+			updateAnnouncement: () => Promise.resolve({}),
+			deleteAnnouncement: () => Promise.resolve({}),
 		},
-		updateAnnouncement: () => Promise.resolve({}),
-		deleteAnnouncement: () => Promise.resolve({}),
 	},
 });
 

@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("signed-in show QR code block", () => {
 	test("makes a code as it mounts, without a click", async () => {
-		const generate = spyOn(reelvault.auth, "quickConnectGenerate").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 60 });
+		const generate = spyOn(reelvault.auth, "generateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 60 });
 		const view = renderSection();
 
 		await view.findByText("AB2C-9FGH");
@@ -51,7 +51,7 @@ describe("signed-in show QR code block", () => {
 	});
 
 	test("under StrictMode, which mounts twice in development, the first code is still made once", async () => {
-		const generate = spyOn(reelvault.auth, "quickConnectGenerate").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 60 });
+		const generate = spyOn(reelvault.auth, "generateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 60 });
 		const view = render(
 			<StrictMode>
 				<QueryClientProvider client={new QueryClient()}>
@@ -68,7 +68,7 @@ describe("signed-in show QR code block", () => {
 	});
 
 	test("New code makes another code", async () => {
-		const generate = spyOn(reelvault.auth, "quickConnectGenerate")
+		const generate = spyOn(reelvault.auth, "generateQuickConnect")
 			.mockResolvedValueOnce({ code: "AB2C-9FGH", expiresIn: 60 })
 			.mockResolvedValueOnce({ code: "EF3G-4H5J", expiresIn: 60 });
 		const view = renderSection();
@@ -81,7 +81,7 @@ describe("signed-in show QR code block", () => {
 	});
 
 	test("an expired code stays until New code is pressed, and no code is made on its own", async () => {
-		const generate = spyOn(reelvault.auth, "quickConnectGenerate").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 0 });
+		const generate = spyOn(reelvault.auth, "generateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", expiresIn: 0 });
 		const view = renderSection();
 
 		await view.findByText(EXPIRED_TEXT);

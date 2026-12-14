@@ -67,7 +67,7 @@ export const adminMetadataQueryOptions = ({
 	}),
 	placeholderData: keepPreviousData,
 	queryFn: () =>
-		reelvault.metadata.getAll({
+		reelvault.metadata.list({
 			fields: adminMetadataListFields,
 			// The admin card draws the poster; genres and state are not part of its row.
 			include: ["images", "rating"],
@@ -147,7 +147,7 @@ export function useAdminMetadata(
 	});
 
 	const deleteOrphansMutation = useMutation({
-		mutationFn: async () => await reelvault.admin.deleteOrphanMetadata(),
+		mutationFn: async () => await reelvault.admin.sidecars.deleteOrphanMetadata(),
 		onSuccess: async (result) => {
 			setOrphanPurgeOperationId(result.operationId);
 			toast.info(m.common_queued_ellipsis());
@@ -166,7 +166,7 @@ export function useAdminMetadata(
 	const orphanPurgeQuery = useQuery({
 		queryKey: adminKeys.workerOperation(orphanPurgeOperationId ?? "none"),
 		enabled: orphanPurgeOperationId !== undefined,
-		queryFn: orphanPurgeOperationId ? () => reelvault.admin.getWorkerOperation(orphanPurgeOperationId) : skipToken,
+		queryFn: orphanPurgeOperationId ? () => reelvault.admin.workers.getOperation(orphanPurgeOperationId) : skipToken,
 		staleTime: 15_000,
 		refetchInterval: pollWhile({
 			isActive: (data) => Boolean(data?.status && !TERMINAL_OPERATION_STATUSES.has(data.status)),
@@ -197,7 +197,7 @@ export function useAdminMetadata(
 
 	const refreshAllMetadataMutation = useMutation({
 		mutationFn: async () => {
-			return await reelvault.admin.refreshMetadata();
+			return await reelvault.admin.sidecars.refreshAllMetadata();
 		},
 		onSuccess: async () => {
 			toast.success(m.toast_artwork_job_scheduled());
@@ -220,14 +220,14 @@ export function useAdminMetadata(
 		mutationFn: async () => {
 			const MAX_IDS = 1000;
 			const PAGE_SIZE = 500;
-			const first = await reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: 1 });
+			const first = await reelvault.metadata.list({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: 1 });
 			const ids = first.data.map((item) => item.id);
 			const pagesToFetch = Math.min(first.totalPages, Math.ceil(MAX_IDS / PAGE_SIZE));
 			if (pagesToFetch > 1) {
 				// Fetch the remaining pages in parallel instead of round-tripping serially.
 				const rest = await Promise.all(
 					Array.from({ length: pagesToFetch - 1 }, (_, index) =>
-						reelvault.metadata.getAll({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: index + 2 }),
+						reelvault.metadata.list({ fields: "id", missingTranslation: true, limit: PAGE_SIZE, page: index + 2 }),
 					),
 				);
 				for (const response of rest) ids.push(...response.data.map((item) => item.id));
@@ -237,7 +237,7 @@ export function useAdminMetadata(
 				return { operationId: "" };
 			}
 
-			return await reelvault.admin.refreshMetadata(undefined, ids.slice(0, MAX_IDS));
+			return await reelvault.admin.sidecars.bulkRefreshMetadata(ids.slice(0, MAX_IDS));
 		},
 		onSuccess: async (result) => {
 			if (result.operationId) {
@@ -297,7 +297,20 @@ export function useBulkDeleteMetadata() {
 /** Force-refreshes the artwork of the selected titles in requests of at most 50 (see `useBulkRefresh`). */
 export function useBulkRefreshMetadataImages() {
 	return useBulkRefresh({
-		send: (metadataIds) => reelvault.metadata.bulkRefreshImages(metadataIds),
+		send: async (metadataIds) => {
+			const results: Array<{ id: string; status: "ok" | "error" }> = [];
+			for (const id of metadataIds) {
+				try {
+					await reelvault.metadata.refresh(id, { scope: "images" });
+					results.push({ id, status: "ok" });
+				} catch {
+					results.push({ id, status: "error" });
+				}
+			}
+			const ok = results.filter((result) => result.status === "ok").length;
+
+			return { dryRun: false, summary: { ok, failed: results.length - ok, skipped: 0 }, results };
+		},
 		invalidationKeys: [metadataKeys.adminAll()],
 		successMessage: (count) => m.admin_bulk_metadata_artwork_refreshed({ count }),
 	});

@@ -77,8 +77,8 @@ async function checkApiContract(
 
 /** The same two SDK calls the Updates page makes for a web UI install, run back to back under one click. */
 async function installWebUi(): Promise<void> {
-	const preview = await reelvault.admin.previewUpdateInstall("web");
-	await reelvault.admin.installUpdate("web", { confirmToken: preview.confirmToken });
+	const preview = await reelvault.admin.settings.previewUpdateInstall("web");
+	await reelvault.admin.settings.installUpdate("web", { confirmToken: preview.confirmToken });
 }
 
 /** Installs the web UI, then loads the new bundle. Errors stay on the screen: a toast could not show here. */

@@ -30,7 +30,6 @@ const { MediaFileCard } = await import("@/components/media-files/media-file-card
 const file = {
 	id: "file-1",
 	fileName: "movie.mkv",
-	filePath: "/media/movie.mkv",
 	libraryId: "library-1",
 	edition: null,
 	qualityTag: null,
@@ -49,18 +48,16 @@ afterAll(() => {
 });
 
 describe("media file card action names", () => {
-	test("download, reassign, refresh, play and copy-path are named by the file", () => {
+	test("download, reassign, refresh and play are named by the file", () => {
 		const view = render(<MediaFileCard file={file} />);
 
 		expect(view.getByRole("button", { name: "Download movie.mkv for offline" })).toBeTruthy();
 		expect(view.getByRole("button", { name: "Change metadata assignment for file movie.mkv" })).toBeTruthy();
 		expect(view.getByRole("button", { name: "Refresh ffprobe info for file movie.mkv" })).toBeTruthy();
 		expect(view.getByRole("link", { name: "Play movie.mkv" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Copy path of file movie.mkv" })).toBeTruthy();
 		expect(view.queryByRole("button", { name: "Download for offline" })).toBeNull();
 		expect(view.queryByRole("button", { name: "Change metadata assignment" })).toBeNull();
 		expect(view.queryByRole("button", { name: "Refresh ffprobe info" })).toBeNull();
 		expect(view.queryByRole("link", { name: "Play" })).toBeNull();
-		expect(view.queryByRole("button", { name: "Copy" })).toBeNull();
 	});
 });

@@ -53,7 +53,7 @@ export default function ProfilesSelectionPage() {
 		// means there is no proof an adult could supply here.
 		const lockedOut = activeProfile?.policy.rules["profiles.lockSwitching"] === true && profile.policyId !== activeProfile.policyId;
 		if (lockedOut) {
-			if (!profile.pin) {
+			if (!profile.hasPin) {
 				setSwitchError(translateByKey("profile.pin_required"));
 
 				return;
@@ -161,7 +161,7 @@ export default function ProfilesSelectionPage() {
 											<User className="text-muted-foreground/50 size-10" />
 										</AvatarFallback>
 									</Avatar>
-									{profile.pin && (
+									{profile.hasPin && (
 										<Badge variant="outline" className="absolute -top-2 -right-2">
 											<Lock className="size-3" aria-hidden="true" /> {m.auth_profile_pin_badge()}
 										</Badge>

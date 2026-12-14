@@ -283,7 +283,7 @@ export function NavbarNotifications() {
 
 				{target && (
 					<div className="border-border/40 border-b p-2">
-						<NewIn7DaysEntry libraryId={target.id} libraryType={target.type} count={newIn7DaysCount.data} />
+						<NewIn7DaysEntry libraryId={target.id} libraryType={target.type} count={newIn7DaysCount.data ?? undefined} />
 					</div>
 				)}
 

@@ -44,7 +44,7 @@ await mock.module("@/pages/admin/admin-ui", () => ({
 }));
 
 await mock.module("@/client/client", () => ({
-	reelvault: { admin: { getLiveSessionLogUrl: (sessionId: string) => `/log/${sessionId}` } },
+	reelvault: { admin: { logs: { getLiveSessionLogUrl: (sessionId: string) => `/log/${sessionId}` } } },
 }));
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");

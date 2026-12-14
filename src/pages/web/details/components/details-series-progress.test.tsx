@@ -11,6 +11,9 @@ afterAll(() => unregisterDom());
 overwriteGetLocale(() => "en");
 
 let data: SeriesProgress | undefined;
+let pending = false;
+let failed = false;
+let refetches = 0;
 
 function TestLink({
 	children,
@@ -43,9 +46,32 @@ function TestProgress({ value, ...props }: { value?: number } & Record<string, u
 
 await mock.module("@tanstack/react-router", () => ({ Link: TestLink }));
 await mock.module("@/components/ui/progress", () => ({ Progress: TestProgress }));
-await mock.module("@/client/hooks/use-episode-navigation", () => ({ useSeriesProgress: () => ({ data }) }));
+await mock.module("@/client/hooks/use-episode-navigation", () => ({
+	useSeriesProgress: () =>
+		pending || failed
+			? {
+					data: undefined,
+					isPending: pending,
+					isError: failed,
+					error: failed ? new Error("boom") : null,
+					refetch: () => {
+						refetches += 1;
 
-const { cleanup, render } = await import("@testing-library/react");
+						return undefined;
+					},
+				}
+			: {
+					data,
+					isPending: false,
+					isError: false,
+					error: null,
+					refetch: () => undefined,
+				},
+}));
+
+const TRY_AGAIN_LINK = /try again/i;
+
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { DetailsSeriesProgress } = await import("@/pages/web/details/components/details-series-progress");
 
 const EPISODE = (id: string, number: number, resume: number | null, available = true) => ({
@@ -61,6 +87,9 @@ const EPISODE = (id: string, number: number, resume: number | null, available = 
 afterEach(() => {
 	cleanup();
 	data = undefined;
+	pending = false;
+	failed = false;
+	refetches = 0;
 });
 
 describe("details series progress", () => {
@@ -113,6 +142,28 @@ describe("details series progress", () => {
 		data = { metadataId: "show-2", watched: 0, total: 0, percent: 0, nextEpisode: null, lastWatchedEpisode: null };
 		const { getByTestId } = render(<DetailsSeriesProgress metadataId="show-2" />);
 		expect(getByTestId("series-progress-empty").textContent).toBe("No episodes to track yet");
+	});
+
+	test("a pending progress query renders a skeleton instead of vanishing", () => {
+		pending = true;
+
+		const { container, getByRole, queryByText } = render(<DetailsSeriesProgress metadataId="show-1" />);
+
+		expect(getByRole("status")).toBeTruthy();
+		expect(container.querySelector('[data-slot="skeleton"]')).toBeTruthy();
+		expect(queryByText("Could not fetch series progress.")).toBeNull();
+	});
+
+	test("a failed progress query renders the error state with retry instead of vanishing", () => {
+		failed = true;
+
+		const { getByRole, getByText, queryByRole } = render(<DetailsSeriesProgress metadataId="show-1" />);
+
+		expect(getByText("Could not fetch series progress.")).toBeTruthy();
+		expect(queryByRole("progressbar")).toBeNull();
+
+		fireEvent.click(getByRole("button", { name: TRY_AGAIN_LINK }));
+		expect(refetches).toBe(1);
 	});
 
 	test("does not offer resume for an unavailable next episode", () => {

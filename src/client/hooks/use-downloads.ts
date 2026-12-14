@@ -1,5 +1,5 @@
-import type { DownloadJob } from "@reelvault/sdk";
-import type { DownloadBulkAction, DownloadItemResult, DownloadsListQuery, SmartDownloadBody } from "@reelvault/sdk/client";
+import type { BulkResult, DownloadJob } from "@reelvault/sdk";
+import type { DownloadItemResult, DownloadsListQuery, SmartDownloadBody } from "@reelvault/sdk/client";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
@@ -11,6 +11,9 @@ import { chunkDownloadIds, summarizeBulkResults } from "../utils/download-batch"
 import { downloadKeys } from "../utils/query-keys";
 
 export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
+
+/** The bulk job action the downloads manager can run on a selection. */
+export type DownloadBulkAction = "cancel" | "retry" | "delete";
 
 /** UI filters include an all sentinel; the server only accepts concrete values. */
 export type DownloadsListParams = Omit<DownloadsListQuery, "status" | "type"> & {
@@ -89,7 +92,7 @@ export function usePrepareDownload() {
 
 	return useMutation({
 		mutationFn: async (payload: { mediaFileId: string; quality?: DownloadQuality }) => {
-			return await reelvault.downloads.prepare({
+			return await reelvault.downloads.create({
 				mediaFileId: payload.mediaFileId,
 				quality: payload.quality,
 			});
@@ -110,7 +113,14 @@ export function useDownloadJobStatus(jobId: string | null | undefined) {
 		queryFn: async () => {
 			if (!jobId) return null;
 
-			return await reelvault.downloads.getStatus(jobId);
+			try {
+				return await reelvault.downloads.getDownloadStatus(jobId);
+			} catch (error) {
+				// A missing job (or another profile's) rejects with 404 instead of answering null.
+				if (error instanceof ReelVaultError && error.status === 404) return null;
+
+				throw error;
+			}
 		},
 		enabled: Boolean(jobId),
 		// Realtime download events drive the refresh; this interval is only a
@@ -147,7 +157,7 @@ export function useDeleteDownload() {
 
 	return useMutation({
 		mutationFn: async (jobId: string) => {
-			return await reelvault.downloads.remove(jobId);
+			return await reelvault.downloads.delete(jobId);
 		},
 		onError: (error) => {
 			toastError(m.toast_download_delete_failed(), error, m.toast_plugins_unexpected_error());
@@ -206,8 +216,8 @@ export function useQueueSmartDownloads() {
 
 	return useMutation({
 		mutationFn: async (payload: Omit<SmartDownloadBody, "scope" | "dryRun">) => await reelvault.downloads.queueSmart(payload),
-		onSuccess: async ({ results }) => {
-			toast.success(m.toast_downloads_smart_queued({ count: results.filter((result) => result.ok).length }));
+		onSuccess: async ({ summary }) => {
+			toast.success(m.toast_downloads_smart_queued({ count: summary.ok }));
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() }),
 				queryClient.invalidateQueries({ queryKey: downloadKeys.smartPlanAll() }),
@@ -227,7 +237,11 @@ export function useDownloadBulkAction() {
 		mutationFn: async ({ jobIds, action }: { jobIds: readonly string[]; action: DownloadBulkAction }) => {
 			const results: DownloadItemResult[] = [];
 			for (const chunk of chunkDownloadIds(jobIds)) {
-				const response = await reelvault.downloads.bulk({ action, jobIds: [...chunk] });
+				const ids = [...chunk];
+				let response: BulkResult;
+				if (action === "cancel") response = await reelvault.downloads.bulkCancel(ids);
+				else if (action === "retry") response = await reelvault.downloads.bulkRetry(ids);
+				else response = await reelvault.downloads.bulkDelete(ids);
 				results.push(...response.results);
 			}
 
@@ -270,8 +284,8 @@ export function useQueueSeasonDownload() {
 		mutationFn: async (payload: { seasonId: string; quality: DownloadQuality; force?: boolean }) => {
 			return await reelvault.downloads.queueSeason(payload);
 		},
-		onSuccess: async ({ results }) => {
-			toast.success(m.toast_download_season_queued({ count: results.filter((result) => result.ok).length }));
+		onSuccess: async ({ summary }) => {
+			toast.success(m.toast_download_season_queued({ count: summary.ok }));
 			await queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() });
 		},
 		onError: (error) => {
@@ -293,7 +307,7 @@ export interface AdminDownloadJobsParams {
 
 export const adminDownloadJobsQueryOptions = (params: AdminDownloadJobsParams) => ({
 	queryKey: downloadKeys.adminJobs(params),
-	queryFn: () => reelvault.admin.getDownloadJobs(params),
+	queryFn: () => reelvault.admin.workers.listDownloadJobs(params),
 });
 
 /** One page of every user's download jobs, optionally narrowed to one status. */
@@ -317,7 +331,7 @@ export function useAdminDeleteDownloadJob() {
 
 	return useMutation({
 		mutationFn: async (jobId: string) => {
-			return await reelvault.admin.deleteDownloadJob(jobId);
+			return await reelvault.admin.workers.deleteDownloadJob(jobId);
 		},
 		onError: (error) => {
 			toastError(m.admin_downloads_failed_to_delete(), error, m.toast_plugins_unexpected_error());

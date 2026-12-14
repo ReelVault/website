@@ -18,6 +18,7 @@ import {
 } from "@/client/hooks/use-playlists";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
@@ -70,7 +71,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 	const reorder = useReorderPlaylistItems();
 	const removeItem = useRemovePlaylistItem();
 
-	usePageTitle(playlist?.name ?? m.navbar_playlists());
+	usePageTitle(playlist ? (playlist.name ?? m.components_navbar_watchlist_link()) : m.navbar_playlists());
 
 	const gate = resolvePlaylistGate({
 		playlistPending: playlistQuery.isPending,
@@ -140,7 +141,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 	return (
 		<div className="cinema-page">
 			<PageHeader
-				title={playlist.name}
+				title={playlist.name ?? m.components_navbar_watchlist_link()}
 				description={m.common_items_count({ count: playlist.itemCount })}
 				actions={<PlaylistDetailActions playlist={playlist} />}
 			/>
@@ -165,20 +166,22 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 						className="mx-auto max-w-xl"
 					/>
 				) : (
-					<DragDropProvider onDragEnd={handleDragEnd}>
-						<ul aria-busy={reorder.isPending} className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-							{items.map((item, index) => (
-								<PlaylistItemCell
-									key={item.id}
-									item={item}
-									index={index}
-									card={item.metadata}
-									isRemoving={removeItem.isPending}
-									onRemove={() => removeItem.mutate({ playlistId: id, itemId: item.id })}
-								/>
-							))}
-						</ul>
-					</DragDropProvider>
+					<MetadataCardActionsProvider>
+						<DragDropProvider onDragEnd={handleDragEnd}>
+							<ul aria-busy={reorder.isPending} className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+								{items.map((item, index) => (
+									<PlaylistItemCell
+										key={item.id}
+										item={item}
+										index={index}
+										card={item.metadata}
+										isRemoving={removeItem.isPending}
+										onRemove={() => removeItem.mutate({ playlistId: id, itemId: item.id })}
+									/>
+								))}
+							</ul>
+						</DragDropProvider>
+					</MetadataCardActionsProvider>
 				)}
 			</main>
 		</div>
@@ -190,6 +193,9 @@ function PlaylistDetailActions({ playlist }: { playlist: Playlist }) {
 	const deletePlaylist = useDeletePlaylist();
 	const navigate = useNavigate();
 
+	// The system default list has no name to rename and cannot be deleted.
+	if (playlist.kind === "watchlist") return null;
+
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<Button type="button" variant="outline" onClick={() => setRenameOpen(true)}>
@@ -197,7 +203,7 @@ function PlaylistDetailActions({ playlist }: { playlist: Playlist }) {
 				{m.web_playlists_rename()}
 			</Button>
 			<ConfirmAction
-				title={m.web_playlists_delete_title({ name: playlist.name })}
+				title={m.web_playlists_delete_title({ name: playlist.name ?? m.components_navbar_watchlist_link() })}
 				description={m.web_playlists_delete_description()}
 				confirmLabel={m.common_delete()}
 				onConfirm={async () => {

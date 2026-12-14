@@ -5,9 +5,9 @@ describe("bulk response outcomes", () => {
 	it("summarizes the server's per-id results with their failure codes", () => {
 		expect(
 			summarizeBulkResults([
-				{ id: "job-1", ok: true },
-				{ id: "job-2", ok: false, code: "permission.denied" },
-				{ id: "job-3", ok: false },
+				{ id: "job-1", status: "ok" },
+				{ id: "job-2", status: "error", code: "permission.denied" },
+				{ id: "job-3", status: "error" },
 			]),
 		).toEqual({
 			succeeded: ["job-1"],

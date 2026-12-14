@@ -15,18 +15,18 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const originalSearch = reelvault.providers.lookup.bind(reelvault.providers);
-const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
+const originalGetAll = reelvault.metadata.list.bind(reelvault.metadata);
 
 beforeEach(() => {
 	reelvault.providers.lookup = () => Promise.resolve([]);
-	reelvault.metadata.getAll = () => Promise.resolve({ page: 1, limit: 15, total: 0, totalPages: 0, hasMore: false, data: [] });
+	reelvault.metadata.list = () => Promise.resolve({ page: 1, limit: 15, total: 0, totalPages: 0, hasMore: false, data: [] });
 });
 
 afterEach(cleanup);
 
 afterAll(() => {
 	reelvault.providers.lookup = originalSearch;
-	reelvault.metadata.getAll = originalGetAll;
+	reelvault.metadata.list = originalGetAll;
 	unregisterDom();
 });
 

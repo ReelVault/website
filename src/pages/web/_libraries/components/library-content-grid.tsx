@@ -4,6 +4,7 @@ import { type Ref, useEffect, useRef } from "react";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -56,19 +57,21 @@ function GroupHeading({ label, count }: { label: string; count: number }) {
 
 function PosterGrid({ items, cardSize }: { items: CardMetadata[]; cardSize: LibraryCardSize }) {
 	return (
-		<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
-			{items.map((content) => (
-				<LazyRender
-					key={content.id}
-					heightKey={`${cardSize}:${content.id}`}
-					minHeight={340}
-					rootMargin="350px 0px"
-					className="flex justify-center"
-				>
-					{() => <MetadataCard metadata={content} fluid size={cardSize === "large" ? "lg" : "default"} />}
-				</LazyRender>
-			))}
-		</div>
+		<MetadataCardActionsProvider>
+			<div className={CARD_SIZE_GRID_CLASS[cardSize]}>
+				{items.map((content) => (
+					<LazyRender
+						key={content.id}
+						heightKey={`${cardSize}:${content.id}`}
+						minHeight={340}
+						rootMargin="350px 0px"
+						className="flex justify-center"
+					>
+						{() => <MetadataCard metadata={content} fluid size={cardSize === "large" ? "lg" : "default"} />}
+					</LazyRender>
+				))}
+			</div>
+		</MetadataCardActionsProvider>
 	);
 }
 

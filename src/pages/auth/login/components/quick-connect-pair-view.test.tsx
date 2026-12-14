@@ -74,8 +74,8 @@ afterEach(() => {
 
 describe("sign-in pairing screen", () => {
 	test("a failed status check offers Try again, and Try again checks the same code at once", async () => {
-		spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-retry", expiresIn: 60 });
-		const check = spyOn(reelvault.auth, "quickConnectCheck")
+		spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-retry", expiresIn: 60 });
+		const check = spyOn(reelvault.auth, "checkQuickConnect")
 			.mockRejectedValueOnce(new ReelVaultError(429, "Too Many Requests", {}, CHECK_URL))
 			.mockResolvedValue({ authenticated: false });
 		const view = renderView();
@@ -90,8 +90,8 @@ describe("sign-in pairing screen", () => {
 	}, 10_000);
 
 	test("the QR carries the #code= link for the pairing code", async () => {
-		spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-qr", expiresIn: 60 });
-		spyOn(reelvault.auth, "quickConnectCheck").mockResolvedValue({ authenticated: false });
+		spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-qr", expiresIn: 60 });
+		spyOn(reelvault.auth, "checkQuickConnect").mockResolvedValue({ authenticated: false });
 		const view = renderView();
 
 		await view.findByText("AB2C-9FGH");
@@ -107,8 +107,8 @@ describe("sign-in pairing screen", () => {
 describe("quick-connect-pair-expiry", () => {
 	describe("sign-in pairing code expiry", () => {
 		test("an expired code says so and is not asked about again", async () => {
-			spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-1", expiresIn: 2 });
-			const check = spyOn(reelvault.auth, "quickConnectCheck").mockResolvedValue({ authenticated: false });
+			spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-1", expiresIn: 2 });
+			const check = spyOn(reelvault.auth, "checkQuickConnect").mockResolvedValue({ authenticated: false });
 			const view = renderPairView();
 
 			await view.findByText(EXPIRED_TEXT, undefined, { timeout: 6000 });
@@ -122,8 +122,8 @@ describe("quick-connect-pair-expiry", () => {
 		}, 10_000);
 
 		test("a code that is still valid keeps being checked", async () => {
-			spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-2", expiresIn: 60 });
-			const check = spyOn(reelvault.auth, "quickConnectCheck").mockResolvedValue({ authenticated: false });
+			spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-2", expiresIn: 60 });
+			const check = spyOn(reelvault.auth, "checkQuickConnect").mockResolvedValue({ authenticated: false });
 			const view = renderPairView();
 
 			await view.findByText("AB1C-CD2X");
@@ -136,8 +136,8 @@ describe("quick-connect-pair-expiry", () => {
 		}, 10_000);
 
 		test("a code the server no longer knows is expired and is not asked about again", async () => {
-			spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-3", expiresIn: 60 });
-			const check = spyOn(reelvault.auth, "quickConnectCheck").mockRejectedValue(new ReelVaultError(404, "Not Found", {}, CHECK_URL));
+			spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB1C-CD2X", secret: "secret-3", expiresIn: 60 });
+			const check = spyOn(reelvault.auth, "checkQuickConnect").mockRejectedValue(new ReelVaultError(404, "Not Found", {}, CHECK_URL));
 			const view = renderPairView();
 
 			await view.findByText(EXPIRED_TEXT, undefined, { timeout: 6000 });

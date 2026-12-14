@@ -39,7 +39,7 @@ export function LibraryIconView({ libraryId, type, icon, previewUrl, className }
 	if (libraryId && isUploadedIcon(icon)) {
 		// The stored value is the version: a replaced upload gets a new URL, so the browser does not show the old file.
 		return (
-			<img src={reelvault.libraries.libraryIconUrl(libraryId, icon ?? undefined)} alt="" className={cn("object-contain", className)} />
+			<img src={reelvault.libraries.getLibraryIconUrl(libraryId, icon ?? undefined)} alt="" className={cn("object-contain", className)} />
 		);
 	}
 

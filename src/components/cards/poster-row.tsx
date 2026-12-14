@@ -3,6 +3,7 @@ import { LazyRender } from "@/components/lazy-render";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MetadataCard } from "./metadata-card";
+import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 
 type PosterRowItem = ComponentProps<typeof MetadataCard>["metadata"];
 
@@ -12,11 +13,13 @@ export const ROW_ITEM_CLASS = "basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 
 /** The scrolling frame every poster row shares: arrows, drag and snap. Children are `CarouselItem`s. */
 export function PosterCarousel({ children }: { children: ReactNode }) {
 	return (
-		<Carousel opts={{ align: "start", dragFree: true, containScroll: "trimSnaps" }} className="w-full">
-			<CarouselContent>{children}</CarouselContent>
-			<CarouselPrevious size="icon-lg" className="-left-5 hidden sm:flex" />
-			<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" />
-		</Carousel>
+		<MetadataCardActionsProvider>
+			<Carousel opts={{ align: "start", dragFree: true, containScroll: "trimSnaps" }} className="w-full">
+				<CarouselContent>{children}</CarouselContent>
+				<CarouselPrevious size="icon-lg" className="-left-5 hidden sm:flex" />
+				<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" />
+			</Carousel>
+		</MetadataCardActionsProvider>
 	);
 }
 

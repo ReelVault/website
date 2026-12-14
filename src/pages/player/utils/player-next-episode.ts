@@ -2,7 +2,7 @@ import type { PlaybackViewResponse, Season, SmartPlaySuggestion } from "@reelvau
 import { m } from "@/paraglide/messages";
 import type { CurrentEpisodeInfo } from "./player.types";
 
-type PlaybackEpisode = PlaybackViewResponse["episode"] | undefined;
+type PlaybackEpisode = Pick<NonNullable<PlaybackViewResponse["episode"]>, "id" | "seasonId" | "episodeNumber" | "title"> | null | undefined;
 type PlaybackSuggestion = PlaybackViewResponse["nextEpisode"] | undefined;
 
 /**
@@ -14,7 +14,7 @@ export function toCurrentEpisodeInfo(
 	episode: PlaybackEpisode,
 	seasons: ReadonlyArray<Pick<Season, "id" | "seasonNumber">>,
 ): CurrentEpisodeInfo | null {
-	if (!(episode?.id && episode.seasonId) || episode.episodeNumber === undefined) return null;
+	if (!(episode?.id && episode.seasonId)) return null;
 
 	const seasonNumber = seasons.find((season) => season.id === episode.seasonId)?.seasonNumber;
 	if (seasonNumber === undefined) return null;

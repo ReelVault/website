@@ -112,7 +112,7 @@ export function RemoteAccessCard() {
 	const [snippetTab, setSnippetTab] = useState<"caddy" | "nginx" | "env">("caddy");
 	const diagnosticsQuery = useQuery({
 		queryKey: adminKeys.remoteAccessDiagnostics(),
-		queryFn: () => reelvault.admin.getRemoteAccessDiagnostics(),
+		queryFn: () => reelvault.admin.settings.getRemoteAccessDiagnostics(),
 		staleTime: 30_000,
 	});
 

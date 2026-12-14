@@ -114,8 +114,13 @@ await mock.module("@/client/hooks/use-admin-derivatives", () => ({
 
 			return Promise.resolve(
 				body.dryRun
-					? { dryRun: true, items: [{ mediaFileId: "file-1", status: "dry-run" as const }] }
-					: { dryRun: false, items: [{ mediaFileId: "file-1", status: "moved" as const }] },
+					? {
+							dryRun: true,
+							summary: { ok: 0, failed: 0, skipped: 0 },
+							to: body.to,
+							results: [{ id: "file-1", status: "wouldApply" as const }],
+						}
+					: { dryRun: false, summary: { ok: 1, failed: 0, skipped: 0 }, to: body.to, results: [{ id: "file-1", status: "ok" as const }] },
 			);
 		},
 	}),

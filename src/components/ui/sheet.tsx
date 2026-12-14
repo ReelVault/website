@@ -1,13 +1,25 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { usePortalContainer } from "@/components/portal-container-context";
 import { Button } from "@/components/ui/button";
+import { overlayHistoryCloseDetails, useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 
-function Sheet({ ...props }: SheetPrimitive.Root.Props) {
-	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet({ open: openProp, defaultOpen, onOpenChange, ...props }: SheetPrimitive.Root.Props) {
+	const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
+	const open = openProp ?? internalOpen;
+	const handleOpenChange = (nextOpen: boolean, details: SheetPrimitive.Root.ChangeEventDetails) => {
+		if (openProp === undefined) setInternalOpen(nextOpen);
+		onOpenChange?.(nextOpen, details);
+	};
+	useOverlayHistory(open, () => {
+		if (openProp === undefined) setInternalOpen(false);
+		onOpenChange?.(false, overlayHistoryCloseDetails());
+	});
+
+	return <SheetPrimitive.Root data-slot="sheet" {...props} open={open} onOpenChange={handleOpenChange} />;
 }
 
 function SheetTrigger({ ...props }: SheetPrimitive.Trigger.Props) {

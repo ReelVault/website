@@ -1,17 +1,23 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import type { Permission, ServerInfo } from "@reelvault/sdk";
+import type { MePermissions, Permission } from "@reelvault/sdk";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Viewer } from "@/client/hooks/use-viewer";
+import { m } from "@/paraglide/messages";
+import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
-import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
+import { restoreViewerStub, stubViewer, stubViewerFailure } from "@/test-utils/viewer-stub";
 
 /**
- * The admin guard must follow the server's `admin.access` permission. A role
- * string in the payload is not enough: a stale role would otherwise unlock the
- * whole admin area for a user whose permissions were revoked.
+ * Thin rendering tests for the live demotion check. Entry to `/admin` is
+ * decided by the route's `beforeLoad` (see `-auth-guard.test.ts`); the
+ * verdict matrix lives in `auth-outcome.test.ts`. Here: a permissions
+ * change while the area is open renders the same outcome `beforeLoad`
+ * would have produced.
  */
 
 ensureDom();
+overwriteGetLocale(() => "en");
 
 const { cleanup, render, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
@@ -23,9 +29,15 @@ function MockLoadingScreen() {
 	return <div data-testid="loading" />;
 }
 
+function MockNavigate({ to }: { to: string }) {
+	return <div data-testid="navigate" data-to={to} />;
+}
+
 await mock.module("@tanstack/react-router", () => ({
 	...router,
 	useNavigate: () => navigate,
+	useLocation: () => ({ href: "/admin/media" }),
+	Navigate: MockNavigate,
 }));
 
 await mock.module("@/components/loading-screen", () => ({
@@ -41,7 +53,7 @@ function bootstrapFor(role: string, permissions: Permission[]): Viewer {
 			apiContractVersion: "1.4.0",
 			minWebVersion: "1.4.0",
 			status: "ok",
-			capabilities: { trickplay: true, downloads: true },
+			capabilities: { trickplay: true, downloads: true, cast: false, discovery: false },
 		},
 		setup: { required: false, tokenRequired: false, next: "app" },
 		session: {
@@ -93,29 +105,43 @@ describe("RequireAdmin", () => {
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("admin content"));
 
 		expect(navigate).not.toHaveBeenCalled();
+		expect(view.queryByTestId("navigate")).toBeNull();
 	});
 
-	test("redirects a regular user to the dashboard without rendering the guarded content", async () => {
+	test("renders the dashboard redirect for a demoted user without rendering the guarded content", async () => {
 		stubViewer(bootstrapFor("user", ["playback.play"]));
 
 		const view = renderGuard();
-		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
+		await waitFor(() => expect(view.getByTestId("navigate").getAttribute("data-to")).toBe("/dashboard"));
 
+		expect(navigate).not.toHaveBeenCalled();
 		expect(view.queryByTestId("protected")).toBeNull();
 	});
 
-	test("an admin role without the permission is redirected too", async () => {
-		stubViewer(bootstrapFor("admin", ["playback.play"]));
+	test("renders the no-access screen on a settled 403 read failure", async () => {
+		stubViewerFailure(new ReelVaultError(403, "Forbidden", null, "/v1/me/permissions"));
 
 		const view = renderGuard();
-		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/dashboard", replace: true }));
+		await waitFor(() => expect(view.getByText(m.auth_no_access_title())).toBeTruthy(), { timeout: 4000 });
 
+		expect(navigate).not.toHaveBeenCalled();
 		expect(view.queryByTestId("protected")).toBeNull();
 	});
 
-	test("shows the loading state and does not redirect while bootstrap is pending", () => {
-		reelvault.server.get = () =>
-			new Promise<ServerInfo>(() => {
+	test("renders the server-unreachable screen on a network failure instead of bouncing", async () => {
+		stubViewerFailure(new Error("offline"));
+
+		const view = renderGuard();
+		await waitFor(() => expect(view.getByText(m.auth_server_unreachable_title())).toBeTruthy(), { timeout: 4000 });
+
+		expect(navigate).not.toHaveBeenCalled();
+		expect(view.queryByTestId("navigate")).toBeNull();
+		expect(view.queryByTestId("protected")).toBeNull();
+	});
+
+	test("shows the loading state and does not redirect while permissions are pending", () => {
+		reelvault.me.getPermissions = () =>
+			new Promise<MePermissions>(() => {
 				/* deliberately pending */
 			});
 
@@ -123,6 +149,7 @@ describe("RequireAdmin", () => {
 
 		expect(view.getByTestId("loading")).toBeTruthy();
 		expect(view.queryByTestId("protected")).toBeNull();
+		expect(view.queryByTestId("navigate")).toBeNull();
 		expect(navigate).not.toHaveBeenCalled();
 	});
 });

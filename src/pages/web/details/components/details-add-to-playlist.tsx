@@ -23,7 +23,7 @@ export function DetailsAddToPlaylist({ metadataId }: { metadataId: string }) {
 	const addItem = useAddPlaylistItem();
 
 	const addTo = (playlist: Pick<Playlist, "id" | "name">) => {
-		addItem.mutate({ playlistId: playlist.id, playlistName: playlist.name, metadataId });
+		addItem.mutate({ playlistId: playlist.id, playlistName: playlist.name ?? m.components_navbar_watchlist_link(), metadataId });
 	};
 
 	return (
@@ -71,11 +71,11 @@ function DetailsAddToPlaylistOptions({
 					<DropdownMenuItem disabled>{m.web_playlists_add_none()}</DropdownMenuItem>
 				)}
 				{playlists.map((playlist) => {
-					const isFull = playlist.itemCount >= MAX_PLAYLIST_ITEMS;
+					const isFull = playlist.kind !== "watchlist" && playlist.itemCount >= MAX_PLAYLIST_ITEMS;
 
 					return (
 						<DropdownMenuItem key={playlist.id} disabled={isFull || isAdding} onClick={() => onAdd(playlist)} className="cursor-pointer">
-							<span className="min-w-0 flex-1 truncate">{playlist.name}</span>
+							<span className="min-w-0 flex-1 truncate">{playlist.name ?? m.components_navbar_watchlist_link()}</span>
 							<span className="text-muted-foreground shrink-0 text-xs">
 								{isFull ? m.web_playlists_full() : m.common_items_count({ count: playlist.itemCount })}
 							</span>

@@ -54,7 +54,7 @@ export function AdminLiveActivitySection() {
 
 	const handleTerminateSelected = async (sessionIds: string[]) => {
 		try {
-			await terminateManyMutation.mutateAsync({ sessionIds });
+			await terminateManyMutation.mutateAsync({ ids: sessionIds });
 			setSelectedIds(new Set());
 		} catch {
 			// Toast is handled by hook

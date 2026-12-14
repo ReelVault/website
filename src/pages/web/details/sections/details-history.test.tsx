@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { AddTitleHistoryEntry, SeasonWithEpisodes, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
+import type { AddTitleHistoryEntry, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
+import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { m } from "@/paraglide/messages";
@@ -29,7 +30,7 @@ let currentSeasons: SeasonWithEpisodes[] = [];
 
 await mockClientResource({
 	me: {
-		getTitleHistory: (metadataId: string, query?: TitleHistoryQuery) => {
+		listTitleHistory: (metadataId: string, query?: TitleHistoryQuery) => {
 			expect(metadataId).toBe("title-1");
 			historyQueries.push(query);
 
@@ -172,7 +173,7 @@ function page(
 }
 
 function seasonWithEpisodes(): SeasonWithEpisodes {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 	const episode = (id: string, episodeNumber: number) => ({
 		id,
 		seasonId: "season-1",

@@ -15,6 +15,7 @@ interface MetadataHeroBadgesProps {
 
 export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount }: MetadataHeroBadgesProps) {
 	const isMovie = metadata.type === "movie";
+	const primaryProviderId = metadata.configuration?.primaryProviderId;
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
@@ -63,20 +64,20 @@ export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount 
 				</Tooltip>
 			)}
 
-			{metadata.primaryProviderId && (
+			{primaryProviderId && (
 				<Tooltip>
 					<TooltipTrigger
 						render={
 							<Badge variant="primary" size="sm" font="mono">
 								<Radio className="size-3" />
 								<span>
-									{m.admin_metadata_source_label()} {formatProviderShortName(metadata.primaryProviderId)}
+									{m.admin_metadata_source_label()} {formatProviderShortName(primaryProviderId)}
 								</span>
 							</Badge>
 						}
 					/>
 					<TooltipContent side="top">
-						{m.admin_metadata_primary_provider_tooltip({ provider: formatProviderName(metadata.primaryProviderId) })}
+						{m.admin_metadata_primary_provider_tooltip({ provider: formatProviderName(primaryProviderId) })}
 					</TooltipContent>
 				</Tooltip>
 			)}
@@ -108,7 +109,7 @@ export function MetadataHeroBadges({ metadata, releaseYear, rating, lockedCount 
 						/>
 						<TooltipContent side="top">
 							{m.admin_metadata_external_identifier({ provider: formatProviderName(p.name), id: p.externalId })}
-							{p.name.toLowerCase() === metadata.primaryProviderId?.toLowerCase() && m.admin_metadata_primary_provider_paren()}
+							{p.name.toLowerCase() === primaryProviderId?.toLowerCase() && m.admin_metadata_primary_provider_paren()}
 						</TooltipContent>
 					</Tooltip>
 				);

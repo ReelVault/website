@@ -47,7 +47,7 @@ export function useAdminOperationJobs(
 		queryKey: adminKeys.workerOperationJobs(operationId ?? "none", options),
 		placeholderData: keepPreviousData,
 		enabled: Boolean(operationId),
-		queryFn: operationId ? () => reelvault.admin.getWorkerOperationJobs(operationId, options) : skipToken,
+		queryFn: operationId ? () => reelvault.admin.workers.listOperationJobs(operationId, options) : skipToken,
 		staleTime: 15_000,
 		// Deliberate exception: per-job percent is not in the `worker:progress`
 		// invalidation payload, and adding the jobs prefix there would refetch
@@ -79,7 +79,7 @@ export function useAdminOperationJobs(
 export function useAdminActiveOperations(autoRefresh = true) {
 	return useQuery({
 		queryKey: adminKeys.workerOperations({ page: 1, limit: 50, status: "active" }),
-		queryFn: () => reelvault.admin.getWorkerOperations({ page: 1, limit: 50, status: "active" }),
+		queryFn: () => reelvault.admin.workers.listOperations({ page: 1, limit: 50, status: "active" }),
 		staleTime: 5_000,
 		// Realtime operation events drive this list; no steady poll (see
 		// realtimeDrivenRefetchInterval).
@@ -92,7 +92,7 @@ export function useWorkerOperationActions() {
 	const queryClient = useQueryClient();
 
 	const cancelMutation = useMutation({
-		mutationFn: (id: string) => reelvault.admin.cancelWorkerOperation(id),
+		mutationFn: (id: string) => reelvault.admin.workers.cancelOperation(id),
 		onSuccess: async (_, id) => {
 			await invalidateWorkerQueries(queryClient, id);
 		},
@@ -102,7 +102,7 @@ export function useWorkerOperationActions() {
 	});
 
 	const resumeMutation = useMutation({
-		mutationFn: (id: string) => reelvault.admin.resumeWorkerOperation(id),
+		mutationFn: (id: string) => reelvault.admin.workers.resumeOperation(id),
 		onSuccess: async (data, id) => {
 			toast.success(m.toast_operation_resumed({ count: data.resumed }));
 			await invalidateWorkerQueries(queryClient, id);
@@ -113,7 +113,7 @@ export function useWorkerOperationActions() {
 	});
 
 	const retryMutation = useMutation({
-		mutationFn: (jobId: string) => reelvault.admin.retryWorkerJob(jobId),
+		mutationFn: (jobId: string) => reelvault.admin.workers.retryJob(jobId),
 		onSuccess: async () => {
 			toast.success(m.admin_workers_retry_queued_toast());
 			await invalidateWorkerQueries(queryClient);
@@ -143,7 +143,7 @@ export function useAdminJobs(
 	const operationsQuery = useQuery({
 		queryKey: adminKeys.workerOperations({ page, limit, status }),
 		placeholderData: keepPreviousData,
-		queryFn: () => reelvault.admin.getWorkerOperations({ page, limit, status }),
+		queryFn: () => reelvault.admin.workers.listOperations({ page, limit, status }),
 		staleTime: 15_000,
 		// Realtime operation events drive this list; no steady poll.
 		refetchInterval: realtimeDrivenRefetchInterval(autoRefresh),
@@ -152,7 +152,7 @@ export function useAdminJobs(
 	const operationQuery = useQuery({
 		queryKey: adminKeys.workerOperation(operationId ?? "none"),
 		enabled: Boolean(operationId),
-		queryFn: operationId ? () => reelvault.admin.getWorkerOperation(operationId) : skipToken,
+		queryFn: operationId ? () => reelvault.admin.workers.getOperation(operationId) : skipToken,
 		staleTime: 15_000,
 		// The header percent rides on `worker:progress` (which invalidates the
 		// operation prefix); no steady poll.
@@ -162,7 +162,7 @@ export function useAdminJobs(
 	const operationItemsQuery = useQuery({
 		queryKey: adminKeys.workerOperationJobs(operationId ?? "none"),
 		enabled: Boolean(operationId),
-		queryFn: operationId ? () => reelvault.admin.getWorkerOperationJobs(operationId) : skipToken,
+		queryFn: operationId ? () => reelvault.admin.workers.listOperationJobs(operationId) : skipToken,
 		staleTime: 15_000,
 		// Same deliberate exception as useAdminOperationJobs above: per-job
 		// percent stays on a gated 5 s poll while the operation runs.
@@ -204,7 +204,7 @@ export function useCancelAllWorkerOperations() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: () => reelvault.admin.cancelAllWorkerOperations(),
+		mutationFn: () => reelvault.admin.workers.bulkCancelOperations(),
 		onSuccess: async (data) => {
 			if (data.cancelledCount > 0) {
 				toast.info(m.hooks_jobs_cancelled_count({ count: data.cancelledCount }));
@@ -224,7 +224,7 @@ export function useCancelAllWorkerOperations() {
 export function useWorkerHistoryPurgePreview(options: PurgeWorkerHistoryOptions, enabled: boolean) {
 	return useQuery({
 		queryKey: adminKeys.workerHistoryPurgePreview(options.status ?? "all_terminal", options.olderThanDays ?? 0),
-		queryFn: () => reelvault.admin.purgeWorkerHistory({ ...options, dryRun: true }),
+		queryFn: () => reelvault.admin.workers.bulkDeleteJobHistory({ ...options, dryRun: true }),
 		enabled,
 		placeholderData: keepPreviousData,
 	});
@@ -234,7 +234,7 @@ export function usePurgeWorkerHistory() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (options?: PurgeWorkerHistoryOptions) => reelvault.admin.purgeWorkerHistory(options),
+		mutationFn: (options?: PurgeWorkerHistoryOptions) => reelvault.admin.workers.bulkDeleteJobHistory(options),
 		onSuccess: async (data) => {
 			toast.success(m.hooks_history_cleared_full({ operations: data.deletedOperationsCount, jobs: data.deletedJobsCount }));
 			await Promise.all([

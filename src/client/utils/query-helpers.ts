@@ -1,4 +1,4 @@
-import type { PaginatedResponse } from "@reelvault/sdk";
+import type { Page } from "@reelvault/sdk";
 
 export function emptyPagination(limit: number) {
 	return { total: 0, page: 1, limit, totalPages: 0 };
@@ -17,7 +17,7 @@ export function emptyToUndefined(value: string | undefined): string | undefined 
  * the first response's `totalPages`; a single-page (or empty) result returns
  * untouched.
  */
-export async function fetchAllPages<T>(fetchPage: (page: number) => Promise<PaginatedResponse<T>>): Promise<PaginatedResponse<T>> {
+export async function fetchAllPages<T>(fetchPage: (page: number) => Promise<Page<T>>): Promise<Page<T>> {
 	const first = await fetchPage(1);
 	if (first.totalPages <= 1) return first;
 

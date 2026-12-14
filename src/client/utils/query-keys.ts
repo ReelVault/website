@@ -7,7 +7,6 @@ import type {
 	MetadataSorting,
 	MetadataType,
 	SubtitleSorting,
-	WatchlistSorting,
 	WorkerJobState,
 	WorkerStatusFilter,
 } from "@reelvault/sdk";
@@ -91,18 +90,10 @@ export const libraryKeys = {
 
 export const watchlistKeys = {
 	all: ["watchlist"] as const,
-	items: (params: {
-		q?: string;
-		type?: MetadataType;
-		sortBy: NonNullable<WatchlistSorting["sortBy"]>;
-		sortOrder: NonNullable<WatchlistSorting["sortOrder"]>;
-		page: number;
-		limit: number;
-	}) => [...watchlistKeys.all, "items", params] as const,
+	items: (params: { q?: string; type?: MetadataType; page: number; limit: number }) => [...watchlistKeys.all, "items", params] as const,
 	itemsAll: () => [...watchlistKeys.all, "items"] as const,
 	count: (params: { q?: string; type: MetadataType }) => [...watchlistKeys.all, "count", params] as const,
 	countsAll: () => [...watchlistKeys.all, "count"] as const,
-	status: (metadataId: string) => [...watchlistKeys.all, "status", metadataId] as const,
 };
 
 export const playbackSessionKeys = {
@@ -125,8 +116,12 @@ export const mePlaybackKeys = {
 	suggestionsBatch: (metadataIds: readonly string[]) => [...mePlaybackKeys.suggestionsAll(), "batch", metadataIds] as const,
 	progress: (metadataId: string) => [...mePlaybackKeys.all, "progress", metadataId] as const,
 	progressAll: () => [...mePlaybackKeys.all, "progress"] as const,
-	// Nested under `progressAll` so every progress / mark-watched invalidation refreshes the card badges too.
-	watchStatus: (metadataId: string) => [...mePlaybackKeys.progressAll(), "watch-status", metadataId] as const,
+	/**
+	 * The one shared entry holding every mounted card's profile state (`Record<metadataId, MetadataState>`),
+	 * fed by a single batched `GET /metadata?include=state` request. Nested under `progressAll` so every
+	 * progress / mark-watched invalidation refreshes all card badges with that one refetch.
+	 */
+	titleStates: () => [...mePlaybackKeys.progressAll(), "title-state"] as const,
 	/** No args keeps the prefix used by cross-domain invalidations; a sort pair is one endpoint shape. */
 	continueWatching: (sortBy?: ContinueWatchingSortBy, sortOrder?: ContinueWatchingSortOrder) =>
 		sortBy === undefined
@@ -272,6 +267,13 @@ export const pluginKeys = {
 	repositories: () => [...pluginKeys.all, "repositories"] as const,
 	playbackPreRoll: (pluginId: string, mediaFileId: string) => [...pluginKeys.all, "pre-roll", pluginId, mediaFileId] as const,
 	search: (pluginId: string, term: string) => [...pluginKeys.all, "search", pluginId, term] as const,
+	/** Every schema data source of one plugin (prefix for whole-plugin invalidation). */
+	schemaSourceAll: (pluginId: string) => [...pluginKeys.all, "schema-source", pluginId] as const,
+	/** One resolved schema source read (`path` + `query` are the endpoint contract). */
+	schemaSource: (pluginId: string, path: string, query: Record<string, string> | undefined) =>
+		[...pluginKeys.schemaSourceAll(pluginId), path, query] as const,
+	/** Every query variant of one schema source path (prefix for path-scoped invalidation). */
+	schemaSourcePath: (pluginId: string, path: string) => [...pluginKeys.schemaSourceAll(pluginId), path] as const,
 };
 
 export const adminKeys = {
@@ -448,7 +450,9 @@ export const episodeKeys = {
 
 export const seasonKeys = {
 	all: ["seasons"] as const,
-	byMetadata: (metadataId: string) => ["seasons", metadataId] as const,
+	/** With-progress (`include=progress`) reads are a different payload shape, so they carry their own discriminant. */
+	byMetadata: (metadataId: string, includeProgress?: boolean) =>
+		includeProgress ? ([...seasonKeys.all, metadataId, "progress"] as const) : ([...seasonKeys.all, metadataId] as const),
 };
 
 export const personKeys = {

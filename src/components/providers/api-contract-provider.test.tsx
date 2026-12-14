@@ -159,8 +159,8 @@ describe("API contract check", () => {
 	test("the banner's Update web UI previews the web install, then installs with that token", async () => {
 		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
 		stubViewer(viewerWith(NEWER_CONTRACT, "1.6.0", "admin"));
-		const preview = spyOn(reelvault.admin, "previewUpdateInstall").mockResolvedValue(WEB_PREVIEW);
-		const install = spyOn(reelvault.admin, "installUpdate").mockResolvedValue(WEB_INSTALL);
+		const preview = spyOn(reelvault.admin.settings, "previewUpdateInstall").mockResolvedValue(WEB_PREVIEW);
+		const install = spyOn(reelvault.admin.settings, "installUpdate").mockResolvedValue(WEB_INSTALL);
 
 		const view = renderProvider();
 		fireEvent.click(await view.findByRole("button", { name: "Update web UI" }));
@@ -173,10 +173,10 @@ describe("API contract check", () => {
 	test("a failed web install stays next to the banner as an alert", async () => {
 		sessionStorage.setItem(reloadGuard(NEWER_CONTRACT), "1");
 		stubViewer(viewerWith(NEWER_CONTRACT, "1.6.0", "admin"));
-		spyOn(reelvault.admin, "previewUpdateInstall").mockRejectedValue(
+		spyOn(reelvault.admin.settings, "previewUpdateInstall").mockRejectedValue(
 			new ReelVaultError(409, "Conflict", { code: "update.install_already_running" }, UPDATE_INSTALL_URL),
 		);
-		const install = spyOn(reelvault.admin, "installUpdate");
+		const install = spyOn(reelvault.admin.settings, "installUpdate");
 
 		const view = renderProvider();
 		fireEvent.click(await view.findByRole("button", { name: "Update web UI" }));

@@ -24,11 +24,12 @@ export function MetadataMediaFilesSection({ metadataId }: { metadataId: string }
 		queryKey: mediaKeys.adminByMetadata(metadataId),
 		enabled: Boolean(metadataId),
 		queryFn: () =>
-			reelvault.media.getAll({
+			reelvault.media.list({
 				metadataId,
 				limit: PAGE_LIMIT,
 				sortBy: "fileName",
 				sortOrder: "asc",
+				include: ["configuration"],
 			}),
 		staleTime: 120_000,
 	});
@@ -129,7 +130,9 @@ function MediaFileRow({ file }: { file: MediaFileListItem }) {
 					)}
 					{file.source && <span className="text-muted-foreground shrink-0 text-xs">{file.source}</span>}
 				</div>
-				<p className="text-muted-foreground truncate text-xs">{meta.length > 0 ? meta.join(" · ") : file.filePath}</p>
+				<p className="text-muted-foreground truncate text-xs">
+					{meta.length > 0 ? meta.join(" · ") : (file.configuration?.filePath ?? "")}
+				</p>
 			</div>
 
 			<div className="flex shrink-0 items-center gap-1 opacity-70 transition-opacity group-hover:opacity-100">

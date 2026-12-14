@@ -20,7 +20,7 @@ export function useScheduledTasks(autoRefresh = true) {
 			const workerId = typeof params === "string" ? params : params.workerId;
 			const data = typeof params === "string" ? undefined : params.data;
 
-			return reelvault.admin.runWorker(workerId, data);
+			return reelvault.admin.workers.run(workerId, data);
 		},
 		onError: (error) => {
 			toastError(m.toast_job_start_failed(), error, m.toast_plugins_unexpected_error());
@@ -31,7 +31,7 @@ export function useScheduledTasks(autoRefresh = true) {
 	});
 
 	const runCategoryMutation = useMutation({
-		mutationFn: (category: WorkerCategory) => reelvault.admin.runWorkerCategory(category),
+		mutationFn: (category: WorkerCategory) => reelvault.admin.workers.runCategory(category),
 		onError: (error) => {
 			toastError(m.toast_job_start_failed(), error, m.toast_plugins_unexpected_error());
 		},
@@ -49,7 +49,7 @@ export function useScheduledTasks(autoRefresh = true) {
 	});
 
 	const cancelTaskMutation = useMutation({
-		mutationFn: (workerId: string) => reelvault.admin.cancelWorker(workerId),
+		mutationFn: (workerId: string) => reelvault.admin.workers.cancel(workerId),
 		onError: (error) => {
 			toastError(m.toast_job_cancel_failed(), error, m.toast_plugins_unexpected_error());
 		},
@@ -63,7 +63,7 @@ export function useScheduledTasks(autoRefresh = true) {
 	});
 
 	const cancelAllMutation = useMutation({
-		mutationFn: () => reelvault.admin.cancelAllWorkers(),
+		mutationFn: () => reelvault.admin.workers.bulkCancel(),
 		onError: (error) => {
 			toastError(m.toast_tasks_cancel_failed(), error, m.toast_plugins_unexpected_error());
 		},
@@ -74,7 +74,7 @@ export function useScheduledTasks(autoRefresh = true) {
 	});
 
 	const updateTriggersMutation = useMutation({
-		mutationFn: ({ taskId, triggers }: { taskId: string; triggers: TaskTrigger[] }) => reelvault.admin.updateWorker(taskId, { triggers }),
+		mutationFn: ({ taskId, triggers }: { taskId: string; triggers: TaskTrigger[] }) => reelvault.admin.workers.update(taskId, { triggers }),
 		onError: (error) => {
 			toastError(m.toast_schedule_update_failed(), error, m.toast_plugins_unexpected_error());
 		},
@@ -84,7 +84,7 @@ export function useScheduledTasks(autoRefresh = true) {
 	});
 
 	const setScheduleEnabledMutation = useMutation({
-		mutationFn: ({ taskId, enabled }: { taskId: string; enabled: boolean }) => reelvault.admin.updateWorker(taskId, { enabled }),
+		mutationFn: ({ taskId, enabled }: { taskId: string; enabled: boolean }) => reelvault.admin.workers.update(taskId, { enabled }),
 		onError: (error) => {
 			toastError(m.toast_schedule_update_failed(), error, m.toast_plugins_unexpected_error());
 		},

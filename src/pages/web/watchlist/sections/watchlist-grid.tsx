@@ -3,6 +3,7 @@ import { ViewTransition } from "react";
 import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { LazyRender } from "@/components/lazy-render";
 import { SearchInput } from "@/components/search-input";
 import { SimplePagination } from "@/components/simple-pagination";
@@ -107,13 +108,15 @@ export function WatchlistGrid({
 						}
 					/>
 				) : (
-					<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-						{metadata.map((item) => (
-							<LazyRender key={item.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
-								{() => <MetadataCard metadata={item} fluid />}
-							</LazyRender>
-						))}
-					</div>
+					<MetadataCardActionsProvider>
+						<div className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+							{metadata.map((item) => (
+								<LazyRender key={item.id} minHeight={320} rootMargin="350px 0px" className="flex min-w-0 justify-center">
+									{() => <MetadataCard metadata={item} fluid />}
+								</LazyRender>
+							))}
+						</div>
+					</MetadataCardActionsProvider>
 				)}
 			</ViewTransition>
 

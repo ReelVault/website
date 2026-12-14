@@ -14,7 +14,7 @@ export function useMediaFilesByMetadata(metadataId: string | null | undefined, o
 			if (!metadataId) return [];
 
 			const res = await fetchAllPages((page) =>
-				reelvault.media.getAll({
+				reelvault.media.list({
 					metadataId,
 					limit: 100,
 					page,
@@ -36,7 +36,7 @@ export function useMediaFileTechnical(mediaFileId: string | null | undefined, op
 		queryFn: async () => {
 			if (!mediaFileId) return null;
 
-			return await reelvault.media.getById(mediaFileId, { fields: mediaFileTechnicalFields });
+			return await reelvault.media.get(mediaFileId, { fields: mediaFileTechnicalFields });
 		},
 		enabled: (options?.enabled ?? true) && Boolean(mediaFileId),
 		staleTime: 1000 * 60 * 10,
@@ -50,7 +50,7 @@ export function useMediaFilesByEpisode(episodeId: string | null | undefined, opt
 			if (!episodeId) return [];
 
 			const res = await fetchAllPages((page) =>
-				reelvault.media.getAll({
+				reelvault.media.list({
 					episodeId,
 					limit: 100,
 					page,

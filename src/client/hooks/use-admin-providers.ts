@@ -7,7 +7,7 @@ import { adminKeys, providersKeys, subtitleKeys } from "../utils/query-keys";
 export function useAdminMetadataProviders() {
 	return useQuery({
 		queryKey: adminKeys.metadataProviders(),
-		queryFn: () => reelvault.admin.getMetadataProviderConfigurations(),
+		queryFn: () => reelvault.admin.settings.listProviderConfigurations(),
 	});
 }
 
@@ -24,7 +24,7 @@ export function useUpdateMetadataProvider() {
 
 	return useMutation({
 		mutationFn: ({ providerId, values }: { providerId: string; values: { priority?: number; enabled?: boolean } }) =>
-			reelvault.admin.updateMetadataProviderConfiguration(providerId, values),
+			reelvault.admin.settings.updateProviderConfiguration(providerId, values),
 		onSuccess: async () => {
 			await invalidateProviderConsumers(queryClient);
 		},
@@ -36,7 +36,7 @@ export function useReorderMetadataProviders() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (providerIds: string[]) => reelvault.admin.reorderMetadataProviderConfigurations(providerIds),
+		mutationFn: (providerIds: string[]) => reelvault.admin.settings.reorderProviderConfigurations(providerIds),
 		onSuccess: async () => {
 			await invalidateProviderConsumers(queryClient);
 			toastSuccess(m.toast_provider_order_saved());

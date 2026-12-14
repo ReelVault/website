@@ -22,7 +22,7 @@ function getEntityTypeLabel(entityType: string): string {
 
 export function MetadataProvidersSection({ metadata, onOpenIdentify }: { metadata: MetadataEditorRow; onOpenIdentify: () => void }) {
 	const providers = metadata.externalIds ?? [];
-	const primaryId = metadata.primaryProviderId;
+	const primaryId = metadata.configuration?.primaryProviderId;
 
 	return (
 		<AdminSection
@@ -102,7 +102,8 @@ function ProviderCard({
 	metadata: MetadataEditorRow;
 }) {
 	const { hasCopied, copy } = useCopyToClipboard();
-	const isPrimary = provider.name.toLowerCase() === metadata.primaryProviderId?.toLowerCase() || provider.id === metadata.primaryProviderId;
+	const primaryProviderId = metadata.configuration?.primaryProviderId;
+	const isPrimary = provider.name.toLowerCase() === primaryProviderId?.toLowerCase() || provider.id === primaryProviderId;
 	const externalUrl = getProviderUrl(provider.name, provider.externalId, metadata.type);
 	const shortName = formatProviderShortName(provider.name);
 

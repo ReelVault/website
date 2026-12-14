@@ -15,33 +15,35 @@ beforeAll(() => ensureDom());
 
 await mockClientResource({
 	admin: {
-		getWorkerOperations: () => Promise.resolve({ data: [], total: 0, page: 1, limit: 50, totalPages: 0 }),
-		getWorkerOperation: (id: string) =>
-			Promise.resolve({
-				id,
-				type: "library-scan",
-				status: "running",
-				cancelRequested: false,
-				totalItems: 10,
-				pendingItems: 0,
-				runningItems: 1,
-				completedItems: 0,
-				failedItems: 0,
-				cancelledItems: 0,
-				progressPercent: 10,
-				etaMs: null,
-				createdAt: "2026-01-01T00:00:00.000Z",
-				updatedAt: "2026-01-01T00:00:00.000Z",
-			}),
-		getWorkerOperationJobs: () =>
-			Promise.resolve({
-				data: [],
-				summary: { total: 0, pending: 0, running: 0, completed: 0, failed: 0, cancelled: 0 },
-				total: 0,
-				page: 1,
-				limit: 50,
-				totalPages: 0,
-			}),
+		workers: {
+			listOperations: () => Promise.resolve({ data: [], total: 0, page: 1, limit: 50, totalPages: 0 }),
+			getOperation: (id: string) =>
+				Promise.resolve({
+					id,
+					type: "library-scan",
+					status: "running",
+					cancelRequested: false,
+					totalItems: 10,
+					pendingItems: 0,
+					runningItems: 1,
+					completedItems: 0,
+					failedItems: 0,
+					cancelledItems: 0,
+					progressPercent: 10,
+					etaMs: null,
+					createdAt: "2026-01-01T00:00:00.000Z",
+					updatedAt: "2026-01-01T00:00:00.000Z",
+				}),
+			listOperationJobs: () =>
+				Promise.resolve({
+					data: [],
+					summary: { total: 0, pending: 0, running: 0, completed: 0, failed: 0, cancelled: 0 },
+					total: 0,
+					page: 1,
+					limit: 50,
+					totalPages: 0,
+				}),
+		},
 	},
 });
 

@@ -77,6 +77,17 @@ await mock.module("@/components/playlist-name-dialog", () => ({
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { default: PlaylistByIdPage } = await import("@/pages/web/playlists/playlist-by-id-page");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+/** The page mounts cards whose action host reads the query client. */
+function renderPage() {
+	return render(
+		<QueryClientProvider client={queryClient}>
+			<PlaylistByIdPage id="pl-1" />
+		</QueryClientProvider>,
+	);
+}
 
 const PLAYLIST = { id: "pl-1", name: "Evening films", itemCount: 1 };
 const ITEMS = { data: [{ id: "item-1", status: "available", metadata: { title: "Cached Film" } }], hiddenCount: 0 };
@@ -101,7 +112,7 @@ describe("playlist page gate", () => {
 		playlistError = new Error("offline");
 		itemsData = ITEMS;
 		itemsError = true;
-		const view = render(<PlaylistByIdPage id="pl-1" />);
+		const view = renderPage();
 
 		expect(view.getByText("Evening films")).toBeTruthy();
 		expect(view.getByText("Cached Film")).toBeTruthy();
@@ -111,7 +122,7 @@ describe("playlist page gate", () => {
 	test("a cold items failure shows the error state with a retry", () => {
 		playlistData = PLAYLIST;
 		itemsError = true;
-		const view = render(<PlaylistByIdPage id="pl-1" />);
+		const view = renderPage();
 
 		expect(view.getByText("Could not fetch the playlists.")).toBeTruthy();
 		expect(view.queryByText("Cached Film")).toBeNull();

@@ -11,9 +11,10 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, render } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
 
 const HISTORY_PAGE = Array.from({ length: 100 }, (_, index) => ({ id: `history-${index + 1}` }));
+const fetchNextPage = mock(() => Promise.resolve());
 
 let historyError: Error | null = null;
 let historyHasData = true;
@@ -26,6 +27,9 @@ await mock.module("@/client/hooks/use-watched-history", () => ({
 		isLoading: false,
 		error: historyError,
 		refetch: () => Promise.resolve(),
+		hasNextPage: true,
+		isFetchingNextPage: false,
+		fetchNextPage,
 		clearHistory: () => Promise.resolve(),
 		isClearing: false,
 	}),

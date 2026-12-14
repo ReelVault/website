@@ -65,7 +65,9 @@ let nextView: () => Promise<PluginContributionsView> = () => Promise.resolve(vie
 
 await mockClientResource({
 	admin: {
-		getPluginContributions: () => nextView(),
+		plugins: {
+			getContributions: () => nextView(),
+		},
 	},
 });
 

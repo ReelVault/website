@@ -3,9 +3,9 @@ import { type CatalogMessage, hasParams, type MessageParams } from "./translate-
 
 /**
  * Messages that UI loaded on every signed-in page resolves from runtime codes: the notification bell (memory and
- * disk alerts) and the server's action decisions (`actions.<name>.reason`). The full error catalog in
+ * disk alerts) and the server's action decisions (`actions.<name>.code`). The full error catalog in
  * `translate-error.ts` is several times larger and spreads this record, so every code here also works there.
- * A new action reason or resource alert from the server belongs in this file, not only in the full catalog:
+ * A new action code or resource alert from the server belongs in this file, not only in the full catalog:
  * `translateCoreKey` does not consult it.
  */
 export const coreMessages: Record<string, CatalogMessage> = {

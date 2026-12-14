@@ -6,7 +6,7 @@ import { discoveryKeys } from "../utils/query-keys";
 export const upcomingQueryOptions = (params: UpcomingQuery) =>
 	queryOptions({
 		queryKey: discoveryKeys.upcoming(params),
-		queryFn: () => reelvault.discover.getUpcoming(params),
+		queryFn: () => reelvault.discover.listUpcoming(params),
 		staleTime: 30_000,
 		placeholderData: keepPreviousData,
 	});

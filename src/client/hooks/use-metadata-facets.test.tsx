@@ -50,14 +50,14 @@ function installClientMock() {
 
 				return Promise.resolve(serverFacets);
 			},
-			getAll: (query: unknown) => {
+			list: (query: unknown) => {
 				listRequests.push(query);
 
 				return Promise.resolve({ data: [], page: 1, limit: 40, total: 0, totalPages: 0, hasMore: false });
 			},
 		},
 		genres: {
-			getAll: (query: unknown) => {
+			list: (query: unknown) => {
 				listRequests.push(query);
 
 				return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false });

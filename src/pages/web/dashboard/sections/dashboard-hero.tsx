@@ -1,17 +1,13 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { useEffect } from "react";
-import { reelvault } from "@/client/client";
 import { useDiscoveryHero } from "@/client/hooks/use-discovery";
-import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { AppErrorState } from "@/components/app-states";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
-import { whenIdle } from "@/lib/idle";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
 import { HeroSlideIndicator } from "../components/hero-slide-indicator";
+import { useHeroPlaybackPrefetch } from "../hooks/use-hero-playback-prefetch";
 import { useHeroRotator } from "../hooks/use-hero-rotator";
 import { DashboardHeroBackdrop } from "./dashboard-hero-backdrop";
 import { DashboardHeroEmpty } from "./dashboard-hero-empty";
@@ -24,27 +20,12 @@ export default function DashboardHero() {
 	const itemsKey = items.map((item) => item.id).join(",");
 	const { current, goTo, revision, autoRotate, durationMs } = useHeroRotator({ length: items.length, itemsKey });
 
-	// Warm every slide's smart-play suggestion in one parallel wave once the first paint is done, so slide
-	// rotation reads the cache instead of firing a request per rotation.
-	const queryClient = useQueryClient();
-	const slideIds = items.map((item) => item.id).join(",");
-	useEffect(() => {
-		return whenIdle(() => {
-			if (!slideIds) return;
+	const nextIndex = items.length > 1 ? (current + 1) % items.length : current;
 
-			detach(
-				Promise.allSettled(
-					slideIds.split(",").map((metadataId) =>
-						queryClient.query({
-							queryKey: mePlaybackKeys.suggestions(metadataId),
-							queryFn: () => reelvault.me.getPlaybackSuggestions(metadataId),
-							staleTime: 5 * 60 * 1000,
-						}),
-					),
-				),
-			);
-		});
-	}, [queryClient, slideIds]);
+	// Warm only the current and next slides' smart-play suggestions: rotation is
+	// deterministic, so the remaining slides are requested when rotation reaches
+	// them instead of competing with the visible hero on first paint.
+	useHeroPlaybackPrefetch(items.length === 0 ? [] : [items[current]?.id, items[nextIndex]?.id].filter((id): id is string => Boolean(id)));
 
 	if (discoverQuery.isPending) {
 		return (
@@ -74,8 +55,6 @@ export default function DashboardHero() {
 
 	const activeItem = items[current];
 	if (!activeItem) return null;
-
-	const nextIndex = items.length > 1 ? (current + 1) % items.length : current;
 
 	return (
 		<section className="bg-background relative h-[82svh] min-h-120 overflow-hidden lg:h-screen lg:min-h-150">

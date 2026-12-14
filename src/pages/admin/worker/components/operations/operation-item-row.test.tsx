@@ -25,6 +25,7 @@ const baseJob: WorkerJob = {
 	priority: 1,
 	attempts: 1,
 	maxAttempts: 2,
+	failure: null,
 	runAt: new Date(NOW + 65_000).toISOString(),
 	createdAt: new Date(NOW - 5_000).toISOString(),
 	updatedAt: new Date(NOW - 5_000).toISOString(),

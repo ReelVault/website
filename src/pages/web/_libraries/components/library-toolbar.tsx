@@ -2,7 +2,6 @@ import { useState } from "react";
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
 import { PageToolbar } from "@/components/page-toolbar";
 import { Sheet } from "@/components/ui/sheet";
-import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 import { parseResolutionFilter } from "@/utils/catalog-filters";
 import {
@@ -258,7 +257,6 @@ function buildToolbarControls(props: LibraryToolbarProps, yearCount: number | un
  */
 export function LibraryToolbar(props: LibraryToolbarProps) {
 	const [isSheetOpen, setIsSheetOpen] = useState(false);
-	useOverlayHistory(isSheetOpen, () => setIsSheetOpen(false));
 
 	const isYearActive = props.range[0] !== props.yearRange.min || props.range[1] !== props.yearRange.max;
 	const chips = buildActiveChips(props, isYearActive);

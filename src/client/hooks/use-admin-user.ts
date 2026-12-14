@@ -10,12 +10,12 @@ export function useAdminUser(userId: string) {
 	const query = useQuery({
 		queryKey: adminKeys.user(userId),
 		enabled: Boolean(userId),
-		queryFn: () => reelvault.admin.getUser(userId),
+		queryFn: () => reelvault.admin.users.get(userId),
 		staleTime: 300_000,
 	});
 	const updateMutation = useMutation({
 		mutationFn: ({ id, body }: { id: string; body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null } }) =>
-			reelvault.admin.updateUser(id, body),
+			reelvault.admin.users.update(id, body),
 		onSuccess: async (user) => {
 			queryClient.setQueryData(adminKeys.user(userId), user);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.usersAll() });
@@ -37,7 +37,7 @@ export function useAdminDeleteUser() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (id: string) => reelvault.admin.deleteUser(id),
+		mutationFn: (id: string) => reelvault.admin.users.delete(id),
 		onSuccess: async (_, id) => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.usersAll() });
 			queryClient.removeQueries({ queryKey: adminKeys.user(id) });

@@ -17,8 +17,8 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		enabled: Boolean(metadataId),
 		// The editor draws these relations; 1.7 returns them only when included.
 		queryFn: async (): Promise<MetadataEditorRow> =>
-			await reelvault.metadata.getById(metadataId, {
-				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating", "externalIds"],
+			await reelvault.metadata.get(metadataId, {
+				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating", "externalIds", "configuration"],
 			}),
 		staleTime: 300_000,
 	});
@@ -53,7 +53,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const refreshImagesMutation = { ...refreshImagesMutationRaw, mutate: () => refreshImagesMutationRaw.mutate(metadataId) };
 	const refreshMutation = { ...refreshMutationRaw, mutate: () => refreshMutationRaw.mutate(metadataId) };
 	const deleteImageMutation = useMutation({
-		mutationFn: (imageId: string) => reelvault.images.delete(imageId, true),
+		mutationFn: (imageId: string) => reelvault.images.delete(imageId),
 		onSuccess: async () => {
 			await invalidateMetadata();
 			toast.success(m.toast_artwork_deleted());
@@ -81,7 +81,7 @@ export function useMetadataArtwork(metadataId: string, type: MetadataImageOption
 	const optionsQuery = useQuery({
 		queryKey: metadataKeys.imageOptions(metadataId, type),
 		enabled: open,
-		queryFn: () => reelvault.metadata.getImageCandidates(metadataId),
+		queryFn: () => reelvault.metadata.listImageCandidates(metadataId),
 		staleTime: 600_000,
 	});
 	const selectMutation = useMutation({

@@ -26,7 +26,7 @@ export function useWrappedInsights(year?: number) {
 export const adminAnalyticsQueryOptions = (days?: number) =>
 	queryOptions<AdminAnalytics>({
 		queryKey: adminKeys.analytics(days),
-		queryFn: () => reelvault.admin.getAnalytics(days),
+		queryFn: () => reelvault.admin.settings.getAnalytics(days),
 		placeholderData: keepPreviousData,
 		staleTime: 30 * 1000,
 	});

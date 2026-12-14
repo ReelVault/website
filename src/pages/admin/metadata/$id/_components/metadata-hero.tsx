@@ -99,7 +99,9 @@ export function MetadataHero({
 
 						<div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs">
 							<span>{m.common_id_label({ id: metadata.id })}</span>
-							{metadata.stableKey && <span>{m.admin_metadata_stable_key_value({ key: metadata.stableKey })}</span>}
+							{metadata.configuration?.stableKey && (
+								<span>{m.admin_metadata_stable_key_value({ key: metadata.configuration.stableKey })}</span>
+							)}
 							{metadata.originCountry && <span>{m.admin_metadata_country_label({ country: metadata.originCountry })}</span>}
 						</div>
 					</div>

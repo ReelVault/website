@@ -1,19 +1,21 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { ProfilePreferences } from "@reelvault/sdk";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import type { ProfilePreferencesState } from "@/types/profile-preferences";
 
 /**
- * The playback form holds its fields locally until Save. A fresh server
- * preferences identity (another session saved, a refetch landed) resyncs
- * per field: edited fields keep the user's value, untouched fields follow
- * the server — mirroring general-preferences-section.
+ * Every playback field is server-backed and saves immediately through the
+ * preferences mutation — no draft state, no resync merge, no Save button.
+ * A fresh server identity (another session saved, a refetch landed, a
+ * preferences reset) is adopted wholesale because the controls are
+ * controlled by the cache. The footer keeps only the defaults reset.
  *
  * The preference fields are replaced by plain controls bound to the same
  * props the real fields receive; the subject under test is the section's
- * merge, not the presentational controls.
+ * save wiring, not the presentational controls.
  */
 
 ensureDom();
@@ -23,7 +25,7 @@ const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-libr
 
 let serverPreferences: ProfilePreferences = PREFERENCES;
 const updateCalls: Array<Record<string, unknown>> = [];
-const setThemeCalls: string[] = [];
+let resetCalls = 0;
 
 const profilesModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({
@@ -36,18 +38,22 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 		refetch: () => Promise.resolve(),
 		updatePreferences: (patch: Record<string, unknown>) => {
 			updateCalls.push({ ...patch });
+			// The real hook writes the saved preferences back to the cache;
+			// mirror that so a rerender shows the server echo.
+			const next: ProfilePreferences = { ...serverPreferences, ...patch };
+			serverPreferences = next;
 
-			return Promise.resolve({ ...serverPreferences, ...patch });
+			return Promise.resolve(serverPreferences);
 		},
 	}),
-	useResetProfilePreferences: () => ({ mutateAsync: () => Promise.resolve(PREFERENCES), isPending: false }),
-}));
+	useResetProfilePreferences: () => ({
+		mutateAsync: () => {
+			resetCalls += 1;
+			serverPreferences = PREFERENCES;
 
-await mock.module("@/components/theme-provider", () => ({
-	useTheme: () => ({
-		setTheme: (theme: string) => {
-			setThemeCalls.push(theme);
+			return Promise.resolve(PREFERENCES);
 		},
+		isPending: false,
 	}),
 }));
 
@@ -98,7 +104,7 @@ afterEach(() => {
 	cleanup();
 	serverPreferences = PREFERENCES;
 	updateCalls.length = 0;
-	setThemeCalls.length = 0;
+	resetCalls = 0;
 });
 registerDomSuite(() => mock.restore());
 
@@ -106,42 +112,31 @@ function renderSection() {
 	return render(<PlaybackPreferencesSection profileId="profile-1" />);
 }
 
-function submitForm(view: ReturnType<typeof renderSection>) {
-	const form = view.container.querySelector("form");
-	if (!form) throw new Error("preferences form not rendered");
-	act(() => {
-		fireEvent.submit(form);
-	});
-}
-
-describe("PlaybackPreferencesSection resync merge", () => {
-	test("a server identity change preserves the edited theme and adopts untouched fields", async () => {
+describe("PlaybackPreferencesSection immediate saves", () => {
+	test("changing a field saves immediately, with no form or Save button", async () => {
 		const view = renderSection();
-		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("system");
+		expect(view.container.querySelector("form")).toBeNull();
+		expect(view.queryByRole("button", { name: m.admin_users_save_prefs() })).toBeNull();
 
 		fireEvent.change(view.getByTestId("theme"), { target: { value: "dark" } });
-		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("dark");
 
-		// Another session saved in the meantime: fresh identity, server theme
-		// and untouched fields moved.
-		setThemeCalls.length = 0;
-		serverPreferences = { ...PREFERENCES, theme: "light", autoplay: false, continueWatchingMinutes: 99 };
+		await waitFor(() => expect(updateCalls).toEqual([{ theme: "dark" }]));
+
 		view.rerender(<PlaybackPreferencesSection profileId="profile-1" />);
-
 		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("dark");
-		expect((view.getByTestId("autoplay") as HTMLInputElement).checked).toBe(false);
-		expect((view.getByTestId("continue-watching") as HTMLInputElement).value).toBe("99");
-		// The resync must not re-apply the server theme over the edit.
-		expect(setThemeCalls).not.toContain("light");
-
-		// Saving afterwards sends only the still-edited field against the
-		// current server preferences.
-		submitForm(view);
-		await waitFor(() => expect(updateCalls).toHaveLength(1));
-		expect(updateCalls[0]).toEqual({ theme: "dark" });
 	});
 
-	test("a clean form adopts every new server value on an identity change", () => {
+	test("re-picking the current value sends nothing", () => {
+		const view = renderSection();
+
+		act(() => {
+			fireEvent.change(view.getByTestId("theme"), { target: { value: "system" } });
+		});
+
+		expect(updateCalls).toHaveLength(0);
+	});
+
+	test("a fresh server identity is adopted wholesale on rerender", () => {
 		const view = renderSection();
 
 		serverPreferences = { ...PREFERENCES, theme: "light", autoplay: false, continueWatchingMinutes: 99 };
@@ -150,5 +145,19 @@ describe("PlaybackPreferencesSection resync merge", () => {
 		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("light");
 		expect((view.getByTestId("autoplay") as HTMLInputElement).checked).toBe(false);
 		expect((view.getByTestId("continue-watching") as HTMLInputElement).value).toBe("99");
+		expect(updateCalls).toHaveLength(0);
+	});
+
+	test("the footer keeps only the defaults reset, which re-seeds from the server", async () => {
+		const view = renderSection();
+		serverPreferences = { ...PREFERENCES, theme: "dark", autoplay: false };
+		view.rerender(<PlaybackPreferencesSection profileId="profile-1" />);
+		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("dark");
+
+		fireEvent.click(view.getByRole("button", { name: m.admin_settings_restore_default() }));
+
+		await waitFor(() => expect(resetCalls).toBe(1));
+		view.rerender(<PlaybackPreferencesSection profileId="profile-1" />);
+		expect((view.getByTestId("theme") as HTMLSelectElement).value).toBe("system");
 	});
 });

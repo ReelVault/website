@@ -8,7 +8,7 @@ export function useAdminGenres(search: string | undefined, page: number) {
 	const query = useQuery({
 		queryKey: adminKeys.genres(search, { page, limit: GENRES_PAGE_SIZE }),
 		placeholderData: keepPreviousData,
-		queryFn: () => reelvault.genres.getAll({ page, limit: GENRES_PAGE_SIZE, name: search === "" ? undefined : search }),
+		queryFn: () => reelvault.genres.list({ page, limit: GENRES_PAGE_SIZE, name: search === "" ? undefined : search }),
 		staleTime: 120_000,
 	});
 

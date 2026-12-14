@@ -27,7 +27,7 @@ describe("lazy error catalog", () => {
 	});
 
 	test("keeps the translation of a server code while the caller is still current", async () => {
-		const coded = new ReelVaultError(400, "Bad Request", { code: "plugin_load_failed" }, "/v1/plugins");
+		const coded = new ReelVaultError(400, "Bad Request", { code: "plugin.load_failed" }, "/v1/plugins");
 
 		expect(await lazyTranslateErrorIfCurrent(coded, "fallback", () => true)).toBe(m.plugin_load_failed());
 	});

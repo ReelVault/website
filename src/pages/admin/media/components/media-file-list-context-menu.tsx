@@ -14,7 +14,7 @@ import {
 import { m } from "@/paraglide/messages";
 
 /** Same projection the admin list requests — the menu renders ids/names only. */
-type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields>;
+type MediaListRow = RequireFields<MediaFileListItem, typeof adminMediaFileFields> & Pick<MediaFileListItem, "configuration">;
 
 interface MediaFileListContextMenuProps {
 	file: MediaListRow;

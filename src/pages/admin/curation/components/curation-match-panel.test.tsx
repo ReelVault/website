@@ -29,8 +29,8 @@ await mock.module("@/client/hooks/use-admin-curation", () => ({
 				matchCalls.push(value);
 				matchPreviewData = {
 					results: [
-						{ id: "/media/Show S01E01.mkv", ok: true, mediaFileId: null },
-						{ id: "/media/Show S01E02.mkv", ok: true, mediaFileId: null },
+						{ id: "/media/Show S01E01.mkv", status: "ok", mediaFileId: null },
+						{ id: "/media/Show S01E02.mkv", status: "ok", mediaFileId: null },
 					],
 				};
 			},

@@ -67,7 +67,7 @@ export function RemoteSessionsListSection({
 							<p className="text-muted-foreground mt-1 text-xs">
 								{m.user_remote_mode_activity({
 									mode: session.mode === "transcode" ? m.common_transcoding() : m.common_direct_stream(),
-									activity: m.user_remote_last_activity({ time: formatDateTime(new Date(session.lastActivity)) }),
+									activity: m.user_remote_last_activity({ time: formatDateTime(session.lastActivityMs) }),
 								})}
 							</p>
 							{session.positionSeconds != null && (

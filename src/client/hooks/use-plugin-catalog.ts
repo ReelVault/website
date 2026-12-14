@@ -91,7 +91,7 @@ export function usePluginCatalog() {
 	const catalogQuery = useQuery<PluginCatalogResult>({
 		queryKey: pluginKeys.catalog(),
 		queryFn: async () => {
-			return await reelvault.admin.getPluginCatalog();
+			return await reelvault.admin.plugins.getCatalog();
 		},
 		staleTime: 60_000,
 	});
@@ -99,7 +99,7 @@ export function usePluginCatalog() {
 	const repositoriesQuery = useQuery<PluginRepository[]>({
 		queryKey: pluginKeys.repositories(),
 		queryFn: async () => {
-			return await reelvault.admin.getPluginRepositories();
+			return await reelvault.admin.plugins.listRepositories();
 		},
 		staleTime: 60_000,
 	});
@@ -114,7 +114,7 @@ export function usePluginCatalog() {
 
 	const installMutation = useMutation({
 		mutationFn: async (input: InstallCatalogPluginInput) => {
-			return await reelvault.admin.installCatalogPlugin(input);
+			return await reelvault.admin.plugins.installFromCatalog(input);
 		},
 		onSuccess: async (result) => {
 			await invalidateCatalogViews();
@@ -129,7 +129,7 @@ export function usePluginCatalog() {
 
 			// Catalog installs enable the plugin immediately; a load failure (e.g. a
 			// missing API token) would otherwise stay silent in the installed list.
-			const installed = await reelvault.admin.getPlugins();
+			const installed = await reelvault.admin.plugins.list();
 			const status = installed.find((plugin) => plugin.id === result.pluginId);
 			if (status?.state === "failed") {
 				toast.warning(m.admin_plugins_install_failed_to_start({ name: status.name }), {
@@ -174,7 +174,7 @@ export function usePluginCatalog() {
 		for (const entry of queued) {
 			patchArchiveEntry(entry.id, { status: "checking" });
 			try {
-				const report = await reelvault.admin.validatePluginArchive(entry.file);
+				const report = await reelvault.admin.plugins.validatePluginArchive(entry.file);
 				if (!report.valid) {
 					batchClockRef.current.uploadedBytes += entry.file.size;
 					patchArchiveEntry(entry.id, { status: "failed", error: describeInvalidArchive(report.issues) });
@@ -190,7 +190,7 @@ export function usePluginCatalog() {
 
 			patchArchiveEntry(entry.id, { status: "uploading" });
 			try {
-				await reelvault.admin.installPluginArchive(entry.file, (uploadedBytes, totalBytes) => {
+				await reelvault.admin.pluginUpload.installPluginArchive(entry.file, (uploadedBytes, totalBytes) => {
 					patchArchiveEntry(entry.id, {
 						uploadedBytes,
 						totalBytes,
@@ -235,7 +235,7 @@ export function usePluginCatalog() {
 
 	const uninstallMutation = useMutation({
 		mutationFn: async (pluginId: string) => {
-			return await reelvault.admin.uninstallPlugin(pluginId);
+			return await reelvault.admin.plugins.uninstall(pluginId);
 		},
 		onSuccess: async () => {
 			await invalidateCatalogViews();
@@ -248,7 +248,7 @@ export function usePluginCatalog() {
 
 	const createRepositoryMutation = useMutation({
 		mutationFn: async (body: { name: string; url: string; token?: string }) => {
-			return await reelvault.admin.createPluginRepository(body);
+			return await reelvault.admin.plugins.createRepository(body);
 		},
 		onSuccess: async () => {
 			await invalidateRepositories();
@@ -264,7 +264,7 @@ export function usePluginCatalog() {
 			repositoryId: string;
 			body: { name?: string; url?: string; token?: string | null; enabled?: boolean };
 		}) => {
-			return await reelvault.admin.updatePluginRepository(input.repositoryId, input.body);
+			return await reelvault.admin.plugins.updateRepository(input.repositoryId, input.body);
 		},
 		onSuccess: async () => {
 			await invalidateRepositories();
@@ -276,7 +276,7 @@ export function usePluginCatalog() {
 
 	const deleteRepositoryMutation = useMutation({
 		mutationFn: async (repositoryId: string) => {
-			return await reelvault.admin.deletePluginRepository(repositoryId);
+			return await reelvault.admin.plugins.deleteRepository(repositoryId);
 		},
 		onSuccess: async () => {
 			await invalidateRepositories();
@@ -289,7 +289,7 @@ export function usePluginCatalog() {
 
 	const refreshRepositoryMutation = useMutation({
 		mutationFn: async (repositoryId: string) => {
-			return await reelvault.admin.refreshPluginRepository(repositoryId);
+			return await reelvault.admin.plugins.refreshRepository(repositoryId);
 		},
 		onSuccess: async () => {
 			await invalidateRepositories();

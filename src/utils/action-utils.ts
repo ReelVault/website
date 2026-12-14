@@ -1,5 +1,5 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
-import { translateCoreKey } from "./translate-core";
+import { translateByKey } from "./translate-error";
 
 /** The actions the details and file views can render from server-owned policy. */
 export type DetailsActionName = "play" | "download" | "edit" | "delete" | "refresh" | "identify" | "manage";
@@ -14,16 +14,16 @@ export function isActionAllowed(actions: ResourceActions | undefined, action: De
 }
 
 /**
- * The server sends stable reason codes, not human-readable messages. A refusal
- * always explains itself: a missing reason, or a code the core catalog does
- * not know yet (the catalog resolves codes by hand, so a new server reason
- * would otherwise render as the raw code), falls back to the translated
- * generic denial. Allowed or missing decisions have no reason to show.
+ * The server sends stable error codes, not human-readable messages. A refusal
+ * always explains itself: a code the catalog does not know yet (the catalog
+ * resolves codes by hand, so a new server code would otherwise render as the
+ * raw code) falls back to the translated generic denial. Allowed or missing
+ * decisions have no reason to show.
  */
 export function actionReason(decision: ActionDecision | undefined): string | undefined {
 	if (decision?.allowed !== false) return undefined;
 
-	const translated = decision.reason === undefined ? undefined : translateCoreKey(decision.reason);
+	const translated = translateByKey(decision.code, decision.params);
 
-	return translated === undefined || translated === decision.reason ? translateCoreKey("permission_denied") : translated;
+	return translated === decision.code ? translateByKey("permission.denied") : translated;
 }

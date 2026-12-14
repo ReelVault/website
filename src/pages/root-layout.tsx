@@ -4,6 +4,7 @@ import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
+import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
 import { NavigationFocus } from "@/components/navigation-focus";
@@ -11,7 +12,7 @@ import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
 import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { RandomPickLauncher } from "@/components/random-pick/random-pick-launcher";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import { m } from "@/paraglide/messages";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
@@ -64,6 +65,27 @@ function ProfileDisplayFlags() {
 	return null;
 }
 
+/**
+ * The one theme owner: the active profile's server preference, pushed into
+ * the theme store at boot and whenever the preferences change (a save in this
+ * or another session). The provider's localStorage mirror only seeds the
+ * first paint before this lands; nothing else calls `setTheme`.
+ */
+function ServerThemePreference() {
+	const { setTheme } = useTheme();
+	// A signed-out visit has no profile preference to apply; the boot mirror
+	// (or the dark default) stands until a profile signs in.
+	const isPublicPath = useLocation({ select: (location) => isPublicNoSessionPath(location.pathname) });
+	const { profile } = useCurrentUser({ enabled: !isPublicPath });
+	const serverTheme = useProfilePreferences(profile?.id).preferences?.theme;
+
+	useEffect(() => {
+		if (serverTheme) setTheme(serverTheme);
+	}, [serverTheme, setTheme]);
+
+	return null;
+}
+
 export function RootLayout({ children }: { children: ReactNode }) {
 	usePluginManifestRealtimeSync();
 	// The lazy slot host pulls the plugin surface, tabs and menu primitives with it. Without a
@@ -80,6 +102,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<ProfileDisplayFlags />
 				<NavigationFocus />
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+					<ServerThemePreference />
 					<PluginDialogProvider>
 						<AnnouncementBanner />
 						{children}

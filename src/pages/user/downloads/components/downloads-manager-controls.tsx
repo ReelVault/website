@@ -1,5 +1,5 @@
-import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
-import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
+import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";

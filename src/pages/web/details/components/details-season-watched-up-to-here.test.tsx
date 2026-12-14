@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
+import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -13,9 +13,7 @@ const { overwriteGetLocale } = await import("@/paraglide/runtime");
 
 overwriteGetLocale(() => "en");
 
-const setWatchState = mock((input: { mediaFileIds: string[]; watched: boolean }) =>
-	Promise.resolve({ updated: input.mediaFileIds.length }),
-);
+const setWatchState = mock((input: { ids: string[]; watched: boolean }) => Promise.resolve({ updated: input.ids.length }));
 
 await mock.module("@/client/hooks/use-me-playback", () => ({
 	usePlaybackMutations: () => ({
@@ -43,7 +41,7 @@ function renderAction(children: ReactNode) {
 type Episode = SeasonWithEpisodes["episodes"][number];
 
 function makeEpisode(id: string, number: number, fileId?: string): Episode {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 	const file =
 		fileId === undefined
 			? []
@@ -122,7 +120,7 @@ describe("season up to here", () => {
 		const button = view.getByRole("button", { name: "Mark watched through episode 3" });
 		fireEvent.click(button);
 
-		expect(setWatchState).toHaveBeenCalledWith({ mediaFileIds: ["file-1", "file-2", "file-3"], watched: true });
+		expect(setWatchState).toHaveBeenCalledWith({ ids: ["file-1", "file-2", "file-3"], watched: true });
 	});
 
 	test("the w shortcut runs the same action outside inputs", () => {
@@ -131,7 +129,7 @@ describe("season up to here", () => {
 		expect(view.getByRole("button", { name: "Mark watched through episode 3" })).toBeTruthy();
 		fireEvent.keyDown(window, { key: "w" });
 
-		expect(setWatchState).toHaveBeenCalledWith({ mediaFileIds: ["file-1", "file-2", "file-3"], watched: true });
+		expect(setWatchState).toHaveBeenCalledWith({ ids: ["file-1", "file-2", "file-3"], watched: true });
 	});
 
 	test("the shortcut ignores typing targets and open dialogs", () => {
@@ -169,6 +167,6 @@ describe("season up to here", () => {
 		fireEvent.keyDown(window, { key: "w" });
 
 		expect(setWatchState).toHaveBeenCalledTimes(1);
-		expect(setWatchState).toHaveBeenCalledWith({ mediaFileIds: ["file-1", "file-2", "file-3"], watched: true });
+		expect(setWatchState).toHaveBeenCalledWith({ ids: ["file-1", "file-2", "file-3"], watched: true });
 	});
 });

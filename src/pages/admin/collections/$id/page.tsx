@@ -25,7 +25,7 @@ import { CollectionSortCard } from "./sections/collection-sort-card";
 /** Every item of the collection: the editor saves this list back as the manual order, so a truncated first page must never present itself as the whole collection. */
 export function fetchCollectionOrderItems(collectionId: string, sortBy: NonNullable<MetadataSorting["sortBy"]>, sortOrder: "asc" | "desc") {
 	return fetchAllPages((page) =>
-		reelvault.metadata.getAll({
+		reelvault.metadata.list({
 			collectionIds: collectionId,
 			fields: collectionOrderItemFields,
 			include: ["images"],
@@ -113,7 +113,7 @@ export default function AdminCollectionEditorPage() {
 					title: item.title,
 					type: item.type,
 					releaseDate: item.releaseDate,
-					images: item.images.map((image) => ({
+					images: (item.images ?? []).map((image) => ({
 						imageType: image.imageType,
 						data: image.data ? { id: image.data.id, updatedAt: image.data.updatedAt } : null,
 					})),

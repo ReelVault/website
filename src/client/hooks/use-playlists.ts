@@ -77,7 +77,7 @@ export function useRenamePlaylist() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ playlistId, name }: { playlistId: string; name: string }) => reelvault.playlists.rename(playlistId, { name }),
+		mutationFn: ({ playlistId, name }: { playlistId: string; name: string }) => reelvault.playlists.update(playlistId, { name }),
 		onSuccess: async (_, { playlistId }) => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: playlistKeys.list() }),
@@ -148,7 +148,7 @@ export function useRemovePlaylistItem() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ playlistId, itemId }: { playlistId: string; itemId: string }) => reelvault.playlists.removeItem(playlistId, itemId),
+		mutationFn: ({ playlistId, itemId }: { playlistId: string; itemId: string }) => reelvault.playlists.deleteItem(playlistId, itemId),
 		// Optimistic removal: the row leaves before the server answers; a failure
 		// restores the snapshot. The items cache still holds the row before the
 		// removal, so its title id is kept for the undo.
@@ -160,7 +160,13 @@ export function useRemovePlaylistItem() {
 
 			if (previous) {
 				queryClient.setQueryData(queryKey, (current) =>
-					current ? { ...current, data: current.data.filter((item) => item.id !== itemId), total: current.total - 1 } : current,
+					current
+						? {
+								...current,
+								data: current.data.filter((item) => item.id !== itemId),
+								total: current.total === null ? current.total : current.total - 1,
+							}
+						: current,
 				);
 			}
 

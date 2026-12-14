@@ -6,7 +6,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useDatabaseMigrations() {
 	return useQuery({
 		queryKey: adminKeys.databaseMigrations(),
-		queryFn: () => reelvault.admin.getDatabaseMigrations(),
+		queryFn: () => reelvault.admin.database.getMigrations(),
 		staleTime: 60_000,
 	});
 }

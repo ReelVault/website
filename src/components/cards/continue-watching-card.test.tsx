@@ -31,25 +31,16 @@ function makeItem(dismissedAt?: string): ContinueWatchingItem {
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
-		pinned: false,
 		...(dismissedAt === undefined ? {} : { dismissedAt }),
 	};
 }
 
 function renderVisibleCard() {
-	return render(<ContinueWatchingCard item={makeItem()} onDismiss={noop} onMarkWatched={noop} onTogglePin={noop} />);
+	return render(<ContinueWatchingCard item={makeItem()} onDismiss={noop} onMarkWatched={noop} />);
 }
 
 function renderPausedCard() {
-	return render(
-		<ContinueWatchingCard
-			item={makeItem("2026-11-28T10:00:00.000Z")}
-			onRestore={noop}
-			onReset={noop}
-			onMarkWatched={noop}
-			onTogglePin={noop}
-		/>,
-	);
+	return render(<ContinueWatchingCard item={makeItem("2026-11-28T10:00:00.000Z")} onRestore={noop} onReset={noop} onMarkWatched={noop} />);
 }
 
 /** Hover icons; the confirm trigger keeps its alert-dialog slot, so both slots are matched. */
@@ -79,13 +70,12 @@ describe("continue watching card click", () => {
 });
 
 describe("continue watching card actions", () => {
-	test("a visible card offers resume, details, pin, mark watched and remove from Continue Watching, never reset", () => {
+	test("a visible card offers resume, details, mark watched and remove from Continue Watching, never reset", () => {
 		const view = renderVisibleCard();
 
 		expect(actionLabels(view.container)).toEqual([
 			m.components_cw_resume_named({ title: TITLE }),
 			m.components_cw_show_metadata_named({ title: TITLE }),
-			m.components_cw_pin_named({ title: TITLE }),
 			m.components_mark_watched_named({ title: TITLE }),
 			m.components_cw_dismiss_named({ title: TITLE }),
 		]);
@@ -94,11 +84,10 @@ describe("continue watching card actions", () => {
 	test("a paused card offers the same actions plus restore and remove progress", async () => {
 		const view = renderPausedCard();
 
-		await waitFor(() => expect(actionLabels(view.container)).toHaveLength(6), { timeout: 5000 });
+		await waitFor(() => expect(actionLabels(view.container)).toHaveLength(5), { timeout: 5000 });
 		expect(actionLabels(view.container)).toEqual([
 			m.components_cw_resume_named({ title: TITLE }),
 			m.components_cw_show_metadata_named({ title: TITLE }),
-			m.components_cw_pin_named({ title: TITLE }),
 			m.components_mark_watched_named({ title: TITLE }),
 			m.components_cw_restore_named({ title: TITLE }),
 			m.components_cw_remove_progress_named({ title: TITLE }),

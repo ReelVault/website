@@ -24,12 +24,12 @@ const personRequests: FakePersonQuery[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		metadata: {
-			getById: (_metadataId: string, query: unknown) => {
+			get: (_metadataId: string, query: unknown) => {
 				detailsCalls.push({ id: "", query });
 
 				return Promise.resolve({});
 			},
-			getAll: (query?: FakePersonQuery) => {
+			list: (query?: FakePersonQuery) => {
 				const page = query?.page ?? 1;
 				personRequests.push({ ...query });
 				const start = (page - 1) * PERSON_LIMIT;

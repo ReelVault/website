@@ -10,7 +10,7 @@ import { metadataPersonQueryOptions, useMetadataPerson } from "./use-metadata-qu
 export const personQueryOptions = (personId: string) =>
 	queryOptions({
 		queryKey: personKeys.detail(personId),
-		queryFn: () => reelvault.people.getById(personId, { fields: personDetailsFields, include: ["image"] }),
+		queryFn: () => reelvault.people.get(personId, { fields: personDetailsFields, include: ["image"] }),
 		staleTime: 1000 * 60 * 120,
 	});
 

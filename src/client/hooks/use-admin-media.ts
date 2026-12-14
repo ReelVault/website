@@ -35,7 +35,7 @@ export const adminMediaFilesQueryOptions = ({
 	queryKey: mediaKeys.adminFiles({ page, limit, fileName, libraryId, sortBy, sortOrder }),
 	placeholderData: keepPreviousData,
 	queryFn: () =>
-		reelvault.media.getAll({
+		reelvault.media.list({
 			page,
 			limit,
 			fileName: emptyToUndefined(fileName),
@@ -45,6 +45,7 @@ export const adminMediaFilesQueryOptions = ({
 			// The admin list card renders these only — dropping videoStreams and
 			// metadata skips the widest relation hydration server-side.
 			fields: adminMediaFileFields,
+			include: ["configuration"],
 		}),
 	staleTime: 15_000,
 });
@@ -102,8 +103,9 @@ export function useAdminMediaFile(mediaFileId: string) {
 	return useQuery({
 		queryKey: mediaKeys.adminFile(mediaFileId),
 		enabled: Boolean(mediaFileId),
-		// The sidebar draws the video/audio streams, an opt-in fragment in 1.7.
-		queryFn: () => reelvault.media.getById(mediaFileId, { include: ["streams"] }),
+		// The sidebar draws the video/audio streams and the editor shows the server path,
+		// opt-in fragments in 1.7.
+		queryFn: () => reelvault.media.get(mediaFileId, { include: ["streams", "configuration"] }),
 		staleTime: 120_000,
 	});
 }
@@ -204,7 +206,7 @@ export function useAdminRefreshMediaFile() {
 	const operationQuery = useQuery({
 		queryKey: adminKeys.workerOperation(refreshState.operationId ?? "none"),
 		enabled: Boolean(refreshState.operationId),
-		queryFn: () => reelvault.admin.getWorkerOperation(refreshState.operationId ?? ""),
+		queryFn: () => reelvault.admin.workers.getOperation(refreshState.operationId ?? ""),
 		staleTime: 15_000,
 		refetchInterval: pollWhile({
 			isActive: (data) => {
@@ -235,7 +237,7 @@ export function useAdminRefreshMediaFile() {
 export function useAdminRefreshAllMediaFiles() {
 	const queryClient = useQueryClient();
 	const mutation = useMutation({
-		mutationFn: () => reelvault.media.refreshAll(),
+		mutationFn: () => reelvault.media.bulkRefreshAll(),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: mediaKeys.adminFiles() });
 			toast.success(m.toast_media_all_refresh_scheduled());

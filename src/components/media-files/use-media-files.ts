@@ -11,7 +11,7 @@ interface UseMediaFilesOptions {
 	enabled: boolean;
 }
 
-/** Keeps a file when the query matches its name, path, edition, quality tag or source. */
+/** Keeps a file when the query matches its name, edition, quality tag or source. */
 function filterMediaFiles(files: MediaFileListItem[], searchQuery: string) {
 	if (!searchQuery.trim()) return files;
 
@@ -20,7 +20,6 @@ function filterMediaFiles(files: MediaFileListItem[], searchQuery: string) {
 	return files.filter(
 		(file) =>
 			file.fileName.toLowerCase().includes(queryLower) ||
-			file.filePath.toLowerCase().includes(queryLower) ||
 			Boolean(file.edition?.toLowerCase().includes(queryLower)) ||
 			Boolean(file.qualityTag?.toLowerCase().includes(queryLower)) ||
 			Boolean(file.source?.toLowerCase().includes(queryLower)),
@@ -44,7 +43,7 @@ export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesO
 
 				if (episodeId) filter.episodeId = episodeId;
 
-				return reelvault.media.getAll(filter);
+				return reelvault.media.list(filter);
 			});
 
 			return res.data;

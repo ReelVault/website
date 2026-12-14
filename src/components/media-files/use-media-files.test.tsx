@@ -32,7 +32,6 @@ function fakeFile(index: number) {
 	return {
 		id: `file-${index + 1}`,
 		fileName: index === TOTAL - 1 ? "needle-second-page.mkv" : `file-${index + 1}.mkv`,
-		filePath: `/library/file-${index + 1}.mkv`,
 		edition: null,
 		qualityTag: null,
 		source: null,
@@ -42,7 +41,7 @@ function fakeFile(index: number) {
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		media: {
-			getAll: (query?: FakeMediaQuery) => {
+			list: (query?: FakeMediaQuery) => {
 				const page = query?.page ?? 1;
 				requests.push({ ...query });
 				const start = (page - 1) * LIMIT;

@@ -16,7 +16,7 @@ export interface AdminUsersFilters {
 export const adminUsersQueryOptions = ({ search, role, status }: AdminUsersFilters, page = 1, limit = ADMIN_USERS_PAGE_SIZE) => ({
 	queryKey: adminKeys.users(search, { page, limit, role, status }),
 	placeholderData: keepPreviousData,
-	queryFn: () => reelvault.admin.getUsers({ q: search || undefined, role, status, page, limit }),
+	queryFn: () => reelvault.admin.users.list({ q: search || undefined, role, status, page, limit }),
 	staleTime: 120_000,
 });
 
@@ -40,12 +40,12 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 	const invalidateUsers = () => queryClient.invalidateQueries({ queryKey: adminKeys.usersAll() });
 
 	const createMutation = useMutation({
-		mutationFn: (body: AdminCreateUser) => reelvault.admin.createUser(body),
+		mutationFn: (body: AdminCreateUser) => reelvault.admin.users.create(body),
 		onSuccess: invalidateUsers,
 	});
 	const updateMutation = useMutation({
 		mutationFn: ({ id, body }: { id: string; body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null } }) =>
-			reelvault.admin.updateUser(id, body),
+			reelvault.admin.users.update(id, body),
 		// Callers name the failed action (block, unblock, role) in their own toast.
 		onSuccess: async (_, { id }) => {
 			await Promise.all([invalidateUsers(), queryClient.invalidateQueries({ queryKey: adminKeys.user(id) })]);
@@ -83,7 +83,7 @@ export function useAdminUserFull(userId?: string) {
 			if (!userId) throw new Error("userId is required");
 
 			// The old composite is gone: read the user row and its profiles as two calls in parallel.
-			const [user, profiles] = await Promise.all([reelvault.admin.getUser(userId), reelvault.admin.getUserProfiles(userId)]);
+			const [user, profiles] = await Promise.all([reelvault.admin.users.get(userId), reelvault.admin.users.listProfiles(userId)]);
 			queryClient.setQueryData(adminKeys.user(userId), user);
 
 			return { user, profiles };

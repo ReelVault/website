@@ -6,7 +6,7 @@ import type {
 	MetadataSorting,
 	MetadataState,
 	MetadataType,
-	PaginatedResponse,
+	Page,
 } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
@@ -17,7 +17,7 @@ import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
 /** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. Rows carry the profile `state` (`include=state`). */
-export type LibraryMetadataResponse = PaginatedResponse<MetadataCardMetadata & { state?: MetadataState }> & {
+export type LibraryMetadataResponse = Page<MetadataCardMetadata & { state?: MetadataState }> & {
 	groups?: CatalogGroup[];
 };
 
@@ -114,10 +114,10 @@ export function libraryMetadataInfiniteQueryOptions(
 		queryKey: metadataKeys.library(libraryId, type, limit, filters),
 		queryFn: async ({ pageParam }: { pageParam: LibraryPageParam }) => {
 			const page = cursorPaging
-				? await reelvault.metadata.getAll(
+				? await reelvault.metadata.list(
 						buildLibraryRequestParams(libraryId, type, 1, limit, filters, typeof pageParam === "string" ? pageParam : undefined),
 					)
-				: await reelvault.metadata.getAll(
+				: await reelvault.metadata.list(
 						buildLibraryRequestParams(libraryId, type, typeof pageParam === "number" ? pageParam : 1, limit, filters),
 					);
 
@@ -158,8 +158,8 @@ export function useNewIn7DaysCount({
 }) {
 	return useQuery({
 		queryKey: metadataKeys.newIn7DaysCount({ libraryId, type, addedFrom }),
-		queryFn: () => reelvault.metadata.getAll(buildLibraryRequestParams(libraryId, type, 1, 1, { type, addedFrom })),
-		select: (response) => response.total,
+		queryFn: () => reelvault.metadata.list(buildLibraryRequestParams(libraryId, type, 1, 1, { type, addedFrom })),
+		select: (response) => response.total ?? 0,
 		enabled,
 		staleTime: 1000 * 60,
 	});
@@ -168,7 +168,7 @@ export function useNewIn7DaysCount({
 export function useLibraryGenres() {
 	return useQuery({
 		queryKey: genreKeys.list(),
-		queryFn: () => fetchAllPages((page) => reelvault.genres.getAll({ limit: 100, page, sortBy: "name", sortOrder: "asc" })),
+		queryFn: () => fetchAllPages((page) => reelvault.genres.list({ limit: 100, page, sortBy: "name", sortOrder: "asc" })),
 		staleTime: 1000 * 60 * 10,
 	});
 }

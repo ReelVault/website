@@ -6,6 +6,7 @@ import {
 	mePlaybackKeys,
 	metadataKeys,
 	providersKeys,
+	seasonKeys,
 	watchedHistoryKeys,
 } from "@/client/utils/query-keys";
 
@@ -39,6 +40,9 @@ describe("query key factories", () => {
 		expect(mePlaybackKeys.suggestionsAll()).toEqual(["me", "playback", "suggestions"]);
 		expect(mePlaybackKeys.progress("meta_123")).toEqual(["me", "playback", "progress", "meta_123"]);
 		expect(mePlaybackKeys.progressAll()).toEqual(["me", "playback", "progress"]);
+		// Card profile state lives in ONE entry nested under progressAll, so a
+		// progress invalidation refetches every card's state with one request.
+		expect(mePlaybackKeys.titleStates()).toEqual(["me", "playback", "progress", "title-state"]);
 		expect(mePlaybackKeys.continueWatching()).toEqual(["me", "playback", "continue-watching"]);
 	});
 
@@ -56,6 +60,12 @@ describe("query key factories", () => {
 		expect(episodeKeys.bySeason("s1", { page: 2, limit: 20 })).toEqual(["episodes", "s1", { page: 2, limit: 20 }]);
 		expect(episodeKeys.byMetadata("m1")).toEqual(["episodes", "metadata", "m1"]);
 		expect(episodeKeys.byMetadata("m1", 50)).toEqual(["episodes", "metadata", "m1", 50]);
+	});
+
+	it("seasonKeys.byMetadata keeps the plain shape and distinguishes the progress variant", () => {
+		expect(seasonKeys.byMetadata("m1")).toEqual(["seasons", "m1"]);
+		expect(seasonKeys.byMetadata("m1", true)).toEqual(["seasons", "m1", "progress"]);
+		expect(seasonKeys.byMetadata("m1", true)).not.toEqual(seasonKeys.byMetadata("m1"));
 	});
 
 	it("watchedHistoryKeys isolate the history list from insights/wrapped", () => {

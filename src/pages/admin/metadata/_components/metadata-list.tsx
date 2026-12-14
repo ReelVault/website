@@ -1,11 +1,10 @@
 import { Database } from "lucide-react";
-import type { AdminMetadataListItem } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
-import { MetadataAdminCard } from "./metadata-admin-card";
+import { type AdminMetadataCardItem, MetadataAdminCard } from "./metadata-admin-card";
 
 export function MetadataList({
 	metadata,
@@ -17,7 +16,7 @@ export function MetadataList({
 	selectedIds,
 	onToggleSelect,
 }: {
-	metadata: AdminMetadataListItem[];
+	metadata: AdminMetadataCardItem[];
 	isLoading: boolean;
 	deletingIds: Set<string>;
 	isOrphanView?: boolean;

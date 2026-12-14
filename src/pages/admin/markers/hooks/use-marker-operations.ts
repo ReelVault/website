@@ -11,7 +11,7 @@ import type { MarkerFormData } from "../components/marker-form";
  */
 async function loadFileMarkers(mediaFileId: string): Promise<MediaMarker[] | null> {
 	try {
-		return await reelvault.media.getMarkers(mediaFileId);
+		return await reelvault.media.listMarkersForMediaFile(mediaFileId);
 	} catch (error) {
 		toastError(m.admin_markers_failed_to_save(), error);
 

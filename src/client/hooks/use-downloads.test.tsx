@@ -10,20 +10,38 @@ import { mockClientResource } from "@/test-utils/test-harness";
 
 beforeAll(() => ensureDom());
 
-const bulkCalls: Array<{ action: string; jobIds: string[] }> = [];
-let bulkResult: () => Promise<{ results: Array<{ id: string; ok: boolean; code?: string }> }> = () =>
-	Promise.resolve({ results: [{ id: "job-1", ok: true }] });
+const bulkCalls: Array<{ action: string; ids: string[] }> = [];
+let bulkResult: () => Promise<{
+	dryRun: boolean;
+	summary: { ok: number; failed: number; skipped: number };
+	results: Array<{ id: string; status: string; code?: string }>;
+}> = () =>
+	Promise.resolve({
+		dryRun: false,
+		summary: { ok: 1, failed: 0, skipped: 0 },
+		results: [{ id: "job-1", status: "ok" }],
+	});
 const perItemCalls: string[] = [];
 
 await mockClientResource({
 	downloads: {
-		getStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
-		bulk: (body: { action: string; jobIds: string[] }) => {
-			bulkCalls.push({ action: body.action, jobIds: body.jobIds });
+		getDownloadStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
+		bulkCancel: (ids: string[]) => {
+			bulkCalls.push({ action: "cancel", ids });
 
 			return bulkResult();
 		},
-		remove: (jobId: string) => {
+		bulkRetry: (ids: string[]) => {
+			bulkCalls.push({ action: "retry", ids });
+
+			return bulkResult();
+		},
+		bulkDelete: (ids: string[]) => {
+			bulkCalls.push({ action: "delete", ids });
+
+			return bulkResult();
+		},
+		delete: (jobId: string) => {
 			perItemCalls.push(`delete:${jobId}`);
 
 			return Promise.resolve({ success: true });
@@ -63,7 +81,8 @@ beforeEach(() => {
 	queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 	bulkCalls.length = 0;
 	perItemCalls.length = 0;
-	bulkResult = () => Promise.resolve({ results: [{ id: "job-1", ok: true }] });
+	bulkResult = () =>
+		Promise.resolve({ dryRun: false, summary: { ok: 1, failed: 0, skipped: 0 }, results: [{ id: "job-1", status: "ok" }] });
 });
 afterEach(() => {
 	queryClient.clear();
@@ -103,30 +122,33 @@ describe("bulk download action", () => {
 			outcome = await result.current.mutateAsync({ jobIds: ["job-1", "job-2"], action: "delete" });
 		});
 
-		expect(bulkCalls).toEqual([{ action: "delete", jobIds: ["job-1", "job-2"] }]);
+		expect(bulkCalls).toEqual([{ action: "delete", ids: ["job-1", "job-2"] }]);
 		expect(outcome?.succeeded).toEqual(["job-1"]);
 		expect(perItemCalls).toEqual([]);
 	});
 
 	test("splits a selection into 50-id requests", async () => {
 		const ids = Array.from({ length: 51 }, (_, index) => `job-${index + 1}`);
-		bulkResult = () => Promise.resolve({ results: [{ id: "job-51", ok: true }] });
+		bulkResult = () =>
+			Promise.resolve({ dryRun: false, summary: { ok: 1, failed: 0, skipped: 0 }, results: [{ id: "job-51", status: "ok" }] });
 		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
 		await act(async () => {
 			await result.current.mutateAsync({ jobIds: ids, action: "cancel" });
 		});
 
-		expect(bulkCalls.map((call) => call.jobIds.length)).toEqual([50, 1]);
-		expect(bulkCalls[1]).toEqual({ action: "cancel", jobIds: ["job-51"] });
+		expect(bulkCalls.map((call) => call.ids.length)).toEqual([50, 1]);
+		expect(bulkCalls[1]).toEqual({ action: "cancel", ids: ["job-51"] });
 	});
 
 	test("keeps the per-id failure code returned by the server", async () => {
 		bulkResult = () =>
 			Promise.resolve({
+				dryRun: false,
+				summary: { ok: 1, failed: 1, skipped: 0 },
 				results: [
-					{ id: "job-1", ok: true },
-					{ id: "job-2", ok: false, code: "permission.denied" },
+					{ id: "job-1", status: "ok" },
+					{ id: "job-2", status: "error", code: "permission.denied" },
 				],
 			});
 		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });

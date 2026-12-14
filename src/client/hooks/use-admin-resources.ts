@@ -6,7 +6,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useAdminResources(hours = 24) {
 	return useQuery({
 		queryKey: adminKeys.resources(hours),
-		queryFn: () => reelvault.admin.getResources({ hours }),
+		queryFn: () => reelvault.admin.settings.getResources({ hours }),
 		placeholderData: keepPreviousData,
 		// An idle server with monitoring off (or no samples yet) cannot produce new
 		// data, so stop polling instead of hitting the endpoint forever.

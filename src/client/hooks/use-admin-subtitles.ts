@@ -32,7 +32,7 @@ export function useAdminSubtitles(
 		queryKey: subtitleKeys.admin({ page, limit, ...filters, ...sorting }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.subtitles.getAll({
+			reelvault.subtitles.list({
 				page,
 				limit,
 				mediaFileId: emptyToUndefined(filters.mediaFileId),
@@ -48,7 +48,7 @@ export function useAdminSubtitles(
 export function useAdminSubtitle(id: string, enabled: boolean) {
 	return useQuery({
 		queryKey: subtitleKeys.adminDetail(id),
-		queryFn: () => reelvault.subtitles.getById(id),
+		queryFn: () => reelvault.subtitles.get(id),
 		enabled,
 		staleTime: 60_000,
 	});
@@ -91,7 +91,7 @@ export function useBulkDeleteSubtitles() {
 			for (const chunk of chunkIds(subtitleIds, BULK_DELETE_CHUNK_SIZE)) {
 				const { results } = await reelvault.subtitles.bulkDelete(chunk);
 				for (const result of results) {
-					if (result.ok) deletedIds.push(result.id);
+					if (result.status === "ok") deletedIds.push(result.id);
 					else failed += 1;
 				}
 			}
@@ -148,7 +148,7 @@ export function useSetSubtitleProviderEnabled() {
 
 	return useMutation({
 		mutationFn: ({ providerId, enabled }: { providerId: string; enabled: boolean }) =>
-			reelvault.subtitles.setProviderEnabled(providerId, enabled),
+			reelvault.subtitles.updateProviderEnabled(providerId, enabled),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: subtitleKeys.providers() });
 		},

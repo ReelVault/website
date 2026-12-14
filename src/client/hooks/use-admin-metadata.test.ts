@@ -30,30 +30,40 @@ const metadataGetAllCalls: unknown[] = [];
 
 await mockClientResource({
 	admin: {
-		deleteOrphanMetadata: () => Promise.resolve(purgeResponse),
-		getWorkerOperation: (operationId: string) => {
-			operationPollIds.push(operationId);
+		sidecars: {
+			deleteOrphanMetadata: () => Promise.resolve(purgeResponse),
+		},
+		workers: {
+			getOperation: (operationId: string) => {
+				operationPollIds.push(operationId);
 
-			return Promise.resolve({
-				id: operationId,
-				type: "metadata-orphans-purge",
-				status: operationStatus,
-				cancelRequested: false,
-				totalItems: 1,
-				pendingItems: 0,
-				runningItems: operationStatus === "running" ? 1 : 0,
-				completedItems: operationStatus === "completed" ? 1 : 0,
-				failedItems: 0,
-				cancelledItems: 0,
-				progressPercent: operationStatus === "completed" ? 100 : 50,
-				etaMs: null,
-				createdAt: "2026-01-01T00:00:00.000Z",
-				updatedAt: "2026-01-01T00:00:00.000Z",
-			} satisfies WorkerOperation);
+				return Promise.resolve({
+					id: operationId,
+					type: "metadata-orphans-purge",
+					status: operationStatus,
+					cancelRequested: false,
+					totalItems: 1,
+					pendingItems: 0,
+					runningItems: operationStatus === "running" ? 1 : 0,
+					completedItems: operationStatus === "completed" ? 1 : 0,
+					failedItems: 0,
+					cancelledItems: 0,
+					progressPercent: operationStatus === "completed" ? 100 : 50,
+					etaMs: null,
+					scanPhase: null,
+					totalFiles: 0,
+					analyzedFiles: 0,
+					changedFiles: 0,
+					skippedFiles: 0,
+					failedFiles: 0,
+					createdAt: "2026-01-01T00:00:00.000Z",
+					updatedAt: "2026-01-01T00:00:00.000Z",
+				} satisfies WorkerOperation);
+			},
 		},
 	},
 	metadata: {
-		getAll: (query: unknown) => {
+		list: (query: unknown) => {
 			metadataGetAllCalls.push(query);
 
 			return Promise.resolve({ data: [], total: 0, page: 1, limit: 20, totalPages: 0 });
@@ -124,7 +134,7 @@ describe("admin-metadata-projection", () => {
 
 			expect(getAllCalls).toHaveLength(1);
 			expect(getAllCalls[0]).toMatchObject({
-				fields: "id,type,title,releaseDate,rating,matchScore,hasMissingTranslation,images.imageType,images.data.id,images.data.updatedAt",
+				fields: "id,type,title,releaseDate,rating,images.imageType,images.data.id,images.data.updatedAt",
 				page: 1,
 				limit: 20,
 				sortBy: "createdAt",

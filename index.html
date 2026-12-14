@@ -13,6 +13,21 @@
 		<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)" />
 		<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
 		<title>ReelVault</title>
+		<script>
+			// Boot mirror of the server-owned theme preference: paint the last
+			// applied theme before any JS loads so a light profile does not
+			// flash dark. The server preference still wins once the app boots.
+			try {
+				const mirroredTheme = localStorage.getItem("theme");
+				if (mirroredTheme === "light" || mirroredTheme === "dark") {
+					document.documentElement.classList.remove("light", "dark");
+					document.documentElement.classList.add(mirroredTheme);
+					document.documentElement.style.colorScheme = mirroredTheme;
+				}
+			} catch {
+				// Storage can be blocked (private mode); the default theme then stays.
+			}
+		</script>
 	</head>
 	<body class="bg-background text-foreground min-h-screen font-sans antialiased">
 		<div id="root"></div>

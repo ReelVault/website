@@ -35,7 +35,7 @@ export const collectionsPageQueryOptions = (search: CollectionsPageSearch = {}) 
 	return {
 		queryKey: collectionKeys.list(params),
 		queryFn: async () =>
-			await reelvault.collections.getAll({
+			await reelvault.collections.list({
 				...params,
 				fields: collectionListFields,
 			}),
@@ -51,7 +51,7 @@ export function useCollections(search: CollectionsPageSearch = {}) {
 export const collectionDetailsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: collectionKeys.detail(id),
-		queryFn: () => reelvault.collections.getById(id, { fields: collectionWithImagesFields, include: ["images"] }),
+		queryFn: () => reelvault.collections.get(id, { fields: collectionWithImagesFields, include: ["images"] }),
 		enabled: Boolean(id),
 		staleTime: 1000 * 60 * 120,
 	});

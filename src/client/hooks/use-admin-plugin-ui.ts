@@ -13,7 +13,7 @@ export function useAdminPluginUi(pluginId: string) {
 
 	const query = useQuery({
 		queryKey,
-		queryFn: () => reelvault.admin.getPluginUiSettings(pluginId),
+		queryFn: () => reelvault.admin.plugins.getUiSettings(pluginId),
 		staleTime: 60_000,
 	});
 
@@ -25,13 +25,13 @@ export function useAdminPluginUi(pluginId: string) {
 	};
 
 	const updateMutation = useMutation({
-		mutationFn: (body: { enabled: boolean; disabledKeys: string[] }) => reelvault.admin.updatePluginUiSettings(pluginId, body),
+		mutationFn: (body: { enabled: boolean; disabledKeys: string[] }) => reelvault.admin.plugins.updateUiSettings(pluginId, body),
 		onSuccess: onSaved,
 		onError: (error) => toastError(m.toast_plugin_ui_save_failed(), error),
 	});
 
 	const resetMutation = useMutation({
-		mutationFn: () => reelvault.admin.resetPluginUiSettings(pluginId),
+		mutationFn: () => reelvault.admin.plugins.resetUiSettings(pluginId),
 		onSuccess: onSaved,
 		onError: (error) => toastError(m.toast_plugin_ui_save_failed(), error),
 	});

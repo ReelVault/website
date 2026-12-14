@@ -61,7 +61,7 @@ const autoProfile = {
 	name: "Admin",
 	policyId: null,
 	avatarUrl: null,
-	pin: null,
+	hasPin: false,
 	createdAt: new Date(),
 	updatedAt: new Date(),
 };
@@ -70,7 +70,7 @@ const noProfiles: typeof autoProfiles = [];
 const updateProfile = mock(({ id, data }: { id: string; data: { name: string } }) => {
 	updateProfileCalls.push({ id, data });
 
-	return { id, ...data, avatarUrl: null, pin: null, createdAt: new Date(), updatedAt: new Date() };
+	return { id, ...data, avatarUrl: null, hasPin: false, createdAt: new Date(), updatedAt: new Date() };
 });
 const profilesModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({

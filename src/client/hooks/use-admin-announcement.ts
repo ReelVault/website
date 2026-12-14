@@ -16,7 +16,7 @@ export function useAdminAnnouncement() {
 
 	const query = useQuery({
 		queryKey: adminKeys.announcement(),
-		queryFn: () => reelvault.admin.getAnnouncement(),
+		queryFn: () => reelvault.admin.settings.getAnnouncement(),
 		staleTime: 300_000,
 	});
 
@@ -28,7 +28,7 @@ export function useAdminAnnouncement() {
 	};
 
 	const update = useMutation({
-		mutationFn: (body: AdminUpdateAnnouncement) => reelvault.admin.updateAnnouncement(body),
+		mutationFn: (body: AdminUpdateAnnouncement) => reelvault.admin.settings.updateAnnouncement(body),
 		onSuccess: async () => {
 			toast.success(m.toast_announcement_saved());
 			await refresh();
@@ -37,7 +37,7 @@ export function useAdminAnnouncement() {
 	});
 
 	const remove = useMutation({
-		mutationFn: () => reelvault.admin.deleteAnnouncement(),
+		mutationFn: () => reelvault.admin.settings.deleteAnnouncement(),
 		onSuccess: async () => {
 			toast.success(m.toast_announcement_deleted());
 			await refresh();

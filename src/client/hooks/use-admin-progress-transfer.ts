@@ -11,12 +11,12 @@ export function useAdminProgressTransfer(userId: string) {
 	const queryClient = useQueryClient();
 
 	const previewMutation = useMutation({
-		mutationFn: (body: ProgressTransferBody) => reelvault.admin.previewProgressTransfer(userId, body),
+		mutationFn: (body: ProgressTransferBody) => reelvault.admin.users.previewProgressTransfer(userId, body),
 		onError: (error) => toastError(m.admin_users_transfer_preview_failed(), error),
 	});
 
 	const transferMutation = useMutation({
-		mutationFn: (body: ProgressTransferBody) => reelvault.admin.transferProgress(userId, body),
+		mutationFn: (body: ProgressTransferBody) => reelvault.admin.users.transferProgress(userId, body),
 		onSuccess: async () => {
 			toast.success(m.admin_users_transfer_done());
 			await Promise.all([

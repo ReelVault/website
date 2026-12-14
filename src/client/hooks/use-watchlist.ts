@@ -1,37 +1,24 @@
-import type { HydratedWatchlistItem, MetadataState, WatchlistSorting } from "@reelvault/sdk";
+import type { MetadataState } from "@reelvault/sdk";
+import type { PlaylistItemsWithCardsResponse } from "@reelvault/sdk/client";
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
-import type { WatchlistPageSearch, WatchlistSort } from "@/types/search-params";
+import type { WatchlistPageSearch } from "@/types/search-params";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { watchlistFields } from "../utils/fields";
-import { metadataKeys, watchlistKeys } from "../utils/query-keys";
-import { resetMetadataStateBatch, scheduleMetadataStates } from "./metadata-state";
+import { metadataCardFields } from "../utils/fields";
+import { mePlaybackKeys, metadataKeys, watchlistKeys } from "../utils/query-keys";
+import { resetMetadataStateBatch } from "./metadata-state";
+import { getTitleState, patchTitleState, restoreTitleState, useTitleStateQuery } from "./use-title-state";
 
-// One page per request: filters, sorting and paging all run in SQL. The server
-// hydrates each item's metadata card, so a page still costs a single request.
+// One page per request: filters and paging run in SQL. The server is the
+// profile's system default list now (a playlist), so items come back in
+// playlist order with each title's card hydrated in the same request.
 export const WATCHLIST_PAGE_LIMIT = 48;
 
-/** Every URL sort maps to a server sort key and direction (titles A–Z, everything else newest first). */
-const WATCHLIST_SORT_PARAMS = {
-	added: { sortBy: "createdAt", sortOrder: "desc" },
-	updated: { sortBy: "updatedAt", sortOrder: "desc" },
-	title: { sortBy: "title", sortOrder: "asc" },
-	year: { sortBy: "year", sortOrder: "desc" },
-	releaseDate: { sortBy: "releaseDate", sortOrder: "desc" },
-} satisfies Record<
-	WatchlistSort,
-	{ sortBy: NonNullable<WatchlistSorting["sortBy"]>; sortOrder: NonNullable<WatchlistSorting["sortOrder"]> }
->;
-
 export function watchlistQueryParams(search: WatchlistPageSearch) {
-	const { sortBy, sortOrder } = WATCHLIST_SORT_PARAMS[search.sort ?? "added"];
-
 	return {
 		q: search.q && search.q.trim() !== "" ? search.q : undefined,
 		type: search.type,
-		sortBy,
-		sortOrder,
 		page: search.page ?? 1,
 		limit: WATCHLIST_PAGE_LIMIT,
 	};
@@ -42,7 +29,7 @@ export const watchlistQueryOptions = (search: WatchlistPageSearch = {}) => {
 
 	return queryOptions({
 		queryKey: watchlistKeys.items(params),
-		queryFn: () => reelvault.me.getWatchlist({ ...params, fields: watchlistFields, hydrate: true }),
+		queryFn: () => reelvault.playlists.listDefaultItems({ ...params, include: ["metadata"], fields: metadataCardFields }),
 		placeholderData: keepPreviousData,
 		staleTime: 1000 * 60 * 5,
 		gcTime: 1000 * 60 * 30,
@@ -52,14 +39,17 @@ export const watchlistQueryOptions = (search: WatchlistPageSearch = {}) => {
 export function useWatchlist(search: WatchlistPageSearch = {}) {
 	const watchlistQuery = useQuery(watchlistQueryOptions(search));
 
-	const watchlist = watchlistQuery.data ?? {
-		data: [] as HydratedWatchlistItem[],
+	const watchlist: PlaylistItemsWithCardsResponse<typeof metadataCardFields> = watchlistQuery.data ?? {
+		data: [],
 		total: 0,
 		page: 1,
 		limit: WATCHLIST_PAGE_LIMIT,
 		totalPages: 0,
+		hasMore: false,
+		hiddenCount: 0,
+		counts: { movie: 0, tv_show: 0 },
 	};
-	const metadata = watchlist.data.map((item) => item.metadata);
+	const metadata = watchlist.data.flatMap((item) => (item.metadata ? [item.metadata] : []));
 
 	return {
 		watchlist,
@@ -77,14 +67,14 @@ export function useWatchlist(search: WatchlistPageSearch = {}) {
 export function useWatchlistTypeCounts(q?: string) {
 	const movies = useQuery({
 		queryKey: watchlistKeys.count({ q, type: "movie" }),
-		queryFn: () => reelvault.me.getWatchlist({ q, type: "movie", fields: "id", limit: 1 }),
-		select: (response) => response.total,
+		queryFn: () => reelvault.playlists.listDefaultItems({ q, type: "movie", limit: 1 }),
+		select: (response) => response.total ?? 0,
 		staleTime: 1000 * 60 * 5,
 	});
 	const series = useQuery({
 		queryKey: watchlistKeys.count({ q, type: "tv_show" }),
-		queryFn: () => reelvault.me.getWatchlist({ q, type: "tv_show", fields: "id", limit: 1 }),
-		select: (response) => response.total,
+		queryFn: () => reelvault.playlists.listDefaultItems({ q, type: "tv_show", limit: 1 }),
+		select: (response) => response.total ?? 0,
 		staleTime: 1000 * 60 * 5,
 	});
 
@@ -93,12 +83,11 @@ export function useWatchlistTypeCounts(q?: string) {
 
 export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
 
-// --- Batchowany status watchlisty ---
-// Cards (library grid, rails, collections) mount at once and each joins the shared
-// state batch (see metadata-state.ts): one 25 ms window fires ONE
-// `GET /metadata?include=state` request for watchlist flags and watch statuses
-// together, and the result feeds every per-card queryFn. Result: 1 request for a
-// full grid instead of N (per hook).
+// --- Default-list flag from the shared title-state batch ---
+// Cards (library grid, rails, collections) mount at once and read their row
+// from the one batch entry (see use-title-state.ts): one 25 ms window fires
+// ONE `GET /metadata?include=state` request for default-list flags and watch
+// statuses together. Result: 1 request and 1 cache entry for a full grid.
 
 /** Clears the shared batch state on logout / profile switch. */
 export function resetWatchlistBatch(): void {
@@ -106,24 +95,13 @@ export function resetWatchlistBatch(): void {
 }
 
 export function useIsOnWatchlist(metadataId: string, state?: MetadataState) {
-	// Server-owned boolean (GET /metadata?include=state batch / GET /me/watchlist/:id) —
-	// fetching the whole watchlist and matching client-side misses items beyond the page limit.
-	// `state` seeds the first mount from the row the card already carries, like useWatchStatus.
-	const query = useQuery({
-		queryKey: watchlistKeys.status(metadataId),
-		queryFn: async () => {
-			const states = await scheduleMetadataStates(metadataId);
-
-			return { inWatchlist: states.get(metadataId)?.inWatchlist ?? false };
-		},
-		initialData: state ? { inWatchlist: state.inWatchlist } : undefined,
-		enabled: Boolean(metadataId),
-		staleTime: 30_000,
-		select: (response) => response.inWatchlist,
-	});
+	// Server-owned boolean from the shared batch — fetching the whole default
+	// list and matching client-side misses items beyond the page limit. `state`
+	// seeds the first mount from the row the card already carries.
+	const query = useTitleStateQuery(metadataId, state);
 
 	return {
-		isOnWatchlist: query.data ?? false,
+		isOnWatchlist: query.data?.inDefaultList ?? state?.inDefaultList ?? false,
 		isLoading: query.isLoading,
 		isError: query.isError && query.data === undefined,
 	};
@@ -140,43 +118,40 @@ export function useWatchlistToggle() {
 
 	return useMutation({
 		mutationFn: async ({ metadataId, inWatchlist }: WatchlistChange) => {
-			if (inWatchlist) await reelvault.me.removeFromWatchlist(metadataId);
-			else await reelvault.me.addToWatchlist(metadataId);
+			if (inWatchlist) await reelvault.playlists.deleteFromDefaultList(metadataId);
+			else await reelvault.playlists.addToDefaultList(metadataId);
 		},
-		// Optimistic flip: the card heart reacts instantly; the server response is
-		// the source of truth and a failure rolls the flip back (with a toast).
+		// Optimistic flip in the shared batch entry: the card heart reacts
+		// instantly; the server response is the source of truth and a failure
+		// rolls the flip back (with a toast).
 		onMutate: async ({ metadataId }) => {
-			await queryClient.cancelQueries({ queryKey: watchlistKeys.status(metadataId) });
+			await queryClient.cancelQueries({ queryKey: mePlaybackKeys.titleStates() });
 
-			const previous = queryClient.getQueryData<{ inWatchlist: boolean }>(watchlistKeys.status(metadataId));
-
-			if (previous) {
-				queryClient.setQueryData<{ inWatchlist: boolean }>(watchlistKeys.status(metadataId), {
-					inWatchlist: !previous.inWatchlist,
-				});
-			}
+			const current = getTitleState(queryClient, metadataId);
+			const previous = current ? patchTitleState(queryClient, metadataId, { inDefaultList: !current.inDefaultList }) : undefined;
 
 			return { previous };
 		},
 		onSuccess: async (_, { metadataId }) => {
 			await Promise.all([
-				// Every filtered/sorted page and both type counts may contain the toggled title.
+				// Every filtered page and both type counts may contain the toggled title.
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.itemsAll() }),
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.countsAll() }),
-				// The details view keeps userState.inWatchlist from the composite.
+				// The details view keeps userState.inDefaultList from the composite.
 				queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 			]);
 		},
 		onError: (error, { metadataId }, context) => {
 			if (context?.previous) {
-				queryClient.setQueryData(watchlistKeys.status(metadataId), context.previous);
+				restoreTitleState(queryClient, metadataId, context.previous);
 			}
 
 			toastError(m.components_metadata_card_list_update_failed(), error);
 		},
-		onSettled: async (_, __, { metadataId }) => {
-			// The server response wins over the optimistic flip either way.
-			await queryClient.invalidateQueries({ queryKey: watchlistKeys.status(metadataId) });
+		onSettled: async () => {
+			// The server response wins over the optimistic flip either way: the
+			// shared batch entry refetches once for every mounted card.
+			await queryClient.invalidateQueries({ queryKey: mePlaybackKeys.titleStates() });
 		},
 	});
 }

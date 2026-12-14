@@ -14,7 +14,7 @@ export interface OrderItem {
 	title: string;
 	type: "movie" | "tv_show";
 	releaseDate?: string | null;
-	images?: Array<{ imageType: string; data: { id: string; updatedAt: Date } | null }>;
+	images?: Array<{ imageType: string; data: { id: string; updatedAt: string } | null }>;
 }
 
 interface CollectionOrderItemRowProps {

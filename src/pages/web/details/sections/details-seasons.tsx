@@ -2,7 +2,7 @@ import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Download } from "lucide-react";
 import { type ReactNode, Suspense, useId, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { useEpisodesIndex, useSeasonEpisodes } from "@/client/hooks/use-episodes";
+import { useSeasonEpisodes } from "@/client/hooks/use-episodes";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useSeasons } from "@/client/hooks/use-seasons";
 import { AppErrorState } from "@/components/app-states";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
-import { seasonWatchedProgress } from "../components/details-episode-utils";
+import { seasonWatchedProgress, seasonWatchedProgressFromServer } from "../components/details-episode-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
 import { SeasonWatchedStatus } from "../components/details-season-watched-status";
 import { seasonWatchedAriaLabel } from "../components/details-season-watched-status.utils";
@@ -115,27 +115,21 @@ function SeasonEpisodes({
 }
 
 export function DetailsSeasons({ metadataId, actions }: { metadataId: string; actions?: ResourceActions }) {
-	// Each datum is its own granular query: the slim season list paints the picker, the selected
-	// season's episodes load with their section, playback progress feeds checkmarks, and a slim
-	// whole-series episode index supplies per-season watched counts for the picker dots.
-	const seasonsQuery = useSeasons(metadataId);
+	// Each datum is its own granular query: the season list (with the server's per-season
+	// watch progress) paints the picker dots, the open season's episodes load with their
+	// section, and playback progress feeds checkmarks.
+	const seasonsQuery = useSeasons(metadataId, { includeProgress: true });
 	const { data: playback } = usePlaybackProgress(metadataId);
 	const { profile } = useCurrentUser();
 	const download = actionDecision(actions, "download");
 	const seasons = seasonsQuery.data?.data ?? [];
 	const regularSeasons = seasons.filter((season) => season.seasonNumber > 0);
 	const specialSeasons = seasons.filter((season) => season.seasonNumber === 0);
-	// The slim whole-series index only earns its request when watched counts are needed for seasons
-	// whose episodes are not already being fetched (the picker, or flat-layout specials). In the
-	// flat single-season layout the season's own episode fetch (shared cache key with the section)
-	// supplies the count.
-	const needsEpisodeIndex = seasonsQuery.data !== undefined && (regularSeasons.length !== 1 || specialSeasons.length > 0);
-	const { data: episodesIndexPage } = useEpisodesIndex(metadataId, { enabled: needsEpisodeIndex });
+	// Flat-layout fallback only: when the server sent no progress, the open regular
+	// season's own episode fetch (shared cache key with its section) supplies the count.
 	const { data: regularEpisodesPage } = useSeasonEpisodes(regularSeasons.length === 1 ? (regularSeasons[0]?.id ?? null) : null);
-	const episodesOfSeason = (seasonId: string) =>
-		needsEpisodeIndex
-			? (episodesIndexPage?.data ?? []).filter((episode) => episode.seasonId === seasonId)
-			: (regularEpisodesPage?.data ?? []);
+	const progressForSeason = (season: (typeof seasons)[number], fallbackEpisodes: Parameters<typeof seasonWatchedProgress>[0] = []) =>
+		season.progress ? seasonWatchedProgressFromServer(season.progress) : seasonWatchedProgress(fallbackEpisodes, playback);
 	const defaultSeasonId = (seasons.find((season) => season.seasonNumber === 1) ?? seasons[0])?.id ?? null;
 	const progressBadge = playback?.totalEpisodes ? (
 		<Badge variant="muted" size="lg">
@@ -200,7 +194,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 	// One regular season needs no season picker: show its episodes directly.
 	const [regularSeason] = regularSeasons;
 	if (regularSeasons.length === 1 && regularSeason) {
-		const regularProgress = seasonWatchedProgress(episodesOfSeason(regularSeason.id), playback);
+		const regularProgress = progressForSeason(regularSeason, regularEpisodesPage?.data ?? []);
 		const regularName = m.components_season_number_label({ number: regularSeason.seasonNumber });
 
 		return (
@@ -219,7 +213,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 					</div>
 				</DetailsSection>
 				{specialSeasons.map((special) => {
-					const specialProgress = seasonWatchedProgress(episodesOfSeason(special.id), playback);
+					const specialProgress = progressForSeason(special);
 					const specialName = m.components_special_episodes();
 
 					return (
@@ -251,7 +245,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 					<div className="flex w-max gap-3 p-2">
 						{seasons.map((season) => {
 							const isSelected = season.id === selectedSeasonId;
-							const progress = seasonWatchedProgress(episodesOfSeason(season.id), playback);
+							const progress = progressForSeason(season);
 							const seasonName =
 								season.seasonNumber === 0
 									? m.components_special_episodes()

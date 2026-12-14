@@ -4,7 +4,7 @@ import { mockClientResource } from "@/test-utils/test-harness";
 import type { WatchlistPageSearch } from "@/types/search-params";
 
 /**
- * The watchlist page asks the server for one page with filters, sort and paging applied.
+ * The watchlist page asks the server for one page of the default list with filters and paging applied.
  * The page's count must be the envelope total, never the length of that one page.
  */
 
@@ -16,12 +16,10 @@ const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query
 interface WatchlistRequest {
 	q?: string;
 	type?: string;
-	sortBy?: string;
-	sortOrder?: string;
 	page?: number;
 	limit?: number;
 	fields?: string;
-	hydrate?: boolean;
+	include?: string[];
 }
 
 const requests: WatchlistRequest[] = [];
@@ -30,10 +28,10 @@ const serverPage = {
 		{
 			id: "w1",
 			metadataId: "m1",
-			profileId: "p1",
-			createdAt: new Date("2026-01-02T00:00:00Z"),
-			updatedAt: new Date("2026-01-02T00:00:00Z"),
-			metadata: { id: "m1", title: "Zulu", type: "movie", releaseDate: "2026-01-01" },
+			position: 1,
+			status: "playable" as const,
+			addedAt: "2026-01-02T00:00:00.000Z",
+			metadata: { id: "m1", title: "Zulu", type: "movie" as const, releaseDate: "2026-01-01" },
 		},
 	],
 	total: 137,
@@ -41,12 +39,14 @@ const serverPage = {
 	limit: 48,
 	totalPages: 12,
 	hasMore: false,
+	hiddenCount: 0,
+	counts: { movie: 100, tv_show: 37 },
 };
 
 await mockClientResource({
-	me: {
-		getWatchlist: (query: WatchlistRequest) => {
-			requests.push(query);
+	playlists: {
+		listDefaultItems: (query?: WatchlistRequest) => {
+			requests.push(query ?? {});
 
 			return Promise.resolve(serverPage);
 		},
@@ -58,7 +58,7 @@ const { useWatchlist } = await import("@/client/hooks/use-watchlist");
 function Probe({ search }: { search: WatchlistPageSearch }) {
 	const { watchlist, metadata } = useWatchlist(search);
 
-	return <span data-testid="result">{`${watchlist.total}:${watchlist.page}:${metadata.length}`}</span>;
+	return <span data-testid="result">{`${watchlist.total ?? 0}:${watchlist.page}:${metadata.length}`}</span>;
 }
 
 function renderProbe(search: WatchlistPageSearch) {
@@ -79,8 +79,8 @@ registerDomSuite(() => {
 });
 
 describe("watchlist server query", () => {
-	test("sends search, type, sort, page and limit to one paginated request", async () => {
-		const view = renderProbe({ q: "matrix", type: "movie", sort: "updated", page: 3 });
+	test("sends search, type, page and limit to one paginated request", async () => {
+		const view = renderProbe({ q: "matrix", type: "movie", page: 3 });
 
 		await waitFor(() => expect(view.getByTestId("result").textContent).toBe("137:3:1"));
 
@@ -88,43 +88,31 @@ describe("watchlist server query", () => {
 		expect(requests[0]).toMatchObject({
 			q: "matrix",
 			type: "movie",
-			sortBy: "updatedAt",
-			sortOrder: "desc",
 			page: 3,
 			limit: 48,
-			hydrate: true,
+			include: ["metadata"],
 		});
-		expect(requests[0]?.fields).toContain("metadataId");
+		expect(requests[0]?.fields).toContain("title");
 	});
 
-	test("maps the default sort to createdAt and omits absent filters", async () => {
+	test("defaults to page 1 and omits absent filters", async () => {
 		const view = renderProbe({});
 
 		await waitFor(() => expect(view.getByTestId("result").textContent).toBe("137:3:1"));
 
-		expect(requests[0]).toMatchObject({ sortBy: "createdAt", sortOrder: "desc", page: 1, limit: 48, hydrate: true });
+		expect(requests[0]).toMatchObject({ page: 1, limit: 48, include: ["metadata"] });
 		expect(requests[0]?.q).toBeUndefined();
 		expect(requests[0]?.type).toBeUndefined();
 	});
 
-	test("maps each sort option to its server sort key and direction", async () => {
-		const expected = [
-			{ sort: "added", sortBy: "createdAt", sortOrder: "desc" },
-			{ sort: "updated", sortBy: "updatedAt", sortOrder: "desc" },
-			{ sort: "title", sortBy: "title", sortOrder: "asc" },
-			{ sort: "year", sortBy: "year", sortOrder: "desc" },
-			{ sort: "releaseDate", sortBy: "releaseDate", sortOrder: "desc" },
-		] as const;
+	test("a sort in the URL does not change the request: the default list is playlist-ordered", async () => {
+		const view = renderProbe({ sort: "title" });
 
-		for (const { sort, sortBy, sortOrder } of expected) {
-			const view = renderProbe({ sort });
+		await waitFor(() => expect(view.getByTestId("result").textContent).toBe("137:3:1"));
 
-			await waitFor(() => expect(view.getByTestId("result").textContent).toBe("137:3:1"));
-
-			expect(requests).toHaveLength(1);
-			expect(requests[0]).toMatchObject({ sortBy, sortOrder });
-			cleanup();
-			requests.length = 0;
-		}
+		expect(requests).toHaveLength(1);
+		expect(requests[0]).toMatchObject({ page: 1, limit: 48 });
+		expect(requests[0]).not.toHaveProperty("sortBy");
+		expect(requests[0]).not.toHaveProperty("sortOrder");
 	});
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { downloadListQuery } from "@/client/hooks/use-downloads";
-import { metadataCardFields, watchlistFields } from "@/client/utils/fields";
+import { metadataCardFields } from "@/client/utils/fields";
 import { discoveryKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
 import { USER_NAV_ITEMS } from "@/pages/user/components/sidebar/user-sidebar-items";
 import {
@@ -66,14 +66,11 @@ describe("my hub server query payloads", () => {
 		expect(metadataKeys.watchAgain(params)).not.toEqual(metadataKeys.popular(MY_HUB_TITLE_LIMIT));
 	});
 
-	it("asks for the first watchlist page only, hydrated for poster cards", () => {
+	it("asks for the first default-list page only, with metadata cards for posters", () => {
 		expect(watchlistPreviewQuery()).toEqual({
-			fields: watchlistFields,
-			hydrate: true,
+			fields: metadataCardFields,
 			limit: MY_HUB_TITLE_LIMIT,
 			page: 1,
-			sortBy: "createdAt",
-			sortOrder: "desc",
 		});
 		expect(watchlistKeys.items(watchlistPreviewQuery())).toEqual(["watchlist", "items", watchlistPreviewQuery()]);
 	});

@@ -14,15 +14,15 @@ const { reelvault } = await import("@/client/client");
 const { useWatchStatus } = await import("@/client/hooks/use-watch-status");
 
 const requests: string[][] = [];
-const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
+const originalGetAll = reelvault.metadata.list.bind(reelvault.metadata);
 
-reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
+reelvault.metadata.list = ((query?: { metadataIds?: string }) => {
 	requests.push((query?.metadataIds ?? "").split(","));
 
 	return Promise.resolve({
 		data: [
-			{ id: "title-0", state: { inWatchlist: false, status: "watched", progressPercent: null } },
-			{ id: "title-1", state: { inWatchlist: false, status: "in_progress", progressPercent: 40 } },
+			{ id: "title-0", state: { inDefaultList: false, status: "watched", progressPercent: null } },
+			{ id: "title-1", state: { inDefaultList: false, status: "in_progress", progressPercent: 40 } },
 		],
 		page: 1,
 		limit: 500,
@@ -30,14 +30,14 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 		totalPages: 1,
 		hasMore: false,
 	});
-}) as typeof reelvault.metadata.getAll;
+}) as typeof reelvault.metadata.list;
 
 function Card({
 	metadataId,
 	state,
 }: {
 	metadataId: string;
-	state?: { inWatchlist: boolean; status: "unwatched" | "in_progress" | "watched"; progressPercent: number | null };
+	state?: { inDefaultList: boolean; status: "unwatched" | "in_progress" | "watched"; progressPercent: number | null };
 }) {
 	const { status, progressPercent } = useWatchStatus(metadataId, state);
 
@@ -52,14 +52,15 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.metadata.getAll = originalGetAll;
+	reelvault.metadata.list = originalGetAll;
 });
 registerDomSuite();
 
 describe("poster watch status", () => {
 	test("sixty cards that mount together load their status with one request", async () => {
+		const client = new QueryClient();
 		const view = render(
-			<QueryClientProvider client={new QueryClient()}>
+			<QueryClientProvider client={client}>
 				<ul>
 					{TITLE_IDS.map((metadataId) => (
 						<Card key={metadataId} metadataId={metadataId} />
@@ -73,13 +74,16 @@ describe("poster watch status", () => {
 		expect(requests).toEqual([TITLE_IDS]);
 		expect(view.getByTestId("title-1").textContent).toBe("in_progress:40");
 		expect(view.getByTestId("title-2").textContent).toBe("unwatched:none");
+		// All sixty cards read the ONE shared batch entry, not one entry per card.
+		expect(client.getQueryCache().getAll()).toHaveLength(1);
+		expect(client.getQueryCache().getAll()[0]?.queryKey).toEqual(["me", "playback", "progress", "title-state"]);
 	});
 
 	test("a row-carried state seeds the first mount without any request", async () => {
 		const view = render(
 			<QueryClientProvider client={new QueryClient()}>
 				<ul>
-					<Card metadataId="title-0" state={{ inWatchlist: false, status: "watched", progressPercent: null }} />
+					<Card metadataId="title-0" state={{ inDefaultList: false, status: "watched", progressPercent: null }} />
 				</ul>
 			</QueryClientProvider>,
 		);

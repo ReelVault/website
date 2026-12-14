@@ -33,7 +33,7 @@ const FILE = {
 
 await mockClientResource({
 	media: {
-		getAll: () => (filesFail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: [FILE], total: 1 })),
+		list: () => (filesFail ? Promise.reject(new Error("offline")) : Promise.resolve({ data: [FILE], total: 1 })),
 	},
 });
 
