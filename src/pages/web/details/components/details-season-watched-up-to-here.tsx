@@ -33,7 +33,7 @@ export function SeasonWatchedUpToHere({
 	const markUpToHere = () => {
 		if (upToFileIds.length === 0 || isSettingWatchState) return;
 
-		detach(setWatchState({ mediaFileIds: upToFileIds, watched: true }));
+		detach(setWatchState({ ids: upToFileIds, watched: true }));
 	};
 
 	// `w` is free in the player shortcuts, and this component only lives on the
@@ -46,7 +46,7 @@ export function SeasonWatchedUpToHere({
 		}
 
 		const shortcutAction = () => {
-			detach(setWatchState({ mediaFileIds: upToFileKey.split(","), watched: true }));
+			detach(setWatchState({ ids: upToFileKey.split(","), watched: true }));
 		};
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.key.toLowerCase() !== "w" || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;

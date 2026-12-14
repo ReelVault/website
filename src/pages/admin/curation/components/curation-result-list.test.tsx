@@ -20,8 +20,8 @@ describe("curation bulk actions", () => {
 		const view = render(
 			<CurationResultList
 				results={[
-					{ id: "/media/Show S01E01.mkv", ok: true, mediaFileId: null },
-					{ id: "/media/Missing.mkv", ok: false, code: "admin.curation.finding_not_found" },
+					{ id: "/media/Show S01E01.mkv", status: "ok", mediaFileId: null },
+					{ id: "/media/Missing.mkv", status: "error", code: "admin.curation.finding_not_found" },
 				]}
 			/>,
 		);

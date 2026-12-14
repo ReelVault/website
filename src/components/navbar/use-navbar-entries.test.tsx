@@ -85,7 +85,7 @@ describe("viewer-driven navigation", () => {
 		setViewer(
 			bootstrapFixture({
 				navigation: ADMIN_NAVIGATION,
-				session: { ...SESSION, permissions: ["admin.access", "playback.play", "watchlist.manage.own"] },
+				session: { ...SESSION, permissions: ["admin.access", "playback.play", "playlists.manage.own"] },
 			}),
 		);
 		await settleViewer();

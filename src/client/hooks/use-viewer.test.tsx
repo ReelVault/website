@@ -86,13 +86,13 @@ describe("viewer query options", () => {
 
 describe("useViewer", () => {
 	test("reads permissions, capabilities and navigation from the bootstrap payload", async () => {
-		const payload = bootstrapFor("user", ["playback.play", "watchlist.manage.own"], { downloads: true });
+		const payload = bootstrapFor("user", ["playback.play", "playlists.manage.own"], { downloads: true });
 		stubViewer(payload);
 
 		const { result } = renderHook(() => useViewer(), { wrapper });
 		await waitFor(() => expect(result.current.viewer).not.toBeNull());
 
-		expect(result.current.permissions).toEqual(["playback.play", "watchlist.manage.own"]);
+		expect(result.current.permissions).toEqual(["playback.play", "playlists.manage.own"]);
 		expect(result.current.capabilities).toEqual({ downloads: true });
 		expect(result.current.navigation).toEqual(payload.navigation);
 		expect(result.current.setup).toEqual(payload.setup);

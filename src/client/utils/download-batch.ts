@@ -27,7 +27,7 @@ export function summarizeBulkResults(results: readonly DownloadItemResult[]): Do
 	const failures: DownloadBatchFailure[] = [];
 
 	for (const result of results) {
-		if (result.ok) succeeded.push(result.id);
+		if (result.status === "ok") succeeded.push(result.id);
 		else failures.push({ id: result.id, code: result.code ?? "downloads.bulk_failed" });
 	}
 

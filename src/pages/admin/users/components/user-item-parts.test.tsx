@@ -75,8 +75,8 @@ describe("admin user actions", () => {
 
 	test("self and last-admin reasons disable the controls and stay visible", () => {
 		const user = adminUser({
-			manage: { allowed: false, reason: "user.self" },
-			delete: { allowed: false, reason: "user.last_admin" },
+			manage: { allowed: false, code: "user.self" },
+			delete: { allowed: false, code: "user.last_admin" },
 		});
 		const view = render(<UserActionsComponent user={user} isUpdating={false} onToggleBan={noop} onToggleRole={noop} onDelete={noop} />);
 

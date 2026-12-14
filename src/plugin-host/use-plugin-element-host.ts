@@ -1,3 +1,4 @@
+import type { RealtimeEventName, RealtimePayload } from "@reelvault/sdk";
 import {
 	PLUGIN_UI_PROTOCOL_VERSION,
 	type PluginUiApi,
@@ -156,7 +157,7 @@ function createHost(pluginId: string, refs: HostRefs): PluginUiHost {
 				refs.disposers.current.delete(off);
 			};
 		},
-		onEvent(event: string, listener: (payload: unknown) => void) {
+		onEvent<E extends RealtimeEventName>(event: E, listener: (payload: RealtimePayload<E>) => void) {
 			const off = realtimeConnection.subscribe(event, listener);
 			refs.disposers.current.add(off);
 

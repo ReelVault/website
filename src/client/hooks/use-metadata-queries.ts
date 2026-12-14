@@ -2,12 +2,10 @@ import type {
 	MetadataByIdResponse,
 	MetadataInclude,
 	MetadataListInclude,
+	MetadataListItem,
 	MetadataSorting,
-	MetadataState,
 	MetadataType,
-	MetadataWithRelation,
-	PaginatedResponse,
-	SelectFields,
+	Page,
 } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
@@ -18,7 +16,6 @@ import {
 	metadataCastFields,
 	metadataDetailsFields,
 	metadataInfoFields,
-	type SelectListFields,
 } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { metadataKeys } from "../utils/query-keys";
@@ -40,13 +37,11 @@ export function useMetadata(metadataId: string) {
  * companies, keywords and images included) plus the profile `state`, via the by-id read. Action
  * decisions come from their own by-id `include=actions` query below; smart play, playback progress
  * and the viewer's rating are separate small queries owned by their sections, so the hero paints on
- * this row alone. The provider rows ride `include=externalIds`.
+ * this row alone. The provider rows ride `include=externalIds`. `fields`
+ * projects only the core row, while every `include` fragment rides in full
+ * and stays optional in the type — it is present only when asked for.
  */
-export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> & {
-	state?: MetadataState;
-	/** The provider rows ride `include=externalIds`; the SDK types the fragment optional. */
-	externalIds?: MetadataWithRelation["providers"];
-};
+export type DetailsMetadata = MetadataByIdResponse<typeof detailsMetadataFields>;
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
 const DETAILS_INCLUDES: MetadataInclude[] = [
@@ -130,8 +125,12 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 	});
 }
 
-/** A collection row projected like a card, plus the profile state. */
-export type CollectionMetadataRow = SelectListFields<typeof metadataInfoFields> & { state?: MetadataState };
+/**
+ * A collection row projected like a card: the SDK list row under the info
+ * fields, with its `include` fragments (`state`, `genres`, `images`, `rating`)
+ * optional in the type and present when asked for.
+ */
+export type CollectionMetadataRow = MetadataListItem<typeof metadataInfoFields>;
 
 export const metadataCollectionQueryOptions = (
 	collectionId?: string,
@@ -144,7 +143,7 @@ export const metadataCollectionQueryOptions = (
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
 		// The collection page, timeline and playback order all treat this as
 		// the whole collection, so a default first page must not truncate it.
-		queryFn: async (): Promise<PaginatedResponse<CollectionMetadataRow>> =>
+		queryFn: async (): Promise<Page<CollectionMetadataRow>> =>
 			fetchAllPages((page) =>
 				reelvault.metadata.getAll({
 					collectionIds: collectionId,

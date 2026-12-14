@@ -14,8 +14,8 @@ import {
 /** Every mounted card's profile state in one normalized map — the single shared cache entry. */
 export type TitleStateMap = Readonly<Record<string, MetadataState>>;
 
-/** No server state row for the title: unwatched and off the watchlist. */
-export const UNWATCHED_TITLE_STATE: MetadataState = { inWatchlist: false, status: "unwatched", progressPercent: null };
+/** No server state row for the title: unwatched and off the default list. */
+export const UNWATCHED_TITLE_STATE: MetadataState = { inDefaultList: false, status: "unwatched", progressPercent: null };
 
 const titleStatesKey = mePlaybackKeys.titleStates();
 const titleStatesHash = hashKey(titleStatesKey);

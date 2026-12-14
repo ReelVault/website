@@ -27,13 +27,13 @@ let toggleGate = deferred<unknown>();
 let markGate = deferred<unknown>();
 
 interface ServerState {
-	inWatchlist: boolean;
+	inDefaultList: boolean;
 	status: "unwatched" | "in_progress" | "watched";
 	progressPercent: number | null;
 }
 const serverStates: Record<string, ServerState> = {
-	"title-a": { inWatchlist: false, status: "unwatched", progressPercent: null },
-	"title-b": { inWatchlist: false, status: "unwatched", progressPercent: null },
+	"title-a": { inDefaultList: false, status: "unwatched", progressPercent: null },
+	"title-b": { inDefaultList: false, status: "unwatched", progressPercent: null },
 };
 const toggled: string[] = [];
 
@@ -43,14 +43,6 @@ await mockClientResource({
 		get: () => Promise.resolve({ user: { id: "user-1" }, profile: null }),
 		getPermissions: () => Promise.resolve({ permissions: [], capabilities: {} }),
 		getPlaybackSuggestions: (metadataId: string) => Promise.resolve({ suggestion: { mediaFileId: `file-${metadataId}` } }),
-		addToWatchlist: (metadataId: string) => {
-			toggled.push(metadataId);
-			const row = serverStates[metadataId];
-			if (row) serverStates[metadataId] = { ...row, inWatchlist: true };
-
-			return toggleGate.promise;
-		},
-		removeFromWatchlist: () => Promise.resolve(),
 		updatePlaybackProgress: (mediaFileId: string) => {
 			const metadataId = mediaFileId.replace("file-", "");
 			const row = serverStates[metadataId];
@@ -59,6 +51,16 @@ await mockClientResource({
 			return markGate.promise;
 		},
 		resetPlaybackProgress: () => Promise.resolve(),
+	},
+	playlists: {
+		addToDefaultList: (metadataId: string) => {
+			toggled.push(metadataId);
+			const row = serverStates[metadataId];
+			if (row) serverStates[metadataId] = { ...row, inDefaultList: true };
+
+			return toggleGate.promise;
+		},
+		removeFromDefaultList: () => Promise.resolve(),
 	},
 	metadata: {
 		getAll: (query: { metadataIds?: string }) => {
@@ -113,8 +115,8 @@ function renderGrid(client: QueryClient) {
 afterEach(() => {
 	cleanup();
 	toggled.length = 0;
-	serverStates["title-a"] = { inWatchlist: false, status: "unwatched", progressPercent: null };
-	serverStates["title-b"] = { inWatchlist: false, status: "unwatched", progressPercent: null };
+	serverStates["title-a"] = { inDefaultList: false, status: "unwatched", progressPercent: null };
+	serverStates["title-b"] = { inDefaultList: false, status: "unwatched", progressPercent: null };
 	toggleGate = deferred<unknown>();
 	markGate = deferred<unknown>();
 });
@@ -140,8 +142,8 @@ describe("MetadataCardActionsProvider", () => {
 				.filter((q) => q.queryHash === hashKey(mePlaybackKeys.titleStates())),
 		).toHaveLength(1);
 		expect(client.getQueryData(mePlaybackKeys.titleStates())).toMatchObject({
-			"title-a": { inWatchlist: false },
-			"title-b": { inWatchlist: false },
+			"title-a": { inDefaultList: false },
+			"title-b": { inDefaultList: false },
 		});
 
 		fireEvent.click(view.getByRole("button", { name: "toggle-title-a" }));

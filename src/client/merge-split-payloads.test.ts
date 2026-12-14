@@ -56,8 +56,8 @@ const mergeCounts: MergeCounts = {
 	collectionsSkipped: 0,
 	providerRatingsMoved: 1,
 	providerRatingsSkipped: 0,
-	watchlistMoved: 2,
-	watchlistSkipped: 0,
+	playlistItemsMoved: 2,
+	playlistItemsSkipped: 0,
 	userRatingsMoved: 2,
 	userRatingsSkipped: 0,
 	progressMoved: 5,
@@ -74,7 +74,7 @@ const splitCounts: SplitCounts = {
 	moviesCreated: 0,
 	collectionsCopied: 1,
 	providerRatingsCopied: 1,
-	watchlistCopied: 0,
+	playlistItemsCopied: 0,
 	userRatingsCopied: 0,
 	progressMoved: 3,
 	historyMoved: 4,
@@ -95,13 +95,13 @@ describe("metadata merge", () => {
 		await reelvault.admin.previewMetadataMerge("target-1", buildMergeBody(["source-1", "source-1"]));
 
 		expect(requests[0]?.method).toBe("POST");
-		expect(requests[0]?.url).toContain("/admin/metadata/target-1/merge");
+		expect(requests[0]?.url).toContain("/metadata/target-1/merge");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ sourceIds: ["source-1"], dryRun: true });
 
 		requests.length = 0;
 		responseBody = { applied: true, targetId: "target-1", sourceIds: ["source-1"], summary: "ok", counts: mergeCounts, conflicts: [] };
 		await reelvault.admin.mergeMetadata("target-1", buildMergeBody(["source-1"]));
-		expect(requests[0]?.url).toContain("/admin/metadata/target-1/merge");
+		expect(requests[0]?.url).toContain("/metadata/target-1/merge");
 		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ sourceIds: ["source-1"] });
 	});
@@ -120,14 +120,14 @@ describe("metadata split", () => {
 		};
 		await reelvault.admin.previewMetadataSplit("target-1", buildSplitBody("folder", " /media/shows "));
 
-		expect(requests[0]?.url).toContain("/admin/metadata/target-1/split");
+		expect(requests[0]?.url).toContain("/metadata/target-1/split");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "folder", pathPrefix: "/media/shows", dryRun: true });
 
 		requests.length = 0;
 		await reelvault.admin.splitMetadata("target-1", buildSplitBody("library", "/media/shows"));
-		expect(requests[0]?.url).toContain("/admin/metadata/target-1/split");
+		expect(requests[0]?.url).toContain("/metadata/target-1/split");
 		expect(requests[0]?.url).not.toContain("/preview");
-		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "library" });
+		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "library", dryRun: false });
 	});
 
 	test("stable merge and split failures translate with the server parameters", () => {

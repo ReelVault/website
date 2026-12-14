@@ -18,7 +18,6 @@ export interface ProfilePreferencesState {
 	preferHearingImpaired: boolean;
 	continueWatchingMinutes: number;
 	resumeRewindSeconds: number;
-	watchlistAutoRemoveWatched: boolean;
 	hideRatingOverlay: boolean;
 	hdrMode: "auto" | "toneMapToSdr";
 	maxStreamingBitrateKbps: number;
@@ -49,7 +48,6 @@ export const EMPTY_PREFERENCES: ProfilePreferencesState = {
 	preferHearingImpaired: false,
 	continueWatchingMinutes: 2,
 	resumeRewindSeconds: 0,
-	watchlistAutoRemoveWatched: false,
 	hideRatingOverlay: false,
 	hdrMode: "auto",
 	maxStreamingBitrateKbps: 0,
@@ -78,7 +76,6 @@ export const PREFERENCE_STATE_KEYS = [
 	"preferHearingImpaired",
 	"continueWatchingMinutes",
 	"resumeRewindSeconds",
-	"watchlistAutoRemoveWatched",
 	"hideRatingOverlay",
 	"hdrMode",
 	"maxStreamingBitrateKbps",
@@ -120,7 +117,6 @@ export function toPreferencesState(value: ProfilePreferences): ProfilePreference
 		preferHearingImpaired: value.preferHearingImpaired,
 		continueWatchingMinutes: value.continueWatchingMinutes,
 		resumeRewindSeconds: value.resumeRewindSeconds,
-		watchlistAutoRemoveWatched: value.watchlistAutoRemoveWatched,
 		hideRatingOverlay: value.hideRatingOverlay,
 		hdrMode: value.hdrMode,
 		maxStreamingBitrateKbps: value.maxStreamingBitrateKbps,

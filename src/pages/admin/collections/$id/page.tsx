@@ -113,7 +113,7 @@ export default function AdminCollectionEditorPage() {
 					title: item.title,
 					type: item.type,
 					releaseDate: item.releaseDate,
-					images: item.images.map((image) => ({
+					images: (item.images ?? []).map((image) => ({
 						imageType: image.imageType,
 						data: image.data ? { id: image.data.id, updatedAt: image.data.updatedAt } : null,
 					})),

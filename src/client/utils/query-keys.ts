@@ -7,7 +7,6 @@ import type {
 	MetadataSorting,
 	MetadataType,
 	SubtitleSorting,
-	WatchlistSorting,
 	WorkerJobState,
 	WorkerStatusFilter,
 } from "@reelvault/sdk";
@@ -91,14 +90,7 @@ export const libraryKeys = {
 
 export const watchlistKeys = {
 	all: ["watchlist"] as const,
-	items: (params: {
-		q?: string;
-		type?: MetadataType;
-		sortBy: NonNullable<WatchlistSorting["sortBy"]>;
-		sortOrder: NonNullable<WatchlistSorting["sortOrder"]>;
-		page: number;
-		limit: number;
-	}) => [...watchlistKeys.all, "items", params] as const,
+	items: (params: { q?: string; type?: MetadataType; page: number; limit: number }) => [...watchlistKeys.all, "items", params] as const,
 	itemsAll: () => [...watchlistKeys.all, "items"] as const,
 	count: (params: { q?: string; type: MetadataType }) => [...watchlistKeys.all, "count", params] as const,
 	countsAll: () => [...watchlistKeys.all, "count"] as const,

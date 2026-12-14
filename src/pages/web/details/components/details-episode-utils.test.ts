@@ -9,7 +9,7 @@ import {
 type Episode = SeasonWithEpisodes["episodes"][number];
 
 function file(id: string) {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
 		id,
@@ -35,7 +35,7 @@ function file(id: string) {
 }
 
 function episode(id: string, episodeNumber: number, withFile = false): Episode {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
 		id,

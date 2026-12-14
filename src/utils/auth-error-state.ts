@@ -2,11 +2,15 @@ import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/clien
 
 export type AuthErrorKind = "network" | "expired" | "denied" | "other";
 
-/** Server-owned codes that mean the session is over (status 401 is the wire-level form). */
-const EXPIRED_CODES: ReadonlySet<string> = new Set(["unauthorized", "auth_required", "auth_session_expired", "session_expired"]);
+/**
+ * Server-owned codes that mean the session is over (status 401 is the
+ * wire-level form). `ReelVaultError.code` carries only catalogued dotted
+ * codes, so these are the SDK wire values, not normalized message keys.
+ */
+const EXPIRED_CODES: ReadonlySet<string> = new Set(["unauthorized", "auth.required", "auth.session_invalid", "auth.session_not_found"]);
 
 /** Server-owned codes that mean the signed-in user may not use the resource. */
-const DENIED_CODES: ReadonlySet<string> = new Set(["forbidden", "auth_not_allowed", "permission_denied"]);
+const DENIED_CODES: ReadonlySet<string> = new Set(["forbidden", "permission.denied"]);
 
 /**
  * Classifies a bootstrap/auth failure from the server status and error code.

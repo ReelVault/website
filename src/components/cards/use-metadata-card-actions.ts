@@ -45,7 +45,7 @@ export function useMetadataCardActions(metadata: MetadataCardTarget) {
 	const suggestion = streamData?.suggestion;
 
 	const titleState = useTitleState(metadata.id, metadata.state);
-	const isOnWatchlist = titleState?.inWatchlist ?? false;
+	const isOnWatchlist = titleState?.inDefaultList ?? false;
 	const isWatched = titleState?.status === "watched";
 
 	const handleInteract = () => {

@@ -6,7 +6,7 @@ import type {
 	MetadataGroupBy,
 	MetadataSorting,
 	MetadataWithRelation,
-	PaginatedResponse,
+	Page,
 	SelectFields,
 } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -43,7 +43,7 @@ const GENRE_TOTAL = 130;
 
 function envelopeFor<F extends string>(
 	query: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
-): PaginatedResponse<SelectFields<MetadataWithRelation, F>> {
+): Page<SelectFields<MetadataWithRelation, F>> {
 	requests.push({ cursor: query.cursor, page: query.page ?? 1 });
 	const index = typeof query.cursor === "string" ? PAGE_CURSORS.indexOf(query.cursor) : (query.page ?? 1) - 1;
 	if (index < 0 || index >= TOTAL_PAGES) throw new Error(`unexpected page param: ${JSON.stringify(query)}`);

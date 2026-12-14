@@ -40,8 +40,8 @@ function mergeKindLabel(kind: MergeConflictKind): string {
 			return m.admin_metadata_merge_conflict_collection();
 		case "provider_rating":
 			return m.admin_metadata_merge_conflict_provider_rating();
-		case "watchlist":
-			return m.admin_metadata_merge_conflict_watchlist();
+		case "playlist_item":
+			return m.admin_metadata_merge_conflict_playlist_item();
 		case "user_rating":
 			return m.admin_metadata_merge_conflict_user_rating();
 		default:

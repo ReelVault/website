@@ -1,4 +1,4 @@
-import type { BulkDeleteResult, BulkRefreshResult } from "@reelvault/sdk";
+import type { BulkResult } from "@reelvault/sdk";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
@@ -19,7 +19,7 @@ export function chunkIds(ids: readonly string[], size = BULK_REFRESH_CHUNK_SIZE)
 }
 
 interface UseBulkRefreshOptions {
-	send: (ids: string[]) => Promise<BulkRefreshResult>;
+	send: (ids: string[]) => Promise<BulkResult>;
 	invalidationKeys: ReadonlyArray<readonly unknown[]>;
 	successMessage: (count: number) => string;
 }
@@ -37,7 +37,7 @@ export function useBulkRefresh({ send, invalidationKeys, successMessage }: UseBu
 			for (const chunk of chunkIds(ids)) {
 				const { results } = await send(chunk);
 				for (const result of results) {
-					if (result.ok) outcome.succeeded += 1;
+					if (result.status === "ok") outcome.succeeded += 1;
 					else outcome.failed += 1;
 				}
 			}
@@ -64,7 +64,7 @@ export interface BulkDeleteStreamBlock {
 }
 
 interface UseBulkDeleteOptions {
-	send: (ids: string[], force: boolean) => Promise<BulkDeleteResult>;
+	send: (ids: string[], force: boolean) => Promise<BulkResult>;
 	invalidationKeys: ReadonlyArray<readonly unknown[]>;
 	successMessage: (count: number) => string;
 }
@@ -85,7 +85,7 @@ export function useBulkDelete({ send, invalidationKeys, successMessage }: UseBul
 				try {
 					const { results } = await send(chunk, force);
 					for (const result of results) {
-						if (result.ok) outcome.succeeded += 1;
+						if (result.status === "ok") outcome.succeeded += 1;
 						else outcome.failed += 1;
 					}
 				} catch (error) {

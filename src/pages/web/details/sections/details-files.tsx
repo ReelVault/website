@@ -7,6 +7,7 @@ import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMediaFilesByMetadata, useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
+import { QuerySection } from "@/components/query-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -39,9 +40,17 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 	const playReasonIdBase = useId();
 
 	if (files === undefined) {
-		// Pending is not a failure: nothing has settled yet, so the section stays absent
-		// (like a ≤1-file title) instead of flashing the fetch-failed state on every cold read.
-		if (isPending) return null;
+		// Pending is not a failure: nothing has settled yet, so the section shows its
+		// skeleton (shared with QuerySection) instead of flashing the fetch-failed state.
+		if (isPending) {
+			return (
+				<DetailsSection title={m.web_available_video_versions()}>
+					<QuerySection data={files} isPending isError={false}>
+						{() => null}
+					</QuerySection>
+				</DetailsSection>
+			);
+		}
 
 		return (
 			<DetailsSection title={m.web_available_video_versions()}>

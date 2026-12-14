@@ -67,7 +67,7 @@ export function DetailsEpisodes({
 	const markSeason = (watched: boolean) => {
 		if (seasonFileIds.length === 0) return;
 
-		detach(setWatchState({ mediaFileIds: seasonFileIds, watched }));
+		detach(setWatchState({ ids: seasonFileIds, watched }));
 	};
 
 	const handleToggleWatched = (mediaFileId: string, isWatched: boolean, duration?: number) => {

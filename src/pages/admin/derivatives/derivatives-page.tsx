@@ -1,4 +1,4 @@
-import type { TrickplayOrphanDeleteResult, TrickplayStorageMigrationResult } from "@reelvault/sdk";
+import type { BulkStatus, TrickplayOrphanDeleteResult, TrickplayStorageMigrationResult } from "@reelvault/sdk";
 import { AlertTriangle, CheckCircle2, Clapperboard, FolderTree, HardDrive, RefreshCw, Wand2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useCleanupOrphanTrickplay, useDerivativesSummary, useMigrateTrickplayStorage } from "@/client/hooks/use-admin-derivatives";
@@ -12,11 +12,11 @@ import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { translateCode } from "@/utils/translate-error";
 
-const MIGRATION_STATUS_LABELS: Record<TrickplayStorageMigrationResult["items"][number]["status"], () => string> = {
-	moved: () => m.admin_derivatives_status_moved(),
+const MIGRATION_STATUS_LABELS: Record<BulkStatus, () => string> = {
+	ok: () => m.admin_derivatives_status_moved(),
 	skipped: () => m.admin_derivatives_status_skipped(),
-	"dry-run": () => m.admin_derivatives_status_dry_run(),
-	failed: () => m.admin_derivatives_status_failed(),
+	wouldApply: () => m.admin_derivatives_status_dry_run(),
+	error: () => m.admin_derivatives_status_failed(),
 };
 
 export default function AdminDerivativesPage() {
@@ -135,9 +135,9 @@ export default function AdminDerivativesPage() {
 				{migration && previewedTarget === target && (
 					<div className="mt-4 flex flex-col gap-1 text-xs">
 						<span className="text-muted-foreground">{m.admin_derivatives_result()}</span>
-						{migration.items.map((item) => (
-							<div key={item.mediaFileId} className="font-mono">
-								{`${item.mediaFileId} — ${MIGRATION_STATUS_LABELS[item.status]()}${
+						{migration.results.map((item) => (
+							<div key={item.id} className="font-mono">
+								{`${item.id} — ${MIGRATION_STATUS_LABELS[item.status]()}${
 									item.code ? ` (${translateCode(item.code, m.admin_derivatives_code_unknown())})` : ""
 								}`}
 							</div>

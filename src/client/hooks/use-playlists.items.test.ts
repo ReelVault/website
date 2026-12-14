@@ -17,7 +17,7 @@ await mock.module("@/client/client", () => ({
 							position: 0,
 							status: "playable",
 							addedAt: "2026-01-01T00:00:00.000Z",
-							metadata: { id: "movie-1", title: "Heat", state: { inWatchlist: true, status: "watched", progressPercent: 100 } },
+							metadata: { id: "movie-1", title: "Heat", state: { inDefaultList: true, status: "watched", progressPercent: 100 } },
 						},
 					],
 				});
@@ -46,7 +46,7 @@ test("reads a playlist's items with their cards in one request without seeding p
 		titleStates: client.getQueryData(mePlaybackKeys.titleStates()),
 	}).toMatchObject({
 		calls: [["playlist-1", { limit: 500, include: ["metadata", "state"] }]],
-		rowState: { inWatchlist: true, status: "watched", progressPercent: 100 },
+		rowState: { inDefaultList: true, status: "watched", progressPercent: 100 },
 		titleStates: undefined,
 	});
 });

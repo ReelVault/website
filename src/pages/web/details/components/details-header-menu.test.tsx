@@ -32,13 +32,13 @@ const ADMIN_ACTIONS: ResourceActions = {
 };
 
 const REGULAR_USER_ACTIONS: ResourceActions = {
-	play: { allowed: false, reason: "play.no_files" },
-	download: { allowed: false, reason: "download.disabled" },
-	edit: { allowed: false, reason: "permission.denied" },
-	delete: { allowed: false, reason: "permission.denied" },
-	refresh: { allowed: false, reason: "permission.denied" },
-	identify: { allowed: false, reason: "permission.denied" },
-	manage: { allowed: false, reason: "permission.denied" },
+	play: { allowed: false, code: "play.no_files" },
+	download: { allowed: false, code: "download.disabled" },
+	edit: { allowed: false, code: "permission.denied" },
+	delete: { allowed: false, code: "permission.denied" },
+	refresh: { allowed: false, code: "permission.denied" },
+	identify: { allowed: false, code: "permission.denied" },
+	manage: { allowed: false, code: "permission.denied" },
 };
 
 function renderMenu(

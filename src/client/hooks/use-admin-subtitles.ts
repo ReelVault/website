@@ -91,7 +91,7 @@ export function useBulkDeleteSubtitles() {
 			for (const chunk of chunkIds(subtitleIds, BULK_DELETE_CHUNK_SIZE)) {
 				const { results } = await reelvault.subtitles.bulkDelete(chunk);
 				for (const result of results) {
-					if (result.ok) deletedIds.push(result.id);
+					if (result.status === "ok") deletedIds.push(result.id);
 					else failed += 1;
 				}
 			}

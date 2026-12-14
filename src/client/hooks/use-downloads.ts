@@ -206,8 +206,8 @@ export function useQueueSmartDownloads() {
 
 	return useMutation({
 		mutationFn: async (payload: Omit<SmartDownloadBody, "scope" | "dryRun">) => await reelvault.downloads.queueSmart(payload),
-		onSuccess: async ({ results }) => {
-			toast.success(m.toast_downloads_smart_queued({ count: results.filter((result) => result.ok).length }));
+		onSuccess: async ({ summary }) => {
+			toast.success(m.toast_downloads_smart_queued({ count: summary.ok }));
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() }),
 				queryClient.invalidateQueries({ queryKey: downloadKeys.smartPlanAll() }),
@@ -227,7 +227,7 @@ export function useDownloadBulkAction() {
 		mutationFn: async ({ jobIds, action }: { jobIds: readonly string[]; action: DownloadBulkAction }) => {
 			const results: DownloadItemResult[] = [];
 			for (const chunk of chunkDownloadIds(jobIds)) {
-				const response = await reelvault.downloads.bulk({ action, jobIds: [...chunk] });
+				const response = await reelvault.downloads.bulk({ action, ids: [...chunk] });
 				results.push(...response.results);
 			}
 
@@ -270,8 +270,8 @@ export function useQueueSeasonDownload() {
 		mutationFn: async (payload: { seasonId: string; quality: DownloadQuality; force?: boolean }) => {
 			return await reelvault.downloads.queueSeason(payload);
 		},
-		onSuccess: async ({ results }) => {
-			toast.success(m.toast_download_season_queued({ count: results.filter((result) => result.ok).length }));
+		onSuccess: async ({ summary }) => {
+			toast.success(m.toast_download_season_queued({ count: summary.ok }));
 			await queryClient.invalidateQueries({ queryKey: downloadKeys.listAll() });
 		},
 		onError: (error) => {

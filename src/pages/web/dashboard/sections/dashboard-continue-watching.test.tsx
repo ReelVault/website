@@ -22,26 +22,18 @@ interface CardProps {
 	onDismiss?: (item: ContinueWatchingItem) => void;
 	onRestore?: (item: ContinueWatchingItem) => void;
 	onReset?: (mediaFileId: string) => void;
-	onTogglePin?: (item: ContinueWatchingItem) => void;
 }
 
-function MockCard({ item, onDismiss, onRestore, onReset, onTogglePin }: CardProps) {
+function MockCard({ item, onDismiss, onRestore, onReset }: CardProps) {
 	return (
 		<div data-testid={`card-${item.mediaFileId}`}>
 			<span>{item.metadata.title}</span>
-			{item.pinned ? <span data-testid={`pinned-${item.mediaFileId}`}>pinned</span> : null}
 			{onRestore ? (
 				<button type="button" onClick={() => onRestore(item)}>{`restore-${item.mediaFileId}`}</button>
 			) : (
 				<button type="button" onClick={() => onDismiss?.(item)}>{`dismiss-${item.mediaFileId}`}</button>
 			)}
-			{onTogglePin ? (
-				<button
-					type="button"
-					data-testid={`${item.pinned ? "unpin" : "pin"}-${item.mediaFileId}`}
-					onClick={() => onTogglePin(item)}
-				>{`${item.pinned ? "unpin" : "pin"}-${item.mediaFileId}`}</button>
-			) : null}
+
 			{onReset ? <button type="button" onClick={() => onReset(item.mediaFileId)}>{`remove-${item.mediaFileId}`}</button> : null}
 		</div>
 	);
@@ -77,7 +69,6 @@ function makeItem(id: string, title: string, dismissedAt?: string): ContinueWatc
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
-		pinned: false,
 		...(dismissedAt === undefined ? {} : { dismissedAt }),
 	};
 }
@@ -87,11 +78,8 @@ const PAUSED = makeItem("b", "Paused title", "2026-11-28T10:00:00.000Z");
 
 let rows: ContinueWatchingItem[] = [FIRST, PAUSED];
 const requests: ContinueWatchingQuery[] = [];
-const restoreCalls: Array<[string, { position: number }]> = [];
+const restoreCalls: Array<[string, { dismissed?: boolean }]> = [];
 const resetCalls: string[] = [];
-const pinCalls: string[] = [];
-const unpinCalls: string[] = [];
-let pinFails = false;
 
 await mockClientResource({
 	me: {
@@ -99,29 +87,16 @@ await mockClientResource({
 			requests.push(typeof query === "number" ? { limit: query } : (query ?? {}));
 			return Promise.resolve({ data: rows.map((row) => ({ ...row })) });
 		},
-		dismissContinueWatching: (metadataId: string) => {
-			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, dismissedAt: "2026-11-29T10:00:00.000Z" } : row));
-			return Promise.resolve({ success: true as const });
+		updateContinueWatchingState: (metadataId: string, state: { dismissed?: boolean }) => {
+			if (state.dismissed === false) restoreCalls.push([metadataId, state]);
+			rows = rows.map((row) =>
+				row.metadata.id === metadataId ? { ...row, dismissedAt: state.dismissed === false ? null : "2026-11-29T10:00:00.000Z" } : row,
+			);
+			return Promise.resolve();
 		},
 		resetPlaybackProgress: (mediaFileId: string) => {
 			resetCalls.push(mediaFileId);
 			rows = rows.filter((row) => row.mediaFileId !== mediaFileId);
-			return Promise.resolve({ success: true as const });
-		},
-		updatePlaybackProgress: (mediaFileId: string, body: { position: number }) => {
-			restoreCalls.push([mediaFileId, body]);
-			rows = rows.map((row) => (row.mediaFileId === mediaFileId ? { ...row, dismissedAt: null } : row));
-			return Promise.resolve({ success: true as const });
-		},
-		pinContinueWatching: (metadataId: string) => {
-			pinCalls.push(metadataId);
-			if (pinFails) return Promise.reject(new Error("pin failed"));
-			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: true } : row));
-			return Promise.resolve({ success: true as const });
-		},
-		unpinContinueWatching: (metadataId: string) => {
-			unpinCalls.push(metadataId);
-			rows = rows.map((row) => (row.metadata.id === metadataId ? { ...row, pinned: false } : row));
 			return Promise.resolve({ success: true as const });
 		},
 	},
@@ -153,9 +128,6 @@ beforeEach(() => {
 	restoreCalls.length = 0;
 	resetCalls.length = 0;
 	undoActions.length = 0;
-	pinCalls.length = 0;
-	unpinCalls.length = 0;
-	pinFails = false;
 	successToasts.length = 0;
 	toastErrors.length = 0;
 });
@@ -215,7 +187,7 @@ describe("continue watching paused section", () => {
 		const requestCount = requests.length;
 		fireEvent.click(view.getByText("restore-file-a"));
 
-		await waitFor(() => expect(restoreCalls).toEqual([["file-a", { position: 30 }]]));
+		await waitFor(() => expect(restoreCalls).toEqual([["meta-a", { dismissed: false }]]));
 		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
 		expect(requests.length).toBeGreaterThan(requestCount);
 		expect(successToasts).toContain(m.toast_me_playback_restored());
@@ -231,7 +203,7 @@ describe("continue watching paused section", () => {
 		expect(successToasts).toContain(m.toast_me_playback_dismissed());
 		undoActions[0]?.();
 
-		await waitFor(() => expect(restoreCalls).toEqual([["file-a", { position: 30 }]]));
+		await waitFor(() => expect(restoreCalls).toEqual([["meta-a", { dismissed: false }]]));
 		await waitFor(() => expect(view.queryByText(m.web_paused_count({ count: 2 }))).toBeNull());
 	});
 
@@ -247,41 +219,5 @@ describe("continue watching paused section", () => {
 		await waitFor(() => expect(resetCalls).toEqual(["file-b"]));
 		await waitFor(() => expect(view.queryByText(m.web_paused_section())).toBeNull());
 		expect(view.getByTestId("card-file-a")).toBeTruthy();
-	});
-
-	test("pin and unpin work from visible and paused cards and refetch the row", async () => {
-		const view = renderDashboard();
-		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
-
-		fireEvent.click(view.getByTestId("pin-file-a"));
-		await waitFor(() => expect(pinCalls).toEqual(["meta-a"]));
-		await waitFor(() => expect(view.getByTestId("pinned-file-a")).not.toBeNull());
-		expect(successToasts).toContain(m.toast_me_cw_pinned());
-
-		const requestCount = requests.length;
-		fireEvent.click(view.getByText(m.web_paused_section()));
-		await waitFor(() => expect(pausedContent(view).textContent).toContain("Paused title"));
-		fireEvent.click(view.getByTestId("pin-file-b"));
-
-		await waitFor(() => expect(pinCalls).toEqual(["meta-a", "meta-b"]));
-		expect(requests.length).toBeGreaterThan(requestCount);
-
-		fireEvent.click(view.getByTestId("unpin-file-a"));
-		await waitFor(() => expect(unpinCalls).toEqual(["meta-a"]));
-		await waitFor(() => expect(view.queryByTestId("pinned-file-a")).toBeNull());
-		expect(successToasts).toContain(m.toast_me_cw_unpinned());
-	});
-
-	test("a failed pin shows the translated error toast", async () => {
-		pinFails = true;
-		const view = renderDashboard();
-		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
-
-		fireEvent.click(view.getByTestId("pin-file-a"));
-
-		await waitFor(() => expect(toastErrors).toHaveLength(1));
-		expect(toastErrors[0]?.message).toBe(m.toast_me_cw_pin_failed());
-		expect(pinCalls).toEqual(["meta-a"]);
-		expect(successToasts).not.toContain(m.toast_me_cw_pinned());
 	});
 });

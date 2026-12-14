@@ -87,11 +87,11 @@ export function useAdminPlugins() {
 
 	const setPluginsEnabledMutation = useMutation({
 		mutationFn: async ({ pluginIds, enabled }: { pluginIds: string[]; enabled: boolean }) => {
-			return await reelvault.admin.setPluginsEnabled({ enabled, pluginIds });
+			return await reelvault.admin.setPluginsEnabled({ ids: pluginIds, patch: { enabled } });
 		},
 		onSuccess: async (result) => {
 			await invalidatePluginRuntime();
-			const failed = result.results.filter((entry) => !entry.ok).length;
+			const failed = result.results.filter((entry) => entry.status !== "ok").length;
 			if (failed === 0) toast.success(m.admin_plugins_bulk_done({ count: result.results.length }));
 			else toast.error(m.admin_plugins_bulk_partial({ failed, total: result.results.length }));
 		},

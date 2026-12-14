@@ -66,18 +66,8 @@ function ratingBucketLabel(rating: number): string {
 }
 
 export function ContinueWatchingSection() {
-	const {
-		query,
-		items,
-		resetProgress,
-		resettingMediaFileId,
-		dismiss,
-		dismissingMetadataId,
-		markAsWatched,
-		markingMediaFileId,
-		togglePin,
-		pinningMetadataId,
-	} = useContinueWatching();
+	const { query, items, resetProgress, resettingMediaFileId, dismiss, dismissingMetadataId, markAsWatched, markingMediaFileId } =
+		useContinueWatching();
 
 	return (
 		<MyHubSection
@@ -108,10 +98,6 @@ export function ContinueWatchingSection() {
 							onMarkWatched={(watchItem) => {
 								detach(markAsWatched(watchItem));
 							}}
-							isPinning={pinningMetadataId === item.metadata.id}
-							onTogglePin={(pinItem) => {
-								togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned });
-							}}
 						/>
 					</div>
 				))}
@@ -122,7 +108,7 @@ export function ContinueWatchingSection() {
 
 export function WatchlistSection() {
 	const query = useQuery(watchlistPreviewQueryOptions());
-	const items = query.data?.data.map((item) => item.metadata) ?? [];
+	const items = query.data?.data.flatMap((item) => (item.metadata ? [item.metadata] : [])) ?? [];
 
 	return (
 		<MyHubSection

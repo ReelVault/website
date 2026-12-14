@@ -53,7 +53,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 	const refreshImagesMutation = { ...refreshImagesMutationRaw, mutate: () => refreshImagesMutationRaw.mutate(metadataId) };
 	const refreshMutation = { ...refreshMutationRaw, mutate: () => refreshMutationRaw.mutate(metadataId) };
 	const deleteImageMutation = useMutation({
-		mutationFn: (imageId: string) => reelvault.images.delete(imageId, true),
+		mutationFn: (imageId: string) => reelvault.images.delete(imageId),
 		onSuccess: async () => {
 			await invalidateMetadata();
 			toast.success(m.toast_artwork_deleted());

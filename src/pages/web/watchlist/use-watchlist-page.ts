@@ -56,7 +56,7 @@ export function useWatchlistPage() {
 			type,
 			sort,
 			page: list.watchlist.page,
-			total: list.watchlist.total,
+			total: list.watchlist.total ?? list.metadata.length,
 			totalPages: list.watchlist.totalPages,
 		},
 		actions: { setQuery, setType, setSort, setPage },

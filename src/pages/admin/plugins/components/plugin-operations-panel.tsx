@@ -89,7 +89,7 @@ export function PluginOperationsPanel({ pluginId }: { pluginId: string }) {
 											</TableCell>
 											<TableCell>{entry.skipped}</TableCell>
 											<TableCell tone="muted">
-												{entry.lastFailureAt === null ? m.admin_plugins_operations_never() : formatDateTime(entry.lastFailureAt)}
+												{entry.lastFailureAtMs === null ? m.admin_plugins_operations_never() : formatDateTime(entry.lastFailureAtMs)}
 											</TableCell>
 										</TableRow>
 									))}

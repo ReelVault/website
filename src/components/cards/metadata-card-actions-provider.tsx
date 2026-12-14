@@ -55,7 +55,7 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 		(action: MetadataCardAction, metadataId: string): void => {
 			switch (action) {
 				case "toggleWatchlist": {
-					const inWatchlist = getTitleState(queryClient, metadataId)?.inWatchlist ?? false;
+					const inWatchlist = getTitleState(queryClient, metadataId)?.inDefaultList ?? false;
 					const nextState = !inWatchlist;
 					watchlistToggle.mutate(
 						{ metadataId, inWatchlist },

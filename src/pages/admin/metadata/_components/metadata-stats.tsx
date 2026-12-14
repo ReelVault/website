@@ -12,9 +12,9 @@ export function MetadataStats({
 		tvShowsCount: number;
 		lowConfidenceCount: number;
 	};
-	total: number;
+	total: number | null;
 }) {
-	const totalCount = stats?.totalCount ?? total;
+	const totalCount = stats?.totalCount ?? total ?? 0;
 	const movies = stats?.moviesCount ?? 0;
 	const shows = stats?.tvShowsCount ?? 0;
 	const lowConfidence = stats?.lowConfidenceCount ?? 0;

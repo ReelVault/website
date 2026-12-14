@@ -55,7 +55,7 @@ describe("resolveAuthOutcome", () => {
 	});
 
 	it("classifies server expired codes as expired regardless of status", () => {
-		const coded = new ReelVaultError(400, "Bad Request", { code: "session_expired" }, "/v1/me");
+		const coded = new ReelVaultError(400, "Bad Request", { code: "auth.session_invalid" }, "/v1/me");
 
 		expect(resolveAuthOutcome({ error: coded }).kind).toBe("expired");
 	});

@@ -18,7 +18,6 @@ export const PREFERENCES: ProfilePreferences = {
 	preferHearingImpaired: false,
 	continueWatchingMinutes: 10,
 	resumeRewindSeconds: 5,
-	watchlistAutoRemoveWatched: false,
 	hideRatingOverlay: false,
 	hdrMode: "auto",
 	maxStreamingBitrateKbps: 0,

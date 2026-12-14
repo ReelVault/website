@@ -37,7 +37,7 @@ const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { DetailsFiles } = await import("@/pages/web/details/sections/details-files");
 
 function makeFile(id: string, filePath: string, fileName = "movie.mkv", edition = "Remux"): MediaFile {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
 		id,
@@ -119,7 +119,7 @@ describe("duplicate video versions", () => {
 			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv", "Extended"),
 		];
 
-		const view = render(<DetailsFiles metadataId="title-1" actions={{ play: { allowed: false, reason: "play.no_files" } }} />);
+		const view = render(<DetailsFiles metadataId="title-1" actions={{ play: { allowed: false, code: "play.no_files" } }} />);
 
 		const reasons = view.getAllByText("No media files");
 		expect(reasons).toHaveLength(2);

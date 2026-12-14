@@ -32,7 +32,11 @@ function job(id: string, metadataId: string | null, status: DownloadsListItem["s
 		createdAt: "2026-11-01T10:00:00.000Z",
 		updatedAt: "2026-11-01T11:00:00.000Z",
 		pinned: false,
-		actions: { delete: { allowed: true }, refresh: { allowed: status === "failed" }, cancel: { allowed: status === "processing" } },
+		actions: {
+			delete: { allowed: true },
+			refresh: status === "failed" ? { allowed: true } : { allowed: false, code: "permission.denied" },
+			cancel: status === "processing" ? { allowed: true } : { allowed: false, code: "permission.denied" },
+		},
 		type: "series",
 		mediaType: "tv_show",
 		title,

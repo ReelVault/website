@@ -52,6 +52,7 @@ await mockClientResource({
 				page,
 				limit: SERVER_PAGE_SIZE,
 				totalPages: Math.ceil(EPISODES.length / SERVER_PAGE_SIZE),
+				hasMore: start + SERVER_PAGE_SIZE < EPISODES.length,
 			});
 		},
 	},

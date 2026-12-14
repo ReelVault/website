@@ -1,4 +1,4 @@
-import type { Notification, PaginatedResponse } from "@reelvault/sdk";
+import type { Notification, Page } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -44,7 +44,7 @@ function isNotificationArray(data: unknown): data is Notification[] {
 	return Array.isArray(data);
 }
 
-function isNotificationPage(data: unknown): data is PaginatedResponse<Notification> {
+function isNotificationPage(data: unknown): data is Page<Notification> {
 	return typeof data === "object" && data !== null && Array.isArray(Reflect.get(data, "data"));
 }
 
@@ -75,7 +75,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 			const previous = queryClient.getQueriesData({ queryKey: notificationKeys.all });
 			const isAffected = (notification: Notification) => notification.readAt === null && (type === undefined || notification.type === type);
 			const markRead = (notification: Notification): Notification =>
-				isAffected(notification) ? { ...notification, readAt: new Date() } : notification;
+				isAffected(notification) ? { ...notification, readAt: new Date().toISOString() } : notification;
 
 			for (const [queryKey, data] of previous) {
 				const kind = queryKey[1];
@@ -94,7 +94,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 						data: onlyUnread
 							? data.data.filter((notification) => !isAffected(notification))
 							: data.data.map((notification) => markRead(notification)),
-						total: onlyUnread ? data.total - removed : data.total,
+						total: onlyUnread && data.total !== null ? data.total - removed : data.total,
 					});
 				} else if (kind === "unread-count" && type === undefined && isUnreadCount(data)) {
 					queryClient.setQueryData(queryKey, { ...data, count: 0 });

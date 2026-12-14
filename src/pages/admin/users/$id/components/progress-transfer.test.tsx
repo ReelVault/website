@@ -90,7 +90,7 @@ describe("admin progress transfer", () => {
 		await reelvault.admin.transferProgress("user-7", move);
 
 		expect(requests[0]?.url).toContain("/admin/users/user-7/profiles/progress-transfer");
-		expect(JSON.parse(requests[0]?.body ?? "")).toEqual(move);
+		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ ...move, dryRun: false });
 	});
 
 	test("preview renders every server count", () => {

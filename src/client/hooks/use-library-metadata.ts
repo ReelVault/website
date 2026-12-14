@@ -6,7 +6,7 @@ import type {
 	MetadataSorting,
 	MetadataState,
 	MetadataType,
-	PaginatedResponse,
+	Page,
 } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
@@ -17,7 +17,7 @@ import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
 /** Group counts travel with the page; they cover the whole filtered result, not the loaded rows. Rows carry the profile `state` (`include=state`). */
-export type LibraryMetadataResponse = PaginatedResponse<MetadataCardMetadata & { state?: MetadataState }> & {
+export type LibraryMetadataResponse = Page<MetadataCardMetadata & { state?: MetadataState }> & {
 	groups?: CatalogGroup[];
 };
 
@@ -159,7 +159,7 @@ export function useNewIn7DaysCount({
 	return useQuery({
 		queryKey: metadataKeys.newIn7DaysCount({ libraryId, type, addedFrom }),
 		queryFn: () => reelvault.metadata.getAll(buildLibraryRequestParams(libraryId, type, 1, 1, { type, addedFrom })),
-		select: (response) => response.total,
+		select: (response) => response.total ?? 0,
 		enabled,
 		staleTime: 1000 * 60,
 	});

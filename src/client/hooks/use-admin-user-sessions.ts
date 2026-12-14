@@ -38,7 +38,7 @@ export function useRevokeUsersSessions() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (userIds: string[]) => reelvault.admin.revokeUsersSessions({ userIds }),
+		mutationFn: (userIds: string[]) => reelvault.admin.revokeUsersSessions({ ids: userIds }),
 		onSuccess: async ({ affected }, userIds) => {
 			toast.success(m.admin_users_sessions_revoked({ count: affected }));
 			await Promise.all([

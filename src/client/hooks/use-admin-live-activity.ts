@@ -49,8 +49,8 @@ export function useTerminateLiveStreams() {
 	return useMutation({
 		mutationFn: (body: BulkTerminateSessions) => reelvault.admin.terminateLiveStreams(body),
 		onSuccess: async (result) => {
-			const message = m.admin_live_stop_selected_done({ terminated: result.terminated, failed: result.failed });
-			if (result.failed > 0) toast.error(message);
+			const message = m.admin_live_stop_selected_done({ terminated: result.summary.ok, failed: result.summary.failed });
+			if (result.summary.failed > 0) toast.error(message);
 			else toast.success(message);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.liveActivity() });
 		},

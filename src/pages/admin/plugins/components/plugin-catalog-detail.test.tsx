@@ -79,8 +79,8 @@ describe("plugin catalog actions", () => {
 			<PluginCatalogDetailComponent
 				entry={catalogEntry("update-available")}
 				isBusy={false}
-				install={{ allowed: false, reason: "plugin.pinned" }}
-				uninstall={{ allowed: false, reason: "plugin.incompatible" }}
+				install={{ allowed: false, code: "plugin.pinned" }}
+				uninstall={{ allowed: false, code: "plugin.incompatible" }}
 				onInstall={noopVoid}
 				onUninstall={noopVoid}
 			/>,

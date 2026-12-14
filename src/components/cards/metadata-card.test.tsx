@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import type { ReactElement, ReactNode } from "react";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -27,6 +28,8 @@ await mock.module("@/client/hooks/use-watch-status", () => ({
 	useWatchStatus: () => ({ status: "unwatched", progressPercent: null }),
 }));
 await mock.module("@/components/cards/use-metadata-card-actions", () => ({
+	copyTitleId: noop,
+	copyTitleLink: noop,
 	useMetadataCardActions: () => ({
 		identifyOpen: false,
 		setIdentifyOpen: noop,
@@ -68,6 +71,14 @@ await mock.module("@/components/cards/metadata-card-context-menu", () => ({ Meta
 await mock.module("@/components/cards/metadata-card-dialogs", () => ({ MetadataCardDialogs: () => null }));
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+/** The card's standalone host reads the query client, so every render needs the provider. */
+function renderCard(element: ReactElement) {
+	return render(element, {
+		wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+	});
+}
 const { m } = await import("@/paraglide/messages");
 const { MetadataCard } = await import("@/components/cards/metadata-card");
 
@@ -97,7 +108,7 @@ function card(id: string): CardMetadata {
 
 describe("metadata card link", () => {
 	test("the card body is a real details link and its controls are siblings outside it", () => {
-		const view = render(<MetadataCard metadata={card("meta-1")} />);
+		const view = renderCard(<MetadataCard metadata={card("meta-1")} />);
 
 		const cardLink = view.getByRole("link", { name: m.components_metadata_card_view_details_title({ title: TITLE }) });
 		expect(cardLink.tagName).toBe("A");
@@ -120,13 +131,13 @@ describe("metadata card link", () => {
 	});
 
 	test("an accessible label override names the card link", () => {
-		const view = render(<MetadataCard metadata={card("meta-1")} accessibleLabel="Rank 1: First title, 12 plays" />);
+		const view = renderCard(<MetadataCard metadata={card("meta-1")} accessibleLabel="Rank 1: First title, 12 plays" />);
 
 		expect(view.getByRole("link", { name: "Rank 1: First title, 12 plays" }).getAttribute("href")).toBe("/details/meta-1");
 	});
 
 	test("Enter and Space activate the card link", () => {
-		const view = render(<MetadataCard metadata={card("meta-1")} />);
+		const view = renderCard(<MetadataCard metadata={card("meta-1")} />);
 		const cardLink = view.getByRole("link", { name: m.components_metadata_card_view_details_title({ title: TITLE }) });
 
 		let clicks = 0;
@@ -141,7 +152,7 @@ describe("metadata card link", () => {
 	});
 
 	test("the context menu opens from the card link", async () => {
-		const view = render(<MetadataCard metadata={card("meta-1")} />);
+		const view = renderCard(<MetadataCard metadata={card("meta-1")} />);
 		const cardLink = view.getByRole("link", { name: m.components_metadata_card_view_details_title({ title: TITLE }) });
 
 		fireEvent.contextMenu(cardLink);

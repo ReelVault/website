@@ -160,7 +160,13 @@ export function useRemovePlaylistItem() {
 
 			if (previous) {
 				queryClient.setQueryData(queryKey, (current) =>
-					current ? { ...current, data: current.data.filter((item) => item.id !== itemId), total: current.total - 1 } : current,
+					current
+						? {
+								...current,
+								data: current.data.filter((item) => item.id !== itemId),
+								total: current.total === null ? current.total : current.total - 1,
+							}
+						: current,
 				);
 			}
 

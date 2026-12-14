@@ -22,8 +22,6 @@ export default function DashboardContinueWatching() {
 		dismissingMetadataId,
 		restore,
 		restoringMediaFileId,
-		togglePin,
-		pinningMetadataId,
 		markAsWatched,
 		markingMediaFileId,
 	} = useContinueWatching();
@@ -45,7 +43,6 @@ export default function DashboardContinueWatching() {
 					<SelectItem value="lastWatched">{m.web_cw_sort_last_watched()}</SelectItem>
 					<SelectItem value="title">{m.web_cw_sort_title()}</SelectItem>
 					<SelectItem value="addedAt">{m.web_cw_sort_added()}</SelectItem>
-					<SelectItem value="pinned">{m.web_cw_sort_pinned()}</SelectItem>
 				</SelectContent>
 			</Select>
 			<Select
@@ -95,10 +92,6 @@ export default function DashboardContinueWatching() {
 									onMarkWatched={(watchItem) => {
 										detach(markAsWatched(watchItem));
 									}}
-									isPinning={pinningMetadataId === item.metadata.id}
-									onTogglePin={(pinItem) => {
-										togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned });
-									}}
 								/>
 							</div>
 						))}
@@ -136,10 +129,6 @@ export default function DashboardContinueWatching() {
 										isMarkingWatched={markingMediaFileId === item.mediaFileId}
 										onMarkWatched={(watchItem) => {
 											detach(markAsWatched(watchItem));
-										}}
-										isPinning={pinningMetadataId === item.metadata.id}
-										onTogglePin={(pinItem) => {
-											togglePin({ metadataId: pinItem.metadata.id, pinned: pinItem.pinned });
 										}}
 									/>
 								</div>

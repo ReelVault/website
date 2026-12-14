@@ -1,4 +1,4 @@
-import type { PaginatedResponse, UserRating } from "@reelvault/sdk";
+import type { Page, UserRating } from "@reelvault/sdk";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -6,7 +6,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { meRatingsKeys } from "../utils/query-keys";
 
-type RatingPage = PaginatedResponse<UserRating>;
+type RatingPage = Page<UserRating>;
 
 /** The 0–2 bucket (0 = disliked, 1 = liked, 2 = loved) — the only user rating. */
 export type UserRatingSelection = UserRating["rating"];

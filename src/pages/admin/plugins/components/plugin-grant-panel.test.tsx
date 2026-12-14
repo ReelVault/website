@@ -31,7 +31,7 @@ const baseGrant: PluginGrantView = {
 	grant: null,
 	actions: {
 		approve: { allowed: true },
-		revoke: { allowed: false, reason: "plugin.consent_not_granted" },
+		revoke: { allowed: false, code: "plugin.consent_not_granted" },
 	},
 };
 
@@ -130,7 +130,7 @@ describe("plugin grant panel", () => {
 				revokedAt: null,
 			},
 			actions: {
-				approve: { allowed: false, reason: "permission.denied" },
+				approve: { allowed: false, code: "permission.denied" },
 				revoke: { allowed: true },
 			},
 		};

@@ -22,8 +22,13 @@ import { getYearFromDate } from "@/utils/date-utils";
 import { formatRating } from "@/utils/format-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
 
+/** List rows carry `images` only when the `images` include fragment was sent, so it stays optional here. */
+export type AdminMetadataCardItem = Omit<AdminMetadataListItem, "images"> & {
+	images?: AdminMetadataListItem["images"] | undefined;
+};
+
 interface MetadataAdminCardProps {
-	item: AdminMetadataListItem;
+	item: AdminMetadataCardItem;
 	isOrphanView?: boolean;
 	isDeleting: boolean;
 	onDelete: (id: string, title: string) => Promise<unknown>;

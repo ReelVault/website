@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, EyeOff, Info, Pin, PinOff, Play, Trash2, Undo2 } from "lucide-react";
+import { Check, EyeOff, Info, Play, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 import type { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -29,32 +29,18 @@ function getEpisodeBadgeLabel(item: ContinueWatchingItem): string {
 	return `S${item.episode.seasonNumber} : E${item.episode.episodeNumber}${absoluteSuffix}`;
 }
 
-function isCardBusy(flags: {
-	isResetting?: boolean;
-	isMarkingWatched?: boolean;
-	isDismissing?: boolean;
-	isRestoring?: boolean;
-	isPinning?: boolean;
-}): boolean {
-	return (
-		flags.isResetting === true ||
-		flags.isMarkingWatched === true ||
-		flags.isDismissing === true ||
-		flags.isRestoring === true ||
-		flags.isPinning === true
-	);
+function isCardBusy(flags: { isResetting?: boolean; isMarkingWatched?: boolean; isDismissing?: boolean; isRestoring?: boolean }): boolean {
+	return flags.isResetting === true || flags.isMarkingWatched === true || flags.isDismissing === true || flags.isRestoring === true;
 }
 
 interface CardActionState {
 	item: ContinueWatchingItem;
 	isBusy: boolean;
-	showPin: boolean;
 	showMarkWatched: boolean;
 	showDismiss: boolean;
 	showRestore: boolean;
 	showRemoveProgress: boolean;
 	isMarkingWatched?: boolean;
-	isPinning?: boolean;
 	isRestoring?: boolean;
 	isDismissing?: boolean;
 	handlers: {
@@ -64,15 +50,12 @@ interface CardActionState {
 		markWatched: () => void;
 		dismiss: () => void;
 		restore: () => void;
-		togglePin: () => void;
 	};
 }
 
 function CardPreview({ item }: { item: ContinueWatchingItem }) {
 	const isEpisode = Boolean(item.episode);
 	const episodeBadgeLabel = getEpisodeBadgeLabel(item);
-	const pinnedLabel = item.pinned ? m.components_cw_pinned() : undefined;
-
 	// The card link covers the tile; the play button and quick actions sit above it, and decorative layers pass clicks through.
 	return (
 		<div className="relative block aspect-video overflow-hidden">
@@ -109,17 +92,6 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 
 			{/* Glass chip: readable over any backdrop (the scrim only darkens the bottom). */}
 			<div className="pointer-events-none absolute top-3 right-3 z-20 flex items-center gap-1.5">
-				{item.pinned && (
-					<Badge
-						weight="bold"
-						variant="glass"
-						aria-label={m.components_cw_pinned_named({ title: item.metadata.title })}
-						title={pinnedLabel}
-					>
-						<Pin className="text-primary" aria-hidden="true" />
-						<span>{pinnedLabel}</span>
-					</Badge>
-				)}
 				<Badge weight="bold" variant="glass">
 					{episodeBadgeLabel}
 				</Badge>
@@ -146,18 +118,15 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 function CardActions({
 	item,
 	isBusy,
-	showPin,
 	showMarkWatched,
 	showDismiss,
 	showRestore,
 	showRemoveProgress,
 	isMarkingWatched,
-	isPinning,
 	isRestoring,
 	isDismissing,
 	handlers,
 }: CardActionState) {
-	const PinIcon = item.pinned ? PinOff : Pin;
 	const quickActionClass = "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100";
 
 	// Same set and order as the context menu: resume and details first, then the state actions.
@@ -190,31 +159,6 @@ function CardActions({
 			>
 				<Info className="size-4" aria-hidden="true" />
 			</Button>
-
-			{showPin && (
-				<Button
-					tone="muted"
-					shape="pill"
-					type="button"
-					variant="outline"
-					size="icon"
-					className={quickActionClass}
-					disabled={isBusy}
-					onClick={(e) => {
-						e.preventDefault();
-						e.stopPropagation();
-						handlers.togglePin();
-					}}
-					aria-label={
-						item.pinned
-							? m.components_cw_unpin_named({ title: item.metadata.title })
-							: m.components_cw_pin_named({ title: item.metadata.title })
-					}
-					title={item.pinned ? m.components_cw_unpin() : m.components_cw_pin()}
-				>
-					{isPinning ? <Spinner size="default" /> : <PinIcon className="size-4" />}
-				</Button>
-			)}
 
 			{showMarkWatched && (
 				<Button
@@ -306,16 +250,7 @@ function CardActions({
 	);
 }
 
-function CardContextMenu({
-	item,
-	isBusy,
-	showPin,
-	showMarkWatched,
-	showDismiss,
-	showRestore,
-	showRemoveProgress,
-	handlers,
-}: CardActionState) {
+function CardContextMenu({ item, isBusy, showMarkWatched, showDismiss, showRestore, showRemoveProgress, handlers }: CardActionState) {
 	// Same classes and patterns as the MetadataCard context menu
 	return (
 		<ContextMenuContent className="w-64">
@@ -338,12 +273,6 @@ function CardContextMenu({
 			</ContextMenuGroup>
 			<ContextMenuSeparator />
 			<ContextMenuGroup>
-				{showPin && (
-					<ContextMenuItem disabled={isBusy} onClick={handlers.togglePin} className="cursor-pointer">
-						{item.pinned ? <PinOff className="text-muted-foreground size-4" /> : <Pin className="text-muted-foreground size-4" />}
-						<span>{item.pinned ? m.components_cw_unpin() : m.components_cw_pin()}</span>
-					</ContextMenuItem>
-				)}
 				{showMarkWatched && (
 					<ContextMenuItem disabled={isBusy} onClick={handlers.markWatched} className="cursor-pointer">
 						<Check className="text-muted-foreground size-4" />
@@ -383,8 +312,6 @@ export function ContinueWatchingCard({
 	onRestore,
 	isMarkingWatched,
 	onMarkWatched,
-	isPinning,
-	onTogglePin,
 }: {
 	item: ContinueWatchingItem;
 	/** Paused cards only: removes the title's progress, so it leaves the paused list too. */
@@ -398,14 +325,11 @@ export function ContinueWatchingCard({
 	onRestore?: (item: ContinueWatchingItem) => void;
 	isMarkingWatched?: boolean;
 	onMarkWatched?: (item: ContinueWatchingItem) => void;
-	isPinning?: boolean;
-	onTogglePin?: (item: ContinueWatchingItem) => void;
 }) {
-	const isBusy = isCardBusy({ isResetting, isMarkingWatched, isDismissing, isRestoring, isPinning });
+	const isBusy = isCardBusy({ isResetting, isMarkingWatched, isDismissing, isRestoring });
 	const showRestore = onRestore !== undefined;
 	const showDismiss = onDismiss !== undefined && !showRestore;
 	const showRemoveProgress = onReset !== undefined && showRestore;
-	const showPin = onTogglePin !== undefined;
 	const showMarkWatched = onMarkWatched !== undefined;
 	// The confirm dialog lives outside the context menu popup: selecting the item closes the menu and would unmount it.
 	const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -415,18 +339,15 @@ export function ContinueWatchingCard({
 		markWatched: () => onMarkWatched?.(item),
 		dismiss: () => onDismiss?.(item),
 		restore: () => onRestore?.(item),
-		togglePin: () => onTogglePin?.(item),
 	};
 	const actionState: CardActionState = {
 		item,
 		isBusy,
-		showPin,
 		showMarkWatched,
 		showDismiss,
 		showRestore,
 		showRemoveProgress,
 		isMarkingWatched,
-		isPinning,
 		isRestoring,
 		isDismissing,
 		handlers,

@@ -16,15 +16,15 @@ const { reelvault } = await import("@/client/client");
 const { useTitleState } = await import("@/client/hooks/use-title-state");
 
 interface ServerState {
-	inWatchlist: boolean;
+	inDefaultList: boolean;
 	status: "unwatched" | "in_progress" | "watched";
 	progressPercent: number | null;
 }
 
 const serverStates: Record<string, ServerState> = {
-	"title-0": { inWatchlist: true, status: "watched", progressPercent: null },
-	"title-1": { inWatchlist: false, status: "in_progress", progressPercent: 40 },
-	"title-2": { inWatchlist: false, status: "unwatched", progressPercent: null },
+	"title-0": { inDefaultList: true, status: "watched", progressPercent: null },
+	"title-1": { inDefaultList: false, status: "in_progress", progressPercent: 40 },
+	"title-2": { inDefaultList: false, status: "unwatched", progressPercent: null },
 };
 const requests: string[][] = [];
 const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
@@ -46,7 +46,9 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 function Probe({ metadataId }: { metadataId: string }) {
 	const state = useTitleState(metadataId);
 
-	return <li data-testid={metadataId}>{state ? `${state.inWatchlist}:${state.status}:${state.progressPercent ?? "none"}` : "loading"}</li>;
+	return (
+		<li data-testid={metadataId}>{state ? `${state.inDefaultList}:${state.status}:${state.progressPercent ?? "none"}` : "loading"}</li>
+	);
 }
 
 const TITLE_IDS = Object.keys(serverStates);
@@ -96,7 +98,7 @@ describe("shared title state", () => {
 
 		await waitFor(() => expect(view.getByTestId("title-1").textContent).toBe("false:in_progress:40"));
 
-		serverStates["title-1"] = { inWatchlist: true, status: "watched", progressPercent: null };
+		serverStates["title-1"] = { inDefaultList: true, status: "watched", progressPercent: null };
 		await act(async () => {
 			await client.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() });
 		});

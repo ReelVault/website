@@ -98,7 +98,7 @@ function renderSeasons(metadataId: string, actions?: Parameters<typeof DetailsSe
 }
 
 function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["mediaFiles"] {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return [
 		{
@@ -126,7 +126,7 @@ function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["me
 }
 
 function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonWithEpisodes {
-	const createdAt = new Date("2026-01-01T00:00:00.000Z");
+	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
 		id,
@@ -274,7 +274,7 @@ describe("details seasons", () => {
 	test("a server download refusal stays visible at the season download action", () => {
 		currentSeasons = [makeSeason("s1", 1, ["Pilot"])];
 
-		const view = renderSeasons("title-download-refused", { download: { allowed: false, reason: "download.disabled" } });
+		const view = renderSeasons("title-download-refused", { download: { allowed: false, code: "download.disabled" } });
 
 		expect(view.getByText("Downloads are turned off on this server.")).toBeTruthy();
 		const button = view.getByRole("button", { name: DOWNLOAD_SEASON_NAME });

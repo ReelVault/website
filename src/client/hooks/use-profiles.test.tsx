@@ -49,7 +49,7 @@ describe("profile switch cache purge", () => {
 		client.setQueryData(episodeKeys.seriesProgress("series-1"), { completedEpisodes: 3 });
 		client.setQueryData(episodeKeys.upNext("series-1", 10), { data: [{ id: "ep-1" }] });
 		client.setQueryData(searchKeys.universal(searchRequest), { data: [{ id: "title-1" }] });
-		client.setQueryData(mePlaybackKeys.titleStates(), { "title-1": { inWatchlist: false, status: "watched", progressPercent: null } });
+		client.setQueryData(mePlaybackKeys.titleStates(), { "title-1": { inDefaultList: false, status: "watched", progressPercent: null } });
 		// Keyed by profile id on purpose: another profile's entry must survive.
 		client.setQueryData(profileKeys.preferences("p1"), { language: "en" });
 

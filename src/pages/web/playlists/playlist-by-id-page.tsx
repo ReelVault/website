@@ -69,7 +69,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 	const reorder = useReorderPlaylistItems();
 	const removeItem = useRemovePlaylistItem();
 
-	usePageTitle(playlist?.name ?? m.navbar_playlists());
+	usePageTitle(playlist ? (playlist.name ?? m.components_navbar_watchlist_link()) : m.navbar_playlists());
 
 	const gate = resolvePlaylistGate({
 		playlistPending: playlistQuery.isPending,
@@ -138,7 +138,7 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 	return (
 		<div className="cinema-page">
 			<PageHeader
-				title={playlist.name}
+				title={playlist.name ?? m.components_navbar_watchlist_link()}
 				description={m.common_items_count({ count: playlist.itemCount })}
 				actions={<PlaylistDetailActions playlist={playlist} />}
 			/>
@@ -190,6 +190,9 @@ function PlaylistDetailActions({ playlist }: { playlist: Playlist }) {
 	const deletePlaylist = useDeletePlaylist();
 	const navigate = useNavigate();
 
+	// The system default list has no name to rename and cannot be deleted.
+	if (playlist.kind === "watchlist") return null;
+
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<Button type="button" variant="outline" onClick={() => setRenameOpen(true)}>
@@ -197,7 +200,7 @@ function PlaylistDetailActions({ playlist }: { playlist: Playlist }) {
 				{m.web_playlists_rename()}
 			</Button>
 			<ConfirmAction
-				title={m.web_playlists_delete_title({ name: playlist.name })}
+				title={m.web_playlists_delete_title({ name: playlist.name ?? m.components_navbar_watchlist_link() })}
 				description={m.web_playlists_delete_description()}
 				confirmLabel={m.common_delete()}
 				onConfirm={async () => {

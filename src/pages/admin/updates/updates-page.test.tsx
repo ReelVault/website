@@ -113,9 +113,9 @@ function updateStatus(actions: NonNullable<AdminUpdateStatus["actions"]>, job: A
 describe("update actions", () => {
 	test("active streams, missing updates and an unavailable cancel explain the disabled controls", () => {
 		updateStatusFixture = updateStatus({
-			install: { allowed: false, reason: "update.active_streams" },
-			rollback: { allowed: false, reason: "update.no_update" },
-			cancel: { allowed: false, reason: "update.cancel_unavailable" },
+			install: { allowed: false, code: "update.active_streams" },
+			rollback: { allowed: false, code: "update.no_update" },
+			cancel: { allowed: false, code: "update.cancel_unavailable" },
 		});
 		const view = render(<AdminUpdatesPageComponent />);
 

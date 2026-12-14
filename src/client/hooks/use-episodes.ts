@@ -1,3 +1,4 @@
+import type { Page } from "@reelvault/sdk";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { reelvault } from "../client";
@@ -14,13 +15,8 @@ export interface UseEpisodesOptions {
 /** Server pagination max for one episodes request; whole-list reads page at this size. */
 const EPISODES_PAGE_SIZE = 500;
 
-interface EpisodePage<T> {
-	data: T[];
-	total: number;
-	page: number;
-	limit: number;
-	totalPages: number;
-}
+/** The server page envelope; `total` is `null` only in cursor mode, which these offset reads never use. */
+type EpisodePage<T> = Page<T>;
 
 /**
  * Reads every page of an episodes listing and merges them into the single-page
@@ -51,7 +47,7 @@ export function useEpisodes(seasonId: string | null, options?: UseEpisodesOption
 	return useQuery({
 		queryKey: episodeKeys.bySeason(seasonId, options),
 		queryFn: async () => {
-			if (!seasonId) return { data: [], total: 0, page: 1, limit: limit ?? 0, totalPages: 0 };
+			if (!seasonId) return { data: [], total: 0, page: 1, limit: limit ?? 0, totalPages: 0, hasMore: false };
 
 			// An explicit page is a paged read; without one the caller wants the
 			// whole season (episodes drawer, reassign picker), so read to the end
@@ -98,7 +94,7 @@ export function useSeasonEpisodes(seasonId: string | null) {
 	return useQuery({
 		queryKey: episodeKeys.detailsBySeason(seasonId),
 		queryFn: async () => {
-			if (!seasonId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0 };
+			if (!seasonId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
 
 			return await fetchAllEpisodePages((page, limit) =>
 				reelvault.episodes.getAll({ seasonId, fields: episodeDetailsFields, page, limit }),

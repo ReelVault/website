@@ -20,7 +20,7 @@ const baseView: PluginOperationStatsView = {
 			operation: "search.query",
 			phase: "around",
 			failures: 4,
-			lastFailureAt: Date.parse("2026-11-30T10:00:00.000Z"),
+			lastFailureAtMs: Date.parse("2026-11-30T10:00:00.000Z"),
 			circuitState: "open",
 			skipped: 2,
 		},
@@ -29,7 +29,7 @@ const baseView: PluginOperationStatsView = {
 			operation: "search.query",
 			phase: "before",
 			failures: 0,
-			lastFailureAt: null,
+			lastFailureAtMs: null,
 			circuitState: "closed",
 			skipped: 0,
 		},
@@ -107,7 +107,7 @@ describe("plugin operations panel", () => {
 	});
 
 	test("gates reset by the server decision and explains why it is disabled", () => {
-		state.view = { ...baseView, actions: { reset: { allowed: false, reason: "permission.denied" } } };
+		state.view = { ...baseView, actions: { reset: { allowed: false, code: "permission.denied" } } };
 		const view = render(<PluginOperationsPanel pluginId={PLUGIN_ID} />);
 		const button = view.getByRole("button", { name: "Reset circuits" }) as HTMLButtonElement;
 

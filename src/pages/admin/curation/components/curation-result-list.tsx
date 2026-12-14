@@ -10,21 +10,25 @@ export function CurationResultList({ results }: { results: readonly CurationItem
 			aria-label={m.admin_curation_results_title()}
 			className="border-border/70 flex max-h-64 flex-col gap-1 overflow-y-auto rounded-lg border p-2"
 		>
-			{results.map((result) => (
-				<li key={result.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-					<span
-						className={
-							result.ok ? "text-success flex items-center gap-1 font-medium" : "text-destructive flex items-center gap-1 font-medium"
-						}
-					>
-						{result.ok ? <Check className="size-3.5" aria-hidden="true" /> : <X className="size-3.5" aria-hidden="true" />}
-						{result.ok ? m.admin_curation_result_ok() : m.admin_curation_result_failed()}
-					</span>
-					<code className="text-foreground font-mono break-all">{result.id}</code>
-					{result.ok && result.mediaFileId && <span className="text-muted-foreground">{m.admin_curation_result_media_file()}</span>}
-					{!result.ok && result.code && <span className="text-muted-foreground">{translateByKey(result.code)}</span>}
-				</li>
-			))}
+			{results.map((result) => {
+				const succeeded = result.status === "ok" || result.status === "wouldApply";
+
+				return (
+					<li key={result.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+						<span
+							className={
+								succeeded ? "text-success flex items-center gap-1 font-medium" : "text-destructive flex items-center gap-1 font-medium"
+							}
+						>
+							{succeeded ? <Check className="size-3.5" aria-hidden="true" /> : <X className="size-3.5" aria-hidden="true" />}
+							{succeeded ? m.admin_curation_result_ok() : m.admin_curation_result_failed()}
+						</span>
+						<code className="text-foreground font-mono break-all">{result.id}</code>
+						{succeeded && result.mediaFileId && <span className="text-muted-foreground">{m.admin_curation_result_media_file()}</span>}
+						{!succeeded && result.code && <span className="text-muted-foreground">{translateByKey(result.code)}</span>}
+					</li>
+				);
+			})}
 		</ul>
 	);
 }

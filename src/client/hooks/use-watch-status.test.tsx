@@ -21,8 +21,8 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 
 	return Promise.resolve({
 		data: [
-			{ id: "title-0", state: { inWatchlist: false, status: "watched", progressPercent: null } },
-			{ id: "title-1", state: { inWatchlist: false, status: "in_progress", progressPercent: 40 } },
+			{ id: "title-0", state: { inDefaultList: false, status: "watched", progressPercent: null } },
+			{ id: "title-1", state: { inDefaultList: false, status: "in_progress", progressPercent: 40 } },
 		],
 		page: 1,
 		limit: 500,
@@ -37,7 +37,7 @@ function Card({
 	state,
 }: {
 	metadataId: string;
-	state?: { inWatchlist: boolean; status: "unwatched" | "in_progress" | "watched"; progressPercent: number | null };
+	state?: { inDefaultList: boolean; status: "unwatched" | "in_progress" | "watched"; progressPercent: number | null };
 }) {
 	const { status, progressPercent } = useWatchStatus(metadataId, state);
 
@@ -83,7 +83,7 @@ describe("poster watch status", () => {
 		const view = render(
 			<QueryClientProvider client={new QueryClient()}>
 				<ul>
-					<Card metadataId="title-0" state={{ inWatchlist: false, status: "watched", progressPercent: null }} />
+					<Card metadataId="title-0" state={{ inDefaultList: false, status: "watched", progressPercent: null }} />
 				</ul>
 			</QueryClientProvider>,
 		);

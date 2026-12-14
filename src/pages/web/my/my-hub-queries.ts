@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
-import { metadataCardFields, watchlistFields } from "@/client/utils/fields";
+import { metadataCardFields } from "@/client/utils/fields";
 import { discoveryKeys, downloadKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
 import { resolveUpcomingRange } from "@/types/upcoming-search";
 
@@ -27,12 +27,9 @@ export function watchAgainQuery(now: Date = PAGE_LOADED_AT) {
 
 export function watchlistPreviewQuery() {
 	return {
-		fields: watchlistFields,
-		hydrate: true,
+		fields: metadataCardFields,
 		limit: MY_HUB_TITLE_LIMIT,
 		page: 1,
-		sortBy: "createdAt",
-		sortOrder: "desc",
 	} as const;
 }
 
@@ -66,7 +63,8 @@ export const watchlistPreviewQueryOptions = () => {
 
 	return queryOptions({
 		queryKey: watchlistKeys.items(params),
-		queryFn: () => reelvault.me.getWatchlist({ ...params, hydrate: true }),
+		queryFn: () =>
+			reelvault.playlists.listDefaultItems({ fields: params.fields, include: ["metadata"], limit: params.limit, page: params.page }),
 		staleTime: 60_000,
 	});
 };

@@ -22,7 +22,7 @@ export function useMigrateTrickplayStorage() {
 	return useMutation({
 		mutationFn: (body: TrickplayStorageMigrationRequest) => reelvault.admin.migrateTrickplayStorage(body),
 		onSuccess: async (result) => {
-			const count = result.items.filter((item) => item.status === (result.dryRun ? "dry-run" : "moved")).length;
+			const count = result.results.filter((item) => item.status === (result.dryRun ? "wouldApply" : "ok")).length;
 			if (result.dryRun) toast.success(m.hooks_derivatives_migration_done({ count }));
 			else toast.success(m.hooks_derivatives_migration_applied({ count }));
 			await queryClient.invalidateQueries({ queryKey: adminKeys.derivativesSummary() });

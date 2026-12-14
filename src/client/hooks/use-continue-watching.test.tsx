@@ -25,7 +25,6 @@ function makeItem(id: string, title: string): ContinueWatchingItem {
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
-		pinned: false,
 		dismissedAt: null,
 	};
 }
@@ -40,7 +39,6 @@ function serverOrder(query: ContinueWatchingQuery): ContinueWatchingItem[] {
 	// Deliberately not alphabetical: the UI must show the order the server sent.
 	if (query.sortBy === "title") return [ZEBRA, ALPHA, MIDDLE];
 	if (query.sortBy === "addedAt") return [MIDDLE, ZEBRA, ALPHA];
-	if (query.sortBy === "pinned") return [ALPHA, MIDDLE, ZEBRA];
 
 	return [ALPHA, ZEBRA, MIDDLE];
 }

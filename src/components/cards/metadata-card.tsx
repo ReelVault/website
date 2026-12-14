@@ -1,6 +1,6 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { startTransition, useContext } from "react";
+import { useContext } from "react";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -11,7 +11,7 @@ import { MetadataCardActionsContext } from "./metadata-card-actions-context";
 import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";
 import { MetadataCardDialogs } from "./metadata-card-dialogs";
-import { MetadataCardPoster } from "./metadata-card-poster";
+import { MetadataCardPoster, MetadataCardPosterActions } from "./metadata-card-poster";
 import { useLongPressContextMenu } from "./use-long-press-context-menu";
 import { useMetadataCardActions } from "./use-metadata-card-actions";
 
@@ -55,7 +55,6 @@ function MetadataCardBody({
 	hideGenres = false,
 	accessibleLabel,
 }: MetadataCardProps) {
-	const navigate = useNavigate();
 	const actions = useMetadataCardActions(metadata);
 	const longPress = useLongPressContextMenu();
 
@@ -71,39 +70,62 @@ function MetadataCardBody({
 	return (
 		<>
 			<ContextMenu>
-				<ContextMenuTrigger
-					onMouseEnter={actions.handleInteract}
-					onFocus={actions.handleInteract}
-					onContextMenu={actions.handleInteract}
-					onPointerDown={longPress.onPointerDown}
-					onPointerMove={longPress.onPointerMove}
-					onPointerUp={longPress.onPointerUp}
-					onPointerCancel={longPress.onPointerCancel}
-					onClickCapture={longPress.onClickCapture}
-					tabIndex={0}
-					role="link"
-					aria-label={accessibleLabel ?? m.components_metadata_card_view_details_title({ title: metadata.title })}
-					data-spatial
-					onKeyDown={(event) => {
-						// Enter on a nested control (play, menu, genre chip) belongs to that control.
-						if (event.target !== event.currentTarget) return;
+				<div className={cn("group relative", widthClass)}>
+					<ContextMenuTrigger
+						render={<Link to="/details/$id" params={{ id: metadata.id }} preloadDelay={250} />}
+						onMouseEnter={actions.handleInteract}
+						onFocus={actions.handleInteract}
+						onContextMenu={actions.handleInteract}
+						onPointerDown={longPress.onPointerDown}
+						onPointerMove={longPress.onPointerMove}
+						onPointerUp={longPress.onPointerUp}
+						onPointerCancel={longPress.onPointerCancel}
+						onClickCapture={longPress.onClickCapture}
+						aria-label={accessibleLabel ?? m.components_metadata_card_view_details_title({ title: metadata.title })}
+						data-spatial
+						onKeyDown={(event) => {
+							// A keydown bubbled from nested content belongs to that control; this handler only activates the card link itself.
+							if (event.target !== event.currentTarget) return;
+							if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-						if (event.key === "Enter") {
-							event.preventDefault();
-							// Transition consumes the navigation promise without leaving it floating.
-							startTransition(() => navigate({ to: "/details/$id", params: { id: metadata.id } }));
-						}
-					}}
-					className={cn("group relative flex flex-col gap-3", widthClass)}
-				>
-					<MetadataCardPoster
+							if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") {
+								event.preventDefault();
+								event.currentTarget.click();
+							}
+						}}
+						className="group flex flex-col gap-3"
+					>
+						<MetadataCardPoster
+							metadata={metadata}
+							size={size}
+							fluid={fluid}
+							callout={callout}
+							poster={poster}
+							isOnWatchlist={actions.isOnWatchlist}
+						/>
+
+						<div className="flex flex-col gap-0.5 px-1">
+							<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
+								{metadata.title}
+							</h3>
+							<div className="flex items-center gap-2">
+								<span className="text-muted-foreground text-xs font-bold">{year}</span>
+								{!actions.hideRatingOverlay && rating > 0 && (
+									<>
+										<div className="bg-border h-1 w-1 rounded-full" />
+										<RatingBadge score={rating} />
+									</>
+								)}
+							</div>
+							{caption && <p className="text-muted-foreground line-clamp-1 text-xs">{caption}</p>}
+						</div>
+					</ContextMenuTrigger>
+
+					<MetadataCardPosterActions
 						metadata={metadata}
-						size={size}
-						fluid={fluid}
-						callout={callout}
-						hideGenres={hideGenres}
-						poster={poster}
 						genres={genres}
+						hideGenres={hideGenres}
+						isWatched={actions.isWatched}
 						isOnWatchlist={actions.isOnWatchlist}
 						isInteracted={actions.isInteracted}
 						isSuggestionLoading={actions.isSuggestionLoading}
@@ -124,33 +146,7 @@ function MetadataCardBody({
 						onRefreshMetadata={actions.handleRefreshMetadata}
 						onRefreshImages={actions.handleRefreshImages}
 					/>
-
-					<div className="flex flex-col gap-0.5 px-1">
-						<h3 className="text-foreground group-hover:text-primary group-focus-visible:text-primary line-clamp-1 text-sm font-semibold tracking-tight transition-colors">
-							{metadata.title}
-						</h3>
-						<div className="flex items-center gap-2">
-							<span className="text-muted-foreground text-xs font-bold">{year}</span>
-							{!actions.hideRatingOverlay && rating > 0 && (
-								<>
-									<div className="bg-border h-1 w-1 rounded-full" />
-									<RatingBadge score={rating} />
-								</>
-							)}
-						</div>
-						{caption && <p className="text-muted-foreground line-clamp-1 text-xs">{caption}</p>}
-					</div>
-
-					{/* Link covering the whole card — visual hit area; navigation is handled by the named trigger above */}
-					<Link
-						to="/details/$id"
-						params={{ id: metadata.id }}
-						preloadDelay={250}
-						tabIndex={-1}
-						aria-hidden="true"
-						className="absolute inset-0 z-10 rounded-xl focus-visible:outline-none"
-					/>
-				</ContextMenuTrigger>
+				</div>
 
 				<MetadataCardContextMenu
 					title={metadata.title}
