@@ -2,15 +2,24 @@ import { cn } from "cn";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { remarkAlert } from "remark-github-blockquote-alert";
+import { safeExternalHref } from "@/utils/safe-link";
 
 const remarkPlugins = [remarkGfm, remarkAlert];
 
 const components: Components = {
-	a: ({ children, href }) => (
-		<a href={href} target="_blank" rel="noreferrer">
-			{children}
-		</a>
-	),
+	// Only a validated href becomes a link; anything else (javascript:,
+	// protocol-relative, relative) renders as plain text, like every other
+	// href sink in the repo.
+	a: ({ children, href }) => {
+		const safeHref = safeExternalHref(href);
+		if (safeHref === undefined) return <>{children}</>;
+
+		return (
+			<a href={safeHref} target="_blank" rel="noreferrer">
+				{children}
+			</a>
+		);
+	},
 };
 
 const WRAPPER_CLASS = cn(
