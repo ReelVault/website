@@ -33,6 +33,8 @@ let profiles: ProfileFixture[] = [];
 const searchState: { redirect?: string } = {};
 const push = mock((_path: string) => undefined);
 const switchProfile = mock((_input: { profileId: string; pin?: string }) => Promise.resolve());
+let switchIsError = false;
+const resetSwitchProfile = mock(() => undefined);
 
 const router = await import("@tanstack/react-router");
 
@@ -62,9 +64,9 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 	useSwitchProfile: () => ({
 		mutateAsync: switchProfile,
 		isPending: false,
-		isError: false,
-		error: null,
-		reset: () => undefined,
+		isError: switchIsError,
+		error: switchIsError ? new Error("switch failed") : null,
+		reset: resetSwitchProfile,
 	}),
 }));
 
@@ -146,6 +148,7 @@ const KIDS_BUTTON = /Kids/;
 const LITTLE_MAX_BUTTON = /Little Max/;
 const PIN_MARKER = "PIN prompt for Anna";
 const PIN_REQUIRED_MESSAGE = "Set a PIN on the profile you are switching to before leaving this profile.";
+const GENERIC_SWITCH_ERROR = "Could not open the profile";
 
 function renderPicker() {
 	return render(<ProfilesSelectionPage />);
@@ -168,6 +171,8 @@ afterEach(() => {
 	push.mockClear();
 	switchProfile.mockReset();
 	switchProfile.mockImplementation(() => Promise.resolve());
+	switchIsError = false;
+	resetSwitchProfile.mockClear();
 });
 
 registerDomSuite(() => {
@@ -300,5 +305,34 @@ describe("profile picker", () => {
 		await settle();
 
 		expect(view.getByText(PIN_REQUIRED_MESSAGE)).toBeTruthy();
+	});
+
+	test("a pin_required refusal does not also show the generic mutation error", async () => {
+		profiles = [ANNA];
+		switchIsError = true;
+		switchProfile.mockRejectedValueOnce(new ReelVaultError(403, "Forbidden", { code: "profile.pin_required" }, "/v1/me/sessions/current"));
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(view.getByText(PIN_REQUIRED_MESSAGE)).toBeTruthy();
+		expect(view.queryByText(GENERIC_SWITCH_ERROR)).toBeNull();
+		expect(resetSwitchProfile.mock.calls.length).toBeGreaterThanOrEqual(1);
+	});
+
+	test("a locked-out target without a PIN clears the stale generic error", async () => {
+		profiles = [KIDS, ANNA];
+		currentProfileState.profile = SWITCH_LOCKED_PROFILE;
+		switchIsError = true;
+
+		const view = renderPicker();
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+
+		expect(view.getByText(PIN_REQUIRED_MESSAGE)).toBeTruthy();
+		expect(view.queryByText(GENERIC_SWITCH_ERROR)).toBeNull();
+		expect(switchProfile).not.toHaveBeenCalled();
+		expect(resetSwitchProfile.mock.calls.length).toBeGreaterThanOrEqual(1);
 	});
 });

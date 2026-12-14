@@ -46,6 +46,7 @@ export default function ProfilesSelectionPage() {
 
 	const handleProfileSelect = async (profile: Profile) => {
 		setSwitchError(null);
+		switchProfileMutation.reset();
 
 		// Leaving a profile whose policy locks switching needs the target profile's
 		// PIN, unless the target runs under the same policy. No PIN on the target
@@ -131,7 +132,9 @@ export default function ProfilesSelectionPage() {
 					<p className="text-muted-foreground text-sm font-medium">{m.auth_select_profile_to_continue()}</p>
 				</header>
 
-				{switchProfileMutation.isError && <AppErrorState title={m.auth_failed_to_open_profile()} error={switchProfileMutation.error} />}
+				{switchProfileMutation.isError && !switchError && (
+					<AppErrorState title={m.auth_failed_to_open_profile()} error={switchProfileMutation.error} />
+				)}
 				{switchError && <AppErrorState title={switchError} className="max-w-md" />}
 
 				<div className="flex w-full flex-wrap justify-center gap-10 md:gap-16">
