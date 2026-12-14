@@ -166,7 +166,12 @@ function AuditFilters({
 			</div>
 
 			<div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
-				<Input value={query} placeholder={m.admin_audit_filter_query()} onChange={(event) => onQueryChange(event.target.value)} />
+				<Input
+					value={query}
+					aria-label={m.admin_audit_filter_query()}
+					placeholder={m.admin_audit_filter_query()}
+					onChange={(event) => onQueryChange(event.target.value)}
+				/>
 				<Select
 					value={actorUserId}
 					onValueChange={(value) => onPatch({ actorUserId: value == null || value === "" ? undefined : value, page: undefined })}
@@ -185,8 +190,18 @@ function AuditFilters({
 						</SelectGroup>
 					</SelectContent>
 				</Select>
-				<Input value={ipAddress} placeholder={m.admin_audit_filter_ip()} onChange={(event) => onIpAddressChange(event.target.value)} />
-				<Input value={requestId} placeholder={m.admin_audit_filter_request()} onChange={(event) => onRequestIdChange(event.target.value)} />
+				<Input
+					value={ipAddress}
+					aria-label={m.admin_audit_filter_ip()}
+					placeholder={m.admin_audit_filter_ip()}
+					onChange={(event) => onIpAddressChange(event.target.value)}
+				/>
+				<Input
+					value={requestId}
+					aria-label={m.admin_audit_filter_request()}
+					placeholder={m.admin_audit_filter_request()}
+					onChange={(event) => onRequestIdChange(event.target.value)}
+				/>
 				<Input
 					type="datetime-local"
 					value={from}
