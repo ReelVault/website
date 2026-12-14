@@ -7,6 +7,8 @@ import { DownloadCardSurface } from "./download-card-surface";
 
 /** Active download card (1.5 s polling comes from the page — here it is presentation only). */
 export function ActiveDownloadCard({ job, onDelete }: { job: DownloadsListItem; onDelete: (jobId: string) => void }) {
+	const jobLabel = job.title ?? job.fileName ?? job.id;
+
 	return (
 		<DownloadCardSurface tone="active">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -29,7 +31,12 @@ export function ActiveDownloadCard({ job, onDelete }: { job: DownloadsListItem; 
 				</div>
 
 				<div className="flex shrink-0 items-center gap-2">
-					<Button variant="destructive-ghost" size="sm" onClick={() => onDelete(job.id)}>
+					<Button
+						variant="destructive-ghost"
+						size="sm"
+						onClick={() => onDelete(job.id)}
+						aria-label={m.user_downloads_cancel_named({ title: jobLabel })}
+					>
 						{m.common_cancel()}
 					</Button>
 				</div>

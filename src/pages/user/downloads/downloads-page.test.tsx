@@ -380,11 +380,12 @@ describe("downloads manager", () => {
 		pinPendingFor = "job-1";
 		const view = await renderPage();
 
-		const pinButtons = view.getAllByRole("button", { name: "Pin download" }) as HTMLButtonElement[];
+		const pendingPinButton = view.getByRole("button", { name: "Pin download Series A" }) as HTMLButtonElement;
+		const idlePinButton = view.getByRole("button", { name: "Pin download Loose episode" }) as HTMLButtonElement;
 
-		expect(pinButtons).toHaveLength(2);
-		expect(pinButtons[0]?.disabled).toBe(true);
-		expect(pinButtons[1]?.disabled).toBe(false);
+		expect(pendingPinButton.disabled).toBe(true);
+		expect(idlePinButton.disabled).toBe(false);
+		expect(view.queryByRole("button", { name: "Pin download" })).toBeNull();
 	});
 
 	test("renders the server's failure codes for a partial bulk action", async () => {

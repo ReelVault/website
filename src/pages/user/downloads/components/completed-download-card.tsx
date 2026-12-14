@@ -22,6 +22,8 @@ export function CompletedDownloadCard({
 	onTogglePin?: (jobId: string, pinned: boolean) => void;
 	isPinning?: boolean;
 }) {
+	const jobLabel = job.title ?? job.fileName ?? job.id;
+
 	return (
 		<DownloadCardSurface tone="ready" className="sm:flex-row sm:items-center sm:justify-between">
 			<div className="flex min-w-0 items-center gap-4">
@@ -61,7 +63,11 @@ export function CompletedDownloadCard({
 						size="icon"
 						disabled={isPinning}
 						title={job.pinned ? m.user_downloads_unpin_download() : m.user_downloads_pin_download()}
-						aria-label={job.pinned ? m.user_downloads_unpin_download() : m.user_downloads_pin_download()}
+						aria-label={
+							job.pinned
+								? m.user_downloads_unpin_download_named({ title: jobLabel })
+								: m.user_downloads_pin_download_named({ title: jobLabel })
+						}
 						onClick={() => onTogglePin(job.id, !job.pinned)}
 					>
 						{job.pinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
@@ -71,7 +77,11 @@ export function CompletedDownloadCard({
 					size="sm"
 					nativeButton={false}
 					render={
-						<a href={getDownloadFileUrl(job.id)} download={job.fileName ?? "video.mp4"} aria-label={m.components_offline_download_mp4()} />
+						<a
+							href={getDownloadFileUrl(job.id)}
+							download={job.fileName ?? "video.mp4"}
+							aria-label={m.user_downloads_download_mp4_named({ title: jobLabel })}
+						/>
 					}
 				>
 					<Download data-icon="inline-start" aria-hidden="true" />
@@ -79,7 +89,13 @@ export function CompletedDownloadCard({
 				</Button>
 				<ConfirmAction
 					trigger={
-						<Button tone="muted" variant="ghost" size="icon" title={m.user_delete_from_server()} aria-label={m.user_delete_from_server()}>
+						<Button
+							tone="muted"
+							variant="ghost"
+							size="icon"
+							title={m.user_delete_from_server()}
+							aria-label={m.user_downloads_delete_named({ title: jobLabel })}
+						>
 							<Trash2 className="size-4" aria-hidden="true" />
 						</Button>
 					}

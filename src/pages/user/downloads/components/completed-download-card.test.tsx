@@ -97,7 +97,7 @@ describe("pinning a download", () => {
 
 		await act(async () => {
 			await Promise.resolve();
-			fireEvent.click((view as ReturnType<typeof render>).getByRole("button", { name: "Pin download" }));
+			fireEvent.click((view as ReturnType<typeof render>).getByRole("button", { name: "Pin download Series A" }));
 		});
 
 		expect(pinCalls).toEqual([{ jobId: "job-1", pinned: true }]);
@@ -122,9 +122,28 @@ describe("pinning a download", () => {
 
 		await act(async () => {
 			await Promise.resolve();
-			fireEvent.click((view as ReturnType<typeof render>).getByRole("button", { name: "Unpin download" }));
+			fireEvent.click((view as ReturnType<typeof render>).getByRole("button", { name: "Unpin download Series A" }));
 		});
 
 		expect(pinnedCalls).toEqual([{ jobId: "job-1", pinned: false }]);
+	});
+});
+
+describe("completed download card accessible names", () => {
+	test("pin, download and delete actions are named by the job title, not generically", async () => {
+		let view: ReturnType<typeof render> | undefined;
+
+		await act(async () => {
+			await Promise.resolve();
+			view = render(<CompletedDownloadCard job={completedJob(false)} onDelete={() => undefined} onTogglePin={() => undefined} />);
+		});
+
+		const rendered = view as ReturnType<typeof render>;
+		expect(rendered.getByRole("button", { name: "Pin download Series A" })).toBeTruthy();
+		expect(rendered.getByRole("link", { name: "Download MP4 file Series A" })).toBeTruthy();
+		expect(rendered.getByRole("button", { name: "Delete download Series A" })).toBeTruthy();
+		expect(rendered.queryByRole("button", { name: "Pin download" })).toBeNull();
+		expect(rendered.queryByRole("link", { name: "Download the MP4 file" })).toBeNull();
+		expect(rendered.queryByRole("button", { name: "Delete file from server storage" })).toBeNull();
 	});
 });
