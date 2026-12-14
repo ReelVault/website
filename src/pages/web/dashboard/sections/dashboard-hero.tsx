@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { useDiscoveryHero } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -142,6 +143,8 @@ export default function DashboardHero() {
 					))}
 				</div>
 			)}
+
+			<DecorAnchor name="hero" />
 
 			<SimpleAnimation delay={1000} className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 lg:block">
 				<button

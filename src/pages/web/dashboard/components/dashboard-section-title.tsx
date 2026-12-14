@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 
 /**
  * Dashboard shelf title: a small category line, then a bold two-line uppercase title whose
@@ -25,7 +26,8 @@ export default function DashboardSectionTitle({
 }) {
 	return (
 		<div className="flex items-end justify-between">
-			<header className="flex min-w-0 flex-col gap-2">
+			<header className="relative flex min-w-0 flex-col gap-2">
+				<DecorAnchor name="section-heading" />
 				<p className="cinema-kicker">
 					<Icon className="size-4" aria-hidden="true" />
 					{category}

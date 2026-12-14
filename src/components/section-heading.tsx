@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 
 /**
  * The one section heading of the catalog pages: an h2 with an optional line of context
@@ -17,7 +18,8 @@ export function SectionHeading({
 }) {
 	return (
 		<div className="flex items-end justify-between gap-4">
-			<div className="cinema-section-heading min-w-0">
+			<div className="cinema-section-heading relative min-w-0">
+				<DecorAnchor name="section-heading" />
 				<h2 id={id}>{title}</h2>
 				{description && <p>{description}</p>}
 			</div>

@@ -7,6 +7,7 @@ import { useProfileAccent } from "@/client/hooks/use-profile-accent";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
+import { DecorationsProvider } from "@/components/decor/decorations";
 import { NavigationFocus } from "@/components/navigation-focus";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
@@ -104,22 +105,24 @@ export function RootLayout({ children }: { children: ReactNode }) {
 				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
 					<ServerThemePreference />
 					<PluginDialogProvider>
-						<AnnouncementBanner />
-						{children}
-						<OfflineBanner />
-						{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
-						<CommandPaletteLauncher />
-						<RandomPickLauncher />
-						{/* sonner's theme="system" follows the OS colour scheme through matchMedia. */}
-						<Suspense fallback={null}>
-							<Toaster
-								theme="system"
-								richColors
-								closeButton
-								toastOptions={{ closeButtonAriaLabel: m.common_close() }}
-								position="bottom-right"
-							/>
-						</Suspense>
+						<DecorationsProvider>
+							<AnnouncementBanner />
+							{children}
+							<OfflineBanner />
+							{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
+							<CommandPaletteLauncher />
+							<RandomPickLauncher />
+							{/* sonner's theme="system" follows the OS colour scheme through matchMedia. */}
+							<Suspense fallback={null}>
+								<Toaster
+									theme="system"
+									richColors
+									closeButton
+									toastOptions={{ closeButtonAriaLabel: m.common_close() }}
+									position="bottom-right"
+								/>
+							</Suspense>
+						</DecorationsProvider>
 					</PluginDialogProvider>
 				</ThemeProvider>
 			</ApiContractProvider>

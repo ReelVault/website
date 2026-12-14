@@ -574,3 +574,19 @@ html[data-tv] *:focus-visible {
 	outline-offset: var(--focus-ring-offset);
 	border-radius: 4px;
 }
+
+/** Falling seasonal particles; the decoration layer sets position, size and timing per particle. */
+.seasonal-particle {
+	position: absolute;
+	top: -4rem;
+	background-size: contain;
+	background-repeat: no-repeat;
+	animation: seasonal-fall linear infinite;
+}
+
+@keyframes seasonal-fall {
+	to {
+		translate: 3rem calc(100vh + 5rem);
+		rotate: 180deg;
+	}
+}

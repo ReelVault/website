@@ -4,7 +4,7 @@ import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTitleState } from "@/client/hooks/use-title-state";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
-import { DecorAnchor } from "@/components/decor/decorations";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";

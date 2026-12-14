@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { RealtimeStatusIndicator } from "@/components/realtime-status-indicator";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
@@ -35,10 +36,11 @@ export function AppNavbar() {
 					<Link
 						to="/dashboard"
 						preloadDelay={250}
-						className="group flex min-h-11 items-center gap-2.5"
+						className="group relative flex min-h-11 items-center gap-2.5"
 						aria-label={m.web_navbar_home_aria()}
 					>
 						<Logo className="h-7 w-auto transition-transform group-hover:scale-[1.02]" />
+						<DecorAnchor name="logo" />
 					</Link>
 
 					{isMdUp && !isXl && (
@@ -80,6 +82,7 @@ export function AppNavbar() {
 						{!isXl && <NavbarMobileSheet entries={allEntries} />}
 					</div>
 				</div>
+				<DecorAnchor name="navbar" />
 			</nav>
 			{/* Bottom navigation bar (below md). Outside <nav>: its backdrop-filter would make the bar
 		    position against the navbar instead of the viewport. */}
