@@ -34,6 +34,7 @@ const PURPOSE_BADGE_VARIANT: Record<AdminProcessPurpose, BadgeVariant> = {
 export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 	const [expanded, setExpanded] = useState(false);
 	const { data, isLoading, isError } = useAdminProcesses(autoRefresh);
+	const processesListId = "worker-processes-list";
 
 	const counts = data?.counts;
 	const processes = toSorted(data?.processes ?? [], (a, b) => b.runtimeMs - a.runtimeMs);
@@ -58,6 +59,9 @@ export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 						size="icon-sm"
 						onClick={() => setExpanded((v) => !v)}
 						title={m.admin_processes_title()}
+						aria-label={expanded ? m.admin_worker_collapse_details() : m.admin_worker_expand_details()}
+						aria-expanded={expanded}
+						aria-controls={expanded ? processesListId : undefined}
 					>
 						<ChevronDown className={`size-4 transition-transform ${expanded ? "" : "-rotate-90"}`} />
 					</Button>
@@ -82,7 +86,7 @@ export function WorkerProcessesCard({ autoRefresh }: { autoRefresh: boolean }) {
 				{counts && counts.total === 0 && <p className="text-muted-foreground text-xs">{m.admin_processes_empty()}</p>}
 
 				{expanded && processes.length > 0 && (
-					<div className="divide-border/40 flex flex-col divide-y">
+					<div id={processesListId} className="divide-border/40 flex flex-col divide-y">
 						{processes.map((proc) => (
 							<div
 								key={`${proc.purpose}-${proc.pid ?? "no-pid"}-${proc.startedAt}`}

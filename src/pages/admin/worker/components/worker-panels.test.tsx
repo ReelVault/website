@@ -112,7 +112,8 @@ describe("worker inline panels", () => {
 		expect(view.getByText("Configured rules (2)")).toBeTruthy();
 		expect(view.queryByRole("dialog")).toBeNull();
 
-		fireEvent.click(view.getAllByRole("button", { name: "Delete trigger" })[0] as HTMLElement);
+		fireEvent.click(view.getAllByRole("button", { name: "Delete trigger Daily at 03:00" })[0] as HTMLElement);
+		expect(view.queryByRole("button", { name: "Delete trigger" })).toBeNull();
 		expect(view.getByText("Configured rules (1)")).toBeTruthy();
 
 		await act(async () => {

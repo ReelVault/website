@@ -15,6 +15,7 @@ export function TaskTriggerItem({ trigger, onDelete }: TaskTriggerItemProps) {
 	const icon = createElement(getTriggerIcon(trigger.type), {
 		className: "size-3.5 text-muted-foreground transition-colors group-hover:text-primary",
 	});
+	const description = formatTriggerDescription(trigger);
 
 	return (
 		<div className="group border-border/50 bg-card/60 hover:border-border hover:bg-card flex items-center justify-between gap-3 rounded-lg border p-3 transition-[border-color,background-color,color,box-shadow]">
@@ -24,7 +25,7 @@ export function TaskTriggerItem({ trigger, onDelete }: TaskTriggerItemProps) {
 				</div>
 				<div className="min-w-0">
 					<div className="flex items-center gap-2">
-						<span className="text-foreground text-xs font-medium">{formatTriggerDescription(trigger)}</span>
+						<span className="text-foreground text-xs font-medium">{description}</span>
 						<Badge tone="muted" variant="outline" font="mono">
 							{trigger.type}
 						</Badge>
@@ -42,6 +43,7 @@ export function TaskTriggerItem({ trigger, onDelete }: TaskTriggerItemProps) {
 				size="icon-xs"
 				onClick={() => onDelete(trigger.id)}
 				title={m.admin_worker_delete_trigger()}
+				aria-label={m.admin_worker_delete_trigger_named({ description })}
 			>
 				<Trash2 className="size-3.5" />
 			</Button>
