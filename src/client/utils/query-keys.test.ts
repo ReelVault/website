@@ -6,6 +6,7 @@ import {
 	mePlaybackKeys,
 	metadataKeys,
 	providersKeys,
+	seasonKeys,
 	watchedHistoryKeys,
 } from "@/client/utils/query-keys";
 
@@ -59,6 +60,12 @@ describe("query key factories", () => {
 		expect(episodeKeys.bySeason("s1", { page: 2, limit: 20 })).toEqual(["episodes", "s1", { page: 2, limit: 20 }]);
 		expect(episodeKeys.byMetadata("m1")).toEqual(["episodes", "metadata", "m1"]);
 		expect(episodeKeys.byMetadata("m1", 50)).toEqual(["episodes", "metadata", "m1", 50]);
+	});
+
+	it("seasonKeys.byMetadata keeps the plain shape and distinguishes the progress variant", () => {
+		expect(seasonKeys.byMetadata("m1")).toEqual(["seasons", "m1"]);
+		expect(seasonKeys.byMetadata("m1", true)).toEqual(["seasons", "m1", "progress"]);
+		expect(seasonKeys.byMetadata("m1", true)).not.toEqual(seasonKeys.byMetadata("m1"));
 	});
 
 	it("watchedHistoryKeys isolate the history list from insights/wrapped", () => {

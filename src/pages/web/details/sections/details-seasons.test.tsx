@@ -1,12 +1,18 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { SeasonWithEpisodes } from "@reelvault/sdk";
+import type { EpisodeWithRelations, Season, SeasonProgress } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** A show with one regular season has no season level to pick: episodes render directly. */
 
-let currentSeasons: SeasonWithEpisodes[] = [];
+/** Test fixture: a season row plus its episodes and optional server progress. */
+type SeasonFixture = Season & { episodes: EpisodeWithRelations[]; progress?: SeasonProgress };
+
+let currentSeasons: SeasonFixture[] = [];
+let episodesIndexCalls = 0;
+let seasonsProgressRequested = false;
+const requestedSeasonIds = new Set<string>();
 let currentProfile: { id: string } | null = { id: "profile-1" };
 let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 
@@ -27,6 +33,9 @@ beforeEach(() => {
 	Object.defineProperty(globalThis, "localStorage", { value: testStorage, configurable: true, writable: true });
 	currentProgress = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 	currentSeasons = [];
+	episodesIndexCalls = 0;
+	seasonsProgressRequested = false;
+	requestedSeasonIds.clear();
 	currentProfile = { id: "profile-1" };
 });
 
@@ -39,6 +48,7 @@ const SEASON_ONE_NAME = /Season 1/;
 const SEASON_TWO_NAME = /Season 2/;
 const SEASON_ONE_WATCHED = /Season 1: 1 of 1 episodes watched/;
 const SEASON_TWO_WATCHED = /Season 2: 1 of 2 episodes watched/;
+const SEASON_TWO_EMPTY = /Season 2: 0 of 0 episodes watched/;
 const FLAT_SEASON_WATCHED = /Season 1: 2 of 2 episodes watched/;
 const DOWNLOAD_SEASON_NAME = /Download season/;
 const MockLazySeasonDownloadDialog = () => null;
@@ -53,26 +63,38 @@ const MockDetailsEpisodes = ({ episodes }: { episodes: Array<{ id: string; title
 );
 
 await mock.module("@/client/hooks/use-seasons", () => ({
-	useSeasons: () => ({
-		data: { data: currentSeasons },
-		isPending: false,
-		isSuccess: true,
-		isError: false,
-		error: null,
-		refetch: () => undefined,
-	}),
+	useSeasons: (_metadataId: string, options?: { includeProgress?: boolean }) => {
+		seasonsProgressRequested = options?.includeProgress ?? false;
+
+		return {
+			data: { data: currentSeasons },
+			isPending: false,
+			isSuccess: true,
+			isError: false,
+			error: null,
+			refetch: () => undefined,
+		};
+	},
 }));
 await mock.module("@/client/hooks/use-episodes", () => ({
-	useSeasonEpisodes: (seasonId: string | null) => ({
-		data: { data: currentSeasons.find((season) => season.id === seasonId)?.episodes ?? [] },
-		isPending: false,
-		isError: false,
-		error: null,
-		refetch: () => undefined,
-	}),
-	useEpisodesIndex: () => ({
-		data: { data: currentSeasons.flatMap((season) => season.episodes) },
-	}),
+	useSeasonEpisodes: (seasonId: string | null) => {
+		if (seasonId !== null) requestedSeasonIds.add(seasonId);
+
+		return {
+			data: { data: currentSeasons.find((season) => season.id === seasonId)?.episodes ?? [] },
+			isPending: false,
+			isError: false,
+			error: null,
+			refetch: () => undefined,
+		};
+	},
+	useEpisodesIndex: () => {
+		episodesIndexCalls++;
+
+		return {
+			data: { data: currentSeasons.flatMap((season) => season.episodes) },
+		};
+	},
 }));
 await mock.module("@/client/hooks/use-me-playback", () => ({
 	usePlaybackProgress: () => ({ data: currentProgress }),
@@ -97,7 +119,7 @@ function renderSeasons(metadataId: string, actions?: Parameters<typeof DetailsSe
 	);
 }
 
-function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["mediaFiles"] {
+function filesFor(episodeId: string): EpisodeWithRelations["mediaFiles"] {
 	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return [
@@ -110,7 +132,6 @@ function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["me
 			edition: null,
 			episodeId,
 			fileName: `${episodeId}.mkv`,
-			filePath: `/media/${episodeId}.mkv`,
 			formatName: null,
 			isDefault: true,
 			isEnabled: true,
@@ -125,7 +146,7 @@ function filesFor(episodeId: string): SeasonWithEpisodes["episodes"][number]["me
 	];
 }
 
-function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonWithEpisodes {
+function makeSeason(id: string, seasonNumber: number, titles: string[], progress?: SeasonProgress): SeasonFixture {
 	const createdAt = "2026-01-01T00:00:00.000Z";
 
 	return {
@@ -155,6 +176,7 @@ function makeSeason(id: string, seasonNumber: number, titles: string[]): SeasonW
 			updatedAt: createdAt,
 			mediaFiles: filesFor(`${id}-e${index + 1}`),
 		})),
+		...(progress ? { progress } : {}),
 	};
 }
 
@@ -248,7 +270,10 @@ describe("details seasons", () => {
 	});
 
 	test("season buttons keep both labels and show their own progress", () => {
-		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1", "S2E2"])];
+		currentSeasons = [
+			makeSeason("s1", 1, ["S1E1"], { watchedCount: 1, totalCount: 1, percent: 100 }),
+			makeSeason("s2", 2, ["S2E1", "S2E2"], { watchedCount: 1, totalCount: 2, percent: 50 }),
+		];
 		currentProgress = {
 			totalEpisodes: 3,
 			completedEpisodes: 2,
@@ -269,6 +294,54 @@ describe("details seasons", () => {
 		expect(second.textContent).toContain("S2");
 		expect(second.textContent).toContain("1/2");
 		expect(second.querySelector("svg")).toBeNull();
+	});
+
+	test("the picker renders server season progress without any all-episodes request, and the picked season still loads its episodes", () => {
+		currentSeasons = [
+			makeSeason("s1", 1, ["S1E1"], { watchedCount: 1, totalCount: 1, percent: 100 }),
+			makeSeason("s2", 2, ["S2E1", "S2E2"], { watchedCount: 1, totalCount: 2, percent: 50 }),
+		];
+		// Playback reports nothing watched, so episode-derived counts would be zero:
+		// the rendered counts can only come from the seasons payload.
+		currentProgress = { totalEpisodes: 3, completedEpisodes: 0, episodes: {}, fileProgress: {} };
+
+		const view = renderSeasons("title-progress-payload");
+
+		const first = view.getByRole("button", { name: SEASON_ONE_WATCHED });
+		expect(first.textContent).toContain("1/1");
+		expect(first.querySelector("svg")).not.toBeNull();
+		const second = view.getByRole("button", { name: SEASON_TWO_WATCHED });
+		expect(second.textContent).toContain("1/2");
+		expect(second.querySelector("svg")).toBeNull();
+
+		expect(seasonsProgressRequested).toBe(true);
+		expect(episodesIndexCalls).toBe(0);
+		expect([...requestedSeasonIds]).toEqual(["s1"]);
+		expect(episodeLists(view.container)).toEqual(["S1E1"]);
+
+		fireEvent.click(second);
+
+		expect(episodeLists(view.container)).toEqual(["S2E1S2E2"]);
+		expect(requestedSeasonIds.has("s2")).toBe(true);
+		expect(episodesIndexCalls).toBe(0);
+	});
+
+	test("a season without server progress falls back to the previous empty rendering", () => {
+		currentSeasons = [
+			makeSeason("s1", 1, ["S1E1"], { watchedCount: 1, totalCount: 1, percent: 100 }),
+			makeSeason("s2", 2, ["S2E1", "S2E2"]),
+		];
+		currentProgress = { totalEpisodes: 3, completedEpisodes: 1, episodes: {}, fileProgress: {} };
+
+		const view = renderSeasons("title-progress-fallback");
+
+		const first = view.getByRole("button", { name: SEASON_ONE_WATCHED });
+		expect(first.querySelector("svg")).not.toBeNull();
+
+		const second = view.getByRole("button", { name: SEASON_TWO_EMPTY });
+		expect(second.textContent).toContain("0/0");
+		expect(second.querySelector("svg")).toBeNull();
+		expect(episodesIndexCalls).toBe(0);
 	});
 
 	test("a server download refusal stays visible at the season download action", () => {

@@ -24,6 +24,7 @@ interface FakeSeasonQuery {
 	limit?: number;
 	metadataId?: string;
 	fields?: string;
+	include?: string[];
 }
 
 const requests: FakeSeasonQuery[] = [];
@@ -75,6 +76,19 @@ describe("season lists", () => {
 		for (const request of requests) {
 			expect(request.metadataId).toBe("title-1");
 			expect(request.fields).toBe(seasonFields);
+			expect(request.include).toBeUndefined();
+		}
+	});
+
+	test("the progress variant asks for include=progress on every page and without it the plain read is unchanged", async () => {
+		const { result } = renderHook(() => useSeasons("title-1", { includeProgress: true }), { wrapper });
+
+		await waitFor(() => expect(result.current.data?.data).toHaveLength(TOTAL));
+		expect(requests.map((request) => request.page)).toEqual([1, 2]);
+		for (const request of requests) {
+			expect(request.metadataId).toBe("title-1");
+			expect(request.fields).toBe(seasonFields);
+			expect(request.include).toEqual(["progress"]);
 		}
 	});
 });

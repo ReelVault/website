@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import type { SeasonWithEpisodes } from "@reelvault/sdk/common";
+import type { EpisodeWithRelations } from "@reelvault/sdk/common";
 import {
 	getDefaultEpisodeFileId,
 	lastWatchedEpisodeIndex,
 	seasonWatchedProgress,
+	seasonWatchedProgressFromServer,
 } from "@/pages/web/details/components/details-episode-utils";
 
-type Episode = SeasonWithEpisodes["episodes"][number];
+type Episode = EpisodeWithRelations;
 
 function file(id: string) {
 	const createdAt = "2026-01-01T00:00:00.000Z";
@@ -133,5 +134,32 @@ describe("watched season progress", () => {
 		});
 
 		expect(progress).toEqual({ watched: 1, total: 2, complete: false, inProgress: false });
+	});
+});
+
+describe("server season progress", () => {
+	test("maps the server counts to the watched-status shape", () => {
+		expect(seasonWatchedProgressFromServer({ watchedCount: 1, totalCount: 2, percent: 50 })).toEqual({
+			watched: 1,
+			total: 2,
+			complete: false,
+			inProgress: false,
+		});
+		expect(seasonWatchedProgressFromServer({ watchedCount: 2, totalCount: 2, percent: 100 })).toEqual({
+			watched: 2,
+			total: 2,
+			complete: true,
+			inProgress: false,
+		});
+	});
+
+	test("an empty season is not complete, and absent progress renders the empty previous state", () => {
+		expect(seasonWatchedProgressFromServer({ watchedCount: 0, totalCount: 0, percent: null })).toEqual({
+			watched: 0,
+			total: 0,
+			complete: false,
+			inProgress: false,
+		});
+		expect(seasonWatchedProgressFromServer(undefined)).toEqual({ watched: 0, total: 0, complete: false, inProgress: false });
 	});
 });

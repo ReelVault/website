@@ -1,3 +1,4 @@
+import type { SeasonProgress } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
@@ -42,6 +43,23 @@ export function seasonWatchedProgress(episodes: readonly EpisodeForBoundary[], p
 		total: episodes.length,
 		complete: episodes.length > 0 && watched === episodes.length,
 		inProgress: inProgress > 0,
+	};
+}
+
+/**
+ * Server season progress (`GET /seasons?include=progress`) in the watched-status
+ * shape. The counts are the profile's completed/total episodes for the season;
+ * the server does not report an in-progress episode, so `inProgress` stays false.
+ * Absent progress (not requested / older server) is the empty previous rendering.
+ */
+export function seasonWatchedProgressFromServer(progress: SeasonProgress | undefined): SeasonWatchedProgress {
+	if (!progress) return { watched: 0, total: 0, complete: false, inProgress: false };
+
+	return {
+		watched: progress.watchedCount,
+		total: progress.totalCount,
+		complete: progress.totalCount > 0 && progress.watchedCount === progress.totalCount,
+		inProgress: false,
 	};
 }
 

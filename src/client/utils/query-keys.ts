@@ -450,7 +450,9 @@ export const episodeKeys = {
 
 export const seasonKeys = {
 	all: ["seasons"] as const,
-	byMetadata: (metadataId: string) => ["seasons", metadataId] as const,
+	/** With-progress (`include=progress`) reads are a different payload shape, so they carry their own discriminant. */
+	byMetadata: (metadataId: string, includeProgress?: boolean) =>
+		includeProgress ? ([...seasonKeys.all, metadataId, "progress"] as const) : ([...seasonKeys.all, metadataId] as const),
 };
 
 export const personKeys = {

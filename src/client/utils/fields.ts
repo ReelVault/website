@@ -13,7 +13,7 @@ import type {
 	Person,
 	Profile,
 	RequireFields,
-	Season,
+	SeasonListItem,
 	SelectFields,
 	WatchedHistoryWithRelations,
 } from "@reelvault/sdk";
@@ -209,9 +209,26 @@ export type AdminMetadataListItem = SelectListFields<typeof adminMetadataListFie
 export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
 
 export const libraryDetailFields = libraryListFields;
-type SeasonView = Season & { title: string | null; posterId: string | null };
+type SeasonView = SeasonListItem & { title: string | null; posterId: string | null };
 
-export const seasonFields = defineFields<SeasonView>()("id", "metadataId", "seasonNumber", "title", "overview", "posterId");
+export const seasonFields = defineFields<SeasonView>()(
+	"id",
+	"metadataId",
+	"seasonNumber",
+	"title",
+	"overview",
+	"posterId",
+	"progress.watchedCount",
+	"progress.totalCount",
+	"progress.percent",
+);
+
+/**
+ * A season list row projected by `seasonFields`: `progress` rides the `include`
+ * fragment rather than the projection, so it stays the SDK list item's optional
+ * fragment instead of a projected required key (present only when requested).
+ */
+export type SeasonListRow = Omit<SelectFields<SeasonListItem, typeof seasonFields>, "progress"> & Pick<SeasonListItem, "progress">;
 
 export const episodeFields = defineFields<EpisodeWithRelations>()(
 	"id",
