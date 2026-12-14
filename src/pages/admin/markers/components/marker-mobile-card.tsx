@@ -19,6 +19,12 @@ interface MarkerMobileCardProps {
 export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: MarkerMobileCardProps) {
 	const config = TYPE_CONFIG[marker.type];
 	const isPoint = marker.type === "highlight" || marker.startSeconds === marker.endSeconds;
+	// One distinguishing label for the row actions: the marker's own label, or its type with the time range it covers.
+	const markerLabel =
+		marker.label ??
+		(isPoint
+			? `${config.label} ${formatTimestamp(marker.startSeconds)}`
+			: `${config.label} ${formatTimestamp(marker.startSeconds)}–${formatTimestamp(marker.endSeconds)}`);
 
 	return (
 		<Card key={marker.id}>
@@ -94,7 +100,7 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: Marke
 									variant="ghost"
 									className="w-10 sm:w-8"
 									title={m.admin_markers_delete_marker()}
-									aria-label={m.admin_markers_delete_marker()}
+									aria-label={m.admin_markers_delete_marker_named({ label: markerLabel })}
 								>
 									<Trash2 className="size-3.5" />
 								</Button>

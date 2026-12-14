@@ -46,7 +46,7 @@ afterAll(() => {
 });
 
 describe("marker row actions", () => {
-	test("desktop row icon buttons carry an accessible name, not only a title", () => {
+	test("desktop row icon buttons are named by the marker they act on, not only by a title", () => {
 		const view = render(
 			<table>
 				<tbody>
@@ -55,15 +55,29 @@ describe("marker row actions", () => {
 			</table>,
 		);
 
-		expect(view.getByRole("button", { name: "Copy file ID" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Edit marker" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Delete marker" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Copy file ID for marker Opening" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Edit marker Opening" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Delete marker Opening" })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Edit marker" })).toBeNull();
 	});
 
-	test("mobile card delete trigger carries an accessible name", () => {
+	test("an unlabelled marker falls back to its type and time range in the action names", () => {
+		const view = render(
+			<table>
+				<tbody>
+					<MarkerTableRow marker={{ ...marker, label: null }} onOpenEdit={noop} onDelete={noop} onCopy={noop} />
+				</tbody>
+			</table>,
+		);
+
+		expect(view.getByRole("button", { name: "Edit marker Intro / Opening 00:05–00:20" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Delete marker Intro / Opening 00:05–00:20" })).toBeTruthy();
+	});
+
+	test("mobile card delete trigger is named by the marker; its copy action keeps the generic name", () => {
 		const view = render(<MarkerMobileCard marker={marker} onOpenEdit={noop} onDelete={noop} onCopy={noop} />);
 
 		expect(view.getByRole("button", { name: "Copy file ID" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Delete marker" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Delete marker Opening" })).toBeTruthy();
 	});
 });
