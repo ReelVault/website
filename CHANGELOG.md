@@ -54,6 +54,8 @@
 - **The library list view loads every page** — scrolling to the end of the list view now loads the next titles like the grid view does; it used to stop after the first page with no way to request the rest.
 - **Merge and split previews describe the operation they run** — changing the selected titles (merge) or the mode or path prefix (split) after previewing hides the preview and its confirmation until the user previews again, and confirming sends exactly the previewed selection or mode, so the dialog can no longer confirm one plan while applying another.
 - **Bulk download failures belong to the action and view that produced them** — changing the page, filters, sort or search clears the failure alert instead of leaving it on screen with raw job ids, and starting another bulk action clears the previous failures even when that action itself fails.
+- **Curation match and progress transfer previews describe the operation they run** — editing the metadata ID or changing the selected files after a curation preview, or a refetch changing the derived source/target/series of a progress transfer, hides the preview and its confirmation until the user previews again; confirming sends exactly the previewed input, so the dialog can no longer confirm one plan while applying another.
+- **A bulk download action that finishes after a view change leaves the new view alone** — changing page, filters, sort or search while a bulk action runs no longer lets its completion resurrect the failure alert on the new page (with raw job ids) or clear the selection made there.
 
 ### Performance
 

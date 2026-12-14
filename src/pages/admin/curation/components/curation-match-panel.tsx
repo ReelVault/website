@@ -1,4 +1,4 @@
-import type { CurationFinding } from "@reelvault/sdk/client";
+import type { CurationFinding, CurationMatchBody } from "@reelvault/sdk/client";
 import { Combine } from "lucide-react";
 import { useState } from "react";
 import { buildMatchBody, selectedPaths } from "@/client/curation-payloads";
@@ -23,14 +23,26 @@ interface CurationMatchPanelProps {
 /** Inline match editor: dry-run every selected path, then confirm the write. */
 export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMatchPanelProps) {
 	const [metadataId, setMetadataId] = useState("");
+	const [previewedBody, setPreviewedBody] = useState<CurationMatchBody | null>(null);
 	const { previewMutation, applyMutation } = useCurationMatch();
 	const paths = selectedPaths(selected);
 	const libraryId = selected[0]?.libraryId ?? "";
 	const preview = previewMutation.data;
 	const canPreview = paths.length > 0 && metadataId.trim() !== "";
+	const pathSet = new Set(paths);
+	// The preview belongs to the input it was taken for; editing the id or
+	// changing the selection hides it (and its confirmation) until re-preview.
+	const previewMatchesInput =
+		previewedBody?.libraryId === libraryId &&
+		previewedBody.metadataId === metadataId.trim() &&
+		previewedBody.filePaths.length === paths.length &&
+		previewedBody.filePaths.every((path) => pathSet.has(path));
+	const previewedForCurrentInput = previewMatchesInput ? previewedBody : null;
 
 	const apply = async () => {
-		await applyMutation.mutateAsync(buildMatchBody(libraryId, metadataId.trim(), paths, false));
+		if (!previewedBody) return;
+
+		await applyMutation.mutateAsync(buildMatchBody(previewedBody.libraryId, previewedBody.metadataId, previewedBody.filePaths, false));
 		onApplied();
 		onClose();
 	};
@@ -60,7 +72,11 @@ export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMat
 						disabled={!canPreview}
 						isPending={previewMutation.isPending}
 						pendingLabel={m.admin_curation_previewing()}
-						onClick={() => previewMutation.mutate(buildMatchBody(libraryId, metadataId.trim(), paths, true))}
+						onClick={() => {
+							const body = buildMatchBody(libraryId, metadataId.trim(), paths, true);
+							setPreviewedBody(body);
+							previewMutation.mutate(body);
+						}}
 					>
 						<Combine className="size-4" aria-hidden="true" />
 						{m.admin_curation_preview()}
@@ -70,7 +86,7 @@ export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMat
 					</Button>
 				</div>
 
-				{preview && (
+				{preview && previewedForCurrentInput && (
 					<Card padding="compact" className="gap-3">
 						<p className="text-sm font-medium">{m.admin_curation_preview_result({ count: preview.results.length })}</p>
 						<CurationResultList results={preview.results} />
@@ -81,8 +97,8 @@ export function CurationMatchPanel({ selected, onApplied, onClose }: CurationMat
 									{m.admin_curation_apply()}
 								</Button>
 							}
-							title={m.admin_curation_match_confirm_title({ count: paths.length })}
-							description={m.admin_curation_match_confirm_description({ id: metadataId.trim() })}
+							title={m.admin_curation_match_confirm_title({ count: previewedForCurrentInput.filePaths.length })}
+							description={m.admin_curation_match_confirm_description({ id: previewedForCurrentInput.metadataId })}
 							confirmLabel={m.admin_curation_apply()}
 							onConfirm={() => detach(apply())}
 						/>

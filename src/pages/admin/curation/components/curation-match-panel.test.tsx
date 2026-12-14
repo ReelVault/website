@@ -159,4 +159,46 @@ describe("curation panels", () => {
 		);
 		expect(onApplied).toHaveBeenCalledTimes(1);
 	});
+
+	test("match hides the preview when the metadata id changes after previewing", async () => {
+		const view = render(
+			<CurationMatchPanel
+				selected={[finding, { ...finding, filePath: "/media/Show S01E02.mkv" }]}
+				onApplied={() => undefined}
+				onClose={() => undefined}
+			/>,
+		);
+
+		fireEvent.change(view.getByLabelText("Metadata ID"), { target: { value: "meta-1" } });
+		fireEvent.click(view.getByRole("button", { name: "Preview" }));
+
+		await waitFor(() => expect(view.getByText("2 files checked")).toBeTruthy());
+
+		fireEvent.change(view.getByLabelText("Metadata ID"), { target: { value: "meta-2" } });
+
+		expect(view.queryByText("2 files checked")).toBeNull();
+		expect(view.queryByRole("button", { name: "Apply match" })).toBeNull();
+		expect(matchCalls).toHaveLength(1);
+	});
+
+	test("match hides the preview when the selection changes after previewing", async () => {
+		const view = render(
+			<CurationMatchPanel
+				selected={[finding, { ...finding, filePath: "/media/Show S01E02.mkv" }]}
+				onApplied={() => undefined}
+				onClose={() => undefined}
+			/>,
+		);
+
+		fireEvent.change(view.getByLabelText("Metadata ID"), { target: { value: "meta-1" } });
+		fireEvent.click(view.getByRole("button", { name: "Preview" }));
+
+		await waitFor(() => expect(view.getByText("2 files checked")).toBeTruthy());
+
+		view.rerender(<CurationMatchPanel selected={[finding]} onApplied={() => undefined} onClose={() => undefined} />);
+
+		expect(view.queryByText("2 files checked")).toBeNull();
+		expect(view.queryByRole("button", { name: "Apply match" })).toBeNull();
+		expect(matchCalls).toHaveLength(1);
+	});
 });
