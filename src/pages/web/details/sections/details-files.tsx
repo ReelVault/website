@@ -171,6 +171,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 											render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
 											disabled={play !== undefined && !play.allowed}
 											title={play?.allowed === false ? actionReason(play) : undefined}
+											aria-label={m.web_play_version_named({ version: versionTitle })}
 											className="w-full sm:w-auto"
 										>
 											<Play className="size-3 transition-transform group-hover:scale-110" aria-hidden="true" />

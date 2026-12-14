@@ -30,7 +30,7 @@ await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackProgress
 const { cleanup, render } = await import("@testing-library/react");
 const { DetailsFiles } = await import("@/pages/web/details/sections/details-files");
 
-function makeFile(id: string, filePath: string, fileName = "movie.mkv"): MediaFile {
+function makeFile(id: string, filePath: string, fileName = "movie.mkv", edition = "Remux"): MediaFile {
 	const createdAt = new Date("2026-01-01T00:00:00.000Z");
 
 	return {
@@ -39,7 +39,7 @@ function makeFile(id: string, filePath: string, fileName = "movie.mkv"): MediaFi
 		updatedAt: createdAt,
 		bitRate: 4000,
 		duration: 3600,
-		edition: "Remux",
+		edition,
 		episodeId: null,
 		fileName,
 		filePath,
@@ -66,7 +66,7 @@ describe("duplicate video versions", () => {
 		files = [
 			makeFile("file-a", "/media/primary/Anthology/movie.mkv"),
 			makeFile("file-b", "/media/backup/Anthology/movie.mkv"),
-			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv"),
+			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv", "Extended"),
 		];
 
 		const view = render(<DetailsFiles metadataId="title-1" />);
@@ -80,6 +80,9 @@ describe("duplicate video versions", () => {
 			"/player/file-a",
 			"/player/file-c",
 		]);
+		expect(view.getByRole("link", { name: "Play: Remux" }).getAttribute("href")).toBe("/player/file-a");
+		expect(view.getByRole("link", { name: "Play: Extended" }).getAttribute("href")).toBe("/player/file-c");
+		expect(view.queryByRole("link", { name: "Play" })).toBeNull();
 	});
 
 	test("a single version keeps no copies badge", () => {

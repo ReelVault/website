@@ -58,6 +58,7 @@ export function DetailsEpisodePlayAction({
 	episodeId,
 }: DetailsEpisodePlayActionProps) {
 	const hasMultipleVersions = files.length > 1;
+	const episodeLabel = episodeTitle ?? m.web_offline_episode_hint({ number: episodeNumber });
 
 	const renderPlayAction = () => {
 		if (hasMultipleVersions && defaultFile) {
@@ -70,6 +71,7 @@ export function DetailsEpisodePlayAction({
 						size="lg"
 						variant="outline"
 						title={m.web_play_version_named({ version: getVersionTitle(defaultFile) })}
+						aria-label={m.web_play_episodetitle({ episodeTitle: episodeLabel })}
 					>
 						<Play className="size-4 fill-current pl-0.5" aria-hidden="true" />
 						{m.components_metadata_card_play()}
@@ -82,7 +84,7 @@ export function DetailsEpisodePlayAction({
 									variant="outline"
 									size="lg"
 									title={m.web_select_episode_version()}
-									aria-label={m.web_select_episode_version()}
+									aria-label={m.web_select_episode_version_for({ episode: episodeLabel })}
 								/>
 							}
 						>
@@ -115,6 +117,7 @@ export function DetailsEpisodePlayAction({
 					className="w-full sm:w-auto"
 					size="lg"
 					variant="outline"
+					aria-label={m.web_play_episodetitle({ episodeTitle: episodeLabel })}
 				>
 					<Play className="size-4 fill-current pl-0.5" aria-hidden="true" />
 					{m.components_metadata_card_play()}
@@ -138,7 +141,7 @@ export function DetailsEpisodePlayAction({
 				variant="outline"
 				size="icon-lg"
 				title={m.web_video_file_info()}
-				aria-label={m.web_video_file_info_for({ episode: episodeTitle ?? m.web_offline_episode_hint({ number: episodeNumber }) })}
+				aria-label={m.web_video_file_info_for({ episode: episodeLabel })}
 				onClick={() =>
 					onSelectForFiles({
 						id: episodeId,
