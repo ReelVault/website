@@ -84,7 +84,7 @@ export function moveDetailsMetaChip(preferences: DetailsViewPreferences, id: Det
 	return { ...preferences, metaOrder };
 }
 
-/** These choices stay local: no server profile-preference field exposes them. */
+/** These choices stay local (the settings screen's "This device" group): no server profile-preference field exposes them. */
 const readDetailsViewPreferences = createSnapshotReader(channel.read, parseDetailsViewPreferences);
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */

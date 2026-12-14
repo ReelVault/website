@@ -24,6 +24,16 @@ function writeStored(profileId: string, value: string): void {
 	}
 }
 
+function removeStored(profileId: string): void {
+	if (profileId === "") return;
+
+	try {
+		localStorage.removeItem(`${STORAGE_PREFIX}:${profileId}`);
+	} catch {
+		// Storage is best-effort (private mode / disabled storage).
+	}
+}
+
 /** No server preference exists for the interface scale, so it stays local per profile. */
 export function getUiScale(profileId: string | undefined): UiScale {
 	const stored = Number.parseInt(readStored(profileId ?? "") ?? "", 10);
@@ -35,6 +45,12 @@ export function setUiScale(profileId: string, scale: UiScale): void {
 	if (!UI_SCALES.includes(scale)) return;
 
 	writeStored(profileId, String(scale));
+	for (const listener of listeners) listener();
+}
+
+/** Back to the default scale (100%). */
+export function resetUiScale(profileId: string): void {
+	removeStored(profileId);
 	for (const listener of listeners) listener();
 }
 

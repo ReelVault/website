@@ -1,4 +1,4 @@
-import type { CreateProfile, UpdateProfile, UpdateProfilePreferences } from "@reelvault/sdk";
+import type { CreateProfile, ProfilePreferences, UpdateProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { parseHiddenPages } from "@/utils/hidden-pages";
@@ -197,11 +197,26 @@ export function useProfilePreferences(profileId: string | undefined) {
 	});
 	const updateMutation = useMutation({
 		mutationFn: (data: UpdateProfilePreferences) => reelvault.profiles.updatePreferences(profileId ?? "", data),
-		onSuccess: (preferences) => {
-			queryClient.setQueryData(profileKeys.preferences(profileId ?? ""), preferences);
+		// Controls save immediately, so the cache adopts the patch optimistically:
+		// every mounted reader (theme, hidden pages, this form) follows at once,
+		// and a failed save restores the snapshot taken here.
+		onMutate: async (data) => {
+			const key = profileKeys.preferences(profileId ?? "");
+			await queryClient.cancelQueries({ queryKey: key });
+			const previous = queryClient.getQueryData<ProfilePreferences>(key);
+			if (previous) queryClient.setQueryData(key, { ...previous, ...data });
+
+			return { key, previous };
+		},
+		onSuccess: (preferences, _data, context) => {
+			queryClient.setQueryData(context.key, preferences);
 			toast.success(m.toast_preferences_saved());
 		},
-		onError: (error) => toastError(m.toast_preferences_save_failed(), error),
+		onError: (error, _data, context) => {
+			if (context?.previous) queryClient.setQueryData(context.key, context.previous);
+
+			toastError(m.toast_preferences_save_failed(), error);
+		},
 	});
 
 	return {

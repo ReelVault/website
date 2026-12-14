@@ -1,21 +1,19 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { DEFAULT_DETAILS_VIEW_PREFERENCES, getDetailsViewPreferences, setDetailsViewPreferences } from "@/utils/details-view-preferences";
 
 /**
- * The general-preferences form holds its fields locally until Save, while
- * the immediate-save blocks inside the same form (notification toggles,
- * hidden pages) write through the same preferences hook — each success
- * lands a new preferences identity in the cache. A resync must therefore
- * adopt per field: edited fields keep the user's value, untouched fields
- * follow the server. The language baseline is the locale adopted at sync
- * (the UI locale the select mirrors), not the server-stored language, so
- * saving an unrelated change never persists the device locale as the
- * profile language.
+ * Every server-backed control in the general section saves immediately
+ * through the preferences mutation — there is no draft state, no per-field
+ * resync merge and no Save button. The language baseline is the UI locale
+ * the select mirrors, not the server-stored language, so changing an
+ * unrelated field never persists the device locale as the profile language.
+ * Local-only blocks live under the "This device" group with its own reset.
  *
  * The grid is replaced by plain selects bound to the same props the real
- * grid receives; the subject under test is the section's merge and diff
- * logic, not the presentational controls.
+ * grid receives; the subject under test is the section's save wiring.
  */
 
 ensureDom();
@@ -50,7 +48,6 @@ function makePreferences(overrides: Partial<MockPreferences> = {}): MockPreferen
 
 let serverPreferences: MockPreferences = makePreferences();
 const updateCalls: Array<Record<string, unknown>> = [];
-const setThemeCalls: string[] = [];
 
 const profilesModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({
@@ -63,16 +60,12 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 		refetch: () => Promise.resolve(),
 		updatePreferences: (patch: Record<string, unknown>) => {
 			updateCalls.push({ ...patch });
+			// The real hook writes the saved preferences back to the cache;
+			// mirror that so a rerender shows the server echo.
+			const next: MockPreferences = { ...serverPreferences, ...patch };
+			serverPreferences = next;
 
-			return Promise.resolve({ ...serverPreferences, ...patch });
-		},
-	}),
-}));
-
-await mock.module("@/components/theme-provider", () => ({
-	useTheme: () => ({
-		setTheme: (theme: string) => {
-			setThemeCalls.push(theme);
+			return Promise.resolve(serverPreferences);
 		},
 	}),
 }));
@@ -117,14 +110,6 @@ function TestGeneralPreferencesGrid({
 	);
 }
 
-function TestCopyPreferencesDialog({ onCopied }: { onCopied?: () => void }) {
-	return (
-		<button type="button" onClick={() => onCopied?.()}>
-			simulate copy
-		</button>
-	);
-}
-
 await mock.module("@/components/profile-preferences/general-preferences-grid", () => ({
 	GeneralPreferencesGrid: TestGeneralPreferencesGrid,
 }));
@@ -143,7 +128,7 @@ await mock.module("@/pages/user/settings/components/notification-categories", ()
 await mock.module("@/pages/user/settings/components/muted-notification-types", () => ({ MutedNotificationTypes: () => null }));
 await mock.module("@/pages/user/settings/components/hidden-pages", () => ({ HiddenPages: () => null }));
 await mock.module("@/pages/user/settings/components/copy-preferences-dialog", () => ({
-	CopyPreferencesDialog: TestCopyPreferencesDialog,
+	CopyPreferencesDialog: () => null,
 }));
 
 const { GeneralPreferencesSection } = await import("./general-preferences-section");
@@ -152,7 +137,7 @@ afterEach(() => {
 	cleanup();
 	serverPreferences = makePreferences();
 	updateCalls.length = 0;
-	setThemeCalls.length = 0;
+	localStorage.clear();
 });
 registerDomSuite(() => mock.restore());
 
@@ -164,70 +149,67 @@ function selectValue(view: ReturnType<typeof renderSection>, testId: string): st
 	return (view.getByTestId(testId) as HTMLSelectElement).value;
 }
 
-function submitForm(view: ReturnType<typeof renderSection>) {
-	const form = view.container.querySelector("form");
-	if (!form) throw new Error("preferences form not rendered");
-	act(() => {
-		fireEvent.submit(form);
-	});
-}
-
-describe("GeneralPreferencesSection resync merge", () => {
-	test("an identity change from an immediate toggle preserves the edited theme and adopts untouched fields", () => {
+describe("GeneralPreferencesSection immediate saves", () => {
+	test("changing the theme saves immediately, with no form or Save button", async () => {
 		const view = renderSection();
-		expect(selectValue(view, "theme")).toBe("light");
-		expect(selectValue(view, "language")).toBe("en");
+		expect(view.container.querySelector("form")).toBeNull();
+		expect(view.queryByRole("button", { name: m.admin_users_save_prefs() })).toBeNull();
 
 		fireEvent.change(view.getByTestId("theme"), { target: { value: "dark" } });
-		expect(selectValue(view, "theme")).toBe("dark");
 
-		// Simulate a notification toggle inside the same form saving
-		// immediately: the cache identity changes, the server theme is
-		// unchanged, and an untouched field moved elsewhere.
-		setThemeCalls.length = 0;
-		serverPreferences = makePreferences({ mutedNotificationTypes: "library", continueWatchingMinutes: 5 });
+		await waitFor(() => expect(updateCalls).toHaveLength(1));
+		expect(updateCalls[0]).toEqual({ theme: "dark" });
+
+		// The server echo lands in the cache and the control adopts it.
 		view.rerender(<GeneralPreferencesSection profileId="profile-1" />);
-
 		expect(selectValue(view, "theme")).toBe("dark");
-		expect(selectValue(view, "continue-watching")).toBe("5");
-		// The resync must not re-apply the server theme over the edit.
-		expect(setThemeCalls).not.toContain("light");
 	});
 
 	test("saving only the theme sends no language patch when the UI locale diverges from the stored language", async () => {
 		const view = renderSection();
 		fireEvent.change(view.getByTestId("theme"), { target: { value: "dark" } });
 
-		submitForm(view);
-
 		await waitFor(() => expect(updateCalls).toHaveLength(1));
-		expect(updateCalls[0]?.theme).toBe("dark");
 		expect("language" in (updateCalls[0] ?? {})).toBe(false);
 	});
 
 	test("explicitly changing the language select sends the language patch", async () => {
 		const view = renderSection();
+		// The select mirrors the UI locale ("en"), not the stored "pl".
+		expect(selectValue(view, "language")).toBe("en");
+
 		fireEvent.change(view.getByTestId("language"), { target: { value: "pl" } });
 
-		submitForm(view);
-
 		await waitFor(() => expect(updateCalls).toHaveLength(1));
-		expect(updateCalls[0]?.language).toBe("pl");
+		expect(updateCalls[0]).toEqual({ language: "pl" });
 	});
 
-	test("a preferences copy fully adopts the copied values, discarding unsaved edits", () => {
+	test("a fresh server identity is adopted wholesale (copy, other session, refetch)", () => {
 		const view = renderSection();
 		fireEvent.change(view.getByTestId("theme"), { target: { value: "dark" } });
-
-		// The copy lands in the cache (identity change, per-field merge
-		// would keep the edit), then the dialog signals the copy.
-		serverPreferences = makePreferences({ theme: "system", continueWatchingMinutes: 10 });
 		view.rerender(<GeneralPreferencesSection profileId="profile-1" />);
 		expect(selectValue(view, "theme")).toBe("dark");
 
-		fireEvent.click(view.getByRole("button", { name: "simulate copy" }));
+		serverPreferences = makePreferences({ theme: "system", continueWatchingMinutes: 10 });
+		view.rerender(<GeneralPreferencesSection profileId="profile-1" />);
 
 		expect(selectValue(view, "theme")).toBe("system");
 		expect(selectValue(view, "continue-watching")).toBe("10");
+	});
+
+	test("the persistence groups are labelled and the device reset clears only local choices", () => {
+		setDetailsViewPreferences("profile-1", { hiddenSections: ["cast"], metaOrder: ["genres", "year", "versions"] });
+		const view = renderSection();
+
+		expect(view.getByText(m.settings_profile_preferences_title())).toBeTruthy();
+		expect(view.getByText(m.settings_this_device_title())).toBeTruthy();
+
+		act(() => {
+			fireEvent.click(view.getByRole("button", { name: m.settings_this_device_reset() }));
+		});
+
+		expect(getDetailsViewPreferences("profile-1")).toEqual(DEFAULT_DETAILS_VIEW_PREFERENCES);
+		// The device reset never writes server preferences.
+		expect(updateCalls).toHaveLength(0);
 	});
 });

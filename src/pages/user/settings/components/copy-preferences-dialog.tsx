@@ -10,7 +10,7 @@ interface CopyPreferencesDialogProps {
 	profileId: string;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Fired after a successful copy, before the dialog closes: the host form fully adopts the copied preferences. */
+	/** Fired after a successful copy, before the dialog closes. */
 	onCopied?: () => void;
 }
 

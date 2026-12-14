@@ -14,6 +14,8 @@
 - **Audio channels and bitrates speak the interface language** — stream specs no longer print the English "Stereo", "Mono" or "5.1 Surround" in every locale, a missing year no longer prints "N/A", and bitrates use the locale decimal separator (12,0 Mbps in Polish) instead of a fixed dot.
 - **Bulk selection follows the filter, and the delete dialog names its titles** — changing the search, type, category or other filters on the admin metadata and plugins lists clears the selection made under the previous filter (changing page or sort keeps it), and the delete-selected dialog on the metadata list names the selected titles on the current page instead of showing only a count, with the rest reported as a count.
 
+- **Settings say where they live, and profile settings save at once** — the general and playback settings no longer keep a draft behind a Save button: every profile choice (theme, interface language, playback, subtitle look, notifications, hidden pages) saves immediately and applies on every device signed in with the profile, and the theme follows the profile preference everywhere instead of this browser's own copy. Layout and display choices the server cannot store yet (details page layout, home rows, library view and order, spoiler-free mode, image and display tweaks, interface scale and accent) are grouped under "This device", labelled as browser-only, with one reset that restores them all.
+
 ### Fixes
 
 - **Unchanged data is no longer downloaded again** — the web UI checks each read with the server and reuses its copy when nothing changed.

@@ -10,7 +10,7 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { cleanup, render } = await import("@testing-library/react");
 const { toPreferencesState } = await import("@/types/profile-preferences");
 const { LanguageSelectionPreferences } = await import("@/components/profile-preferences/language-selection-preferences");
 
@@ -46,12 +46,13 @@ describe("audio language mode preference", () => {
 		).toEqual(["Profile language", "Original track", "Pinned per title"]);
 	});
 
-	test("includes the pinned mode in the full save payload before preferences are loaded", async () => {
+	test("the playback section renders nothing until server preferences load — no draft, no Save", () => {
 		const view = render(<PlaybackPreferencesSection profileId="profile-1" />);
 
-		fireEvent.click(view.getByRole("button", { name: m.admin_users_save_prefs() }));
-
-		await waitFor(() => expect(updatePreferences).toHaveBeenCalledTimes(1));
-		expect(updatePreferences.mock.calls[0]?.[0]).toMatchObject({ audioLanguageMode: "pinned" });
+		// Preferences are controlled by the server cache now: before they load
+		// there is no editable draft (and no full-payload save) to fall back to.
+		expect(view.container.firstChild).toBeNull();
+		expect(view.queryByRole("button", { name: m.admin_users_save_prefs() })).toBeNull();
+		expect(updatePreferences).not.toHaveBeenCalled();
 	});
 });

@@ -50,7 +50,12 @@ function readStoredTheme(storageKey: string): Theme | undefined {
 	}
 }
 
-/** The only action is a new preference; the stored value is the whole state. */
+/**
+ * The only action is a new preference; the stored value is the whole state.
+ * The server profile preference owns the theme (see `ServerThemePreference` in
+ * the root layout, the one caller that pushes it here); localStorage is only
+ * a boot mirror of the last applied value so the first paint already matches.
+ */
 function themeReducer(_current: Theme | undefined, next: Theme): Theme {
 	return next;
 }
@@ -109,6 +114,10 @@ export function ThemeProvider({
 		return () => mediaQuery.removeEventListener("change", handleChange);
 	}, []);
 
+	// Mirror only: persist the applied theme for the next boot's first paint.
+	// Nothing reads this value back as an owner — no storage-event listener, so
+	// a stray localStorage write (or another tab's mirror) cannot override the
+	// server profile preference.
 	useIsomorphicLayoutEffect(() => {
 		if (storedTheme !== undefined) {
 			try {
@@ -118,15 +127,6 @@ export function ThemeProvider({
 			}
 		}
 	}, [storedTheme, storageKey]);
-
-	useIsomorphicLayoutEffect(() => {
-		const handleStorage = (event: StorageEvent) => {
-			if (event.key === storageKey && isTheme(event.newValue)) setTheme(event.newValue);
-		};
-
-		window.addEventListener("storage", handleStorage);
-		return () => window.removeEventListener("storage", handleStorage);
-	}, [storageKey]);
 
 	useIsomorphicLayoutEffect(() => {
 		applyTheme(resolvedTheme, disableTransitionOnChange);

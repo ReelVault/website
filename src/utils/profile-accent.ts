@@ -24,6 +24,16 @@ function writeStored(profileId: string, value: string): void {
 	}
 }
 
+function removeStored(profileId: string): void {
+	if (profileId === "") return;
+
+	try {
+		localStorage.removeItem(`${STORAGE_PREFIX}:${profileId}`);
+	} catch {
+		// Storage is best-effort (private mode / disabled storage).
+	}
+}
+
 /** Display-only accent: no server field exists, so each profile keeps its own local choice. */
 export function getProfileAccent(profileId: string | undefined): ProfileAccent {
 	const stored = readStored(profileId ?? "");
@@ -35,6 +45,12 @@ export function setProfileAccent(profileId: string, accent: ProfileAccent): void
 	if (!PROFILE_ACCENTS.includes(accent)) return;
 
 	writeStored(profileId, accent);
+	for (const listener of listeners) listener();
+}
+
+/** Back to the default accent. */
+export function resetProfileAccent(profileId: string): void {
+	removeStored(profileId);
 	for (const listener of listeners) listener();
 }
 
