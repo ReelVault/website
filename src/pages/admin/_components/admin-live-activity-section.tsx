@@ -2,7 +2,7 @@ import { Activity, PauseCircle, Video, Wifi } from "lucide-react";
 import { useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { useAdminLiveActivity, useTerminateLiveStream, useTerminateLiveStreams } from "@/client/hooks/use-admin-live-activity";
-import { AppEmptyState, AppLoadingState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
@@ -65,9 +65,15 @@ export function AdminLiveActivitySection() {
 		return <AppLoadingState label={m.admin_checking_live_activity()} />;
 	}
 
+	// A failed read must not fall through to the "safe to update" defaults below:
+	// unknown activity is not permission to restart the server under running streams.
+	if (liveQuery.isError && !data) {
+		return <AppErrorState title={m.admin_live_failed_to_fetch()} error={liveQuery.error} onRetry={() => detach(liveQuery.refetch())} />;
+	}
+
 	const activeStreams = data?.activeStreams ?? [];
 	const activeDevices = data?.activeDevices ?? [];
-	const canSafelyUpdate = data?.canSafelyUpdate ?? true;
+	const canSafelyUpdate = data?.canSafelyUpdate ?? false;
 	const warningText = data?.warning ? translateLiveActivityKey(data.warning.code, data.warning.params) : null;
 	const activeStreamIds = activeStreams.map((stream) => stream.sessionId);
 	// Only streams still on screen count: a stream that ended drops out of the selection.
@@ -107,6 +113,11 @@ export function AdminLiveActivitySection() {
 									type="checkbox"
 									className="accent-primary size-4"
 									checked={selectedOnScreen.length === activeStreams.length}
+									ref={(element) => {
+										if (element) {
+											element.indeterminate = selectedOnScreen.length > 0 && selectedOnScreen.length < activeStreams.length;
+										}
+									}}
 									onChange={() => {
 										setSelectedIds(selectedOnScreen.length === activeStreams.length ? new Set() : new Set(activeStreamIds));
 									}}

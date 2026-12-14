@@ -12,7 +12,8 @@ export default function LibraryEditPage() {
 	const { id } = useParams({ from: "/admin/libraries/$id/" });
 	const navigate = useNavigate();
 	const { libraries, isLoading, error, refetch } = useAdminLibraries();
-	const health = useLibraryHealth().data?.data.find((item) => item.libraryId === id);
+	const healthQuery = useLibraryHealth();
+	const health = healthQuery.data?.data.find((item) => item.libraryId === id);
 	const library = libraries.find((lib) => lib.id === id);
 
 	usePageTitle(library?.name ?? m.admin_libraries_edit_library());
@@ -50,6 +51,13 @@ export default function LibraryEditPage() {
 
 	return (
 		<AdminEditorPage backTo="/admin/libraries" backLabel={m.admin_libraries_back_to_list()} title={m.admin_libraries_edit_library()}>
+			{healthQuery.isError && (
+				<AppErrorState
+					title={m.admin_libraries_health_failed_fetch()}
+					error={healthQuery.error}
+					onRetry={() => detach(healthQuery.refetch())}
+				/>
+			)}
 			<EditLibraryForm
 				key={library.id}
 				library={library}

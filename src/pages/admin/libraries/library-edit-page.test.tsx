@@ -8,6 +8,8 @@ import { mockRouter } from "@/test-utils/test-harness";
  * The edit page resolves its library through the libraries list. A failed
  * list request must read as an error with a retry, never as "Library not
  * found" — only a successful answer without the library is a missing one.
+ * The same holds for the second read on the page, path health: a failed
+ * health read shows its own error with a retry instead of a clean form.
  */
 
 beforeAll(() => ensureDom());
@@ -17,6 +19,8 @@ let librariesList: Array<{ id: string; name: string }> = [];
 let librariesLoading = false;
 let librariesError: Error | null = null;
 let refetchCalls = 0;
+let healthError: Error | null = null;
+let healthRefetchCalls = 0;
 
 await mock.module("@/client/hooks/use-libraries", () => ({
 	useAdminLibraries: () => ({
@@ -29,7 +33,16 @@ await mock.module("@/client/hooks/use-libraries", () => ({
 			return Promise.resolve();
 		},
 	}),
-	useLibraryHealth: () => ({ data: undefined }),
+	useLibraryHealth: () => ({
+		data: undefined,
+		isError: healthError !== null,
+		error: healthError,
+		refetch: () => {
+			healthRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 }));
 
 function MockAdminBackLink({ label }: { label: string }) {
@@ -71,6 +84,8 @@ beforeEach(() => {
 	librariesLoading = false;
 	librariesError = null;
 	refetchCalls = 0;
+	healthError = null;
+	healthRefetchCalls = 0;
 });
 afterEach(cleanup);
 registerDomSuite(() => mock.restore());
@@ -101,5 +116,17 @@ describe("library edit page", () => {
 
 		expect(view.getByText("Edit library form")).toBeTruthy();
 		expect(view.queryByText("Library not found.")).toBeNull();
+	});
+
+	test("a failed path-health read shows an error with a retry above the still-open form", async () => {
+		librariesList = [{ id: "lib-1", name: "Movies" }];
+		healthError = new Error("health request failed");
+		const view = render(<LibraryEditPage />);
+
+		expect(view.getByText("Could not fetch library path health")).toBeTruthy();
+		expect(view.getByText("Edit library form")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(healthRefetchCalls).toBe(1));
 	});
 });

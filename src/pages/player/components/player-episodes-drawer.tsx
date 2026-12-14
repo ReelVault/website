@@ -178,6 +178,8 @@ function DrawerHeaderContent({
 
 function CollectionItemList({
 	isPending,
+	isError,
+	onRetry,
 	items,
 	metadataId,
 	suggestionsPending,
@@ -185,6 +187,8 @@ function CollectionItemList({
 	onSelect,
 }: {
 	isPending: boolean;
+	isError: boolean;
+	onRetry: () => void;
 	items: CollectionItem[];
 	metadataId: string | undefined;
 	suggestionsPending: boolean;
@@ -192,6 +196,18 @@ function CollectionItemList({
 	onSelect: (mediaFileId: string) => void;
 }) {
 	if (isPending) return <DrawerSkeletonList />;
+
+	if (isError) {
+		return (
+			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-3 px-4 text-center">
+				<Layers className="size-10 opacity-20" />
+				<p className="text-sm">{m.player_collection_failed_to_load()}</p>
+				<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+					{m.common_try_again()}
+				</Button>
+			</div>
+		);
+	}
 
 	return (
 		<div className="flex flex-col gap-2 pb-6">
@@ -220,6 +236,8 @@ function CollectionItemList({
 
 function EpisodeItemList({
 	isPending,
+	isError,
+	onRetry,
 	episodes,
 	playback,
 	episodeId,
@@ -228,6 +246,8 @@ function EpisodeItemList({
 	onSelect,
 }: {
 	isPending: boolean;
+	isError: boolean;
+	onRetry: () => void;
 	episodes: EpisodeItem[];
 	playback: DrawerPlayback | undefined;
 	episodeId: string | null | undefined;
@@ -236,6 +256,18 @@ function EpisodeItemList({
 	onSelect: (mediaFileId: string) => void;
 }) {
 	if (isPending) return <DrawerSkeletonList />;
+
+	if (isError) {
+		return (
+			<div className="text-muted-foreground flex h-48 flex-col items-center justify-center gap-3 px-4 text-center">
+				<Tv className="size-10 opacity-20" />
+				<p className="text-sm">{m.player_episodes_failed_to_load()}</p>
+				<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+					{m.common_try_again()}
+				</Button>
+			</div>
+		);
+	}
 
 	if (episodes.length === 0) {
 		return (
@@ -420,6 +452,8 @@ export function PlayerEpisodesDrawer({
 					{isCollectionMode ? (
 						<CollectionItemList
 							isPending={collectionQuery.isPending}
+							isError={collectionQuery.isError}
+							onRetry={() => detach(collectionQuery.refetch())}
 							items={collectionItems}
 							metadataId={metadataId}
 							suggestionsPending={collectionSuggestionsQuery.isPending}
@@ -429,6 +463,8 @@ export function PlayerEpisodesDrawer({
 					) : (
 						<EpisodeItemList
 							isPending={episodesQuery.isPending}
+							isError={episodesQuery.isError}
+							onRetry={() => detach(episodesQuery.refetch())}
 							episodes={episodes}
 							playback={playback}
 							episodeId={episodeId}

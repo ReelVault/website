@@ -8,14 +8,21 @@ import { mockRouter } from "@/test-utils/test-harness";
 /**
  * The current episode row must expose programmatic "current" (`aria-current`),
  * like the chapter rows do — the visible badge alone is not announced when a
- * screen-reader user navigates the drawer by buttons.
+ * screen-reader user navigates the drawer by buttons. A failed episodes or
+ * collection read is an error with a retry, never an empty season/body.
  */
 ensureDom();
 overwriteGetLocale(() => "en");
 
+const searchState: { value: Record<string, unknown> } = { value: {} };
+let episodesFailed = false;
+let episodesRefetchCalls = 0;
+let collectionFailed = false;
+let collectionRefetchCalls = 0;
+
 await mockRouter({
 	useNavigate: () => () => Promise.resolve(),
-	useSearch: () => ({}),
+	useSearch: () => ({ ...searchState.value }),
 });
 
 await mock.module("@/pages/player/player-context", () => ({
@@ -32,7 +39,19 @@ await mock.module("@/client/hooks/use-collections", () => ({
 }));
 
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useMetadataCollection: () => ({ data: undefined }),
+	useMetadataCollection: () =>
+		collectionFailed
+			? {
+					data: undefined,
+					isPending: false,
+					isError: true,
+					refetch: () => {
+						collectionRefetchCalls++;
+
+						return Promise.resolve();
+					},
+				}
+			: { data: undefined, isPending: false, isError: false, refetch: () => Promise.resolve() },
 }));
 
 await mock.module("@/client/hooks/use-me-playback", () => ({
@@ -40,32 +59,46 @@ await mock.module("@/client/hooks/use-me-playback", () => ({
 }));
 
 await mock.module("@/client/hooks/use-episodes", () => ({
-	useEpisodes: () => ({
-		data: {
-			data: [
-				{
-					id: "ep-1",
-					episodeNumber: 1,
-					title: "First episode",
-					overview: null,
-					imageId: null,
-					mediaFiles: [{ id: "file-1", isDefault: true, duration: 600 }],
+	useEpisodes: () =>
+		episodesFailed
+			? {
+					data: undefined,
+					isPending: false,
+					isError: true,
+					refetch: () => {
+						episodesRefetchCalls++;
+
+						return Promise.resolve();
+					},
+				}
+			: {
+					data: {
+						data: [
+							{
+								id: "ep-1",
+								episodeNumber: 1,
+								title: "First episode",
+								overview: null,
+								imageId: null,
+								mediaFiles: [{ id: "file-1", isDefault: true, duration: 600 }],
+							},
+							{
+								id: "ep-2",
+								episodeNumber: 2,
+								title: "Second episode",
+								overview: null,
+								imageId: null,
+								mediaFiles: [{ id: "file-2", isDefault: true, duration: 600 }],
+							},
+						],
+					},
+					isPending: false,
+					isError: false,
+					refetch: () => Promise.resolve(),
 				},
-				{
-					id: "ep-2",
-					episodeNumber: 2,
-					title: "Second episode",
-					overview: null,
-					imageId: null,
-					mediaFiles: [{ id: "file-2", isDefault: true, duration: 600 }],
-				},
-			],
-		},
-		isPending: false,
-	}),
 }));
 
-const { act, cleanup, render, within } = await import("@testing-library/react");
+const { act, cleanup, fireEvent, render, waitFor, within } = await import("@testing-library/react");
 const { PlayerEpisodesDrawer } = await import("@/pages/player/components/player-episodes-drawer");
 
 const EPISODE_BUTTON_NAME = /episode/;
@@ -76,7 +109,14 @@ function Wrapper({ children }: { children: ReactNode }) {
 	return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+	searchState.value = {};
+	episodesFailed = false;
+	episodesRefetchCalls = 0;
+	collectionFailed = false;
+	collectionRefetchCalls = 0;
+	cleanup();
+});
 afterAll(async () => {
 	await act(async () => {
 		// Flush pending scheduler work before the DOM globals are removed.
@@ -97,5 +137,31 @@ describe("episodes drawer current row", () => {
 
 		expect(current?.getAttribute("aria-current")).toBe("true");
 		expect(other?.getAttribute("aria-current")).toBeNull();
+	});
+
+	test("a failed episodes read shows an error with a retry, not an empty season", async () => {
+		episodesFailed = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		expect(await view.findByText("Could not load episodes.")).toBeTruthy();
+		expect(view.queryByText("No episodes available in this season.")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(episodesRefetchCalls).toBe(1));
+	});
+
+	test("a failed collection read shows an error with a retry, not an empty body", async () => {
+		searchState.value = { collection: true, collectionId: "col-1" };
+		collectionFailed = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const view = within(document.body);
+
+		expect(await view.findByText("Could not load this collection.")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(collectionRefetchCalls).toBe(1));
 	});
 });

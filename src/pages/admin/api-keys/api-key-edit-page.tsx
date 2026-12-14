@@ -1,7 +1,7 @@
 import type { UpdateApiKeyRequest } from "@reelvault/sdk";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useAdminApiKeys } from "@/client/hooks/use-admin-api-keys";
-import { AppEmptyState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,19 @@ export default function ApiKeyEditPage() {
 				title={m.admin_api_keys_edit_title()}
 				label={m.admin_api_keys_edit_title()}
 			/>
+		);
+	}
+
+	if (apiKeysQuery.isError) {
+		return (
+			<div className="flex flex-col gap-6">
+				<AdminBackLink to="/admin/api-keys" label={m.common_back()} />
+				<AppErrorState
+					title={m.admin_api_keys_failed_to_fetch()}
+					error={apiKeysQuery.error}
+					onRetry={() => detach(apiKeysQuery.refetch())}
+				/>
+			</div>
 		);
 	}
 

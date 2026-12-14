@@ -99,6 +99,7 @@ export function useRematchMetadata({
 		searchResults: searchResultsQuery.data ?? [],
 		isSearching: searchResultsQuery.isFetching,
 		isSearchError: searchResultsQuery.isError,
+		refetchSearch: searchResultsQuery.refetch,
 		triggerSearch,
 		triggerExternalIdSearch,
 		rematch: rematchMutation.mutate,

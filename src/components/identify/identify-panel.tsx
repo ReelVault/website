@@ -6,7 +6,9 @@ import { AppEmptyState } from "@/components/app-states";
 import { CandidateSkeletonList } from "@/components/candidate-skeleton";
 import { PreferenceToggle } from "@/components/preference-controls";
 import { ProviderCandidateCard } from "@/components/provider-candidate-card";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { IdentifySearchForm } from "./identify-search-form";
 
@@ -29,14 +31,24 @@ export function IdentifyPanel({ metadataId, mediaType, initialTitle, initialYear
 	const [selectedCandidate, setSelectedCandidate] = useState<{ providerId: string; externalId: string } | null>(null);
 	const [overwriteLocked, setOverwriteLocked] = useState(false);
 
-	const { searchResults, isSearching, triggerSearch, triggerExternalIdSearch, rematch, isRematching, linkProvider, isLinking } =
-		useRematchMetadata({
-			metadataId,
-			mediaType,
-			initialTitle,
-			initialYear,
-			onSuccess: onApplied,
-		});
+	const {
+		searchResults,
+		isSearching,
+		isSearchError,
+		refetchSearch,
+		triggerSearch,
+		triggerExternalIdSearch,
+		rematch,
+		isRematching,
+		linkProvider,
+		isLinking,
+	} = useRematchMetadata({
+		metadataId,
+		mediaType,
+		initialTitle,
+		initialYear,
+		onSuccess: onApplied,
+	});
 
 	const isApplying = isRematching || isLinking;
 	const applyLabel = actionMode === "supplement" ? m.components_identify_fill_gaps() : m.components_apply_match();
@@ -60,6 +72,20 @@ export function IdentifyPanel({ metadataId, mediaType, initialTitle, initialYear
 			<div className="grid gap-3 sm:grid-cols-2">
 				<CandidateSkeletonList variant="default" keyPrefix="skeleton" />
 			</div>
+		);
+	} else if (isSearchError) {
+		resultsContent = (
+			<AppEmptyState
+				icon={Search}
+				title={m.components_identify_search_error()}
+				description={m.components_reassign_tmdb_provider_error()}
+				className="min-h-48"
+				action={
+					<Button variant="outline" size="sm" onClick={() => detach(refetchSearch())}>
+						{m.common_try_again()}
+					</Button>
+				}
+			/>
 		);
 	} else if (allCandidates.length === 0) {
 		resultsContent = (

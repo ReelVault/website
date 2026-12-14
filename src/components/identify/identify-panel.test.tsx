@@ -2,15 +2,28 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bu
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
-/** Both mode switches in the identify flow are labelled groups: apply mode and search mode. */
+/**
+ * Both mode switches in the identify flow are labelled groups: apply mode and
+ * search mode. A failed provider search is an error with a retry, never the
+ * "no matching titles" empty state.
+ */
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
+
+let searchFailed = false;
+let refetchCalls = 0;
 
 await mock.module("@/client/hooks/use-rematch-metadata", () => ({
 	useRematchMetadata: () => ({
 		searchResults: [],
 		isSearching: false,
+		isSearchError: searchFailed,
+		refetchSearch: () => {
+			refetchCalls++;
+
+			return Promise.resolve();
+		},
 		triggerSearch: () => undefined,
 		triggerExternalIdSearch: () => undefined,
 		rematch: () => undefined,
@@ -24,10 +37,14 @@ await mock.module("@/client/hooks/use-providers", () => ({
 	flattenProviderSearchResults: () => [],
 }));
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { IdentifyPanel } = await import("@/components/identify/identify-panel");
 
-afterEach(() => cleanup());
+afterEach(() => {
+	searchFailed = false;
+	refetchCalls = 0;
+	cleanup();
+});
 afterAll(() => {
 	mock.restore();
 	unregisterDom();
@@ -41,5 +58,20 @@ describe("identify panel mode groups", () => {
 
 		expect(view.getByRole("group", { name: "Action mode" })).toBeTruthy();
 		expect(view.getByRole("group", { name: "Search mode" })).toBeTruthy();
+	});
+
+	test("a failed provider search shows an error with a retry, not no-matching-titles", async () => {
+		searchFailed = true;
+		const view = render(
+			<IdentifyPanel metadataId="title-1" mediaType="movie" initialTitle="Anthology" variant="dialog" onApplied={() => undefined} />,
+		);
+
+		expect(view.getByText("Provider search error")).toBeTruthy();
+		expect(
+			view.queryByText("No matching titles found. Try different spelling, drop the year, or search by ID at the selected provider."),
+		).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(refetchCalls).toBe(1));
 	});
 });

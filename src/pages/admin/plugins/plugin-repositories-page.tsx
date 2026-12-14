@@ -1,7 +1,8 @@
 import { KeyRound, LockOpen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
-import { AppEmptyState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -19,6 +20,7 @@ type Repository = ReturnType<typeof usePluginCatalog>["repositories"][number];
 export default function PluginRepositoriesPage() {
 	const {
 		repositories,
+		repositoriesQuery,
 		createRepository,
 		updateRepository,
 		deleteRepository,
@@ -35,33 +37,46 @@ export default function PluginRepositoriesPage() {
 
 	const isBusy = isCreatingRepository || isUpdatingRepository || isDeletingRepository || isRefreshingRepository;
 
+	let repositoriesContent: ReactNode;
+	if (repositoriesQuery.isPending) {
+		repositoriesContent = <AppLoadingState label={m.admin_plugins_loading()} />;
+	} else if (repositoriesQuery.isError) {
+		repositoriesContent = (
+			<AppErrorState
+				title={m.admin_plugins_repositories_failed_to_fetch()}
+				error={repositoriesQuery.error}
+				onRetry={() => detach(repositoriesQuery.refetch())}
+			/>
+		);
+	} else if (repositories.length === 0) {
+		repositoriesContent = <AppEmptyState title={m.admin_plugins_repositories_empty()} />;
+	} else {
+		repositoriesContent = (
+			<div className="flex flex-col gap-3">
+				{repositories.map((repository) => (
+					<RepositoryRow
+						key={repository.id}
+						repository={repository}
+						isBusy={isBusy}
+						isEditing={repository.id === editingId}
+						onEdit={() => setEditingId(repository.id === editingId ? null : repository.id)}
+						onUpdate={(body) => {
+							detach(updateRepository(repository.id, body));
+						}}
+						onRefresh={() => detach(refreshRepository(repository.id))}
+						onDelete={() => {
+							if (editingId === repository.id) setEditingId(null);
+							detach(deleteRepository(repository.id));
+						}}
+					/>
+				))}
+			</div>
+		);
+	}
+
 	return (
 		<AdminEditorPage backTo="/admin/plugins" backLabel={m.common_back()} title={m.admin_plugins_repositories_title()}>
-			<AdminSection title={m.admin_plugins_repositories_title()}>
-				{repositories.length === 0 ? (
-					<AppEmptyState title={m.admin_plugins_repositories_empty()} />
-				) : (
-					<div className="flex flex-col gap-3">
-						{repositories.map((repository) => (
-							<RepositoryRow
-								key={repository.id}
-								repository={repository}
-								isBusy={isBusy}
-								isEditing={repository.id === editingId}
-								onEdit={() => setEditingId(repository.id === editingId ? null : repository.id)}
-								onUpdate={(body) => {
-									detach(updateRepository(repository.id, body));
-								}}
-								onRefresh={() => detach(refreshRepository(repository.id))}
-								onDelete={() => {
-									if (editingId === repository.id) setEditingId(null);
-									detach(deleteRepository(repository.id));
-								}}
-							/>
-						))}
-					</div>
-				)}
-			</AdminSection>
+			<AdminSection title={m.admin_plugins_repositories_title()}>{repositoriesContent}</AdminSection>
 
 			{editingRepository && (
 				<AdminFormSection
