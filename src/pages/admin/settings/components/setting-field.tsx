@@ -280,7 +280,7 @@ function SettingControl({
 }) {
 	let control: ReactNode;
 	if (item.type === "boolean") {
-		control = <Switch checked={Boolean(currentValue)} onCheckedChange={onChange} disabled={disabled} aria-label={label} />;
+		control = <Switch id={fieldId} checked={Boolean(currentValue)} onCheckedChange={onChange} disabled={disabled} aria-label={label} />;
 	} else if (item.type === "enum" && item.options) {
 		control = <EnumSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else if (item.type === "number") {

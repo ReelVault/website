@@ -124,3 +124,22 @@ describe("SettingField string-array draft", () => {
 		expect(onChange).not.toHaveBeenCalled();
 	});
 });
+
+describe("SettingField boolean", () => {
+	test("the visible label is tied to the switch and clicking it toggles the value", () => {
+		const onChange = mock((_value: unknown) => undefined);
+		const view = renderField(item("custom.enabled", false), false, onChange);
+		// The switch button carries the name; Base UI puts the given id on its
+		// hidden input, which is the element the label's htmlFor resolves to.
+		expect(view.getByRole("switch", { name: "Enabled" })).toBeTruthy();
+		const label = view.getByText("Enabled") as HTMLLabelElement;
+		const labelledControl = label.htmlFor ? view.container.ownerDocument.getElementById(label.htmlFor) : null;
+
+		expect(labelledControl).toBeTruthy();
+		expect((labelledControl as HTMLInputElement | null)?.type).toBe("checkbox");
+
+		fireEvent.click(label);
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange.mock.calls[0]?.[0]).toBe(true);
+	});
+});
