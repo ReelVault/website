@@ -26,6 +26,8 @@ await mock.module("@/utils/toast-facade", () => ({
 let purgeResponse: unknown;
 let operationStatus: WorkerOperation["status"];
 const operationPollIds: string[] = [];
+const operationStatusById = new Map<string, WorkerOperation["status"]>();
+const refreshQueueFailures = new Set<string>();
 const metadataGetAllCalls: unknown[] = [];
 
 await mockClientResource({
@@ -36,11 +38,12 @@ await mockClientResource({
 		workers: {
 			getOperation: (operationId: string) => {
 				operationPollIds.push(operationId);
+				const status = operationStatusById.get(operationId) ?? operationStatus;
 
 				return Promise.resolve({
 					id: operationId,
 					type: "metadata-orphans-purge",
-					status: operationStatus,
+					status,
 					cancelRequested: false,
 					totalItems: 1,
 					pendingItems: 0,
@@ -63,6 +66,11 @@ await mockClientResource({
 		},
 	},
 	metadata: {
+		refresh: (metadataId: string) => {
+			if (refreshQueueFailures.has(metadataId)) return Promise.reject(new Error("queue failed"));
+
+			return Promise.resolve({ success: true, operationId: `op-${metadataId}`, status: "pending" as const });
+		},
 		list: (query: unknown) => {
 			metadataGetAllCalls.push(query);
 
@@ -78,7 +86,7 @@ afterAll(() => {
 });
 
 const { act, renderHook, waitFor } = await import("@testing-library/react");
-const { adminMetadataQueryOptions, useAdminMetadata } = await import("@/client/hooks/use-admin-metadata");
+const { adminMetadataQueryOptions, useAdminMetadata, useBulkRefreshMetadataImages } = await import("@/client/hooks/use-admin-metadata");
 
 let queryClient: QueryClient;
 
@@ -91,6 +99,8 @@ beforeEach(() => {
 	purgeResponse = { success: true, operationId: "op-202", status: "pending" };
 	operationStatus = "pending";
 	operationPollIds.length = 0;
+	operationStatusById.clear();
+	refreshQueueFailures.clear();
 	metadataGetAllCalls.length = 0;
 	toasts.length = 0;
 });
@@ -122,6 +132,41 @@ test("a 202 purge polls its operation and refreshes the catalog when it complete
 	expect(toasts.some((entry) => entry.level === "success")).toBe(true);
 
 	unmount();
+});
+
+/**
+ * The bulk artwork refresh queues one operation per title (202). A title may
+ * only count as refreshed once its operation completes — queueing alone must
+ * never reach the success count the outcome reports.
+ */
+describe("bulk artwork refresh completion", () => {
+	test("counts only operations that complete; a failed operation is a failure", async () => {
+		operationStatusById.set("op-m1", "completed");
+		operationStatusById.set("op-m2", "failed");
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
+		await act(async () => {
+			outcome = await result.current.mutateAsync(["m1", "m2"]);
+		});
+
+		expect(outcome).toEqual({ succeeded: 1, failed: 1 });
+		unmount();
+	});
+
+	test("a title that cannot be queued counts as failed while the queued one completes", async () => {
+		refreshQueueFailures.add("m1");
+		operationStatusById.set("op-m2", "completed");
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
+		await act(async () => {
+			outcome = await result.current.mutateAsync(["m1", "m2"]);
+		});
+
+		expect(outcome).toEqual({ succeeded: 1, failed: 1 });
+		unmount();
+	});
 });
 
 describe("admin-metadata-projection", () => {

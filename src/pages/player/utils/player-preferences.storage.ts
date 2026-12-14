@@ -1,4 +1,4 @@
-import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
+import { DEFAULT_EQUALIZER_CONFIG, type EqualizerConfig, MAX_PLAYER_VOLUME, saveStoredEqualizerConfig } from "../utils/player-audio-boost";
 import { DEFAULT_PREVIEW_MODE, PREVIEW_MODES, type PreviewMode } from "./player-preview";
 import { DEFAULT_TIME_LABELS, type TimeLabels } from "./player-time-labels";
 
@@ -399,4 +399,36 @@ export const subscribeTimeLabels = (listener: () => void): (() => void) => {
 	timeLabelsListeners.add(listener);
 
 	return () => timeLabelsListeners.delete(listener);
+};
+
+/**
+ * Returns every locally stored player choice to its default, notifying the
+ * subscribers of the listener-backed stores so a mounted player follows at
+ * once. Volume, mute, playback rate and the bitrate cap have no store
+ * helpers here (the controller and the player page write them), so their
+ * keys are dropped and the next read falls back to the default. The audio
+ * delay is deliberately absent: it is session-scoped state (sessionStorage,
+ * reset per media), not a device preference.
+ */
+export const resetPlayerPreferences = (profileId?: string): void => {
+	storeSeekStep(DEFAULT_SEEK_STEP);
+	storeAspectMode(DEFAULT_ASPECT_MODE);
+	storeSubtitleFont(DEFAULT_SUBTITLE_FONT);
+	storeSubtitleOutline(DEFAULT_SUBTITLE_OUTLINE);
+	storeSubtitleScale(DEFAULT_SUBTITLE_SCALE);
+	storeChapterThumbnailInterval(DEFAULT_CHAPTER_THUMBNAIL_INTERVAL, profileId);
+	storePreviewMode(DEFAULT_PREVIEW_MODE);
+	storeTvSeekMode(DEFAULT_TV_SEEK_MODE);
+	storeTimeLabels(DEFAULT_TIME_LABELS);
+
+	const defaultGains: EqualizerConfig["gains"] = [...DEFAULT_EQUALIZER_CONFIG.gains];
+	saveStoredEqualizerConfig({ ...DEFAULT_EQUALIZER_CONFIG, gains: defaultGains });
+
+	for (const key of ["reelvault:player:volume", "reelvault:player:muted", PLAYBACK_RATE_STORAGE_KEY, "reelvault:player:maxBitrate"]) {
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			// Private mode can reject writes; the next read falls back to the default.
+		}
+	}
 };

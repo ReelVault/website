@@ -8,6 +8,7 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const TRY_AGAIN_LINK = /try again/i;
+const REFRESH_FAILED_TEXT = /could not refresh/i;
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { QuerySection } = await import("@/components/query-section");
@@ -71,6 +72,44 @@ describe("QuerySection", () => {
 
 		expect(view.getByText("Custom error")).toBeTruthy();
 		expect(view.queryByText("Default title")).toBeNull();
+	});
+
+	test("a failed refetch with cached data keeps the content under a refresh-failed note", () => {
+		const view = render(
+			<QuerySection data="payload" isPending={false} isError errorTitle="Could not load things.">
+				{(data) => <p>{`Got ${data}`}</p>}
+			</QuerySection>,
+		);
+
+		expect(view.getByText("Got payload")).toBeTruthy();
+		expect(view.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+		expect(view.queryByText("Could not load things.")).toBeNull();
+	});
+
+	test("a failed refetch keeps the empty state for an empty cached answer and retries from the note", () => {
+		let retries = 0;
+		const view = render(
+			<QuerySection
+				data={[]}
+				isPending={false}
+				isError
+				isEmpty={(rows) => rows.length === 0}
+				empty={<p>Nothing here</p>}
+				errorTitle="Could not load things."
+				onRetry={() => {
+					retries += 1;
+				}}
+			>
+				{(rows) => <p>{rows.length} rows</p>}
+			</QuerySection>,
+		);
+
+		expect(view.getByText("Nothing here")).toBeTruthy();
+		expect(view.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+		expect(view.queryByText("Could not load things.")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: TRY_AGAIN_LINK }));
+		expect(retries).toBe(1);
 	});
 
 	test("an empty result renders the empty slot instead of children", () => {

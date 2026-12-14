@@ -1,6 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { DashboardRowPreferences } from "@/components/profile-preferences/dashboard-row-preferences";
 import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
@@ -40,7 +41,17 @@ export function GeneralPreferencesSection({ profileId }: { profileId: string }) 
 	const [copyOpen, setCopyOpen] = useState(false);
 	const serverPreferences = preferencesQuery.preferences;
 
-	if (!serverPreferences) return null;
+	if (!serverPreferences) {
+		return (
+			<div className="cinema-surface p-5 sm:p-8">
+				{preferencesQuery.error ? (
+					<AppErrorState error={preferencesQuery.error} onRetry={() => detach(preferencesQuery.refetch())} />
+				) : (
+					<AppLoadingState />
+				)}
+			</div>
+		);
+	}
 
 	const saveLanguage = async (language: string) => {
 		await preferencesQuery.updatePreferences({ language });

@@ -3512,6 +3512,7 @@
 	"components_special_episodes": "Special episodes",
 	"components_states_failed_to_load": "Could not load data",
 	"components_states_loading": "Loading…",
+	"components_states_refresh_failed": "Could not refresh — showing the last loaded data.",
 	"components_states_try_again_later": "Try again in a moment.",
 	"components_status_cancelled": "Cancelled",
 	"components_status_finished": "Finished",

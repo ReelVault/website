@@ -195,10 +195,17 @@ export function useDeleteProfile() {
 	});
 }
 
+const preferencesQueryKey = (profileId: string | undefined) => profileKeys.preferences(profileId ?? "none");
+
+/** The fields of one patch, read from a full preferences object. */
+function ownPatchFields(source: ProfilePreferences, data: UpdateProfilePreferences): Partial<ProfilePreferences> {
+	return Object.fromEntries(Object.entries(source).filter(([key]) => Object.hasOwn(data, key)));
+}
+
 export function useProfilePreferences(profileId: string | undefined) {
 	const queryClient = useQueryClient();
 	const query = useQuery({
-		queryKey: profileKeys.preferences(profileId ?? "none"),
+		queryKey: preferencesQueryKey(profileId),
 		enabled: Boolean(profileId),
 		queryFn: () => reelvault.profiles.getPreferences(profileId ?? ""),
 		staleTime: 120_000,
@@ -207,21 +214,32 @@ export function useProfilePreferences(profileId: string | undefined) {
 		mutationFn: (data: UpdateProfilePreferences) => reelvault.profiles.updatePreferences(profileId ?? "", data),
 		// Controls save immediately, so the cache adopts the patch optimistically:
 		// every mounted reader (theme, hidden pages, this form) follows at once,
-		// and a failed save restores the snapshot taken here.
+		// and a failed save restores this patch's fields from the snapshot taken here.
 		onMutate: async (data) => {
-			const key = profileKeys.preferences(profileId ?? "");
+			const key = preferencesQueryKey(profileId);
 			await queryClient.cancelQueries({ queryKey: key });
 			const previous = queryClient.getQueryData<ProfilePreferences>(key);
 			if (previous) queryClient.setQueryData(key, { ...previous, ...data });
 
 			return { key, previous };
 		},
-		onSuccess: (preferences, _data, context) => {
-			queryClient.setQueryData(context.key, preferences);
+		// The echo carries the whole preferences object, but a later tap may
+		// already sit optimistically on fields this save did not touch: merge
+		// only this save's fields from the echo so a slow success never undoes
+		// a newer change that is still in flight.
+		onSuccess: (preferences, data, context) => {
+			const current = queryClient.getQueryData<ProfilePreferences>(context.key);
+			queryClient.setQueryData(context.key, current ? { ...current, ...ownPatchFields(preferences, data) } : preferences);
 			toast.success(m.toast_preferences_saved());
 		},
-		onError: (error, _data, context) => {
-			if (context?.previous) queryClient.setQueryData(context.key, context.previous);
+		// Roll back only this save's fields: restoring the whole snapshot would
+		// erase a later patch still in flight, and when both saves fail the
+		// second rollback would resurrect the first save's optimistic values.
+		onError: (error, data, context) => {
+			if (context?.previous) {
+				const current = queryClient.getQueryData<ProfilePreferences>(context.key);
+				queryClient.setQueryData(context.key, current ? { ...current, ...ownPatchFields(context.previous, data) } : context.previous);
+			}
 
 			toastError(m.toast_preferences_save_failed(), error);
 		},
@@ -244,7 +262,7 @@ export function useCopyProfilePreferences(profileId: string | undefined) {
 	return useMutation({
 		mutationFn: (sourceProfileId: string) => reelvault.profiles.copyPreferences(profileId ?? "", sourceProfileId),
 		onSuccess: (preferences) => {
-			queryClient.setQueryData(profileKeys.preferences(profileId ?? ""), preferences);
+			queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
 			toast.success(m.toast_profile_preferences_copied());
 		},
 		onError: (error) => toastError(m.toast_profile_preferences_copy_failed(), error),
@@ -257,7 +275,7 @@ export function useResetProfilePreferences(profileId: string | undefined) {
 	return useMutation({
 		mutationFn: () => reelvault.profiles.resetPreferences(profileId ?? ""),
 		onSuccess: (preferences) => {
-			queryClient.setQueryData(profileKeys.preferences(profileId ?? ""), preferences);
+			queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
 			toast.success(m.toast_profile_settings_restored());
 		},
 		onError: (error) => toastError(m.toast_profile_restore_failed(), error),

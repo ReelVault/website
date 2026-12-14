@@ -46,12 +46,13 @@ describe("audio language mode preference", () => {
 		).toEqual(["Profile language", "Original track", "Pinned per title"]);
 	});
 
-	test("the playback section renders nothing until server preferences load — no draft, no Save", () => {
+	test("the playback section shows a loading state until server preferences load — no draft, no Save", () => {
 		const view = render(<PlaybackPreferencesSection profileId="profile-1" />);
 
 		// Preferences are controlled by the server cache now: before they load
-		// there is no editable draft (and no full-payload save) to fall back to.
-		expect(view.container.firstChild).toBeNull();
+		// there is no editable draft (and no full-payload save) to fall back to,
+		// only the loading state.
+		expect(view.getByText(m.components_states_loading())).toBeTruthy();
 		expect(view.queryByRole("button", { name: m.admin_users_save_prefs() })).toBeNull();
 		expect(updatePreferences).not.toHaveBeenCalled();
 	});

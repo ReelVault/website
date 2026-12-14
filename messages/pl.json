@@ -3534,6 +3534,7 @@
 	"components_special_episodes": "Odcinki specjalne",
 	"components_states_failed_to_load": "Nie udało się wczytać danych",
 	"components_states_loading": "Ładowanie…",
+	"components_states_refresh_failed": "Nie udało się odświeżyć — pokazano ostatnio wczytane dane.",
 	"components_states_try_again_later": "Spróbuj ponownie za chwilę.",
 	"components_status_cancelled": "Anulowane",
 	"components_status_finished": "Zakończone",

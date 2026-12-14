@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { saveStoredEqualizerConfig } from "@/pages/player/utils/player-audio-boost";
+import {
+	getStoredAspectMode,
+	getStoredChapterThumbnailInterval,
+	getStoredSeekStep,
+	storeAspectMode,
+	storeChapterThumbnailInterval,
+	storeSeekStep,
+} from "@/pages/player/utils/player-preferences.storage";
 import { ensureDom } from "@/test-utils/register-dom";
+import { DEFAULT_CONTINUE_WATCHING_SORT, readContinueWatchingSort, saveContinueWatchingSort } from "./continue-watching-sort";
 import { DEFAULT_DASHBOARD_ROW_PREFERENCES, getDashboardRowPreferences, setDashboardRowPreferences } from "./dashboard-row-preferences";
 import { DEFAULT_DETAILS_VIEW_PREFERENCES, getDetailsViewPreferences, setDetailsViewPreferences } from "./details-view-preferences";
 import { resetDevicePreferences } from "./device-preferences";
@@ -44,6 +54,15 @@ describe("resetDevicePreferences", () => {
 		setProfileAccent(PROFILE_ID, "rose");
 		setBackdropBlur(true);
 		setImageWidthLimit(1080);
+		saveContinueWatchingSort({ sortBy: "title", sortOrder: "asc" });
+		storeSeekStep(30);
+		storeAspectMode("zoom");
+		storeChapterThumbnailInterval(30, PROFILE_ID);
+		saveStoredEqualizerConfig({ preset: "flat", gains: [3, 0, 0, 0, -3], compressorEnabled: true });
+		localStorage.setItem("reelvault:player:volume", "0.4");
+		localStorage.setItem("reelvault:player:muted", "true");
+		localStorage.setItem("reelvault:player:playbackRate", "2");
+		localStorage.setItem("reelvault:player:maxBitrate", "5000");
 
 		resetDevicePreferences(PROFILE_ID);
 
@@ -56,17 +75,29 @@ describe("resetDevicePreferences", () => {
 		expect(getProfileAccent(PROFILE_ID)).toBe(DEFAULT_PROFILE_ACCENT);
 		expect(getBackdropBlur()).toBe(false);
 		expect(getImageWidthLimit()).toBe(DEFAULT_IMAGE_WIDTH_LIMIT);
+		expect(readContinueWatchingSort()).toEqual(DEFAULT_CONTINUE_WATCHING_SORT);
+		expect(getStoredSeekStep()).toBe(15);
+		expect(getStoredAspectMode()).toBe("fit");
+		expect(getStoredChapterThumbnailInterval(PROFILE_ID)).toBe(10);
+		expect(localStorage.getItem("reelvault:player:volume")).toBeNull();
+		expect(localStorage.getItem("reelvault:player:muted")).toBeNull();
+		expect(localStorage.getItem("reelvault:player:playbackRate")).toBeNull();
+		expect(localStorage.getItem("reelvault:player:maxBitrate")).toBeNull();
+		expect(localStorage.getItem("reelvault:player:eqGains")).toBe("[0,0,0,0,0]");
+		expect(localStorage.getItem("reelvault:player:eqCompressor")).toBe("false");
 	});
 
 	test("does not touch another profile's local preferences", () => {
 		setDetailsViewPreferences("profile-2", { hiddenSections: ["similar"], metaOrder: ["year", "genres", "versions"] });
 		setSpoilerFree("profile-2", true);
 		setUiScale("profile-2", 110);
+		storeChapterThumbnailInterval(30, "profile-2");
 
 		resetDevicePreferences(PROFILE_ID);
 
 		expect(getDetailsViewPreferences("profile-2").hiddenSections).toEqual(["similar"]);
 		expect(getSpoilerFree("profile-2")).toBe(true);
 		expect(getUiScale("profile-2")).toBe(110);
+		expect(getStoredChapterThumbnailInterval("profile-2")).toBe(30);
 	});
 });

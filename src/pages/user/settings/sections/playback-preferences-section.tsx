@@ -1,4 +1,5 @@
 import { useProfilePreferences, useResetProfilePreferences } from "@/client/hooks/use-profiles";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePreferenceFields } from "@/components/profile-preferences/profile-preference-fields";
 import { SectionHeading } from "@/components/section-heading";
@@ -31,7 +32,17 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 	const resetPreferences = useResetProfilePreferences(profileId);
 	const serverPreferences = preferencesQuery.preferences;
 
-	if (!serverPreferences) return null;
+	if (!serverPreferences) {
+		return (
+			<div className="cinema-surface p-5 sm:p-8">
+				{preferencesQuery.error ? (
+					<AppErrorState error={preferencesQuery.error} onRetry={() => detach(preferencesQuery.refetch())} />
+				) : (
+					<AppLoadingState />
+				)}
+			</div>
+		);
+	}
 
 	const updatePreferencesPatch = (patch: Partial<ProfilePreferencesState>) => {
 		const delta: Record<string, unknown> = {};

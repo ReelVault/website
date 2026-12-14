@@ -294,19 +294,57 @@ export function useBulkDeleteMetadata() {
 	});
 }
 
+/** Interval between operation-status polls while a queued artwork refresh settles. */
+const ARTWORK_REFRESH_POLL_MS = 2_000;
+/** Poll rounds before a still-running operation is reported as not refreshed. */
+const ARTWORK_REFRESH_MAX_POLLS = 150;
+
 /** Force-refreshes the artwork of the selected titles in requests of at most 50 (see `useBulkRefresh`). */
 export function useBulkRefreshMetadataImages() {
 	return useBulkRefresh({
 		send: async (metadataIds) => {
 			const results: Array<{ id: string; status: "ok" | "error" }> = [];
+			const queued: Array<{ id: string; operationId: string }> = [];
 			for (const id of metadataIds) {
 				try {
-					await reelvault.metadata.refresh(id, { scope: "images" });
-					results.push({ id, status: "ok" });
+					const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
+					queued.push({ id, operationId });
 				} catch {
 					results.push({ id, status: "error" });
 				}
 			}
+
+			// A 202 only queues the refresh: a title counts as refreshed once
+			// its operation actually completes, so the outcome never claims
+			// artwork that may still fail in the background.
+			const pending = new Map(queued.map(({ id, operationId }) => [id, operationId]));
+			for (let round = 0; pending.size > 0 && round < ARTWORK_REFRESH_MAX_POLLS; round += 1) {
+				if (round > 0) {
+					await new Promise<void>((resolve) => {
+						setTimeout(resolve, ARTWORK_REFRESH_POLL_MS);
+					});
+				}
+				const roundStatuses = await Promise.all(
+					Array.from(pending, async ([id, operationId]) => {
+						try {
+							const operation = await reelvault.admin.workers.getOperation(operationId);
+
+							return { id, status: operation.status };
+						} catch {
+							// A failed status read leaves the title pending for the next round.
+							return { id, status: null };
+						}
+					}),
+				);
+				for (const { id, status } of roundStatuses) {
+					if (status !== null && TERMINAL_OPERATION_STATUSES.has(status)) {
+						results.push({ id, status: status === "completed" ? "ok" : "error" });
+						pending.delete(id);
+					}
+				}
+			}
+			for (const id of pending.keys()) results.push({ id, status: "error" });
+
 			const ok = results.filter((result) => result.status === "ok").length;
 
 			return { dryRun: false, summary: { ok, failed: results.length - ok, skipped: 0 }, results };

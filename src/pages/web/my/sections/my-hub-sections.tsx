@@ -220,7 +220,10 @@ export function RatedTitlesSection() {
 		isPending: ratingsQuery.isPending || (ids.length > 0 && cardsQuery.isPending),
 		isError: ratingsQuery.isError || cardsQuery.isError,
 		error: ratingsQuery.error ?? cardsQuery.error,
-		data: ratingsQuery.data,
+		// The section gate reads this as "data present": a cold cards failure
+		// with ratings already loaded must reach the error state, not pose as
+		// an empty ratings list. With no ratings there are no cards to wait for.
+		data: ratingsQuery.data !== undefined && (ids.length === 0 || cardsQuery.data !== undefined) ? ratingsQuery.data : undefined,
 		refetch: async () => {
 			await Promise.all([ratingsQuery.refetch(), cardsQuery.refetch()]);
 		},

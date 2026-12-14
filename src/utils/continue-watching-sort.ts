@@ -30,3 +30,8 @@ export function readContinueWatchingSort(): ContinueWatchingSort {
 export function saveContinueWatchingSort(sort: ContinueWatchingSort): void {
 	localStorage.setItem(SORT_STORAGE_KEY, `${sort.sortBy}:${sort.sortOrder}`);
 }
+
+/** Drops the stored choice so the reader falls back to the default sort. */
+export function resetContinueWatchingSort(): void {
+	localStorage.removeItem(SORT_STORAGE_KEY);
+}

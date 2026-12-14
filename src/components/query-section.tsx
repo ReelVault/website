@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AppErrorState } from "@/components/app-states";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
 
@@ -26,7 +27,10 @@ interface QuerySectionProps<T> {
 /**
  * The one pending / error / empty / success switch for a query-backed section.
  * Pending wins over error, which wins over empty; `children` only ever receives
- * settled data, so a section never guesses from `undefined`. Callers keep their
+ * settled data, so a section never guesses from `undefined`. The full error
+ * state needs the query to have no data at all: a failed refetch with cached
+ * data keeps the content (or the empty state) under a compact refresh-failed
+ * note instead of swapping known content for the error. Callers keep their
  * own wrappers (headings, cards) by passing them through the slots.
  */
 export function QuerySection<T>({
@@ -54,11 +58,25 @@ export function QuerySection<T>({
 		);
 	}
 
-	if (isError) {
+	if (isError && data === undefined) {
 		return errorSlot ?? <AppErrorState title={errorTitle} description={errorDescription} error={error} onRetry={onRetry} />;
 	}
 
-	if (data === undefined || isEmpty?.(data)) return empty ?? null;
+	const content = data === undefined || isEmpty?.(data) ? (empty ?? null) : children(data);
 
-	return children(data);
+	if (!isError) return content;
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-wrap items-center gap-3" role="alert">
+				<span className="text-destructive text-sm">{m.components_states_refresh_failed()}</span>
+				{onRetry !== undefined && (
+					<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+						{m.common_try_again()}
+					</Button>
+				)}
+			</div>
+			{content}
+		</div>
+	);
 }

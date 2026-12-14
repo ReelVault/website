@@ -26,16 +26,23 @@ const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-libr
 let serverPreferences: ProfilePreferences = PREFERENCES;
 const updateCalls: Array<Record<string, unknown>> = [];
 let resetCalls = 0;
+let preferencesPending = false;
+let preferencesFailure: Error | null = null;
+let refetchCalls = 0;
 
 const profilesModule = await import("@/client/hooks/use-profiles");
 await mock.module("@/client/hooks/use-profiles", () => ({
 	...profilesModule,
 	useProfilePreferences: () => ({
-		preferences: serverPreferences,
-		isLoading: false,
+		preferences: preferencesPending || preferencesFailure ? undefined : serverPreferences,
+		isLoading: preferencesPending,
 		isSaving: false,
-		error: null,
-		refetch: () => Promise.resolve(),
+		error: preferencesFailure,
+		refetch: () => {
+			refetchCalls += 1;
+
+			return Promise.resolve();
+		},
 		updatePreferences: (patch: Record<string, unknown>) => {
 			updateCalls.push({ ...patch });
 			// The real hook writes the saved preferences back to the cache;
@@ -105,6 +112,9 @@ afterEach(() => {
 	serverPreferences = PREFERENCES;
 	updateCalls.length = 0;
 	resetCalls = 0;
+	preferencesPending = false;
+	preferencesFailure = null;
+	refetchCalls = 0;
 });
 registerDomSuite(() => mock.restore());
 
@@ -113,6 +123,26 @@ function renderSection() {
 }
 
 describe("PlaybackPreferencesSection immediate saves", () => {
+	test("shows a loading state while the server preferences are pending", () => {
+		preferencesPending = true;
+		const view = renderSection();
+
+		expect(view.getByText(m.components_states_loading())).toBeTruthy();
+		expect(view.queryByTestId("theme")).toBeNull();
+	});
+
+	test("shows a retryable error when the first preferences read fails", async () => {
+		preferencesFailure = new Error("boom");
+		const view = renderSection();
+
+		expect(view.getByText(m.components_states_failed_to_load())).toBeTruthy();
+		expect(view.queryByTestId("theme")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+
+		await waitFor(() => expect(refetchCalls).toBe(1));
+	});
+
 	test("changing a field saves immediately, with no form or Save button", async () => {
 		const view = renderSection();
 		expect(view.container.querySelector("form")).toBeNull();

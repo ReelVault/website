@@ -1,9 +1,10 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { SwitchProfileResponse } from "@reelvault/sdk";
+import type { ProfilePreferences, SwitchProfileResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { episodeKeys, mePlaybackKeys, profileKeys, searchKeys, titleHistoryKeys } from "@/client/utils/query-keys";
 import { buildSearchRequest } from "@/client/utils/search-request";
+import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /**
@@ -18,7 +19,7 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useSwitchProfile } = await import("@/client/hooks/use-profiles");
+const { useProfilePreferences, useSwitchProfile } = await import("@/client/hooks/use-profiles");
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];
 const originalSwitch = reelvault.profiles.switch.bind(reelvault.profiles);
@@ -30,13 +31,45 @@ reelvault.profiles.switch = (body: { profileId: string; pin?: string }) => {
 	return Promise.resolve(resolved);
 };
 
+interface Deferred<T> {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+	reject: (error: unknown) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+	let resolve!: (value: T) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((_resolve, _reject) => {
+		resolve = _resolve;
+		reject = _reject;
+	});
+
+	return { promise, resolve, reject };
+}
+
+const saveDeferreds: Array<Deferred<ProfilePreferences>> = [];
+const originalGetPreferences = reelvault.profiles.getPreferences.bind(reelvault.profiles);
+const originalUpdatePreferences = reelvault.profiles.updatePreferences.bind(reelvault.profiles);
+
+reelvault.profiles.getPreferences = () => Promise.resolve({ ...PREFERENCES, theme: "system", autoplay: true });
+reelvault.profiles.updatePreferences = () => {
+	const pending = deferred<ProfilePreferences>();
+	saveDeferreds.push(pending);
+
+	return pending.promise;
+};
+
 afterEach(() => {
 	cleanup();
 	switchCalls.length = 0;
+	saveDeferreds.length = 0;
 });
 
 afterAll(() => {
 	reelvault.profiles.switch = originalSwitch;
+	reelvault.profiles.getPreferences = originalGetPreferences;
+	reelvault.profiles.updatePreferences = originalUpdatePreferences;
 });
 registerDomSuite();
 
@@ -71,5 +104,104 @@ describe("profile switch cache purge", () => {
 		expect(client.getQueryData(searchKeys.universal(searchRequest))).toBeUndefined();
 		expect(client.getQueryData(mePlaybackKeys.titleStates())).toBeUndefined();
 		expect(client.getQueryData(profileKeys.preferences("p1"))).toEqual({ language: "en" });
+	});
+});
+
+const BASE: ProfilePreferences = { ...PREFERENCES, theme: "system", autoplay: true };
+
+function setup() {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+	function wrapper({ children }: { children: ReactNode }) {
+		return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+	}
+
+	const { result } = renderHook(() => useProfilePreferences("p1"), { wrapper });
+
+	return { client, result };
+}
+
+function save(
+	result: ReturnType<typeof setup>["result"],
+	patch: Parameters<ReturnType<typeof useProfilePreferences>["updatePreferences"]>[0],
+): Promise<void> {
+	let settled: Promise<void> = Promise.resolve();
+	act(() => {
+		settled = (async () => {
+			try {
+				await result.current.updatePreferences(patch);
+			} catch {
+				// The tests observe the rollback through the cache, not the rejection.
+			}
+		})();
+	});
+
+	return settled;
+}
+
+/**
+ * Two immediate saves race: the first save must not undo the second one's
+ * optimistic fields, and two failures must land back on the server state —
+ * never on the first save's optimistic snapshot.
+ */
+describe("profile preferences optimistic saves", () => {
+	test("a slow success keeps the later optimistic patch on other fields", async () => {
+		const { client, result } = setup();
+		await waitFor(() => expect(result.current.preferences?.theme).toBe("system"));
+
+		const first = save(result, { theme: "dark" });
+		const second = save(result, { autoplay: false });
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		const optimistic = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
+		expect(optimistic?.theme).toBe("dark");
+		expect(optimistic?.autoplay).toBe(false);
+
+		// The first save echoes the whole object with autoplay still at the server value.
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, theme: "dark" });
+			await first;
+		});
+
+		const afterFirst = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
+		expect(afterFirst?.theme).toBe("dark");
+		expect(afterFirst?.autoplay).toBe(false);
+
+		await act(async () => {
+			saveDeferreds[1]?.reject(new Error("boom"));
+			await second;
+		});
+
+		const settled = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
+		expect(settled?.theme).toBe("dark");
+		expect(settled?.autoplay).toBe(true);
+	});
+
+	test("two failed saves land back on the server state, not on an optimistic snapshot", async () => {
+		const { client, result } = setup();
+		await waitFor(() => expect(result.current.preferences?.theme).toBe("system"));
+
+		const first = save(result, { theme: "dark" });
+		const second = save(result, { autoplay: false });
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		await act(async () => {
+			saveDeferreds[0]?.reject(new Error("boom"));
+			await first;
+		});
+
+		const afterFirst = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
+		expect(afterFirst?.theme).toBe("system");
+		expect(afterFirst?.autoplay).toBe(false);
+
+		await act(async () => {
+			saveDeferreds[1]?.reject(new Error("boom"));
+			await second;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
+			theme: "system",
+			autoplay: true,
+		});
 	});
 });
