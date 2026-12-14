@@ -21,6 +21,7 @@ interface CurationFindingsListProps {
 /** One server page of findings; the checkbox selection, keyed by source and path, is the only client-side state here. */
 export function CurationFindingsList({ items, selected, onToggle, onToggleAll }: CurationFindingsListProps) {
 	const allOnPageSelected = items.length > 0 && items.every((item) => selected.has(findingKey(item)));
+	const someOnPageSelected = items.some((item) => selected.has(findingKey(item)));
 
 	return (
 		<div className="border-border/70 bg-card flex flex-col rounded-xl border">
@@ -30,6 +31,9 @@ export function CurationFindingsList({ items, selected, onToggle, onToggleAll }:
 						type="checkbox"
 						className="accent-primary size-4"
 						checked={allOnPageSelected}
+						ref={(element) => {
+							if (element) element.indeterminate = someOnPageSelected && !allOnPageSelected;
+						}}
 						onChange={onToggleAll}
 						aria-label={m.admin_curation_select_all()}
 					/>

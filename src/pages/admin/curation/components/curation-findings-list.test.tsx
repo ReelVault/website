@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { cleanup, render } from "@testing-library/react";
+import { findingKey } from "@/client/curation-payloads";
 import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -65,6 +66,40 @@ describe("curation bulk actions", () => {
 		expect(view.getByText("Decode check")).toBeTruthy();
 		expect(view.getByText("FFmpeg reported decode errors")).toBeTruthy();
 		expect(view.getByText("[h264 @ 0x1] error while decoding MB 3 4")).toBeTruthy();
+		view.unmount();
+	});
+
+	const otherFinding = { ...finding, filePath: "/media/Other S01E02.mkv", fileName: "Other S01E02.mkv" };
+
+	test("a partial selection reports the mixed state on the header checkbox", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[finding, otherFinding]}
+				selected={new Set([findingKey(finding)])}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		const header = view.getByRole("checkbox", { name: "Select all on this page" }) as HTMLInputElement;
+		expect(header.checked).toBe(false);
+		expect(header.indeterminate).toBe(true);
+		view.unmount();
+	});
+
+	test("a full selection is checked without the mixed state", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[finding, otherFinding]}
+				selected={new Set([findingKey(finding), findingKey(otherFinding)])}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		const header = view.getByRole("checkbox", { name: "Select all on this page" }) as HTMLInputElement;
+		expect(header.checked).toBe(true);
+		expect(header.indeterminate).toBe(false);
 		view.unmount();
 	});
 });

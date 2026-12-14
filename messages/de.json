@@ -375,7 +375,7 @@
 	"admin_users_never_active": "Nie",
 	"admin_users_sessions": "Sitzungen",
 	"admin_users_select_all": "Alle Nutzer auswählen",
-	"admin_users_select_user": "Nutzer auswählen",
+	"admin_users_select_user_named": "Benutzer {name} auswählen",
 	"admin_users_selected": "{count} ausgewählt",
 	"admin_users_sign_out_selected": "Ausgewählte abmelden",
 	"admin_users_sign_out_selected_title": "Die ausgewählten Nutzer abmelden?",

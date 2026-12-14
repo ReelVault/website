@@ -376,7 +376,7 @@
 	"admin_users_never_active": "Nunca",
 	"admin_users_sessions": "Sesiones",
 	"admin_users_select_all": "Seleccionar todos los usuarios",
-	"admin_users_select_user": "Seleccionar usuario",
+	"admin_users_select_user_named": "Seleccionar usuario {name}",
 	"admin_users_selected": "{count} seleccionados",
 	"admin_users_sign_out_selected": "Cerrar sesión de los seleccionados",
 	"admin_users_sign_out_selected_title": "¿Cerrar la sesión de los usuarios seleccionados?",

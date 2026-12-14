@@ -375,7 +375,7 @@
 	"admin_users_never_active": "Never",
 	"admin_users_sessions": "Sessions",
 	"admin_users_select_all": "Select all users",
-	"admin_users_select_user": "Select user",
+	"admin_users_select_user_named": "Select user {name}",
 	"admin_users_selected": "{count} selected",
 	"admin_users_sign_out_selected": "Sign out selected",
 	"admin_users_sign_out_selected_title": "Sign out the selected users?",

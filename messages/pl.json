@@ -377,7 +377,7 @@
 	"admin_users_never_active": "Nigdy",
 	"admin_users_sessions": "Sesje",
 	"admin_users_select_all": "Zaznacz wszystkich użytkowników",
-	"admin_users_select_user": "Zaznacz użytkownika",
+	"admin_users_select_user_named": "Zaznacz użytkownika {name}",
 	"admin_users_selected": "Zaznaczono: {count}",
 	"admin_users_sign_out_selected": "Wyloguj zaznaczonych",
 	"admin_users_sign_out_selected_title": "Wylogować zaznaczonych użytkowników?",

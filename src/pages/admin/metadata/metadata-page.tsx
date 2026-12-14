@@ -77,6 +77,7 @@ function MetadataSelectionBar({
 	selectedIds,
 	selectedTitles,
 	allOnPageSelected,
+	someOnPageSelected,
 	canEdit,
 	canDelete,
 	pending,
@@ -90,6 +91,7 @@ function MetadataSelectionBar({
 	/** Titles of the selected rows present on the current page, in page order. */
 	selectedTitles: readonly string[];
 	allOnPageSelected: boolean;
+	someOnPageSelected: boolean;
 	canEdit: boolean;
 	canDelete: boolean;
 	pending: { refreshArtwork: boolean; delete: boolean };
@@ -106,7 +108,12 @@ function MetadataSelectionBar({
 
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3">
-			<AdminSelectAll checked={allOnPageSelected} onChange={onToggleAll} label={m.admin_metadata_select_all()} />
+			<AdminSelectAll
+				checked={allOnPageSelected}
+				indeterminate={someOnPageSelected && !allOnPageSelected}
+				onChange={onToggleAll}
+				label={m.admin_metadata_select_all()}
+			/>
 			{selectedIds.size > 0 && (
 				<AdminSelectionBar
 					countLabel={m.admin_metadata_selected_count({ count: selectedIds.size })}
@@ -295,6 +302,7 @@ export default function AdminMetadataPage() {
 	const bulkRefreshArtwork = useBulkRefreshMetadataImages();
 	const bulkDeleteMetadata = useBulkDeleteMetadata();
 	const allOnPageSelected = data.data.length > 0 && data.data.every((item) => selectedIds.has(item.id));
+	const someOnPageSelected = data.data.some((item) => selectedIds.has(item.id));
 
 	const toggleSelect = (id: string) => {
 		setSelectedIds((current) => toggleOneId(current, id));
@@ -386,6 +394,7 @@ export default function AdminMetadataPage() {
 							selectedIds={selectedIds}
 							selectedTitles={data.data.filter((item) => selectedIds.has(item.id)).map((item) => item.title)}
 							allOnPageSelected={allOnPageSelected}
+							someOnPageSelected={someOnPageSelected}
 							canEdit={canEditMetadata}
 							canDelete={canDeleteMetadata}
 							pending={{ refreshArtwork: bulkRefreshArtwork.isPending, delete: bulkDeleteMetadata.isPending }}

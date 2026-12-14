@@ -125,10 +125,16 @@ export default function AdminPeoplePage() {
 		);
 	} else {
 		const allOnPageSelected = people.length > 0 && people.every((person) => selectedIds.has(person.id));
+		const someOnPageSelected = people.some((person) => selectedIds.has(person.id));
 		peopleContent = (
 			<div className="flex flex-col gap-6">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<AdminSelectAll checked={allOnPageSelected} onChange={() => toggleAllOnPage()} label={m.admin_people_select_all()} />
+					<AdminSelectAll
+						checked={allOnPageSelected}
+						indeterminate={someOnPageSelected && !allOnPageSelected}
+						onChange={() => toggleAllOnPage()}
+						label={m.admin_people_select_all()}
+					/>
 					{selectedIds.size > 0 && (
 						<AdminSelectionBar
 							countLabel={m.admin_people_selected_count({ count: selectedIds.size })}

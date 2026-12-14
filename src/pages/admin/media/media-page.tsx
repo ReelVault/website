@@ -193,6 +193,8 @@ export default function AdminMediaFilesPage() {
 		setSelection((current) => togglePage(current, mediaFiles, allSelected));
 	};
 
+	const allOnPageSelected = mediaFiles.length > 0 && mediaFiles.every((file) => selection.has(file.id));
+	const someOnPageSelected = mediaFiles.some((file) => selection.has(file.id));
 	const selectedEpisodeIds = [...new Set([...selection.values()].filter((episodeId): episodeId is string => episodeId !== null))];
 
 	const removeSelectedPreviews = async () => {
@@ -253,7 +255,8 @@ export default function AdminMediaFilesPage() {
 					)}
 					{mediaFiles.length > 0 && canManageMedia && (
 						<AdminSelectAll
-							checked={mediaFiles.every((file) => selection.has(file.id))}
+							checked={allOnPageSelected}
+							indeterminate={someOnPageSelected && !allOnPageSelected}
 							onChange={() => toggleAllOnPage()}
 							label={m.admin_media_select_page()}
 						/>

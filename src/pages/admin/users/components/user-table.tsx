@@ -115,6 +115,12 @@ export function UserTable({
 									className="accent-primary size-4"
 									aria-label={m.admin_users_select_all()}
 									checked={items.length > 0 && items.every((user) => selectedIds.has(user.id))}
+									ref={(element) => {
+										if (element) {
+											element.indeterminate =
+												items.some((user) => selectedIds.has(user.id)) && !items.every((user) => selectedIds.has(user.id));
+										}
+									}}
 									onChange={() => onToggleSelectAll(items.map((user) => user.id))}
 								/>
 							</TableHead>
@@ -135,7 +141,7 @@ export function UserTable({
 										<input
 											type="checkbox"
 											className="accent-primary size-4"
-											aria-label={m.admin_users_select_user()}
+											aria-label={m.admin_users_select_user_named({ name: user.name })}
 											checked={selectedIds.has(user.id)}
 											onChange={() => onToggleSelect(user.id)}
 										/>
@@ -194,7 +200,7 @@ export function UserTable({
 									checked={selectedIds.has(user.id)}
 									onChange={() => onToggleSelect(user.id)}
 								/>
-								{m.admin_users_select_user()}
+								{m.admin_users_select_user_named({ name: user.name })}
 							</label>
 							<div className="flex items-start justify-between gap-3">
 								<UserSummary user={user} />

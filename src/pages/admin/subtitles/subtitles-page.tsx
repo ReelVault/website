@@ -330,6 +330,9 @@ export default function AdminSubtitlesPage() {
 		});
 	};
 
+	const allOnPageSelected = subtitles.length > 0 && subtitles.every((subtitle) => selectedIds.has(subtitle.id));
+	const someOnPageSelected = subtitles.some((subtitle) => selectedIds.has(subtitle.id));
+
 	const clearSelection = () => setSelectedIds(new Set());
 
 	const deleteSelected = async () => {
@@ -393,7 +396,8 @@ export default function AdminSubtitlesPage() {
 
 				{subtitles.length > 0 && (
 					<AdminSelectAll
-						checked={subtitles.every((subtitle) => selectedIds.has(subtitle.id))}
+						checked={allOnPageSelected}
+						indeterminate={someOnPageSelected && !allOnPageSelected}
 						onChange={() => toggleAllOnPage()}
 						label={m.admin_subtitles_select_page()}
 					/>

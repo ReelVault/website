@@ -376,7 +376,7 @@
 	"admin_users_never_active": "Mai",
 	"admin_users_sessions": "Sessioni",
 	"admin_users_select_all": "Seleziona tutti gli utenti",
-	"admin_users_select_user": "Seleziona utente",
+	"admin_users_select_user_named": "Seleziona utente {name}",
 	"admin_users_selected": "{count} selezionati",
 	"admin_users_sign_out_selected": "Disconnetti selezionati",
 	"admin_users_sign_out_selected_title": "Disconnettere gli utenti selezionati?",
