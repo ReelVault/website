@@ -66,6 +66,17 @@ describe("purge history warning", () => {
 	});
 });
 
+describe("PurgeHistoryDialog field labels", () => {
+	test("each select is named by its visible field label", async () => {
+		overwriteGetLocale(() => "en");
+		const view = render(<PurgeHistoryDialog isOpen onClose={() => undefined} />);
+		const scope = await dialog(view);
+
+		expect(scope.getByRole("combobox", { name: m.admin_worker_record_type() })).toBeTruthy();
+		expect(scope.getByRole("combobox", { name: m.admin_worker_record_age() })).toBeTruthy();
+	});
+});
+
 describe("PurgeHistoryDialog pending guard", () => {
 	test("the close button does not dismiss the dialog while a purge is pending", async () => {
 		overwriteGetLocale(() => "en");

@@ -112,6 +112,15 @@ function track(router: ReturnType<typeof createProbeRouter>) {
 }
 
 describe("admin audit page text-filter resync (real router)", () => {
+	test("the three text filters are named by their labels, not only their placeholders", async () => {
+		const router = createProbeRouter("/admin/audit");
+		const view = renderPage(router);
+
+		expect(await view.findByLabelText("Resource ID or summary")).toBeTruthy();
+		expect(view.getByLabelText("IP address")).toBeTruthy();
+		expect(view.getByLabelText("Request ID")).toBeTruthy();
+	});
+
 	test("an external ?ipAddress= change resyncs the input and is never written back over", async () => {
 		const router = createProbeRouter("/admin/audit?q=anna&ipAddress=1.1.1.1");
 		const view = renderPage(router);

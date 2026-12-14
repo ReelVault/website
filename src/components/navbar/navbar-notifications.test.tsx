@@ -102,16 +102,17 @@ registerDomSuite(() => mock.restore());
 describe("navbar notifications", () => {
 	test("the mark-read button is a sibling of the menu item, not its descendant", () => {
 		const view = render(<NavbarNotifications />, { wrapper });
-		const check = view.getByRole("button", { name: "Mark as read" });
+		const check = view.getByRole("button", { name: "Mark as read: Server update" });
 
 		expect(check.closest('[role="menuitem"]')).toBeNull();
 		expect(view.getByRole("menuitem").contains(check)).toBe(false);
+		expect(view.queryByRole("button", { name: "Mark as read" })).toBeNull();
 	});
 
 	test("clicking the check only marks the notification read, without navigating", async () => {
 		const view = render(<NavbarNotifications />, { wrapper });
 
-		fireEvent.click(view.getByRole("button", { name: "Mark as read" }));
+		fireEvent.click(view.getByRole("button", { name: "Mark as read: Server update" }));
 
 		await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1));
 		expect(markRead.mock.calls[0]?.[0]).toBe("notification-1");
