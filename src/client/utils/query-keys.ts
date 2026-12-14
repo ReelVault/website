@@ -183,6 +183,7 @@ export const notificationKeys = {
 	all: ["notifications"] as const,
 	list: (unreadOnly: boolean) => [...notificationKeys.all, "list", unreadOnly] as const,
 	page: (params: object) => [...notificationKeys.all, "page", params] as const,
+	types: () => [...notificationKeys.all, "types"] as const,
 	unreadCount: () => [...notificationKeys.all, "unread-count"] as const,
 };
 

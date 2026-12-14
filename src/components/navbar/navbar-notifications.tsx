@@ -96,46 +96,47 @@ function NotificationItem({
 	const timeAgo = formatTimeAgo(notification.createdAt);
 
 	return (
-		<DropdownMenuItem
-			key={notification.id}
-			closeOnClick={Boolean(notification.link)}
-			onClick={() => onActivate(notification, isRead)}
-			className="group flex items-start"
-		>
-			<div className="flex w-full items-start gap-3">
-				<div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-sm", colorClass)}>
-					<NotificationIcon Icon={Icon} />
-				</div>
-
-				<div className="min-w-0 flex-1">
-					<div className="flex items-center justify-between gap-1">
-						<span className={cn("truncate text-xs font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>{title}</span>
-						<span className="text-muted-foreground shrink-0 text-xs">{timeAgo}</span>
+		<div className="relative">
+			<DropdownMenuItem
+				key={notification.id}
+				closeOnClick={Boolean(notification.link)}
+				onClick={() => onActivate(notification, isRead)}
+				className="group flex items-start"
+			>
+				<div className="flex w-full items-start gap-3">
+					<div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-sm", colorClass)}>
+						<NotificationIcon Icon={Icon} />
 					</div>
-					{body && <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-relaxed">{body}</p>}
-				</div>
 
-				{!isRead && (
-					<Button
-						tone="muted"
-						type="button"
-						variant="ghost"
-						size="icon-xs"
-						className="mt-0.5 shrink-0"
-						title={m.components_navbar_mark_read()}
-						aria-label={m.components_navbar_mark_read()}
-						disabled={isMarkingRead}
-						onClick={(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-							onMarkRead(notification.id);
-						}}
-					>
-						<Check className="size-3.5" aria-hidden="true" />
-					</Button>
-				)}
-			</div>
-		</DropdownMenuItem>
+					<div className={cn("min-w-0 flex-1", !isRead && "pr-8")}>
+						<div className="flex items-center justify-between gap-1">
+							<span className={cn("truncate text-xs font-semibold", isRead ? "text-muted-foreground" : "text-foreground")}>{title}</span>
+							<span className="text-muted-foreground shrink-0 text-xs">{timeAgo}</span>
+						</div>
+						{body && <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs leading-relaxed">{body}</p>}
+					</div>
+				</div>
+			</DropdownMenuItem>
+
+			{/* Sibling of the menu item, never its child: a focusable control
+			    nested inside a composite menuitem is unreachable by the menu's
+			    keyboard model and misreported to assistive technology. */}
+			{!isRead && (
+				<Button
+					tone="muted"
+					type="button"
+					variant="ghost"
+					size="icon-xs"
+					className="absolute top-2 right-2"
+					title={m.components_navbar_mark_read()}
+					aria-label={m.components_navbar_mark_read()}
+					disabled={isMarkingRead}
+					onClick={() => onMarkRead(notification.id)}
+				>
+					<Check className="size-3.5" aria-hidden="true" />
+				</Button>
+			)}
+		</div>
 	);
 }
 

@@ -25,12 +25,16 @@ export function useNotificationsPage(params: { page: number; limit?: number; unr
 	});
 }
 
-/** Notification types the profile has received recently; the mute settings offer exactly these. */
+/** Every notification type the profile has received, from the server's distinct-types read; the mute settings offer exactly these. */
 export function useReceivedNotificationTypes() {
-	const query = useNotificationsPage({ page: 1, limit: 100, unreadOnly: false });
+	const query = useQuery({
+		queryKey: notificationKeys.types(),
+		queryFn: () => reelvault.notifications.getTypes(),
+		staleTime: 1000 * 60 * 5,
+	});
 
 	return {
-		types: [...new Set((query.data?.data ?? []).map((notification) => notification.type))],
+		types: query.data?.types ?? [],
 		isLoading: query.isLoading,
 	};
 }
