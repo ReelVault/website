@@ -136,7 +136,7 @@ export function LibraryContentGrid({
 							<LibraryContentList items={section.items} />
 						</section>
 					))}
-					{loadMore()}
+					{loadMore(loadMoreRef)}
 				</>
 			);
 		}
@@ -160,7 +160,7 @@ export function LibraryContentGrid({
 		return (
 			<>
 				<LibraryContentList items={validMetadata} />
-				{loadMore()}
+				{loadMore(loadMoreRef)}
 			</>
 		);
 	}

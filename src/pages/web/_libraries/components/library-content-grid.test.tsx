@@ -10,6 +10,29 @@ import { mockRouter } from "@/test-utils/test-harness";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
+/** Every observed sentinel starts in view, like a list already scrolled to its end. */
+class StubIntersectionObserver {
+	readonly callback: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void;
+
+	constructor(callback: (entries: Array<{ isIntersecting: boolean; target: Element }>) => void) {
+		this.callback = callback;
+	}
+
+	observe(target: Element): void {
+		this.callback([{ isIntersecting: true, target }]);
+	}
+
+	unobserve(): void {
+		// Stub: the sentinel stays observed for the whole render.
+	}
+
+	disconnect(): void {
+		// Stub: see unobserve.
+	}
+}
+
+Object.defineProperty(globalThis, "IntersectionObserver", { value: StubIntersectionObserver, configurable: true });
+
 await mockRouter();
 
 const { cleanup, render } = await import("@testing-library/react");
@@ -20,6 +43,7 @@ type CardMetadata = MetadataCardMetadata;
 afterEach(() => cleanup());
 afterAll(() => {
 	mock.restore();
+	Reflect.deleteProperty(globalThis, "IntersectionObserver");
 	unregisterDom();
 });
 
@@ -61,5 +85,37 @@ describe("server group rendering", () => {
 
 		expect(view.container.querySelector("section[aria-label]")).toBeNull();
 		expect(view.getByRole("link").getAttribute("href")).toBe("/details/a");
+	});
+
+	test("a flat list loads the next page when its sentinel enters the view", () => {
+		const onLoadMore = mock(() => undefined);
+
+		render(<LibraryContentGrid validMetadata={[card("a")]} view="list" hasNextPage onLoadMore={onLoadMore} />);
+
+		expect(onLoadMore).toHaveBeenCalledTimes(1);
+	});
+
+	test("a grouped list loads the next page when its sentinel enters the view", () => {
+		const onLoadMore = mock(() => undefined);
+
+		render(
+			<LibraryContentGrid
+				validMetadata={[card("a"), card("b"), card("c")]}
+				view="list"
+				groups={GROUPS}
+				hasNextPage
+				onLoadMore={onLoadMore}
+			/>,
+		);
+
+		expect(onLoadMore).toHaveBeenCalledTimes(1);
+	});
+
+	test("a list does not retry the next page on its own after a page error", () => {
+		const onLoadMore = mock(() => undefined);
+
+		render(<LibraryContentGrid validMetadata={[card("a")]} view="list" hasNextPage hasError onLoadMore={onLoadMore} />);
+
+		expect(onLoadMore).not.toHaveBeenCalled();
 	});
 });
