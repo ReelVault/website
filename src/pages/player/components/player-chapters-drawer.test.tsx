@@ -92,6 +92,32 @@ async function openChapters() {
 	return view;
 }
 
+describe("chapter list opening", () => {
+	test("chapter names carry the title and time range, and the list scrolls to the active chapter", async () => {
+		const scrolledTo: string[] = [];
+		const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView")?.value as
+			| typeof Element.prototype.scrollIntoView
+			| undefined;
+		Element.prototype.scrollIntoView = function (this: Element) {
+			scrolledTo.push(this.getAttribute("aria-label") ?? "");
+		};
+		try {
+			const view = await openChapters();
+
+			const buttons = await within(document.body).findAllByRole("button", { name: JUMP_CHAPTER_NAME });
+			expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+				"Jump to chapter 1: One, 00:00 – 01:30",
+				"Jump to chapter 2: Two, 01:30 – 03:00",
+			]);
+			// currentTime 20 puts chapter 1 active: exactly that row is scrolled into view, once.
+			expect(scrolledTo.filter((label) => label.startsWith("Jump to chapter"))).toEqual(["Jump to chapter 1: One, 00:00 – 01:30"]);
+			view.unmount();
+		} finally {
+			if (originalScrollIntoView) Element.prototype.scrollIntoView = originalScrollIntoView;
+		}
+	});
+});
+
 describe("chapter thumbnail sprites", () => {
 	test("the ten-second default samples both chapters from the shared sprite", async () => {
 		const view = await openChapters();

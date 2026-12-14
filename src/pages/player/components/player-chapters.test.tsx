@@ -136,10 +136,11 @@ describe("chapter list", () => {
 		fireEvent.click(within(view.container).getByRole("button", { name: "Chapters" }));
 
 		const buttons = await within(document.body).findAllByRole("button", { name: JUMP_CHAPTER_NAME });
+		// The accessible name carries the visible title and time range, not only the index.
 		expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
-			"Jump to chapter 1",
-			"Jump to chapter 2",
-			"Jump to chapter 3",
+			"Jump to chapter 1: Cold open, 00:00 – 00:30",
+			"Jump to chapter 2: Chapter 2, 00:30 – 01:30",
+			"Jump to chapter 3: Credits, 01:30 – 02:00",
 		]);
 		fireEvent.click(buttons[1] as HTMLButtonElement);
 		expect(state.seek).toHaveBeenCalled();

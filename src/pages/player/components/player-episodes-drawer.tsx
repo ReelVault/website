@@ -479,6 +479,7 @@ function DrawerItemRow({
 			type="button"
 			ref={ref}
 			disabled={isDisabled}
+			aria-current={isCurrent ? "true" : undefined}
 			onClick={onSelect}
 			className={cn(
 				"group focus-visible:ring-primary focus-visible:ring-offset-background relative flex w-full cursor-pointer items-start gap-4 rounded-xl border p-3 text-left transition-[border-color,background-color,color,box-shadow] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-offset-2",

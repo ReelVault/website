@@ -1,7 +1,7 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { ListVideo } from "lucide-react";
 import type { RefObject } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { detach } from "@/lib/detach";
@@ -59,6 +59,13 @@ function ChapterList({ chapters, onJump }: { chapters: MediaFileChapter[]; onJum
 	const { getThumbnailAt } = usePlayerTrickplay(mediaFileId, { enabled: interval > 0 });
 	const thumbnails = chapterThumbnailTimes(chapters, interval);
 	const activeIndex = activeChapterIndex(chapters, currentTime);
+	const activeRowRef = useRef<HTMLButtonElement | null>(null);
+
+	// The list mounts only after the drawer opens — scroll once to the active
+	// chapter, like the episodes drawer, not on every playhead move.
+	useEffect(() => {
+		activeRowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+	}, []);
 
 	return (
 		<div data-player-chapter-list className="custom-scrollbar flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
@@ -66,11 +73,23 @@ function ChapterList({ chapters, onJump }: { chapters: MediaFileChapter[]; onJum
 				const title = chapter.title ?? m.player_chapter({ index: chapter.index + 1 });
 				const chapterSamples = thumbnails.find((sample) => sample.chapterId === chapter.id)?.times ?? [];
 
+				const timeRange = m.player_chapter_time_range({
+					start: formatTime(chapter.startSeconds),
+					end: formatTime(chapter.endSeconds),
+				});
+
 				return (
 					<button
 						key={chapter.id}
 						type="button"
-						aria-label={m.player_jump_to_chapter({ index: chapter.index + 1 })}
+						ref={
+							index === activeIndex
+								? (el) => {
+										activeRowRef.current = el;
+									}
+								: undefined
+						}
+						aria-label={`${m.player_jump_to_chapter({ index: chapter.index + 1 })}: ${title}, ${timeRange}`}
 						aria-current={index === activeIndex ? "true" : undefined}
 						onClick={() => {
 							onJump();
@@ -88,9 +107,7 @@ function ChapterList({ chapters, onJump }: { chapters: MediaFileChapter[]; onJum
 									</Badge>
 								)}
 							</span>
-							<span className="text-muted-foreground text-xs tabular-nums">
-								{m.player_chapter_time_range({ start: formatTime(chapter.startSeconds), end: formatTime(chapter.endSeconds) })}
-							</span>
+							<span className="text-muted-foreground text-xs tabular-nums">{timeRange}</span>
 							{chapterSamples.length > 0 && (
 								<span data-player-chapter-thumbs className="flex items-center gap-1">
 									{chapterSamples.map((time) => {
