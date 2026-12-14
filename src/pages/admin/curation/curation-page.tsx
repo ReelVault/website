@@ -232,14 +232,51 @@ export default function CurationPage() {
 	// so its write-back must stand down instead of reverting the URL.
 	const resyncPending = useRef(false);
 
+	// Selection spans the pages shown while it lasts, but a search or filter
+	// change starts a new result set and clears the picks, so a bulk action
+	// never touches findings the current view no longer shows. The open
+	// match/import panel belongs to the selection it was opened for, so it
+	// closes with it.
+	const [selected, setSelected] = useState<CurationFinding[]>([]);
+	const [activePanel, setActivePanel] = useState<"match" | "import" | null>(null);
+	const clearSelection = () => {
+		setSelected([]);
+		setActivePanel(null);
+	};
+
 	useEffect(() => {
 		if (urlQ !== lastWrittenQ.current) {
 			lastWrittenQ.current = urlQ;
 			setResyncPrimeKey((key) => key + 1);
 			resyncPending.current = true;
 			setInputQ(urlQ);
+			// An external ?q= change (back/forward, a pasted link) is a new
+			// result set too, so the picks from the previous query go with it.
+			setSelected([]);
+			setActivePanel(null);
 		}
 	}, [urlQ]);
+
+	// An external change of the library, status, source, reason or blocked
+	// filter (a pasted link, back/forward) starts a new result set just like
+	// the handlers below, so the picks are dropped when it moves. Page
+	// changes keep them; q has its own resync above.
+	const selectionViewKey = [
+		search.libraryId ?? "",
+		search.status ?? "",
+		search.source ?? "",
+		search.reason ?? "",
+		search.blocked === undefined ? "" : String(search.blocked),
+	].join("|");
+	const previousSelectionViewKey = useRef(selectionViewKey);
+
+	useEffect(() => {
+		if (previousSelectionViewKey.current !== selectionViewKey) {
+			previousSelectionViewKey.current = selectionViewKey;
+			setSelected([]);
+			setActivePanel(null);
+		}
+	}, [selectionViewKey]);
 
 	const debouncedQ = useDebounce({ value: inputQ, delay: 400, primeKey: resyncPrimeKey });
 	const filters = buildCurationFilters(search, debouncedQ);
@@ -249,8 +286,6 @@ export default function CurationPage() {
 	const { ignoreMutation } = useCurationIgnore();
 	const runs = useCurationRuns();
 
-	const [selected, setSelected] = useState<CurationFinding[]>([]);
-	const [activePanel, setActivePanel] = useState<"match" | "import" | null>(null);
 	const [blockResult, setBlockResult] = useState<CurationItemResult[] | null>(null);
 
 	usePageTitle(m.admin_curation_title());
@@ -282,7 +317,11 @@ export default function CurationPage() {
 			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
 		}
 	}, [debouncedQ, inputQ, navigate, urlQ]);
+	// Any filter change starts a new result set, so the picks go with the old
+	// one — for the text query that happens here, in the event, before the
+	// debounce trails the input.
 	const handleFilterChange = (patch: Partial<CurationPageSearch>) => {
+		clearSelection();
 		if ("q" in patch) {
 			setInputQ(patch.q ?? "");
 		} else {
@@ -327,7 +366,10 @@ export default function CurationPage() {
 				filters={{ ...search, q: inputQ }}
 				libraries={libraries}
 				onChange={handleFilterChange}
-				onReset={() => detach(navigate({ search: {}, replace: true }))}
+				onReset={() => {
+					clearSelection();
+					detach(navigate({ search: {}, replace: true }));
+				}}
 			/>
 
 			<CurationSelectionBar
@@ -337,7 +379,7 @@ export default function CurationPage() {
 				ignorePending={ignoreMutation.isPending}
 				mixedLibraries={mixedLibraries}
 				selectionSource={selectionSource}
-				onClear={() => setSelected([])}
+				onClear={clearSelection}
 				onTogglePanel={togglePanel}
 				onBlock={(blocked) => detach(applyBlock(blocked))}
 				onIgnore={(ignored) => detach(applyIgnore(ignored))}
