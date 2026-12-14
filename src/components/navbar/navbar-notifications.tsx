@@ -145,6 +145,7 @@ function NotificationItem({
 function NotificationsList({
 	isLoading,
 	error,
+	hasData,
 	notifications,
 	isMarkingRead,
 	onMarkRead,
@@ -153,6 +154,7 @@ function NotificationsList({
 }: {
 	isLoading: boolean;
 	error: ReturnType<typeof useNotifications>["error"];
+	hasData: boolean;
 	notifications: Notification[];
 	isMarkingRead: boolean;
 	onMarkRead: (id: string) => void;
@@ -167,13 +169,13 @@ function NotificationsList({
 				</div>
 			)}
 
-			{!isLoading && error && notifications.length === 0 && (
+			{!isLoading && error && !hasData && (
 				<div className="p-3">
 					<AppErrorState error={error} onRetry={onRetry} />
 				</div>
 			)}
 
-			{!(isLoading || error) && notifications.length === 0 && (
+			{!(isLoading || (error && !hasData)) && notifications.length === 0 && (
 				<Empty className="py-8">
 					<EmptyHeader>
 						<EmptyMedia variant="icon">
@@ -206,9 +208,12 @@ export function NavbarNotifications() {
 	const unreadCount = unreadNotifications.data?.count ?? 0;
 	// The dropdown preview needs at most 5 items — keep the list request until
 	// the user actually opens the menu; the unread count badge stays live.
-	const { notifications, isLoading, error, refetch, markRead, markAllRead, isMarkingRead, isMarkingAllRead } = useNotifications(false, {
-		enabled: open,
-	});
+	const { notifications, isLoading, error, hasData, refetch, markRead, markAllRead, isMarkingRead, isMarkingAllRead } = useNotifications(
+		false,
+		{
+			enabled: open,
+		},
+	);
 
 	// The shortcut targets the first library of a type; it is resolved while the menu is open,
 	// so the bell adds no library requests until the user looks at it.
@@ -286,6 +291,7 @@ export function NavbarNotifications() {
 					<NotificationsList
 						isLoading={isLoading}
 						error={error}
+						hasData={hasData}
 						notifications={quickNotifications}
 						isMarkingRead={isMarkingRead}
 						onMarkRead={handleMarkRead}

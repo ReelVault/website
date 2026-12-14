@@ -22,6 +22,7 @@ const bob = { id: "profile-2", name: "Bob" };
 let profiles: Array<{ id: string; name: string }> = [alice, bob];
 let profilesLoading = false;
 let profilesError: Error | null = null;
+let profilesHasData = true;
 let profileRefetchCalls = 0;
 let seriesList: Array<{ id: string; title: string }> = [{ id: "series-1", title: "Series One" }];
 let seriesFailed = false;
@@ -47,6 +48,7 @@ await mock.module("@tanstack/react-query", () => ({
 await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
 	useAdminUserProfiles: () => ({
 		profiles,
+		hasData: profilesHasData,
 		isLoading: profilesLoading,
 		error: profilesError,
 		refetch: () => {
@@ -125,6 +127,7 @@ beforeEach(() => {
 	profiles = [alice, bob];
 	profilesLoading = false;
 	profilesError = null;
+	profilesHasData = true;
 	profileRefetchCalls = 0;
 	seriesList = [{ id: "series-1", title: "Series One" }];
 	seriesFailed = false;
@@ -182,9 +185,19 @@ describe("progress transfer page", () => {
 		expect(view.queryByText(REQUIRES_PROFILES)).toBeNull();
 	});
 
+	test("a failed profiles refetch keeps the cached profiles and the form instead of the full error state", () => {
+		profilesError = new Error("profiles refetch failed");
+		profilesHasData = true;
+		const view = render(<ProgressTransferPage />);
+
+		expect(view.getByRole("button", { name: "Preview changes" })).toBeTruthy();
+		expect(view.queryByText("Could not fetch this account's profiles.")).toBeNull();
+	});
+
 	test("a profiles request failure shows an error state with a retry instead of the create-profiles panel", async () => {
 		profiles = [];
 		profilesError = new Error("profiles request failed");
+		profilesHasData = false;
 		const view = render(<ProgressTransferPage />);
 
 		expect(view.getByText("Could not fetch this account's profiles.")).toBeTruthy();

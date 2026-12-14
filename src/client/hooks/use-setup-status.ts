@@ -7,6 +7,7 @@ export function useSetupStatus() {
 
 	return {
 		data: query.data ?? null,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isFetching: query.isFetching,
 		isError: query.isError,
@@ -21,6 +22,7 @@ export function useIsSetupRequired() {
 	return {
 		isLoading: status.isLoading,
 		isError: status.isError,
+		hasData: status.hasData,
 		isRequired: status.data?.required ?? true,
 		// Defaults to false so a default home server (token mode off) never sees
 		// the token step, even during the initial fetch.

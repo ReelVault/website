@@ -27,7 +27,7 @@ export default function ProfilesSelectionPage() {
 	const { redirect } = useSearch({ from: "/auth/profiles" });
 	const router = useTanStackRouter();
 	const redirectTarget = redirect ?? "/dashboard";
-	const { profiles, isLoading: isProfilesLoading, error: profilesError, refetch } = useProfiles();
+	const { profiles, isLoading: isProfilesLoading, error: profilesError, hasData: profilesHasData, refetch } = useProfiles();
 	const { profile: activeProfile } = useCurrentUser();
 	const { policies } = useProfilePolicies();
 	const policyNames = new Map(policies.map((policy) => [policy.id, policy.name]));
@@ -102,7 +102,9 @@ export default function ProfilesSelectionPage() {
 		);
 	}
 
-	if (profilesError) {
+	// Known profiles from the cache stay selectable when a background refetch
+	// fails; the full error screen is only for a read that never produced data.
+	if (profilesError && !profilesHasData) {
 		return (
 			<div className="bg-background flex min-h-svh items-center justify-center px-4">
 				<AppErrorState

@@ -39,6 +39,7 @@ function isSameTransferBody(a: ProgressTransferBody, b: ProgressTransferBody): b
 function ProfilesGate({
 	profilesLoading,
 	profilesError,
+	profilesHasData,
 	onRetryProfiles,
 	profilesCount,
 	userId,
@@ -46,13 +47,16 @@ function ProfilesGate({
 }: {
 	profilesLoading: boolean;
 	profilesError: Error | null;
+	profilesHasData: boolean;
 	onRetryProfiles: () => void;
 	profilesCount: number;
 	userId: string;
 	children: ReactNode;
 }) {
 	if (profilesLoading) return <AppLoadingState />;
-	if (profilesError)
+	// Cached profiles keep the form usable when a refetch fails; the full
+	// error state is only for a read that never produced data.
+	if (profilesError && !profilesHasData)
 		return <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={profilesError} onRetry={onRetryProfiles} />;
 	if (profilesCount < 2) {
 		return (
@@ -71,7 +75,13 @@ function ProfilesGate({
 export default function ProgressTransferPage() {
 	const { id } = useParams({ from: "/admin/users/$id_/progress-transfer" });
 	const navigate = useNavigate();
-	const { profiles, isLoading: profilesLoading, error: profilesError, refetch: refetchProfiles } = useAdminUserProfiles(id);
+	const {
+		profiles,
+		hasData: profilesHasData,
+		isLoading: profilesLoading,
+		error: profilesError,
+		refetch: refetchProfiles,
+	} = useAdminUserProfiles(id);
 	const [sourceOverride, setSourceOverride] = useState("");
 	const [targetOverride, setTargetOverride] = useState("");
 	const [seriesOverride, setSeriesOverride] = useState("");
@@ -136,6 +146,7 @@ export default function ProgressTransferPage() {
 			<ProfilesGate
 				profilesLoading={profilesLoading}
 				profilesError={profilesError}
+				profilesHasData={profilesHasData}
 				onRetryProfiles={() => detach(refetchProfiles())}
 				profilesCount={profiles.length}
 				userId={id}

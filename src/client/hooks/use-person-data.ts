@@ -30,6 +30,7 @@ export function usePersonData(personId: string) {
 		error: personQuery.error ?? personMetadataQuery.error,
 		personError: personQuery.error,
 		metadataError: personMetadataQuery.error,
+		hasMetadataData: personMetadataQuery.data !== undefined,
 		refetch: async () => {
 			await Promise.all([personQuery.refetch(), personMetadataQuery.refetch()]);
 		},

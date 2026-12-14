@@ -39,10 +39,17 @@ interface QueuedRegeneration {
  * that pass produced. The report keeps refreshing while any of its jobs is still queued or running.
  */
 export function TrickplayRegenerationSection() {
-	const { libraries, isLoading: librariesLoading, error: librariesError, refetch: refetchLibraries } = useAdminLibraries();
+	const {
+		libraries,
+		hasData: librariesHasData,
+		isLoading: librariesLoading,
+		error: librariesError,
+		refetch: refetchLibraries,
+	} = useAdminLibraries();
 	// A failed libraries read must not pose as "no libraries": skeleton while it loads, a retryable
-	// error when it failed without data, and the cards whenever cached libraries exist.
-	const librariesFailed = librariesError !== null && libraries.length === 0;
+	// error when it failed without data, and the cards whenever cached libraries exist. An empty
+	// answer is data too, so its failed refetch keeps the empty grid instead of the error state.
+	const librariesFailed = librariesError !== null && !librariesHasData;
 	const regenerate = useRegenerateTrickplay();
 	const [queued, setQueued] = useState<QueuedRegeneration | null>(null);
 	const report = useTrickplayRegenerationReport(queued?.result.operationId);

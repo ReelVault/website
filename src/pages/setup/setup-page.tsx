@@ -42,6 +42,7 @@ export default function SetupPage() {
 	const {
 		isLoading: statusLoading,
 		isError: statusError,
+		hasData: statusHasData,
 		isRequired,
 		tokenRequired,
 		lanAddresses,
@@ -211,6 +212,7 @@ export default function SetupPage() {
 		<SetupGate
 			statusLoading={statusLoading}
 			statusError={statusError}
+			statusHasData={statusHasData}
 			isRequired={isRequired}
 			setupSuccess={setupMutation.isSuccess}
 			onRetry={() => {

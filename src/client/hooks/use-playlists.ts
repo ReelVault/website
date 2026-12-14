@@ -19,7 +19,7 @@ export const playlistsQueryOptions = queryOptions({
 export function usePlaylists() {
 	const query = useQuery(playlistsQueryOptions);
 
-	return { ...query, playlists: query.data?.data ?? [] };
+	return { ...query, playlists: query.data?.data ?? [], hasData: query.data !== undefined };
 }
 
 export const playlistQueryOptions = (playlistId: string) =>

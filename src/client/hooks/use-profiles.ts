@@ -79,6 +79,7 @@ export function useProfiles(enabled = true) {
 
 	return {
 		profiles: query.data ?? EMPTY_PROFILES,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,
@@ -96,6 +97,7 @@ export function useProfilePolicies(enabled = true) {
 
 	return {
 		policies: query.data ?? EMPTY_POLICIES,
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isError: query.isError,
 		error: query.error,

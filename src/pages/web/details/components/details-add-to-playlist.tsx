@@ -52,9 +52,9 @@ function DetailsAddToPlaylistOptions({
 	onAdd: (playlist: Playlist) => void;
 	onCreate: () => void;
 }) {
-	const { playlists, isPending, isError, refetch } = usePlaylists();
+	const { playlists, isPending, isError, hasData, refetch } = usePlaylists();
 	const atPlaylistLimit = playlists.length >= MAX_PLAYLISTS_PER_PROFILE;
-	const playlistsFailed = isError && playlists.length === 0 && !isPending;
+	const playlistsFailed = isError && !hasData && !isPending;
 
 	return (
 		<>

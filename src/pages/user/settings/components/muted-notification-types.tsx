@@ -8,7 +8,7 @@ import { notificationTypeLabel } from "@/utils/notification-utils";
 /** Notification types this profile has muted: they stop interrupting and leave the profile's list and badge. */
 export function MutedNotificationTypes({ profileId }: { profileId: string }) {
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profileId);
-	const { types, isLoading, isError, refetch } = useReceivedNotificationTypes();
+	const { types, isLoading, isError, hasData, refetch } = useReceivedNotificationTypes();
 	const muted = (preferences?.mutedNotificationTypes ?? "")
 		.split(",")
 		.map((type) => type.trim())
@@ -20,7 +20,7 @@ export function MutedNotificationTypes({ profileId }: { profileId: string }) {
 		detach(updatePreferences({ mutedNotificationTypes: [...new Set(next)].join(",") }));
 	};
 
-	if (!isLoading && isError && types.length === 0) {
+	if (!isLoading && isError && !hasData) {
 		return (
 			<div className="flex flex-col items-start gap-2">
 				<p className="text-destructive text-sm">{m.settings_muted_notifications_failed()}</p>

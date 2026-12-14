@@ -27,10 +27,10 @@ export function ProfilePolicySelect({
 	/** Layout of the field's box, for a caller whose column is wider than the default cap. */
 	className?: string;
 }) {
-	const { policies, isLoading, isError, refetch } = useProfilePolicies();
+	const { policies, isLoading, isError, hasData, refetch } = useProfilePolicies();
 	if (isLoading) return null;
 
-	if (isError && policies.length === 0) {
+	if (isError && !hasData) {
 		return (
 			<Field className={cn("max-w-xl gap-3", className)}>
 				<FieldLabel>{m.profile_policy_select_label()}</FieldLabel>

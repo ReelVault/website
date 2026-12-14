@@ -8,11 +8,13 @@ overwriteGetLocale(() => "en");
 const EMPTY_HINT = /Notification types appear here/;
 
 let variant: "error" | "empty" | "types" = "error";
+let emptyCached = false;
 let refetches = 0;
 
 await mock.module("@/client/hooks/use-notifications", () => ({
 	useReceivedNotificationTypes: () => ({
 		types: variant === "types" ? ["system"] : [],
+		hasData: variant === "error" ? emptyCached : true,
 		isLoading: false,
 		isError: variant === "error",
 		error: variant === "error" ? new Error("types read failed") : null,
@@ -37,6 +39,7 @@ const { MutedNotificationTypes } = await import("@/pages/user/settings/component
 afterEach(() => {
 	cleanup();
 	variant = "error";
+	emptyCached = false;
 	refetches = 0;
 });
 afterAll(() => mock.restore());
@@ -51,6 +54,15 @@ describe("muted notification types", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		expect(refetches).toBe(1);
+	});
+
+	test("an empty cached answer keeps the empty hint when a refetch fails", () => {
+		emptyCached = true;
+		const view = render(<MutedNotificationTypes profileId="profile-1" />);
+
+		expect(view.getByText(EMPTY_HINT)).toBeTruthy();
+		expect(view.queryByText("Could not fetch the notification types.")).toBeNull();
+		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
 	});
 
 	test("a successful empty read keeps the empty hint", () => {

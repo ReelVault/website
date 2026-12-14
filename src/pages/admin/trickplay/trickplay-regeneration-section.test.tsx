@@ -18,7 +18,7 @@ const searchTitles = Array.from({ length: 55 }, (_, index) => ({
 	title: `Title ${index + 1}`,
 	type: index === 0 ? ("tv_show" as const) : ("movie" as const),
 }));
-let librariesMode: "ok" | "loading" | "error" = "ok";
+let librariesMode: "ok" | "loading" | "error" | "empty-error" = "ok";
 let librariesRefetchCalls = 0;
 let searchFailed = false;
 let searchRefetchCalls = 0;
@@ -39,9 +39,10 @@ await mock.module("@/client/hooks/use-admin-trickplay", () => ({
 
 await mock.module("@/client/hooks/use-libraries", () => ({
 	useAdminLibraries: () =>
-		librariesMode === "error"
+		librariesMode === "error" || librariesMode === "empty-error"
 			? {
 					libraries: [],
+					hasData: librariesMode === "empty-error",
 					isLoading: false,
 					error: new Error("offline"),
 					refetch: () => {
@@ -52,6 +53,7 @@ await mock.module("@/client/hooks/use-libraries", () => ({
 				}
 			: {
 					libraries: [],
+					hasData: true,
 					isLoading: librariesMode === "loading",
 					error: null,
 					refetch: () => Promise.resolve(),
@@ -155,6 +157,13 @@ describe("trickplay bulk title selection", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(librariesRefetchCalls).toBe(1));
+	});
+
+	test("an empty cached libraries answer keeps the empty grid when a refetch fails", () => {
+		librariesMode = "empty-error";
+		const view = render(<TrickplayRegenerationSection />);
+
+		expect(view.queryByText("Could not load libraries")).toBeNull();
 	});
 
 	test("a loading libraries read shows skeletons instead of an empty grid", async () => {

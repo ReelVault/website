@@ -2,10 +2,12 @@ import type { LibraryType } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
+import type { ReactNode } from "react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { LibraryIcon } from "@/components/library-icon";
 import { LibraryImage } from "@/components/library-image";
+import { Button } from "@/components/ui/button";
 import {
 	NavigationMenu,
 	NavigationMenuContent,
@@ -16,6 +18,7 @@ import {
 } from "@/components/ui/navigation-menu";
 import { navigationMenuTriggerStyle } from "@/components/ui/navigation-menu-trigger-style";
 import { Skeleton } from "@/components/ui/skeleton";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_DETAIL_ROUTES, LIBRARY_SECTION_PATHS } from "@/utils/library-kind";
 import { applyLibraryOrder } from "@/utils/library-order-preferences";
@@ -88,7 +91,7 @@ function LibraryMark({
  * filter shortcuts into the open library (or the first one). Mounts only while open, so the query is lazy.
  */
 function LibraryMenuPanel({ type }: { type: LibraryType }) {
-	const { data, isPending } = useLibrariesQuery(type);
+	const { data, isPending, isError, refetch } = useLibrariesQuery(type);
 	const pathname = useLocation({ select: (location) => location.pathname });
 	const { ids } = useLibraryOrder();
 	const libraries = applyLibraryOrder(ids, data?.data ?? []);
@@ -96,36 +99,50 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 	const openLibrary = libraries.find((library) => pathname === `${LIBRARY_SECTION_PATHS[type]}/${library.id}`);
 	const target = openLibrary ?? libraries[0];
 
+	let librariesList: ReactNode;
+	if (isPending) {
+		librariesList = (
+			<div className="flex flex-col gap-1 px-1" aria-busy="true">
+				<Skeleton className="h-14 w-full" />
+				<Skeleton className="h-14 w-full" />
+			</div>
+		);
+	} else if (isError && data === undefined) {
+		librariesList = (
+			<div className="flex flex-col items-start gap-2 px-2 py-1">
+				<p className="text-destructive text-sm">{m.setup_libraries_failed_to_load()}</p>
+				<Button type="button" variant="outline" size="sm" onClick={() => detach(refetch())}>
+					{m.common_try_again()}
+				</Button>
+			</div>
+		);
+	} else {
+		librariesList = (
+			<ul className="flex flex-col gap-0.5">
+				{libraries.map((library) => {
+					const isOpen = library.id === openLibrary?.id;
+
+					return (
+						<li key={library.id}>
+							<NavigationMenuLink
+								render={<Link to={detailTo} params={{ id: library.id }} preloadDelay={250} aria-current={isOpen ? "page" : undefined} />}
+							>
+								<LibraryMark library={library} tileClassName="size-10 rounded-lg" iconClassName="size-5" width={96} />
+								<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
+								{isOpen && <span className="text-primary text-xs font-semibold">{m.web_nav_library_open()}</span>}
+							</NavigationMenuLink>
+						</li>
+					);
+				})}
+			</ul>
+		);
+	}
+
 	return (
 		<div className="grid w-[40rem] grid-cols-[1fr_15rem] gap-2 p-1">
 			<div className="flex flex-col gap-1 py-1">
 				<p className="text-muted-foreground px-2 pb-1 text-xs font-semibold">{MENU_HEADINGS[type]()}</p>
-				{isPending ? (
-					<div className="flex flex-col gap-1 px-1" aria-busy="true">
-						<Skeleton className="h-14 w-full" />
-						<Skeleton className="h-14 w-full" />
-					</div>
-				) : (
-					<ul className="flex flex-col gap-0.5">
-						{libraries.map((library) => {
-							const isOpen = library.id === openLibrary?.id;
-
-							return (
-								<li key={library.id}>
-									<NavigationMenuLink
-										render={
-											<Link to={detailTo} params={{ id: library.id }} preloadDelay={250} aria-current={isOpen ? "page" : undefined} />
-										}
-									>
-										<LibraryMark library={library} tileClassName="size-10 rounded-lg" iconClassName="size-5" width={96} />
-										<span className="min-w-0 flex-1 truncate text-base font-semibold">{library.name}</span>
-										{isOpen && <span className="text-primary text-xs font-semibold">{m.web_nav_library_open()}</span>}
-									</NavigationMenuLink>
-								</li>
-							);
-						})}
-					</ul>
-				)}
+				{librariesList}
 			</div>
 
 			{target && (

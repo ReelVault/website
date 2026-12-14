@@ -27,11 +27,11 @@ export function DetailsEpisodePlaylistSubmenu({ episodeId }: { episodeId: string
 
 /** Rendered only while the submenu is open, so the playlist list is fetched on demand. */
 function EpisodePlaylistOptions({ isAdding, onAdd }: { isAdding: boolean; onAdd: (playlist: { id: string; name: string }) => void }) {
-	const { playlists, isPending, isError, refetch } = usePlaylists();
+	const { playlists, isPending, isError, hasData, refetch } = usePlaylists();
 
 	if (isPending) return <ContextMenuItem disabled>{m.components_states_loading()}</ContextMenuItem>;
 
-	if (isError && playlists.length === 0) {
+	if (isError && !hasData) {
 		return (
 			<>
 				<ContextMenuItem disabled>{m.web_playlists_fetch_failed()}</ContextMenuItem>

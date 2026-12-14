@@ -35,6 +35,7 @@ export function useReceivedNotificationTypes() {
 
 	return {
 		types: query.data?.types ?? [],
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		isError: query.isError,
 		error: query.error,
@@ -133,6 +134,7 @@ export function useNotifications(unreadOnly = false, options?: { enabled?: boole
 
 	return {
 		notifications: query.data ?? [],
+		hasData: query.data !== undefined,
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,

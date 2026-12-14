@@ -35,11 +35,13 @@ const UNREAD_NOTIFICATION = {
 await mockRouter({ useNavigate: () => navigate });
 
 let notificationsFailed = false;
+let notificationsHasData = false;
 let notificationRefetches = 0;
 
 await mock.module("@/client/hooks/use-notifications", () => ({
 	useNotifications: () => ({
 		notifications: notificationsFailed ? [] : [UNREAD_NOTIFICATION],
+		hasData: notificationsFailed ? notificationsHasData : true,
 		isLoading: false,
 		error: notificationsFailed ? new Error("notifications read failed") : null,
 		refetch: () => {
@@ -105,6 +107,7 @@ afterEach(() => {
 	markAllRead.mockClear();
 	navigate.mockClear();
 	notificationsFailed = false;
+	notificationsHasData = false;
 	notificationRefetches = 0;
 });
 registerDomSuite(() => mock.restore());
@@ -136,6 +139,15 @@ describe("navbar notifications", () => {
 		expect(view.queryByText("No notifications")).toBeNull();
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		expect(notificationRefetches).toBe(1);
+	});
+
+	test("an empty cached answer keeps the no-notifications state when a refetch fails", () => {
+		notificationsFailed = true;
+		notificationsHasData = true;
+		const view = render(<NavbarNotifications />, { wrapper });
+
+		expect(view.getByText("No notifications")).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
 	});
 
 	test("activating the row marks the notification read and follows its internal link", async () => {

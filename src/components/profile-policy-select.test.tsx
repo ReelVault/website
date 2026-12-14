@@ -6,11 +6,13 @@ beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
 let variant: "error" | "empty" = "error";
+let emptyCached = false;
 let refetches = 0;
 
 await mock.module("@/client/hooks/use-profiles", () => ({
 	useProfilePolicies: () => ({
 		policies: [],
+		hasData: variant === "error" ? emptyCached : true,
 		isLoading: false,
 		isError: variant === "error",
 		error: variant === "error" ? new Error("policies read failed") : null,
@@ -27,6 +29,7 @@ const { ProfilePolicySelect } = await import("@/components/profile-policy-select
 afterEach(() => {
 	cleanup();
 	variant = "error";
+	emptyCached = false;
 	refetches = 0;
 });
 afterAll(() => mock.restore());
@@ -47,6 +50,14 @@ describe("profile policy select", () => {
 
 		expect(view.getByText("Could not fetch the profile policies.")).toBeTruthy();
 		expect(view.queryByRole("combobox")).toBeNull();
+	});
+
+	test("an empty cached answer keeps the control out of the form when a refetch fails", () => {
+		emptyCached = true;
+		const view = render(<ProfilePolicySelect id="policy" value={null} onChange={() => undefined} />);
+
+		expect(view.container.textContent).toBe("");
+		expect(view.queryByText("Could not fetch the profile policies.")).toBeNull();
 	});
 
 	test("a successful empty read with no policy keeps the control out of the form", () => {

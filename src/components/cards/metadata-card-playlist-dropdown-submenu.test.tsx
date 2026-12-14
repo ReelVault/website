@@ -7,11 +7,13 @@ beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
 let failed = false;
+let emptyCached = false;
 let refetches = 0;
 
 await mock.module("@/client/hooks/use-playlists", () => ({
 	usePlaylists: () => ({
 		playlists: [],
+		hasData: failed ? emptyCached : true,
 		isPending: false,
 		isError: failed,
 		refetch: () => {
@@ -54,6 +56,7 @@ const { MetadataCardPlaylistDropdownSubmenu } = await import("@/components/cards
 afterEach(() => {
 	cleanup();
 	failed = false;
+	emptyCached = false;
 	refetches = 0;
 });
 afterAll(() => mock.restore());
@@ -69,6 +72,15 @@ describe("metadata card playlist submenu", () => {
 
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		expect(refetches).toBe(1);
+	});
+
+	test("an empty cached answer keeps the no-playlists hint when a refetch fails", () => {
+		failed = true;
+		emptyCached = true;
+		const view = render(<MetadataCardPlaylistDropdownSubmenu metadataId="title-1" />);
+
+		expect(view.getByText("You have no playlists yet")).toBeTruthy();
+		expect(view.queryByText("Could not fetch the playlists.")).toBeNull();
 	});
 
 	test("a successful empty read keeps the no-playlists hint", () => {

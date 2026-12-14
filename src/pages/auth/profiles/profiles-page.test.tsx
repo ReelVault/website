@@ -57,9 +57,18 @@ await mock.module("@tanstack/react-router", () => ({
 
 const profileHooksModule = await import("@/client/hooks/use-profiles");
 
+let profilesError: Error | null = null;
+let profilesHasData = true;
+
 await mock.module("@/client/hooks/use-profiles", () => ({
 	...profileHooksModule,
-	useProfiles: () => ({ profiles, isLoading: false, error: null, refetch: () => Promise.resolve() }),
+	useProfiles: () => ({
+		profiles,
+		isLoading: false,
+		error: profilesError,
+		hasData: profilesHasData,
+		refetch: () => Promise.resolve(),
+	}),
 	useProfilePolicies: () => ({ policies: [{ id: "policy-kids", name: "Junior" }], isLoading: false }),
 	useSwitchProfile: () => ({
 		mutateAsync: switchProfile,
@@ -166,6 +175,8 @@ async function settle() {
 afterEach(() => {
 	cleanup();
 	profiles = [];
+	profilesError = null;
+	profilesHasData = true;
 	currentProfileState.profile = null;
 	searchState.redirect = undefined;
 	push.mockClear();
@@ -187,6 +198,33 @@ describe("profile picker", () => {
 
 		expect(view.getByRole("button", { name: ANNA_BUTTON })).toBeTruthy();
 		expect(view.getByRole("button", { name: MAX_BUTTON })).toBeTruthy();
+	});
+
+	test("a failed refetch keeps the cached profiles selectable instead of the full error screen", async () => {
+		profiles = [ANNA, MAX];
+		profilesError = new Error("profiles refetch failed");
+		profilesHasData = true;
+
+		const view = renderPicker();
+
+		expect(view.getByRole("button", { name: ANNA_BUTTON })).toBeTruthy();
+		expect(view.getByRole("button", { name: MAX_BUTTON })).toBeTruthy();
+		expect(view.queryByText("Could not fetch profiles")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: ANNA_BUTTON }));
+		await settle();
+		expect(switchProfile.mock.calls[0]?.[0]).toEqual({ profileId: "profile-anna" });
+	});
+
+	test("a failed read with no known profiles shows the full error screen with a retry", () => {
+		profiles = [];
+		profilesError = new Error("profiles read failed");
+		profilesHasData = false;
+
+		const view = renderPicker();
+
+		expect(view.getByText("Could not fetch profiles")).toBeTruthy();
+		expect(view.queryByRole("button", { name: ANNA_BUTTON })).toBeNull();
 	});
 
 	test("the add tile is a link to the create-profile page", () => {

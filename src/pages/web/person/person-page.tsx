@@ -12,13 +12,15 @@ import { PersonSidebar } from "./components/person-sidebar";
 import { PersonStats } from "./components/person-stats";
 
 export default function PersonByIdPage({ id = "" }: { id?: string }) {
-	const { personData, personMetadataList, isPersonLoading, isMetadataLoading, personError, metadataError, refetch } = usePersonData(id);
+	const { personData, personMetadataList, isPersonLoading, isMetadataLoading, metadataError, hasMetadataData, refetch } = usePersonData(id);
 	usePageTitle(personData?.name);
 
 	// The hero and sidebar read only the person row; the filmography list loads behind its own gate below.
 	if (isPersonLoading) return <PersonPageSkeleton />;
 
-	if (personError || !personData) {
+	// The error screen is only for a person read that never produced data; a
+	// failed refetch keeps the cached hero, sidebar and filmography on screen.
+	if (!personData) {
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-page">
 				<div className="cinema-shell">
@@ -42,7 +44,7 @@ export default function PersonByIdPage({ id = "" }: { id?: string }) {
 				<PersonFilmographySkeleton />
 			</div>
 		);
-	} else if (metadataError) {
+	} else if (metadataError && !hasMetadataData) {
 		filmography = (
 			<AppErrorState
 				title={m.web_person_fetch_failed()}

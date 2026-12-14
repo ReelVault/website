@@ -27,11 +27,11 @@ export function MetadataCardPlaylistDropdownSubmenu({ metadataId }: { metadataId
 
 /** Rendered only while the submenu is open, so the playlist list is fetched on demand. */
 function PlaylistOptions({ isAdding, onAdd }: { isAdding: boolean; onAdd: (playlist: { id: string; name: string }) => void }) {
-	const { playlists, isPending, isError, refetch } = usePlaylists();
+	const { playlists, isPending, isError, hasData, refetch } = usePlaylists();
 
 	if (isPending) return <DropdownMenuItem disabled>{m.components_states_loading()}</DropdownMenuItem>;
 
-	if (isError && playlists.length === 0) {
+	if (isError && !hasData) {
 		return (
 			<>
 				<DropdownMenuItem disabled>{m.web_playlists_fetch_failed()}</DropdownMenuItem>

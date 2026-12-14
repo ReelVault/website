@@ -97,7 +97,10 @@ function LibraryInfiniteContent({
 	if (queryResult.isPending && displayMetadata.length === 0) return <GridSkeleton cardSize={cardSize} />;
 
 	// A failed later page keeps the loaded grid; the grid offers its own retry.
-	if (queryResult.isError && displayMetadata.length === 0) {
+	// The full error state is only for a read that never produced data: an
+	// empty library answered by the server is data, so a failed refetch of it
+	// keeps the (empty) grid instead of reporting a failed fetch.
+	if (queryResult.isError && queryResult.data === undefined && displayMetadata.length === 0) {
 		return (
 			<div className="cinema-canvas py-10 lg:py-16">
 				<AppErrorState
