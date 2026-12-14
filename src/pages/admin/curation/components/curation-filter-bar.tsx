@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { CURATION_REASONS, CURATION_SOURCES, CURATION_STATUSES, type CurationPageSearch, pickCurationValue } from "@/types/search-params";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 
 const ANY = "any";
 
@@ -87,7 +87,7 @@ export function CurationFilterBar({ filters, libraries, onChange, onReset }: Cur
 							<SelectItem value={ANY}>{m.admin_curation_reason_all()}</SelectItem>
 							{CURATION_REASONS.map((reason) => (
 								<SelectItem key={reason} value={reason}>
-									{translateByKey(`scan_reason_${reason}`)}
+									{translateCode(`scan_reason_${reason}`, m.components_unknown_reason())}
 								</SelectItem>
 							))}
 						</SelectContent>

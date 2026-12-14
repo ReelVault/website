@@ -193,7 +193,7 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 																type="button"
 																aria-label={`${day.fullName}, ${hour}:00–${hour}:59 — ${minutes > 0 ? timeStr : m.user_no_activity()}`}
 																className={cn(
-																	"transition-colors1 aspect-square cursor-pointer rounded-xs p-0 pointer-coarse:min-h-10 pointer-coarse:min-w-10",
+																	"aspect-square cursor-pointer rounded-xs p-0 transition-colors pointer-coarse:min-h-10 pointer-coarse:min-w-10",
 																	getCellColor(minutes),
 																)}
 															/>

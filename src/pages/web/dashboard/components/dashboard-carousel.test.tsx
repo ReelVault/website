@@ -8,7 +8,7 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
 function StubPosterRow({ items }: { items: unknown[] }) {
 	return <div data-testid="poster-row">{items.length}</div>;
@@ -63,10 +63,21 @@ describe("dashboard carousel states", () => {
 		expect(view.queryByTestId("poster-row")).toBeNull();
 	});
 
-	test("keeps the cached cards when a refetch fails with data present", () => {
-		const view = renderCarousel(railState({ isError: true, error: new Error("boom"), data: { data: [1, 2] } }));
+	test("keeps the cached cards under a refresh-failed note with retry when a refetch fails with data present", () => {
+		const refetch = mock(
+			() =>
+				new Promise<never>(() => {
+					// Never settles: the retry button only needs to trigger the refetch call.
+				}),
+		);
+		const view = renderCarousel(railState({ isError: true, error: new Error("boom"), data: { data: [1, 2] }, refetch }));
 
 		expect(view.getByTestId("poster-row")).toBeTruthy();
 		expect(view.queryByText("Shelf failed")).toBeNull();
+		expect(view.getByRole("status").textContent).toBe("Could not refresh — showing the last loaded data.");
+		expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(refetch).toHaveBeenCalledTimes(1);
 	});
 });

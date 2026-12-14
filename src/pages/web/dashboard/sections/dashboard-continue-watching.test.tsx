@@ -171,6 +171,27 @@ describe("continue watching paused section", () => {
 		expect(requests).toHaveLength(2);
 	});
 
+	test("a warm refetch failure keeps the cached cards under the refresh-failed note with retry", async () => {
+		const view = renderDashboard();
+		await waitFor(() => expect(view.getByTestId("card-file-a")).toBeTruthy());
+
+		listBehavior = "reject";
+		await view.client.invalidateQueries().catch(() => {
+			// The rejected refetch is the scenario under test.
+		});
+
+		await waitFor(() => expect(view.getByRole("status").textContent).toBe(m.components_states_refresh_failed()));
+		expect(view.getByTestId("card-file-a")).toBeTruthy();
+		expect(view.queryByText(m.my_hub_continue_watching_error())).toBeNull();
+
+		listBehavior = "resolve";
+		const beforeRetry = requests.length;
+		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
+
+		await waitFor(() => expect(requests.length).toBeGreaterThan(beforeRetry));
+		await waitFor(() => expect(view.queryByText(m.components_states_refresh_failed())).toBeNull());
+	});
+
 	test("one includeDismissed request splits visible and paused server rows", async () => {
 		const view = renderDashboard();
 

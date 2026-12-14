@@ -6,5 +6,5 @@ export function canRunDownloadAction(job: DownloadsListItem, action: DownloadBul
 	if (action === "retry") return job.actions?.refresh?.allowed === true;
 	if (action === "cancel") return job.actions?.cancel?.allowed === true;
 
-	return job.actions?.delete?.allowed !== false;
+	return job.actions?.delete?.allowed === true;
 }

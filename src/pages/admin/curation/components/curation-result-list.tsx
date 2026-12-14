@@ -1,7 +1,7 @@
 import type { CurationItemResult } from "@reelvault/sdk/client";
 import { Check, X } from "lucide-react";
 import { m } from "@/paraglide/messages";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 
 /** Each server result is shown on its own; a batch failure never hides the paths that succeeded. */
 export function CurationResultList({ results }: { results: readonly CurationItemResult[] }) {
@@ -25,7 +25,9 @@ export function CurationResultList({ results }: { results: readonly CurationItem
 						</span>
 						<code className="text-foreground font-mono break-all">{result.id}</code>
 						{succeeded && result.mediaFileId && <span className="text-muted-foreground">{m.admin_curation_result_media_file()}</span>}
-						{!succeeded && result.code && <span className="text-muted-foreground">{translateByKey(result.code)}</span>}
+						{!succeeded && result.code && (
+							<span className="text-muted-foreground">{translateCode(result.code, m.components_unknown_error())}</span>
+						)}
 					</li>
 				);
 			})}

@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
-import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
+import { actionReason } from "@/utils/action-utils";
 import { formatDate } from "@/utils/format-utils";
 import { capabilityDescription } from "./plugin-capability-description";
 

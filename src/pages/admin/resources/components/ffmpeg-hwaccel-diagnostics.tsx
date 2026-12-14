@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 
 const HWACCEL_LABELS: Record<AdminFfmpegCapabilities["effective"]["type"], string> = {
 	none: m.player_hwaccel_cpu(),
@@ -33,7 +33,7 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
 function getVerificationResultText(ok: boolean, code: string | null): string {
 	if (ok) return m.admin_resources_succeeded();
 
-	if (code) return translateByKey(code);
+	if (code) return translateCode(code, m.components_unknown_error());
 
 	return m.common_error();
 }

@@ -4,8 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
-import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
+import { actionReason } from "@/utils/action-utils";
 import { pluginCatalogCategoryLabel } from "./plugin-catalog-card.utils";
 
 interface PluginCatalogCardProps {

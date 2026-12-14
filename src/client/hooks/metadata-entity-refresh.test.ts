@@ -202,6 +202,32 @@ describe("refreshMetadataImagesEntity", () => {
 		expect(toasts).toEqual([]);
 	});
 
+	test("cancellation while the last status read is in flight keeps a completed outcome silent", async () => {
+		let cancelled = false;
+		operationImpl = () => {
+			cancelled = true;
+
+			return Promise.resolve({ status: "completed" });
+		};
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1", { pollMs: 1, isCancelled: () => cancelled });
+
+		expect(toasts).toEqual([]);
+	});
+
+	test("cancellation while the last status read is in flight keeps a failed outcome silent", async () => {
+		let cancelled = false;
+		operationImpl = () => {
+			cancelled = true;
+
+			return Promise.resolve({ status: "failed" });
+		};
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1", { pollMs: 1, isCancelled: () => cancelled });
+
+		expect(toasts).toEqual([]);
+	});
+
 	test("queued announcement replaces the completion claim when completion is not announced", async () => {
 		operationImpl = () => Promise.resolve({ status: "completed" });
 

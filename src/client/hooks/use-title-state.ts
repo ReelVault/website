@@ -21,21 +21,23 @@ const titleStatesKey = mePlaybackKeys.titleStates();
 const titleStatesHash = hashKey(titleStatesKey);
 
 /**
- * Fetches the wanted titles (mounted readers plus ids the entry already
- * carries) in one batched request and merges them into the map. The batch
- * window lets a mounting wave register first, so the snapshot covers the
- * whole wave and costs one request total.
+ * Fetches the wanted titles (mounted readers) in one batched request and keeps
+ * only their rows in the map. The batch window lets a mounting wave register
+ * first, so the snapshot covers the whole wave and costs one request total;
+ * rows for unmounted cards are dropped so a later invalidation never refetches
+ * every title the session has seen. A card mounting again under the fresh
+ * entry joins the missing-row scheduler for its own single row.
  */
 async function fetchTitleStateBatch(client: QueryClient): Promise<TitleStateMap> {
 	await waitForStateBatchWindow();
 
 	const previous = client.getQueryData<TitleStateMap>(titleStatesKey) ?? {};
-	const ids = new Set([...getWantedTitleStateIds(), ...Object.keys(previous)]);
-	if (ids.size === 0) return previous;
+	const wanted = getWantedTitleStateIds();
+	if (wanted.length === 0) return previous;
 
-	const states = await fetchMetadataStates([...ids]);
-	const next: Record<string, MetadataState> = { ...previous };
-	for (const id of ids) {
+	const states = await fetchMetadataStates(wanted);
+	const next: Record<string, MetadataState> = {};
+	for (const id of wanted) {
 		next[id] = states.get(id) ?? previous[id] ?? UNWATCHED_TITLE_STATE;
 	}
 

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import type { CurationFinding } from "@reelvault/sdk/client";
 import { cleanup, render } from "@testing-library/react";
 import { findingKey } from "@/client/curation-payloads";
 import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
@@ -66,6 +67,21 @@ describe("curation bulk actions", () => {
 		expect(view.getByText("Decode check")).toBeTruthy();
 		expect(view.getByText("FFmpeg reported decode errors")).toBeTruthy();
 		expect(view.getByText("[h264 @ 0x1] error while decoding MB 3 4")).toBeTruthy();
+		view.unmount();
+	});
+
+	test("an unknown scan reason shows the translated fallback instead of the raw code", () => {
+		const view = render(
+			<CurationFindingsList
+				items={[{ ...finding, reason: "brand_new_reason" as unknown as CurationFinding["reason"] }]}
+				selected={new Set()}
+				onToggle={() => undefined}
+				onToggleAll={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("Unknown reason")).toBeTruthy();
+		expect(view.queryByText("scan_reason_brand_new_reason")).toBeNull();
 		view.unmount();
 	});
 

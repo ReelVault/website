@@ -64,6 +64,7 @@ export default function DashboardContinueWatching() {
 
 	if (items.length === 0 && pausedItems.length === 0) return null;
 
+	const refreshFailed = query.isError;
 	const sortControl = (
 		<div className="flex items-center gap-2">
 			<Select
@@ -100,6 +101,16 @@ export default function DashboardContinueWatching() {
 
 	return (
 		<section className="flex flex-col gap-6">
+			{refreshFailed && (
+				<div className="flex flex-wrap items-center gap-3">
+					<span className="text-destructive text-sm" role="status">
+						{m.components_states_refresh_failed()}
+					</span>
+					<Button type="button" variant="outline" size="sm" onClick={() => detach(query.refetch())}>
+						{m.common_try_again()}
+					</Button>
+				</div>
+			)}
 			{items.length > 0 && (
 				<>
 					<DashboardSectionTitle

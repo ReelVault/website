@@ -108,6 +108,39 @@ describe("shared title state", () => {
 		expect(requests).toHaveLength(2);
 	});
 
+	test("an invalidation after a card unmounts refetches only the still-mounted ids and drops the stale row", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = render(
+			<QueryClientProvider client={client}>
+				<ul>
+					<Probe metadataId="title-0" />
+					<Probe metadataId="title-2" />
+				</ul>
+			</QueryClientProvider>,
+		);
+
+		await waitFor(() => expect(view.getByTestId("title-2").textContent).toBe("false:unwatched:none"));
+		expect(requests).toEqual([["title-0", "title-2"]]);
+
+		view.rerender(
+			<QueryClientProvider client={client}>
+				<ul>
+					<Probe metadataId="title-0" />
+				</ul>
+			</QueryClientProvider>,
+		);
+
+		await act(async () => {
+			await client.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() });
+		});
+
+		await waitFor(() => expect(requests).toHaveLength(2));
+		expect(requests[1]).toEqual(["title-0"]);
+		expect(client.getQueryData<Record<string, unknown>>(mePlaybackKeys.titleStates())).toEqual({
+			"title-0": { inDefaultList: true, status: "watched", progressPercent: null },
+		});
+	});
+
 	test("a card mounting later under the fresh entry fetches only its missing row", async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const view = render(

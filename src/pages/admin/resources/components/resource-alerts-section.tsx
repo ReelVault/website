@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 
 type ResourceAlert = NonNullable<NonNullable<ReturnType<typeof useAdminResources>["data"]>["alerts"]>[number];
 
@@ -25,7 +25,7 @@ export function ResourceAlertsSection({ alerts }: { alerts: ResourceAlert[] }) {
 					>
 						<AlertTriangle className={cn("mt-0.5 size-4 shrink-0", alert.severity === "critical" ? "text-destructive" : "text-warning")} />
 						<div className="flex-1">
-							<p className="text-foreground font-medium">{translateByKey(alert.code, alert.params)}</p>
+							<p className="text-foreground font-medium">{translateCode(alert.code, m.admin_resources_alert_unknown(), alert.params)}</p>
 							<p className="text-muted-foreground mt-1 text-xs">
 								{formatFullDateTime(alert.timestamp)}
 								{alert.workerId && (

@@ -1,23 +1,9 @@
 import type { ActionDecision } from "@reelvault/sdk";
-import { translateByKey } from "@/utils/translate-error";
 
 /**
- * A server decision is authoritative: only an explicit `allowed: false` refuses
- * the action. A missing decision (an older server) leaves the control usable.
+ * A server decision is authoritative: only an explicit `allowed: true` allows
+ * the action. A missing decision is a denial, never a client-side permission guess.
  */
 export function actionAllowed(decision: ActionDecision | undefined): boolean {
-	return decision?.allowed !== false;
-}
-
-/**
- * The translated code for a refused action, or undefined when it is allowed.
- * A code the catalog does not know resolves to itself, so it falls back to the
- * translated generic denial instead of rendering the raw code.
- */
-export function actionReason(decision: ActionDecision | undefined): string | undefined {
-	if (decision?.allowed !== false) return undefined;
-
-	const translated = translateByKey(decision.code, decision.params);
-
-	return translated === decision.code ? translateByKey("permission.denied") : translated;
+	return decision?.allowed === true;
 }

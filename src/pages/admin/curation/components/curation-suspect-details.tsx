@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 
 /** Why the audit doubts a file's metadata match: what the name says against what is assigned, and the ways to fix it. */
 export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect: CurationSuspect; mediaFileId: string | null }) {
@@ -49,7 +49,7 @@ export function CurationSuspectDetails({ suspect: item, mediaFileId }: { suspect
 				<div className="border-border/50 bg-muted/30 mt-1 flex flex-col gap-1 rounded-lg border p-2.5 text-xs">
 					{item.reasons.map((r) => (
 						<p key={`msg-${r.code}-${r.params ? JSON.stringify(r.params) : ""}`} className="text-muted-foreground">
-							{m.admin_media_reason_bullet({ reason: translateByKey(r.code, r.params) })}
+							{m.admin_media_reason_bullet({ reason: translateCode(r.code, m.components_unknown_reason(), r.params) })}
 						</p>
 					))}
 				</div>

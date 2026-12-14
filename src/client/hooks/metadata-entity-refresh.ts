@@ -191,7 +191,7 @@ export async function refreshMetadataImagesEntity(
 	// A cancelled wait stays silent — the operation usually still completes
 	// server-side, and the caller already left.
 	const result = await pollOperationUntilTerminal(operationId, options);
-	if (result.outcome === "cancelled") return;
+	if (result.outcome === "cancelled" || isCancelled()) return;
 	if (result.outcome !== "terminal" || result.status !== "completed") {
 		toast.error(m.toast_artwork_fetch_failed());
 

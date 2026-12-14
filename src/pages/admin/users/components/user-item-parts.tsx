@@ -7,8 +7,9 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
-import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
+import { actionReason } from "@/utils/action-utils";
 import { ROLE_TOGGLE_LABELS } from "../user-role";
 
 export type AdminUser = ReturnType<typeof useAdminUsers>["users"][number];

@@ -2,7 +2,9 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
+import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
+import { m } from "@/paraglide/messages";
 
 type RailQuery = Pick<UseQueryResult, "isPending" | "isError" | "error" | "refetch" | "data">;
 
@@ -24,7 +26,20 @@ export function DashboardCarousel({ items, query, errorTitle, errorDescription, 
 		return <AppErrorState title={errorTitle} description={errorDescription} error={query.error} onRetry={() => detach(query.refetch())} />;
 	}
 
-	if (items.length === 0) return <AppEmptyState title={emptyTitle} description={emptyDescription} />;
+	const content = items.length === 0 ? <AppEmptyState title={emptyTitle} description={emptyDescription} /> : <PosterRow items={items} />;
+	if (!(query.isError && query.data !== undefined)) return content;
 
-	return <PosterRow items={items} />;
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-wrap items-center gap-3">
+				<span className="text-destructive text-sm" role="status">
+					{m.components_states_refresh_failed()}
+				</span>
+				<Button type="button" variant="outline" size="sm" onClick={() => detach(query.refetch())}>
+					{m.common_try_again()}
+				</Button>
+			</div>
+			{content}
+		</div>
+	);
 }

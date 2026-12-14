@@ -2,7 +2,7 @@ import type { CurationFinding } from "@reelvault/sdk/client";
 import { findingKey } from "@/client/curation-payloads";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
-import { translateByKey } from "@/utils/translate-error";
+import { translateCode } from "@/utils/translate-error";
 import { CurationFindingDetails } from "./curation-finding-details";
 
 const SOURCE_LABELS: Record<CurationFinding["source"], () => string> = {
@@ -60,7 +60,7 @@ export function CurationFindingsList({ items, selected, onToggle, onToggleAll }:
 									{SOURCE_LABELS[finding.source]()}
 								</Badge>
 								<Badge variant="outline" size="sm">
-									{translateByKey(`scan_reason_${finding.reason}`)}
+									{translateCode(`scan_reason_${finding.reason}`, m.components_unknown_reason())}
 								</Badge>
 								{finding.status === "ignored" && (
 									<Badge variant="muted" size="sm">

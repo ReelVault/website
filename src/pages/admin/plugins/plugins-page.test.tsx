@@ -17,8 +17,18 @@ const { cleanup, fireEvent, render } = await import("@testing-library/react");
 overwriteGetLocale(() => "en");
 
 const installed = [
-	{ id: "org.reelvault.subtitle-helper", name: "Subtitle Helper", description: "Finds subtitle files" },
-	{ id: "org.reelvault.metadata-pro", name: "Metadata Pro", description: "Matches titles to catalog entries" },
+	{
+		id: "org.reelvault.subtitle-helper",
+		name: "Subtitle Helper",
+		description: "Finds subtitle files",
+		actions: { manage: { allowed: true } },
+	},
+	{
+		id: "org.reelvault.metadata-pro",
+		name: "Metadata Pro",
+		description: "Matches titles to catalog entries",
+		actions: { manage: { allowed: true } },
+	},
 ];
 
 const catalog = [

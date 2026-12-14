@@ -15,9 +15,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Progress } from "@/components/ui/progress";
 import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
-import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { actionReason } from "@/utils/action-utils";
 import { contractStateOf } from "@/utils/contract-compatibility";
 import { formatDateTime } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";

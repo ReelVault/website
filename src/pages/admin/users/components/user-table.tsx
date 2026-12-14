@@ -12,8 +12,9 @@ import {
 } from "@/components/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { detach } from "@/lib/detach";
-import { actionAllowed, actionReason } from "@/pages/admin/_components/action-decision.utils";
+import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
+import { actionReason } from "@/utils/action-utils";
 import { formatDate, formatTimeAgo } from "@/utils/format-utils";
 import { ROLE_LABELS, ROLE_TOGGLE_LABELS } from "../user-role";
 import { type AdminUser, UserActions, UserStatus, UserSummary } from "./user-item-parts";

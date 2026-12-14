@@ -1,5 +1,5 @@
 import type { ActionDecision } from "@reelvault/sdk";
-import { actionReason } from "./action-decision.utils";
+import { actionReason } from "@/utils/action-utils";
 
 /** Keeps a server reason visible next to the disabled control it explains. */
 export function ActionReason({ decision }: { decision: ActionDecision | undefined }) {
