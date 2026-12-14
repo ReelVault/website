@@ -54,13 +54,16 @@ await mock.module("@tanstack/react-router", () => ({
 await mock.module("@/pages/web/details/components/details-carousel", () => ({ DetailsCarousel: TestCarousel }));
 await mock.module("@/components/cards/collection-card", () => ({ CollectionCard: TestCollectionCard }));
 await mock.module("@/client/hooks/use-metadata-queries", () => ({
-	useMetadataCollection: () =>
-		pending || failed
-			? { data: undefined, isPending: pending, isError: failed, error: failed ? new Error("boom") : null, refetch: collectionRefetch }
-			: { data: page, isPending: false, isError: false, error: null, refetch: collectionRefetch },
+	useMetadataCollection: () => {
+		if (pending) return { data: undefined, isPending: true, isError: false, error: null, refetch: collectionRefetch };
+		if (failed) return { data: page, isPending: false, isError: true, error: new Error("boom"), refetch: collectionRefetch };
+
+		return { data: page, isPending: false, isError: false, error: null, refetch: collectionRefetch };
+	},
 }));
 
 const TRY_AGAIN_LINK = /try again/i;
+const REFRESH_FAILED_TEXT = /could not refresh/i;
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { DetailsCollections } = await import("@/pages/web/details/sections/details-collections");
@@ -101,6 +104,22 @@ describe("details collections", () => {
 
 		expect(view.getByText("Series Collection")).toBeTruthy();
 		expect(view.getByText("Could not fetch the collection contents.")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: TRY_AGAIN_LINK }));
+		expect(refetches).toBe(1);
+	});
+
+	test("a failed refetch keeps the cards under a refresh note with retry", () => {
+		page = { data: [{ id: "title-1" }, { id: "title-2" }] };
+		failed = true;
+
+		const view = render(<DetailsCollections metadataId="title-1" collections={COLLECTIONS} />);
+
+		expect(view.getByText("card-title-1")).toBeTruthy();
+		expect(view.getByText("card-title-2")).toBeTruthy();
+		expect(view.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+		expect(view.queryByText("Could not fetch the collection contents.")).toBeNull();
+		expect(view.queryByRole("alert")).toBeNull();
 
 		fireEvent.click(view.getByRole("button", { name: TRY_AGAIN_LINK }));
 		expect(refetches).toBe(1);

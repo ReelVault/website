@@ -30,6 +30,7 @@ export function DetailsCollections({
 			isPending={isPending}
 			isError={isError}
 			error={error}
+			onRetry={() => detach(refetch())}
 			isEmpty={(page) => page.data.length <= 1}
 			loading={
 				<DetailsSection title={m.web_series_collection_section()}>

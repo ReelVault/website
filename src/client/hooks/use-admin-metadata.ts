@@ -9,7 +9,7 @@ import { pollWhile } from "../utils/poll-while";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
 import { adminKeys, metadataKeys } from "../utils/query-keys";
 import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
-import { refreshMetadataEntity, refreshMetadataImagesEntity } from "./metadata-entity-refresh";
+import { pollOperationUntilTerminal, refreshMetadataEntity, refreshMetadataImagesEntity } from "./metadata-entity-refresh";
 import { invalidateWorkerQueries } from "./use-admin-jobs";
 import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
 
@@ -294,56 +294,54 @@ export function useBulkDeleteMetadata() {
 	});
 }
 
-/** Interval between operation-status polls while a queued artwork refresh settles. */
-const ARTWORK_REFRESH_POLL_MS = 2_000;
-/** Poll rounds before a still-running operation is reported as not refreshed. */
-const ARTWORK_REFRESH_MAX_POLLS = 150;
-
-/** Force-refreshes the artwork of the selected titles in requests of at most 50 (see `useBulkRefresh`). */
+/**
+ * Force-refreshes the artwork of the selected titles in requests of at most 50 (see `useBulkRefresh`).
+ * Leaving the page cancels the wait: the poll checks the flag every round and
+ * interrupts the sleep between rounds, so no status barrage outlives the view.
+ */
 export function useBulkRefreshMetadataImages() {
+	const cancelledRef = useRef(false);
+
+	useEffect(() => {
+		cancelledRef.current = false;
+
+		return () => {
+			cancelledRef.current = true;
+		};
+	}, []);
+
 	return useBulkRefresh({
 		send: async (metadataIds) => {
 			const results: Array<{ id: string; status: "ok" | "error" }> = [];
 			const queued: Array<{ id: string; operationId: string }> = [];
-			for (const id of metadataIds) {
-				try {
-					const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
-					queued.push({ id, operationId });
-				} catch {
-					results.push({ id, status: "error" });
-				}
-			}
 
-			// A 202 only queues the refresh: a title counts as refreshed once
-			// its operation actually completes, so the outcome never claims
-			// artwork that may still fail in the background.
-			const pending = new Map(queued.map(({ id, operationId }) => [id, operationId]));
-			for (let round = 0; pending.size > 0 && round < ARTWORK_REFRESH_MAX_POLLS; round += 1) {
-				if (round > 0) {
-					await new Promise<void>((resolve) => {
-						setTimeout(resolve, ARTWORK_REFRESH_POLL_MS);
-					});
-				}
-				const roundStatuses = await Promise.all(
-					Array.from(pending, async ([id, operationId]) => {
-						try {
-							const operation = await reelvault.admin.workers.getOperation(operationId);
-
-							return { id, status: operation.status };
-						} catch {
-							// A failed status read leaves the title pending for the next round.
-							return { id, status: null };
-						}
-					}),
-				);
-				for (const { id, status } of roundStatuses) {
-					if (status !== null && TERMINAL_OPERATION_STATUSES.has(status)) {
-						results.push({ id, status: status === "completed" ? "ok" : "error" });
-						pending.delete(id);
+			// Cancelled between chunks: report the rest as failed without queueing more work.
+			if (cancelledRef.current) {
+				for (const id of metadataIds) results.push({ id, status: "error" });
+			} else {
+				for (const id of metadataIds) {
+					try {
+						const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
+						queued.push({ id, operationId });
+					} catch {
+						results.push({ id, status: "error" });
 					}
 				}
+
+				// A 202 only queues the refresh: a title counts as refreshed once
+				// its operation actually completes, so the outcome never claims
+				// artwork that may still fail in the background. A status read
+				// that keeps failing ends that title as failed (fail-fast inside
+				// the poll) instead of pending for the whole budget.
+				const settled = await Promise.all(
+					queued.map(async ({ id, operationId }) => {
+						const status = await pollOperationUntilTerminal(operationId, { isCancelled: () => cancelledRef.current });
+
+						return { id, status: status === "completed" ? ("ok" as const) : ("error" as const) };
+					}),
+				);
+				results.push(...settled);
 			}
-			for (const id of pending.keys()) results.push({ id, status: "error" });
 
 			const ok = results.filter((result) => result.status === "ok").length;
 
@@ -356,8 +354,17 @@ export function useBulkRefreshMetadataImages() {
 
 export function useRefreshMetadataImages() {
 	const queryClient = useQueryClient();
+	const cancelledRef = useRef(false);
+
+	useEffect(() => {
+		cancelledRef.current = false;
+
+		return () => {
+			cancelledRef.current = true;
+		};
+	}, []);
 
 	return useMutation({
-		mutationFn: (metadataId: string) => refreshMetadataImagesEntity(queryClient, metadataId),
+		mutationFn: (metadataId: string) => refreshMetadataImagesEntity(queryClient, metadataId, { isCancelled: () => cancelledRef.current }),
 	});
 }

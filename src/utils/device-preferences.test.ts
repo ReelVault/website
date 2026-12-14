@@ -17,6 +17,7 @@ import { DEFAULT_UI_SCALE, getUiScale, setUiScale } from "./interface-scale";
 import { getLibraryOrder, setLibraryOrder } from "./library-order-preferences";
 import { DEFAULT_LIBRARY_VIEW_PREFERENCES, getLibraryViewPreferences, setLibraryViewPreferences } from "./library-view-preferences";
 import { DEFAULT_PROFILE_ACCENT, getProfileAccent, setProfileAccent } from "./profile-accent";
+import { isPluginSearchSectionEnabled, setPluginSearchSectionEnabled } from "./search-plugin-section-preferences";
 import { getSpoilerFree, setSpoilerFree } from "./spoiler-free-preferences";
 import {
 	DEFAULT_IMAGE_WIDTH_LIMIT,
@@ -55,6 +56,7 @@ describe("resetDevicePreferences", () => {
 		setBackdropBlur(true);
 		setImageWidthLimit(1080);
 		saveContinueWatchingSort({ sortBy: "title", sortOrder: "asc" });
+		setPluginSearchSectionEnabled(false);
 		storeSeekStep(30);
 		storeAspectMode("zoom");
 		storeChapterThumbnailInterval(30, PROFILE_ID);
@@ -76,6 +78,8 @@ describe("resetDevicePreferences", () => {
 		expect(getBackdropBlur()).toBe(false);
 		expect(getImageWidthLimit()).toBe(DEFAULT_IMAGE_WIDTH_LIMIT);
 		expect(readContinueWatchingSort()).toEqual(DEFAULT_CONTINUE_WATCHING_SORT);
+		expect(isPluginSearchSectionEnabled()).toBe(true);
+		expect(localStorage.getItem("reelvault.search.pluginSection")).toBeNull();
 		expect(getStoredSeekStep()).toBe(15);
 		expect(getStoredAspectMode()).toBe("fit");
 		expect(getStoredChapterThumbnailInterval(PROFILE_ID)).toBe(10);
@@ -85,6 +89,25 @@ describe("resetDevicePreferences", () => {
 		expect(localStorage.getItem("reelvault:player:maxBitrate")).toBeNull();
 		expect(localStorage.getItem("reelvault:player:eqGains")).toBe("[0,0,0,0,0]");
 		expect(localStorage.getItem("reelvault:player:eqCompressor")).toBe("false");
+	});
+
+	test("a throwing Continue Watching reset does not stop the player reset", () => {
+		saveContinueWatchingSort({ sortBy: "title", sortOrder: "asc" });
+		storeSeekStep(30);
+
+		const originalRemoveItem = localStorage.removeItem.bind(localStorage);
+		localStorage.removeItem = (key: string) => {
+			if (key === "reelvault:web:continueWatchingSort") throw new Error("storage blocked");
+			originalRemoveItem(key);
+		};
+
+		try {
+			resetDevicePreferences(PROFILE_ID);
+		} finally {
+			localStorage.removeItem = originalRemoveItem;
+		}
+
+		expect(getStoredSeekStep()).toBe(15);
 	});
 
 	test("does not touch another profile's local preferences", () => {

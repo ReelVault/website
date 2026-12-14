@@ -19,7 +19,7 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useProfilePreferences, useSwitchProfile } = await import("@/client/hooks/use-profiles");
+const { useProfilePreferences, useResetProfilePreferences, useSwitchProfile } = await import("@/client/hooks/use-profiles");
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];
 const originalSwitch = reelvault.profiles.switch.bind(reelvault.profiles);
@@ -60,16 +60,28 @@ reelvault.profiles.updatePreferences = () => {
 	return pending.promise;
 };
 
+const resetDeferreds: Array<Deferred<ProfilePreferences>> = [];
+const originalResetPreferences = reelvault.profiles.resetPreferences.bind(reelvault.profiles);
+
+reelvault.profiles.resetPreferences = () => {
+	const pending = deferred<ProfilePreferences>();
+	resetDeferreds.push(pending);
+
+	return pending.promise;
+};
+
 afterEach(() => {
 	cleanup();
 	switchCalls.length = 0;
 	saveDeferreds.length = 0;
+	resetDeferreds.length = 0;
 });
 
 afterAll(() => {
 	reelvault.profiles.switch = originalSwitch;
 	reelvault.profiles.getPreferences = originalGetPreferences;
 	reelvault.profiles.updatePreferences = originalUpdatePreferences;
+	reelvault.profiles.resetPreferences = originalResetPreferences;
 });
 registerDomSuite();
 
@@ -122,7 +134,7 @@ function setup() {
 }
 
 function save(
-	result: ReturnType<typeof setup>["result"],
+	result: { current: ReturnType<typeof useProfilePreferences> },
 	patch: Parameters<ReturnType<typeof useProfilePreferences>["updatePreferences"]>[0],
 ): Promise<void> {
 	let settled: Promise<void> = Promise.resolve();
@@ -140,9 +152,9 @@ function save(
 }
 
 /**
- * Two immediate saves race: the first save must not undo the second one's
- * optimistic fields, and two failures must land back on the server state —
- * never on the first save's optimistic snapshot.
+ * Two immediate saves queue per profile: the second request starts only after
+ * the first settles, on disjoint fields and on the same field alike, and a
+ * reset queued behind a hanging save still lands on the reset object.
  */
 describe("profile preferences optimistic saves", () => {
 	test("a slow success keeps the later optimistic patch on other fields", async () => {
@@ -152,10 +164,11 @@ describe("profile preferences optimistic saves", () => {
 		const first = save(result, { theme: "dark" });
 		const second = save(result, { autoplay: false });
 
-		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		// Serialized: only the first request is in flight; the second waits.
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
 		const optimistic = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
 		expect(optimistic?.theme).toBe("dark");
-		expect(optimistic?.autoplay).toBe(false);
+		expect(optimistic?.autoplay).toBe(true);
 
 		// The first save echoes the whole object with autoplay still at the server value.
 		await act(async () => {
@@ -163,6 +176,7 @@ describe("profile preferences optimistic saves", () => {
 			await first;
 		});
 
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
 		const afterFirst = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
 		expect(afterFirst?.theme).toBe("dark");
 		expect(afterFirst?.autoplay).toBe(false);
@@ -184,12 +198,13 @@ describe("profile preferences optimistic saves", () => {
 		const first = save(result, { theme: "dark" });
 		const second = save(result, { autoplay: false });
 
-		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
 		await act(async () => {
 			saveDeferreds[0]?.reject(new Error("boom"));
 			await first;
 		});
 
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
 		const afterFirst = client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"));
 		expect(afterFirst?.theme).toBe("system");
 		expect(afterFirst?.autoplay).toBe(false);
@@ -202,6 +217,98 @@ describe("profile preferences optimistic saves", () => {
 		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
 			theme: "system",
 			autoplay: true,
+		});
+	});
+
+	test("two rapid changes to the same field settle in call order: a failed first save keeps the second one's success", async () => {
+		const { client, result } = setup();
+		await waitFor(() => expect(result.current.preferences?.theme).toBe("system"));
+
+		const first = save(result, { theme: "dark" });
+		const second = save(result, { theme: "light" });
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+		await act(async () => {
+			saveDeferreds[0]?.reject(new Error("boom"));
+			await first;
+		});
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))?.theme).toBe("light");
+
+		await act(async () => {
+			saveDeferreds[1]?.resolve({ ...BASE, theme: "light" });
+			await second;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({ theme: "light" });
+	});
+
+	test("two rapid changes to the same field, both failing, land back on the server value", async () => {
+		const { client, result } = setup();
+		await waitFor(() => expect(result.current.preferences?.theme).toBe("system"));
+
+		const first = save(result, { theme: "dark" });
+		const second = save(result, { theme: "light" });
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+		await act(async () => {
+			saveDeferreds[0]?.reject(new Error("boom"));
+			await first;
+		});
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		await act(async () => {
+			saveDeferreds[1]?.reject(new Error("boom"));
+			await second;
+		});
+
+		// Never the first save's optimistic "dark": that value never reached the server.
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({ theme: "system" });
+	});
+
+	test("a reset queued behind a hanging save lands on the reset object", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function wrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const { result } = renderHook(() => ({ preferencesHook: useProfilePreferences("p1"), resetHook: useResetProfilePreferences("p1") }), {
+			wrapper,
+		});
+		await waitFor(() => expect(result.current.preferencesHook.preferences?.theme).toBe("system"));
+
+		const update = save({ current: result.current.preferencesHook }, { theme: "dark" });
+		let resetSettled: Promise<void> = Promise.resolve();
+		act(() => {
+			resetSettled = (async () => {
+				try {
+					await result.current.resetHook.mutateAsync();
+				} catch {
+					// Observed through the cache below.
+				}
+			})();
+		});
+
+		// The reset request waits for the hanging save to settle first.
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+		expect(resetDeferreds).toHaveLength(0);
+
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, theme: "dark" });
+			await update;
+		});
+
+		await waitFor(() => expect(resetDeferreds).toHaveLength(1));
+		await act(async () => {
+			resetDeferreds[0]?.resolve({ ...BASE, theme: "light", autoplay: false });
+			await resetSettled;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
+			theme: "light",
+			autoplay: false,
 		});
 	});
 });

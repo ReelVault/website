@@ -4,6 +4,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { mePlaybackKeys, metadataKeys } from "../utils/query-keys";
+import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
 
 /**
  * Per-title refresh actions. Kept apart from `use-admin-metadata` so user-facing
@@ -65,11 +66,96 @@ export async function refreshMetadataEntity(queryClient: QueryClient, metadataId
 	await invalidateEntity(queryClient, metadataId);
 }
 
-export async function refreshMetadataImagesEntity(queryClient: QueryClient, metadataId: string): Promise<void> {
+export interface OperationPollOptions {
+	/** Interval between status reads. */
+	pollMs?: number;
+	/** Status reads before a still-running operation is given up on. */
+	maxPolls?: number;
+	/** Consecutive failed status reads before the operation counts as unreachable. */
+	maxConsecutiveFailures?: number;
+	/** Checked every round (and during the wait between rounds); stops the poll. */
+	isCancelled?: () => boolean;
+}
+
+/** Interval between operation-status polls while a queued refresh settles. */
+const OPERATION_POLL_MS = 2_000;
+/** Poll rounds before a still-running operation is reported as not settled. */
+const OPERATION_MAX_POLLS = 150;
+/** Failed status reads in a row after which the operation is unreachable, not pending. */
+const OPERATION_MAX_CONSECUTIVE_FAILURES = 3;
+
+/** Sleeps in short slices so a cancellation lands promptly instead of after the whole interval. */
+function sleepUnlessCancelled(ms: number, isCancelled: () => boolean): Promise<void> {
+	return new Promise((resolve) => {
+		let remaining = ms;
+		const tick = (): void => {
+			if (isCancelled() || remaining <= 0) {
+				resolve();
+
+				return;
+			}
+			const step = Math.min(remaining, 50);
+			remaining -= step;
+			setTimeout(tick, step);
+		};
+
+		tick();
+	});
+}
+
+/**
+ * Waits for a queued worker operation to reach a terminal status. A 202 only
+ * queues the work, so callers must not claim the outcome before this settles.
+ * Returns the terminal status, or `null` when the wait was cancelled, the
+ * budget ran out, or the status endpoint kept failing — a status read that
+ * cannot succeed must end as a failure, not as pending forever.
+ */
+export async function pollOperationUntilTerminal(operationId: string, options: OperationPollOptions = {}): Promise<string | null> {
+	const pollMs = options.pollMs ?? OPERATION_POLL_MS;
+	const maxPolls = options.maxPolls ?? OPERATION_MAX_POLLS;
+	const maxConsecutiveFailures = options.maxConsecutiveFailures ?? OPERATION_MAX_CONSECUTIVE_FAILURES;
+	const isCancelled = options.isCancelled ?? (() => false);
+	let consecutiveFailures = 0;
+
+	for (let round = 0; round < maxPolls; round += 1) {
+		if (isCancelled()) return null;
+		if (round > 0) {
+			await sleepUnlessCancelled(pollMs, isCancelled);
+			if (isCancelled()) return null;
+		}
+
+		try {
+			const operation = await reelvault.admin.workers.getOperation(operationId);
+			consecutiveFailures = 0;
+			if (TERMINAL_OPERATION_STATUSES.has(operation.status)) return operation.status;
+		} catch {
+			consecutiveFailures += 1;
+			if (consecutiveFailures >= maxConsecutiveFailures) return null;
+		}
+	}
+
+	return null;
+}
+
+export async function refreshMetadataImagesEntity(
+	queryClient: QueryClient,
+	metadataId: string,
+	pollOptions: OperationPollOptions = {},
+): Promise<void> {
+	let operationId: string;
 	try {
-		await reelvault.metadata.refresh(metadataId, { scope: "images" });
+		({ operationId } = await reelvault.metadata.refresh(metadataId, { scope: "images" }));
 	} catch (error) {
 		toastError(m.toast_artwork_fetch_failed(), error);
+
+		return;
+	}
+
+	// The 202 only queues the refresh: success is claimed (and the entity
+	// revalidated) once the operation actually completes, like the bulk path.
+	const status = await pollOperationUntilTerminal(operationId, pollOptions);
+	if (status !== "completed") {
+		toast.error(m.toast_artwork_fetch_failed());
 
 		return;
 	}

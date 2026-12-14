@@ -82,6 +82,7 @@ function CastSection({ metadataId }: { metadataId: string }) {
 			isPending={isPending}
 			isError={isError}
 			error={error}
+			onRetry={() => detach(refetch())}
 			isEmpty={(loadedCast) => loadedCast.length === 0}
 			loading={
 				<DetailsSection title={m.web_cast_crew()}>

@@ -25,6 +25,7 @@ await mock.module("@/utils/toast-facade", () => ({
 
 let purgeResponse: unknown;
 let operationStatus: WorkerOperation["status"];
+let operationUnreachable = false;
 const operationPollIds: string[] = [];
 const operationStatusById = new Map<string, WorkerOperation["status"]>();
 const refreshQueueFailures = new Set<string>();
@@ -38,6 +39,7 @@ await mockClientResource({
 		workers: {
 			getOperation: (operationId: string) => {
 				operationPollIds.push(operationId);
+				if (operationUnreachable) return Promise.reject(new Error("operation gone"));
 				const status = operationStatusById.get(operationId) ?? operationStatus;
 
 				return Promise.resolve({
@@ -98,6 +100,7 @@ beforeEach(() => {
 	queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	purgeResponse = { success: true, operationId: "op-202", status: "pending" };
 	operationStatus = "pending";
+	operationUnreachable = false;
 	operationPollIds.length = 0;
 	operationStatusById.clear();
 	refreshQueueFailures.clear();
@@ -152,6 +155,29 @@ describe("bulk artwork refresh completion", () => {
 
 		expect(outcome).toEqual({ succeeded: 1, failed: 1 });
 		unmount();
+	});
+
+	test("leaving the page stops polling an unreachable operation instead of waiting out the budget", async () => {
+		operationUnreachable = true;
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcomePromise: Promise<Awaited<ReturnType<typeof result.current.mutateAsync>>> | undefined;
+		act(() => {
+			outcomePromise = result.current.mutateAsync(["m1"]);
+		});
+
+		await waitFor(() => expect(operationPollIds).toContain("op-m1"));
+		unmount();
+
+		// The interrupted sleep settles the run promptly as a failure; no
+		// further status reads follow the unmount.
+		const outcome = await outcomePromise;
+		expect(outcome).toEqual({ succeeded: 0, failed: 1 });
+		const pollsAfterUnmount = operationPollIds.length;
+		await new Promise((resolve) => {
+			setTimeout(resolve, 150);
+		});
+		expect(operationPollIds).toHaveLength(pollsAfterUnmount);
 	});
 
 	test("a title that cannot be queued counts as failed while the queued one completes", async () => {

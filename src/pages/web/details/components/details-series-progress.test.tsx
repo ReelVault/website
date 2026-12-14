@@ -47,29 +47,43 @@ function TestProgress({ value, ...props }: { value?: number } & Record<string, u
 await mock.module("@tanstack/react-router", () => ({ Link: TestLink }));
 await mock.module("@/components/ui/progress", () => ({ Progress: TestProgress }));
 await mock.module("@/client/hooks/use-episode-navigation", () => ({
-	useSeriesProgress: () =>
-		pending || failed
-			? {
-					data: undefined,
-					isPending: pending,
-					isError: failed,
-					error: failed ? new Error("boom") : null,
-					refetch: () => {
-						refetches += 1;
+	useSeriesProgress: () => {
+		if (pending) {
+			return {
+				data: undefined,
+				isPending: true,
+				isError: false,
+				error: null,
+				refetch: () => undefined,
+			};
+		}
 
-						return undefined;
-					},
-				}
-			: {
-					data,
-					isPending: false,
-					isError: false,
-					error: null,
-					refetch: () => undefined,
+		if (failed) {
+			return {
+				data,
+				isPending: false,
+				isError: true,
+				error: new Error("boom"),
+				refetch: () => {
+					refetches += 1;
+
+					return undefined;
 				},
+			};
+		}
+
+		return {
+			data,
+			isPending: false,
+			isError: false,
+			error: null,
+			refetch: () => undefined,
+		};
+	},
 }));
 
 const TRY_AGAIN_LINK = /try again/i;
+const REFRESH_FAILED_TEXT = /could not refresh/i;
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { DetailsSeriesProgress } = await import("@/pages/web/details/components/details-series-progress");
@@ -161,6 +175,28 @@ describe("details series progress", () => {
 
 		expect(getByText("Could not fetch series progress.")).toBeTruthy();
 		expect(queryByRole("progressbar")).toBeNull();
+
+		fireEvent.click(getByRole("button", { name: TRY_AGAIN_LINK }));
+		expect(refetches).toBe(1);
+	});
+
+	test("a failed refetch keeps the progress under a refresh note with retry", () => {
+		data = {
+			metadataId: "show-1",
+			watched: 3,
+			total: 12,
+			percent: 25,
+			nextEpisode: EPISODE("e-4", 4, 45),
+			lastWatchedEpisode: EPISODE("e-3", 3, null),
+		};
+		failed = true;
+
+		const { getByRole, getByText, queryByRole, queryByText } = render(<DetailsSeriesProgress metadataId="show-1" />);
+
+		expect(getByText("3 / 12 episodes watched · 25%")).toBeTruthy();
+		expect(getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
+		expect(queryByText("Could not fetch series progress.")).toBeNull();
+		expect(queryByRole("alert")).toBeNull();
 
 		fireEvent.click(getByRole("button", { name: TRY_AGAIN_LINK }));
 		expect(refetches).toBe(1);

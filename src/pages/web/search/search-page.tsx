@@ -11,21 +11,13 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
+import { isPluginSearchSectionEnabled, setPluginSearchSectionEnabled } from "@/utils/search-plugin-section-preferences";
 import { ExternalCatalogSection } from "./components/external-catalog-section";
 import { SearchResults } from "./components/search-results";
 import { SearchTypeFilter } from "./components/search-type-filter";
 import { useSearchPage } from "./use-search-page";
 
-const PLUGIN_SEARCH_SECTION_KEY = "reelvault.search.pluginSection";
 const PLUGIN_SEARCH_LIMIT = 12;
-
-function getStoredPluginSearchEnabled(): boolean {
-	try {
-		return localStorage.getItem(PLUGIN_SEARCH_SECTION_KEY) !== "off";
-	} catch {
-		return true;
-	}
-}
 
 export default function SearchPage() {
 	usePageTitle(m.web_search_page_title());
@@ -46,7 +38,7 @@ export default function SearchPage() {
 	const hasMinimumQuery = query.trim().length >= 2;
 
 	const searchProvider = usePluginSearchProvider();
-	const [pluginSearchEnabled, setPluginSearchEnabled] = useState(getStoredPluginSearchEnabled);
+	const [pluginSearchEnabled, setPluginSearchEnabled] = useState(isPluginSearchSectionEnabled);
 	const {
 		items: pluginResults,
 		request,
@@ -59,11 +51,7 @@ export default function SearchPage() {
 
 	const handlePluginSearchToggle = (enabled: boolean) => {
 		setPluginSearchEnabled(enabled);
-		try {
-			localStorage.setItem(PLUGIN_SEARCH_SECTION_KEY, enabled ? "on" : "off");
-		} catch {
-			// Persisting the preference is best-effort.
-		}
+		setPluginSearchSectionEnabled(enabled);
 	};
 
 	const handlePluginRequest = (item: PluginSearchItem) => {

@@ -33,5 +33,9 @@ export function saveContinueWatchingSort(sort: ContinueWatchingSort): void {
 
 /** Drops the stored choice so the reader falls back to the default sort. */
 export function resetContinueWatchingSort(): void {
-	localStorage.removeItem(SORT_STORAGE_KEY);
+	try {
+		localStorage.removeItem(SORT_STORAGE_KEY);
+	} catch {
+		// Browser storage is best-effort (private mode / disabled storage).
+	}
 }

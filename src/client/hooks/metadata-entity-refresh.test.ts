@@ -1,13 +1,66 @@
-import { describe, expect, it } from "bun:test";
+import { afterAll, beforeEach, describe, expect, it, mock, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
 import { episodeKeys, mePlaybackKeys, metadataKeys, viewerKeys } from "@/client/utils/query-keys";
-import { invalidateMetadataEntities } from "./metadata-entity-refresh";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { mockClientResource } from "@/test-utils/test-harness";
 
 /**
  * Per-title invalidation must touch exactly the targeted titles' queries (plus
  * the admin list) — never the domain-wide `metadataKeys.all` blast that
- * refetched every cached grid/rail for a single-title write.
+ * refetched every cached grid/rail for a single-title write. The artwork
+ * refresh answers 202 (queued): success may only be claimed once the
+ * operation completes, and a status endpoint that keeps failing must end the
+ * wait as a failure instead of pending for the whole poll budget.
  */
+
+const toasts: Array<{ level: string; message: string }> = [];
+await mock.module("@/utils/toast-facade", () => ({
+	toast: {
+		success: (message: string) => {
+			toasts.push({ level: "success", message });
+		},
+		error: (message: string) => {
+			toasts.push({ level: "error", message });
+		},
+		info: (message: string) => {
+			toasts.push({ level: "info", message });
+		},
+	},
+}));
+
+let operationCalls = 0;
+let operationImpl: (operationId: string) => Promise<unknown> = () => Promise.resolve({ status: "completed" });
+
+overwriteGetLocale(() => "en");
+
+await mockClientResource({
+	metadata: {
+		refresh: (metadataId: string) => Promise.resolve({ success: true, operationId: `op-${metadataId}`, status: "pending" as const }),
+	},
+	admin: {
+		workers: {
+			getOperation: (operationId: string) => {
+				operationCalls += 1;
+
+				return operationImpl(operationId);
+			},
+		},
+	},
+});
+
+afterAll(() => {
+	mock.restore();
+});
+
+const { invalidateMetadataEntities, pollOperationUntilTerminal, refreshMetadataImagesEntity } = await import(
+	"@/client/hooks/metadata-entity-refresh"
+);
+
+beforeEach(() => {
+	toasts.length = 0;
+	operationCalls = 0;
+	operationImpl = () => Promise.resolve({ status: "completed" });
+});
 
 const TITLE_A = "title-a";
 const TITLE_B = "title-b";
@@ -76,5 +129,63 @@ describe("invalidateMetadataEntities", () => {
 		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_A]))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.cards([TITLE_B]))).toBe(true);
 		expect(isInvalidated(queryClient, metadataKeys.library("library-1", "movie", 24, {}))).toBe(false);
+	});
+});
+
+describe("pollOperationUntilTerminal", () => {
+	test("a status read that always fails ends the wait after the failure budget, not the poll budget", async () => {
+		operationImpl = () => Promise.reject(new Error("gone"));
+
+		const status = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
+
+		expect(status).toBeNull();
+		expect(operationCalls).toBe(3);
+	});
+
+	test("a transient status failure followed by completion still settles as completed", async () => {
+		let attempts = 0;
+		operationImpl = () => {
+			attempts += 1;
+
+			return attempts < 3 ? Promise.reject(new Error("blip")) : Promise.resolve({ status: "completed" });
+		};
+
+		const status = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
+
+		expect(status).toBe("completed");
+		expect(operationCalls).toBe(3);
+	});
+
+	test("cancellation stops polling instead of waiting out the interval", async () => {
+		let cancelled = false;
+		operationImpl = () => {
+			cancelled = true;
+
+			return Promise.resolve({ status: "running" });
+		};
+
+		const status = await pollOperationUntilTerminal("op-1", { pollMs: 2_000, isCancelled: () => cancelled });
+
+		expect(status).toBeNull();
+		expect(operationCalls).toBe(1);
+	});
+});
+
+describe("refreshMetadataImagesEntity", () => {
+	test("claims success only after the queued operation completes", async () => {
+		operationImpl = () => Promise.resolve({ status: "completed" });
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1");
+
+		expect(toasts).toEqual([{ level: "success", message: "Artwork download forced." }]);
+	});
+
+	test("a failed operation is reported as a failure, never as forced", async () => {
+		operationImpl = () => Promise.resolve({ status: "failed" });
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1");
+
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
 	});
 });

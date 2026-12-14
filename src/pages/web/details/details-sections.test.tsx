@@ -13,7 +13,7 @@ interface CastPerson {
 	character: string;
 	data: { id: string; name: string };
 }
-let castMode: "pending" | "error" | "empty" | "cast" = "pending";
+let castMode: "pending" | "error" | "warm-error" | "empty" | "cast" = "pending";
 let castRefetches = 0;
 
 const TRY_AGAIN_LINK = /try again/i;
@@ -72,6 +72,20 @@ await mock.module("@/client/hooks/use-metadata-queries", () => ({
 			{ role: "Directing", character: "", data: { id: "person-2", name: "Dee Director" } },
 		];
 
+		if (castMode === "warm-error") {
+			return {
+				data: cast,
+				isPending: false,
+				isError: true,
+				error: new Error("boom"),
+				refetch: () => {
+					castRefetches += 1;
+
+					return undefined;
+				},
+			};
+		}
+
 		return { data: cast, isPending: false, isError: false, error: null, refetch: () => undefined };
 	},
 	useMetadataCollection: () => ({ data: undefined, isPending: false, isError: false, error: null, refetch: () => undefined }),
@@ -122,6 +136,21 @@ describe("details cast sections", () => {
 		const view = render(<DetailsSections metadata={METADATA} id="title-1" layout={LAYOUT} />);
 
 		expect(view.getAllByText("Could not fetch cast.")).toHaveLength(2);
+
+		fireEvent.click(view.getAllByRole("button", { name: TRY_AGAIN_LINK })[0] as HTMLElement);
+		expect(castRefetches).toBe(1);
+	});
+
+	test("a failed cast refetch keeps both sections' content under polite notes with retry", async () => {
+		castMode = "warm-error";
+
+		const view = render(<DetailsSections metadata={METADATA} id="title-1" layout={LAYOUT} />);
+
+		await waitFor(() => expect(view.getByText("cast-2")).toBeTruthy());
+		expect(view.getByText("more-Ada Actor")).toBeTruthy();
+		// One shared cast query, two sections: exactly two polite notes, no alerts.
+		expect(view.getAllByRole("status")).toHaveLength(2);
+		expect(view.queryByRole("alert")).toBeNull();
 
 		fireEvent.click(view.getAllByRole("button", { name: TRY_AGAIN_LINK })[0] as HTMLElement);
 		expect(castRefetches).toBe(1);

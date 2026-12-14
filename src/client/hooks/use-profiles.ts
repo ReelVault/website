@@ -1,5 +1,6 @@
 import type { CreateProfile, ProfilePreferences, UpdateProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { parseHiddenPages } from "@/utils/hidden-pages";
 import { toast } from "@/utils/toast-facade";
@@ -197,6 +198,42 @@ export function useDeleteProfile() {
 
 const preferencesQueryKey = (profileId: string | undefined) => profileKeys.preferences(profileId ?? "none");
 
+/** Tail promise (never rejects) of the last queued write per preferences key. */
+const preferencesWriteQueues = new Map<string, Promise<void>>();
+
+/**
+ * Serializes every write to one profile's preferences — immediate saves,
+ * copy and reset share the queue, across hook instances too. A write starts
+ * only after the previous one settled (success or failure), so a slow
+ * response can never land after — and undo — a newer change, whether the
+ * two touch the same field or one replaces the whole object.
+ */
+function enqueuePreferencesWrite<T>(profileId: string | undefined, write: () => Promise<T>): Promise<T> {
+	const queueKey = JSON.stringify(preferencesQueryKey(profileId));
+	const previous = preferencesWriteQueues.get(queueKey) ?? Promise.resolve();
+	const run = (async () => {
+		await previous;
+
+		return write();
+	})();
+	const tail = (async () => {
+		try {
+			await run;
+		} catch {
+			// A failed write must not block the writes queued behind it.
+		}
+	})();
+	preferencesWriteQueues.set(queueKey, tail);
+	detach(
+		(async () => {
+			await tail;
+			if (preferencesWriteQueues.get(queueKey) === tail) preferencesWriteQueues.delete(queueKey);
+		})(),
+	);
+
+	return run;
+}
+
 /** The fields of one patch, read from a full preferences object. */
 function ownPatchFields(source: ProfilePreferences, data: UpdateProfilePreferences): Partial<ProfilePreferences> {
 	return Object.fromEntries(Object.entries(source).filter(([key]) => Object.hasOwn(data, key)));
@@ -210,37 +247,41 @@ export function useProfilePreferences(profileId: string | undefined) {
 		queryFn: () => reelvault.profiles.getPreferences(profileId ?? ""),
 		staleTime: 120_000,
 	});
+	// Controls save immediately, so the cache adopts each patch optimistically
+	// and a failed save restores this patch's fields from the snapshot taken at
+	// its turn. Snapshot, optimistic write, echo merge and rollback all run
+	// inside the per-profile queue, so two rapid taps on the same field (or a
+	// reset/copy racing a save) settle in call order: the merge keeps only this
+	// save's fields from the whole-object echo, and a failure rolls back to the
+	// state this save actually started from — never an optimistic snapshot of
+	// an earlier failed save.
 	const updateMutation = useMutation({
-		mutationFn: (data: UpdateProfilePreferences) => reelvault.profiles.updatePreferences(profileId ?? "", data),
-		// Controls save immediately, so the cache adopts the patch optimistically:
-		// every mounted reader (theme, hidden pages, this form) follows at once,
-		// and a failed save restores this patch's fields from the snapshot taken here.
-		onMutate: async (data) => {
-			const key = preferencesQueryKey(profileId);
-			await queryClient.cancelQueries({ queryKey: key });
-			const previous = queryClient.getQueryData<ProfilePreferences>(key);
-			if (previous) queryClient.setQueryData(key, { ...previous, ...data });
+		mutationFn: (data: UpdateProfilePreferences) =>
+			enqueuePreferencesWrite(profileId, async () => {
+				const key = preferencesQueryKey(profileId);
+				await queryClient.cancelQueries({ queryKey: key });
+				const previous = queryClient.getQueryData<ProfilePreferences>(key);
+				if (previous) queryClient.setQueryData(key, { ...previous, ...data });
 
-			return { key, previous };
-		},
-		// The echo carries the whole preferences object, but a later tap may
-		// already sit optimistically on fields this save did not touch: merge
-		// only this save's fields from the echo so a slow success never undoes
-		// a newer change that is still in flight.
-		onSuccess: (preferences, data, context) => {
-			const current = queryClient.getQueryData<ProfilePreferences>(context.key);
-			queryClient.setQueryData(context.key, current ? { ...current, ...ownPatchFields(preferences, data) } : preferences);
+				try {
+					const preferences = await reelvault.profiles.updatePreferences(profileId ?? "", data);
+					const current = queryClient.getQueryData<ProfilePreferences>(key);
+					queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(preferences, data) } : preferences);
+
+					return preferences;
+				} catch (error) {
+					if (previous) {
+						const current = queryClient.getQueryData<ProfilePreferences>(key);
+						queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(previous, data) } : previous);
+					}
+
+					throw error;
+				}
+			}),
+		onSuccess: () => {
 			toast.success(m.toast_preferences_saved());
 		},
-		// Roll back only this save's fields: restoring the whole snapshot would
-		// erase a later patch still in flight, and when both saves fail the
-		// second rollback would resurrect the first save's optimistic values.
-		onError: (error, data, context) => {
-			if (context?.previous) {
-				const current = queryClient.getQueryData<ProfilePreferences>(context.key);
-				queryClient.setQueryData(context.key, current ? { ...current, ...ownPatchFields(context.previous, data) } : context.previous);
-			}
-
+		onError: (error) => {
 			toastError(m.toast_preferences_save_failed(), error);
 		},
 	});
@@ -260,9 +301,16 @@ export function useCopyProfilePreferences(profileId: string | undefined) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (sourceProfileId: string) => reelvault.profiles.copyPreferences(profileId ?? "", sourceProfileId),
-		onSuccess: (preferences) => {
-			queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
+		// Queued with the immediate saves: the whole-object write lands in call
+		// order, so a save still in flight cannot resurrect copied-over values.
+		mutationFn: (sourceProfileId: string) =>
+			enqueuePreferencesWrite(profileId, async () => {
+				const preferences = await reelvault.profiles.copyPreferences(profileId ?? "", sourceProfileId);
+				queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
+
+				return preferences;
+			}),
+		onSuccess: () => {
 			toast.success(m.toast_profile_preferences_copied());
 		},
 		onError: (error) => toastError(m.toast_profile_preferences_copy_failed(), error),
@@ -273,9 +321,15 @@ export function useResetProfilePreferences(profileId: string | undefined) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: () => reelvault.profiles.resetPreferences(profileId ?? ""),
-		onSuccess: (preferences) => {
-			queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
+		// Queued with the immediate saves (see `useCopyProfilePreferences`).
+		mutationFn: () =>
+			enqueuePreferencesWrite(profileId, async () => {
+				const preferences = await reelvault.profiles.resetPreferences(profileId ?? "");
+				queryClient.setQueryData(preferencesQueryKey(profileId), preferences);
+
+				return preferences;
+			}),
+		onSuccess: () => {
 			toast.success(m.toast_profile_settings_restored());
 		},
 		onError: (error) => toastError(m.toast_profile_restore_failed(), error),

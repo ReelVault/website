@@ -20,6 +20,7 @@ export function DetailsSeriesProgress({ metadataId }: { metadataId: string }) {
 			isPending={isPending}
 			isError={isError}
 			error={error}
+			onRetry={() => detach(refetch())}
 			loading={
 				<div className="max-w-3xl" role="status" aria-label={m.components_states_loading()} aria-busy="true">
 					<Skeleton className="h-28 w-full" />

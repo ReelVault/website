@@ -30,8 +30,10 @@ interface QuerySectionProps<T> {
  * settled data, so a section never guesses from `undefined`. The full error
  * state needs the query to have no data at all: a failed refetch with cached
  * data keeps the content (or the empty state) under a compact refresh-failed
- * note instead of swapping known content for the error. Callers keep their
- * own wrappers (headings, cards) by passing them through the slots.
+ * note instead of swapping known content for the error. The note is a polite
+ * status, not an alert: it stays on screen as inline information, and two
+ * sections fed by one query must not raise the same failure twice. Callers
+ * keep their own wrappers (headings, cards) by passing them through the slots.
  */
 export function QuerySection<T>({
 	data,
@@ -68,7 +70,7 @@ export function QuerySection<T>({
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="flex flex-wrap items-center gap-3" role="alert">
+			<div className="flex flex-wrap items-center gap-3" role="status">
 				<span className="text-destructive text-sm">{m.components_states_refresh_failed()}</span>
 				{onRetry !== undefined && (
 					<Button type="button" variant="outline" size="sm" onClick={onRetry}>

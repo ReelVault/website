@@ -84,6 +84,10 @@ describe("QuerySection", () => {
 		expect(view.getByText("Got payload")).toBeTruthy();
 		expect(view.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
 		expect(view.queryByText("Could not load things.")).toBeNull();
+		// The standing note is a polite status, not an assertive alert: two
+		// sections sharing one query must not announce the same failure twice.
+		expect(view.getByRole("status")).toBeTruthy();
+		expect(view.queryByRole("alert")).toBeNull();
 	});
 
 	test("a failed refetch keeps the empty state for an empty cached answer and retries from the note", () => {
