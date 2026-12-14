@@ -2,6 +2,7 @@ import type { MediaFileListItem, MediaFileListQuery } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
+import { fetchAllPages } from "@/client/utils/query-helpers";
 import { mediaKeys } from "@/client/utils/query-keys";
 
 interface UseMediaFilesOptions {
@@ -33,14 +34,18 @@ export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesO
 	const query = useQuery({
 		queryKey: mediaKeys.detailsModal({ metadataId, episodeId }),
 		queryFn: async () => {
+			// The count and the free-text search cover every file of the title or
+			// episode, so a first page must never present itself as the full list.
 			// The list row is the core row plus opt-in fragments: the card renders the
 			// stream rows, so they are requested explicitly.
-			const filter: MediaFileListQuery = { limit: 100, include: ["streams"] };
-			if (metadataId) filter.metadataId = metadataId;
+			const res = await fetchAllPages((page) => {
+				const filter: MediaFileListQuery = { limit: 100, page, include: ["streams"] };
+				if (metadataId) filter.metadataId = metadataId;
 
-			if (episodeId) filter.episodeId = episodeId;
+				if (episodeId) filter.episodeId = episodeId;
 
-			const res = await reelvault.media.getAll(filter);
+				return reelvault.media.getAll(filter);
+			});
 
 			return res.data;
 		},
