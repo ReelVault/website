@@ -15,22 +15,6 @@ import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
 
 export type AdminMetadataTypeFilter = "movie" | "tv_show";
 
-/**
- * New servers answer the orphan purge with 202 + an operation; older servers
- * still answer 200 + a count. The SDK type lags behind, so accept both here.
- */
-export function parseOrphanPurgeResponse(response: unknown): { operationId: string } | { count: number } {
-	if (typeof response === "object" && response !== null && "operationId" in response && typeof response.operationId === "string") {
-		return { operationId: response.operationId };
-	}
-
-	if (typeof response === "object" && response !== null && "count" in response && typeof response.count === "number") {
-		return { count: response.count };
-	}
-
-	throw new Error("Unexpected orphan purge response");
-}
-
 /** Sort choices of the admin catalog: each maps to a server `sortBy` + direction. */
 export const ADMIN_METADATA_SORTS = {
 	recent: { sortBy: "createdAt", sortOrder: "desc" },
@@ -163,16 +147,12 @@ export function useAdminMetadata(
 	});
 
 	const deleteOrphansMutation = useMutation({
-		mutationFn: async () => parseOrphanPurgeResponse(await reelvault.admin.deleteOrphanMetadata()),
+		mutationFn: async () => await reelvault.admin.deleteOrphanMetadata(),
 		onSuccess: async (result) => {
-			if ("operationId" in result) {
-				setOrphanPurgeOperationId(result.operationId);
-				toast.info(m.common_queued_ellipsis());
-
-				return;
-			}
-
-			toast.success(m.hooks_orphans_deleted_count({ count: result.count }));
+			setOrphanPurgeOperationId(result.operationId);
+			toast.info(m.common_queued_ellipsis());
+			// The sweep itself runs as an operation; the catalog refreshes again
+			// when it settles (effect below).
 			await queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() });
 		},
 		onError: (error) => {

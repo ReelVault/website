@@ -6,7 +6,7 @@ import { adminKeys } from "@/client/utils/query-keys";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
-/** The purge endpoint answers 202 with an operation on new servers and 200 with a count on old ones. */
+/** The purge endpoint answers 202 with the queued operation the hook then polls. */
 
 const toasts: Array<{ level: string; message: string }> = [];
 await mock.module("@/utils/toast-facade", () => ({
@@ -68,7 +68,7 @@ afterAll(() => {
 });
 
 const { act, renderHook, waitFor } = await import("@testing-library/react");
-const { adminMetadataQueryOptions, parseOrphanPurgeResponse, useAdminMetadata } = await import("@/client/hooks/use-admin-metadata");
+const { adminMetadataQueryOptions, useAdminMetadata } = await import("@/client/hooks/use-admin-metadata");
 
 let queryClient: QueryClient;
 
@@ -87,11 +87,6 @@ beforeEach(() => {
 
 afterEach(() => {
 	queryClient.clear();
-});
-
-test("accepts both the queued and the synchronous purge response", () => {
-	expect(parseOrphanPurgeResponse({ success: true, operationId: "op-1", status: "pending" })).toEqual({ operationId: "op-1" });
-	expect(parseOrphanPurgeResponse({ count: 2 })).toEqual({ count: 2 });
 });
 
 test("a 202 purge polls its operation and refreshes the catalog when it completes", async () => {
@@ -115,24 +110,6 @@ test("a 202 purge polls its operation and refreshes the catalog when it complete
 	await waitFor(() => expect(result.current.isDeletingOrphans).toBe(false));
 	await waitFor(() => expect(metadataGetAllCalls.length).toBeGreaterThan(listCallsBeforePurge));
 	expect(toasts.some((entry) => entry.level === "success")).toBe(true);
-
-	unmount();
-});
-
-test("a legacy count response refreshes the catalog without polling an operation", async () => {
-	purgeResponse = { count: 2 };
-	const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
-	await waitFor(() => expect(result.current.data.data).toEqual([]));
-	const listCallsBeforePurge = metadataGetAllCalls.length;
-
-	await act(async () => {
-		await result.current.deleteOrphans();
-	});
-
-	expect(operationPollIds).toEqual([]);
-	expect(metadataGetAllCalls.length).toBeGreaterThan(listCallsBeforePurge);
-	expect(result.current.isDeletingOrphans).toBe(false);
-	expect(toasts.at(-1)?.level).toBe("success");
 
 	unmount();
 });
