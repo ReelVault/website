@@ -4,10 +4,10 @@ import { validateWatchlistSearch } from "@/routes/-watchlist-search";
 import { ensureDom, registerDomSuite, unregisterDom } from "@/test-utils/register-dom";
 
 /**
- * With a real router: an external change of `?q=` (back/forward, a pasted
- * link) must resync the input and the watchlist requests immediately,
- * without the debounced write-back first reverting the URL to the previous
- * query. The data hooks are mocked; their captured requests are the
+ * With a real router: the URL owns `?q=`. An external change (back/forward, a
+ * pasted link) adopts the input and primes the watchlist requests at once,
+ * and typing navigates at once while only the debounced URL value feeds the
+ * requests. The data hooks are mocked; their captured requests are the
  * observable "results" side, navigate attempts and resolved URLs the URL side.
  */
 
@@ -151,12 +151,17 @@ describe("useWatchlistPage URL resync (real router)", () => {
 		expect(primedCountQ).toBe("external");
 	});
 
-	test("ordinary typing still debounces into the URL and the requests", async () => {
+	test("ordinary typing navigates at once but debounces into the requests", async () => {
 		const router = createProbeRouter("/watchlist");
 		const attempts = trackNavigateAttempts(router);
 		const view = await renderSettled(router, "");
 
 		fireEvent.click(view.getByRole("button", { name: "type query" }));
+		// The navigate fired with the keystroke; the requests still carry the
+		// previous (empty) debounced URL value.
+		expect(attempts).toHaveLength(1);
+		expect(listRequests.at(-1)?.q).toBeUndefined();
+		await waitFor(() => expect(router.state.location.searchStr).toContain("q=typed"));
 		expect(listRequests.at(-1)?.q).toBeUndefined();
 
 		await act(async () => {
@@ -166,6 +171,7 @@ describe("useWatchlistPage URL resync (real router)", () => {
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(listRequests.at(-1)?.q).toBe("typed");
 		expect(countRequests.at(-1)).toBe("typed");
+		// No second navigate: the debounced value only feeds the requests.
 		expect(attempts).toHaveLength(1);
 	});
 });
