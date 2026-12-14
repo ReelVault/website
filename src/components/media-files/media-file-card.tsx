@@ -100,7 +100,7 @@ function MediaFileHeader({
 							size="sm"
 							disabled={!downloadsEnabled}
 							title={downloadsEnabled ? m.components_offline_download_title() : m.downloads_disabled()}
-							aria-label={m.components_offline_download_short()}
+							aria-label={m.components_media_file_download_named({ fileName: file.fileName })}
 							onClick={onOpenDownloadDialog}
 							onPointerEnter={onWarmDownloadDialog}
 							onFocus={onWarmDownloadDialog}
@@ -117,7 +117,7 @@ function MediaFileHeader({
 								onClick={onOpenReassignDialog}
 								onPointerEnter={onWarmReassignDialog}
 								onFocus={onWarmReassignDialog}
-								aria-label={m.components_media_file_change_metadata_assignment()}
+								aria-label={m.components_media_file_change_metadata_assignment_named({ fileName: file.fileName })}
 								title={m.components_media_file_change_metadata_assignment()}
 							>
 								<Layers className="text-primary size-4" />
@@ -127,7 +127,7 @@ function MediaFileHeader({
 								size="icon"
 								disabled={isRefreshing}
 								onClick={onRefresh}
-								aria-label={m.components_media_file_refresh_ffprobe()}
+								aria-label={m.components_media_file_refresh_ffprobe_named({ fileName: file.fileName })}
 								title={m.components_media_file_refresh_ffprobe()}
 							>
 								<RefreshCw className={isRefreshing ? "animate-spin" : undefined} />
@@ -135,7 +135,11 @@ function MediaFileHeader({
 						</>
 					)}
 					<PluginSlotHost name="media-file-card-actions" params={{ mediaFileId: file.id }} />
-					<Button nativeButton={false} render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}>
+					<Button
+						nativeButton={false}
+						render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
+						aria-label={m.components_metadata_card_play_title({ title: file.fileName })}
+					>
 						<Play data-icon="inline-start" className="size-4 fill-current" aria-hidden="true" />
 						{m.components_metadata_card_play()}
 					</Button>
@@ -148,7 +152,13 @@ function MediaFileHeader({
 					<span className="text-foreground/90 flex-1 font-mono text-xs break-all select-all" title={file.filePath}>
 						{file.filePath}
 					</span>
-					<Button variant="outline" size="xs" onClick={onCopyPath} className="shrink-0">
+					<Button
+						variant="outline"
+						size="xs"
+						onClick={onCopyPath}
+						className="shrink-0"
+						aria-label={m.components_media_file_copy_path_named({ fileName: file.fileName })}
+					>
 						<CopyIcon copied={copied} className="size-3" />
 						<span>{copied ? m.common_copied() : m.common_copy()}</span>
 					</Button>
