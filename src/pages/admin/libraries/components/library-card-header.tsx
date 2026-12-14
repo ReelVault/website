@@ -89,7 +89,7 @@ export function LibraryCardHeader({
 							}}
 							className="text-muted-foreground/60 hover:text-foreground -m-2.5 inline-flex size-10 items-center justify-center rounded-sm sm:m-0 sm:size-5"
 							title={m.admin_libraries_copy_full_id()}
-							aria-label={m.admin_libraries_copy_full_id()}
+							aria-label={m.admin_libraries_copy_full_id_named({ name: lib.name })}
 						>
 							<CopyIcon copied={hasCopied} className="size-3" />
 						</button>

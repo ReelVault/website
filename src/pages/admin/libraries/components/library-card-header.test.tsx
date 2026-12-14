@@ -58,7 +58,9 @@ describe("library card header accessible names", () => {
 
 		expect(view.getByRole("link", { name: "Show files in library Films" })).toBeTruthy();
 		expect(view.getByRole("button", { name: "More options for library Films" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Copy full library ID of library Films" })).toBeTruthy();
 		expect(view.queryByRole("link", { name: "Files" })).toBeNull();
 		expect(view.queryByRole("button", { name: "More options" })).toBeNull();
+		expect(view.queryByRole("button", { name: "Copy full library ID" })).toBeNull();
 	});
 });
