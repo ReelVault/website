@@ -120,6 +120,9 @@ export default function DownloadsPage() {
 		const jobIds = selectedJobs.filter((job) => canRunDownloadAction(job, action)).map((job) => job.id);
 		if (jobIds.length === 0) return;
 
+		// A new action supersedes the previous one's failures, even if this one errors.
+		setBulkFailures([]);
+
 		try {
 			const result = await batchMutation.mutateAsync({ jobIds, action });
 			setBulkFailures(result.failures);
@@ -155,14 +158,17 @@ export default function DownloadsPage() {
 
 	// Bulk actions only ever run on the visible page, so a view change (page,
 	// filters, sort, search) drops the selection instead of carrying hidden
-	// ids that would silently resurface on a later page.
+	// ids that would silently resurface on a later page. The failure alert
+	// describes that same view, so it drops with the selection.
 	const changeParams = (patch: Partial<DownloadsListParams>) => {
 		setSelectedIds(new Set());
+		setBulkFailures([]);
 		setParams((previous) => ({ ...previous, ...patch }));
 	};
 
 	const changeSearch = (value: string) => {
 		setSelectedIds(new Set());
+		setBulkFailures([]);
 		setSearchText(value);
 		setParams((previous) => ({ ...previous, page: 1 }));
 	};

@@ -46,6 +46,7 @@ let jobs: DownloadsListItem[] = [];
 let failedList = false;
 let pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 let batchFailures: DownloadBatchFailure[] = [];
+let batchRejects = false;
 const listParams: DownloadsListParams[] = [];
 const batchCalls: Array<{ jobIds: string[]; action: DownloadBulkAction }> = [];
 const deleteCalls: string[] = [];
@@ -97,6 +98,7 @@ await mock.module("@/client/hooks/use-downloads", () => ({
 		isPending: false,
 		mutateAsync: (payload: { jobIds: string[]; action: DownloadBulkAction }) => {
 			batchCalls.push(payload);
+			if (batchRejects) return Promise.reject(new Error("boom"));
 			if (gateBulk)
 				return new Promise<{ succeeded: string[]; failed: string[]; failures: DownloadBatchFailure[] }>((resolve) => {
 					bulkGateResolve = () => resolve({ succeeded: payload.jobIds, failed: [], failures: batchFailures });
@@ -172,6 +174,7 @@ beforeEach(() => {
 	failedList = false;
 	pageInfo = { page: 1, total: 0, totalPages: 1, hasMore: false };
 	batchFailures = [];
+	batchRejects = false;
 	listParams.length = 0;
 	batchCalls.length = 0;
 	deleteCalls.length = 0;
@@ -403,6 +406,52 @@ describe("downloads manager", () => {
 
 		expect(batchCalls).toEqual([{ jobIds: ["job-1"], action: "cancel" }]);
 		expect(view.getByRole("alert").textContent).toContain("This download is no longer running.");
+	});
+
+	test("changing page clears the bulk failure alert of the previous view", async () => {
+		jobs = [job("job-1", "series-a", "processing")];
+		pageInfo = { page: 1, total: 90, totalPages: 4, hasMore: true };
+		batchFailures = [{ id: "job-1", code: "download.cancel_unavailable" }];
+		const view = await renderPage();
+		const cancelButton = view.getAllByRole("button", { name: "Cancel" })[0];
+		if (!cancelButton) throw new Error("no bulk cancel button");
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+			fireEvent.click(cancelButton);
+		});
+		expect(view.getByRole("alert").textContent).toContain("Series A");
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
+		});
+
+		expect(view.queryByRole("alert")).toBeNull();
+	});
+
+	test("a failing next bulk action does not resurrect the previous action's failures", async () => {
+		jobs = [job("job-1", "series-a", "processing")];
+		batchFailures = [{ id: "job-1", code: "download.cancel_unavailable" }];
+		const view = await renderPage();
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+			fireEvent.click(view.getAllByRole("button", { name: "Cancel" })[0] as HTMLElement);
+		});
+		expect(view.getByRole("alert").textContent).toContain("Series A");
+
+		batchRejects = true;
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
+			fireEvent.click(view.getAllByRole("button", { name: "Cancel" })[0] as HTMLElement);
+		});
+
+		expect(view.queryByRole("alert")).toBeNull();
 	});
 
 	test("changing page sends the server's next page with the sort parameters", async () => {
