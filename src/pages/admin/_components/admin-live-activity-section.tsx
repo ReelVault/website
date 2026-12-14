@@ -142,7 +142,7 @@ export function AdminLiveActivitySection() {
 											className="accent-primary size-4"
 											checked={selectedIds.has(stream.sessionId)}
 											onChange={() => toggleSelected(stream.sessionId)}
-											aria-label={m.admin_live_select_session()}
+											aria-label={m.admin_live_select_session_named({ profile: stream.profileName, title: stream.title })}
 										/>
 									</label>
 									<LiveStreamCard

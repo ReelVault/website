@@ -764,7 +764,7 @@
 	"admin_libraries_updated_at": "Atualizada: {date}",
 	"admin_libraries_use_global_config": "Usar a configuração global do ReelVault",
 	"admin_libraries_write_nfo_thumbnails": "Gravar arquivos .nfo e miniaturas ao lado dos arquivos de vídeo",
-	"admin_live_select_session": "Selecionar stream",
+	"admin_live_select_session_named": "Selecionar stream de {profile}: {title}",
 	"admin_live_select_all": "Selecionar tudo",
 	"admin_live_clear_selection": "Limpar seleção",
 	"admin_live_stop_selected": "Interromper {count} selecionados",

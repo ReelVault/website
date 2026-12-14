@@ -764,7 +764,7 @@
 	"admin_libraries_updated_at": "Actualizada: {date}",
 	"admin_libraries_use_global_config": "Usar la configuración global de ReelVault",
 	"admin_libraries_write_nfo_thumbnails": "Escribir archivos .nfo y miniaturas junto a los archivos de vídeo",
-	"admin_live_select_session": "Seleccionar transmisión",
+	"admin_live_select_session_named": "Seleccionar transmisión de {profile}: {title}",
 	"admin_live_select_all": "Seleccionar todo",
 	"admin_live_clear_selection": "Borrar selección",
 	"admin_live_stop_selected": "Detener {count} seleccionadas",
