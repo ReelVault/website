@@ -2,6 +2,7 @@ import type { ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Clock, FileVideo, Folder, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
+import { useId } from "react";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMediaFilesByMetadata, useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
@@ -35,6 +36,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 	const { hasPermission } = useViewer();
 	const canManageFiles = hasPermission("media.manage");
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
+	const playReasonIdBase = useId();
 
 	if (files === undefined) {
 		// Pending is not a failure: nothing has settled yet, so the section stays absent
@@ -84,6 +86,8 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 					const progressPercent = progress?.progress?.duration
 						? Math.round((progress.progress.position / progress.progress.duration) * 100)
 						: 0;
+					const playReason = play?.allowed === false ? actionReason(play) : undefined;
+					const playReasonId = `${playReasonIdBase}-${index}`;
 
 					return (
 						<ContextMenu key={file.id}>
@@ -152,7 +156,7 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 										</div>
 									</div>
 
-									<div className="flex items-center justify-end pt-2 sm:pt-0">
+									<div className="flex flex-wrap items-center justify-end gap-y-1 pt-2 sm:pt-0">
 										{canManageFiles && (
 											<Button
 												variant="outline"
@@ -170,13 +174,19 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 											nativeButton={false}
 											render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
 											disabled={play !== undefined && !play.allowed}
-											title={play?.allowed === false ? actionReason(play) : undefined}
+											title={playReason}
+											aria-describedby={playReason ? playReasonId : undefined}
 											aria-label={m.web_play_version_named({ version: versionTitle })}
 											className="w-full sm:w-auto"
 										>
 											<Play className="size-3 transition-transform group-hover:scale-110" aria-hidden="true" />
 											{m.components_metadata_card_play()}
 										</Button>
+										{playReason && (
+											<span id={playReasonId} className="text-muted-foreground basis-full text-right text-xs">
+												{playReason}
+											</span>
+										)}
 									</div>
 								</CardContent>
 							</ContextMenuTrigger>
@@ -187,9 +197,10 @@ export function DetailsFiles({ metadataId, actions }: { metadataId: string; acti
 								<ContextMenuItem
 									render={<Link to="/player/$id" params={{ id: file.id }} preloadDelay={250} />}
 									disabled={play !== undefined && !play.allowed}
-									title={play?.allowed === false ? actionReason(play) : undefined}
+									title={playReason}
 								>
-									{m.components_metadata_card_play()}
+									<span>{m.components_metadata_card_play()}</span>
+									{playReason && <span className="text-muted-foreground text-xs">{playReason}</span>}
 								</ContextMenuItem>
 								{canManageFiles && (
 									<>

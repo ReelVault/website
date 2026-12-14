@@ -1,6 +1,6 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Download } from "lucide-react";
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, useId, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useEpisodesIndex, useSeasonEpisodes } from "@/client/hooks/use-episodes";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
@@ -43,6 +43,8 @@ function SeasonEpisodes({
 	shortcutEnabled: boolean;
 }) {
 	const [seasonDownloadOpen, setSeasonDownloadOpen] = useState(false);
+	const downloadReasonId = useId();
+	const downloadReason = download?.allowed === false ? actionReason(download) : undefined;
 	const {
 		data: episodesPage,
 		isPending: episodesPending,
@@ -75,19 +77,25 @@ function SeasonEpisodes({
 
 	return (
 		<>
-			<div className="flex justify-end gap-2">
+			<div className="flex flex-wrap justify-end gap-2">
 				<SeasonWatchedUpToHere metadataId={metadataId} episodes={episodes} playback={playback} shortcutEnabled={shortcutEnabled} />
 				<Button
 					type="button"
 					variant="outline"
 					size="sm"
 					disabled={download !== undefined && !download.allowed}
-					title={download?.allowed === false ? actionReason(download) : undefined}
+					title={downloadReason}
+					aria-describedby={downloadReason ? downloadReasonId : undefined}
 					onClick={() => setSeasonDownloadOpen(true)}
 				>
 					<Download className="size-3.5" aria-hidden="true" />
 					{m.components_season_download()}
 				</Button>
+				{downloadReason && (
+					<span id={downloadReasonId} className="text-muted-foreground basis-full text-right text-xs">
+						{downloadReason}
+					</span>
+				)}
 			</div>
 
 			{seasonDownloadOpen && seasonId && (

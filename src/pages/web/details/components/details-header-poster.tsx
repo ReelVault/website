@@ -4,7 +4,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
-import { safeExternalHref } from "@/utils/safe-link";
 import { DetailsUserRating } from "./details-user-rating";
 
 /** Mirrors the Tailwind `lg` breakpoint below, which hides this poster. */
@@ -63,30 +62,15 @@ export function DetailsHeaderPoster({ metadataId, title, posterId, posterUpdated
 							<Tooltip>
 								<TooltipTrigger render={<RatingBadge score={avgScore} size="lg" tabIndex={0} />} />
 								<TooltipContent className="flex flex-col items-start justify-center">
-									{scores.map((r) => {
-										const href = safeExternalHref(r.url);
-
-										return (
-											<span key={r.source} className="flex items-center gap-1">
-												{href ? (
-													<a
-														href={href}
-														target="_blank"
-														rel="noopener noreferrer"
-														className="hover:text-foreground underline decoration-dotted underline-offset-2"
-													>
-														{r.label ?? r.source.toUpperCase()}
-													</a>
-												) : (
-													<span>{r.label ?? r.source.toUpperCase()}</span>
-												)}
-												<span>
-													{m.web_rating_source_score({ value: formatRating(r.value), max: r.maxValue })}
-													{r.votes > 0 ? ` (${r.votes})` : ""}
-												</span>
+									{scores.map((r) => (
+										<span key={r.source} className="flex items-center gap-1">
+											<span>{r.label ?? r.source.toUpperCase()}</span>
+											<span>
+												{m.web_rating_source_score({ value: formatRating(r.value), max: r.maxValue })}
+												{r.votes > 0 ? ` (${r.votes})` : ""}
 											</span>
-										);
-									})}
+										</span>
+									))}
 								</TooltipContent>
 							</Tooltip>
 						</div>

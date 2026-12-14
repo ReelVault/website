@@ -87,15 +87,18 @@ describe("details header menu", () => {
 		expect(view.container.textContent).not.toContain("Administrator tools");
 		expect(view.container.textContent).not.toContain("Edit");
 		expect(view.container.querySelector('[title="Downloads are turned off on this server."][data-disabled]')).not.toBeNull();
+		expect(view.getByText("Downloads are turned off on this server.")).toBeTruthy();
 	});
 
 	test("an allowed download settled without a playable file disables the item with the no-file reason", () => {
 		const view = renderMenu(ADMIN_ACTIONS, null, "ready");
 		expect(view.container.querySelector('[title="This title has no file to download."][data-disabled]')).not.toBeNull();
+		expect(view.getByText("This title has no file to download.")).toBeTruthy();
 	});
 
 	test("an allowed download with a failed suggestion read disables the item with the connection reason", () => {
 		const view = renderMenu(ADMIN_ACTIONS, null, "failed");
 		expect(view.container.querySelector('[title="Check the connection and try again."][data-disabled]')).not.toBeNull();
+		expect(view.getByText("Check the connection and try again.")).toBeTruthy();
 	});
 });

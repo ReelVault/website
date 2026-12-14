@@ -39,6 +39,7 @@ const SEASON_TWO_NAME = /Season 2/;
 const SEASON_ONE_WATCHED = /Season 1: 1 of 1 episodes watched/;
 const SEASON_TWO_WATCHED = /Season 2: 1 of 2 episodes watched/;
 const FLAT_SEASON_WATCHED = /Season 1: 2 of 2 episodes watched/;
+const DOWNLOAD_SEASON_NAME = /Download season/;
 const MockLazySeasonDownloadDialog = () => null;
 const MockScrollArea = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 const MockScrollBar = () => null;
@@ -85,12 +86,12 @@ await mock.module("@/pages/web/details/components/details-episodes", () => ({ De
 const { DetailsSeasons } = await import("@/pages/web/details/sections/details-seasons");
 
 /** The season-level watched action uses React Query, so the fixture needs a provider. */
-function renderSeasons(metadataId: string) {
+function renderSeasons(metadataId: string, actions?: Parameters<typeof DetailsSeasons>[0]["actions"]) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 	return render(
 		<QueryClientProvider client={client}>
-			<DetailsSeasons metadataId={metadataId} />
+			<DetailsSeasons metadataId={metadataId} actions={actions} />
 		</QueryClientProvider>,
 	);
 }
@@ -250,6 +251,18 @@ describe("details seasons", () => {
 		expect(second.textContent).toContain("S2");
 		expect(second.textContent).toContain("1/2");
 		expect(second.querySelector("svg")).toBeNull();
+	});
+
+	test("a server download refusal stays visible at the season download action", () => {
+		currentSeasons = [makeSeason("s1", 1, ["Pilot"])];
+
+		const view = renderSeasons("title-download-refused", { download: { allowed: false, reason: "download.disabled" } });
+
+		expect(view.getByText("Downloads are turned off on this server.")).toBeTruthy();
+		const button = view.getByRole("button", { name: DOWNLOAD_SEASON_NAME });
+		const describedBy = button.getAttribute("aria-describedby") as string;
+		expect(describedBy).toBeTruthy();
+		expect(view.container.querySelector(`[id="${describedBy}"]`)?.textContent).toBe("Downloads are turned off on this server.");
 	});
 
 	test("a saved season is picked up when the profile resolves after mount", () => {

@@ -31,6 +31,10 @@ describe("details play button", () => {
 		const button = view.getByRole("button") as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute("title")).toBe("No media files");
+		const describedBy = button.getAttribute("aria-describedby") as string;
+		expect(describedBy).toBeTruthy();
+		expect(view.container.querySelector(`[id="${describedBy}"]`)?.textContent).toBe("No media files");
+		expect(view.getByText("No media files")).toBeTruthy();
 	});
 
 	test("an allowed play decision keeps the player link", () => {
@@ -51,6 +55,10 @@ describe("details play button", () => {
 		const button = view.getByRole("button") as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute("title")).toBe("No playable file is available for this title.");
+		const describedBy = button.getAttribute("aria-describedby") as string;
+		expect(describedBy).toBeTruthy();
+		expect(view.container.querySelector(`[id="${describedBy}"]`)?.textContent).toBe("No playable file is available for this title.");
+		expect(view.getByText("No playable file is available for this title.")).toBeTruthy();
 	});
 
 	test("an allowed decision with a failed suggestion read disables play with the connection reason", () => {
@@ -58,5 +66,9 @@ describe("details play button", () => {
 		const button = view.getByRole("button") as HTMLButtonElement;
 		expect(button.disabled).toBe(true);
 		expect(button.getAttribute("title")).toBe("Check the connection and try again.");
+		const describedBy = button.getAttribute("aria-describedby") as string;
+		expect(describedBy).toBeTruthy();
+		expect(view.container.querySelector(`[id="${describedBy}"]`)?.textContent).toBe("Check the connection and try again.");
+		expect(view.getByText("Check the connection and try again.")).toBeTruthy();
 	});
 });

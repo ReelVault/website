@@ -105,6 +105,27 @@ describe("duplicate video versions", () => {
 		}
 	});
 
+	test("a server play refusal stays visible at every version play action", () => {
+		files = [
+			makeFile("file-a", "/media/primary/Anthology/movie.mkv"),
+			makeFile("file-c", "/media/primary/Extras/other.mkv", "other.mkv", "Extended"),
+		];
+
+		const view = render(<DetailsFiles metadataId="title-1" actions={{ play: { allowed: false, reason: "play.no_files" } }} />);
+
+		const reasons = view.getAllByText("No media files");
+		expect(reasons).toHaveLength(2);
+		for (const reason of reasons) {
+			expect(reason.id).toBeTruthy();
+		}
+		const described = [...view.container.querySelectorAll("[aria-describedby]")];
+		expect(described.length).toBeGreaterThan(0);
+		for (const control of described) {
+			const targetId = control.getAttribute("aria-describedby") as string;
+			expect(view.container.querySelector(`[id="${targetId}"]`)?.textContent).toBe("No media files");
+		}
+	});
+
 	test("a failed files query keeps the fetch-failed state with retry", () => {
 		failed = true;
 		try {

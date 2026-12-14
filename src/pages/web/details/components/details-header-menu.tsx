@@ -139,6 +139,7 @@ export function DetailsHeaderMenuContent({
 					>
 						<Download className={download.allowed ? "text-primary size-4" : "text-muted-foreground size-4"} aria-hidden="true" />
 						<span>{m.player_download_offline_mp4()}</span>
+						{downloadReason && <span className="text-muted-foreground text-xs">{downloadReason}</span>}
 					</DropdownMenuItem>
 				)}
 			</DropdownMenuGroup>

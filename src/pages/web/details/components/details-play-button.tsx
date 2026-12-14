@@ -1,6 +1,7 @@
 import type { ActionDecision, SmartPlaySuggestion } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Play } from "lucide-react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
@@ -23,6 +24,8 @@ export function DetailsPlayButton({
 	decision?: ActionDecision;
 	suggestionState?: DetailsSuggestionState;
 }) {
+	const reasonId = useId();
+
 	if (decision === undefined) return null;
 
 	// Still loading the suggestion — stay absent like a missing decision instead
@@ -51,9 +54,14 @@ export function DetailsPlayButton({
 	const reason = actionReason(decision) ?? (suggestionState === "failed" ? m.web_check_connection() : m.web_title_no_playable_file());
 
 	return (
-		<Button size="lg" className="w-full max-w-xs max-sm:w-auto" disabled title={reason}>
-			<Play className="size-5 fill-current" aria-hidden="true" />
-			{label}
-		</Button>
+		<>
+			<Button size="lg" className="w-full max-w-xs max-sm:w-auto" disabled title={reason} aria-describedby={reasonId}>
+				<Play className="size-5 fill-current" aria-hidden="true" />
+				{label}
+			</Button>
+			<span id={reasonId} className="text-muted-foreground basis-full text-sm">
+				{reason}
+			</span>
+		</>
 	);
 }
