@@ -4,10 +4,17 @@ import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 import { reelvault } from "@/client/client";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
-import { ensureAuthenticated } from "@/routes/-auth-guard";
+import { type EnsureAuthenticatedOptions, ensureAuthenticated } from "@/routes/-auth-guard";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { restoreViewerStub } from "@/test-utils/viewer-stub";
 import { loginSearchValidator } from "@/types/search-params";
+
+/**
+ * Thin router-integration tests for the shared decision: the verdict matrix
+ * itself is pinned in `src/utils/auth-outcome.test.ts`; these cases only
+ * prove `beforeLoad` turns outcomes into the right redirects (and rethrows
+ * the refusals the route error screen renders).
+ */
 
 afterAll(() => {
 	restoreViewerStub();
@@ -38,9 +45,13 @@ function clientFailingWith(error: Error): QueryClient {
 	return queryClient;
 }
 
-async function redirectTarget(queryClient: QueryClient, locationHref?: string): Promise<string | null> {
+async function redirectTarget(
+	queryClient: QueryClient,
+	locationHref?: string,
+	options?: EnsureAuthenticatedOptions,
+): Promise<string | null> {
 	try {
-		await ensureAuthenticated({ queryClient }, "full", locationHref);
+		await ensureAuthenticated({ queryClient }, "full", locationHref, options);
 
 		return null;
 	} catch (error) {
@@ -50,9 +61,13 @@ async function redirectTarget(queryClient: QueryClient, locationHref?: string): 
 	}
 }
 
-async function redirectOptions(queryClient: QueryClient, locationHref?: string): Promise<{ to: unknown; search: unknown } | null> {
+async function redirectOptions(
+	queryClient: QueryClient,
+	locationHref?: string,
+	options?: EnsureAuthenticatedOptions,
+): Promise<{ to: unknown; search: unknown } | null> {
 	try {
-		await ensureAuthenticated({ queryClient }, "full", locationHref);
+		await ensureAuthenticated({ queryClient }, "full", locationHref, options);
 
 		return null;
 	} catch (error) {
@@ -173,5 +188,25 @@ describe("ensureAuthenticated (protected route guard)", () => {
 		);
 
 		expect(outcome).toEqual({ thrown: serverError });
+	});
+
+	it("bounces a non-admin away from admin before the route renders", async () => {
+		const regular = bootstrapFixture({ session: { ...SESSION, permissions: ["playback.play"] } });
+
+		expect(await redirectTarget(clientWithViewer(regular), "/admin/media", { requireProfile: true, requireAdmin: true })).toBe(
+			"/dashboard",
+		);
+	});
+
+	it("lets a server-granted admin through the admin guard", async () => {
+		const admin = bootstrapFixture({ session: { ...SESSION, permissions: ["admin.access"] } });
+
+		expect(await redirectTarget(clientWithViewer(admin), "/admin/media", { requireProfile: true, requireAdmin: true })).toBeNull();
+	});
+
+	it("does not let an admin role string substitute for the permission", async () => {
+		const roleOnly = bootstrapFixture({ session: { ...SESSION, user: { ...SESSION.user, role: "admin" }, permissions: [] } });
+
+		expect(await redirectTarget(clientWithViewer(roleOnly), "/admin", { requireProfile: true, requireAdmin: true })).toBe("/dashboard");
 	});
 });

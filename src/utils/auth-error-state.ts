@@ -30,10 +30,3 @@ export function authErrorKind(error: unknown): AuthErrorKind {
 
 	return "other";
 }
-
-/** In the auth guard every failure other than the two settled answers is "server unreachable". */
-export function guardFailureKind(error: unknown): Exclude<AuthErrorKind, "other"> {
-	const kind = authErrorKind(error);
-
-	return kind === "expired" || kind === "denied" ? kind : "network";
-}
