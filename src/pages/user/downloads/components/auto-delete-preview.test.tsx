@@ -10,11 +10,12 @@ overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());
 
 let preview: { count: number; retentionDays: number } | undefined;
+let previewLoading = false;
 let previewFailed = false;
 const pinCalls: Array<{ jobId: string; pinned: boolean }> = [];
 
 await mock.module("@/client/hooks/use-downloads", () => ({
-	useAutoDeletePreview: () => ({ data: preview, isLoading: false, isError: previewFailed }),
+	useAutoDeletePreview: () => ({ data: preview, isLoading: previewLoading, isError: previewFailed }),
 	useSetDownloadPinned: () => ({
 		isPending: false,
 		mutateAsync: (payload: { jobId: string; pinned: boolean }) => {
@@ -33,6 +34,8 @@ function MockConfirmAction({ trigger }: { trigger: ReactNode }) {
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
 
 const DELAY_NOTE = /watched more than 14 days ago are removed by the daily sweep/;
+const OFF_NOTE = /Automatic cleanup is off/;
+const SWEEP_NOTE = /daily sweep/;
 
 const { AutoDeletePreviewSection } = await import("@/pages/user/downloads/components/auto-delete-preview");
 
@@ -49,6 +52,7 @@ async function renderPreview() {
 
 beforeEach(() => {
 	preview = { count: 0, retentionDays: 14 };
+	previewLoading = false;
 	previewFailed = false;
 	pinCalls.length = 0;
 });
@@ -88,5 +92,23 @@ describe("auto-delete preview", () => {
 		const view = await renderPreview();
 
 		expect(view.getByText("The cleanup preview is unavailable right now.")).toBeTruthy();
+	});
+
+	test("a failed request with no data does not claim the cleanup is off", async () => {
+		preview = undefined;
+		previewFailed = true;
+		const view = await renderPreview();
+
+		expect(view.getByText("The cleanup preview is unavailable right now.")).toBeTruthy();
+		expect(view.queryByText(OFF_NOTE)).toBeNull();
+	});
+
+	test("while the preview loads, the note does not claim the cleanup is off", async () => {
+		preview = undefined;
+		previewLoading = true;
+		const view = await renderPreview();
+
+		expect(view.queryByText(OFF_NOTE)).toBeNull();
+		expect(view.queryByText(SWEEP_NOTE)).toBeNull();
 	});
 });

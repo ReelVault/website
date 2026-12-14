@@ -20,16 +20,41 @@ const navigations: Array<{ to: string; params?: { id: string } }> = [];
 const alice = { id: "profile-1", name: "Alice" };
 const bob = { id: "profile-2", name: "Bob" };
 let profiles: Array<{ id: string; name: string }> = [alice, bob];
+let profilesLoading = false;
+let profilesError: Error | null = null;
+let profileRefetchCalls = 0;
 let seriesList: Array<{ id: string; title: string }> = [{ id: "series-1", title: "Series One" }];
+let seriesFailed = false;
+let seriesRefetchCalls = 0;
 
 const queryModule = await import("@tanstack/react-query");
 await mock.module("@tanstack/react-query", () => ({
 	...queryModule,
-	useQuery: () => ({ data: { data: seriesList }, isFetched: true }),
+	useQuery: () => ({
+		data: seriesFailed ? undefined : { data: seriesList },
+		isFetched: true,
+		isSuccess: !seriesFailed,
+		isError: seriesFailed,
+		error: seriesFailed ? new Error("series request failed") : null,
+		refetch: () => {
+			seriesRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 }));
 
 await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
-	useAdminUserProfiles: () => ({ profiles }),
+	useAdminUserProfiles: () => ({
+		profiles,
+		isLoading: profilesLoading,
+		error: profilesError,
+		refetch: () => {
+			profileRefetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
 }));
 
 const previewCalls: unknown[] = [];
@@ -98,7 +123,12 @@ beforeEach(() => {
 	transferCalls.length = 0;
 	previewData = null;
 	profiles = [alice, bob];
+	profilesLoading = false;
+	profilesError = null;
+	profileRefetchCalls = 0;
 	seriesList = [{ id: "series-1", title: "Series One" }];
+	seriesFailed = false;
+	seriesRefetchCalls = 0;
 });
 
 afterEach(cleanup);
@@ -107,6 +137,7 @@ registerDomSuite(() => {
 });
 
 const PREVIEW_RESULT = "Preview — nothing has changed yet.";
+const REQUIRES_PROFILES = /Create at least two profiles/;
 
 describe("progress transfer page", () => {
 	test("confirming sends exactly the previewed body", async () => {
@@ -140,5 +171,37 @@ describe("progress transfer page", () => {
 		expect(view.queryByText(PREVIEW_RESULT)).toBeNull();
 		expect(view.queryByRole("button", { name: "Transfer progress" })).toBeNull();
 		expect(transferCalls).toEqual([]);
+	});
+
+	test("while the profiles load, the page shows a loading state instead of the create-profiles panel", () => {
+		profiles = [];
+		profilesLoading = true;
+		const view = render(<ProgressTransferPage />);
+
+		expect(view.getByText("Loading…")).toBeTruthy();
+		expect(view.queryByText(REQUIRES_PROFILES)).toBeNull();
+	});
+
+	test("a profiles request failure shows an error state with a retry instead of the create-profiles panel", async () => {
+		profiles = [];
+		profilesError = new Error("profiles request failed");
+		const view = render(<ProgressTransferPage />);
+
+		expect(view.getByText("Could not fetch this account's profiles.")).toBeTruthy();
+		expect(view.queryByText(REQUIRES_PROFILES)).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(profileRefetchCalls).toBe(1));
+	});
+
+	test("a series request failure is not dressed up as an empty search result", async () => {
+		seriesFailed = true;
+		const view = render(<ProgressTransferPage />);
+
+		expect(view.queryByText("No series found. Try another title.")).toBeNull();
+		expect(view.getByText("Could not fetch the metadata.")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(seriesRefetchCalls).toBe(1));
 	});
 });

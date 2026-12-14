@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useAdminLibraries, useLibraryHealth } from "@/client/hooks/use-libraries";
-import { AppEmptyState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminBackLink, AdminEditorLoadingFrame, AdminEditorPage } from "@/pages/admin/admin-ui";
@@ -11,7 +11,7 @@ import { invalidLibraryPathCount, libraryPathHealthById } from "./components/lib
 export default function LibraryEditPage() {
 	const { id } = useParams({ from: "/admin/libraries/$id/" });
 	const navigate = useNavigate();
-	const { libraries, isLoading } = useAdminLibraries();
+	const { libraries, isLoading, error, refetch } = useAdminLibraries();
 	const health = useLibraryHealth().data?.data.find((item) => item.libraryId === id);
 	const library = libraries.find((lib) => lib.id === id);
 
@@ -27,6 +27,15 @@ export default function LibraryEditPage() {
 				title={m.admin_libraries_edit_library()}
 				label={m.admin_libraries_edit_library()}
 			/>
+		);
+	}
+
+	if (error) {
+		return (
+			<div className="flex flex-col gap-6">
+				<AdminBackLink to="/admin/libraries" label={m.admin_libraries_back_to_list()} />
+				<AppErrorState title={m.admin_libraries_failed_to_fetch()} error={error} onRetry={() => detach(refetch())} />
+			</div>
 		);
 	}
 

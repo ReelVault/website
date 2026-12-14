@@ -1,0 +1,105 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { ReactNode } from "react";
+import { overwriteGetLocale } from "@/paraglide/runtime";
+import { ensureDom, registerDomSuite, unregisterDom } from "@/test-utils/register-dom";
+import { mockRouter } from "@/test-utils/test-harness";
+
+/**
+ * The edit page resolves its library through the libraries list. A failed
+ * list request must read as an error with a retry, never as "Library not
+ * found" — only a successful answer without the library is a missing one.
+ */
+
+beforeAll(() => ensureDom());
+overwriteGetLocale(() => "en");
+
+let librariesList: Array<{ id: string; name: string }> = [];
+let librariesLoading = false;
+let librariesError: Error | null = null;
+let refetchCalls = 0;
+
+await mock.module("@/client/hooks/use-libraries", () => ({
+	useAdminLibraries: () => ({
+		libraries: librariesList,
+		isLoading: librariesLoading,
+		error: librariesError,
+		refetch: () => {
+			refetchCalls++;
+
+			return Promise.resolve();
+		},
+	}),
+	useLibraryHealth: () => ({ data: undefined }),
+}));
+
+function MockAdminBackLink({ label }: { label: string }) {
+	return <span>{label}</span>;
+}
+
+function MockAdminEditorLoadingFrame({ label }: { label: string }) {
+	return <div>{label}</div>;
+}
+
+function MockAdminEditorPage({ children }: { children: ReactNode }) {
+	return <div>{children}</div>;
+}
+
+function MockEditLibraryForm() {
+	return <div>Edit library form</div>;
+}
+
+await mock.module("@/pages/admin/admin-ui", () => ({
+	AdminBackLink: MockAdminBackLink,
+	AdminEditorLoadingFrame: MockAdminEditorLoadingFrame,
+	AdminEditorPage: MockAdminEditorPage,
+}));
+
+await mock.module("@/pages/admin/libraries/components/edit-library-form", () => ({
+	EditLibraryForm: MockEditLibraryForm,
+}));
+
+await mockRouter({
+	useNavigate: () => () => Promise.resolve(),
+	useParams: () => ({ id: "lib-1" }),
+});
+
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { default: LibraryEditPage } = await import("@/pages/admin/libraries/library-edit-page");
+
+beforeEach(() => {
+	librariesList = [];
+	librariesLoading = false;
+	librariesError = null;
+	refetchCalls = 0;
+});
+afterEach(cleanup);
+registerDomSuite(() => mock.restore());
+afterAll(() => unregisterDom());
+
+describe("library edit page", () => {
+	test("a failed libraries request shows an error with a retry, not a missing library", async () => {
+		librariesError = new Error("libraries request failed");
+		const view = render(<LibraryEditPage />);
+
+		expect(view.getByText("Could not fetch libraries")).toBeTruthy();
+		expect(view.queryByText("Library not found.")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(refetchCalls).toBe(1));
+	});
+
+	test("a successful answer without the library still reads as not found", () => {
+		const view = render(<LibraryEditPage />);
+
+		expect(view.getByText("Library not found.")).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
+	});
+
+	test("a listed library opens the edit form", () => {
+		librariesList = [{ id: "lib-1", name: "Movies" }];
+		const view = render(<LibraryEditPage />);
+
+		expect(view.getByText("Edit library form")).toBeTruthy();
+		expect(view.queryByText("Library not found.")).toBeNull();
+	});
+});

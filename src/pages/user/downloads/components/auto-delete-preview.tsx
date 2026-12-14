@@ -21,9 +21,12 @@ export function AutoDeletePreviewSection() {
 		);
 	else
 		countView = (
-			<p className="text-sm" aria-live="polite">
-				{m.user_downloads_auto_delete_count({ count: data?.count ?? 0 })}
-			</p>
+			<>
+				<p className="text-sm" aria-live="polite">
+					{m.user_downloads_auto_delete_count({ count: data?.count ?? 0 })}
+				</p>
+				<p className="text-muted-foreground text-xs">{note}</p>
+			</>
 		);
 
 	return (
@@ -36,7 +39,6 @@ export function AutoDeletePreviewSection() {
 					</h2>
 				</div>
 				{countView}
-				<p className="text-muted-foreground text-xs">{note}</p>
 			</section>
 		</Card>
 	);

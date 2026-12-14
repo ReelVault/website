@@ -2,10 +2,11 @@ import type { ProgressTransferBody } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { ArrowRightLeft } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { adminMetadataQueryOptions } from "@/client/hooks/use-admin-metadata";
 import { useAdminProgressTransfer } from "@/client/hooks/use-admin-progress-transfer";
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
+import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { SearchInput } from "@/components/search-input";
@@ -34,11 +35,43 @@ function isSameTransferBody(a: ProgressTransferBody, b: ProgressTransferBody): b
 	);
 }
 
+/** Loading, failure and too-few-profiles states; the form renders only once two profiles are confirmed. */
+function ProfilesGate({
+	profilesLoading,
+	profilesError,
+	onRetryProfiles,
+	profilesCount,
+	userId,
+	children,
+}: {
+	profilesLoading: boolean;
+	profilesError: Error | null;
+	onRetryProfiles: () => void;
+	profilesCount: number;
+	userId: string;
+	children: ReactNode;
+}) {
+	if (profilesLoading) return <AppLoadingState />;
+	if (profilesError)
+		return <AppErrorState title={m.admin_users_failed_to_fetch_profiles()} error={profilesError} onRetry={onRetryProfiles} />;
+	if (profilesCount < 2) {
+		return (
+			<AdminInfoPanel title={m.admin_users_transfer_requires_profiles()} defaultOpen>
+				<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id: userId }} />}>
+					{m.admin_users_create_profile()}
+				</Button>
+			</AdminInfoPanel>
+		);
+	}
+
+	return <>{children}</>;
+}
+
 /** Full-page progress transfer: the form stays editable while the preview is read-only. */
 export default function ProgressTransferPage() {
 	const { id } = useParams({ from: "/admin/users/$id_/progress-transfer" });
 	const navigate = useNavigate();
-	const { profiles } = useAdminUserProfiles(id);
+	const { profiles, isLoading: profilesLoading, error: profilesError, refetch: refetchProfiles } = useAdminUserProfiles(id);
 	const [sourceOverride, setSourceOverride] = useState("");
 	const [targetOverride, setTargetOverride] = useState("");
 	const [seriesOverride, setSeriesOverride] = useState("");
@@ -100,171 +133,177 @@ export default function ProgressTransferPage() {
 				</AdminInfoPanel>
 			}
 		>
-			{profiles.length < 2 ? (
-				<AdminInfoPanel title={m.admin_users_transfer_requires_profiles()} defaultOpen>
-					<Button nativeButton={false} render={<Link to="/admin/users/$id/profiles/new" params={{ id }} />}>
-						{m.admin_users_create_profile()}
-					</Button>
-				</AdminInfoPanel>
-			) : (
-				<>
-					<AdminFormSection title={m.admin_users_transfer_options_title()} icon={ArrowRightLeft}>
-						<div className="grid gap-3 sm:grid-cols-2">
-							<Field className="gap-2">
-								<FieldLabel htmlFor="transfer-source">{m.admin_users_transfer_source_profile()}</FieldLabel>
-								<Select
-									value={sourceProfileId}
-									onValueChange={(value) => {
-										setSourceOverride(value ?? "");
-										clearPreview();
-									}}
-								>
-									<SelectTrigger id="transfer-source" aria-label={m.admin_users_transfer_source_profile()}>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{profiles.map((profile) => (
-											<SelectItem key={profile.id} value={profile.id}>
-												{profile.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-							<Field className="gap-2">
-								<FieldLabel htmlFor="transfer-target">{m.admin_users_transfer_target_profile()}</FieldLabel>
-								<Select
-									value={targetProfileId}
-									onValueChange={(value) => {
-										setTargetOverride(value ?? "");
-										clearPreview();
-									}}
-								>
-									<SelectTrigger id="transfer-target" aria-label={m.admin_users_transfer_target_profile()}>
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{profiles.map((profile) => (
-											<SelectItem key={profile.id} value={profile.id} disabled={profile.id === sourceProfileId}>
-												{profile.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</Field>
-						</div>
-
+			<ProfilesGate
+				profilesLoading={profilesLoading}
+				profilesError={profilesError}
+				onRetryProfiles={() => detach(refetchProfiles())}
+				profilesCount={profiles.length}
+				userId={id}
+			>
+				<AdminFormSection title={m.admin_users_transfer_options_title()} icon={ArrowRightLeft}>
+					<div className="grid gap-3 sm:grid-cols-2">
 						<Field className="gap-2">
-							<FieldLabel htmlFor="transfer-series-search">{m.admin_users_transfer_series()}</FieldLabel>
-							<SearchInput
-								id="transfer-series-search"
-								value={search}
-								onChange={(value) => {
-									setSearch(value);
-									setSeriesOverride("");
-									clearPreview();
-								}}
-								placeholder={m.admin_users_transfer_series_search()}
-								ariaLabel={m.admin_users_transfer_series_search()}
-								tone="muted"
-							/>
+							<FieldLabel htmlFor="transfer-source">{m.admin_users_transfer_source_profile()}</FieldLabel>
 							<Select
-								value={metadataId}
+								value={sourceProfileId}
 								onValueChange={(value) => {
-									setSeriesOverride(value ?? "");
+									setSourceOverride(value ?? "");
 									clearPreview();
 								}}
 							>
-								<SelectTrigger aria-label={m.admin_users_transfer_series()}>
+								<SelectTrigger id="transfer-source" aria-label={m.admin_users_transfer_source_profile()}>
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
-									{series.map((item) => (
-										<SelectItem key={item.id} value={item.id}>
-											{item.title}
+									{profiles.map((profile) => (
+										<SelectItem key={profile.id} value={profile.id}>
+											{profile.name}
 										</SelectItem>
 									))}
 								</SelectContent>
 							</Select>
-							{seriesQuery.isFetched && series.length === 0 && (
-								<p className="text-muted-foreground text-xs">{m.admin_users_transfer_series_empty()}</p>
-							)}
 						</Field>
+						<Field className="gap-2">
+							<FieldLabel htmlFor="transfer-target">{m.admin_users_transfer_target_profile()}</FieldLabel>
+							<Select
+								value={targetProfileId}
+								onValueChange={(value) => {
+									setTargetOverride(value ?? "");
+									clearPreview();
+								}}
+							>
+								<SelectTrigger id="transfer-target" aria-label={m.admin_users_transfer_target_profile()}>
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{profiles.map((profile) => (
+										<SelectItem key={profile.id} value={profile.id} disabled={profile.id === sourceProfileId}>
+											{profile.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</Field>
+					</div>
 
-						<fieldset className="flex flex-col gap-2">
-							<legend className="text-sm font-medium">{m.admin_users_transfer_mode()}</legend>
-							<label className="flex items-start gap-2.5">
-								<input
-									type="radio"
-									name="progress-transfer-mode"
-									value="copy"
-									checked={mode === "copy"}
-									onChange={() => changeMode("copy")}
-									className="mt-1"
-								/>
-								<span className="flex flex-col">
-									<span className="text-sm font-medium">{m.admin_users_transfer_mode_copy()}</span>
-									<span className="text-muted-foreground text-xs">{m.admin_users_transfer_mode_copy_hint()}</span>
-								</span>
-							</label>
-							<label className="flex items-start gap-2.5">
-								<input
-									type="radio"
-									name="progress-transfer-mode"
-									value="move"
-									checked={mode === "move"}
-									onChange={() => changeMode("move")}
-									className="mt-1"
-								/>
-								<span className="flex flex-col">
-									<span className="text-sm font-medium">{m.admin_users_transfer_mode_move()}</span>
-									<span className="text-muted-foreground text-xs">{m.admin_users_transfer_mode_move_hint()}</span>
-								</span>
-							</label>
-						</fieldset>
-					</AdminFormSection>
-
-					<AdminSection title={m.admin_users_transfer_preview_title()}>
-						<AsyncButton
-							type="button"
-							variant="outline"
-							isPending={previewMutation.isPending}
-							pendingLabel={m.admin_users_transfer_previewing()}
-							disabled={!canPreview}
-							onClick={() => {
-								setPreviewedBody(body);
-								previewMutation.mutate(body);
+					<Field className="gap-2">
+						<FieldLabel htmlFor="transfer-series-search">{m.admin_users_transfer_series()}</FieldLabel>
+						<SearchInput
+							id="transfer-series-search"
+							value={search}
+							onChange={(value) => {
+								setSearch(value);
+								setSeriesOverride("");
+								clearPreview();
+							}}
+							placeholder={m.admin_users_transfer_series_search()}
+							ariaLabel={m.admin_users_transfer_series_search()}
+							tone="muted"
+						/>
+						<Select
+							value={metadataId}
+							onValueChange={(value) => {
+								setSeriesOverride(value ?? "");
+								clearPreview();
 							}}
 						>
-							{m.admin_users_transfer_preview()}
-						</AsyncButton>
-
-						{preview && previewMatchesBody && (
-							<Card padding="compact" className="gap-3">
-								<p className="text-sm font-medium">{m.admin_users_transfer_preview_result()}</p>
-								<p className="text-muted-foreground text-xs">{m.admin_users_transfer_collision_rule()}</p>
-								<ProgressTransferCountsGrid counts={preview.counts} />
-								<ConfirmAction
-									trigger={
-										<Button type="button" disabled={transferMutation.isPending}>
-											<ArrowRightLeft className="size-3.5" />
-											{m.admin_users_transfer_confirm()}
-										</Button>
-									}
-									title={m.admin_users_transfer_confirm_title({
-										from: profiles.find((profile) => profile.id === preview.sourceProfileId)?.name ?? preview.sourceProfileId,
-										to: profiles.find((profile) => profile.id === preview.targetProfileId)?.name ?? preview.targetProfileId,
-									})}
-									description={m.admin_users_transfer_confirm_description()}
-									confirmLabel={m.admin_users_transfer_confirm()}
-									onConfirm={() => detach(applyTransfer())}
-								/>
-								<p className="text-muted-foreground text-xs">{m.admin_users_transfer_audit_note()}</p>
-							</Card>
+							<SelectTrigger aria-label={m.admin_users_transfer_series()}>
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{series.map((item) => (
+									<SelectItem key={item.id} value={item.id}>
+										{item.title}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{seriesQuery.isSuccess && series.length === 0 && (
+							<p className="text-muted-foreground text-xs">{m.admin_users_transfer_series_empty()}</p>
 						)}
-					</AdminSection>
-				</>
-			)}
+						{seriesQuery.isError && (
+							<div className="flex items-center gap-2">
+								<p className="text-destructive text-xs">{m.admin_metadata_failed_to_fetch()}</p>
+								<Button type="button" variant="outline" size="sm" onClick={() => detach(seriesQuery.refetch())}>
+									{m.common_try_again()}
+								</Button>
+							</div>
+						)}
+					</Field>
+
+					<fieldset className="flex flex-col gap-2">
+						<legend className="text-sm font-medium">{m.admin_users_transfer_mode()}</legend>
+						<label className="flex items-start gap-2.5">
+							<input
+								type="radio"
+								name="progress-transfer-mode"
+								value="copy"
+								checked={mode === "copy"}
+								onChange={() => changeMode("copy")}
+								className="mt-1"
+							/>
+							<span className="flex flex-col">
+								<span className="text-sm font-medium">{m.admin_users_transfer_mode_copy()}</span>
+								<span className="text-muted-foreground text-xs">{m.admin_users_transfer_mode_copy_hint()}</span>
+							</span>
+						</label>
+						<label className="flex items-start gap-2.5">
+							<input
+								type="radio"
+								name="progress-transfer-mode"
+								value="move"
+								checked={mode === "move"}
+								onChange={() => changeMode("move")}
+								className="mt-1"
+							/>
+							<span className="flex flex-col">
+								<span className="text-sm font-medium">{m.admin_users_transfer_mode_move()}</span>
+								<span className="text-muted-foreground text-xs">{m.admin_users_transfer_mode_move_hint()}</span>
+							</span>
+						</label>
+					</fieldset>
+				</AdminFormSection>
+
+				<AdminSection title={m.admin_users_transfer_preview_title()}>
+					<AsyncButton
+						type="button"
+						variant="outline"
+						isPending={previewMutation.isPending}
+						pendingLabel={m.admin_users_transfer_previewing()}
+						disabled={!canPreview}
+						onClick={() => {
+							setPreviewedBody(body);
+							previewMutation.mutate(body);
+						}}
+					>
+						{m.admin_users_transfer_preview()}
+					</AsyncButton>
+
+					{preview && previewMatchesBody && (
+						<Card padding="compact" className="gap-3">
+							<p className="text-sm font-medium">{m.admin_users_transfer_preview_result()}</p>
+							<p className="text-muted-foreground text-xs">{m.admin_users_transfer_collision_rule()}</p>
+							<ProgressTransferCountsGrid counts={preview.counts} />
+							<ConfirmAction
+								trigger={
+									<Button type="button" disabled={transferMutation.isPending}>
+										<ArrowRightLeft className="size-3.5" />
+										{m.admin_users_transfer_confirm()}
+									</Button>
+								}
+								title={m.admin_users_transfer_confirm_title({
+									from: profiles.find((profile) => profile.id === preview.sourceProfileId)?.name ?? preview.sourceProfileId,
+									to: profiles.find((profile) => profile.id === preview.targetProfileId)?.name ?? preview.targetProfileId,
+								})}
+								description={m.admin_users_transfer_confirm_description()}
+								confirmLabel={m.admin_users_transfer_confirm()}
+								onConfirm={() => detach(applyTransfer())}
+							/>
+							<p className="text-muted-foreground text-xs">{m.admin_users_transfer_audit_note()}</p>
+						</Card>
+					)}
+				</AdminSection>
+			</ProfilesGate>
 
 			<AdminStickyActions>
 				<Button type="button" variant="outline" onClick={goToAccount}>
