@@ -6,14 +6,18 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, viewerKeys } from "../utils/query-keys";
 
-/** The banner is a singleton: writes refresh both the admin form and the bootstrap the header reads. */
+/**
+ * The banner is a singleton: writes refresh both the admin form and the bootstrap the header reads.
+ * The staleTime is finite, like the viewer banner's, so an edit made outside this form (another
+ * admin, a direct API write) reaches an open form on remount instead of being silently overwritten.
+ */
 export function useAdminAnnouncement() {
 	const queryClient = useQueryClient();
 
 	const query = useQuery({
 		queryKey: adminKeys.announcement(),
 		queryFn: () => reelvault.admin.getAnnouncement(),
-		staleTime: Number.POSITIVE_INFINITY,
+		staleTime: 300_000,
 	});
 
 	const refresh = async () => {
