@@ -24,6 +24,7 @@ export default function AdminDerivativesPage() {
 	const migrate = useMigrateTrickplayStorage();
 	const cleanup = useCleanupOrphanTrickplay();
 	const [target, setTarget] = useState<"global" | "sidecar">("sidecar");
+	const [previewedTarget, setPreviewedTarget] = useState<"global" | "sidecar" | null>(null);
 	const [migration, setMigration] = useState<TrickplayStorageMigrationResult>();
 	const [orphans, setOrphans] = useState<TrickplayOrphanDeleteResult>();
 
@@ -38,10 +39,14 @@ export default function AdminDerivativesPage() {
 		: [];
 
 	async function previewMigration(): Promise<void> {
+		// Record the target the preview was taken for; the result list is only
+		// shown while it still matches the selected target.
+		setPreviewedTarget(target);
 		setMigration(await migrate.mutateAsync({ to: target, dryRun: true }));
 	}
 
 	async function applyMigration(): Promise<void> {
+		setPreviewedTarget(target);
 		setMigration(await migrate.mutateAsync({ to: target }));
 	}
 
@@ -93,7 +98,12 @@ export default function AdminDerivativesPage() {
 						<Select
 							value={target}
 							onValueChange={(value) => {
-								if (value === "global" || value === "sidecar") setTarget(value);
+								if (value === "global" || value === "sidecar") {
+									setTarget(value);
+									// The previewed results belong to the previous target.
+									setPreviewedTarget(null);
+									setMigration(undefined);
+								}
 							}}
 						>
 							<SelectTrigger density="compact" className="w-44" aria-label={m.admin_derivatives_target()}>
@@ -122,7 +132,7 @@ export default function AdminDerivativesPage() {
 						onConfirm={() => detach(applyMigration())}
 					/>
 				</div>
-				{migration && (
+				{migration && previewedTarget === target && (
 					<div className="mt-4 flex flex-col gap-1 text-xs">
 						<span className="text-muted-foreground">{m.admin_derivatives_result()}</span>
 						{migration.items.map((item) => (

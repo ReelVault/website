@@ -13,6 +13,8 @@ beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
 const cleanupCalls: unknown[] = [];
+const migrateCalls: Array<{ to: string; dryRun?: boolean }> = [];
+const FILE_ROW = /file-1/;
 
 function MockAdminPageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
 	return (
@@ -51,6 +53,46 @@ function MockConfirmAction({ trigger, title, onConfirm }: { trigger?: ReactNode;
 	);
 }
 
+/** The Base UI select popup does not open under jsdom; the mock flips the value through the real onValueChange. */
+function MockSelect({
+	value,
+	onValueChange,
+	children,
+}: {
+	value: string;
+	onValueChange: (value: string | null) => void;
+	children: ReactNode;
+}) {
+	return (
+		<div>
+			{children}
+			<button type="button" onClick={() => onValueChange(value === "sidecar" ? "global" : "sidecar")}>
+				Switch destination
+			</button>
+		</div>
+	);
+}
+
+function MockSelectTrigger({ children }: { children?: ReactNode }) {
+	return <div>{children}</div>;
+}
+
+function MockSelectValue() {
+	return null;
+}
+
+function MockSelectContent({ children }: { children: ReactNode }) {
+	return <div>{children}</div>;
+}
+
+function MockSelectGroup({ children }: { children: ReactNode }) {
+	return <div>{children}</div>;
+}
+
+function MockSelectItem({ children }: { children: ReactNode }) {
+	return <div>{children}</div>;
+}
+
 await mock.module("@/client/hooks/use-admin-derivatives", () => ({
 	useDerivativesSummary: () => ({
 		summary: {
@@ -61,7 +103,18 @@ await mock.module("@/client/hooks/use-admin-derivatives", () => ({
 		error: null,
 		refetch: () => Promise.resolve(),
 	}),
-	useMigrateTrickplayStorage: () => ({ isPending: false, mutateAsync: () => Promise.resolve({ dryRun: true, items: [] }) }),
+	useMigrateTrickplayStorage: () => ({
+		isPending: false,
+		mutateAsync: (body: { to: string; dryRun?: boolean }) => {
+			migrateCalls.push(body);
+
+			return Promise.resolve(
+				body.dryRun
+					? { dryRun: true, items: [{ mediaFileId: "file-1", status: "dry-run" as const }] }
+					: { dryRun: false, items: [{ mediaFileId: "file-1", status: "moved" as const }] },
+			);
+		},
+	}),
 	useCleanupOrphanTrickplay: () => ({
 		isPending: false,
 		mutateAsync: (body: { dryRun?: boolean }) => {
@@ -86,11 +139,21 @@ await mock.module("@/components/confirm-action", () => ({
 	ConfirmAction: MockConfirmAction,
 }));
 
+await mock.module("@/components/ui/select", () => ({
+	Select: MockSelect,
+	SelectContent: MockSelectContent,
+	SelectGroup: MockSelectGroup,
+	SelectItem: MockSelectItem,
+	SelectTrigger: MockSelectTrigger,
+	SelectValue: MockSelectValue,
+}));
+
 const { fireEvent, render, waitFor } = await import("@testing-library/react");
 const { default: AdminDerivativesPage } = await import("@/pages/admin/derivatives/derivatives-page");
 
 afterEach(() => {
 	cleanupCalls.length = 0;
+	migrateCalls.length = 0;
 });
 registerDomSuite(() => mock.restore());
 afterAll(() => unregisterDom());
@@ -113,5 +176,34 @@ describe("orphaned trickplay directories", () => {
 
 		expect(cleanupCalls).toEqual([{ dryRun: true }, { paths: ["/orphans/a", "/orphans/b"] }]);
 		expect(deleteButton().disabled).toBe(true);
+	});
+});
+
+describe("trickplay storage migration preview", () => {
+	test("applying sends the same target that was previewed", async () => {
+		const view = render(<AdminDerivativesPage />);
+
+		// The migration section's Preview is the first one on the page.
+		fireEvent.click(view.getAllByRole("button", { name: "Preview" })[0] as HTMLElement);
+		await waitFor(() => expect(view.getByText(FILE_ROW)).toBeTruthy());
+
+		fireEvent.click(view.getByRole("button", { name: "Move trickplay previews?" }));
+
+		await waitFor(() => expect(migrateCalls).toEqual([{ to: "sidecar", dryRun: true }, { to: "sidecar" }]));
+	});
+
+	test("changing the destination hides the preview taken for the previous one", async () => {
+		const view = render(<AdminDerivativesPage />);
+
+		fireEvent.click(view.getAllByRole("button", { name: "Preview" })[0] as HTMLElement);
+		await waitFor(() => expect(view.getByText(FILE_ROW)).toBeTruthy());
+
+		fireEvent.click(view.getByRole("button", { name: "Switch destination" }));
+
+		expect(view.queryByText(FILE_ROW)).toBeNull();
+
+		fireEvent.click(view.getAllByRole("button", { name: "Preview" })[0] as HTMLElement);
+		await waitFor(() => expect(view.getByText(FILE_ROW)).toBeTruthy());
+		expect(migrateCalls.at(-1)).toEqual({ to: "global", dryRun: true });
 	});
 });
