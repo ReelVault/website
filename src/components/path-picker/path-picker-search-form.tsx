@@ -33,6 +33,7 @@ export function PathPickerSearchForm({ activePath, onNavigate }: PathPickerSearc
 					value={inputPath}
 					onChange={handleInputChange}
 					placeholder="/mnt/media/movies"
+					aria-label={m.components_path_picker_select()}
 					font="mono"
 					className=""
 				/>
