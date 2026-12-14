@@ -58,8 +58,9 @@ registerDomSuite();
 
 describe("poster watch status", () => {
 	test("sixty cards that mount together load their status with one request", async () => {
+		const client = new QueryClient();
 		const view = render(
-			<QueryClientProvider client={new QueryClient()}>
+			<QueryClientProvider client={client}>
 				<ul>
 					{TITLE_IDS.map((metadataId) => (
 						<Card key={metadataId} metadataId={metadataId} />
@@ -73,6 +74,9 @@ describe("poster watch status", () => {
 		expect(requests).toEqual([TITLE_IDS]);
 		expect(view.getByTestId("title-1").textContent).toBe("in_progress:40");
 		expect(view.getByTestId("title-2").textContent).toBe("unwatched:none");
+		// All sixty cards read the ONE shared batch entry, not one entry per card.
+		expect(client.getQueryCache().getAll()).toHaveLength(1);
+		expect(client.getQueryCache().getAll()[0]?.queryKey).toEqual(["me", "playback", "progress", "title-state"]);
 	});
 
 	test("a row-carried state seeds the first mount without any request", async () => {

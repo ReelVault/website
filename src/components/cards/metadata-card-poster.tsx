@@ -2,7 +2,7 @@ import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { useWatchStatus } from "@/client/hooks/use-watch-status";
+import { useTitleState } from "@/client/hooks/use-title-state";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
@@ -79,7 +79,7 @@ export function MetadataCardPoster({
 		imageSizes = "(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 300px";
 	}
 
-	const watchStatus = useWatchStatus(metadata.id, metadata.state);
+	const watchStatus = useTitleState(metadata.id, metadata.state) ?? { status: "unwatched" as const, progressPercent: null };
 	const onWatchlistTitle = isOnWatchlist === true ? m.components_on_watchlist_title() : undefined;
 	const watchedTitle = watchStatus.status === "watched" ? m.components_watched_title() : undefined;
 

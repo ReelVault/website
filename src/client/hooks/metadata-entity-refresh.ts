@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { metadataKeys } from "../utils/query-keys";
+import { mePlaybackKeys, metadataKeys } from "../utils/query-keys";
 
 /**
  * Per-title refresh actions. Kept apart from `use-admin-metadata` so user-facing
@@ -28,8 +28,8 @@ function invalidateEntity(queryClient: QueryClient, metadataId: string): Promise
  * Synchronous per-title invalidation for writes that already landed (editor
  * save/delete, merge, split): every cached query whose key carries one of the
  * ids as a segment — byId/details/cast/related/person/collection shapes, the
- * admin editor, and cross-domain keys keyed by the title — plus the admin
- * list. Poster-card sets carry their ids as one array segment
+ * admin editor, and cross-domain keys keyed by the title — plus the shared
+ * card-state batch entry and the admin list. Poster-card sets carry their ids as one array segment
  * (`metadataKeys.cards`), so array segments match element-wise too. Untouched
  * titles and domain-wide lists are left alone, unlike a `metadataKeys.all`
  * blast. List queries keyed by a library/filter object do not carry the id as
@@ -44,6 +44,10 @@ export function invalidateMetadataEntities(queryClient: QueryClient, metadataIds
 		queryClient.invalidateQueries({
 			predicate: (query) => query.queryKey.some(carriesId),
 		}),
+		// Card profile state lives in the one shared batch entry (no per-title
+		// key segment to match), so it invalidates explicitly; its single
+		// refetch refreshes every mounted card at once.
+		queryClient.invalidateQueries({ queryKey: mePlaybackKeys.titleStates() }),
 		queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
 	]);
 }

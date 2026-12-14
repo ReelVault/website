@@ -50,18 +50,21 @@ export function savePlaybackProgress(
 export function usePlaybackMutations(metadataId?: string) {
 	const queryClient = useQueryClient();
 
-	const invalidatePlayback = async () => {
+	// A shared (grid-level) mutation passes the title per call; a title-bound
+	// one falls back to the id it was created with.
+	const invalidatePlayback = async (forMetadataId?: string) => {
+		const targetId = forMetadataId ?? metadataId;
 		const invalidations: Array<Promise<unknown>> = [
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 			queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
 		];
-		if (metadataId) {
+		if (targetId) {
 			invalidations.push(
-				queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: episodeKeys.seriesProgress(metadataId) }),
-				queryClient.invalidateQueries({ queryKey: episodeKeys.upNextAll(metadataId) }),
+				queryClient.invalidateQueries({ queryKey: metadataKeys.details(targetId) }),
+				queryClient.invalidateQueries({ queryKey: episodeKeys.seriesProgress(targetId) }),
+				queryClient.invalidateQueries({ queryKey: episodeKeys.upNextAll(targetId) }),
 			);
 		}
 
@@ -79,23 +82,24 @@ export function usePlaybackMutations(metadataId?: string) {
 	});
 
 	const markAsWatchedMutation = useMutation({
-		mutationFn: ({ mediaFileId, duration }: { mediaFileId: string; duration?: number | null }) =>
+		mutationFn: ({ mediaFileId, duration }: { mediaFileId: string; duration?: number | null; metadataId?: string }) =>
 			reelvault.me.updatePlaybackProgress(mediaFileId, {
 				position: duration && duration > 0 ? duration : Number.MAX_SAFE_INTEGER,
 			}),
-		onSuccess: async () => {
+		onSuccess: async (_result, variables) => {
 			toast.success(m.toast_me_playback_marked_watched());
-			await invalidatePlayback();
+			await invalidatePlayback(variables.metadataId);
 		},
 		onError: (error) => toastError(m.toast_me_playback_mark_watched_failed(), error),
 	});
 
 	// An episode is unmarked on its own: the title-wide reset would clear the whole series.
 	const unmarkWatchedMutation = useMutation({
-		mutationFn: (mediaFileId: string) => reelvault.me.resetPlaybackProgress(mediaFileId, { scope: "file" }),
-		onSuccess: async () => {
+		mutationFn: ({ mediaFileId }: { mediaFileId: string; metadataId?: string }) =>
+			reelvault.me.resetPlaybackProgress(mediaFileId, { scope: "file" }),
+		onSuccess: async (_result, variables) => {
 			toast.success(m.toast_me_playback_unmarked_watched());
-			await invalidatePlayback();
+			await invalidatePlayback(variables.metadataId);
 		},
 		onError: (error) => toastError(m.toast_me_playback_unmark_watched_failed(), error),
 	});
@@ -122,8 +126,11 @@ export function usePlaybackMutations(metadataId?: string) {
 		isMarkingWatched: markAsWatchedMutation.isPending,
 		markingMediaFileId: markAsWatchedMutation.variables?.mediaFileId,
 
-		unmarkWatched: unmarkWatchedMutation.mutateAsync,
+		unmarkWatched: (mediaFileId: string, forMetadataId?: string) =>
+			unmarkWatchedMutation.mutateAsync({ mediaFileId, metadataId: forMetadataId }),
 		isUnmarkingWatched: unmarkWatchedMutation.isPending,
-		unmarkingMediaFileId: unmarkWatchedMutation.variables,
+		unmarkingMediaFileId: unmarkWatchedMutation.variables?.mediaFileId,
+		unmarkingMetadataId: unmarkWatchedMutation.variables?.metadataId,
+		markingMetadataId: markAsWatchedMutation.variables?.metadataId,
 	};
 }

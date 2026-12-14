@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { detach } from "@/lib/detach";
 
@@ -6,7 +7,23 @@ import { detach } from "@/lib/detach";
 const loadRefreshHelpers = () => import("./metadata-entity-refresh");
 
 /** Fetches the helper module on menu-item intent (hover/focus) so the click does not pay the import before any feedback. */
-const warmRefresh = () => detach(loadRefreshHelpers());
+export const warmMetadataRefresh = () => detach(loadRefreshHelpers());
+
+/** Refresh actions for any title, for shared (grid-level) action hosts that do not bind one title. */
+export function refreshMetadataForId(queryClient: QueryClient, metadataId: string): void {
+	detach(async () => {
+		const { refreshMetadataEntity } = await loadRefreshHelpers();
+		await refreshMetadataEntity(queryClient, metadataId);
+	});
+}
+
+/** Artwork refresh for any title; see `refreshMetadataForId`. */
+export function refreshImagesForId(queryClient: QueryClient, metadataId: string): void {
+	detach(async () => {
+		const { refreshMetadataImagesEntity } = await loadRefreshHelpers();
+		await refreshMetadataImagesEntity(queryClient, metadataId);
+	});
+}
 
 /**
  * User-facing refresh actions for one title. The implementation (and its admin
@@ -16,17 +33,8 @@ const warmRefresh = () => detach(loadRefreshHelpers());
 export function useLazyMetadataRefresh(metadataId: string) {
 	const queryClient = useQueryClient();
 
-	const refreshMetadata = () =>
-		detach(async () => {
-			const { refreshMetadataEntity } = await loadRefreshHelpers();
-			await refreshMetadataEntity(queryClient, metadataId);
-		});
+	const refreshMetadata = () => refreshMetadataForId(queryClient, metadataId);
+	const refreshImages = () => refreshImagesForId(queryClient, metadataId);
 
-	const refreshImages = () =>
-		detach(async () => {
-			const { refreshMetadataImagesEntity } = await loadRefreshHelpers();
-			await refreshMetadataImagesEntity(queryClient, metadataId);
-		});
-
-	return { refreshMetadata, refreshImages, warmRefresh };
+	return { refreshMetadata, refreshImages, warmRefresh: warmMetadataRefresh };
 }

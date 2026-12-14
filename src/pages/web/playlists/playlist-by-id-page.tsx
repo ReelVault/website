@@ -18,6 +18,7 @@ import {
 } from "@/client/hooks/use-playlists";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
@@ -162,20 +163,22 @@ export default function PlaylistByIdPage({ id }: { id: string }) {
 						className="mx-auto max-w-xl"
 					/>
 				) : (
-					<DragDropProvider onDragEnd={handleDragEnd}>
-						<ul aria-busy={reorder.isPending} className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
-							{items.map((item, index) => (
-								<PlaylistItemCell
-									key={item.id}
-									item={item}
-									index={index}
-									card={item.metadata}
-									isRemoving={removeItem.isPending}
-									onRemove={() => removeItem.mutate({ playlistId: id, itemId: item.id })}
-								/>
-							))}
-						</ul>
-					</DragDropProvider>
+					<MetadataCardActionsProvider>
+						<DragDropProvider onDragEnd={handleDragEnd}>
+							<ul aria-busy={reorder.isPending} className="poster-shelf lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+								{items.map((item, index) => (
+									<PlaylistItemCell
+										key={item.id}
+										item={item}
+										index={index}
+										card={item.metadata}
+										isRemoving={removeItem.isPending}
+										onRemove={() => removeItem.mutate({ playlistId: id, itemId: item.id })}
+									/>
+								))}
+							</ul>
+						</DragDropProvider>
+					</MetadataCardActionsProvider>
 				)}
 			</main>
 		</div>

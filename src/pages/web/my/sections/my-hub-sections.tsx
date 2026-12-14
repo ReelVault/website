@@ -7,6 +7,7 @@ import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
 import { watchedHistoryQueryOptions } from "@/client/hooks/use-watched-history";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { MetadataCard } from "@/components/cards/metadata-card";
+import { MetadataCardActionsProvider } from "@/components/cards/metadata-card-actions-provider";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -249,11 +250,13 @@ export function RatedTitlesSection() {
 			errorTitle={m.my_hub_rated_error()}
 			skeleton={<PosterRowSkeleton />}
 		>
-			<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-				{items.map(({ card, rating }) => (
-					<MetadataCard key={card.id} metadata={card} fluid caption={ratingBucketLabel(rating)} />
-				))}
-			</div>
+			<MetadataCardActionsProvider>
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+					{items.map(({ card, rating }) => (
+						<MetadataCard key={card.id} metadata={card} fluid caption={ratingBucketLabel(rating)} />
+					))}
+				</div>
+			</MetadataCardActionsProvider>
 		</MyHubSection>
 	);
 }

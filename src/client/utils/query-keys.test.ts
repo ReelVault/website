@@ -39,6 +39,9 @@ describe("query key factories", () => {
 		expect(mePlaybackKeys.suggestionsAll()).toEqual(["me", "playback", "suggestions"]);
 		expect(mePlaybackKeys.progress("meta_123")).toEqual(["me", "playback", "progress", "meta_123"]);
 		expect(mePlaybackKeys.progressAll()).toEqual(["me", "playback", "progress"]);
+		// Card profile state lives in ONE entry nested under progressAll, so a
+		// progress invalidation refetches every card's state with one request.
+		expect(mePlaybackKeys.titleStates()).toEqual(["me", "playback", "progress", "title-state"]);
 		expect(mePlaybackKeys.continueWatching()).toEqual(["me", "playback", "continue-watching"]);
 	});
 
