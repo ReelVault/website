@@ -2,9 +2,15 @@ import type { ResourceActions } from "@reelvault/sdk";
 import { lazy, Suspense } from "react";
 import type { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { type useDetailsMetadata, useMetadataCast } from "@/client/hooks/use-metadata-queries";
+import { AppErrorState } from "@/components/app-states";
+import { PosterRowSkeleton } from "@/components/cards/poster-row";
 import { LazyRender } from "@/components/lazy-render";
+import { QuerySection } from "@/components/query-section";
+import { detach } from "@/lib/detach";
+import { m } from "@/paraglide/messages";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
+import { DetailsSection } from "./components/details-section";
 
 type Metadata = NonNullable<ReturnType<typeof useDetailsMetadata>["data"]>;
 type Layout = ReturnType<typeof useDetailsViewPreferences>;
@@ -68,28 +74,69 @@ function leadingActors(cast: Cast): Cast {
 
 /** The cast list, requested only once its section is about to scroll into view. */
 function CastSection({ metadataId }: { metadataId: string }) {
-	const { data: cast } = useMetadataCast(metadataId);
+	const { data: cast, isPending, isError, error, refetch } = useMetadataCast(metadataId);
 
-	return cast && cast.length > 0 ? (
-		<Suspense fallback={null}>
-			<LazyDetailsCast cast={cast} />
-		</Suspense>
-	) : null;
+	return (
+		<QuerySection
+			data={cast}
+			isPending={isPending}
+			isError={isError}
+			error={error}
+			isEmpty={(loadedCast) => loadedCast.length === 0}
+			loading={
+				<DetailsSection title={m.web_cast_crew()}>
+					<PosterRowSkeleton label={m.components_states_loading()} />
+				</DetailsSection>
+			}
+			errorSlot={
+				<DetailsSection title={m.web_cast_crew()}>
+					<AppErrorState
+						title={m.web_cast_fetch_failed()}
+						description={m.web_check_connection()}
+						error={error}
+						onRetry={() => detach(refetch())}
+					/>
+				</DetailsSection>
+			}
+		>
+			{(loadedCast) => (
+				<Suspense fallback={null}>
+					<LazyDetailsCast cast={loadedCast} />
+				</Suspense>
+			)}
+		</QuerySection>
+	);
 }
 
 /** One "more with this actor" shelf per leading actor; shares the cast request of the cast section. */
 function ActorShelves({ metadataId }: { metadataId: string }) {
-	const { data: cast } = useMetadataCast(metadataId);
+	const { data: cast, isPending, isError, error, refetch } = useMetadataCast(metadataId);
 
-	return leadingActors(cast ?? []).map((actor) => (
-		<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
-			{() => (
-				<Suspense fallback={null}>
-					<LazyDetailsSimilarByActor actor={actor} currentMetadataId={metadataId} />
-				</Suspense>
-			)}
-		</LazyRender>
-	));
+	return (
+		<QuerySection
+			data={cast}
+			isPending={isPending}
+			isError={isError}
+			error={error}
+			onRetry={() => detach(refetch())}
+			errorTitle={m.web_cast_fetch_failed()}
+			errorDescription={m.web_check_connection()}
+			isEmpty={(loadedCast) => leadingActors(loadedCast).length === 0}
+			loading={<PosterRowSkeleton label={m.components_states_loading()} />}
+		>
+			{(loadedCast) =>
+				leadingActors(loadedCast).map((actor) => (
+					<LazyRender key={actor.data?.id} minHeight={320} rootMargin="400px 0px">
+						{() => (
+							<Suspense fallback={null}>
+								<LazyDetailsSimilarByActor actor={actor} currentMetadataId={metadataId} />
+							</Suspense>
+						)}
+					</LazyRender>
+				))
+			}
+		</QuerySection>
+	);
 }
 
 export function DetailsSections({
