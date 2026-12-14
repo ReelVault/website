@@ -42,12 +42,15 @@ export function LogFormattedViewer({ logs }: LogFormattedViewerProps) {
 					const level = log.levelName;
 					const message = log.msg ?? extractErrorMessage(log.err) ?? stringifyLogDetail(log.errorDetails) ?? m.admin_logs_no_message();
 					const errorStack = extractErrorStack(log.err);
+					const detailsId = `log-entry-details-${idx}`;
 
 					return (
 						<div key={`${baseKey}-${occurrence}`} className="hover:bg-muted/30 transition-colors">
 							<Button
 								variant="ghost"
 								onClick={handleToggleExpanded}
+								aria-expanded={isExpanded}
+								aria-controls={isExpanded ? detailsId : undefined}
 								data-index={idx}
 								size="sm"
 								className="w-full justify-start text-left sm:min-h-8"
@@ -66,7 +69,7 @@ export function LogFormattedViewer({ logs }: LogFormattedViewerProps) {
 							</Button>
 
 							{isExpanded && (
-								<div className="border-border bg-muted/20 border-t p-4 text-xs">
+								<div id={detailsId} className="border-border bg-muted/20 border-t p-4 text-xs">
 									{errorStack !== undefined && (
 										<div className="mb-3">
 											<p className="text-destructive mb-1.5 text-xs font-medium">{m.admin_logs_stack_trace()}</p>

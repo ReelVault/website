@@ -51,7 +51,14 @@ export function LogViewerHeader({
 				)}
 				<ConfirmAction
 					trigger={
-						<Button tone="muted" variant="ghost" size="icon-sm" title={m.admin_logs_delete_this_log_file()} disabled={isDeleting}>
+						<Button
+							tone="muted"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={m.admin_logs_delete_this_log_file()}
+							title={m.admin_logs_delete_this_log_file()}
+							disabled={isDeleting}
+						>
 							<Trash2 className="size-3.5" />
 						</Button>
 					}
@@ -65,6 +72,8 @@ export function LogViewerHeader({
 					variant="ghost"
 					size="icon-sm"
 					onClick={onToggleFullscreen}
+					aria-label={isFullscreen ? m.admin_logs_close_fullscreen() : m.admin_logs_fullscreen()}
+					aria-pressed={isFullscreen}
 					title={isFullscreen ? m.admin_logs_close_fullscreen() : m.admin_logs_fullscreen()}
 				>
 					{isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
