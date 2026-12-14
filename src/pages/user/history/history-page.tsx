@@ -12,7 +12,7 @@ import { HistoryExportSection } from "./components/history-export-section";
 import { HistorySkeleton } from "./components/history-skeleton";
 
 export default function HistoryPage() {
-	const { history, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
+	const { history, total, isLoading, error, refetch, clearHistory, isClearing } = useWatchedHistory();
 
 	if (isLoading) {
 		return (
@@ -70,7 +70,7 @@ export default function HistoryPage() {
 				/>
 			) : (
 				<section>
-					<UserSectionTitle title={m.user_last_watch()} description={m.user_history_count({ count: history.length })} />
+					<UserSectionTitle title={m.user_last_watch()} description={m.user_history_count({ count: total })} />
 					<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 						{history.map((item) => (
 							<LazyRender key={item.id} minHeight={176} rootMargin="350px 0px">
