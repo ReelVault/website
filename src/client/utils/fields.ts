@@ -40,30 +40,25 @@ export function defineFields<T>() {
 type MetadataCardProjection = MetadataWithRelation & OptionalNewContentFields;
 
 /**
- * The row a metadata list endpoint returns: the list item. Relations the list row no
- * longer carries stay in the projection strings (the server drops unknown paths) and
- * here as optional legacy fields, so a row that still sends them renders as before
- * and one that does not degrades instead of claiming they exist.
+ * The row a metadata list endpoint returns: the SDK list item — the core title plus
+ * the fragments its `include` actually asked for — with its new-content fields.
  */
 type NewContentFields = Pick<OptionalNewContentFields, "latestMediaCreatedAt" | "newContent">;
 type MetadataListRow = MetadataListItem & NewContentFields;
 
-export type LegacyMetadataRelations = Partial<
-	Pick<MetadataWithRelation, "cast" | "collections" | "companies" | "crew" | "keywords" | "lockedFields" | "providers" | "rating">
->;
-
-/** Relations even the by-id read does not return yet (everything else rides on `include`). */
-export type LegacyMetadataDetailFields = Partial<Pick<MetadataWithRelation, "lockedFields">>;
-
-/** A list projection plus the relations a legacy server may still send. */
-export type SelectListFields<F extends string> = Omit<SelectFields<MetadataListRow, F>, "collections" | "rating"> & LegacyMetadataRelations;
+/**
+ * A list row projected by `fields`: exactly the named paths of the SDK list item.
+ * `rating` rides the `include` fragments rather than the projection, so it stays the
+ * SDK list item's optional fragment instead of a projected required key.
+ */
+export type SelectListFields<F extends string> = Omit<SelectFields<MetadataListRow, F>, "rating"> & Pick<MetadataListItem, "rating">;
 
 /** The metadata a card renders, from a list row or a richer details row. */
 export type MetadataCardMetadata = Omit<
 	RequireFields<MetadataListRow, typeof metadataCardFields>,
-	keyof NewContentFields | "collections" | "genres" | "images" | "rating"
+	keyof NewContentFields | "genres" | "images" | "rating"
 > &
-	LegacyMetadataRelations &
+	Pick<MetadataListItem, "rating"> &
 	Partial<NewContentFields> & {
 		/** `genres` is an include fragment on list rows: present rows render their chips, absent rows render none. */
 		genres?: Array<Pick<MetadataWithRelation["genres"][number], "id" | "name">> | undefined;
@@ -94,7 +89,7 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 /** The projection of a discover shelf: what a poster card renders — the metadata-card shape. */
 export const discoverCardFields = metadataCardFields;
 
-/** The hero of the dashboard also reads the overview and the collection link of its few slides. */
+/** The hero of the dashboard also reads the overview of its few slides. */
 export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 	"id",
 	"type",
@@ -104,7 +99,6 @@ export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 	"rating",
 	"genres.id",
 	"genres.name",
-	"collections.id",
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",
@@ -126,8 +120,6 @@ export const metadataInfoFields = defineFields<MetadataWithRelation & OptionalNe
 	"releaseDate",
 	"genres.id",
 	"genres.name",
-	"collections.id",
-	"collections.name",
 	"images.imageType",
 	"images.data.id",
 	"images.data.updatedAt",

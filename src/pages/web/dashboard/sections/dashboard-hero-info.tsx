@@ -75,20 +75,6 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 
 					<WatchlistButton metadataId={metadata.id} isOnWatchlist={isOnWatchlist} appearance="icon" />
 				</div>
-
-				{(metadata.collections?.length ?? 0) > 0 && (
-					<div className="mt-2">
-						<Button
-							tone="muted"
-							variant="ghost"
-							nativeButton={false}
-							render={<Link to="/collections/$id" params={{ id: metadata.collections?.[0]?.id ?? "#" }} />}
-							size="sm"
-						>
-							{m.web_show_collections()}
-						</Button>
-					</div>
-				)}
 			</SimpleAnimation>
 		</div>
 	);

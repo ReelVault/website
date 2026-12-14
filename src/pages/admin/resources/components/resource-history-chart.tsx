@@ -1,31 +1,15 @@
+import type { AdminResourcesResponseHistoryItem } from "@reelvault/sdk";
 import { useState } from "react";
 import { m } from "@/paraglide/messages";
 import { getLocaleTag } from "@/utils/format-utils";
 
-interface HistoryEntry {
-	id: string | number;
-	timestamp: string;
-	cpu: number;
-	memory: number;
-	disk: number;
-	pressure: string;
-	workersJson?: string;
-}
+type HistoryEntry = AdminResourcesResponseHistoryItem;
 
 const SERIES = [
 	{ key: "cpu", label: m.admin_resources_cpu(), color: "var(--primary)" },
 	{ key: "memory", label: m.admin_resources_memory(), color: "var(--info)" },
 	{ key: "disk", label: m.admin_resource_disk(), color: "var(--warning)" },
 ] as const;
-
-/** Reads a possibly-legacy numeric field without asserting the sample's shape. */
-function readLegacyNumber(container: object, key: string): number | undefined {
-	if (!(key in container)) return undefined;
-
-	const candidate: unknown = Reflect.get(container, key);
-
-	return typeof candidate === "number" && !Number.isNaN(candidate) ? candidate : undefined;
-}
 
 /** workersJson holds a per-worker activity map for the sample — shown as a total. */
 function readWorkerTotal(entry: HistoryEntry): number | undefined {
@@ -49,12 +33,7 @@ function readWorkerTotal(entry: HistoryEntry): number | undefined {
 }
 
 function readSeries(entry: HistoryEntry, key: (typeof SERIES)[number]["key"]): number {
-	const raw = entry[key];
-	if (typeof raw === "number" && !Number.isNaN(raw)) return raw;
-
-	const legacyKey = { cpu: "cpuUsedPercent", memory: "memoryPercent", disk: "diskPercent" }[key];
-
-	return readLegacyNumber(entry, legacyKey) ?? 0;
+	return entry[key];
 }
 
 const CHART_HEIGHT = 176;

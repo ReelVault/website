@@ -1,11 +1,11 @@
 import type { MetadataByIdResponse } from "@reelvault/sdk";
-import type { LegacyMetadataDetailFields } from "@/client/utils/fields";
 
 /**
- * The editor's row: the by-id core plus the include fragments it asks for. `providers`
- * and `lockedFields` have no include yet and stay optional, so every read degrades.
+ * The editor's row: the by-id SDK response — the core row plus the include fragments
+ * it asks for (`externalIds` carries the provider rows). The by-id response carries
+ * no `lockedFields`; the form starts every lock untoggled.
  */
-export type MetadataEditorRow = MetadataByIdResponse & LegacyMetadataDetailFields;
+export type MetadataEditorRow = MetadataByIdResponse;
 
 export interface MetadataFormState {
 	title: string;

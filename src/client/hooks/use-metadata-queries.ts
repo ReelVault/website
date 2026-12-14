@@ -14,7 +14,6 @@ import { reelvault } from "../client";
 import {
 	detailsMetadataFields,
 	discoverCardFields,
-	type LegacyMetadataDetailFields,
 	metadataCardFields,
 	metadataCastFields,
 	metadataDetailsFields,
@@ -41,14 +40,13 @@ export function useMetadata(metadataId: string) {
  * companies, keywords and images included) plus the profile `state`, via the by-id read. Action
  * decisions come from their own by-id `include=actions` query below; smart play, playback progress
  * and the viewer's rating are separate small queries owned by their sections, so the hero paints on
- * this row alone. `providers` has no include yet and stays an optional legacy field.
+ * this row alone. The provider rows ride `include=externalIds`.
  */
-export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> &
-	LegacyMetadataDetailFields & {
-		state?: MetadataState;
-		/** The provider rows ride `include=externalIds`; the SDK types the fragment optional. */
-		externalIds?: MetadataWithRelation["providers"];
-	};
+export type DetailsMetadata = SelectFields<MetadataByIdResponse, typeof detailsMetadataFields> & {
+	state?: MetadataState;
+	/** The provider rows ride `include=externalIds`; the SDK types the fragment optional. */
+	externalIds?: MetadataWithRelation["providers"];
+};
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
 const DETAILS_INCLUDES: MetadataInclude[] = [
@@ -132,7 +130,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 	});
 }
 
-/** A collection row projected like a card, plus the profile state and the relations a legacy server still sends. */
+/** A collection row projected like a card, plus the profile state. */
 export type CollectionMetadataRow = SelectListFields<typeof metadataInfoFields> & { state?: MetadataState };
 
 export const metadataCollectionQueryOptions = (

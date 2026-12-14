@@ -45,7 +45,8 @@ function normalizeReleaseDateSeed(value: string): string {
 /**
  * Form seed built straight from the loaded metadata. `useForm` treats this as
  * the baseline: because the same object shape is passed on every render,
- * `formApi.update` sees no diff and never overwrites in-progress edits.
+ * `formApi.update` sees no diff and never overwrites in-progress edits. The
+ * by-id response carries no `lockedFields`, so every lock starts untoggled.
  */
 export function seedFromMetadata(metadata: MetadataQueryData): {
 	basic: MetadataBasicFields;
@@ -65,7 +66,7 @@ export function seedFromMetadata(metadata: MetadataQueryData): {
 			revenue: metadata.revenue?.toString() ?? "",
 		},
 		overview: metadata.overview ?? "",
-		lockedFields: metadata.lockedFields ?? [],
+		lockedFields: [],
 	};
 }
 
