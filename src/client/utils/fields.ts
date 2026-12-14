@@ -8,6 +8,7 @@ import type {
 	MediaFileListItem,
 	MediaFileWithRelation,
 	MetadataListItem,
+	MetadataNewContentFields,
 	MetadataWithRelation,
 	Person,
 	Profile,
@@ -17,7 +18,6 @@ import type {
 	WatchedHistoryWithRelations,
 	Watchlist,
 } from "@reelvault/sdk";
-import type { OptionalNewContentFields } from "@/utils/new-content-badge";
 
 type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
 	infer Head extends string,
@@ -36,14 +36,14 @@ export function defineFields<T>() {
 	return (...paths: ReadonlyArray<FieldPath<T>>): string => paths.join(",");
 }
 
-/** The optional new-content fields are ignored by older servers and read by newer ones. */
-type MetadataCardProjection = MetadataWithRelation & OptionalNewContentFields;
+/** The card projection: the relation row plus the server's new-content fields. */
+type MetadataCardProjection = MetadataWithRelation & MetadataNewContentFields;
 
 /**
  * The row a metadata list endpoint returns: the SDK list item — the core title plus
  * the fragments its `include` actually asked for — with its new-content fields.
  */
-type NewContentFields = Pick<OptionalNewContentFields, "latestMediaCreatedAt" | "newContent">;
+type NewContentFields = MetadataNewContentFields;
 type MetadataListRow = MetadataListItem & NewContentFields;
 
 /**
@@ -112,7 +112,7 @@ export type DiscoverCardMetadata = SelectListFields<typeof discoverCardFields>;
 /** The row shape of a hero slide. */
 export type DiscoverMetadata = SelectListFields<typeof discoverHeroFields>;
 
-export const metadataInfoFields = defineFields<MetadataWithRelation & OptionalNewContentFields>()(
+export const metadataInfoFields = defineFields<MetadataWithRelation & MetadataNewContentFields>()(
 	"id",
 	"type",
 	"title",

@@ -3,7 +3,8 @@ import type { MetadataByIdResponse } from "@reelvault/sdk";
 /**
  * The editor's row: the by-id SDK response — the core row plus the include fragments
  * it asks for (`externalIds` carries the provider rows). The by-id response carries
- * no `lockedFields`; the form starts every lock untoggled.
+ * no `lockedFields`; the form starts every lock untoggled and only sends the
+ * field when the user actually changed a lock.
  */
 export type MetadataEditorRow = MetadataByIdResponse;
 
