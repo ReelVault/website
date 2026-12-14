@@ -58,6 +58,9 @@ export function LoginVerificationForm({
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		if (verifyMutation.isPending) return;
+		// Mirror the button's completeness gate in the handler itself, so a
+		// submit that bypasses the disabled button cannot send a partial code.
+		if (method === "totp" ? code.length !== 6 : code.length === 0) return;
 
 		detach(verify());
 	};

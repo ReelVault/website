@@ -55,6 +55,7 @@ export default function RegisterPage() {
 
 	const handleRegister = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		if (registerMutation.isPending) return;
 		const formData = new FormData(event.currentTarget);
 		detach(
 			submitRegistration({

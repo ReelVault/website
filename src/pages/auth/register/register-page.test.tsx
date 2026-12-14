@@ -10,20 +10,31 @@ overwriteGetLocale(() => "en");
 
 await mockRouter({ useNavigate: () => mock(() => Promise.resolve()) });
 
+let registerPending = false;
+const registerMutateAsync = mock(() => {
+	registerPending = true;
+
+	return new Promise(() => {
+		// Never settles: the registration stays pending for the whole test.
+	});
+});
+
 await mock.module("@/client/hooks/use-auth", () => ({
 	useRegister: () => ({
-		mutateAsync: mock(() => Promise.resolve()),
+		mutateAsync: registerMutateAsync,
 		isError: false,
-		isPending: false,
+		isPending: registerPending,
 		error: null,
 	}),
 }));
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { default: RegisterPage } = await import("@/pages/auth/register/register-page");
 
 afterEach(() => {
 	cleanup();
+	registerPending = false;
+	registerMutateAsync.mockClear();
 	document.title = "";
 });
 
@@ -38,5 +49,20 @@ describe("register page title", () => {
 		render(<RegisterPage />);
 
 		expect(document.title).toBe("Create account · ReelVault");
+	});
+
+	test("a second submit while the first registration is pending does not register twice", () => {
+		const view = render(<RegisterPage />);
+		const form = view.container.querySelector("form");
+		expect(form).not.toBeNull();
+
+		fireEvent.submit(form as HTMLFormElement);
+		expect(registerMutateAsync).toHaveBeenCalledTimes(1);
+
+		// The pending mutation re-renders the page with `isPending` set, as
+		// React Query does after the first submit starts.
+		view.rerender(<RegisterPage />);
+		fireEvent.submit(form as HTMLFormElement);
+		expect(registerMutateAsync).toHaveBeenCalledTimes(1);
 	});
 });
