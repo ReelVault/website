@@ -49,6 +49,7 @@ export function DetailsCollections({
 			}
 		>
 			<DetailsCarousel
+				label={m.web_series_collection_section()}
 				initialIndex={currentIndex >= 0 ? currentIndex : undefined}
 				items={results.data.map((item, index: number) => {
 					const isCurrent = item.id === metadataId;

@@ -8,6 +8,7 @@ export function DetailsCast({ cast }: { cast: Array<ComponentProps<typeof Person
 	return (
 		<DetailsSection title={m.web_cast_crew()}>
 			<DetailsCarousel
+				label={m.web_cast_crew()}
 				items={cast.map((person) => ({
 					key: `cast-${person.data?.id ?? `${person.character ?? "person"}-${person.data?.name ?? "unknown"}`}`,
 					children: person.data && <PersonCard person={person} />,

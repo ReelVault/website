@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { Carousel, type CarouselApi, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { m } from "@/paraglide/messages";
 
 export function DetailsCarousel({
 	items,
 	initialIndex,
+	label,
 }: {
 	items: Array<{
 		key: string;
 		children: ReactNode;
 	}>;
 	initialIndex?: number;
+	label?: string;
 }) {
 	const setApi = (api: CarouselApi) => {
 		if (api && initialIndex !== undefined) api.scrollTo(initialIndex, true);
@@ -34,8 +37,12 @@ export function DetailsCarousel({
 					</CarouselItem>
 				))}
 			</CarouselContent>
-			<CarouselPrevious size="icon-lg" className="-left-5 hidden sm:flex" />
-			<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" />
+			<CarouselPrevious
+				size="icon-lg"
+				className="-left-5 hidden sm:flex"
+				aria-label={label ? m.common_previous_slide_in({ label }) : undefined}
+			/>
+			<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" aria-label={label ? m.common_next_slide_in({ label }) : undefined} />
 		</Carousel>
 	);
 }
