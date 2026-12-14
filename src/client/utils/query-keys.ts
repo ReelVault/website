@@ -275,6 +275,13 @@ export const pluginKeys = {
 	repositories: () => [...pluginKeys.all, "repositories"] as const,
 	playbackPreRoll: (pluginId: string, mediaFileId: string) => [...pluginKeys.all, "pre-roll", pluginId, mediaFileId] as const,
 	search: (pluginId: string, term: string) => [...pluginKeys.all, "search", pluginId, term] as const,
+	/** Every schema data source of one plugin (prefix for whole-plugin invalidation). */
+	schemaSourceAll: (pluginId: string) => [...pluginKeys.all, "schema-source", pluginId] as const,
+	/** One resolved schema source read (`path` + `query` are the endpoint contract). */
+	schemaSource: (pluginId: string, path: string, query: Record<string, string> | undefined) =>
+		[...pluginKeys.schemaSourceAll(pluginId), path, query] as const,
+	/** Every query variant of one schema source path (prefix for path-scoped invalidation). */
+	schemaSourcePath: (pluginId: string, path: string) => [...pluginKeys.schemaSourceAll(pluginId), path] as const,
 };
 
 export const adminKeys = {

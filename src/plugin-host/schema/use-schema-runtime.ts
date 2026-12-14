@@ -1,22 +1,24 @@
 import type {
 	PluginLocalizedText,
 	PluginSchemaAction,
+	PluginSchemaDataSource,
 	PluginSchemaFieldNode,
 	PluginSchemaNode,
 	PluginUiSchemaSurface,
 } from "@reelvault/sdk/plugin";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
+import { pluginKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { safeInternalPath } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
-import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
+import { lazyTranslateError, lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
 import { usePluginDialogController } from "../plugin-dialog-context";
 import { evaluateCondition, resolveLabel, resolveTemplate, type SchemaScope } from "./binding";
-import { bumpSchemaRefresh, subscribeSchemaRefresh } from "./refresh-bus";
 import { childLists, collectSchemaDefaults, mergeSchemaDefaults } from "./schema-defaults";
 
 export interface SchemaRuntime {
@@ -37,6 +39,33 @@ function toStringRecord(value: unknown): Record<string, string> | undefined {
 	}
 
 	return result;
+}
+
+/** A data source with its templates resolved against one scope snapshot. */
+interface ResolvedSourceSpec {
+	path: string;
+	query: Record<string, string> | undefined;
+}
+
+/** Resolves one source's path/query templates against `scope` (the same resolution the loader always used). */
+function resolveSourceSpec(source: PluginSchemaDataSource, scope: SchemaScope): ResolvedSourceSpec {
+	return {
+		path: String(resolveTemplate(source.path, scope)),
+		query: toStringRecord(resolveTemplate(source.query ?? {}, scope)),
+	};
+}
+
+/** Resolves every declared source of a surface against `scope`. */
+function resolveSourceSpecs(schema: PluginUiSchemaSurface, scope: SchemaScope): Record<string, ResolvedSourceSpec> {
+	const resolved: Record<string, ResolvedSourceSpec> = {};
+	for (const [name, source] of Object.entries(schema.data ?? {})) resolved[name] = resolveSourceSpec(source, scope);
+
+	return resolved;
+}
+
+/** Structural equality of two resolved specs (query key order follows the declared template). */
+function sourceSpecsEqual(left: ResolvedSourceSpec, right: ResolvedSourceSpec): boolean {
+	return left.path === right.path && JSON.stringify(left.query ?? {}) === JSON.stringify(right.query ?? {});
 }
 
 /** Resolves a localized plugin label for toasts/confirmations — module scope: captures nothing. */
@@ -122,29 +151,30 @@ export function useSchemaRuntime(
 ): SchemaRuntime {
 	const navigate = useNavigate();
 	const { openDialog } = usePluginDialogController();
+	const queryClient = useQueryClient();
 
 	const emptyScope: SchemaScope = { form: {}, data: {}, context };
 	const [formValues, setFormValues] = useState<Record<string, unknown>>(() => collectSchemaDefaults(schema.body, emptyScope));
-	const [dataValues, setDataValues] = useState<Record<string, unknown>>({});
-	// The surface is keyed by plugin, so the mount-time load starts already in the loading state.
-	const [dataLoading, setDataLoading] = useState(() => Object.keys(schema.data ?? {}).length > 0);
-	const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
+	/** Submit-validation message (`dataErrors.validation`); source load errors come from the queries below. */
+	const [validationError, setValidationError] = useState<string | undefined>();
 	const [actionPending, setActionPending] = useState(false);
 	// Synchronous mirror of actionPending: a second submit/call/delete in the
 	// same tick (before the disabled state commits) must already be blocked.
 	const activeActionRequestsRef = useRef(0);
-	const scopeRef = useRef<SchemaScope>({ form: formValues, data: dataValues, context });
 	const contextRef = useRef(context);
 	const isMountedRef = useRef(true);
 	/** Fields the user edited — data-driven defaults must never overwrite them. */
 	const touchedFieldsRef = useRef<Set<string>>(new Set());
-	// Monotonic ids so a slower earlier load cannot overwrite a newer one, and an
-	// unmounted surface never writes state. Data is guarded per source: reloading
-	// one source must not discard an in-flight result of another.
-	const loadRequestIdRef = useRef(0);
-	const sourceRequestIdsRef = useRef(new Map<string, number>());
-	// Identifies this surface on the refresh bus.
-	const [surfaceToken] = useState(() => ({}));
+	// The surface is keyed by plugin, so its schema is fixed per mount. Sources are
+	// resolved against this snapshot (mount scope, re-resolved only on refresh):
+	// editing a form field must not refetch a form-parameterized source — the
+	// plugins' explicit `refresh` actions drive that, as before.
+	const [resolvedSources, setResolvedSources] = useState<Record<string, ResolvedSourceSpec>>(() => {
+		const form = collectSchemaDefaults(schema.body, emptyScope);
+
+		return resolveSourceSpecs(schema, { form, data: {}, context });
+	});
+	const resolvedSourcesRef = useRef(resolvedSources);
 
 	useEffect(() => {
 		isMountedRef.current = true;
@@ -154,54 +184,49 @@ export function useSchemaRuntime(
 		};
 	}, []);
 
-	const allSourceNames = Object.keys(schema.data ?? {});
+	const declaredSources = Object.entries(schema.data ?? {});
+	const allSourceNames = declaredSources.map(([name]) => name);
 
-	const loadSources = async (names: string[], scope: SchemaScope): Promise<void> => {
-		const sources = schema.data;
-		if (!sources || names.length === 0) return;
+	// Each source is one cached query keyed by its resolved endpoint, so surfaces
+	// reading the same source share one request and a reopened dialog reuses the
+	// cache until it goes stale or a mutation invalidates it. The query fn throws
+	// the already-translated message: the surface contract is the `dataErrors`
+	// string, and a superseded key's error lands in its own (unobserved) entry.
+	const queries = useQueries({
+		queries: declaredSources.map(([name, declared]) => {
+			const spec = resolvedSources[name] ?? resolveSourceSpec(declared, { form: {}, data: {}, context });
 
-		const requestId = ++loadRequestIdRef.current;
-		const isLatest = (): boolean => isMountedRef.current && requestId === loadRequestIdRef.current;
-		for (const name of names) sourceRequestIdsRef.current.set(name, requestId);
+			return {
+				queryKey: pluginKeys.schemaSource(pluginId, spec.path, spec.query ?? {}),
+				queryFn: async () => {
+					try {
+						// A plugin route with an empty body resolves `undefined`, which
+						// React Query rejects as cache data — normalize it to `null`.
+						const result = await reelvault.plugins.call(pluginId, spec.path, spec.query ? { query: spec.query } : undefined);
 
-		await Promise.all(
-			names.map(async (name) => {
-				const source = sources[name];
-				if (!source) return;
+						return result ?? null;
+					} catch (error) {
+						throw new Error(await lazyTranslateError(error, m.plugins_schema_load_failed()), { cause: error });
+					}
+				},
+				// One attempt, as the hand-rolled loader made: the surface shows the
+				// error instead of silently retrying behind the spinner.
+				retry: false,
+				staleTime: 60_000,
+			};
+		}),
+	});
 
-				const isLatestFor = (): boolean => isMountedRef.current && sourceRequestIdsRef.current.get(name) === requestId;
-
-				try {
-					const query = toStringRecord(resolveTemplate(source.query ?? {}, scope));
-					const path = String(resolveTemplate(source.path, scope));
-					const result = await reelvault.plugins.call(pluginId, path, query ? { query } : undefined);
-					if (!isLatestFor()) return;
-
-					setDataValues((previous) => ({ ...previous, [name]: result }));
-					setDataErrors((previous) => ({ ...previous, [name]: "" }));
-				} catch (error) {
-					if (!isLatestFor()) return;
-
-					// A refresh or unmount during the catalog import makes this
-					// result stale; the guard is checked again after the await.
-					const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_load_failed(), isLatestFor);
-					if (message === null) return;
-
-					setDataErrors((previous) => ({ ...previous, [name]: message }));
-				}
-			}),
-		).finally(() => {
-			if (isLatest()) setDataLoading(false);
-		});
-	};
-
-	/** Shows the loading state, then reloads; a surface without sources never shows it. */
-	const reloadSources = (names: string[], scope: SchemaScope): void => {
-		if (!schema.data || names.length === 0) return;
-
-		setDataLoading(true);
-		detach(loadSources(names, scope));
-	};
+	const dataValues: Record<string, unknown> = {};
+	const dataErrors: Record<string, string> = {};
+	declaredSources.forEach(([name], index) => {
+		const query = queries[index];
+		if (query?.data !== undefined) dataValues[name] = query.data;
+		if (query?.error) dataErrors[name] = query.error instanceof Error ? query.error.message : m.plugins_schema_load_failed();
+	});
+	if (validationError !== undefined) dataErrors[REQUIRED_ERROR_KEY] = validationError;
+	// Any in-flight source read (first load or refresh refetch) shows the spinner.
+	const dataLoading = queries.some((query) => query.isFetching);
 
 	const setField = (name: string, value: unknown): void => {
 		touchedFieldsRef.current.add(name);
@@ -215,20 +240,73 @@ export function useSchemaRuntime(
 	});
 
 	// Defaults referencing `{{data.*}}` cannot resolve at mount; fill them for
-	// untouched fields once (and whenever) the data sources arrive.
+	// untouched fields once (and whenever) the data sources arrive. `dataValues`
+	// is rebuilt from the queries each render, so the effect depends on its
+	// serialized snapshot (stable while the content is) and parses it back; the
+	// merge returns the previous form object unchanged when no default moved, so
+	// React bails out instead of looping.
+	const serializedDataValues = JSON.stringify(dataValues);
 	useEffect(() => {
+		const parsed: unknown = JSON.parse(serializedDataValues);
+		const data = isRecord(parsed) ? parsed : {};
 		setFormValues((previous) =>
-			mergeSchemaDefaults(
-				schema.body,
-				previous,
-				{ form: previous, data: dataValues, context: contextRef.current },
-				touchedFieldsRef.current,
-			),
+			mergeSchemaDefaults(schema.body, previous, { form: previous, data, context: contextRef.current }, touchedFieldsRef.current),
 		);
-	}, [dataValues, schema.body]);
+	}, [schema.body, serializedDataValues]);
 
-	const refresh = (scope: SchemaScope, sources?: string[]): void => {
-		reloadSources(sources && sources.length > 0 ? sources : allSourceNames, scope);
+	/**
+	 * Re-resolves the named sources (or every source when none are named) against
+	 * `scope` and stores the new snapshot. A changed spec fetches under its new key
+	 * on the next render; an unchanged spec is force-refetched by invalidating its
+	 * path. Modes: `local` (explicit refresh action — unchanged paths of this
+	 * surface only), `declared` (a mutation's named refresh list — the previous
+	 * and re-resolved paths of every named source go stale, so sibling surfaces
+	 * holding another query variant of a named path refetch too; names this
+	 * surface does not declare belong to siblings and cannot be mapped to a
+	 * path here, so the plugin's sources go stale as a whole), `all` (a mutation
+	 * without a refresh list — the plugin's sources go stale).
+	 */
+	const refreshSources = (scope: SchemaScope, requested: string[] | undefined, mode: "local" | "declared" | "all"): void => {
+		const declared = schema.data;
+		if (!declared) return;
+
+		const names = requested && requested.length > 0 ? requested : allSourceNames;
+		const specs: Record<string, ResolvedSourceSpec> = {};
+		const unchangedPaths = new Set<string>();
+		const declaredPaths = new Set<string>();
+		let hasUnknown = false;
+		for (const name of names) {
+			const source = declared[name];
+			if (!source) {
+				hasUnknown = true;
+				continue;
+			}
+
+			const spec = resolveSourceSpec(source, scope);
+			specs[name] = spec;
+			const previous = resolvedSourcesRef.current[name];
+			if (previous && sourceSpecsEqual(previous, spec)) unchangedPaths.add(spec.path);
+			declaredPaths.add(spec.path);
+			if (previous) declaredPaths.add(previous.path);
+		}
+
+		if (Object.keys(specs).length > 0) {
+			resolvedSourcesRef.current = { ...resolvedSourcesRef.current, ...specs };
+			setResolvedSources(resolvedSourcesRef.current);
+		}
+
+		if (mode === "all" || (mode === "declared" && hasUnknown)) {
+			detach(queryClient.invalidateQueries({ queryKey: pluginKeys.schemaSourceAll(pluginId) }));
+
+			return;
+		}
+
+		const paths = mode === "declared" ? declaredPaths : unchangedPaths;
+		if (paths.size > 0) {
+			detach(
+				Promise.all([...paths].map((path) => queryClient.invalidateQueries({ queryKey: pluginKeys.schemaSourcePath(pluginId, path) }))),
+			);
+		}
 	};
 
 	/**
@@ -252,8 +330,10 @@ export function useSchemaRuntime(
 			await reelvault.plugins.call(pluginId, path, callOptions);
 			if (action.successToast) toast.success(toastText(action.successToast, scope));
 
-			refresh(scope, action.refresh);
-			bumpSchemaRefresh(surfaceToken);
+			// Fire-and-forget like the reload it replaces: the surface closes now,
+			// sibling surfaces refetch from their invalidated cache entries.
+			if (action.refresh && action.refresh.length > 0) refreshSources(scope, action.refresh, "declared");
+			else refreshSources(scope, undefined, "all");
 			if (action.close) onClose?.();
 		} catch (error) {
 			// The surface can close while the catalog loads; do not toast
@@ -271,14 +351,9 @@ export function useSchemaRuntime(
 	 * blocks the request and names the fields in the surface alert.
 	 */
 	const runSubmit = (action: Extract<PluginSchemaAction, { type: "submit" }>, scope: SchemaScope): Promise<void> | void => {
-		const validationError = submitValidationError(schema, scope);
-		setDataErrors((previous) => {
-			if (validationError !== undefined) return { ...previous, [REQUIRED_ERROR_KEY]: validationError };
-			if (previous[REQUIRED_ERROR_KEY]) return { ...previous, [REQUIRED_ERROR_KEY]: "" };
-
-			return previous;
-		});
-		if (validationError !== undefined) return;
+		const nextValidationError = submitValidationError(schema, scope);
+		setValidationError(nextValidationError);
+		if (nextValidationError !== undefined) return;
 
 		const body = resolveTemplate({ ...scope.form, ...action.body }, scope);
 
@@ -344,7 +419,7 @@ export function useSchemaRuntime(
 				return;
 			}
 			case "refresh":
-				refresh(scope, action.sources);
+				refreshSources(scope, action.sources, "local");
 
 				return;
 			default:
@@ -354,38 +429,29 @@ export function useSchemaRuntime(
 
 	const runActionRef = useRef(runAction);
 
-	// Load data sources, run mount actions once, and refresh when a sibling
-	// surface mutates data (cross-surface consistency).
-	const mountSchema = () => {
+	// Data sources load through their queries above; mount runs only the refresh
+	// actions. Every other action — submit/call/delete included, with or without a
+	// confirmation text — waits for the user: merely opening a surface must never
+	// mutate server state.
+	const mountRefreshActions = () => {
 		const scope: SchemaScope = { form: formValues, data: {}, context };
-		detach(loadSources(allSourceNames, scope));
-		// Only a refresh may run on mount (it reloads the sources just loaded above). Every other
-		// action — submit/call/delete included, with or without a confirmation text — waits for
-		// the user: merely opening a surface must never mutate server state.
 		for (const action of schema.onMount ?? []) {
 			if (action.type === "refresh") detach(Promise.resolve(runActionRef.current(action, scope)));
 		}
 	};
-	const refreshSources = () => {
-		reloadSources(allSourceNames, scopeRef.current);
-	};
 
-	// The mount-only effect below reaches the latest handlers through this ref, so it runs once per mount.
-	const handlersRef = useRef<{ mount: () => void; refresh: () => void } | null>(null);
+	// The mount-only effect below reaches the latest handler through this ref, so it runs once per mount.
+	const handlersRef = useRef<{ mount: () => void } | null>(null);
 	useEffect(() => {
 		runActionRef.current = runAction;
-		scopeRef.current = { form: formValues, data: dataValues, context };
-		handlersRef.current = { mount: mountSchema, refresh: refreshSources };
+		handlersRef.current = { mount: mountRefreshActions };
 	});
 
+	// The surface is keyed by plugin/page/dialog/params (see surface.tsx), so a
+	// new identity remounts it and this runs exactly once per mount.
 	useEffect(() => {
 		handlersRef.current?.mount();
-
-		return subscribeSchemaRefresh((origin) => {
-			// The surface that ran the action already refreshed the sources it named.
-			if (origin !== surfaceToken) handlersRef.current?.refresh();
-		});
-	}, [surfaceToken]);
+	}, []);
 
 	return {
 		scope: { form: formValues, data: dataValues, context },
