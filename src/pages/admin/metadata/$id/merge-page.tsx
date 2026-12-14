@@ -53,6 +53,7 @@ export default function MetadataMergePage() {
 function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string; type: "movie" | "tv_show"; onDone: () => void }) {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedSourceIds, setSelectedSourceIds] = useState<string[]>([]);
+	const [previewedSourceIds, setPreviewedSourceIds] = useState<string[] | null>(null);
 	const debouncedSearch = useDebounce({ value: searchQuery, delay: 350 });
 	const { mergePreviewMutation, mergeMutation } = useAdminMergeSplit(metadataId);
 
@@ -77,13 +78,21 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 	const preview = mergePreviewMutation.data;
 	const canPreview = selectedSourceIds.length > 0;
 	const selectedSourceIdSet = new Set(selectedSourceIds);
+	// The preview belongs to the selection it was taken for; a changed selection
+	// hides it (and its confirmation) until the user previews again.
+	const previewMatchesSelection =
+		previewedSourceIds !== null &&
+		previewedSourceIds.length === selectedSourceIds.length &&
+		previewedSourceIds.every((id) => selectedSourceIdSet.has(id));
 
 	const toggleSource = (id: string) => {
 		setSelectedSourceIds((current) => (current.includes(id) ? current.filter((candidate) => candidate !== id) : [...current, id]));
 	};
 
 	const apply = async () => {
-		await mergeMutation.mutateAsync({ sourceIds: selectedSourceIds });
+		if (!previewedSourceIds) return;
+
+		await mergeMutation.mutateAsync({ sourceIds: previewedSourceIds });
 		onDone();
 	};
 
@@ -135,7 +144,7 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 				<p className="text-muted-foreground text-xs">{m.admin_metadata_merge_audit_note()}</p>
 			</AdminInfoPanel>
 
-			{preview && (
+			{preview && previewMatchesSelection && (
 				<AdminSection title={m.admin_metadata_merge_preview_result({ count: preview.sourceIds.length })} description={preview.summary}>
 					<div className="flex flex-col gap-3">
 						<MergeCountsGrid counts={preview.counts} />
@@ -166,6 +175,7 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 					isPending={mergePreviewMutation.isPending}
 					pendingLabel={m.admin_metadata_previewing()}
 					onClick={() => {
+						setPreviewedSourceIds([...selectedSourceIds]);
 						mergePreviewMutation.mutate({ sourceIds: selectedSourceIds });
 					}}
 				>

@@ -48,12 +48,18 @@ export default function MetadataSplitPage() {
 function MetadataSplitEditor({ metadataId, onDone }: { metadataId: string; onDone: () => void }) {
 	const [mode, setMode] = useState<MetadataSplitBody["mode"]>("library");
 	const [pathPrefix, setPathPrefix] = useState("");
+	const [previewedBody, setPreviewedBody] = useState<MetadataSplitBody | null>(null);
 	const { splitPreviewMutation, splitMutation } = useAdminMergeSplit(metadataId);
 	const body = buildSplitBody(mode, pathPrefix);
 	const preview = splitPreviewMutation.data;
+	// The preview belongs to the body it was taken for; a changed mode or prefix
+	// hides it (and its confirmation) until the user previews again.
+	const previewMatchesBody = previewedBody !== null && previewedBody.mode === body.mode && previewedBody.pathPrefix === body.pathPrefix;
 
 	const apply = async () => {
-		await splitMutation.mutateAsync(body);
+		if (!previewedBody) return;
+
+		await splitMutation.mutateAsync(previewedBody);
 		onDone();
 	};
 
@@ -111,7 +117,7 @@ function MetadataSplitEditor({ metadataId, onDone }: { metadataId: string; onDon
 				)}
 			</AdminFormSection>
 
-			{preview && (
+			{preview && previewMatchesBody && (
 				<AdminSection title={m.admin_metadata_split_preview_result()} description={preview.summary}>
 					<div className="flex flex-col gap-3">
 						<SplitCountsGrid counts={preview.counts} />
@@ -142,7 +148,10 @@ function MetadataSplitEditor({ metadataId, onDone }: { metadataId: string; onDon
 					type="button"
 					isPending={splitPreviewMutation.isPending}
 					pendingLabel={m.admin_metadata_previewing()}
-					onClick={() => splitPreviewMutation.mutate(body)}
+					onClick={() => {
+						setPreviewedBody(body);
+						splitPreviewMutation.mutate(body);
+					}}
 				>
 					{m.admin_metadata_preview()}
 				</AsyncButton>

@@ -233,4 +233,20 @@ describe("metadata pages", () => {
 		await waitFor(() => expect(mergeCalls.some((call) => JSON.stringify(call) === '{"sourceIds":["meta-2"]}')).toBe(true));
 		expect(navigations.at(-1)).toEqual({ to: "/admin/metadata/$id", params: { id: "meta-1" } });
 	});
+
+	test("merge hides the preview and its confirmation when the selection changes after previewing", async () => {
+		const view = render(<MergePage />);
+
+		fireEvent.click(view.getByText("Example Show Duplicate"));
+		fireEvent.click(view.getByRole("button", { name: "Preview changes" }));
+		view.rerender(<MergePage />);
+
+		await waitFor(() => expect(view.getByText("1 titles checked")).toBeTruthy());
+
+		fireEvent.click(view.getByText("Other"));
+
+		expect(view.queryByText("1 titles checked")).toBeNull();
+		expect(view.queryByRole("button", { name: "Merge titles" })).toBeNull();
+		expect(mergeCalls).toHaveLength(1);
+	});
 });

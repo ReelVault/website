@@ -234,4 +234,28 @@ describe("metadata pages", () => {
 		// The confirmation content is lazy and mounts after the click.
 		expect(await view.findByText("Apply this split?")).toBeTruthy();
 	});
+
+	test("split hides the preview when the mode or the path prefix changes after previewing", async () => {
+		const view = render(<SplitPage />);
+
+		fireEvent.click(view.getByRole("button", { name: "Preview changes" }));
+		view.rerender(<SplitPage />);
+
+		await waitFor(() => expect(view.getByText("Proposed groups")).toBeTruthy());
+
+		fireEvent.click(view.getByRole("radio", { name: FOLDER_RADIO }));
+
+		expect(view.queryByText("Proposed groups")).toBeNull();
+		expect(view.queryByRole("button", { name: "Split title" })).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Preview changes" }));
+		view.rerender(<SplitPage />);
+
+		await waitFor(() => expect(view.getByText("Proposed groups")).toBeTruthy());
+
+		fireEvent.change(view.getByLabelText("Path prefix"), { target: { value: "/media/shows" } });
+
+		expect(view.queryByText("Proposed groups")).toBeNull();
+		expect(view.queryByRole("button", { name: "Split title" })).toBeNull();
+	});
 });
