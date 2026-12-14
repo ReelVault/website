@@ -69,6 +69,7 @@ export function MediaFileScanConfig({
 							value={customDuration}
 							onChange={(e) => onCustomDurationChange(e.target.value)}
 							placeholder={m.admin_media_scan_seconds_placeholder()}
+							aria-label={m.admin_media_other_time()}
 							min={1}
 						/>
 					)}
