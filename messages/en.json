@@ -4636,6 +4636,7 @@
 	"user_history_exporting": "Exporting…",
 	"user_history_fetch_failed": "Could not fetch history",
 	"user_history_heading": "History",
+	"user_history_load_more": "Load more history",
 	"user_history_season_episode": "S{season} · E{episode}",
 	"user_history_watched_minutes": "{minutes}m watched",
 	"user_hover_for_time": "Hover over a field to see the time",

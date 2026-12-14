@@ -1,5 +1,5 @@
 import type { DownloadStatus } from "@reelvault/sdk/common";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
@@ -194,8 +194,8 @@ export function DownloadsSection() {
 }
 
 export function HistorySection() {
-	const query = useQuery(watchedHistoryQueryOptions(MY_HUB_HISTORY_LIMIT));
-	const items = query.data?.data ?? [];
+	const query = useInfiniteQuery(watchedHistoryQueryOptions(MY_HUB_HISTORY_LIMIT));
+	const items = query.data?.pages[0]?.data ?? [];
 
 	return (
 		<MyHubSection

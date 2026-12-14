@@ -13,8 +13,6 @@ const noop = () => undefined;
 overwriteGetLocale(() => "en");
 ensureDom();
 
-await mock.module("@/hooks/use-overlay-history", () => ({ useOverlayHistory: () => undefined }));
-
 const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
 const { countAdvancedFilters } = await import("@/pages/web/_libraries/components/library-advanced-filters");
 const { LibraryToolbar } = await import("@/pages/web/_libraries/components/library-toolbar");

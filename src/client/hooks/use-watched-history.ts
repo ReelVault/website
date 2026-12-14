@@ -1,22 +1,32 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchedHistoryFields } from "../utils/fields";
 import { watchedHistoryKeys } from "../utils/query-keys";
 
+/** One cursor page at a time; `limit` is the page size, so a one-page preview never asks for the next page. */
 export const watchedHistoryQueryOptions = (limit = 100) =>
-	queryOptions({
+	infiniteQueryOptions({
 		queryKey: watchedHistoryKeys.list(limit),
-		queryFn: () =>
-			reelvault.me.getWatchedHistory({ limit, fields: watchedHistoryFields, include: ["metadata", "backdrop", "episode", "season"] }),
+		initialPageParam: undefined as string | undefined,
+		queryFn: ({ pageParam }) =>
+			reelvault.me.getWatchedHistory({
+				limit,
+				...(pageParam === undefined ? {} : { cursor: pageParam }),
+				fields: watchedHistoryFields,
+				include: ["metadata", "backdrop", "episode", "season"],
+			}),
+		getNextPageParam: (lastPage) => lastPage.nextCursor,
 		staleTime: 60_000,
 	});
 
 export function useWatchedHistory() {
 	const queryClient = useQueryClient();
 
-	const { data, isLoading, error, refetch } = useQuery(watchedHistoryQueryOptions(100));
+	const { data, isLoading, error, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery(
+		watchedHistoryQueryOptions(100),
+	);
 
 	const clearMutation = useMutation({
 		mutationFn: () => reelvault.me.clearWatchedHistory(),
@@ -27,11 +37,14 @@ export function useWatchedHistory() {
 	});
 
 	return {
-		history: data?.data ?? [],
-		total: data?.total ?? 0,
+		history: data?.pages.flatMap((page) => page.data) ?? [],
+		total: data?.pages[0]?.total ?? 0,
 		isLoading,
 		error,
 		refetch,
+		hasNextPage,
+		isFetchingNextPage,
+		fetchNextPage,
 		clearHistory: clearMutation.mutateAsync,
 		isClearing: clearMutation.isPending,
 	};

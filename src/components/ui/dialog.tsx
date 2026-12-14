@@ -1,13 +1,25 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { usePortalContainer } from "@/components/portal-container-context";
 import { Button } from "@/components/ui/button";
+import { overlayHistoryCloseDetails, useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-	return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+function Dialog({ open: openProp, defaultOpen, onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+	const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
+	const open = openProp ?? internalOpen;
+	const handleOpenChange = (nextOpen: boolean, details: DialogPrimitive.Root.ChangeEventDetails) => {
+		if (openProp === undefined) setInternalOpen(nextOpen);
+		onOpenChange?.(nextOpen, details);
+	};
+	useOverlayHistory(open, () => {
+		if (openProp === undefined) setInternalOpen(false);
+		onOpenChange?.(false, overlayHistoryCloseDetails());
+	});
+
+	return <DialogPrimitive.Root data-slot="dialog" {...props} open={open} onOpenChange={handleOpenChange} />;
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {

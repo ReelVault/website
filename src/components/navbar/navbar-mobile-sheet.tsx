@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LogOut, Menu, User } from "lucide-react";
-import { useOverlayHistory } from "@/hooks/use-overlay-history";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
@@ -32,7 +31,6 @@ function closeSheet() {
 export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 	const open = useNavbarMobileMenu();
 	const { profileName, avatarUrl, policy, links, logout, isLoggingOut } = useProfileMenu();
-	useOverlayHistory(open, closeSheet);
 
 	return (
 		<Sheet open={open} onOpenChange={setNavbarMobileMenuOpen}>
