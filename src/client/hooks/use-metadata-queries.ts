@@ -110,18 +110,22 @@ export function useMetadataRelated(metadataId: string, options?: { enabled?: boo
 export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?: boolean }) {
 	return useQuery({
 		queryKey: metadataKeys.similarByActor(actorId),
-		queryFn: async () => {
-			if (!actorId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
+		queryFn: () => {
+			if (!actorId) return Promise.resolve({ data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false });
 
-			const page = await reelvault.metadata.getAll({
-				castIds: actorId,
-				fields: metadataCardFields,
-				include: CARD_INCLUDES,
-				sortBy: "castOrder",
-				sortOrder: "asc",
-			});
-
-			return page;
+			// The rail presents the actor's filmography in full, so a default
+			// first page must not truncate it.
+			return fetchAllPages((page) =>
+				reelvault.metadata.getAll({
+					castIds: actorId,
+					fields: metadataCardFields,
+					include: CARD_INCLUDES,
+					sortBy: "castOrder",
+					sortOrder: "asc",
+					limit: 100,
+					page,
+				}),
+			);
 		},
 		enabled: (options?.enabled ?? true) && Boolean(actorId),
 		staleTime: 1000 * 60 * 60,
@@ -140,17 +144,20 @@ export const metadataCollectionQueryOptions = (
 
 	return queryOptions({
 		queryKey: metadataKeys.collection(collectionId, sortBy, sortOrder),
-		queryFn: async (): Promise<PaginatedResponse<CollectionMetadataRow>> => {
-			const page = await reelvault.metadata.getAll({
-				collectionIds: collectionId,
-				fields: metadataInfoFields,
-				include: CARD_INCLUDES,
-				sortBy,
-				sortOrder,
-			});
-
-			return page;
-		},
+		// The collection page, timeline and playback order all treat this as
+		// the whole collection, so a default first page must not truncate it.
+		queryFn: async (): Promise<PaginatedResponse<CollectionMetadataRow>> =>
+			fetchAllPages((page) =>
+				reelvault.metadata.getAll({
+					collectionIds: collectionId,
+					fields: metadataInfoFields,
+					include: CARD_INCLUDES,
+					sortBy,
+					sortOrder,
+					limit: 100,
+					page,
+				}),
+			),
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 60,
 	});

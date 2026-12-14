@@ -1,5 +1,7 @@
-import { describe, expect, mock, test } from "bun:test";
-import { QueryClient } from "@tanstack/react-query";
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactNode } from "react";
+import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 const detailsCalls: Array<{ id: string; query: unknown }> = [];
 
@@ -7,6 +9,8 @@ interface FakePersonQuery {
 	page?: number;
 	limit?: number;
 	personIds?: string;
+	castIds?: string;
+	collectionIds?: string;
 	sortBy?: string;
 	sortOrder?: string;
 	fields?: string;
@@ -44,7 +48,19 @@ await mock.module("@/client/client", () => ({
 	},
 }));
 
-const { detailsMetadataQueryOptions, metadataPersonQueryOptions } = await import("@/client/hooks/use-metadata-queries");
+ensureDom();
+
+const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
+const { detailsMetadataQueryOptions, metadataCollectionQueryOptions, metadataPersonQueryOptions, useMetadataSimilarByActor } = await import(
+	"@/client/hooks/use-metadata-queries"
+);
+
+afterEach(() => cleanup());
+registerDomSuite(() => mock.restore());
+
+function wrapper({ children }: { children: ReactNode }) {
+	return createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }, children);
+}
 
 const client = new QueryClient();
 const signal = () => new AbortController().signal;
@@ -82,5 +98,45 @@ describe("details hero query", () => {
 			expect(request.sortBy).toBe("releaseDate");
 			expect(request.sortOrder).toBe("desc");
 		}
+	});
+
+	test("collection items read past the limit instead of truncating at 100 titles", async () => {
+		personRequests.length = 0;
+		const options = metadataCollectionQueryOptions("collection-1");
+		const page = (await options.queryFn?.({ client, queryKey: options.queryKey, signal: signal(), meta: undefined })) as {
+			data: Array<{ id: string }>;
+		};
+
+		expect(page.data).toHaveLength(PERSON_TOTAL);
+		expect(page.data.at(-1)?.id).toBe("title-150");
+		expect(personRequests.map((request) => request.page)).toEqual([1, 2]);
+		expect(personRequests.map((request) => request.limit)).toEqual([100, 100]);
+		for (const request of personRequests) {
+			expect(request.collectionIds).toBe("collection-1");
+		}
+	});
+
+	test("more-by-actor reads past the limit instead of truncating at 100 titles", async () => {
+		personRequests.length = 0;
+		const { result } = renderHook(() => useMetadataSimilarByActor("actor-1"), { wrapper });
+
+		await waitFor(() => expect(result.current.data?.data).toHaveLength(PERSON_TOTAL));
+		expect(result.current.data?.data.at(-1)?.id).toBe("title-150");
+		expect(personRequests.map((request) => request.page)).toEqual([1, 2]);
+		expect(personRequests.map((request) => request.limit)).toEqual([100, 100]);
+		for (const request of personRequests) {
+			expect(request.castIds).toBe("actor-1");
+			expect(request.sortBy).toBe("castOrder");
+			expect(request.sortOrder).toBe("asc");
+		}
+	});
+
+	test("more-by-actor without an actor stays disabled and sends no request", async () => {
+		personRequests.length = 0;
+		const { result } = renderHook(() => useMetadataSimilarByActor(undefined), { wrapper });
+
+		await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
+		expect(result.current.data).toBeUndefined();
+		expect(personRequests).toEqual([]);
 	});
 });
