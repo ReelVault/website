@@ -7,6 +7,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 /** A show with one regular season has no season level to pick: episodes render directly. */
 
 let currentSeasons: SeasonWithEpisodes[] = [];
+let currentProfile: { id: string } | null = { id: "profile-1" };
 let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 
 beforeAll(() => ensureDom());
@@ -26,6 +27,7 @@ beforeEach(() => {
 	Object.defineProperty(globalThis, "localStorage", { value: testStorage, configurable: true, writable: true });
 	currentProgress = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 	currentSeasons = [];
+	currentProfile = { id: "profile-1" };
 });
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
@@ -74,7 +76,7 @@ await mock.module("@/client/hooks/use-me-playback", () => ({
 	usePlaybackProgress: () => ({ data: currentProgress }),
 	usePlaybackMutations: () => ({ setWatchState: () => undefined, isSettingWatchState: false }),
 }));
-await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: { id: "profile-1" } }) }));
+await mock.module("@/client/hooks/use-current-profile", () => ({ useCurrentUser: () => ({ profile: currentProfile }) }));
 await mock.module("@/components/lazy-dialogs", () => ({ LazySeasonDownloadDialog: MockLazySeasonDownloadDialog }));
 await mock.module("@/components/ui/scroll-area", () => ({ ScrollArea: MockScrollArea, ScrollBar: MockScrollBar }));
 await mock.module("@/hooks/use-in-view", () => ({ useInView: () => ({ ref: () => undefined, inView: true }) }));
@@ -248,5 +250,28 @@ describe("details seasons", () => {
 		expect(second.textContent).toContain("S2");
 		expect(second.textContent).toContain("1/2");
 		expect(second.querySelector("svg")).toBeNull();
+	});
+
+	test("a saved season is picked up when the profile resolves after mount", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1"])];
+		storageValues.set("reelvault:season:profile-1:title-late-profile", "s2");
+		currentProfile = null;
+
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = render(
+			<QueryClientProvider client={client}>
+				<DetailsSeasons metadataId="title-late-profile" />
+			</QueryClientProvider>,
+		);
+		expect(episodeLists(view.container)).toEqual(["S1E1"]);
+
+		currentProfile = { id: "profile-1" };
+		view.rerender(
+			<QueryClientProvider client={client}>
+				<DetailsSeasons metadataId="title-late-profile" />
+			</QueryClientProvider>,
+		);
+
+		expect(episodeLists(view.container)).toEqual(["S2E1"]);
 	});
 });

@@ -132,14 +132,15 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 	// Profile-scoped: the picked season belongs to the profile, not the device.
 	const storageKey = `reelvault:season:${profile?.id ?? "none"}:${metadataId}`;
 
-	// Read the saved choice once (lazy init — SPA, no hydration); the season is derived:
-	// user choice → localStorage → season 1. A dead choice falls back to the default.
-	const [storedSeasonId] = useState(() => localStorage.getItem(storageKey));
+	// The season is derived: user choice → localStorage → season 1. A dead choice falls back to the
+	// default. Storage is read here, per render, because the profile-scoped key can change after
+	// mount when /me resolves; a value read once at mount would stay under the "none" key.
 	const [pickedSeasonId, setPickedSeasonId] = useState<string | null>(null);
 
 	const resolveSelectedSeasonId = (): string | null => {
 		if (isKnownSeason(seasons, pickedSeasonId)) return pickedSeasonId;
 
+		const storedSeasonId = localStorage.getItem(storageKey);
 		if (isKnownSeason(seasons, storedSeasonId)) return storedSeasonId;
 
 		return defaultSeasonId;
