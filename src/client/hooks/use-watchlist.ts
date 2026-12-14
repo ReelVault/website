@@ -124,6 +124,7 @@ export function useIsOnWatchlist(metadataId: string, state?: MetadataState) {
 	return {
 		isOnWatchlist: query.data ?? false,
 		isLoading: query.isLoading,
+		isError: query.isError && query.data === undefined,
 	};
 }
 

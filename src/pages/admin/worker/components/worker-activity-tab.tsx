@@ -27,7 +27,7 @@ export function WorkerActivityTab({
 	autoRefresh: boolean;
 	activeOperations: WorkerOperation[];
 	activeTotal: number;
-	activeStatus: { isLoading: boolean; isError: boolean };
+	activeStatus: { isLoading: boolean; isError: boolean; hasData: boolean; onRetry: () => void };
 	onInspect: (operation: WorkerOperation | null) => void;
 }) {
 	const statsQuery = useWorkerStats(autoRefresh);
@@ -71,11 +71,15 @@ export function WorkerActivityTab({
 						</div>
 					)}
 
-					{activeStatus.isError && (
-						<AppErrorState title={m.admin_worker_active_ops_error()} description={m.admin_worker_failed_to_fetch_active()} />
+					{activeStatus.isError && !activeStatus.hasData && (
+						<AppErrorState
+							title={m.admin_worker_active_ops_error()}
+							description={m.admin_worker_failed_to_fetch_active()}
+							onRetry={activeStatus.onRetry}
+						/>
 					)}
 
-					{!(activeStatus.isLoading || activeStatus.isError) && activeOperations.length === 0 && (
+					{!(activeStatus.isLoading || (activeStatus.isError && !activeStatus.hasData)) && activeOperations.length === 0 && (
 						<AppEmptyState
 							icon={CheckCircle2}
 							title={m.admin_workers_no_active_ops_in_queue()}

@@ -17,11 +17,13 @@ export function WatchlistButton({
 	isOnWatchlist,
 	appearance = "labeled",
 	className,
+	disabled = false,
 }: {
 	metadataId: string;
 	isOnWatchlist: boolean;
 	appearance?: "labeled" | "icon";
 	className?: string;
+	disabled?: boolean;
 }) {
 	const watchlistToggle = useWatchlistToggle();
 	const label = isOnWatchlist ? m.components_remove_from_list() : m.components_add_to_list();
@@ -44,7 +46,7 @@ export function WatchlistButton({
 							type="button"
 							variant={isOnWatchlist ? "primary-outline" : "outline"}
 							size="icon-lg"
-							disabled={watchlistToggle.isPending}
+							disabled={disabled || watchlistToggle.isPending}
 							onClick={handleClick}
 							aria-pressed={isOnWatchlist}
 							aria-label={label}
@@ -66,7 +68,7 @@ export function WatchlistButton({
 			title={m.web_my_list_button()}
 			aria-label={label}
 			aria-pressed={isOnWatchlist}
-			disabled={watchlistToggle.isPending}
+			disabled={disabled || watchlistToggle.isPending}
 			onClick={handleClick}
 			variant="outline"
 			size={isOnWatchlist ? "icon-lg" : "lg"}

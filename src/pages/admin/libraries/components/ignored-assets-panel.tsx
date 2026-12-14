@@ -15,7 +15,7 @@ export function IgnoredAssetsPanel({ libraryId, onClose }: { libraryId: string; 
 	let assetsBody: ReactNode;
 	if (isLoading) {
 		assetsBody = <AppLoadingState />;
-	} else if (isError) {
+	} else if (isError && assets === undefined) {
 		assetsBody = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else if (!assets || assets.length === 0) {
 		assetsBody = (

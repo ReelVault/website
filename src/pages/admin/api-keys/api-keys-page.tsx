@@ -41,7 +41,7 @@ export default function AdminApiKeysPage() {
 				<ApiKeySecretPanel secret={rotatedSecret} title={m.admin_api_keys_rotated_title()} onDone={() => setRotatedSecret(null)} />
 			)}
 
-			{query.apiKeysQuery.isError ? (
+			{query.apiKeysQuery.isError && query.apiKeysQuery.data === undefined ? (
 				<AdminSection>
 					<AppErrorState title={m.admin_api_keys_heading()} onRetry={() => detach(() => query.apiKeysQuery.refetch())} />
 				</AdminSection>

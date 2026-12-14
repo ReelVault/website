@@ -51,7 +51,7 @@ export default function AdminResourcesPage() {
 				<Skeleton className="h-64" />
 			</div>
 		);
-	} else if (resourcesQuery.isError) {
+	} else if (resourcesQuery.isError && data === undefined) {
 		content = (
 			<AppErrorState
 				title={m.admin_resources_failed_to_fetch_data()}

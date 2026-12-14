@@ -74,7 +74,7 @@ export default function UpcomingPage() {
 
 				{query.isLoading && <AppLoadingState />}
 
-				{query.isError && (
+				{query.isError && query.data === undefined && (
 					<AppErrorState
 						title={m.web_upcoming_fetch_failed()}
 						description={null}
@@ -85,7 +85,7 @@ export default function UpcomingPage() {
 					/>
 				)}
 
-				{!(query.isLoading || query.isError) && groups.length === 0 && (
+				{!(query.isLoading || (query.isError && query.data === undefined)) && groups.length === 0 && (
 					<AppEmptyState
 						title={m.web_upcoming_empty()}
 						description={m.web_upcoming_empty_hint()}

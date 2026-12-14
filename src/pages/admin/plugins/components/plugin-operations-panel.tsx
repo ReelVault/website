@@ -49,7 +49,7 @@ export function PluginOperationsPanel({ pluginId }: { pluginId: string }) {
 
 				{statsQuery.isLoading && <AppLoadingState label={m.admin_plugins_operations_loading()} className="min-h-24" />}
 
-				{statsQuery.isError && (
+				{statsQuery.isError && statsQuery.data === undefined && (
 					<AppErrorState
 						title={m.admin_plugins_operations_failed_to_load()}
 						error={statsQuery.error}

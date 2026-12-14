@@ -56,7 +56,7 @@ function BackupsContent({
 				))}
 			</div>
 		);
-	} else if (backupsQuery.isError) {
+	} else if (backupsQuery.isError && backupsQuery.data === undefined) {
 		backupsContent = <AppErrorState title={m.admin_database_failed_to_fetch_list()} error={backupsQuery.error} onRetry={onRetry} />;
 	} else if (backups.length === 0) {
 		backupsContent = <AppEmptyState title={m.admin_database_no_backups()} description={m.admin_database_first_snapshot_hint()} />;

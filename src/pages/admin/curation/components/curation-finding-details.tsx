@@ -47,7 +47,7 @@ function CandidateResults({ libraryId, filePath }: { libraryId: string; filePath
 	const { data, isLoading, isError, error, refetch } = useCurationCandidates(libraryId, filePath);
 
 	if (isLoading) return <AppLoadingState className="min-h-16" />;
-	if (isError) return <AppErrorState error={error} onRetry={() => detach(refetch())} />;
+	if (isError && data === undefined) return <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	if (!data || data.searchTitle === null) {
 		return <p className="text-muted-foreground text-xs">{m.admin_libraries_finding_candidates_nothing_searched()}</p>;
 	}

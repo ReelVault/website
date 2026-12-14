@@ -118,7 +118,7 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 				<div className="flex flex-col gap-2">
 					{candidatesQuery.isLoading && <SkeletonList count={3} itemClassName="h-16 w-full rounded-xl" />}
 
-					{candidatesQuery.isError && (
+					{candidatesQuery.isError && candidatesQuery.data === undefined && (
 						<div className="border-destructive/30 bg-destructive/10 text-destructive rounded-xl border p-4 text-center text-sm">
 							{m.admin_metadata_search_error()}{" "}
 							<button
@@ -131,7 +131,7 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 						</div>
 					)}
 
-					{!(candidatesQuery.isLoading || candidatesQuery.isError) && candidates.length === 0 && (
+					{!(candidatesQuery.isLoading || (candidatesQuery.isError && candidatesQuery.data === undefined)) && candidates.length === 0 && (
 						<AppEmptyState
 							title={searchQuery ? m.admin_metadata_no_same_type_matches() : m.admin_metadata_find_duplicate_hint()}
 							className="min-h-0"

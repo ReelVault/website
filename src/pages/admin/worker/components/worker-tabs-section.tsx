@@ -112,6 +112,8 @@ export function WorkerTabsSection({
 						tasks={tasks}
 						isLoading={statsQuery.isLoading}
 						isError={statsQuery.isError}
+						hasData={statsQuery.data !== undefined}
+						onRetry={() => detach(statsQuery.refetch())}
 						activeOperations={activeOperations}
 					/>
 				</div>
@@ -122,7 +124,12 @@ export function WorkerTabsSection({
 					<LazyWorkerActivityTab
 						autoRefresh={autoRefresh}
 						activeOperations={activeOperations}
-						activeStatus={{ isLoading: activeOperationsQuery.isLoading, isError: activeOperationsQuery.isError }}
+						activeStatus={{
+							isLoading: activeOperationsQuery.isLoading,
+							isError: activeOperationsQuery.isError,
+							hasData: activeOperationsQuery.data !== undefined,
+							onRetry: () => detach(activeOperationsQuery.refetch()),
+						}}
 						activeTotal={activeOperationsTotal}
 						onInspect={setInspectingOperation}
 					/>

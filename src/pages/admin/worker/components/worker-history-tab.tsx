@@ -52,7 +52,11 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 		totals.failed += worker.stats.failed;
 	}
 
-	const historyStatus = { isLoading: operationsQuery.isLoading, isError: operationsQuery.isError };
+	const historyStatus = {
+		isLoading: operationsQuery.isLoading,
+		isError: operationsQuery.isError,
+		hasData: operationsQuery.data !== undefined,
+	};
 	const filters = [
 		{ value: "all", label: m.common_all(), count: total },
 		{ value: "pending", label: m.admin_workers_queued(), count: totals.waiting },
@@ -89,9 +93,15 @@ export function WorkerHistoryTab({ autoRefresh, onInspect }: { autoRefresh: bool
 					</div>
 				)}
 
-				{historyStatus.isError && <AppErrorState title={m.admin_worker_data_error()} description={m.admin_worker_failed_to_fetch_list()} />}
+				{historyStatus.isError && !historyStatus.hasData && (
+					<AppErrorState
+						title={m.admin_worker_data_error()}
+						description={m.admin_worker_failed_to_fetch_list()}
+						onRetry={() => detach(operationsQuery.refetch())}
+					/>
+				)}
 
-				{!(historyStatus.isLoading || historyStatus.isError) && operations.length === 0 && (
+				{!(historyStatus.isLoading || (historyStatus.isError && !historyStatus.hasData)) && operations.length === 0 && (
 					<AppEmptyState
 						title={m.admin_workers_no_history()}
 						description={m.admin_worker_no_matching_ops()}

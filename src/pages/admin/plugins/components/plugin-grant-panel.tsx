@@ -66,7 +66,7 @@ export function PluginGrantPanel({ pluginId, errorCode }: { pluginId: string; er
 
 				{grantQuery.isLoading && <AppLoadingState label={m.admin_plugins_grant_loading()} className="min-h-24" />}
 
-				{grantQuery.isError && (
+				{grantQuery.isError && grantQuery.data === undefined && (
 					<AppErrorState
 						title={m.admin_plugins_grant_failed_to_load()}
 						error={grantQuery.error}

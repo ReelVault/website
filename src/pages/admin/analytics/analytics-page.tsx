@@ -80,7 +80,7 @@ export default function AdminAnalyticsPage() {
 		);
 	}
 
-	if (analyticsQuery.isError || !data) {
+	if (!data) {
 		return (
 			<div className="flex flex-col gap-6">
 				{header}

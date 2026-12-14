@@ -18,7 +18,7 @@ const setPage = mock((_value: number) => undefined);
 const refetch = mock(() => Promise.resolve());
 
 interface PageState {
-	query: { isLoading: boolean; isError: boolean; error: Error | null; refetch: () => Promise<unknown> };
+	query: { isLoading: boolean; isError: boolean; error: Error | null; data: unknown; refetch: () => Promise<unknown> };
 	groups: UpcomingDayGroup[];
 	filters: { from: string; to: string; libraryId?: string; type: "any" | "movie" | "episode" };
 	page: number;
@@ -49,7 +49,7 @@ await mock.module("@/client/hooks/use-discover-card-target", () => ({
 const UpcomingPage = (await import("@/pages/web/upcoming/upcoming-page")).default;
 
 const baseState = (): PageState => ({
-	query: { isLoading: false, isError: false, error: null, refetch },
+	query: { isLoading: false, isError: false, error: null, data: { data: [] }, refetch },
 	groups: [
 		{
 			day: "2026-12-20",
@@ -166,10 +166,19 @@ describe("upcoming page", () => {
 		expect(view.baseElement.querySelector('a[href="/discovery"]')).not.toBeNull();
 		cleanup();
 
-		state = { ...baseState(), groups: [], query: { isLoading: false, isError: true, error: new Error("boom"), refetch } };
+		state = { ...baseState(), groups: [], query: { isLoading: false, isError: true, error: new Error("boom"), data: undefined, refetch } };
 		view = renderPage();
 		await waitFor(() => expect(within(view.baseElement).getByText("Could not load upcoming titles.")).not.toBeNull());
 		fireEvent.click(within(view.baseElement).getByRole("button", { name: "Try again" }));
 		expect(refetch).toHaveBeenCalled();
+	});
+
+	test("a failed refetch keeps the cached groups without an error state", async () => {
+		state = { ...baseState(), query: { isLoading: false, isError: true, error: new Error("boom"), data: { data: [] }, refetch } };
+		const view = renderPage();
+		const body = view.baseElement;
+		await waitFor(() => expect(within(body).getByText("Premiere")).not.toBeNull());
+
+		expect(within(body).queryByText("Could not load upcoming titles.")).toBeNull();
 	});
 });

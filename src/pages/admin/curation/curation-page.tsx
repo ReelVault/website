@@ -177,6 +177,7 @@ function CurationSelectionBar({
 function CurationFindingsView({
 	isLoading,
 	isError,
+	hasData,
 	error,
 	items,
 	selected,
@@ -189,6 +190,7 @@ function CurationFindingsView({
 }: {
 	isLoading: boolean;
 	isError: boolean;
+	hasData: boolean;
 	error: CurationFindingsState["error"];
 	items: CurationFinding[];
 	selected: Set<string>;
@@ -200,7 +202,7 @@ function CurationFindingsView({
 	onRetry: () => void;
 }) {
 	if (isLoading) return <AppLoadingState />;
-	if (isError) return <AppErrorState error={error} onRetry={onRetry} />;
+	if (isError && !hasData) return <AppErrorState error={error} onRetry={onRetry} />;
 	if (items.length === 0) {
 		return <AppEmptyState icon={FileQuestion} title={m.admin_curation_empty()} description={m.admin_curation_empty_description()} />;
 	}
@@ -415,6 +417,7 @@ export default function CurationPage() {
 			<CurationFindingsView
 				isLoading={isLoading}
 				isError={isError}
+				hasData={data !== undefined}
 				error={error}
 				items={items}
 				selected={new Set(selected.map((item) => findingKey(item)))}

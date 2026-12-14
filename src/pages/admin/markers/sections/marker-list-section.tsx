@@ -1,6 +1,6 @@
 import type { MediaMarker } from "@reelvault/sdk";
 import type { ReactNode } from "react";
-import { AppEmptyState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -10,6 +10,10 @@ const SKELETON_KEYS = ["1", "2", "3", "4", "5"] as const;
 
 interface MarkerListSectionProps {
 	isLoading: boolean;
+	isError: boolean;
+	hasData: boolean;
+	error: Error | null;
+	onRetry: () => void;
 	filteredMarkers: MediaMarker[];
 	search: string;
 	typeFilter: string;
@@ -21,6 +25,10 @@ interface MarkerListSectionProps {
 
 export function MarkerListSection({
 	isLoading,
+	isError,
+	hasData,
+	error,
+	onRetry,
 	filteredMarkers,
 	search,
 	typeFilter,
@@ -40,6 +48,15 @@ export function MarkerListSection({
 					<Skeleton key={key} className="h-20" />
 				))}
 			</div>
+		);
+	} else if (isError && !hasData) {
+		sectionBody = (
+			<AppErrorState
+				title={m.admin_markers_failed_to_fetch()}
+				description={m.admin_markers_check_permissions()}
+				error={error}
+				onRetry={onRetry}
+			/>
 		);
 	} else if (filteredMarkers.length === 0) {
 		sectionBody = <AppEmptyState title={m.admin_markers_none_registered()} description={emptyDescription} />;

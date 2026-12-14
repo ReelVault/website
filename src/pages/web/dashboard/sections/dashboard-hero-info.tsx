@@ -20,7 +20,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 	const watchStatus = useWatchStatus(metadata.id);
 	const watched = isTitleWatched({ status: watchStatus.status });
 
-	const { isOnWatchlist } = useIsOnWatchlist(metadata.id);
+	const { isOnWatchlist, isError: watchlistError } = useIsOnWatchlist(metadata.id);
 
 	return (
 		<div className="relative flex h-full items-center">
@@ -73,7 +73,7 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 						{m.common_details()}
 					</Button>
 
-					<WatchlistButton metadataId={metadata.id} isOnWatchlist={isOnWatchlist} appearance="icon" />
+					<WatchlistButton metadataId={metadata.id} isOnWatchlist={isOnWatchlist} appearance="icon" disabled={watchlistError} />
 				</div>
 			</SimpleAnimation>
 		</div>

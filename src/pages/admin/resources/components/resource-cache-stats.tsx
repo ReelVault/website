@@ -39,7 +39,7 @@ export function ResourceCacheStats() {
 	let statsBody: ReactNode;
 	if (isPending) {
 		statsBody = <SkeletonList count={3} itemClassName="h-12 rounded-xl" className="flex flex-col gap-3" />;
-	} else if (isError) {
+	} else if (isError && data === undefined) {
 		statsBody = <AppErrorState title={m.admin_resources_failed_to_fetch_stats()} error={error} onRetry={() => detach(refetch)} />;
 	} else {
 		statsBody = (

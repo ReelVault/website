@@ -8,7 +8,6 @@ import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { adminKeys } from "@/client/utils/query-keys";
-import { AppErrorState } from "@/components/app-states";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -174,17 +173,12 @@ export default function AdminMediaMarkersPage() {
 
 			<MarkerStats stats={stats} />
 
-			{markersQuery.isError && (
-				<AppErrorState
-					title={m.admin_markers_failed_to_fetch()}
-					description={m.admin_markers_check_permissions()}
-					error={markersQuery.error}
-					onRetry={() => detach(() => markersQuery.refetch())}
-				/>
-			)}
-
 			<MarkerListSection
 				isLoading={markersQuery.isLoading}
+				isError={markersQuery.isError}
+				hasData={markersQuery.data !== undefined}
+				error={markersQuery.error}
+				onRetry={() => detach(() => markersQuery.refetch())}
 				filteredMarkers={markers}
 				search={search}
 				typeFilter={typeFilter}

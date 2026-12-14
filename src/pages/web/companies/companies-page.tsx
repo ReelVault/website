@@ -46,7 +46,7 @@ export default function CompaniesPage() {
 							))}
 						</div>
 					)}
-					{isError && (
+					{isError && data === undefined && (
 						<AppErrorState
 							title={m.web_companies_fetch_failed()}
 							description={m.web_check_connection()}
@@ -54,7 +54,7 @@ export default function CompaniesPage() {
 							className="max-w-xl"
 						/>
 					)}
-					{!(isLoading || isError) && companies.length === 0 && (
+					{!(isLoading || (isError && data === undefined)) && companies.length === 0 && (
 						<AppEmptyState
 							icon={Building2}
 							title={m.web_no_companies_heading()}

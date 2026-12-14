@@ -31,5 +31,5 @@ export function useWatchStatus(metadataId: string, state?: MetadataState) {
 		staleTime: 30_000,
 	});
 
-	return query.data ?? UNWATCHED;
+	return { ...(query.data ?? UNWATCHED), isError: query.isError && query.data === undefined };
 }

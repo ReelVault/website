@@ -111,7 +111,7 @@ export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 			<div className="flex flex-col gap-4">
 				{contributionsQuery.isLoading && <AppLoadingState label={m.admin_plugins_contributions_loading()} className="min-h-24" />}
 
-				{contributionsQuery.isError && (
+				{contributionsQuery.isError && contributionsQuery.data === undefined && (
 					<AppErrorState
 						title={m.admin_plugins_contributions_failed_to_load()}
 						error={contributionsQuery.error}

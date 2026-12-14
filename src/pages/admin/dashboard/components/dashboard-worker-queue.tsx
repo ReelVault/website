@@ -19,7 +19,7 @@ export function DashboardWorkerQueue() {
 	let queueContent: ReactNode;
 	if (operationsQuery.isLoading) {
 		queueContent = <SkeletonList count={3} itemClassName="h-14" className="flex flex-col gap-3" />;
-	} else if (operationsQuery.isError) {
+	} else if (operationsQuery.isError && operationsQuery.data === undefined) {
 		queueContent = <AppErrorState error={operationsQuery.error} onRetry={() => detach(operationsQuery.refetch())} />;
 	} else if (operations.length === 0) {
 		queueContent = (

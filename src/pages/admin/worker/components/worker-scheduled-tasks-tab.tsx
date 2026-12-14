@@ -15,12 +15,16 @@ export function WorkerScheduledTasksTab({
 	tasks,
 	isLoading,
 	isError,
+	hasData,
+	onRetry,
 	activeOperations,
 }: {
 	autoRefresh: boolean;
 	tasks: WorkerSummary[];
 	isLoading: boolean;
 	isError: boolean;
+	hasData: boolean;
+	onRetry: () => void;
 	activeOperations: WorkerOperation[];
 }) {
 	const {
@@ -45,8 +49,14 @@ export function WorkerScheduledTasksTab({
 		);
 	}
 
-	if (isError) {
-		return <AppErrorState title={m.admin_worker_scheduled_fetch_error()} description={m.admin_worker_failed_to_load_schedule()} />;
+	if (isError && !hasData) {
+		return (
+			<AppErrorState
+				title={m.admin_worker_scheduled_fetch_error()}
+				description={m.admin_worker_failed_to_load_schedule()}
+				onRetry={onRetry}
+			/>
+		);
 	}
 
 	if (tasks.length === 0) {

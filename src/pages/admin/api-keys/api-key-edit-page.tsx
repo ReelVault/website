@@ -33,7 +33,7 @@ export default function ApiKeyEditPage() {
 		);
 	}
 
-	if (apiKeysQuery.isError) {
+	if (apiKeysQuery.isError && apiKeysQuery.data === undefined) {
 		return (
 			<div className="flex flex-col gap-6">
 				<AdminBackLink to="/admin/api-keys" label={m.common_back()} />

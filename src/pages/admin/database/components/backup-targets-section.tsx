@@ -112,7 +112,7 @@ export function BackupTargetsSection() {
 				<Skeleton className="h-16" />
 			</div>
 		);
-	} else if (targetsQuery.isError) {
+	} else if (targetsQuery.isError && targetsQuery.data === undefined) {
 		content = (
 			<AppErrorState
 				title={m.admin_backup_targets_failed_to_load()}

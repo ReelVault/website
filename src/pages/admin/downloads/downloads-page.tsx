@@ -113,7 +113,7 @@ export default function AdminDownloadsPage() {
 		);
 	}
 
-	if (isError) {
+	if (isError && data === undefined) {
 		return (
 			<div className="flex flex-col gap-6">
 				{header}
