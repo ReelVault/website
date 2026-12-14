@@ -1,4 +1,5 @@
 import { useForm, useSelector } from "@tanstack/react-form";
+import { useRef } from "react";
 import type { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -46,7 +47,9 @@ function normalizeReleaseDateSeed(value: string): string {
  * Form seed built straight from the loaded metadata. `useForm` treats this as
  * the baseline: because the same object shape is passed on every render,
  * `formApi.update` sees no diff and never overwrites in-progress edits. The
- * by-id response carries no `lockedFields`, so every lock starts untoggled.
+ * by-id response carries no `lockedFields`, so every lock starts untoggled;
+ * a save that never touched a lock omits `lockedFields` entirely, so the
+ * server keeps the locks it already has instead of clearing them.
  */
 export function seedFromMetadata(metadata: MetadataQueryData): {
 	basic: MetadataBasicFields;
@@ -92,6 +95,10 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 	});
 
 	// Per-slice selectors keep the editing isolation the useState slices provided.
+	// The seed always starts with no locks (the by-id response sends none), so
+	// only an explicit toggle marks the set as user-edited and worth sending.
+	const lockedFieldsTouchedRef = useRef(false);
+
 	const basic = useSelector(form.store, (state) => state.values.basic);
 	const overview = useSelector(form.store, (state) => state.values.overview);
 	const lockedFields = useSelector(form.store, (state) => state.values.lockedFields);
@@ -109,16 +116,19 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 	};
 
 	const toggleFieldLock = (field: string) => {
+		lockedFieldsTouchedRef.current = true;
 		const current = form.state.values.lockedFields;
 		const isLocked = current.includes(field);
 		form.setFieldValue("lockedFields", isLocked ? current.filter((f) => f !== field) : [...current, field]);
 	};
 
 	const handleLockAll = () => {
+		lockedFieldsTouchedRef.current = true;
 		form.setFieldValue("lockedFields", [...ALL_LOCKABLE_FIELDS]);
 	};
 
 	const handleUnlockAll = () => {
+		lockedFieldsTouchedRef.current = true;
 		form.setFieldValue("lockedFields", []);
 	};
 
@@ -157,7 +167,10 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 			releaseDate: basic.releaseDate,
 			budget,
 			revenue,
-			lockedFields,
+			// Untouched locks stay off the payload: the server treats a sent
+			// list as authoritative, so `[]` here would silently clear every
+			// lock the title already has.
+			...(lockedFieldsTouchedRef.current ? { lockedFields } : {}),
 		});
 	};
 

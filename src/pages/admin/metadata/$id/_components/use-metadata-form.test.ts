@@ -28,7 +28,6 @@ const metadata = {
 	budget: null,
 	revenue: null,
 	overview: null,
-	lockedFields: [],
 } as unknown as MetadataParam;
 
 afterEach(() => {
@@ -79,5 +78,27 @@ describe("useMetadataForm financial amounts", () => {
 
 		expect(mutateAsync).toHaveBeenCalledTimes(1);
 		expect(mutateAsync.mock.calls[0]?.[0]).toMatchObject({ budget: 2500, revenue: null });
+	});
+
+	test("a save that never touches the locks omits lockedFields, so existing server locks survive", async () => {
+		const { result, mutateAsync } = renderForm();
+
+		await act(async () => {
+			await result.current.handleSave();
+		});
+
+		expect(mutateAsync).toHaveBeenCalledTimes(1);
+		expect(mutateAsync.mock.calls[0]?.[0]).not.toHaveProperty("lockedFields");
+	});
+
+	test("changing a lock sends the edited lock set", async () => {
+		const { result, mutateAsync } = renderForm();
+
+		act(() => result.current.toggleFieldLock("title"));
+		await act(async () => {
+			await result.current.handleSave();
+		});
+
+		expect(mutateAsync.mock.calls[0]?.[0]).toMatchObject({ lockedFields: ["title"] });
 	});
 });
