@@ -48,7 +48,7 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 
 				{setupSecret && (
 					<div className="flex w-full items-center gap-2">
-						<Input readOnly value={setupSecret} font="mono" />
+						<Input readOnly value={setupSecret} font="mono" aria-label={m.auth_copy_totp_key()} />
 						<Button
 							type="button"
 							size="icon-sm"

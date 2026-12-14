@@ -1,7 +1,7 @@
 import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Database, FolderTree, Image as ImageIcon, Layers, Save, ServerCog, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AsyncButton } from "@/components/async-button";
@@ -37,6 +37,7 @@ interface EditLibraryFormProps {
 
 export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathCount = 0 }: EditLibraryFormProps) {
 	const { updateLibrary, deleteLibrary, isUpdating: isSubmitting } = useAdminLibraries();
+	const providerRowId = useId();
 
 	const [name, setName] = useState(library.name);
 	const [type, setType] = useState<LibraryWithRelations["type"]>(library.type);
@@ -212,15 +213,20 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 							{providers.map((provider) => {
 								const override = providerPriorities.find((item) => item.providerId === provider.id);
 								const priority = override?.priority ?? provider.priority;
+								const priorityId = `${providerRowId}-priority-${provider.id}`;
 
 								return (
 									<div key={provider.id} className="flex items-center justify-between gap-3">
-										<Label className="min-w-0 flex-1 truncate">{provider.name}</Label>
+										<Label htmlFor={priorityId} className="min-w-0 flex-1 truncate">
+											{provider.name}
+										</Label>
 										<Input
+											id={priorityId}
 											type="number"
 											min={1}
 											max={10_000}
 											value={priority}
+											aria-label={m.admin_libraries_provider_priority_named({ name: provider.name })}
 											onChange={(event) => {
 												const nextPriority = Number(event.target.value);
 												if (Number.isNaN(nextPriority)) return;
@@ -229,6 +235,8 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 											className="w-20"
 										/>
 										<Switch
+											id={`${providerRowId}-enabled-${provider.id}`}
+											aria-label={m.admin_providers_toggle_named({ name: provider.name })}
 											checked={override?.enabled ?? provider.enabled}
 											onCheckedChange={(checked) => upsertPriority(provider.id, provider.priority, checked, priority)}
 										/>

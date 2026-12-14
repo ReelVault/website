@@ -24,7 +24,12 @@ beforeAll(async () => {
 	const providersHook = await import("@/client/hooks/use-admin-providers");
 	await mock.module("@/client/hooks/use-admin-providers", () => ({
 		...providersHook,
-		useAdminMetadataProviders: () => ({ data: [] }),
+		useAdminMetadataProviders: () => ({
+			data: [
+				{ id: "tmdb", name: "TMDB", version: "1", pluginId: "tmdb-plugin", priority: 10, enabled: true },
+				{ id: "tvdb", name: "TVDB", version: "1", pluginId: "tvdb-plugin", priority: 20, enabled: false },
+			],
+		}),
 	}));
 });
 
@@ -69,6 +74,17 @@ function library(): LibraryWithRelations {
 }
 
 describe("library editor actions", () => {
+	test("each provider row names its priority field and its enabled switch", () => {
+		const view = render(<EditLibraryForm library={library()} onClose={() => undefined} />);
+
+		expect(view.getByRole("spinbutton", { name: "Priority of TMDB" })).toBeTruthy();
+		expect(view.getByRole("spinbutton", { name: "Priority of TVDB" })).toBeTruthy();
+		expect(view.getByRole("switch", { name: "Turn TMDB on or off" })).toBeTruthy();
+		expect(view.getByRole("switch", { name: "Turn TVDB on or off" })).toBeTruthy();
+		// The visible provider label is tied to that row's priority field.
+		expect(view.getByText("TMDB").getAttribute("for")).toBe(view.getByRole("spinbutton", { name: "Priority of TMDB" }).id);
+	});
+
 	test("renders the sectioned form with the server health count", () => {
 		const view = render(<EditLibraryForm library={library()} onClose={() => undefined} invalidPathCount={1} />);
 
