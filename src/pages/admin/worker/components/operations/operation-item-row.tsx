@@ -54,6 +54,7 @@ function OperationActionsCell({
 	item,
 	isExpanded,
 	hasDetails,
+	detailsId,
 	onToggleExpand,
 	onRetry,
 	isRetrying,
@@ -61,6 +62,7 @@ function OperationActionsCell({
 	item: WorkerJob;
 	isExpanded: boolean;
 	hasDetails: boolean;
+	detailsId: string;
 	onToggleExpand: () => void;
 	onRetry?: (jobId: string) => void;
 	isRetrying?: boolean;
@@ -74,7 +76,15 @@ function OperationActionsCell({
 				</Button>
 			)}
 			{hasDetails && (
-				<Button tone="muted" type="button" variant="ghost" size="sm" onClick={onToggleExpand}>
+				<Button
+					tone="muted"
+					type="button"
+					variant="ghost"
+					size="sm"
+					aria-expanded={isExpanded}
+					aria-controls={isExpanded ? detailsId : undefined}
+					onClick={onToggleExpand}
+				>
 					<Code2 className="size-3" />
 					<span>{isExpanded ? m.admin_worker_hide_details() : m.admin_worker_show_details()}</span>
 				</Button>
@@ -83,9 +93,9 @@ function OperationActionsCell({
 	);
 }
 
-function OperationDetailsRow({ item }: { item: WorkerJob }) {
+function OperationDetailsRow({ item, detailsId }: { item: WorkerJob; detailsId: string }) {
 	return (
-		<TableRow className="border-b">
+		<TableRow id={detailsId} className="border-b">
 			<TableCell colSpan={6} className="pl-10">
 				<div className="flex flex-col gap-2">
 					{item.error && (
@@ -184,6 +194,7 @@ export function OperationItemRow({ item, timeoutMs, isExpanded, onToggleExpand, 
 	const { stage, countdownLabel, duration } = useItemTiming(item, timeoutMs);
 	const meta = getWorkerMeta(item.workerId);
 	const hasDetails = [item.error, item.result, item.referenceType, item.referenceId, item.dedupeKey].some((value) => hasValue(value));
+	const detailsId = `worker-job-details-${item.id}`;
 
 	return (
 		<>
@@ -196,6 +207,8 @@ export function OperationItemRow({ item, timeoutMs, isExpanded, onToggleExpand, 
 							variant="ghost"
 							size="icon-xs"
 							aria-label={isExpanded ? m.admin_worker_collapse_details() : m.admin_worker_expand_details()}
+							aria-expanded={isExpanded}
+							aria-controls={isExpanded ? detailsId : undefined}
 							onClick={onToggleExpand}
 						>
 							{isExpanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
@@ -229,13 +242,14 @@ export function OperationItemRow({ item, timeoutMs, isExpanded, onToggleExpand, 
 					item={item}
 					isExpanded={isExpanded}
 					hasDetails={hasDetails}
+					detailsId={detailsId}
 					onToggleExpand={onToggleExpand}
 					onRetry={onRetry}
 					isRetrying={isRetrying}
 				/>
 			</TableRow>
 
-			{isExpanded && hasDetails && <OperationDetailsRow item={item} />}
+			{isExpanded && hasDetails && <OperationDetailsRow item={item} detailsId={detailsId} />}
 		</>
 	);
 }

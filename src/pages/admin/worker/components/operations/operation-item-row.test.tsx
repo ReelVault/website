@@ -30,11 +30,11 @@ const baseJob: WorkerJob = {
 	updatedAt: new Date(NOW - 5_000).toISOString(),
 };
 
-function renderJob(job: WorkerJob, timeoutMs?: number) {
+function renderJob(job: WorkerJob, timeoutMs?: number, isExpanded = false) {
 	return render(
 		<table>
 			<tbody>
-				<OperationItemRow item={job} timeoutMs={timeoutMs} isExpanded={false} onToggleExpand={() => undefined} />
+				<OperationItemRow item={job} timeoutMs={timeoutMs} isExpanded={isExpanded} onToggleExpand={() => undefined} />
 			</tbody>
 		</table>,
 	);
@@ -57,6 +57,32 @@ describe("worker operation countdowns", () => {
 		const view = renderJob({ ...baseJob, runAt: new Date(NOW - 10_767_000).toISOString() });
 
 		expect(view.getByText("Starts in 0:00")).toBeTruthy();
+	});
+
+	test("both expanders report the collapsed state and carry no controls while collapsed", () => {
+		const view = renderJob({ ...baseJob, error: "boom" });
+
+		const chevron = view.getByRole("button", { name: "Expand details" });
+		const textual = view.getByRole("button", { name: "Details" });
+
+		expect(chevron.getAttribute("aria-expanded")).toBe("false");
+		expect(textual.getAttribute("aria-expanded")).toBe("false");
+		expect(chevron.getAttribute("aria-controls")).toBeNull();
+		expect(textual.getAttribute("aria-controls")).toBeNull();
+		expect(view.container.querySelector("#worker-job-details-job-1")).toBeNull();
+	});
+
+	test("both expanders report the expanded state and point at the details row", () => {
+		const view = renderJob({ ...baseJob, error: "boom" }, undefined, true);
+
+		const chevron = view.getByRole("button", { name: "Collapse details" });
+		const textual = view.getByRole("button", { name: "Hide" });
+
+		expect(chevron.getAttribute("aria-expanded")).toBe("true");
+		expect(textual.getAttribute("aria-expanded")).toBe("true");
+		expect(chevron.getAttribute("aria-controls")).toBe("worker-job-details-job-1");
+		expect(textual.getAttribute("aria-controls")).toBe("worker-job-details-job-1");
+		expect(view.container.querySelector("#worker-job-details-job-1")).toBeTruthy();
 	});
 
 	test("running job shows the remaining timeout in seconds", () => {
