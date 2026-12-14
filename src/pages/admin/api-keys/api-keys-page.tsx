@@ -89,6 +89,7 @@ export default function AdminApiKeysPage() {
 										<Button
 											variant="outline"
 											size="sm"
+											aria-label={m.admin_api_keys_edit_named({ name: apiKey.name })}
 											disabled={query.updateMutation.isPending}
 											nativeButton={false}
 											render={<Link to="/admin/api-keys/$id" params={{ id: apiKey.id }} preloadDelay={250} />}
@@ -96,6 +97,16 @@ export default function AdminApiKeysPage() {
 											{m.admin_api_keys_edit()}
 										</Button>
 										<ConfirmAction
+											trigger={
+												<Button
+													variant="outline"
+													size="sm"
+													aria-label={m.admin_api_keys_rotate_named({ name: apiKey.name })}
+													disabled={query.rotateMutation.isPending}
+												>
+													{m.admin_api_keys_rotate()}
+												</Button>
+											}
 											title={m.admin_api_keys_rotate_title({ name: apiKey.name })}
 											description={m.admin_api_keys_rotate_description()}
 											confirmLabel={m.admin_api_keys_rotate()}
@@ -105,12 +116,18 @@ export default function AdminApiKeysPage() {
 												const rotated = await query.rotateMutation.mutateAsync(apiKey.id);
 												setRotatedSecret(rotated.key);
 											}}
-										>
-											<Button variant="outline" size="sm" disabled={query.rotateMutation.isPending}>
-												{m.admin_api_keys_rotate()}
-											</Button>
-										</ConfirmAction>
+										/>
 										<ConfirmAction
+											trigger={
+												<Button
+													variant="outline"
+													size="sm"
+													aria-label={m.admin_api_keys_revoke_named({ name: apiKey.name })}
+													disabled={query.revokeMutation.isPending}
+												>
+													{m.admin_api_keys_revoke()}
+												</Button>
+											}
 											title={m.admin_api_keys_revoke_title({ name: apiKey.name })}
 											description={m.admin_api_keys_revoke_description()}
 											confirmLabel={m.admin_api_keys_revoke()}
@@ -119,11 +136,7 @@ export default function AdminApiKeysPage() {
 
 												await query.revokeMutation.mutateAsync(apiKey.id);
 											}}
-										>
-											<Button variant="outline" size="sm" disabled={query.revokeMutation.isPending}>
-												{m.admin_api_keys_revoke()}
-											</Button>
-										</ConfirmAction>
+										/>
 									</div>
 								</Card>
 							))}
