@@ -5196,6 +5196,7 @@
 	"web_title_history_remove_title": "¿Quitar este visionado?",
 	"web_title_history_source_event": "Desde la reproducción",
 	"web_title_history_whole_title": "Título completo",
+	"web_title_no_playable_file": "No hay ningún archivo reproducible disponible para este título.",
 	"web_title_custom_order": "Título (orden personalizado)",
 	"web_titles_fetch_failed": "No se pudieron obtener los títulos.",
 	"web_titles_in_genre": "Títulos del género",

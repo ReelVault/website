@@ -5170,6 +5170,7 @@
 	"web_title_history_remove_title": "Diese Ansicht entfernen?",
 	"web_title_history_source_event": "Aus der Wiedergabe",
 	"web_title_history_whole_title": "Ganzer Titel",
+	"web_title_no_playable_file": "Keine abspielbare Datei ist für diesen Titel verfügbar.",
 	"web_title_custom_order": "Titel (eigene Reihenfolge)",
 	"web_titles_fetch_failed": "Die Titel konnten nicht abgerufen werden.",
 	"web_titles_in_genre": "Titel im Genre",
