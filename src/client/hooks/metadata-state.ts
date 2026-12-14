@@ -28,13 +28,18 @@ const STATE_BATCH_WINDOW_MS = 25;
 
 let pendingStateIds = new Set<string>();
 let stateBatchPromise: Promise<Map<string, MetadataState>> | null = null;
+let stateBatchTimer: ReturnType<typeof setTimeout> | null = null;
+let stateBatchResolve: ((states: Map<string, MetadataState> | Promise<Map<string, MetadataState>>) => void) | null = null;
 
 function scheduleStateBatch(): Promise<Map<string, MetadataState>> {
-	stateBatchPromise ??= new Promise((resolve) => {
-		setTimeout(() => {
+	stateBatchPromise ??= new Promise<Map<string, MetadataState>>((resolve) => {
+		stateBatchResolve = resolve;
+		stateBatchTimer = setTimeout(() => {
 			const ids = [...pendingStateIds];
 			pendingStateIds = new Set();
 			stateBatchPromise = null;
+			stateBatchTimer = null;
+			stateBatchResolve = null;
 			// Resolving with the inner promise adopts its state, so rejections keep
 			// propagating to every waiter exactly as before.
 			resolve(fetchMetadataStates(ids));
@@ -57,8 +62,19 @@ export function scheduleMetadataStates(metadataId: string): Promise<Map<string, 
 	return scheduleStateBatch();
 }
 
-/** Clears the shared batch state on logout / profile switch, so one profile's pending ids never fetch for the next. */
+/**
+ * Clears the shared batch state on logout / profile switch, so one profile's pending ids never fetch for the next.
+ * The pending timer is cancelled too: left alive, it would fire into the next
+ * profile's batch, drain its ids, and settle that batch with an empty map.
+ * The abandoned waiters settle with an empty map so none of them hangs; their
+ * profile-scoped observers are being torn down by the caller anyway.
+ */
 export function resetMetadataStateBatch(): void {
+	if (stateBatchTimer !== null) clearTimeout(stateBatchTimer);
 	pendingStateIds = new Set();
 	stateBatchPromise = null;
+	stateBatchTimer = null;
+	const resolve = stateBatchResolve;
+	stateBatchResolve = null;
+	resolve?.(new Map());
 }
