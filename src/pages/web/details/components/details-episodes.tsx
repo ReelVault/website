@@ -24,9 +24,6 @@ export function DetailsEpisodes({
 	};
 }) {
 	const navigate = useNavigate();
-	const navigateToPlayer = (mediaFileId: string | undefined) => {
-		if (mediaFileId) detach(navigate({ to: "/player/$id", params: { id: mediaFileId } }));
-	};
 	// The files of one episode open on their own page; the episode id and its label travel in the URL.
 	const openEpisodeFiles = (episode: { id: string; number: number; title?: string | null }) => {
 		detach(
@@ -119,7 +116,6 @@ export function DetailsEpisodes({
 								isEpisodeMarking={isMarkingWatched && markingMediaFileId === mediaFileId}
 								isEpisodeUnmarking={isUnmarkingWatched && unmarkingMediaFileId === mediaFileId}
 								isEpisodeResetting={isResetting && resettingMediaFileId === mediaFileId}
-								onNavigateToPlayer={navigateToPlayer}
 								onToggleWatched={handleToggleWatched}
 								onResetProgress={(fileId) => {
 									detach(resetProgress(fileId, "file"));

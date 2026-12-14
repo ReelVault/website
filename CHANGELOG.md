@@ -64,6 +64,7 @@
 - **Details sections show their loading and failed states instead of vanishing** — the video versions, series progress, cast, actor shelves and collection sections each treated a pending or failed request differently (a pending list looked like a failure, a failed progress or cast request looked like empty data, and the collection shelf had no loading state); they now share one pending/error/empty switch, so each section shows a skeleton while loading and a retryable error when its request fails, while genuinely empty results still render nothing.
 - **History no longer stops at the first hundred entries** — the history page read one page of 100 and could not reach older entries; it now pages through the server list with a load-more button, while the count stays the server total.
 - **Back closes any dialog or sheet, topmost first** — browser/hardware Back closed only the mobile navigation sheet and the library filter sheet; the shared dialog, sheet and alert-dialog wrappers now register with the overlay history stack, so Back closes the topmost overlay and leaves the page underneath untouched.
+- **Poster and episode cards are real links** — title cards activated through a focusable div dressed as a link while the real anchor stayed hidden from assistive technology (no address, no open-in-new-tab), and episode rows announced as generic groups with Enter only; the card body is now the link itself, named by its title or episode, activated by Enter or Space, with the play, options and watch-state controls kept outside it.
 
 ### Performance
 
