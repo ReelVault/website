@@ -3598,7 +3598,6 @@
 	"hooks_metadata_deleted_named": "Usunięto metadane: {title}",
 	"hooks_metadata_no_missing_translations": "Brak oznaczonych tytułów do odświeżenia.",
 	"hooks_no_active_operations": "Brak aktywnych operacji do anulowania.",
-	"hooks_orphans_deleted_count": "Usunięto {count} osieroconych wpisów metadanych.",
 	"hooks_server_settings_saved": "Zapisano ustawienia serwera",
 	"hooks_stream_stop_failed_with": "Nie udało się zatrzymać strumienia: {message}",
 	"hooks_tasks_cancelled_count": "Anulowano {count} zadań workera.",

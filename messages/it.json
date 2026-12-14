@@ -3586,7 +3586,6 @@
 	"hooks_metadata_deleted_named": "Metadati eliminati: {title}",
 	"hooks_metadata_no_missing_translations": "Nessun titolo segnalato da aggiornare.",
 	"hooks_no_active_operations": "Nessuna operazione attiva da annullare.",
-	"hooks_orphans_deleted_count": "Eliminate {count} voci di metadati orfane.",
 	"hooks_server_settings_saved": "Impostazioni del server salvate",
 	"hooks_stream_stop_failed_with": "Impossibile interrompere lo stream: {message}",
 	"hooks_tasks_cancelled_count": "Annullate {count} attività dei worker.",

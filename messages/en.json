@@ -3574,7 +3574,6 @@
 	"hooks_metadata_deleted_named": "Metadata deleted: {title}",
 	"hooks_metadata_no_missing_translations": "No flagged titles to refresh.",
 	"hooks_no_active_operations": "No active operations to cancel.",
-	"hooks_orphans_deleted_count": "Deleted {count} orphaned metadata entries.",
 	"hooks_server_settings_saved": "Server settings saved",
 	"hooks_stream_stop_failed_with": "Could not stop the stream: {message}",
 	"hooks_tasks_cancelled_count": "Cancelled {count} worker tasks.",

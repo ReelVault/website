@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
-/** Bulk actions use one bounded server request; only a missing route falls back to per-item calls. */
+/** Bulk actions use one bounded server request per 50 ids; a failed bulk request fails the action — there is no per-item fallback. */
 
 beforeAll(() => ensureDom());
 
@@ -139,15 +139,20 @@ describe("bulk download action", () => {
 		expect(outcome?.failures).toEqual([{ id: "job-2", code: "permission.denied" }]);
 	});
 
-	test("falls back to bounded per-item calls only when the route is missing", async () => {
+	test("does not fall back to per-item calls when the bulk route is missing", async () => {
 		bulkResult = () => Promise.reject(new ReelVaultError(404, "Not Found", {}, "/v1/downloads/bulk", undefined, { method: "POST" }));
 		const { result } = renderHook(() => useDownloadBulkAction(), { wrapper });
 
+		let failure: unknown;
 		await act(async () => {
-			await result.current.mutateAsync({ jobIds: ["job-1", "job-2"], action: "cancel" });
+			failure = await result.current.mutateAsync({ jobIds: ["job-1", "job-2"], action: "cancel" }).then(
+				() => null,
+				(error: unknown) => error,
+			);
 		});
 
-		expect(perItemCalls).toEqual(["cancel:job-1", "cancel:job-2"]);
+		expect((failure as ReelVaultError).status).toBe(404);
+		expect(perItemCalls).toEqual([]);
 	});
 
 	test("does not fall back when the server refuses the request for another reason", async () => {

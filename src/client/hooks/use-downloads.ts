@@ -7,7 +7,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { lazyTranslateCode } from "../../utils/translate-error-lazy";
 import { reelvault } from "../client";
-import { chunkDownloadIds, runDownloadBatch, summarizeBulkResults } from "../utils/download-batch";
+import { chunkDownloadIds, summarizeBulkResults } from "../utils/download-batch";
 import { downloadKeys } from "../utils/query-keys";
 
 export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
@@ -219,45 +219,19 @@ export function useQueueSmartDownloads() {
 	});
 }
 
-/**
- * Sends the selection to the server's bulk endpoint in chunks of 50, keeping the per-id outcomes.
- * Only a missing endpoint (older server) falls back to bounded per-item calls.
- */
+/** Sends the selection to the server's bulk endpoint in chunks of 50, keeping the per-id outcomes. */
 export function useDownloadBulkAction() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async ({
-			jobIds,
-			action,
-			concurrency,
-		}: {
-			jobIds: readonly string[];
-			action: DownloadBulkAction;
-			concurrency?: number;
-		}) => {
-			try {
-				const results: DownloadItemResult[] = [];
-				for (const chunk of chunkDownloadIds(jobIds)) {
-					const response = await reelvault.downloads.bulk({ action, jobIds: [...chunk] });
-					results.push(...response.results);
-				}
-
-				return summarizeBulkResults(results);
-			} catch (error) {
-				if (!(error instanceof ReelVaultError) || (error.status !== 404 && error.status !== 405)) throw error;
-
-				return await runDownloadBatch(
-					jobIds,
-					action,
-					async (jobId, itemAction) => {
-						if (itemAction === "delete") await reelvault.downloads.remove(jobId);
-						else if (itemAction === "retry") await reelvault.downloads.retry(jobId);
-						else await reelvault.downloads.cancel(jobId);
-					},
-					concurrency,
-				);
+		mutationFn: async ({ jobIds, action }: { jobIds: readonly string[]; action: DownloadBulkAction }) => {
+			const results: DownloadItemResult[] = [];
+			for (const chunk of chunkDownloadIds(jobIds)) {
+				const response = await reelvault.downloads.bulk({ action, jobIds: [...chunk] });
+				results.push(...response.results);
 			}
+
+			return summarizeBulkResults(results);
 		},
 		onSuccess: async (result, { action }) => {
 			toast.success(
