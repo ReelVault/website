@@ -67,7 +67,7 @@ export function MarkerMobileCard({ marker, onOpenEdit, onDelete, onCopy }: Marke
 							size="icon-sm"
 							onClick={() => onCopy(marker.mediaFileId, m.admin_media_video_id())}
 							title={m.admin_markers_copy_file_id()}
-							aria-label={m.admin_markers_copy_file_id()}
+							aria-label={m.admin_markers_copy_file_id_named({ label: markerLabel })}
 						>
 							<Copy className="text-muted-foreground size-3" />
 						</Button>

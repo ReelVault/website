@@ -74,10 +74,11 @@ describe("marker row actions", () => {
 		expect(view.getByRole("button", { name: "Delete marker Intro / Opening 00:05–00:20" })).toBeTruthy();
 	});
 
-	test("mobile card delete trigger is named by the marker; its copy action keeps the generic name", () => {
+	test("mobile card copy and delete triggers are both named by the marker", () => {
 		const view = render(<MarkerMobileCard marker={marker} onOpenEdit={noop} onDelete={noop} onCopy={noop} />);
 
-		expect(view.getByRole("button", { name: "Copy file ID" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Copy file ID for marker Opening" })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "Copy file ID" })).toBeNull();
 		expect(view.getByRole("button", { name: "Delete marker Opening" })).toBeTruthy();
 	});
 });
