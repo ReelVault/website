@@ -28,6 +28,7 @@ export function MediaFileScanConfig({
 					<Button
 						type="button"
 						variant={durationPreset === "10" ? "default" : "outline"}
+						aria-pressed={durationPreset === "10"}
 						onClick={() => onDurationPresetChange("10")}
 						size="sm"
 					>
@@ -36,6 +37,7 @@ export function MediaFileScanConfig({
 					<Button
 						type="button"
 						variant={durationPreset === "60" ? "default" : "outline"}
+						aria-pressed={durationPreset === "60"}
 						onClick={() => onDurationPresetChange("60")}
 						size="sm"
 					>
@@ -44,6 +46,7 @@ export function MediaFileScanConfig({
 					<Button
 						type="button"
 						variant={durationPreset === "all" ? "default" : "outline"}
+						aria-pressed={durationPreset === "all"}
 						onClick={() => onDurationPresetChange("all")}
 						size="sm"
 					>
@@ -57,6 +60,7 @@ export function MediaFileScanConfig({
 					<Button
 						type="button"
 						variant={durationPreset === "custom" ? "default" : "outline"}
+						aria-pressed={durationPreset === "custom"}
 						onClick={() => onDurationPresetChange("custom")}
 						size="sm"
 						className="shrink-0"

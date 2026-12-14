@@ -28,6 +28,36 @@ describe("media file scan config", () => {
 		expect(field.value).toBe("30");
 	});
 
+	test("the active preset announces itself as pressed, the others as not pressed", () => {
+		const view = render(
+			<MediaFileScanConfig
+				durationPreset="60"
+				onDurationPresetChange={() => undefined}
+				customDuration=""
+				onCustomDurationChange={() => undefined}
+			/>,
+		);
+
+		expect(view.getByRole("button", { name: "Quick (10s)" }).getAttribute("aria-pressed")).toBe("false");
+		expect(view.getByRole("button", { name: "Standard (60s)" }).getAttribute("aria-pressed")).toBe("true");
+		expect(view.getByRole("button", { name: "Full file scan" }).getAttribute("aria-pressed")).toBe("false");
+		expect(view.getByRole("button", { name: "Other time (seconds)" }).getAttribute("aria-pressed")).toBe("false");
+	});
+
+	test("the custom preset announces itself as pressed while its field is shown", () => {
+		const view = render(
+			<MediaFileScanConfig
+				durationPreset="custom"
+				onDurationPresetChange={() => undefined}
+				customDuration="30"
+				onCustomDurationChange={() => undefined}
+			/>,
+		);
+
+		expect(view.getByRole("button", { name: "Other time (seconds)" }).getAttribute("aria-pressed")).toBe("true");
+		expect(view.getByRole("button", { name: "Standard (60s)" }).getAttribute("aria-pressed")).toBe("false");
+	});
+
 	test("the custom time field is absent under a preset", () => {
 		const view = render(
 			<MediaFileScanConfig
