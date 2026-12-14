@@ -388,6 +388,7 @@ export default function AdminPluginsPage() {
 				<ToggleGroup
 					multiple={false}
 					value={[view]}
+					aria-label={m.admin_plugins_view_label()}
 					onValueChange={(value) => {
 						const selected = value[0];
 						if (selected === "available" || selected === "installed") setView(selected);
@@ -417,6 +418,7 @@ export default function AdminPluginsPage() {
 			<ToggleGroup
 				multiple={false}
 				value={[category]}
+				aria-label={m.admin_worker_category_filter()}
 				onValueChange={(value) => {
 					const selected = value[0];
 					if (selected === "all" || isConcreteCategory(selected)) setCategory(selected);

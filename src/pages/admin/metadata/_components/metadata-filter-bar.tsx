@@ -82,6 +82,7 @@ export function MetadataFilterBar({
 				<ToggleGroup
 					multiple={false}
 					value={[mediaFilter]}
+					aria-label={m.admin_metadata_media_filter_label()}
 					onValueChange={(val) => {
 						const first = val[0];
 						if (isValidMediaFilter(first)) {

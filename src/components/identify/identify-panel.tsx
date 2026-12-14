@@ -109,6 +109,7 @@ export function IdentifyPanel({ metadataId, mediaType, initialTitle, initialYear
 				<ToggleGroup
 					variant="outline"
 					size="sm"
+					aria-label={m.components_identify_action_mode()}
 					value={[actionMode]}
 					onValueChange={(next) => {
 						const mode = next[next.length - 1];

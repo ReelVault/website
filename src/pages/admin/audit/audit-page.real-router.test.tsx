@@ -119,6 +119,7 @@ describe("admin audit page text-filter resync (real router)", () => {
 		expect(await view.findByLabelText("Resource ID or summary")).toBeTruthy();
 		expect(view.getByLabelText("IP address")).toBeTruthy();
 		expect(view.getByLabelText("Request ID")).toBeTruthy();
+		expect(view.getByRole("group", { name: "Action" })).toBeTruthy();
 	});
 
 	test("an external ?ipAddress= change resyncs the input and is never written back over", async () => {

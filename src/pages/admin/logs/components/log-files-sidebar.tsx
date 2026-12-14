@@ -119,6 +119,7 @@ export function LogFilesSidebar({
 						multiple={false}
 						value={[fileTypeFilter]}
 						onValueChange={handleFilterChange}
+						aria-label={m.admin_logs_filter_file_type()}
 						variant="outline"
 						size="sm"
 						className="w-full justify-start"

@@ -156,7 +156,15 @@ function AuditFilters({
 						</SelectGroup>
 					</SelectContent>
 				</Select>
-				<ToggleGroup multiple={false} value={[action]} onValueChange={handleActionChange} variant="outline" size="sm" className="flex-wrap">
+				<ToggleGroup
+					multiple={false}
+					value={[action]}
+					onValueChange={handleActionChange}
+					aria-label={m.admin_audit_filter_action()}
+					variant="outline"
+					size="sm"
+					className="flex-wrap"
+				>
 					{ACTIONS.map((item) => (
 						<ToggleGroupItem key={item.value} value={item.value}>
 							{item.label}

@@ -189,6 +189,8 @@ describe("installed plugin list filters", () => {
 		const view = renderPage({ view: "installed" });
 
 		expect(installedNames(view)).toEqual(["Subtitle Helper", "Metadata Pro"]);
+		expect(view.getByRole("group", { name: "Plugins view" })).toBeTruthy();
+		expect(view.getByRole("group", { name: "Filter by category" })).toBeTruthy();
 	});
 
 	test("the search text narrows the installed list", () => {

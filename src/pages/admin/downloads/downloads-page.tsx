@@ -160,6 +160,7 @@ export default function AdminDownloadsPage() {
 				<ToggleGroup
 					multiple={false}
 					value={[statusFilter]}
+					aria-label={m.user_downloads_filter_status()}
 					onValueChange={(value) => {
 						const next = STATUS_FILTERS.find((candidate) => candidate === value[0]);
 						if (next) handleStatusChange(next);

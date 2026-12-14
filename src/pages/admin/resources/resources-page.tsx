@@ -69,6 +69,7 @@ export default function AdminResourcesPage() {
 					<ToggleGroup
 						multiple={false}
 						value={[String(hours)]}
+						aria-label={m.admin_resources_window_label()}
 						onValueChange={(value) => {
 							const next = Number(value[0]);
 							if (RESOURCE_WINDOWS.includes(next)) setHours(next);

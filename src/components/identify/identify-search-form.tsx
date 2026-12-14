@@ -47,6 +47,7 @@ export function IdentifySearchForm({ initialTitle, initialYear, isSearching, onS
 			<ToggleGroup
 				variant="outline"
 				size="sm"
+				aria-label={m.components_identify_search_mode()}
 				value={[searchMode]}
 				onValueChange={(next) => {
 					const mode = next[next.length - 1];

@@ -109,5 +109,6 @@ describe("admin download actions", () => {
 		expect(view.queryByRole("button", { name: "Delete file" })).toBeNull();
 		expect(view.getByText("You don't have permission to do this.")).toBeTruthy();
 		expect(view.getByText("This download cannot be retried. Start a new download instead.")).toBeTruthy();
+		expect(view.getByRole("group", { name: "Filter downloads by status" })).toBeTruthy();
 	});
 });

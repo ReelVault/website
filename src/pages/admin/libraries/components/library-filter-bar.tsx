@@ -49,6 +49,7 @@ export function LibraryFilterBar({
 			<ToggleGroup
 				multiple={false}
 				value={[typeFilter]}
+				aria-label={m.admin_libraries_content_type()}
 				onValueChange={(val) => {
 					const selected = val[0];
 					if (selected === "all" || selected === "movies" || selected === "tv_shows" || selected === "local_videos") {

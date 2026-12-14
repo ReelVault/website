@@ -51,7 +51,14 @@ export function LogViewerControls({
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<AdminSearch value={searchQuery} onChange={onSearchChange} placeholder={m.admin_logs_search_content()} className="sm:max-w-xs" />
 				<div className="flex flex-wrap items-center gap-2">
-					<ToggleGroup multiple={false} value={[viewMode]} onValueChange={handleViewModeChange} variant="outline" size="sm">
+					<ToggleGroup
+						multiple={false}
+						value={[viewMode]}
+						onValueChange={handleViewModeChange}
+						aria-label={m.admin_logs_view_mode()}
+						variant="outline"
+						size="sm"
+					>
 						<ToggleGroupItem value="formatted" size="sm">
 							<List className="size-3.5" />
 							{m.media_format()}
@@ -66,13 +73,14 @@ export function LogViewerControls({
 						multiple={false}
 						value={[selectedLevel]}
 						onValueChange={handleLevelChange}
+						aria-label={m.admin_settings_label_system_logs_level()}
 						variant="outline"
 						size="sm"
 						className="flex-wrap"
 					>
 						{["all", "error", "warn", "info", "debug"].map((level) => (
 							<ToggleGroupItem key={level} value={level} size="sm">
-								{level}
+								{level === "all" ? m.common_all() : level}
 							</ToggleGroupItem>
 						))}
 					</ToggleGroup>
