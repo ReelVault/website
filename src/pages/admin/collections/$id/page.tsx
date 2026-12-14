@@ -1,4 +1,4 @@
-import type { CollectionSortMode } from "@reelvault/sdk";
+import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { Save } from "lucide-react";
@@ -7,6 +7,7 @@ import { useState } from "react";
 import { reelvault } from "@/client/client";
 import { useAdminCollection, useAdminCollections } from "@/client/hooks/use-admin-collections";
 import { collectionOrderItemFields } from "@/client/utils/fields";
+import { fetchAllPages } from "@/client/utils/query-helpers";
 import { metadataKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { detach } from "@/lib/detach";
@@ -20,6 +21,22 @@ import { CollectionItemsCard } from "./sections/collection-items-card";
 import { CollectionNameCard } from "./sections/collection-name-card";
 import { CollectionProvidersCard } from "./sections/collection-providers-card";
 import { CollectionSortCard } from "./sections/collection-sort-card";
+
+/** Every item of the collection: the editor saves this list back as the manual order, so a truncated first page must never present itself as the whole collection. */
+export function fetchCollectionOrderItems(collectionId: string, sortBy: NonNullable<MetadataSorting["sortBy"]>, sortOrder: "asc" | "desc") {
+	return fetchAllPages((page) =>
+		reelvault.metadata.getAll({
+			collectionIds: collectionId,
+			fields: collectionOrderItemFields,
+			include: ["images"],
+			sortBy,
+			sortOrder,
+			hasMediaFiles: true,
+			limit: 100,
+			page,
+		}),
+	);
+}
 
 export default function AdminCollectionEditorPage() {
 	const { id: collectionId } = useParams({ from: "/admin/collections/$id" });
@@ -67,16 +84,7 @@ export default function AdminCollectionEditorPage() {
 
 	const itemsQuery = useQuery({
 		queryKey: metadataKeys.collectionOrder(collectionId, sortConfig.sortBy, sortConfig.sortOrder),
-		queryFn: () =>
-			reelvault.metadata.getAll({
-				collectionIds: collectionId,
-				fields: collectionOrderItemFields,
-				include: ["images"],
-				sortBy: sortConfig.sortBy,
-				sortOrder: sortConfig.sortOrder,
-				hasMediaFiles: true,
-				limit: 500,
-			}),
+		queryFn: () => fetchCollectionOrderItems(collectionId, sortConfig.sortBy, sortConfig.sortOrder),
 		// Gate on the collection detail: sortMode only syncs from it after it
 		// loads, so firing earlier fetches the items under the wrong sort and
 		// then again under the real one.
