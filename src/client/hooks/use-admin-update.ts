@@ -40,7 +40,7 @@ export type ConfirmedUpdateOptions = { force?: boolean } & Partial<MaintenanceCo
 export function useAdminUpdateHistory(page: number) {
 	return useQuery({
 		queryKey: adminKeys.updateHistory(page, UPDATE_HISTORY_PAGE_SIZE),
-		queryFn: () => reelvault.admin.getUpdateHistory({ page, limit: UPDATE_HISTORY_PAGE_SIZE }),
+		queryFn: () => reelvault.admin.settings.listUpdateHistory({ page, limit: UPDATE_HISTORY_PAGE_SIZE }),
 		placeholderData: keepPreviousData,
 		// Back off while the (restarting) server is unreachable instead of
 		// hammering it every 2 s; the first success after it returns is
@@ -69,7 +69,7 @@ export function useAdminUpdate() {
 
 	const statusQuery = useQuery<AdminUpdateStatus>({
 		queryKey: adminKeys.updateStatus(),
-		queryFn: () => reelvault.admin.getUpdateStatus(),
+		queryFn: () => reelvault.admin.settings.getUpdateStatus(),
 		staleTime: 60_000,
 		refetchInterval: (query) => {
 			if (query.state.fetchFailureCount >= 2) return 30_000;
@@ -87,7 +87,7 @@ export function useAdminUpdate() {
 
 	const checkNowMutation = useMutation({
 		mutationFn: async () => {
-			return await reelvault.admin.checkForUpdates();
+			return await reelvault.admin.settings.checkForUpdates();
 		},
 		onSuccess: (data) => {
 			queryClient.setQueryData(adminKeys.updateStatus(), data);
@@ -109,7 +109,7 @@ export function useAdminUpdate() {
 
 	const previewInstallMutation = useMutation({
 		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) =>
-			await reelvault.admin.previewUpdateInstall(target, { force }),
+			await reelvault.admin.settings.previewUpdateInstall(target, { force }),
 		onError: (error) => {
 			toastError(m.toast_update_install_failed(), error, m.toast_update_unexpected_error());
 		},
@@ -117,7 +117,7 @@ export function useAdminUpdate() {
 
 	const previewRollbackMutation = useMutation({
 		mutationFn: async ({ target, force }: { target: AdminUpdateTarget; force?: boolean }) =>
-			await reelvault.admin.previewUpdateRollback(target, { force }),
+			await reelvault.admin.settings.previewUpdateRollback(target, { force }),
 		onError: (error) => {
 			toastError(m.toast_update_rollback_failed(), error, m.toast_update_unexpected_error());
 		},
@@ -127,7 +127,7 @@ export function useAdminUpdate() {
 	// The warning offers to run it anyway (`force`); any other error is reported as before.
 	const installMutation = useMutation({
 		mutationFn: async ({ target, force, confirmToken }: { target: AdminUpdateTarget } & ConfirmedUpdateOptions) => {
-			return await reelvault.admin.installUpdate(target, { force, confirmToken });
+			return await reelvault.admin.settings.installUpdate(target, { force, confirmToken });
 		},
 		onSuccess: async () => {
 			await invalidate();
@@ -147,7 +147,7 @@ export function useAdminUpdate() {
 
 	const cancelMutation = useMutation({
 		mutationFn: async (target: AdminUpdateTarget) => {
-			return await reelvault.admin.cancelUpdate(target);
+			return await reelvault.admin.settings.cancelUpdate(target);
 		},
 		onSuccess: async () => {
 			await invalidate();
@@ -160,7 +160,7 @@ export function useAdminUpdate() {
 
 	const rollbackMutation = useMutation({
 		mutationFn: async ({ target, force, confirmToken }: { target: AdminUpdateTarget } & ConfirmedUpdateOptions) => {
-			return await reelvault.admin.rollbackUpdate(target, { force, confirmToken });
+			return await reelvault.admin.settings.rollbackUpdate(target, { force, confirmToken });
 		},
 		onSuccess: async () => {
 			await invalidate();

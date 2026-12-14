@@ -8,7 +8,7 @@ export function useAdminCompanies(search?: string, page = 1, limit = 48) {
 		queryKey: adminKeys.companies(search, { page, limit }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.companies.getAll({ limit, page, sortBy: "name", name: search === "" ? undefined : search, fields: companyListFields }),
+			reelvault.companies.list({ limit, page, sortBy: "name", name: search === "" ? undefined : search, fields: companyListFields }),
 		staleTime: 120_000,
 	});
 

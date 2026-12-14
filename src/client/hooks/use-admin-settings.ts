@@ -17,7 +17,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 
 	const query = useQuery({
 		queryKey: adminSettingsKeys.list(),
-		queryFn: () => reelvault.admin.getSystemSettings(),
+		queryFn: () => reelvault.admin.settings.get(),
 		staleTime: 600_000,
 		enabled,
 	});
@@ -31,7 +31,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 
 	const updateSettingsMutation = useMutation({
 		mutationFn: async (updates: UpdateSystemSettings) => {
-			return await reelvault.admin.updateSystemSettings(updates);
+			return await reelvault.admin.settings.update(updates);
 		},
 		onSuccess: applySettings(m.hooks_server_settings_saved),
 		onError: (error) => {
@@ -41,7 +41,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 	});
 
 	const previewImportMutation = useMutation({
-		mutationFn: async (body: ImportSystemSettings) => await reelvault.admin.previewSettingsImport(body),
+		mutationFn: async (body: ImportSystemSettings) => await reelvault.admin.settings.previewSettingsImport(body),
 		onError: (error) => {
 			console.error("Failed to preview settings import", error);
 			toastError(m.toast_settings_import_error(), error);
@@ -49,7 +49,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 	});
 
 	const importSettingsMutation = useMutation({
-		mutationFn: async (body: ImportSystemSettings & MaintenanceConfirmBody) => await reelvault.admin.importSystemSettings(body),
+		mutationFn: async (body: ImportSystemSettings & MaintenanceConfirmBody) => await reelvault.admin.settings.importSystemSettings(body),
 		onSuccess: applySettings(m.toast_settings_imported),
 		onError: (error) => {
 			console.error("Failed to import settings", error);
@@ -58,7 +58,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 	});
 
 	const previewResetMutation = useMutation({
-		mutationFn: async (body: ResetSystemSettings | undefined) => await reelvault.admin.previewSettingsReset(body),
+		mutationFn: async (body: ResetSystemSettings | undefined) => await reelvault.admin.settings.previewSettingsReset(body),
 		onError: (error) => {
 			console.error("Failed to preview settings reset", error);
 			toastError(m.toast_settings_restore_error(), error);
@@ -66,7 +66,8 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 	});
 
 	const resetSettingsMutation = useMutation({
-		mutationFn: async (body: ResetSystemSettings & Partial<MaintenanceConfirmBody> = {}) => await reelvault.admin.resetSystemSettings(body),
+		mutationFn: async (body: ResetSystemSettings & Partial<MaintenanceConfirmBody> = {}) =>
+			await reelvault.admin.settings.resetSystemSettings(body),
 		onSuccess: applySettings(m.toast_settings_restored),
 		onError: (error) => {
 			console.error("Failed to reset settings", error);
@@ -86,7 +87,7 @@ export function useAdminSettings({ enabled = true }: { enabled?: boolean } = {})
 		isResetting: resetSettingsMutation.isPending,
 		previewReset: previewResetMutation.mutateAsync,
 		isPreviewingReset: previewResetMutation.isPending,
-		exportSettings: () => reelvault.admin.exportSystemSettings(),
+		exportSettings: () => reelvault.admin.settings.exportSystemSettings(),
 		importSettings: importSettingsMutation.mutateAsync,
 		isImporting: importSettingsMutation.isPending,
 		previewImport: previewImportMutation.mutateAsync,

@@ -43,7 +43,7 @@ export function useAdminBackupTargets() {
 
 	const targetsQuery = useQuery({
 		queryKey: adminKeys.backupTargets(),
-		queryFn: () => reelvault.admin.getBackupTargets(),
+		queryFn: () => reelvault.admin.database.listBackupTargets(),
 		staleTime: 60_000,
 	});
 
@@ -55,7 +55,7 @@ export function useAdminBackupTargets() {
 	};
 
 	const testMutation = useMutation({
-		mutationFn: (id: string) => reelvault.admin.testBackupTarget(id),
+		mutationFn: (id: string) => reelvault.admin.database.testBackupTarget(id),
 		onSuccess: async (result) => {
 			reportResult("test", result.id, result.ok, result.code);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.backupTargets() });
@@ -64,7 +64,7 @@ export function useAdminBackupTargets() {
 	});
 
 	const runMutation = useMutation({
-		mutationFn: (id: string) => reelvault.admin.runBackupTarget(id),
+		mutationFn: (id: string) => reelvault.admin.database.runBackupTarget(id),
 		onSuccess: async (result) => {
 			reportResult("run", result.id, result.ok, result.code);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.backupTargets() });

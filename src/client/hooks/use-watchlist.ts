@@ -116,7 +116,7 @@ export function useWatchlistToggle() {
 
 	return useMutation({
 		mutationFn: async ({ metadataId, inWatchlist }: WatchlistChange) => {
-			if (inWatchlist) await reelvault.playlists.removeFromDefaultList(metadataId);
+			if (inWatchlist) await reelvault.playlists.deleteFromDefaultList(metadataId);
 			else await reelvault.playlists.addToDefaultList(metadataId);
 		},
 		// Optimistic flip in the shared batch entry: the card heart reacts

@@ -10,7 +10,7 @@ ensureDom();
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		me: {
-			getWatchedHistory: (query: Record<string, unknown>) => {
+			listWatchedHistory: (query: Record<string, unknown>) => {
 				historyCalls.push(query);
 
 				return Promise.resolve(

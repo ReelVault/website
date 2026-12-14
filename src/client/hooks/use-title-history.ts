@@ -12,7 +12,7 @@ export function titleHistoryInfiniteQueryOptions(metadataId: string) {
 	return {
 		queryKey: titleHistoryKeys.forTitle(metadataId),
 		queryFn: ({ pageParam }: { pageParam: number }): Promise<TitleHistoryResponse> =>
-			reelvault.me.getTitleHistory(metadataId, {
+			reelvault.me.listTitleHistory(metadataId, {
 				page: pageParam,
 				limit: HISTORY_PAGE_LIMIT,
 				includeEpisodes: true,

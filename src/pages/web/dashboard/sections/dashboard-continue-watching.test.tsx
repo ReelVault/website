@@ -83,7 +83,7 @@ const resetCalls: string[] = [];
 
 await mockClientResource({
 	me: {
-		getContinueWatching: (query?: ContinueWatchingQuery | number) => {
+		listContinueWatching: (query?: ContinueWatchingQuery | number) => {
 			requests.push(typeof query === "number" ? { limit: query } : (query ?? {}));
 			return Promise.resolve({ data: rows.map((row) => ({ ...row })) });
 		},

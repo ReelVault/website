@@ -53,7 +53,7 @@ export const watchAgainQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: metadataKeys.watchAgain(params),
-		queryFn: () => reelvault.metadata.getAll({ ...params, include: ["state", "images", "genres", "rating"] }),
+		queryFn: () => reelvault.metadata.list({ ...params, include: ["state", "images", "genres", "rating"] }),
 		staleTime: 60_000,
 	});
 };
@@ -74,7 +74,7 @@ export const ratingsPreviewQueryOptions = () => {
 
 	return queryOptions({
 		queryKey: meRatingsKeys.list(params),
-		queryFn: () => reelvault.me.getRatings(params),
+		queryFn: () => reelvault.me.listRatings(params),
 		staleTime: 60_000,
 	});
 };
@@ -84,7 +84,7 @@ export const myHubUpcomingQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: discoveryKeys.upcoming(params),
-		queryFn: () => reelvault.discover.getUpcoming(params),
+		queryFn: () => reelvault.discover.listUpcoming(params),
 		staleTime: 60_000,
 	});
 };

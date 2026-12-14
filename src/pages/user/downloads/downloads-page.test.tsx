@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
-import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

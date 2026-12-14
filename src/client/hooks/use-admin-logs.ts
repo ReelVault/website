@@ -11,7 +11,7 @@ export function useAdminLogFiles(autoRefresh = true) {
 	const queryClient = useQueryClient();
 	const query = useQuery({
 		queryKey: adminKeys.logFiles(),
-		queryFn: () => reelvault.admin.getLogFiles(),
+		queryFn: () => reelvault.admin.logs.listFiles(),
 		staleTime: 15_000,
 		// No log files means nothing can change; the logs view also turns its
 		// auto-refresh off in fullscreen, so the file list follows that gate.
@@ -26,7 +26,7 @@ export function useAdminLogFiles(autoRefresh = true) {
 	});
 
 	const deleteMutation = useMutation({
-		mutationFn: (fileId: string) => reelvault.admin.deleteLogFile(fileId),
+		mutationFn: (fileId: string) => reelvault.admin.logs.deleteFile(fileId),
 		onSuccess: async (_, fileId) => {
 			toast.success(m.hooks_log_file_deleted({ fileId }));
 			await Promise.all([
@@ -40,7 +40,7 @@ export function useAdminLogFiles(autoRefresh = true) {
 	});
 
 	const cleanupMutation = useMutation({
-		mutationFn: (retentionDays?: number) => reelvault.admin.cleanupLogs(retentionDays),
+		mutationFn: (retentionDays?: number) => reelvault.admin.logs.bulkDeleteFiles(retentionDays),
 		onSuccess: async (result) => {
 			toast.success(m.hooks_logs_cleanup_done({ deleted: result.deletedCount, scanned: result.scannedCount }));
 			await Promise.all([
@@ -87,7 +87,7 @@ export function useAdminLogs(params: UseAdminLogsParams = {}, autoRefresh = true
 		queryKey: adminKeys.logs({ fileId, level: effectiveLevel, search, module, exclude, from, to, page, limit }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.admin.getLogs({
+			reelvault.admin.logs.list({
 				fileId: emptyToUndefined(fileId),
 				level: effectiveLevel,
 				q: emptyToUndefined(search),
@@ -127,7 +127,7 @@ export function useAdminLogs(params: UseAdminLogsParams = {}, autoRefresh = true
 export function useLogCleanupPreview() {
 	return useQuery({
 		queryKey: adminKeys.logCleanupPreview(),
-		queryFn: () => reelvault.admin.cleanupLogs(undefined, { dryRun: true }),
+		queryFn: () => reelvault.admin.logs.bulkDeleteFiles(undefined, { dryRun: true }),
 		staleTime: 0,
 	});
 }

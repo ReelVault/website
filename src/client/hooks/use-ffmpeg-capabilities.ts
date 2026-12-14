@@ -15,14 +15,14 @@ export function useFfmpegCapabilities() {
 
 	const query = useQuery({
 		queryKey: adminKeys.ffmpegCapabilities(),
-		queryFn: () => reelvault.admin.getFfmpegCapabilities(),
+		queryFn: () => reelvault.admin.settings.getFfmpegCapabilities(),
 		// Data changes only through refreshMutation (setQueryData) — no other invalidation path.
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
 	const refreshMutation = useMutation({
 		mutationFn: async () => {
-			return await reelvault.admin.refreshFfmpegCapabilities();
+			return await reelvault.admin.settings.refreshFfmpegCapabilities();
 		},
 		onSuccess: (data) => {
 			queryClient.setQueryData(adminKeys.ffmpegCapabilities(), data);

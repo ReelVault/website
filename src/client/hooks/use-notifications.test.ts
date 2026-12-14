@@ -22,7 +22,7 @@ let getTypesCalls = 0;
 
 await mockClientResource({
 	notifications: {
-		getPage: () => {
+		list: () => {
 			getPageCalls += 1;
 
 			return Promise.resolve({
@@ -34,7 +34,7 @@ await mockClientResource({
 				data: Array.from({ length: 100 }, () => ({ type: "type-a" })),
 			});
 		},
-		getTypes: () => {
+		listTypes: () => {
 			getTypesCalls += 1;
 
 			return Promise.resolve({ types: ["type-a", "type-b"] });

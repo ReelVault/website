@@ -10,7 +10,7 @@ export async function fetchMetadataStates(ids: string[]): Promise<Map<string, Me
 	);
 	const pages = await Promise.all(
 		chunks.map((chunk) =>
-			reelvault.metadata.getAll({ metadataIds: chunk.join(","), include: ["state"], fields: "id", limit: STATE_PAGE_SIZE }),
+			reelvault.metadata.list({ metadataIds: chunk.join(","), include: ["state"], fields: "id", limit: STATE_PAGE_SIZE }),
 		),
 	);
 	// `state` is an include fragment, not a projected field, so the page's row type

@@ -30,7 +30,7 @@ export function useAdminCollections(search?: string, page = 1, sort: AdminCollec
 		}),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.collections.getAll({
+			reelvault.collections.list({
 				name: search === "" ? undefined : search,
 				page,
 				limit: COLLECTIONS_PAGE_SIZE,
@@ -91,7 +91,7 @@ export function useAdminCollection(collectionId: string) {
 	return useQuery({
 		queryKey: adminKeys.collectionDetail(collectionId),
 		queryFn: async (): Promise<AdminCollectionDetail> =>
-			await reelvault.collections.getById(collectionId, { fields: collectionDetailFields, include: ["providers", "metadataCount"] }),
+			await reelvault.collections.get(collectionId, { fields: collectionDetailFields, include: ["providers", "metadataCount"] }),
 		enabled: Boolean(collectionId),
 		staleTime: 1000 * 60 * 5,
 	});

@@ -14,9 +14,9 @@ const { reelvault } = await import("@/client/client");
 const { useWatchStatus } = await import("@/client/hooks/use-watch-status");
 
 const requests: string[][] = [];
-const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
+const originalGetAll = reelvault.metadata.list.bind(reelvault.metadata);
 
-reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
+reelvault.metadata.list = ((query?: { metadataIds?: string }) => {
 	requests.push((query?.metadataIds ?? "").split(","));
 
 	return Promise.resolve({
@@ -30,7 +30,7 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 		totalPages: 1,
 		hasMore: false,
 	});
-}) as typeof reelvault.metadata.getAll;
+}) as typeof reelvault.metadata.list;
 
 function Card({
 	metadataId,
@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.metadata.getAll = originalGetAll;
+	reelvault.metadata.list = originalGetAll;
 });
 registerDomSuite();
 

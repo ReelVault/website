@@ -44,7 +44,7 @@ export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesO
 
 				if (episodeId) filter.episodeId = episodeId;
 
-				return reelvault.media.getAll(filter);
+				return reelvault.media.list(filter);
 			});
 
 			return res.data;

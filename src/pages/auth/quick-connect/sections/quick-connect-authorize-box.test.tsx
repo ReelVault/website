@@ -67,7 +67,7 @@ afterEach(() => {
 describe("quick-connect authorize confirmation", () => {
 	test("the code is described first, and nothing is authorized until the user confirms", async () => {
 		const request = spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue(requestResponse());
-		const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+		const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 		const view = renderBox();
 
 		submitCode(view, "AB2C9FGH");
@@ -86,7 +86,7 @@ describe("quick-connect authorize confirmation", () => {
 
 	test("confirming authorizes the code that was described", async () => {
 		spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue(requestResponse());
-		const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+		const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 		const success = spyOn(toast, "success").mockImplementation(() => undefined);
 		const view = renderBox();
 
@@ -100,7 +100,7 @@ describe("quick-connect authorize confirmation", () => {
 
 	test("cancelling returns to the code entry without authorizing", async () => {
 		spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue(requestResponse());
-		const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+		const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 		const view = renderBox();
 
 		submitCode(view, "AB2C9FGH");
@@ -114,7 +114,7 @@ describe("quick-connect authorize confirmation", () => {
 		spyOn(reelvault.auth, "getQuickConnectRequest").mockRejectedValue(
 			new ReelVaultError(404, "Not Found", { code: "quick_connect.code_invalid" }, REQUEST_URL),
 		);
-		const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+		const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 		const error = spyOn(toast, "error").mockImplementation(() => undefined);
 		const view = renderBox();
 
@@ -136,7 +136,7 @@ describe("quick-connect authorize confirmation", () => {
 describe("quick-connect-code-switch", () => {
 	describe("quick-connect approve box refusals", () => {
 		test("a login code the server refuses at the lookup is redeemed on this device with the same code, once the user confirms", async () => {
-			const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+			const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 			spyOn(reelvault.auth, "getQuickConnectRequest").mockRejectedValue(
 				new ReelVaultError(400, "Bad Request", { code: "quick_connect.code_requires_redeem" }, REQUEST_URL),
 			);
@@ -157,7 +157,7 @@ describe("quick-connect-code-switch", () => {
 
 		test("a login code the approval itself refuses is redeemed only after the user confirms the sign-in", async () => {
 			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({ code: CODE });
-			spyOn(reelvault.auth, "quickConnectAuthorize").mockRejectedValue(
+			spyOn(reelvault.auth, "authorizeQuickConnect").mockRejectedValue(
 				new ReelVaultError(400, "Bad Request", { code: "quick_connect.code_requires_redeem" }, AUTHORIZE_URL),
 			);
 			const onRedeem = mock((_code: string) => Promise.resolve());
@@ -188,7 +188,7 @@ describe("quick-connect-code-switch", () => {
 
 		test("any other refusal keeps the approve error and redeems nothing", async () => {
 			spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue({ code: CODE });
-			const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockRejectedValue(
+			const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockRejectedValue(
 				new ReelVaultError(500, "Internal Server Error", {}, AUTHORIZE_URL),
 			);
 			const onRedeem = mock((_code: string) => Promise.resolve());
@@ -206,7 +206,7 @@ describe("quick-connect-code-switch", () => {
 		});
 
 		test("a code with a character the server never issues cannot be connected", () => {
-			const authorize = spyOn(reelvault.auth, "quickConnectAuthorize").mockResolvedValue({ success: true });
+			const authorize = spyOn(reelvault.auth, "authorizeQuickConnect").mockResolvedValue({ success: true });
 			const view = renderBox(
 				mock((_code: string) => Promise.resolve()),
 				"AB1C-2D9Z",

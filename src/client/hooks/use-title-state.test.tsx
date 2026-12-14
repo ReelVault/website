@@ -27,9 +27,9 @@ const serverStates: Record<string, ServerState> = {
 	"title-2": { inDefaultList: false, status: "unwatched", progressPercent: null },
 };
 const requests: string[][] = [];
-const originalGetAll = reelvault.metadata.getAll.bind(reelvault.metadata);
+const originalGetAll = reelvault.metadata.list.bind(reelvault.metadata);
 
-reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
+reelvault.metadata.list = ((query?: { metadataIds?: string }) => {
 	const ids = (query?.metadataIds ?? "").split(",").filter(Boolean);
 	requests.push(ids);
 
@@ -41,7 +41,7 @@ reelvault.metadata.getAll = ((query?: { metadataIds?: string }) => {
 		totalPages: 1,
 		hasMore: false,
 	});
-}) as typeof reelvault.metadata.getAll;
+}) as typeof reelvault.metadata.list;
 
 function Probe({ metadataId }: { metadataId: string }) {
 	const state = useTitleState(metadataId);
@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 afterAll(() => {
-	reelvault.metadata.getAll = originalGetAll;
+	reelvault.metadata.list = originalGetAll;
 });
 registerDomSuite();
 

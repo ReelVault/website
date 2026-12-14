@@ -29,7 +29,7 @@ let currentSeasons: SeasonWithEpisodes[] = [];
 
 await mockClientResource({
 	me: {
-		getTitleHistory: (metadataId: string, query?: TitleHistoryQuery) => {
+		listTitleHistory: (metadataId: string, query?: TitleHistoryQuery) => {
 			expect(metadataId).toBe("title-1");
 			historyQueries.push(query);
 

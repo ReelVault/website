@@ -16,13 +16,13 @@ export const librariesQueryOptions = (type: LibraryType) =>
 		queryKey: libraryKeys.list(type),
 		// The server's default page limit is owner-configurable (as low as 5), so
 		// an unbounded getAll would silently truncate typed library lists.
-		queryFn: () => fetchAllPages((page) => reelvault.libraries.getAll({ type, limit: 100, page, fields: libraryListFields })),
+		queryFn: () => fetchAllPages((page) => reelvault.libraries.list({ type, limit: 100, page, fields: libraryListFields })),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
 export const libraryDetailQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: libraryKeys.detail(id),
-		queryFn: () => reelvault.libraries.getById(id, { fields: libraryDetailFields }),
+		queryFn: () => reelvault.libraries.get(id, { fields: libraryDetailFields }),
 		staleTime: 1000 * 60 * 10,
 	});

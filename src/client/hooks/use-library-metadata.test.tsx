@@ -68,11 +68,11 @@ function envelopeFor<F extends string>(
 function installClientMock() {
 	return mockClientResource({
 		metadata: {
-			getAll: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
+			list: <F extends string>(query?: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting) =>
 				Promise.resolve(envelopeFor(query ?? {})),
 		},
 		genres: {
-			getAll: (query?: { page?: number }) => {
+			list: (query?: { page?: number }) => {
 				const page = query?.page ?? 1;
 				genreRequests.push(page);
 				const limit = 100;

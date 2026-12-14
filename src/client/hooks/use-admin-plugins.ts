@@ -13,14 +13,14 @@ export function useAdminPlugins() {
 	const pluginsQuery = useQuery<PluginAdminStatus[]>({
 		queryKey: adminKeys.plugins(),
 		queryFn: async () => {
-			return await reelvault.admin.getPlugins();
+			return await reelvault.admin.plugins.list();
 		},
 		staleTime: 600_000,
 	});
 
 	const reloadAllMutation = useMutation({
 		mutationFn: async () => {
-			return await reelvault.admin.reloadPlugins();
+			return await reelvault.admin.plugins.bulkReload();
 		},
 		onSuccess: async (data) => {
 			queryClient.setQueryData(adminKeys.plugins(), data);
@@ -48,7 +48,7 @@ export function useAdminPlugins() {
 
 	const enablePluginMutation = useMutation({
 		mutationFn: async (pluginId: string) => {
-			return await reelvault.admin.enablePlugin(pluginId);
+			return await reelvault.admin.plugins.enable(pluginId);
 		},
 		onSuccess: async (_, pluginId) => {
 			await invalidatePluginRuntime(pluginId);
@@ -61,7 +61,7 @@ export function useAdminPlugins() {
 
 	const disablePluginMutation = useMutation({
 		mutationFn: async (pluginId: string) => {
-			return await reelvault.admin.disablePlugin(pluginId);
+			return await reelvault.admin.plugins.disable(pluginId);
 		},
 		onSuccess: async (_, pluginId) => {
 			await invalidatePluginRuntime(pluginId);
@@ -74,7 +74,7 @@ export function useAdminPlugins() {
 
 	const reloadPluginMutation = useMutation({
 		mutationFn: async (pluginId: string) => {
-			return await reelvault.admin.reloadPlugin(pluginId);
+			return await reelvault.admin.plugins.reload(pluginId);
 		},
 		onSuccess: async (_, pluginId) => {
 			await invalidatePluginRuntime(pluginId);
@@ -87,7 +87,7 @@ export function useAdminPlugins() {
 
 	const setPluginsEnabledMutation = useMutation({
 		mutationFn: async ({ pluginIds, enabled }: { pluginIds: string[]; enabled: boolean }) => {
-			return await reelvault.admin.setPluginsEnabled({ ids: pluginIds, patch: { enabled } });
+			return await reelvault.admin.plugins.bulkUpdate({ ids: pluginIds, patch: { enabled } });
 		},
 		onSuccess: async (result) => {
 			await invalidatePluginRuntime();
@@ -102,7 +102,7 @@ export function useAdminPlugins() {
 
 	const setPluginPinnedMutation = useMutation({
 		mutationFn: async ({ pluginId, pinned }: { pluginId: string; pinned: boolean }) => {
-			return await reelvault.admin.setPluginPinned(pluginId, pinned);
+			return await reelvault.admin.plugins.updatePinned(pluginId, pinned);
 		},
 		onSuccess: async () => {
 			await invalidatePluginQueries();
@@ -115,7 +115,7 @@ export function useAdminPlugins() {
 
 	const setPluginCspMutation = useMutation({
 		mutationFn: async ({ pluginId, enabled }: { pluginId: string; enabled: boolean }) => {
-			return await reelvault.admin.setPluginCsp(pluginId, enabled);
+			return await reelvault.admin.plugins.updateCsp(pluginId, enabled);
 		},
 		onSuccess: async () => {
 			await invalidatePluginQueries();

@@ -24,7 +24,7 @@ export function MetadataMediaFilesSection({ metadataId }: { metadataId: string }
 		queryKey: mediaKeys.adminByMetadata(metadataId),
 		enabled: Boolean(metadataId),
 		queryFn: () =>
-			reelvault.media.getAll({
+			reelvault.media.list({
 				metadataId,
 				limit: PAGE_LIMIT,
 				sortBy: "fileName",

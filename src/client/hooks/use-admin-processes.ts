@@ -6,7 +6,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useAdminProcesses(autoRefresh = true) {
 	return useQuery({
 		queryKey: adminKeys.processes(),
-		queryFn: () => reelvault.admin.getProcesses(),
+		queryFn: () => reelvault.admin.settings.listProcesses(),
 		// Fast while anything actually runs, slow (not stopped) when idle — the
 		// card must notice a newly spawned process without spinning at 5s forever.
 		refetchInterval: pollWhile({

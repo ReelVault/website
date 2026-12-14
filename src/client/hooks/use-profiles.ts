@@ -64,7 +64,7 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 export const profilesQueryOptions = () => ({
 	queryKey: profileKeys.all,
 	queryFn: async () => {
-		const { data } = await reelvault.profiles.getAll({ fields: profileListFields });
+		const { data } = await reelvault.profiles.list({ fields: profileListFields });
 
 		return data;
 	},
@@ -137,7 +137,7 @@ export function useProfilePinStatus(profileId: string) {
 	return useQuery({
 		queryKey: profileKeys.pinStatus(profileId),
 		queryFn: async () => {
-			const { hasPin } = await reelvault.profiles.getById(profileId, { fields: "hasPin" });
+			const { hasPin } = await reelvault.profiles.get(profileId, { fields: "hasPin" });
 
 			return { hasPin };
 		},

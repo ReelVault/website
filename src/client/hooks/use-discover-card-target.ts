@@ -19,7 +19,7 @@ function useFirstMediaFile(metadataId: string | null | undefined, byEpisode: boo
 		queryFn: async () => {
 			if (!metadataId) return null;
 
-			const res = await reelvault.media.getAll(
+			const res = await reelvault.media.list(
 				byEpisode ? { episodeId: metadataId, fields: FIRST_FILE_FIELDS, limit: 1 } : { metadataId, fields: FIRST_FILE_FIELDS, limit: 1 },
 			);
 

@@ -17,7 +17,7 @@ export function useAdminMetadataEditor(metadataId: string, onDeleted: () => void
 		enabled: Boolean(metadataId),
 		// The editor draws these relations; 1.7 returns them only when included.
 		queryFn: async (): Promise<MetadataEditorRow> =>
-			await reelvault.metadata.getById(metadataId, {
+			await reelvault.metadata.get(metadataId, {
 				include: ["images", "genres", "cast", "crew", "companies", "keywords", "collections", "rating", "externalIds"],
 			}),
 		staleTime: 300_000,
@@ -81,7 +81,7 @@ export function useMetadataArtwork(metadataId: string, type: MetadataImageOption
 	const optionsQuery = useQuery({
 		queryKey: metadataKeys.imageOptions(metadataId, type),
 		enabled: open,
-		queryFn: () => reelvault.metadata.getImageCandidates(metadataId),
+		queryFn: () => reelvault.metadata.listImageCandidates(metadataId),
 		staleTime: 600_000,
 	});
 	const selectMutation = useMutation({

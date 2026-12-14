@@ -16,10 +16,10 @@ let getArtifactCalls: string[] = [];
 let artifactsImpl: () => Promise<PlaybackArtifact[]> = () => Promise.resolve([]);
 let artifactContentImpl: (artifactId: string) => Promise<Response> = () => Promise.resolve(new Response(""));
 
-const originalGetArtifacts = reelvault.media.getArtifacts.bind(reelvault.media);
+const originalGetArtifacts = reelvault.media.listArtifacts.bind(reelvault.media);
 const originalGetArtifact = reelvault.media.getArtifact.bind(reelvault.media);
 
-reelvault.media.getArtifacts = () => {
+reelvault.media.listArtifacts = () => {
 	getArtifactsCalls += 1;
 
 	return artifactsImpl();
@@ -31,7 +31,7 @@ reelvault.media.getArtifact = (_mediaFileId: string, artifactId: string) => {
 };
 
 afterAll(() => {
-	reelvault.media.getArtifacts = originalGetArtifacts;
+	reelvault.media.listArtifacts = originalGetArtifacts;
 	reelvault.media.getArtifact = originalGetArtifact;
 });
 

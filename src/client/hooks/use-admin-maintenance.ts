@@ -81,7 +81,7 @@ export async function pollMaintenanceStatus(operationId: string, signal: AbortSi
 		if (signal.aborted) return;
 		let status: MaintenanceStatus;
 		try {
-			status = await reelvault.admin.getMaintenanceStatus(operationId);
+			status = await reelvault.admin.settings.getMaintenanceStatus(operationId);
 		} catch {
 			return;
 		}

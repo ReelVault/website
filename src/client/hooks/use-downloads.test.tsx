@@ -25,13 +25,23 @@ const perItemCalls: string[] = [];
 
 await mockClientResource({
 	downloads: {
-		getStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
-		bulk: (body: { action: string; ids: string[] }) => {
-			bulkCalls.push({ action: body.action, ids: body.ids });
+		getDownloadStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
+		bulkCancel: (ids: string[]) => {
+			bulkCalls.push({ action: "cancel", ids });
 
 			return bulkResult();
 		},
-		remove: (jobId: string) => {
+		bulkRetry: (ids: string[]) => {
+			bulkCalls.push({ action: "retry", ids });
+
+			return bulkResult();
+		},
+		bulkDelete: (ids: string[]) => {
+			bulkCalls.push({ action: "delete", ids });
+
+			return bulkResult();
+		},
+		delete: (jobId: string) => {
 			perItemCalls.push(`delete:${jobId}`);
 
 			return Promise.resolve({ success: true });

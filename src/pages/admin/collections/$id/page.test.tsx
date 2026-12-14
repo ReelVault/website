@@ -31,7 +31,7 @@ const requests: FakeMetadataQuery[] = [];
 
 await mockClientResource({
 	metadata: {
-		getAll: (query?: FakeMetadataQuery) => {
+		list: (query?: FakeMetadataQuery) => {
 			const page = query?.page ?? 1;
 			requests.push({ ...query });
 			const start = (page - 1) * PAGE_LIMIT;

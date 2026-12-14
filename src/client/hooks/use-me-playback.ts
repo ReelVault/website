@@ -1,4 +1,4 @@
-import type { WatchStateBulk, WatchStateScope } from "@reelvault/sdk";
+import type { WatchStateBulkIds, WatchStateScope } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -105,7 +105,8 @@ export function usePlaybackMutations(metadataId?: string) {
 	});
 
 	const setWatchStateMutation = useMutation({
-		mutationFn: (input: WatchStateBulk) => reelvault.me.setWatchStateBulk(input),
+		mutationFn: (input: WatchStateBulkIds & { watched: boolean }) =>
+			input.watched ? reelvault.me.bulkCreateWatchedHistory(input.ids) : reelvault.me.bulkDeleteWatchedHistory(input.ids),
 		onSuccess: async (_result, input) => {
 			toast.success(input.watched ? m.toast_me_playback_marked_watched() : m.toast_me_playback_unmarked_watched());
 			await invalidatePlayback();

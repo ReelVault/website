@@ -31,7 +31,7 @@ const requests: FakeSeasonQuery[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		seasons: {
-			getAll: (query?: FakeSeasonQuery) => {
+			list: (query?: FakeSeasonQuery) => {
 				const page = query?.page ?? 1;
 				const limit = query?.limit ?? LIMIT;
 				requests.push({ ...query });

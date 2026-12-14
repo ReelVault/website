@@ -20,7 +20,7 @@ export function useLibrariesQuery(type: LibraryType) {
 export function useLibraryLookup(options?: { enabled?: boolean }) {
 	const query = useQuery({
 		queryKey: libraryKeys.catalog(),
-		queryFn: () => fetchAllPages((page) => reelvault.libraries.getAll({ limit: 100, page, fields: libraryListFields })),
+		queryFn: () => fetchAllPages((page) => reelvault.libraries.list({ limit: 100, page, fields: libraryListFields })),
 		enabled: options?.enabled ?? true,
 		staleTime: 1000 * 60 * 10,
 	});
@@ -98,7 +98,7 @@ export function useAdminLibraries() {
 		queryFn: async () => {
 			// Paths are an opt-in fragment now; the admin list renders them, so they are
 			// requested and normalized to an array once here instead of at every consumer.
-			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["paths"], limit: 100, page }));
+			const res = await fetchAllPages((page) => reelvault.libraries.list({ include: ["paths"], limit: 100, page }));
 			return { ...res, data: res.data.map((library) => ({ ...library, paths: library.paths ?? [] })) };
 		},
 	});
@@ -136,7 +136,7 @@ export function useAdminLibraries() {
 		},
 	});
 	const cancelScansMutation = useMutation({
-		mutationFn: (libraryId: string) => reelvault.libraries.cancelScans(libraryId),
+		mutationFn: (libraryId: string) => reelvault.libraries.cancelScan(libraryId),
 		onSuccess: async ({ cancelled }) => {
 			await invalidateLibraries();
 			if (cancelled > 0) toast.success(m.admin_libraries_cancel_scans_done({ count: cancelled }));
@@ -150,7 +150,7 @@ export function useAdminLibraries() {
 		mutationFn: async () => {
 			// One request covers every library: the server queues them in order.
 			// A rate limit therefore applies to the whole batch, not to each library.
-			const result = await reelvault.libraries.scanAll();
+			const result = await reelvault.libraries.bulkScan();
 			const queued = result.queued.length;
 
 			// The cached list, when there is one, says how many libraries should have been queued.
@@ -227,7 +227,7 @@ export function useAdminLibraries() {
 		},
 	});
 	const removeImageMutation = useMutation({
-		mutationFn: (libraryId: string) => reelvault.libraries.removeImage(libraryId),
+		mutationFn: (libraryId: string) => reelvault.libraries.deleteImage(libraryId),
 		onSuccess: async (_, libraryId) => {
 			await invalidateLibraryImages(libraryId);
 			toast.success(m.toast_library_image_removed());
@@ -301,7 +301,7 @@ export function useLibraryHealth() {
 		queryKey: libraryKeys.health(),
 		queryFn: async () => {
 			// The dedicated health read is gone: each library row carries its health fragment on request.
-			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["health"], limit: 100, page }));
+			const res = await fetchAllPages((page) => reelvault.libraries.list({ include: ["health"], limit: 100, page }));
 			return { data: res.data.flatMap((library) => (library.health ? [library.health] : [])) };
 		},
 	});
@@ -310,7 +310,7 @@ export function useLibraryHealth() {
 export function useLibraryIgnoredAssets(libraryId: string, enabled: boolean) {
 	return useQuery({
 		queryKey: libraryKeys.ignoreAssets(libraryId),
-		queryFn: () => reelvault.libraries.getIgnoredAssets(libraryId),
+		queryFn: () => reelvault.libraries.listIgnoredAssets(libraryId),
 		enabled,
 		staleTime: 60_000,
 	});
@@ -326,7 +326,7 @@ export function useLibraryScanProgress() {
 		queryKey: libraryKeys.scanProgress(),
 		queryFn: async () => {
 			// The dedicated scan-progress read is gone: `scan` is null unless a scan is queued or running.
-			const res = await fetchAllPages((page) => reelvault.libraries.getAll({ include: ["scan"], limit: 100, page }));
+			const res = await fetchAllPages((page) => reelvault.libraries.list({ include: ["scan"], limit: 100, page }));
 			return { data: res.data.flatMap((library) => (library.scan ? [library.scan] : [])) };
 		},
 		refetchInterval: (query) => {

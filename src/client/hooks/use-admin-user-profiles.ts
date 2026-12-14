@@ -20,7 +20,7 @@ export function useAdminUserProfiles(userId: string) {
 	const profilesQuery = useQuery({
 		queryKey,
 		enabled: Boolean(userId),
-		queryFn: () => reelvault.admin.getUserProfiles(userId),
+		queryFn: () => reelvault.admin.users.listProfiles(userId),
 		staleTime: 120_000,
 	});
 	const invalidateAll = async () => {
@@ -31,7 +31,7 @@ export function useAdminUserProfiles(userId: string) {
 	};
 
 	const createMutation = useMutation({
-		mutationFn: (body: AdminCreateUserProfile) => reelvault.admin.createUserProfile(userId, body),
+		mutationFn: (body: AdminCreateUserProfile) => reelvault.admin.users.createProfile(userId, body),
 		onSuccess: async () => {
 			await invalidateAll();
 			toast.success(m.toast_profile_created());
@@ -40,12 +40,12 @@ export function useAdminUserProfiles(userId: string) {
 	});
 	const updateMutation = useMutation({
 		mutationFn: ({ profileId, body }: { profileId: string; body: AdminUpdateUserProfile }) =>
-			reelvault.admin.updateUserProfile(userId, profileId, body),
+			reelvault.admin.users.updateProfile(userId, profileId, body),
 		onSuccess: () => invalidateAll(),
 		onError: (error) => toastError(m.toast_profile_update_failed(), error),
 	});
 	const passwordMutation = useMutation({
-		mutationFn: (body: AdminSetUserPassword) => reelvault.admin.setUserPassword(userId, body),
+		mutationFn: (body: AdminSetUserPassword) => reelvault.admin.users.updatePassword(userId, body),
 		onSuccess: async () => {
 			await invalidateAll();
 			toast.success(m.toast_password_changed());
@@ -53,7 +53,7 @@ export function useAdminUserProfiles(userId: string) {
 		onError: (error) => toastError(m.toast_password_change_failed(), error),
 	});
 	const deleteMutation = useMutation({
-		mutationFn: (profileId: string) => reelvault.admin.deleteUserProfile(userId, profileId),
+		mutationFn: (profileId: string) => reelvault.admin.users.deleteProfile(userId, profileId),
 		onSuccess: async () => {
 			await invalidateAll();
 			toast.success(m.toast_profile_deleted());
@@ -83,11 +83,11 @@ export function useAdminUserProfilePreferences(userId: string, profileId: string
 	const query = useQuery({
 		queryKey,
 		enabled: Boolean(userId && profileId),
-		queryFn: () => reelvault.admin.getUserProfilePreferences(userId, profileId ?? ""),
+		queryFn: () => reelvault.admin.users.getProfilePreferences(userId, profileId ?? ""),
 		staleTime: 120_000,
 	});
 	const updateMutation = useMutation({
-		mutationFn: (body: UpdateProfilePreferences) => reelvault.admin.updateUserProfilePreferences(userId, profileId ?? "", body),
+		mutationFn: (body: UpdateProfilePreferences) => reelvault.admin.users.updateProfilePreferences(userId, profileId ?? "", body),
 		onSuccess: (preferences) => {
 			queryClient.setQueryData(queryKey, preferences);
 			toast.success(m.toast_preferences_saved());
@@ -95,7 +95,7 @@ export function useAdminUserProfilePreferences(userId: string, profileId: string
 		onError: (error) => toastError(m.toast_preferences_save_failed(), error),
 	});
 	const resetMutation = useMutation({
-		mutationFn: () => reelvault.admin.resetUserProfilePreferences(userId, profileId ?? ""),
+		mutationFn: () => reelvault.admin.users.resetProfilePreferences(userId, profileId ?? ""),
 		onSuccess: (preferences) => {
 			queryClient.setQueryData(queryKey, preferences);
 			toast.success(m.toast_profile_settings_restored());

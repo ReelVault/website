@@ -1,7 +1,7 @@
-import type { DownloadBulkAction, DownloadsListItem } from "@reelvault/sdk/client";
+import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useRef, useState } from "react";
-import type { DownloadsListParams } from "@/client/hooks/use-downloads";
+import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
 	defaultDownloadsListParams,
 	useDeleteDownload,

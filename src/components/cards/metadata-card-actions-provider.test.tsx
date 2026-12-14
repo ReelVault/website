@@ -60,10 +60,10 @@ await mockClientResource({
 
 			return toggleGate.promise;
 		},
-		removeFromDefaultList: () => Promise.resolve(),
+		deleteFromDefaultList: () => Promise.resolve(),
 	},
 	metadata: {
-		getAll: (query: { metadataIds?: string }) => {
+		list: (query: { metadataIds?: string }) => {
 			const ids = (query.metadataIds ?? "").split(",").filter(Boolean);
 
 			return Promise.resolve({

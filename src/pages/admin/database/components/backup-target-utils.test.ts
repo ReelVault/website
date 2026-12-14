@@ -43,8 +43,8 @@ function issueCodes(raw: string): TargetIssueCode[] {
 
 describe("offsite backup targets", () => {
 	test("test and run target the exact endpoints", async () => {
-		const tested = await reelvault.admin.testBackupTarget("offsite-1");
-		const ran = await reelvault.admin.runBackupTarget("offsite-1");
+		const tested = await reelvault.admin.database.testBackupTarget("offsite-1");
+		const ran = await reelvault.admin.database.runBackupTarget("offsite-1");
 
 		expect(tested.ok).toBe(true);
 		expect(ran.fileName).toBe("backup.sqlite");

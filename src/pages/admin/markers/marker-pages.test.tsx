@@ -55,7 +55,7 @@ const saved: Array<{ mediaFileId: string; updatedMarkers: object[] }> = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		media: {
-			getMarkers: () => Promise.resolve(fileMarkers),
+			listMarkersForMediaFile: () => Promise.resolve(fileMarkers),
 		},
 	},
 }));

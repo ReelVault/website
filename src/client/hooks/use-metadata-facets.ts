@@ -1,12 +1,12 @@
-import type { FacetBucket, FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
+import type { FacetBucket, FacetName, FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
 
 /** Count-only request for the filter options; one cached entry per filter set. */
-export function metadataFacetsQueryOptions(filters: MetadataFilters, facets: readonly string[]) {
-	const query: MetadataFilters & FacetQuery = { ...filters, facets: [...facets] };
+export function metadataFacetsQueryOptions(filters: MetadataFilters, facets: readonly FacetName[]) {
+	const query: MetadataFilters & FacetQuery<FacetName> = { ...filters, facets: [...facets] };
 
 	return {
 		queryKey: metadataKeys.facets(filters, facets),
@@ -15,7 +15,7 @@ export function metadataFacetsQueryOptions(filters: MetadataFilters, facets: rea
 	};
 }
 
-export function useMetadataFacets(filters: MetadataFilters, facets: readonly string[]) {
+export function useMetadataFacets(filters: MetadataFilters, facets: readonly FacetName[]) {
 	const options = metadataFacetsQueryOptions(filters, facets);
 	// Same superseded-combination pruning as the library grid this rides along with.
 	usePruneSupersededQuery(options.queryKey);

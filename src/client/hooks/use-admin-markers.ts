@@ -14,7 +14,7 @@ export function useAdminMediaMarkers(filters: MediaMarkerFilters & { page?: numb
 	return useQuery<Page<MediaMarker>>({
 		queryKey: adminKeys.mediaMarkersList(filters),
 		placeholderData: keepPreviousData,
-		queryFn: () => reelvault.media.getAllMarkers(filters),
+		queryFn: () => reelvault.media.listMarkers(filters),
 		staleTime: 60_000,
 	});
 }
@@ -23,7 +23,7 @@ export function useAdminMediaMarkers(filters: MediaMarkerFilters & { page?: numb
 export function useAdminFileMarkers(mediaFileId: string, enabled: boolean) {
 	return useQuery<MediaMarker[]>({
 		queryKey: adminKeys.mediaMarkersForFile(mediaFileId),
-		queryFn: () => reelvault.media.getMarkers(mediaFileId),
+		queryFn: () => reelvault.media.listMarkersForMediaFile(mediaFileId),
 		enabled,
 		staleTime: 60_000,
 	});
@@ -51,7 +51,7 @@ export function useAdminSetMarkers() {
 
 	return useMutation({
 		mutationFn: ({ mediaFileId, updatedMarkers }: { mediaFileId: string; updatedMarkers: CreateMediaMarker[] }) =>
-			reelvault.media.setMarkers(mediaFileId, updatedMarkers),
+			reelvault.media.updateMarkers(mediaFileId, updatedMarkers),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.mediaMarkers() });
 			toast.success(m.admin_markers_saved());

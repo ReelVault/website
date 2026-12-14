@@ -34,7 +34,7 @@ export function PathPickerDialog({ open, onOpenChange, initialPath = "/", onSele
 	const query = useQuery({
 		queryKey: adminKeys.filesystemBrowse(activePath),
 		queryFn: async () => {
-			return await reelvault.admin.browseFilesystem(activePath);
+			return await reelvault.admin.settings.browseFilesystem(activePath);
 		},
 		enabled: open,
 		staleTime: 30_000,

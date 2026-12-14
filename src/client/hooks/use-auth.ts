@@ -80,14 +80,14 @@ export function useLogout() {
 export function useQuickConnectInitiate() {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- device pairing initiation
 	return useMutation({
-		mutationFn: () => reelvault.auth.quickConnectInitiate(),
+		mutationFn: () => reelvault.auth.initiateQuickConnect(),
 	});
 }
 
 export function useQuickConnectAuthorize() {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- authorizes external device
 	return useMutation({
-		mutationFn: (code: string) => reelvault.auth.quickConnectAuthorize(code),
+		mutationFn: (code: string) => reelvault.auth.authorizeQuickConnect(code),
 	});
 }
 
@@ -102,7 +102,7 @@ export function useQuickConnectRequest() {
 export function useQuickConnectGenerate() {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- generates voucher code
 	return useMutation({
-		mutationFn: () => reelvault.auth.quickConnectGenerate(),
+		mutationFn: () => reelvault.auth.generateQuickConnect(),
 	});
 }
 
@@ -110,7 +110,7 @@ export function useQuickConnectRedeem() {
 	const invalidateSession = useInvalidateSession();
 
 	return useMutation({
-		mutationFn: (code: string) => reelvault.auth.quickConnectRedeem(code),
+		mutationFn: (code: string) => reelvault.auth.redeemQuickConnect(code),
 		onSuccess: invalidateSession,
 	});
 }

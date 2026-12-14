@@ -11,7 +11,7 @@ export const watchedHistoryQueryOptions = (limit = 100) =>
 		queryKey: watchedHistoryKeys.list(limit),
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
-			reelvault.me.getWatchedHistory({
+			reelvault.me.listWatchedHistory({
 				limit,
 				...(pageParam === undefined ? {} : { cursor: pageParam }),
 				fields: watchedHistoryFields,

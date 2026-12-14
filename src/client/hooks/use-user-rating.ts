@@ -17,7 +17,7 @@ export const userRatingParams = (metadataId: string) => ({ metadataId, limit: 1 
 export const userRatingQueryOptions = (metadataId: string) =>
 	queryOptions({
 		queryKey: meRatingsKeys.list(userRatingParams(metadataId)),
-		queryFn: async (): Promise<RatingPage> => await reelvault.me.getRatings(userRatingParams(metadataId)),
+		queryFn: async (): Promise<RatingPage> => await reelvault.me.listRatings(userRatingParams(metadataId)),
 		enabled: Boolean(metadataId),
 		staleTime: 60_000,
 	});

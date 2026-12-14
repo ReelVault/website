@@ -12,8 +12,8 @@ export function taxonomyDetailsQueryOptions(kind: TaxonomyDetailsKind, id: strin
 		queryKey: kind === "genre" ? genreKeys.detail(id) : keywordKeys.detail(id),
 		queryFn: () =>
 			kind === "genre"
-				? reelvault.genres.getById(id, { fields: taxonomyListFields })
-				: reelvault.keywords.getById(id, { fields: taxonomyListFields }),
+				? reelvault.genres.get(id, { fields: taxonomyListFields })
+				: reelvault.keywords.get(id, { fields: taxonomyListFields }),
 		enabled: Boolean(id),
 		staleTime: 600_000,
 	});
@@ -28,7 +28,7 @@ export function useTaxonomyDetails(kind: TaxonomyDetailsKind, id: string, page =
 		queryFn: async () => {
 			const filter = kind === "genre" ? { genreIds: id } : { keywordIds: id };
 
-			return await reelvault.metadata.getAll({
+			return await reelvault.metadata.list({
 				...filter,
 				fields: metadataCardFields,
 				include: ["state", "images", "genres", "rating"],

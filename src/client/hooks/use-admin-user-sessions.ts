@@ -9,7 +9,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useUserSessions(userId: string) {
 	return useQuery({
 		queryKey: adminKeys.userSessions(userId),
-		queryFn: () => reelvault.admin.getUserSessions(userId, { limit: 50 }),
+		queryFn: () => reelvault.admin.users.listSessions(userId, { limit: 50 }),
 		placeholderData: keepPreviousData,
 	});
 }
@@ -19,7 +19,7 @@ export function useRevokeUserSession(userId: string) {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (sessionId: string) => reelvault.admin.revokeUserSession(sessionId),
+		mutationFn: (sessionId: string) => reelvault.admin.users.revokeSession(sessionId),
 		onSuccess: async () => {
 			toast.success(m.admin_users_session_revoked());
 			await Promise.all([
@@ -38,7 +38,7 @@ export function useRevokeUsersSessions() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (userIds: string[]) => reelvault.admin.revokeUsersSessions({ ids: userIds }),
+		mutationFn: (userIds: string[]) => reelvault.admin.users.bulkRevokeSessions({ ids: userIds }),
 		onSuccess: async ({ affected }, userIds) => {
 			toast.success(m.admin_users_sessions_revoked({ count: affected }));
 			await Promise.all([

@@ -12,7 +12,7 @@ export function useSeasons(metadataId: string) {
 		queryKey: seasonKeys.byMetadata(metadataId),
 		// Consumers treat the result as the complete season list (picker, player
 		// lookup), so read to the end instead of the server's default first page.
-		queryFn: () => fetchAllPages((page) => reelvault.seasons.getAll({ metadataId, fields: seasonFields, limit: SEASONS_PAGE_SIZE, page })),
+		queryFn: () => fetchAllPages((page) => reelvault.seasons.list({ metadataId, fields: seasonFields, limit: SEASONS_PAGE_SIZE, page })),
 		// Empty id = caller intentionally opted out (e.g. movies) — no request.
 		enabled: metadataId !== "",
 		staleTime: 1000 * 60 * 60 * 24,

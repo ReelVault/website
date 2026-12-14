@@ -9,7 +9,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useAdminCacheStats() {
 	return useQuery({
 		queryKey: adminKeys.cacheStats(),
-		queryFn: () => reelvault.admin.getCacheStats(),
+		queryFn: () => reelvault.admin.settings.getCacheStats(),
 		// Cache sizes only change when something uses the caches; an entirely
 		// empty set of disk/memory caches is idle and needs no 30 s poll.
 		refetchInterval: pollWhile({
@@ -29,7 +29,7 @@ export function usePurgeImageCache() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: () => reelvault.admin.purgeImageCache({ dryRun: false }),
+		mutationFn: () => reelvault.admin.settings.purgeImageCache({ dryRun: false }),
 		onSuccess: async ({ files }) => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.cacheStats() });
 			toast.success(m.admin_resources_image_cache_cleared({ count: files }));

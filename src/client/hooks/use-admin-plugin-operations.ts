@@ -12,13 +12,13 @@ export function useAdminPluginOperations(pluginId: string) {
 
 	const statsQuery = useQuery<PluginOperationStatsView>({
 		queryKey: adminKeys.pluginOperations(pluginId),
-		queryFn: async () => await reelvault.admin.getPluginOperationStats(pluginId),
+		queryFn: async () => await reelvault.admin.plugins.getOperationStats(pluginId),
 		enabled: Boolean(pluginId),
 		staleTime: 30_000,
 	});
 
 	const resetMutation = useMutation({
-		mutationFn: async (body: ResetPluginOperationBody = {}) => await reelvault.admin.resetPluginOperationCircuits(pluginId, body),
+		mutationFn: async (body: ResetPluginOperationBody = {}) => await reelvault.admin.plugins.resetOperationCircuits(pluginId, body),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.pluginOperations(pluginId) });
 			toast.success(m.toast_admin_plugins_operations_reset());

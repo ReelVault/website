@@ -35,10 +35,12 @@ let requestCount = 0;
 
 await mockClientResource({
 	admin: {
-		getRemoteAccessDiagnostics: () => {
-			requestCount += 1;
+		settings: {
+			getRemoteAccessDiagnostics: () => {
+				requestCount += 1;
 
-			return nextDiagnostics();
+				return nextDiagnostics();
+			},
 		},
 	},
 });

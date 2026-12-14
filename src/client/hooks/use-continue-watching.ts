@@ -16,7 +16,7 @@ export function useContinueWatching() {
 	// server stamps the latter with `dismissedAt` and keeps its server-side order.
 	const query = useQuery({
 		queryKey: continueWatchingKey,
-		queryFn: () => reelvault.me.getContinueWatching({ ...sort, includeDismissed: true, limit: 12 }),
+		queryFn: () => reelvault.me.listContinueWatching({ ...sort, includeDismissed: true, limit: 12 }),
 		staleTime: 15_000,
 	});
 

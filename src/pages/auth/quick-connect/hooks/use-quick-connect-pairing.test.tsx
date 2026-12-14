@@ -60,8 +60,8 @@ function renderScreen() {
 
 /** The first status check fails with `status`; the checks after it report that the device is still waiting. */
 async function expectErrorThenRetry(status: number, statusText: string, errorText: string, data: Record<string, string> = {}) {
-	spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB1C-CD2X", secret: `secret-${status}`, expiresIn: 60 });
-	const check = spyOn(reelvault.auth, "quickConnectCheck")
+	spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB1C-CD2X", secret: `secret-${status}`, expiresIn: 60 });
+	const check = spyOn(reelvault.auth, "checkQuickConnect")
 		.mockRejectedValueOnce(new ReelVaultError(status, statusText, data, CHECK_URL))
 		.mockResolvedValue({ authenticated: false });
 	const view = renderScreen();
@@ -120,9 +120,9 @@ describe("quick-connect pairing status errors", () => {
 describe("quick-connect-pair-retry", () => {
 	describe("quick-connect Try again while a status check is running", () => {
 		test("does not cancel the running check, which still approves the sign-in, and asks the server no second time", async () => {
-			spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-in-flight", expiresIn: 60 });
+			spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: "AB2C-9FGH", secret: "secret-in-flight", expiresIn: 60 });
 			const running = deferred<{ authenticated: boolean }>();
-			const check = spyOn(reelvault.auth, "quickConnectCheck")
+			const check = spyOn(reelvault.auth, "checkQuickConnect")
 				.mockRejectedValueOnce(new ReelVaultError(429, "Too Many Requests", {}, CHECK_URL))
 				.mockReturnValueOnce(running.promise)
 				.mockResolvedValue({ authenticated: false });

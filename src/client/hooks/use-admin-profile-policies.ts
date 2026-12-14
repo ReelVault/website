@@ -12,23 +12,23 @@ export function useAdminProfilePolicies() {
 
 	const policiesQuery = useQuery({
 		queryKey: adminKeys.profilePolicies(),
-		queryFn: () => reelvault.admin.listProfilePolicies(),
+		queryFn: () => reelvault.admin.users.listProfilePolicies(),
 		staleTime: 30_000,
 	});
 	// Rules change when a plugin with policy rules is enabled or disabled.
 	const rulesQuery = useQuery({
 		queryKey: adminKeys.profilePolicyRules(),
-		queryFn: () => reelvault.admin.getProfilePolicyRules(),
+		queryFn: () => reelvault.admin.users.listProfilePolicyRules(),
 		staleTime: 60_000,
 	});
 	const templatesQuery = useQuery({
 		queryKey: adminKeys.profilePolicyTemplates(),
-		queryFn: () => reelvault.admin.getProfilePolicyTemplates(),
+		queryFn: () => reelvault.admin.users.listProfilePolicyTemplates(),
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 	const ratingsQuery = useQuery({
 		queryKey: adminKeys.contentRatings(),
-		queryFn: () => reelvault.admin.getContentRatings(),
+		queryFn: () => reelvault.admin.users.getContentRatings(),
 		staleTime: 300_000,
 	});
 
@@ -39,7 +39,7 @@ export function useAdminProfilePolicies() {
 		]);
 
 	const createMutation = useMutation({
-		mutationFn: (body: CreateProfilePolicy) => reelvault.admin.createProfilePolicy(body),
+		mutationFn: (body: CreateProfilePolicy) => reelvault.admin.users.createProfilePolicy(body),
 		onSuccess: async () => {
 			await refreshPolicies();
 			toast.success(m.admin_profile_policies_created());
@@ -48,7 +48,7 @@ export function useAdminProfilePolicies() {
 	});
 
 	const updateMutation = useMutation({
-		mutationFn: ({ id, body }: { id: string; body: UpdateProfilePolicy }) => reelvault.admin.updateProfilePolicy(id, body),
+		mutationFn: ({ id, body }: { id: string; body: UpdateProfilePolicy }) => reelvault.admin.users.updateProfilePolicy(id, body),
 		onSuccess: async () => {
 			await refreshPolicies();
 			toast.success(m.admin_profile_policies_saved());
@@ -57,7 +57,7 @@ export function useAdminProfilePolicies() {
 	});
 
 	const deleteMutation = useMutation({
-		mutationFn: (id: string) => reelvault.admin.deleteProfilePolicy(id),
+		mutationFn: (id: string) => reelvault.admin.users.deleteProfilePolicy(id),
 		onSuccess: async (result) => {
 			await refreshPolicies();
 			toast.success(m.admin_profile_policies_deleted({ count: result.releasedProfiles }));

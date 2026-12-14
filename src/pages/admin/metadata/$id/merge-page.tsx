@@ -61,7 +61,7 @@ function MetadataMergeEditor({ metadataId, type, onDone }: { metadataId: string;
 		queryKey: metadataKeys.mergeCandidates(type, debouncedSearch),
 		placeholderData: keepPreviousData,
 		queryFn: async () => {
-			const res = await reelvault.metadata.getAll({
+			const res = await reelvault.metadata.list({
 				title: debouncedSearch.trim() || undefined,
 				type,
 				// The candidate row draws the poster of each match.

@@ -17,7 +17,7 @@ const calls: Array<{ window?: string; limit?: number; type?: string }> = [];
 
 await mockClientResource({
 	discover: {
-		getTop10: (query: { window?: string; limit?: number; type?: string }) => {
+		listTop10: (query: { window?: string; limit?: number; type?: string }) => {
 			calls.push(query);
 
 			return Promise.resolve({ window: query.window ?? "week", since: "", generatedAt: "", items: [] });

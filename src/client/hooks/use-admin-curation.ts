@@ -13,7 +13,7 @@ import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
 
 export const adminCurationQueryOptions = (filters: CurationPageSearch) => ({
 	queryKey: adminKeys.curationFindings(filters),
-	queryFn: () => reelvault.admin.getCurationFindings(toCurationQuery(filters)),
+	queryFn: () => reelvault.admin.sidecars.listCurationFindings(toCurationQuery(filters)),
 	placeholderData: keepPreviousData,
 	staleTime: 30_000,
 });
@@ -27,12 +27,12 @@ export function useCurationMatch() {
 	const queryClient = useQueryClient();
 
 	const previewMutation = useMutation({
-		mutationFn: (body: CurationMatchBody) => reelvault.admin.matchCurationFindings(body),
+		mutationFn: (body: CurationMatchBody) => reelvault.admin.sidecars.bulkMatchCurationFindings(body),
 		onError: (error) => toastError(m.toast_admin_curation_preview_failed(), error),
 	});
 
 	const applyMutation = useMutation({
-		mutationFn: (body: CurationMatchBody) => reelvault.admin.matchCurationFindings({ ...body, dryRun: false }),
+		mutationFn: (body: CurationMatchBody) => reelvault.admin.sidecars.bulkMatchCurationFindings({ ...body, dryRun: false }),
 		onSuccess: async () => {
 			toast.success(m.toast_admin_curation_match_done());
 			await Promise.all([
@@ -51,7 +51,7 @@ export function useCurationBlock() {
 	const queryClient = useQueryClient();
 
 	const blockMutation = useMutation({
-		mutationFn: (body: CurationBlockBody) => reelvault.admin.blockCurationPaths({ ...body, dryRun: false }),
+		mutationFn: (body: CurationBlockBody) => reelvault.admin.sidecars.bulkBlockCurationPaths({ ...body, dryRun: false }),
 		onSuccess: async () => {
 			toast.success(m.toast_admin_curation_block_done());
 			await queryClient.invalidateQueries({ queryKey: adminKeys.curationFindingsAll() });
@@ -66,7 +66,7 @@ export function useCurationImport() {
 	const queryClient = useQueryClient();
 
 	const importMutation = useMutation({
-		mutationFn: (body: CurationImportBody) => reelvault.admin.importCurationFinding(body),
+		mutationFn: (body: CurationImportBody) => reelvault.admin.sidecars.importCurationFinding(body),
 		onSuccess: async () => {
 			toast.success(m.toast_admin_curation_import_done());
 			await Promise.all([
@@ -85,7 +85,7 @@ export function useCurationIgnore() {
 	const queryClient = useQueryClient();
 
 	const ignoreMutation = useMutation({
-		mutationFn: (body: CurationIgnoreBody) => reelvault.admin.ignoreCurationFindings(body),
+		mutationFn: (body: CurationIgnoreBody) => reelvault.admin.sidecars.bulkIgnoreCurationFindings(body),
 		onSuccess: async (_data, body) => {
 			toast.success(body.ignored ? m.toast_admin_curation_ignore_done() : m.toast_admin_curation_restore_done());
 			await queryClient.invalidateQueries({ queryKey: adminKeys.curationFindingsAll() });
@@ -100,7 +100,7 @@ export function useCurationIgnore() {
 export function useCurationCandidates(libraryId: string, filePath: string) {
 	return useQuery({
 		queryKey: adminKeys.curationCandidates(libraryId, filePath),
-		queryFn: () => reelvault.admin.getCurationCandidates({ libraryId, filePath }),
+		queryFn: () => reelvault.admin.sidecars.listCurationCandidates({ libraryId, filePath }),
 		staleTime: 60_000,
 	});
 }
@@ -118,7 +118,7 @@ export function useCurationRuns() {
 		toast.success(m.toast_admin_curation_run_queued());
 	};
 	const auditMutation = useMutation({
-		mutationFn: () => reelvault.admin.runCurationAudit(),
+		mutationFn: () => reelvault.admin.sidecars.runCurationAudit(),
 		onSuccess: async (operation) => {
 			onQueued(operation);
 			// The queued run is a new worker operation; its list must include it.
@@ -127,7 +127,7 @@ export function useCurationRuns() {
 		onError: (error) => toastError(m.toast_admin_curation_run_failed(), error),
 	});
 	const decodeCheckMutation = useMutation({
-		mutationFn: (libraryIds: string[]) => reelvault.admin.runCurationDecodeCheck({ libraryIds }),
+		mutationFn: (libraryIds: string[]) => reelvault.admin.sidecars.runCurationDecodeCheck({ libraryIds }),
 		onSuccess: async (operation) => {
 			onQueued(operation);
 			// The queued run is a new worker operation; its list must include it.
@@ -140,7 +140,7 @@ export function useCurationRuns() {
 		queryKey: adminKeys.workerOperation(operationId ?? "none"),
 		queryFn: operationId
 			? async () => {
-					const operation = await reelvault.admin.getWorkerOperation(operationId);
+					const operation = await reelvault.admin.workers.getOperation(operationId);
 					// The run has written its findings: the list is refetched with them.
 					if (TERMINAL_OPERATION_STATUSES.has(operation.status)) {
 						await queryClient.invalidateQueries({ queryKey: adminKeys.curationFindingsAll() });

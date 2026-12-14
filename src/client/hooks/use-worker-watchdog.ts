@@ -9,7 +9,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useWorkerWatchdog() {
 	return useQuery({
 		queryKey: adminKeys.workerWatchdog(),
-		queryFn: () => reelvault.admin.getWorkerWatchdog(),
+		queryFn: () => reelvault.admin.workers.getWatchdog(),
 		staleTime: 60_000,
 	});
 }

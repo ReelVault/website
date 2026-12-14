@@ -54,7 +54,7 @@ export function invalidateMetadataEntities(queryClient: QueryClient, metadataIds
 
 export async function refreshMetadataEntity(queryClient: QueryClient, metadataId: string): Promise<void> {
 	try {
-		await reelvault.admin.refreshMetadata(metadataId);
+		await reelvault.admin.sidecars.refreshMetadata(metadataId);
 	} catch (error) {
 		toastError(m.toast_metadata_refresh_schedule_failed(), error);
 

@@ -13,7 +13,7 @@ export const top10QueryOptions = (window: Top10Window) =>
 	queryOptions({
 		queryKey: discoveryKeys.top10(window),
 		// Top 10 rows carry no `state` yet; mounted cards join the shared state batch themselves.
-		queryFn: () => reelvault.discover.getTop10({ window, limit: TOP10_LIMIT }),
+		queryFn: () => reelvault.discover.listTop10({ window, limit: TOP10_LIMIT }),
 		staleTime: 60_000,
 	});
 

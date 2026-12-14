@@ -37,7 +37,7 @@ function EndedSessionCard({ session }: { session: EndedSession }) {
 				</div>
 			</dl>
 			<a
-				href={reelvault.admin.getLiveSessionLogUrl(session.sessionId)}
+				href={reelvault.admin.logs.getLiveSessionLogUrl(session.sessionId)}
 				download
 				className="text-primary inline-flex min-h-10 items-center text-sm underline-offset-4 hover:underline"
 			>
@@ -86,7 +86,7 @@ export function EndedSessionsList() {
 									<TableCell>{formatDateTime(session.endedAt)}</TableCell>
 									<TableCell>
 										<a
-											href={reelvault.admin.getLiveSessionLogUrl(session.sessionId)}
+											href={reelvault.admin.logs.getLiveSessionLogUrl(session.sessionId)}
 											download
 											className="text-primary underline-offset-4 hover:underline"
 										>

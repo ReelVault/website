@@ -92,7 +92,7 @@ describe("metadata merge", () => {
 			counts: mergeCounts,
 			conflicts: [],
 		};
-		await reelvault.admin.previewMetadataMerge("target-1", buildMergeBody(["source-1", "source-1"]));
+		await reelvault.admin.sidecars.previewMetadataMerge("target-1", buildMergeBody(["source-1", "source-1"]));
 
 		expect(requests[0]?.method).toBe("POST");
 		expect(requests[0]?.url).toContain("/metadata/target-1/merge");
@@ -100,7 +100,7 @@ describe("metadata merge", () => {
 
 		requests.length = 0;
 		responseBody = { applied: true, targetId: "target-1", sourceIds: ["source-1"], summary: "ok", counts: mergeCounts, conflicts: [] };
-		await reelvault.admin.mergeMetadata("target-1", buildMergeBody(["source-1"]));
+		await reelvault.admin.sidecars.mergeMetadata("target-1", buildMergeBody(["source-1"]));
 		expect(requests[0]?.url).toContain("/metadata/target-1/merge");
 		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ sourceIds: ["source-1"] });
@@ -118,13 +118,13 @@ describe("metadata split", () => {
 			groups: [],
 			conflicts: [],
 		};
-		await reelvault.admin.previewMetadataSplit("target-1", buildSplitBody("folder", " /media/shows "));
+		await reelvault.admin.sidecars.previewMetadataSplit("target-1", buildSplitBody("folder", " /media/shows "));
 
 		expect(requests[0]?.url).toContain("/metadata/target-1/split");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "folder", pathPrefix: "/media/shows", dryRun: true });
 
 		requests.length = 0;
-		await reelvault.admin.splitMetadata("target-1", buildSplitBody("library", "/media/shows"));
+		await reelvault.admin.sidecars.splitMetadata("target-1", buildSplitBody("library", "/media/shows"));
 		expect(requests[0]?.url).toContain("/metadata/target-1/split");
 		expect(requests[0]?.url).not.toContain("/preview");
 		expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ mode: "library", dryRun: false });

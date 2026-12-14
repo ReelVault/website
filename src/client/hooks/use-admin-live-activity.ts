@@ -10,7 +10,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useAdminLiveActivity() {
 	return useQuery<AdminLiveActivityResponse>({
 		queryKey: adminKeys.liveActivity(),
-		queryFn: () => reelvault.admin.getLiveActivity(),
+		queryFn: () => reelvault.admin.users.getLiveActivity(),
 		// Live telemetry while sessions are active; backoff on an idle server,
 		// so an empty response does not poll every 3 s (the biggest network offender in admin).
 		refetchInterval: (query) => {
@@ -30,7 +30,7 @@ export function useAdminLiveActivity() {
 export function useAdminEndedLiveSessions() {
 	return useQuery<AdminEndedLiveSessionsResponse>({
 		queryKey: adminKeys.endedLiveSessions(),
-		queryFn: () => reelvault.admin.getEndedLiveSessions({ limit: 50 }),
+		queryFn: () => reelvault.admin.users.listEndedLiveSessions({ limit: 50 }),
 		refetchInterval: pollWhile({
 			isActive: (data) => (data?.data.length ?? 0) > 0,
 			activeMs: 15_000,
@@ -47,7 +47,7 @@ export function useTerminateLiveStreams() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (body: BulkTerminateSessions) => reelvault.admin.terminateLiveStreams(body),
+		mutationFn: (body: BulkTerminateSessions) => reelvault.admin.users.terminateLiveStreams(body),
 		onSuccess: async (result) => {
 			const message = m.admin_live_stop_selected_done({ terminated: result.summary.ok, failed: result.summary.failed });
 			if (result.summary.failed > 0) toast.error(message);
@@ -64,7 +64,8 @@ export function useTerminateLiveStream() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) => reelvault.admin.terminateLiveStream(sessionId, reason),
+		mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
+			reelvault.admin.users.terminateLiveStream(sessionId, reason),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.liveActivity() });
 		},

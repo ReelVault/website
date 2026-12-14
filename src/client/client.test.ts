@@ -108,7 +108,7 @@ describe("ReelVaultClient wiring", () => {
 
 		try {
 			await reelvault.me.updatePlaybackProgress("file-42", { position: 90 });
-			await reelvault.me.setWatchStateBulk({ ids: ["file-1"], watched: true });
+			await reelvault.me.bulkCreateWatchedHistory(["file-1"]);
 
 			expect(calls).toHaveLength(2);
 			expect(calls[0]?.url.endsWith("/v1/me/playback-progress/file-42")).toBe(true);

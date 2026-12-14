@@ -10,7 +10,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useTrickplayStats() {
 	const query = useQuery({
 		queryKey: adminKeys.trickplayStats(),
-		queryFn: () => reelvault.admin.getTrickplayStats(),
+		queryFn: () => reelvault.admin.sidecars.getTrickplayStats(),
 		staleTime: 15_000,
 	});
 
@@ -27,7 +27,7 @@ export function useTrickplayStats() {
 export function useArtifactStats() {
 	const query = useQuery({
 		queryKey: adminKeys.artifactStats(),
-		queryFn: () => reelvault.admin.getArtifactStats(),
+		queryFn: () => reelvault.admin.sidecars.getArtifactStats(),
 		staleTime: 15_000,
 	});
 
@@ -55,12 +55,12 @@ function useDeleteTrickplayMutation<TVariables>(mutationFn: MutationFunction<Tri
 
 /** Removes the core trickplay previews of several media files in one request (up to 500 files). */
 export function useDeleteTrickplayMany() {
-	return useDeleteTrickplayMutation((mediaFileIds: string[]) => reelvault.admin.deleteTrickplayMany(mediaFileIds));
+	return useDeleteTrickplayMutation((mediaFileIds: string[]) => reelvault.admin.sidecars.bulkDeleteTrickplay(mediaFileIds));
 }
 
 /** Removes the trickplay previews of one media file (the player shows none until they are generated again). */
 export function useDeleteTrickplay() {
-	return useDeleteTrickplayMutation((mediaFileId: string) => reelvault.admin.deleteTrickplay(mediaFileId));
+	return useDeleteTrickplayMutation((mediaFileId: string) => reelvault.admin.sidecars.deleteTrickplay(mediaFileId));
 }
 
 /** Queue previews for one library: the files without previews, or every file when `force` is set. */
@@ -68,7 +68,7 @@ export function useRegenerateTrickplay() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (params: TrickplayRegenerateRequest) => reelvault.admin.regenerateTrickplay(params),
+		mutationFn: (params: TrickplayRegenerateRequest) => reelvault.admin.sidecars.bulkRegenerateTrickplay(params),
 		onSuccess: async (result) => {
 			toast.success(m.hooks_trickplay_regenerate_queued({ enqueued: result.enqueued }));
 			await queryClient.invalidateQueries({ queryKey: adminKeys.trickplayStats() });
@@ -83,7 +83,7 @@ export function useRegenerateTrickplay() {
 export function useTrickplayRegenerationReport(operationId: string | undefined) {
 	return useQuery({
 		queryKey: adminKeys.trickplayRegenerationReport(operationId ?? ""),
-		queryFn: () => reelvault.admin.getTrickplayRegenerationReport(operationId ?? ""),
+		queryFn: () => reelvault.admin.sidecars.getTrickplayRegenerationReport(operationId ?? ""),
 		enabled: operationId !== undefined,
 		refetchInterval: pollWhile({
 			isActive: (data) => (data?.unfinished ?? 0) > 0,
@@ -99,7 +99,7 @@ export function useGenerateAllTrickplay() {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: () => reelvault.admin.generateAllTrickplay(),
+		mutationFn: () => reelvault.admin.sidecars.bulkGenerateTrickplay(),
 		onSuccess: async (result) => {
 			toast.success(m.hooks_trickplay_generate_all_queued({ count: result.enqueued }));
 			await queryClient.invalidateQueries({ queryKey: adminKeys.trickplayStats() });
@@ -114,7 +114,7 @@ export function useGenerateAllTrickplay() {
 export function useTrickplayDeletePreview(mediaFileIds: string[]) {
 	return useQuery({
 		queryKey: adminKeys.trickplayDeletePreview(mediaFileIds),
-		queryFn: () => reelvault.admin.deleteTrickplayMany(mediaFileIds, { dryRun: true }),
+		queryFn: () => reelvault.admin.sidecars.bulkDeleteTrickplay(mediaFileIds, { dryRun: true }),
 		staleTime: 0,
 	});
 }

@@ -56,7 +56,7 @@ function librariesPage(query: FakeLibraryQuery) {
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		libraries: {
-			getAll: (query?: FakeLibraryQuery) => librariesPage(query ?? {}),
+			list: (query?: FakeLibraryQuery) => librariesPage(query ?? {}),
 		},
 	},
 }));

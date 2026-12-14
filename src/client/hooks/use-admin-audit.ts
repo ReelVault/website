@@ -29,7 +29,7 @@ export function useAdminAuditSummary(params: AdminAuditSummaryFilters = {}) {
 		queryKey: adminKeys.auditSummary({ action: effectiveAction, resourceType, actorUserId, ipAddress, requestId, q, from, to }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.admin.getAuditSummary({
+			reelvault.admin.logs.getAuditSummary({
 				action: effectiveAction,
 				resourceType: emptyToUndefined(resourceType),
 				actorUserId: emptyToUndefined(actorUserId),
@@ -48,7 +48,7 @@ export function useAdminAuditSummary(params: AdminAuditSummaryFilters = {}) {
 export function useAdminAuditOptions() {
 	return useQuery({
 		queryKey: adminKeys.auditOptions(),
-		queryFn: () => reelvault.admin.getAuditOptions(),
+		queryFn: () => reelvault.admin.logs.getAuditOptions(),
 		staleTime: 600_000,
 	});
 }
@@ -61,7 +61,7 @@ export function useAdminAudit(params: UseAdminAuditParams = {}) {
 		queryKey: adminKeys.audit({ action: effectiveAction, resourceType, actorUserId, page, limit, ipAddress, requestId, q, from, to }),
 		placeholderData: keepPreviousData,
 		queryFn: () =>
-			reelvault.admin.getAudit({
+			reelvault.admin.logs.listAudit({
 				action: effectiveAction,
 				resourceType: emptyToUndefined(resourceType),
 				actorUserId: emptyToUndefined(actorUserId),

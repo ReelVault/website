@@ -62,7 +62,7 @@ function startTimeout(delay: number, run: () => void): () => void {
 
 /** One status check as a value, so the poll loop can await it without try/catch. The request starts at once. */
 function attemptCheck(secret: string): Promise<CheckOutcome> {
-	return reelvault.auth.quickConnectCheck(secret).then(
+	return reelvault.auth.checkQuickConnect(secret).then(
 		(res): CheckOutcome => ({ ok: true, authenticated: res.authenticated }),
 		(error: unknown): CheckOutcome => ({ ok: false, error }),
 	);

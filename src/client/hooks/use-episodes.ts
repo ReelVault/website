@@ -53,7 +53,7 @@ export function useEpisodes(seasonId: string | null, options?: UseEpisodesOption
 			// whole season (episodes drawer, reassign picker), so read to the end
 			// instead of whichever single page the server defaults to.
 			if (page !== undefined) {
-				return await reelvault.episodes.getAll({
+				return await reelvault.episodes.list({
 					seasonId,
 					fields: episodeFields,
 					page,
@@ -62,8 +62,7 @@ export function useEpisodes(seasonId: string | null, options?: UseEpisodesOption
 			}
 
 			return await fetchAllEpisodePages(
-				(requestPage, requestLimit) =>
-					reelvault.episodes.getAll({ seasonId, fields: episodeFields, page: requestPage, limit: requestLimit }),
+				(requestPage, requestLimit) => reelvault.episodes.list({ seasonId, fields: episodeFields, page: requestPage, limit: requestLimit }),
 				limit ?? EPISODES_PAGE_SIZE,
 			);
 		},
@@ -83,7 +82,7 @@ export function useEpisodesIndex(metadataId: string, options?: { enabled?: boole
 		// the cache identity does not change with this read.
 		queryKey: episodeKeys.byMetadata(metadataId, EPISODES_PAGE_SIZE),
 		queryFn: async () =>
-			await fetchAllEpisodePages((page, limit) => reelvault.episodes.getAll({ metadataId, fields: episodeIndexFields, page, limit })),
+			await fetchAllEpisodePages((page, limit) => reelvault.episodes.list({ metadataId, fields: episodeIndexFields, page, limit })),
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -96,9 +95,7 @@ export function useSeasonEpisodes(seasonId: string | null) {
 		queryFn: async () => {
 			if (!seasonId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
 
-			return await fetchAllEpisodePages((page, limit) =>
-				reelvault.episodes.getAll({ seasonId, fields: episodeDetailsFields, page, limit }),
-			);
+			return await fetchAllEpisodePages((page, limit) => reelvault.episodes.list({ seasonId, fields: episodeDetailsFields, page, limit }));
 		},
 		enabled: seasonId !== null,
 		placeholderData: keepPreviousData,

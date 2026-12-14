@@ -124,8 +124,8 @@ describe("quick-connect pairing panel", () => {
 
 	test("a network failure on a status check shows the Polish text, not the SDK's English message", async () => {
 		overwriteGetLocale(() => "pl");
-		spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: CODE, secret: "secret-network", expiresIn: 60 });
-		spyOn(reelvault.auth, "quickConnectCheck").mockRejectedValue(
+		spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: CODE, secret: "secret-network", expiresIn: 60 });
+		spyOn(reelvault.auth, "checkQuickConnect").mockRejectedValue(
 			new NetworkError("Network request failed", CHECK_URL, new Error("offline"), "POST"),
 		);
 		const view = renderPairingScreen();
@@ -137,8 +137,8 @@ describe("quick-connect pairing panel", () => {
 
 	test("a thrown value that is not an Error shows the Polish fallback, not the value", async () => {
 		overwriteGetLocale(() => "pl");
-		spyOn(reelvault.auth, "quickConnectInitiate").mockResolvedValue({ code: CODE, secret: "secret-unknown", expiresIn: 60 });
-		spyOn(reelvault.auth, "quickConnectCheck").mockRejectedValue("raw-thrown-value");
+		spyOn(reelvault.auth, "initiateQuickConnect").mockResolvedValue({ code: CODE, secret: "secret-unknown", expiresIn: 60 });
+		spyOn(reelvault.auth, "checkQuickConnect").mockRejectedValue("raw-thrown-value");
 		const view = renderPairingScreen();
 
 		await view.findByText(m.user_unknown_error(), undefined, { timeout: 6000 });
@@ -149,7 +149,7 @@ describe("quick-connect pairing panel", () => {
 describe("quick-connect pairing start", () => {
 	test("a failed start shows the reason on the panel, and a toast that names the failed start", async () => {
 		const errorToast = spyOn(toast, "error").mockImplementation(() => undefined);
-		spyOn(reelvault.auth, "quickConnectInitiate").mockRejectedValue(
+		spyOn(reelvault.auth, "initiateQuickConnect").mockRejectedValue(
 			new NetworkError("Network request failed", INITIATE_URL, new Error("offline"), "POST"),
 		);
 		const view = renderPairingScreen();

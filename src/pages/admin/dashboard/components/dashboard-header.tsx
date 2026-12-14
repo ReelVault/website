@@ -18,7 +18,7 @@ export function DashboardHeader({ libraries }: { libraries: LibraryWithRelations
 		setIsScanningAll(true);
 		try {
 			// One request covers every library: the server queues them in order.
-			const { queued: queuedScans } = await reelvault.libraries.scanAll();
+			const { queued: queuedScans } = await reelvault.libraries.bulkScan();
 			const queued = queuedScans.length;
 			if (queued === libraries.length) {
 				toast.success(m.admin_dashboard_scan_all_started());

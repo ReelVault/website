@@ -27,7 +27,7 @@ export function useAdminInstallAll() {
 	const previewMutation = useMutation({
 		mutationFn: async (force: boolean): Promise<PendingInstallAll> => ({
 			force,
-			preview: await reelvault.admin.previewInstallAll({ force }),
+			preview: await reelvault.admin.settings.previewInstallAll({ force }),
 		}),
 		onSuccess: (next) => {
 			setPending(next);
@@ -46,7 +46,7 @@ export function useAdminInstallAll() {
 
 	const installMutation = useMutation({
 		mutationFn: async ({ force, confirmToken }: { force: boolean; confirmToken: string }) =>
-			await reelvault.admin.installAll({ force, confirmToken }),
+			await reelvault.admin.settings.installAll({ force, confirmToken }),
 		onSuccess: async () => {
 			setPending(null);
 			await Promise.all([

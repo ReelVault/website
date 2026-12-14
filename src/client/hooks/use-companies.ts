@@ -11,7 +11,7 @@ export const companiesListQueryOptions = () =>
 		queryKey: companyKeys.list(),
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) =>
-			reelvault.companies.getAll({
+			reelvault.companies.list({
 				limit: COMPANIES_PAGE_SIZE,
 				sortBy: "name",
 				fields: companyListFields,
@@ -28,7 +28,7 @@ export function useCompanies() {
 export const companyDetailsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: companyKeys.detail(id),
-		queryFn: () => reelvault.companies.getById(id, { fields: companyListFields }),
+		queryFn: () => reelvault.companies.get(id, { fields: companyListFields }),
 		staleTime: 600_000,
 	});
 
@@ -40,7 +40,7 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 	const metadataQuery = useQuery({
 		queryKey: companyKeys.metadata(id, { page, limit }),
 		queryFn: async () => {
-			const response = await reelvault.metadata.getAll({
+			const response = await reelvault.metadata.list({
 				companyIds: id,
 				fields: metadataCardFields,
 				include: ["state", "images", "genres", "rating"],

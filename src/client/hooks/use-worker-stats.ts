@@ -11,7 +11,7 @@ import { adminKeys } from "../utils/query-keys";
 export function useWorkerStats(autoRefresh = true) {
 	return useQuery({
 		queryKey: adminKeys.workers(),
-		queryFn: () => reelvault.admin.getWorkers(),
+		queryFn: () => reelvault.admin.workers.list(),
 		staleTime: 15_000,
 		refetchInterval: pollWhile({
 			enabled: autoRefresh,

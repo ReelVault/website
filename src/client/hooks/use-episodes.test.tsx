@@ -40,7 +40,7 @@ const SERVER_PAGE_SIZE = 2;
 
 await mockClientResource({
 	episodes: {
-		getAll: (query: EpisodeRequest) => {
+		list: (query: EpisodeRequest) => {
 			requests.push(query);
 
 			const page = query.page ?? 1;

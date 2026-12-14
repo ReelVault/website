@@ -32,7 +32,7 @@ const requests: FakeMediaQuery[] = [];
 await mock.module("@/client/client", () => ({
 	reelvault: {
 		media: {
-			getAll: (query?: FakeMediaQuery) => {
+			list: (query?: FakeMediaQuery) => {
 				const page = query?.page ?? 1;
 				requests.push({ ...query });
 				const start = (page - 1) * LIMIT;

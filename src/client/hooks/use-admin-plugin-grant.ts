@@ -12,7 +12,7 @@ export function useAdminPluginGrant(pluginId: string) {
 
 	const grantQuery = useQuery<PluginGrantView>({
 		queryKey: adminKeys.pluginGrant(pluginId),
-		queryFn: async () => await reelvault.admin.getPluginGrant(pluginId),
+		queryFn: async () => await reelvault.admin.plugins.getGrant(pluginId),
 		enabled: Boolean(pluginId),
 		staleTime: 60_000,
 	});
@@ -27,7 +27,7 @@ export function useAdminPluginGrant(pluginId: string) {
 		]);
 
 	const approveMutation = useMutation({
-		mutationFn: async (body: ApprovePluginGrantBody = {}) => await reelvault.admin.approvePluginGrant(pluginId, body),
+		mutationFn: async (body: ApprovePluginGrantBody = {}) => await reelvault.admin.plugins.approveGrant(pluginId, body),
 		onSuccess: async () => {
 			await invalidatePluginState();
 			toast.success(m.toast_admin_plugins_grant_approved());
@@ -38,7 +38,7 @@ export function useAdminPluginGrant(pluginId: string) {
 	});
 
 	const revokeMutation = useMutation({
-		mutationFn: async () => await reelvault.admin.revokePluginGrant(pluginId),
+		mutationFn: async () => await reelvault.admin.plugins.revokeGrant(pluginId),
 		onSuccess: async () => {
 			await invalidatePluginState();
 			toast.success(m.toast_admin_plugins_grant_revoked());

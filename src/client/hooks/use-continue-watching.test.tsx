@@ -45,7 +45,7 @@ function serverOrder(query: ContinueWatchingQuery): ContinueWatchingItem[] {
 
 await mockClientResource({
 	me: {
-		getContinueWatching: (query?: ContinueWatchingQuery | number) => {
+		listContinueWatching: (query?: ContinueWatchingQuery | number) => {
 			const resolved = typeof query === "number" ? { limit: query } : (query ?? {});
 			requests.push(resolved);
 			return Promise.resolve({ data: serverOrder(resolved) });

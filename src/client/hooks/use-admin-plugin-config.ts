@@ -12,7 +12,7 @@ export function useAdminPluginConfig(pluginId: string) {
 	const configQuery = useQuery<PluginConfigDetails>({
 		queryKey: adminKeys.pluginConfig(pluginId),
 		queryFn: async () => {
-			return await reelvault.admin.getPluginConfig(pluginId);
+			return await reelvault.admin.plugins.getConfig(pluginId);
 		},
 		enabled: Boolean(pluginId),
 	});
@@ -25,7 +25,7 @@ export function useAdminPluginConfig(pluginId: string) {
 
 	const updateMutation = useMutation({
 		mutationFn: async (updatedValues: Record<string, unknown>) => {
-			return await reelvault.admin.updatePluginConfig(pluginId, updatedValues);
+			return await reelvault.admin.plugins.updateConfig(pluginId, updatedValues);
 		},
 		onSuccess: async (data) => {
 			await applyServerConfig(data);
@@ -41,7 +41,7 @@ export function useAdminPluginConfig(pluginId: string) {
 	/** Restores the defaults for `keys`, or for every stored value when omitted. */
 	const resetMutation = useMutation({
 		mutationFn: async (keys?: string[]) => {
-			return await reelvault.admin.resetPluginConfig(pluginId, keys ? { keys } : {});
+			return await reelvault.admin.plugins.resetConfig(pluginId, keys ? { keys } : {});
 		},
 		onSuccess: async (data) => {
 			await applyServerConfig(data);
@@ -54,7 +54,7 @@ export function useAdminPluginConfig(pluginId: string) {
 
 	const importMutation = useMutation({
 		mutationFn: async (exported: PluginConfigExport) => {
-			return await reelvault.admin.importPluginConfig(pluginId, exported);
+			return await reelvault.admin.plugins.importConfig(pluginId, exported);
 		},
 		onSuccess: async (data) => {
 			await applyServerConfig(data);
@@ -77,6 +77,6 @@ export function useAdminPluginConfig(pluginId: string) {
 		isResetting: resetMutation.isPending,
 		importConfig: importMutation.mutateAsync,
 		isImporting: importMutation.isPending,
-		exportConfig: async () => await reelvault.admin.exportPluginConfig(pluginId),
+		exportConfig: async () => await reelvault.admin.plugins.exportConfig(pluginId),
 	};
 }

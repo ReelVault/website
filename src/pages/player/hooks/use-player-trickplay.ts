@@ -117,7 +117,7 @@ export function usePlayerTrickplay(mediaFileId?: string, options?: { enabled?: b
 		queryFn: async () => {
 			if (!mediaFileId) return [];
 
-			return await reelvault.media.getArtifacts(mediaFileId);
+			return await reelvault.media.listArtifacts(mediaFileId);
 		},
 		enabled: enabled && Boolean(mediaFileId),
 		staleTime: 5 * 60 * 1000,

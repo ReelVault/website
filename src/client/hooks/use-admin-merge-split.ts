@@ -19,12 +19,12 @@ export function useAdminMergeSplit(metadataId: string) {
 	const invalidateAffected = (metadataIds: readonly string[]) => invalidateMetadataEntities(queryClient, metadataIds);
 
 	const mergePreviewMutation = useMutation({
-		mutationFn: (body: MetadataMergeBody) => reelvault.admin.previewMetadataMerge(metadataId, body),
+		mutationFn: (body: MetadataMergeBody) => reelvault.admin.sidecars.previewMetadataMerge(metadataId, body),
 		onError: (error) => toastError(m.toast_admin_metadata_merge_preview_failed(), error),
 	});
 
 	const mergeMutation = useMutation({
-		mutationFn: (body: MetadataMergeBody) => reelvault.admin.mergeMetadata(metadataId, body),
+		mutationFn: (body: MetadataMergeBody) => reelvault.admin.sidecars.mergeMetadata(metadataId, body),
 		onSuccess: async (_data, body) => {
 			toast.success(m.toast_admin_metadata_merge_done());
 			await invalidateAffected([metadataId, ...body.sourceIds]);
@@ -33,12 +33,12 @@ export function useAdminMergeSplit(metadataId: string) {
 	});
 
 	const splitPreviewMutation = useMutation({
-		mutationFn: (body: MetadataSplitBody) => reelvault.admin.previewMetadataSplit(metadataId, body),
+		mutationFn: (body: MetadataSplitBody) => reelvault.admin.sidecars.previewMetadataSplit(metadataId, body),
 		onError: (error) => toastError(m.toast_admin_metadata_split_preview_failed(), error),
 	});
 
 	const splitMutation = useMutation({
-		mutationFn: (body: MetadataSplitBody) => reelvault.admin.splitMetadata(metadataId, body),
+		mutationFn: (body: MetadataSplitBody) => reelvault.admin.sidecars.splitMetadata(metadataId, body),
 		onSuccess: async (data) => {
 			toast.success(m.toast_admin_metadata_split_done());
 			await invalidateAffected([metadataId, ...data.newMetadataIds]);
