@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
 import type { PluginUiContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+import type { ReactNode } from "react";
 import { detach } from "@/lib/detach";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { toast } from "@/utils/toast-facade";
@@ -32,13 +33,15 @@ await mock.module("@/client/hooks/use-plugin-ui", () => ({
 	...uiHooks,
 }));
 
-const callMock = mock((_pluginId: string, _path: string, _options?: unknown) => Promise.resolve(undefined));
+const callMock = mock((_pluginId: string, _path: string, _options?: unknown): Promise<unknown> => Promise.resolve(undefined));
 
 await mock.module("@/client/client", () => ({
 	reelvault: { plugins: { call: callMock } },
 }));
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { createElement } = await import("react");
 const { useSchemaRuntime } = await import("@/plugin-host/schema/use-schema-runtime");
 
 const CONTEXT: PluginUiContext = {
@@ -62,8 +65,19 @@ afterEach(() => {
 	callMock.mockImplementation(() => Promise.resolve(undefined));
 });
 
-function renderRuntime(schema: PluginUiSchemaSurface = SCHEMA) {
-	return renderHook(() => useSchemaRuntime("fixture", schema, CONTEXT, undefined));
+function createTestClient() {
+	return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+function renderRuntime(schema: PluginUiSchemaSurface = SCHEMA, client = createTestClient()) {
+	return renderHook(() => useSchemaRuntime("fixture", schema, CONTEXT, undefined), {
+		wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
+	});
+}
+
+/** Number of plugin calls to one path (calls are `[pluginId, path, options]`). */
+function callsTo(path: string): number {
+	return callMock.mock.calls.filter((call) => call[1] === path).length;
 }
 
 /** Fire-and-forget action call for tests that do not observe the returned promise. */
@@ -168,16 +182,19 @@ describe("schema runtime submit validation", () => {
 		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
 	});
 
-	test("a refresh mount action still reloads the data sources", async () => {
+	test("a refresh mount action does not duplicate the mount load", async () => {
 		const schema: PluginUiSchemaSurface = {
 			body: [],
 			data: { items: { path: "/fixture/items" } },
 			onMount: [{ type: "refresh" }],
 		};
-		renderRuntime(schema);
+		callMock.mockImplementation(() => Promise.resolve({ items: [] }));
+		const { result } = renderRuntime(schema);
 
-		// Once for the mount load, once for the refresh action.
-		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(2));
+		// The mount load and the refresh action resolve the same snapshot, so the
+		// cache serves one request instead of the loader firing both.
+		await waitFor(() => expect(result.current.scope.data.items).toEqual({ items: [] }));
+		expect(callMock).toHaveBeenCalledTimes(1);
 	});
 
 	test("a required field hidden by its condition does not block submit", async () => {
@@ -313,5 +330,161 @@ describe("schema runtime request actions wait for the mutation", () => {
 		} finally {
 			errorSpy.mockRestore();
 		}
+	});
+});
+
+describe("schema runtime source queries", () => {
+	test("two surfaces reading the same source share one request", async () => {
+		const client = createTestClient();
+		callMock.mockImplementation((_pluginId, path) => Promise.resolve({ path }));
+
+		const first = renderRuntime({ body: [], data: { alpha: { path: "/fixture/shared" } } }, client);
+		const second = renderRuntime({ body: [], data: { beta: { path: "/fixture/shared" } } }, client);
+
+		await waitFor(() => {
+			expect(first.result.current.scope.data.alpha).toEqual({ path: "/fixture/shared" });
+			expect(second.result.current.scope.data.beta).toEqual({ path: "/fixture/shared" });
+		});
+		expect(callsTo("/fixture/shared")).toBe(1);
+	});
+
+	test("a mutation invalidates only the declared source paths", async () => {
+		const client = createTestClient();
+		const counts = new Map<string, number>();
+		callMock.mockImplementation((_pluginId, path) => {
+			const seq = (counts.get(path) ?? 0) + 1;
+			counts.set(path, seq);
+
+			return Promise.resolve({ path, seq });
+		});
+		const schema: PluginUiSchemaSurface = {
+			body: [],
+			data: { one: { path: "/fixture/one" }, two: { path: "/fixture/two" } },
+		};
+		const { result } = renderRuntime(schema, client);
+
+		await waitFor(() => expect(result.current.dataLoading).toBe(false));
+		callMock.mockClear();
+
+		act(() => {
+			fireAction(result.current, { type: "call", path: "/fixture/mutate", refresh: ["one"] }, result.current.scope);
+		});
+
+		await waitFor(() => expect(result.current.scope.data.one).toEqual({ path: "/fixture/one", seq: 2 }));
+		expect(result.current.scope.data.two).toEqual({ path: "/fixture/two", seq: 1 });
+		expect(callsTo("/fixture/one")).toBe(1);
+		expect(callsTo("/fixture/two")).toBe(0);
+		expect(callsTo("/fixture/mutate")).toBe(1);
+	});
+
+	test("a mutation naming sibling sources refreshes the sibling surface", async () => {
+		const client = createTestClient();
+		const counts = new Map<string, number>();
+		callMock.mockImplementation((_pluginId, path) => {
+			const seq = (counts.get(path) ?? 0) + 1;
+			counts.set(path, seq);
+
+			return Promise.resolve({ path, seq });
+		});
+		const detail = renderRuntime({ body: [], data: { report: { path: "/fixture/report" } } }, client);
+		const list = renderRuntime({ body: [], data: { items: { path: "/fixture/items" }, summary: { path: "/fixture/summary" } } }, client);
+
+		await waitFor(() => expect(list.result.current.dataLoading).toBe(false));
+		callMock.mockClear();
+
+		act(() => {
+			fireAction(
+				detail.result.current,
+				{ type: "call", path: "/fixture/mutate", refresh: ["items", "summary"] },
+				detail.result.current.scope,
+			);
+		});
+
+		await waitFor(() => {
+			expect(list.result.current.scope.data.items).toEqual({ path: "/fixture/items", seq: 2 });
+			expect(list.result.current.scope.data.summary).toEqual({ path: "/fixture/summary", seq: 2 });
+		});
+	});
+
+	test("a mutation whose refresh re-resolves the query still invalidates the sibling on the old variant", async () => {
+		const client = createTestClient();
+		const counts = new Map<string, number>();
+		callMock.mockImplementation((_pluginId, path) => {
+			const seq = (counts.get(path) ?? 0) + 1;
+			counts.set(path, seq);
+
+			return Promise.resolve({ path, seq });
+		});
+		const origin = renderRuntime(
+			{
+				body: [{ type: "field", name: "status", input: "text", label: "Status", default: "all" }],
+				data: { items: { path: "/fixture/items", query: { status: "{{form.status}}" } } },
+			},
+			client,
+		);
+		const sibling = renderRuntime({ body: [], data: { things: { path: "/fixture/items", query: { status: "all" } } } }, client);
+
+		await waitFor(() => expect(sibling.result.current.scope.data.things).toEqual({ path: "/fixture/items", seq: 1 }));
+		act(() => origin.result.current.setField("status", "open"));
+		callMock.mockClear();
+
+		act(() => {
+			fireAction(origin.result.current, { type: "call", path: "/fixture/mutate", refresh: ["items"] }, origin.result.current.scope);
+		});
+
+		// The origin surface moves to the `open` variant while the sibling stays
+		// on `all`; the named path invalidation refetches the sibling's variant.
+		await waitFor(() => {
+			expect((origin.result.current.scope.data.items as { seq: number }).seq).toBeGreaterThan(1);
+			expect((sibling.result.current.scope.data.things as { seq: number }).seq).toBeGreaterThan(1);
+		});
+		expect(callsTo("/fixture/items")).toBeGreaterThanOrEqual(2);
+		expect(callsTo("/fixture/mutate")).toBe(1);
+	});
+
+	test("reopening a surface reuses the cached source within staleTime", async () => {
+		const client = createTestClient();
+		callMock.mockImplementation((_pluginId, path) => Promise.resolve({ path }));
+		const schema: PluginUiSchemaSurface = { body: [], data: { item: { path: "/fixture/item" } } };
+
+		const first = renderRuntime(schema, client);
+		await waitFor(() => expect(first.result.current.scope.data.item).toEqual({ path: "/fixture/item" }));
+		first.unmount();
+
+		const second = renderRuntime(schema, client);
+		await waitFor(() => expect(second.result.current.scope.data.item).toEqual({ path: "/fixture/item" }));
+		expect(callsTo("/fixture/item")).toBe(1);
+	});
+
+	test("editing a form field does not refetch; the refresh action re-resolves the query", async () => {
+		callMock.mockImplementation((_pluginId, _path, options) => Promise.resolve({ options }));
+		const schema: PluginUiSchemaSurface = {
+			body: [{ type: "field", name: "status", input: "text", label: "Status", default: "all" }],
+			data: { items: { path: "/fixture/items", query: { status: "{{form.status}}" } } },
+		};
+		const { result } = renderRuntime(schema);
+
+		await waitFor(() => expect(result.current.scope.data.items).toEqual({ options: { query: { status: "all" } } }));
+
+		act(() => result.current.setField("status", "open"));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(callsTo("/fixture/items")).toBe(1);
+
+		act(() => {
+			fireAction(result.current, { type: "refresh", sources: ["items"] }, result.current.scope);
+		});
+		await waitFor(() => expect(callsTo("/fixture/items")).toBe(2));
+		expect(callMock.mock.calls.at(-1)?.[2]).toEqual({ query: { status: "open" } });
+	});
+
+	test("a failed source load surfaces its message once and stops loading", async () => {
+		callMock.mockImplementation(() => Promise.reject(new Error("boom")));
+		const { result } = renderRuntime({ body: [], data: { items: { path: "/fixture/items" } } });
+
+		await waitFor(() => expect(result.current.dataErrors.items).toBeTruthy());
+		expect(result.current.dataLoading).toBe(false);
+		expect(callsTo("/fixture/items")).toBe(1);
 	});
 });
