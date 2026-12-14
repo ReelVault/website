@@ -1,5 +1,6 @@
 import { useReceivedNotificationTypes } from "@/client/hooks/use-notifications";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { notificationTypeLabel } from "@/utils/notification-utils";
@@ -7,7 +8,7 @@ import { notificationTypeLabel } from "@/utils/notification-utils";
 /** Notification types this profile has muted: they stop interrupting and leave the profile's list and badge. */
 export function MutedNotificationTypes({ profileId }: { profileId: string }) {
 	const { preferences, updatePreferences, isSaving } = useProfilePreferences(profileId);
-	const { types, isLoading } = useReceivedNotificationTypes();
+	const { types, isLoading, isError, refetch } = useReceivedNotificationTypes();
 	const muted = (preferences?.mutedNotificationTypes ?? "")
 		.split(",")
 		.map((type) => type.trim())
@@ -18,6 +19,17 @@ export function MutedNotificationTypes({ profileId }: { profileId: string }) {
 		const next = checked ? [...muted, type] : muted.filter((item) => item !== type);
 		detach(updatePreferences({ mutedNotificationTypes: [...new Set(next)].join(",") }));
 	};
+
+	if (!isLoading && isError && types.length === 0) {
+		return (
+			<div className="flex flex-col items-start gap-2">
+				<p className="text-destructive text-sm">{m.settings_muted_notifications_failed()}</p>
+				<Button type="button" variant="outline" size="sm" onClick={() => detach(refetch())}>
+					{m.common_try_again()}
+				</Button>
+			</div>
+		);
+	}
 
 	if (!isLoading && types.length === 0) {
 		return <p className="text-muted-foreground text-sm">{m.settings_muted_notifications_empty()}</p>;

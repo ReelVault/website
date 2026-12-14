@@ -7,6 +7,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 /** A show with one regular season has no season level to pick: episodes render directly. */
 
 let currentSeasons: SeasonWithEpisodes[] = [];
+let seasonsVariant: "success" | "cached-error" | "cold-error" = "success";
 let currentProfile: { id: string } | null = { id: "profile-1" };
 let currentProgress: Record<string, unknown> = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 
@@ -27,6 +28,7 @@ beforeEach(() => {
 	Object.defineProperty(globalThis, "localStorage", { value: testStorage, configurable: true, writable: true });
 	currentProgress = { totalEpisodes: 2, completedEpisodes: 1, episodes: {} };
 	currentSeasons = [];
+	seasonsVariant = "success";
 	currentProfile = { id: "profile-1" };
 });
 
@@ -54,11 +56,11 @@ const MockDetailsEpisodes = ({ episodes }: { episodes: Array<{ id: string; title
 
 await mock.module("@/client/hooks/use-seasons", () => ({
 	useSeasons: () => ({
-		data: { data: currentSeasons },
+		data: seasonsVariant === "cold-error" ? undefined : { data: currentSeasons },
 		isPending: false,
-		isSuccess: true,
-		isError: false,
-		error: null,
+		isSuccess: seasonsVariant === "success",
+		isError: seasonsVariant !== "success",
+		error: seasonsVariant === "success" ? null : new Error("seasons read failed"),
 		refetch: () => undefined,
 	}),
 }));
@@ -281,6 +283,28 @@ describe("details seasons", () => {
 		const describedBy = button.getAttribute("aria-describedby") as string;
 		expect(describedBy).toBeTruthy();
 		expect(view.container.querySelector(`[id="${describedBy}"]`)?.textContent).toBe("Downloads are turned off on this server.");
+	});
+
+	test("a failed refetch keeps the cached seasons and their buttons", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"]), makeSeason("s2", 2, ["S2E1"])];
+		seasonsVariant = "cached-error";
+
+		const view = renderSeasons("title-cached-error");
+
+		expect(view.container.textContent).toContain("Season 1");
+		expect(view.container.textContent).toContain("Season 2");
+		expect(view.container.textContent).not.toContain("Could not fetch");
+		expect(episodeLists(view.container)).toEqual(["S1E1"]);
+	});
+
+	test("a cold failure without cached seasons shows the error state", () => {
+		currentSeasons = [makeSeason("s1", 1, ["S1E1"])];
+		seasonsVariant = "cold-error";
+
+		const view = renderSeasons("title-cold-error");
+
+		expect(view.container.textContent).toContain("Could not fetch");
+		expect(episodeLists(view.container)).toEqual([]);
 	});
 
 	test("a saved season is picked up when the profile resolves after mount", () => {

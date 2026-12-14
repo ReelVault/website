@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAdminUserProfilePreferences } from "@/client/hooks/use-admin-user-profiles";
+import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { GeneralPreferencesGrid } from "@/components/profile-preferences/general-preferences-grid";
 import { ProfilePreferenceFields } from "@/components/profile-preferences/profile-preference-fields";
@@ -8,10 +9,8 @@ import { m } from "@/paraglide/messages";
 import { diffPreferences, EMPTY_PREFERENCES, type ProfilePreferencesState, toPreferencesState } from "@/types/profile-preferences";
 
 export function ProfilePreferencesEditor({ userId, profileId }: { userId: string; profileId: string }) {
-	const { preferences, isLoading, updatePreferences, isSaving, resetPreferences, isResetting } = useAdminUserProfilePreferences(
-		userId,
-		profileId,
-	);
+	const { preferences, isLoading, error, refetch, updatePreferences, isSaving, resetPreferences, isResetting } =
+		useAdminUserProfilePreferences(userId, profileId);
 	const [state, setState] = useState<ProfilePreferencesState>(EMPTY_PREFERENCES);
 
 	const [syncedPreferences, setSyncedPreferences] = useState<typeof preferences>();
@@ -38,6 +37,10 @@ export function ProfilePreferencesEditor({ userId, profileId }: { userId: string
 
 	if (isLoading) {
 		return <p className="text-muted-foreground text-sm">{m.admin_users_loading_prefs()}</p>;
+	}
+
+	if (error && preferences === undefined) {
+		return <AppErrorState title={m.admin_users_failed_to_fetch_prefs()} error={error} onRetry={() => detach(refetch())} />;
 	}
 
 	return (

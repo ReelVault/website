@@ -9,6 +9,11 @@ import { PolicyCreatePanel } from "./components/policy-create-panel";
 
 const SKELETON_KEYS = ["1", "2"] as const;
 
+/** A failed read hides the cards only when no cached data survives it. */
+function readFailedWithoutData(query: { isError: boolean; data: unknown }): boolean {
+	return query.isError && query.data === undefined;
+}
+
 /**
  * Administrator-defined profile policies. The editor is built from the rule
  * definitions the server sends, so core and plugin rules look the same.
@@ -18,7 +23,7 @@ export default function AdminProfilePoliciesPage() {
 		useAdminProfilePolicies();
 	const policies = policiesQuery.data ?? [];
 	const rules = rulesQuery.data ?? [];
-	const failed = policiesQuery.isError || rulesQuery.isError;
+	const failed = readFailedWithoutData(policiesQuery) || readFailedWithoutData(rulesQuery);
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -48,8 +53,8 @@ export default function AdminProfilePoliciesPage() {
 			{!failed && policiesQuery.isSuccess && rulesQuery.isSuccess && policies.length === 0 && (
 				<AppEmptyState title={m.admin_profile_policies_empty()} description={m.admin_profile_policies_empty_description()} />
 			)}
-			{!failed &&
-				rulesQuery.isSuccess &&
+			{policiesQuery.data !== undefined &&
+				rulesQuery.data !== undefined &&
 				policies.map((policy) => (
 					<PolicyCard
 						key={policy.id}

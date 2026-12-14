@@ -7,11 +7,13 @@ import { startTransition, useState } from "react";
 import { useNewIn7DaysCount } from "@/client/hooks/use-library-metadata";
 import { useNotifications, useUnreadNotificationCount } from "@/client/hooks/use-notifications";
 import { librariesQueryOptions } from "@/client/library-queries";
+import { AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/ui/empty";
 import { SkeletonList } from "@/components/ui/skeleton";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatTimeAgo } from "@/utils/format-utils";
 import { addedFromLast7Days } from "@/utils/new-in-7-days";
@@ -140,6 +142,62 @@ function NotificationItem({
 	);
 }
 
+function NotificationsList({
+	isLoading,
+	error,
+	notifications,
+	isMarkingRead,
+	onMarkRead,
+	onActivate,
+	onRetry,
+}: {
+	isLoading: boolean;
+	error: ReturnType<typeof useNotifications>["error"];
+	notifications: Notification[];
+	isMarkingRead: boolean;
+	onMarkRead: (id: string) => void;
+	onActivate: (notification: Notification, isRead: boolean) => void;
+	onRetry: () => void;
+}) {
+	return (
+		<>
+			{isLoading && (
+				<div className="flex flex-col gap-2 p-3">
+					<SkeletonList count={3} itemClassName="h-14" />
+				</div>
+			)}
+
+			{!isLoading && error && notifications.length === 0 && (
+				<div className="p-3">
+					<AppErrorState error={error} onRetry={onRetry} />
+				</div>
+			)}
+
+			{!(isLoading || error) && notifications.length === 0 && (
+				<Empty className="py-8">
+					<EmptyHeader>
+						<EmptyMedia variant="icon">
+							<BellOff aria-hidden="true" />
+						</EmptyMedia>
+						<EmptyDescription>{m.components_navbar_no_notifications()}</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			)}
+
+			{!isLoading &&
+				notifications.map((notification) => (
+					<NotificationItem
+						key={notification.id}
+						notification={notification}
+						isMarkingRead={isMarkingRead}
+						onMarkRead={onMarkRead}
+						onActivate={onActivate}
+					/>
+				))}
+		</>
+	);
+}
+
 export function NavbarNotifications() {
 	const [open, setOpen] = useState(false);
 	const [addedFrom, setAddedFrom] = useState(addedFromLast7Days);
@@ -148,7 +206,9 @@ export function NavbarNotifications() {
 	const unreadCount = unreadNotifications.data?.count ?? 0;
 	// The dropdown preview needs at most 5 items — keep the list request until
 	// the user actually opens the menu; the unread count badge stays live.
-	const { notifications, isLoading, markRead, markAllRead, isMarkingRead, isMarkingAllRead } = useNotifications(false, { enabled: open });
+	const { notifications, isLoading, error, refetch, markRead, markAllRead, isMarkingRead, isMarkingAllRead } = useNotifications(false, {
+		enabled: open,
+	});
 
 	// The shortcut targets the first library of a type; it is resolved while the menu is open,
 	// so the bell adds no library requests until the user looks at it.
@@ -223,33 +283,15 @@ export function NavbarNotifications() {
 				)}
 
 				<div className="divide-border/20 max-h-88 divide-y overflow-y-auto">
-					{isLoading && (
-						<div className="flex flex-col gap-2 p-3">
-							<SkeletonList count={3} itemClassName="h-14" />
-						</div>
-					)}
-
-					{!isLoading && quickNotifications.length === 0 && (
-						<Empty className="py-8">
-							<EmptyHeader>
-								<EmptyMedia variant="icon">
-									<BellOff aria-hidden="true" />
-								</EmptyMedia>
-								<EmptyDescription>{m.components_navbar_no_notifications()}</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					)}
-
-					{!isLoading &&
-						quickNotifications.map((notification) => (
-							<NotificationItem
-								key={notification.id}
-								notification={notification}
-								isMarkingRead={isMarkingRead}
-								onMarkRead={handleMarkRead}
-								onActivate={handleActivate}
-							/>
-						))}
+					<NotificationsList
+						isLoading={isLoading}
+						error={error}
+						notifications={quickNotifications}
+						isMarkingRead={isMarkingRead}
+						onMarkRead={handleMarkRead}
+						onActivate={handleActivate}
+						onRetry={() => detach(refetch())}
+					/>
 				</div>
 
 				<div className="border-border/40 border-t p-2">

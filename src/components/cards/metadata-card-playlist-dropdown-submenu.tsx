@@ -2,6 +2,7 @@ import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
 import { ListPlus } from "lucide-react";
 import { useAddPlaylistItem, usePlaylists } from "@/client/hooks/use-playlists";
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
 /** Adds a title to a playlist from the poster dropdown. New playlists are created on the Playlists page. */
@@ -26,9 +27,18 @@ export function MetadataCardPlaylistDropdownSubmenu({ metadataId }: { metadataId
 
 /** Rendered only while the submenu is open, so the playlist list is fetched on demand. */
 function PlaylistOptions({ isAdding, onAdd }: { isAdding: boolean; onAdd: (playlist: { id: string; name: string }) => void }) {
-	const { playlists, isPending } = usePlaylists();
+	const { playlists, isPending, isError, refetch } = usePlaylists();
 
 	if (isPending) return <DropdownMenuItem disabled>{m.components_states_loading()}</DropdownMenuItem>;
+
+	if (isError && playlists.length === 0) {
+		return (
+			<>
+				<DropdownMenuItem disabled>{m.web_playlists_fetch_failed()}</DropdownMenuItem>
+				<DropdownMenuItem onClick={() => detach(refetch())}>{m.common_try_again()}</DropdownMenuItem>
+			</>
+		);
+	}
 
 	if (playlists.length === 0) return <DropdownMenuItem disabled>{m.web_playlists_add_none()}</DropdownMenuItem>;
 

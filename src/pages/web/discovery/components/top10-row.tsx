@@ -58,7 +58,7 @@ export function Top10Row() {
 
 			{top10Query.isPending && <PosterRowSkeleton label={m.web_top10_loading()} />}
 
-			{top10Query.isError && (
+			{top10Query.isError && top10Query.data === undefined && (
 				<AppErrorState
 					className="max-w-xl"
 					title={m.web_top10_error_title()}
@@ -74,7 +74,7 @@ export function Top10Row() {
 				<AppEmptyState className="max-w-xl" title={m.web_top10_empty_title()} description={m.web_top10_empty_description()} />
 			)}
 
-			{top10Query.isSuccess && top10Query.data.items.length > 0 && (
+			{top10Query.data !== undefined && top10Query.data.items.length > 0 && (
 				// Each item is the numeral room plus a poster (cell = 1.48 poster widths, see top10-rank), so the
 				// posters come out close to the size of a poster-shelf card at each breakpoint.
 				<PosterCarousel>

@@ -35,7 +35,7 @@ export default function CollectionsPage() {
 					onRetry={() => detach(refetch())}
 					onClearFilters={actions.clearFilters}
 				/>
-				<CollectionsList collections={collections} showContent={!(isLoading || isError)} onPageChange={actions.setPage} />
+				<CollectionsList collections={collections} showContent={collections !== undefined && !isLoading} onPageChange={actions.setPage} />
 			</main>
 		</div>
 	);

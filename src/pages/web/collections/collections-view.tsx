@@ -28,7 +28,8 @@ export function CollectionStates({
 	onRetry: () => void;
 	onClearFilters: () => void;
 }) {
-	const showContent = !(isLoading || isError);
+	const failed = isError && collections === undefined;
+	const showContent = !(isLoading || failed);
 
 	return (
 		<>
@@ -44,7 +45,7 @@ export function CollectionStates({
 					))}
 				</div>
 			)}
-			{isError && (
+			{failed && (
 				<AppErrorState
 					title={m.web_collections_fetch_failed()}
 					description={m.web_check_connection()}

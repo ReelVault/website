@@ -36,6 +36,9 @@ export function useReceivedNotificationTypes() {
 	return {
 		types: query.data?.types ?? [],
 		isLoading: query.isLoading,
+		isError: query.isError,
+		error: query.error,
+		refetch: query.refetch,
 	};
 }
 

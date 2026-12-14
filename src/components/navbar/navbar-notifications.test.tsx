@@ -34,10 +34,18 @@ const UNREAD_NOTIFICATION = {
 
 await mockRouter({ useNavigate: () => navigate });
 
+let notificationsFailed = false;
+let notificationRefetches = 0;
+
 await mock.module("@/client/hooks/use-notifications", () => ({
 	useNotifications: () => ({
-		notifications: [UNREAD_NOTIFICATION],
+		notifications: notificationsFailed ? [] : [UNREAD_NOTIFICATION],
 		isLoading: false,
+		error: notificationsFailed ? new Error("notifications read failed") : null,
+		refetch: () => {
+			notificationRefetches += 1;
+			return Promise.resolve();
+		},
 		markRead,
 		markAllRead,
 		isMarkingRead: false,
@@ -96,6 +104,8 @@ afterEach(() => {
 	markRead.mockClear();
 	markAllRead.mockClear();
 	navigate.mockClear();
+	notificationsFailed = false;
+	notificationRefetches = 0;
 });
 registerDomSuite(() => mock.restore());
 
@@ -117,6 +127,15 @@ describe("navbar notifications", () => {
 		await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1));
 		expect(markRead.mock.calls[0]?.[0]).toBe("notification-1");
 		expect(navigate).not.toHaveBeenCalled();
+	});
+
+	test("a failed list read shows a retryable error instead of claiming there are no notifications", () => {
+		notificationsFailed = true;
+		const view = render(<NavbarNotifications />, { wrapper });
+
+		expect(view.queryByText("No notifications")).toBeNull();
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(notificationRefetches).toBe(1);
 	});
 
 	test("activating the row marks the notification read and follows its internal link", async () => {

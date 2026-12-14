@@ -2,10 +2,12 @@ import { Search } from "lucide-react";
 import { type SubmitEvent, useState } from "react";
 import { useProviderConfigurations } from "@/client/hooks/use-providers";
 import { AsyncButton } from "@/components/async-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
 interface IdentifySearchFormProps {
@@ -23,8 +25,10 @@ export function IdentifySearchForm({ initialTitle, initialYear, isSearching, onS
 	const [idProviderId, setIdProviderId] = useState<string>("");
 	const [externalId, setExternalId] = useState("");
 
-	const { data: providerConfigurations } = useProviderConfigurations();
+	const { data: providerConfigurations, isError: providersFailed, refetch: refetchProviders } = useProviderConfigurations();
 	const enabledProviders = (providerConfigurations ?? []).filter((provider) => provider.enabled);
+	// A failed read without cached configurations leaves the provider select empty: say so and offer a retry instead of a silent no-op Search.
+	const providersUnavailable = providersFailed && providerConfigurations === undefined;
 
 	const handleSearch = (e?: SubmitEvent) => {
 		e?.preventDefault();
@@ -90,39 +94,55 @@ export function IdentifySearchForm({ initialTitle, initialYear, isSearching, onS
 					</div>
 				</div>
 			) : (
-				<div className="grid gap-3 sm:grid-cols-5">
-					<div className="space-y-1.5 sm:col-span-2">
-						<Label htmlFor="identify-id-provider">{m.components_metadata_provider_label()}</Label>
-						<Select value={idProviderId} onValueChange={(value) => setIdProviderId(value ?? "")}>
-							<SelectTrigger id="identify-id-provider" className="w-full">
-								<SelectValue placeholder={m.common_select_service()} />
-							</SelectTrigger>
-							<SelectContent>
-								{enabledProviders.map((provider) => (
-									<SelectItem key={provider.id} value={provider.id}>
-										{provider.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
+				<>
+					<div className="grid gap-3 sm:grid-cols-5">
+						<div className="space-y-1.5 sm:col-span-2">
+							<Label htmlFor="identify-id-provider">{m.components_metadata_provider_label()}</Label>
+							<Select value={idProviderId} disabled={providersUnavailable} onValueChange={(value) => setIdProviderId(value ?? "")}>
+								<SelectTrigger id="identify-id-provider" className="w-full">
+									<SelectValue placeholder={m.common_select_service()} />
+								</SelectTrigger>
+								<SelectContent>
+									{enabledProviders.map((provider) => (
+										<SelectItem key={provider.id} value={provider.id}>
+											{provider.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+						<div className="space-y-1.5 sm:col-span-2">
+							<Label htmlFor="identify-external-id">{m.components_identify_title_id_label()}</Label>
+							<Input
+								id="identify-external-id"
+								name="identify-external-id"
+								value={externalId}
+								onChange={(e) => setExternalId(e.target.value)}
+								placeholder={m.components_identify_title_id_label()}
+							/>
+						</div>
+						<div className="flex items-end">
+							<AsyncButton
+								type="submit"
+								isPending={isSearching}
+								disabled={providersUnavailable}
+								pendingLabel={m.common_searching()}
+								className="w-full gap-2"
+							>
+								<Search className="size-4" />
+								{m.common_search()}
+							</AsyncButton>
+						</div>
 					</div>
-					<div className="space-y-1.5 sm:col-span-2">
-						<Label htmlFor="identify-external-id">{m.components_identify_title_id_label()}</Label>
-						<Input
-							id="identify-external-id"
-							name="identify-external-id"
-							value={externalId}
-							onChange={(e) => setExternalId(e.target.value)}
-							placeholder={m.components_identify_title_id_label()}
-						/>
-					</div>
-					<div className="flex items-end">
-						<AsyncButton type="submit" isPending={isSearching} pendingLabel={m.common_searching()} className="w-full gap-2">
-							<Search className="size-4" />
-							{m.common_search()}
-						</AsyncButton>
-					</div>
-				</div>
+					{providersUnavailable && (
+						<div className="flex items-center gap-2">
+							<p className="text-destructive text-sm">{m.components_identify_providers_failed()}</p>
+							<Button type="button" variant="outline" size="sm" onClick={() => detach(refetchProviders())}>
+								{m.common_try_again()}
+							</Button>
+						</div>
+					)}
+				</>
 			)}
 		</form>
 	);

@@ -24,6 +24,11 @@ import { DetailsSection } from "../components/details-section";
 const isKnownSeason = (seasons: Array<{ id: string }>, seasonId: string | null | undefined): seasonId is string =>
 	seasonId !== null && seasonId !== undefined && seasons.some((season) => season.id === seasonId);
 
+/** A failed read replaces the section only when no cached seasons survive it. */
+function seasonsReadFailed(query: { isError: boolean; data: unknown }): boolean {
+	return query.isError && query.data === undefined;
+}
+
 type DetailsPlayback = NonNullable<Parameters<typeof DetailsEpisodes>[0]["playback"]> & {
 	fileProgress?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
 };
@@ -62,7 +67,7 @@ function SeasonEpisodes({
 				<Skeleton className="h-24 w-full" />
 			</div>
 		);
-	} else if (episodesError) {
+	} else if (episodesError && episodesPage === undefined) {
 		episodesContent = (
 			<AppErrorState
 				title={m.web_seasons_fetch_failed()}
@@ -124,7 +129,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 	// whose episodes are not already being fetched (the picker, or flat-layout specials). In the
 	// flat single-season layout the season's own episode fetch (shared cache key with the section)
 	// supplies the count.
-	const needsEpisodeIndex = seasonsQuery.isSuccess && (regularSeasons.length !== 1 || specialSeasons.length > 0);
+	const needsEpisodeIndex = seasonsQuery.data !== undefined && (regularSeasons.length !== 1 || specialSeasons.length > 0);
 	const { data: episodesIndexPage } = useEpisodesIndex(metadataId, { enabled: needsEpisodeIndex });
 	const { data: regularEpisodesPage } = useSeasonEpisodes(regularSeasons.length === 1 ? (regularSeasons[0]?.id ?? null) : null);
 	const episodesOfSeason = (seasonId: string) =>
@@ -160,7 +165,7 @@ export function DetailsSeasons({ metadataId, actions }: { metadataId: string; ac
 		localStorage.setItem(storageKey, id);
 	};
 
-	if (seasonsQuery.isError) {
+	if (seasonsReadFailed(seasonsQuery)) {
 		return (
 			<DetailsSection title={m.player_seasons_and_episodes()}>
 				<AppErrorState

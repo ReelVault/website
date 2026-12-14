@@ -13,9 +13,10 @@ import { PlaylistListCard } from "./components/playlist-list-card";
 
 export default function PlaylistsPage() {
 	usePageTitle(m.navbar_playlists());
-	const { playlists, isPending, isError, error, refetch } = usePlaylists();
+	const { playlists, data, isPending, isError, error, refetch } = usePlaylists();
 	const [createOpen, setCreateOpen] = useState(false);
 	const isAtLimit = playlists.length >= MAX_PLAYLISTS_PER_PROFILE;
+	const failed = isError && data === undefined;
 
 	return (
 		<div className="cinema-page">
@@ -33,7 +34,7 @@ export default function PlaylistsPage() {
 			<main id="main-content" tabIndex={-1} className="cinema-canvas py-10">
 				{isPending && <AppLoadingState />}
 
-				{isError && (
+				{failed && (
 					<AppErrorState
 						title={m.web_playlists_fetch_failed()}
 						description={m.web_check_connection()}
@@ -43,7 +44,7 @@ export default function PlaylistsPage() {
 					/>
 				)}
 
-				{!(isPending || isError) && playlists.length === 0 && (
+				{!(isPending || failed) && playlists.length === 0 && (
 					<AppEmptyState
 						icon={ListMusic}
 						title={m.web_playlists_empty_heading()}
@@ -57,7 +58,7 @@ export default function PlaylistsPage() {
 					/>
 				)}
 
-				{!(isPending || isError) && playlists.length > 0 && (
+				{data !== undefined && playlists.length > 0 && (
 					<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
 						{playlists.map((playlist) => (
 							<PlaylistListCard key={playlist.id} playlist={playlist} />

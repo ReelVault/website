@@ -54,6 +54,7 @@ export default function MediaFilesPage() {
 					<MediaFilesList
 						isPending={query.isPending}
 						isError={query.isError}
+						hasData={query.data !== undefined}
 						error={query.error}
 						files={files}
 						filteredFiles={filteredFiles}

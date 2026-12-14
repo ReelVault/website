@@ -88,13 +88,14 @@ function OperationItemsTable({
 interface OperationPanelStatesProps {
 	isLoading: boolean;
 	isError: boolean;
+	hasData: boolean;
 	error: Error | null;
 	onRetry: () => void;
 	itemCount: number;
 	total: number;
 }
 
-function OperationPanelStates({ isLoading, isError, error, onRetry, itemCount, total }: OperationPanelStatesProps) {
+function OperationPanelStates({ isLoading, isError, hasData, error, onRetry, itemCount, total }: OperationPanelStatesProps) {
 	return (
 		<>
 			{isLoading && (
@@ -106,9 +107,9 @@ function OperationPanelStates({ isLoading, isError, error, onRetry, itemCount, t
 				</div>
 			)}
 
-			{!isLoading && isError && <AppErrorState error={error} onRetry={onRetry} />}
+			{!isLoading && isError && !hasData && <AppErrorState error={error} onRetry={onRetry} />}
 
-			{!(isLoading || isError) && itemCount === 0 && (
+			{!(isLoading || (isError && !hasData)) && itemCount === 0 && (
 				<AppEmptyState
 					title={m.admin_worker_no_matching_jobs()}
 					description={total === 0 ? m.admin_worker_no_registered_items() : m.admin_worker_no_jobs_match()}
@@ -212,13 +213,14 @@ export function WorkerOperationPanel({ operation, workerTimeouts, isOpen = true,
 			<OperationPanelStates
 				isLoading={isLoading}
 				isError={isError}
+				hasData={query.data !== undefined}
 				error={query.error}
 				onRetry={() => detach(refetch())}
 				itemCount={items.length}
 				total={total}
 			/>
 
-			{!(isLoading || isError) && items.length > 0 && (
+			{!isLoading && items.length > 0 && (
 				<OperationItemsTable
 					items={items}
 					workerTimeouts={workerTimeouts}

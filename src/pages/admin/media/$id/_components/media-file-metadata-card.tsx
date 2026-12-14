@@ -1,22 +1,24 @@
-import type { AdminMediaFile } from "./admin-media-file";
 import { Link } from "@tanstack/react-router";
 import { Clapperboard, ExternalLink, Layers, Tv } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMetadata } from "@/client/hooks/use-metadata-queries";
+import { AppErrorState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 
 export function MediaFileMetadataCard({ file, onOpenReassign }: { file: AdminMediaFile; onOpenReassign: () => void }) {
 	const isMovie = file.library.type === "movies";
 
-	const { data: metadata, isLoading } = useMetadata(file.metadataId);
+	const { data: metadata, isLoading, isError, error, refetch } = useMetadata(file.metadataId);
 
 	const poster = getMetadataPoster(metadata);
 	const releaseYear = metadata?.releaseDate ? getYearFromDate(metadata.releaseDate) : null;
@@ -32,6 +34,8 @@ export function MediaFileMetadataCard({ file, onOpenReassign }: { file: AdminMed
 				</div>
 			</div>
 		);
+	} else if (isError && metadata === undefined) {
+		cardBody = <AppErrorState error={error} onRetry={() => detach(refetch())} />;
 	} else if (metadata) {
 		cardBody = (
 			<Card variant="subtle" padding="compact" className="gap-3">

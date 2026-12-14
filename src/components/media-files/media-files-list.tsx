@@ -9,6 +9,7 @@ import { MediaFileCard } from "./media-file-card";
 interface MediaFilesListProps {
 	isPending: boolean;
 	isError: boolean;
+	hasData: boolean;
 	error: Error | null;
 	files: MediaFileListItem[];
 	filteredFiles: MediaFileListItem[];
@@ -22,6 +23,7 @@ interface MediaFilesListProps {
 export function MediaFilesList({
 	isPending,
 	isError,
+	hasData,
 	error,
 	files,
 	filteredFiles,
@@ -30,7 +32,8 @@ export function MediaFilesList({
 	onSearchChange,
 	onRetry,
 }: MediaFilesListProps) {
-	const hasLoaded = !(isPending || isError);
+	const failed = isError && !hasData;
+	const hasLoaded = !(isPending || failed);
 
 	return (
 		<>
@@ -51,7 +54,7 @@ export function MediaFilesList({
 					<AppLoadingState label={m.components_media_files_loading()} className="border-border min-h-48 rounded-xl border border-dashed" />
 				)}
 
-				{isError && (
+				{failed && (
 					<AppErrorState
 						title={m.components_media_files_fetch_failed()}
 						description={m.components_media_files_server_error()}
@@ -64,7 +67,7 @@ export function MediaFilesList({
 
 				{hasLoaded && filteredFiles.length === 0 && files.length > 0 && <AppEmptyState title={m.components_media_files_no_matches()} />}
 
-				{hasLoaded && filteredFiles.length > 0 && (
+				{filteredFiles.length > 0 && (
 					<ScrollArea className="h-[60vh] w-full pr-3">
 						<div className="flex flex-col gap-4 pb-4">
 							{filteredFiles.map((file) => (

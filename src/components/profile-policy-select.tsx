@@ -1,7 +1,9 @@
 import { cn } from "cn";
 import { useProfilePolicies } from "@/client/hooks/use-profiles";
+import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
 const NO_POLICY = "none";
@@ -25,8 +27,22 @@ export function ProfilePolicySelect({
 	/** Layout of the field's box, for a caller whose column is wider than the default cap. */
 	className?: string;
 }) {
-	const { policies, isLoading } = useProfilePolicies();
-	if (isLoading || (policies.length === 0 && value === null)) return null;
+	const { policies, isLoading, isError, refetch } = useProfilePolicies();
+	if (isLoading) return null;
+
+	if (isError && policies.length === 0) {
+		return (
+			<Field className={cn("max-w-xl gap-3", className)}>
+				<FieldLabel>{m.profile_policy_select_label()}</FieldLabel>
+				<p className="text-destructive text-sm">{m.profile_policy_select_failed()}</p>
+				<Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => detach(refetch())}>
+					{m.common_try_again()}
+				</Button>
+			</Field>
+		);
+	}
+
+	if (policies.length === 0 && value === null) return null;
 
 	return (
 		<Field className={cn("max-w-xl gap-3", className)}>

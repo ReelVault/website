@@ -14,6 +14,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 
 /** Adds a movie to one of the profile's playlists, or to a new playlist created from the same menu. */
@@ -51,15 +52,24 @@ function DetailsAddToPlaylistOptions({
 	onAdd: (playlist: Playlist) => void;
 	onCreate: () => void;
 }) {
-	const { playlists, isPending } = usePlaylists();
+	const { playlists, isPending, isError, refetch } = usePlaylists();
 	const atPlaylistLimit = playlists.length >= MAX_PLAYLISTS_PER_PROFILE;
+	const playlistsFailed = isError && playlists.length === 0 && !isPending;
 
 	return (
 		<>
 			<DropdownMenuGroup>
 				<DropdownMenuLabel>{m.web_playlists_heading()}</DropdownMenuLabel>
 				{isPending && <DropdownMenuItem disabled>{m.components_states_loading()}</DropdownMenuItem>}
-				{!isPending && playlists.length === 0 && <DropdownMenuItem disabled>{m.web_playlists_add_none()}</DropdownMenuItem>}
+				{playlistsFailed && <DropdownMenuItem disabled>{m.web_playlists_fetch_failed()}</DropdownMenuItem>}
+				{playlistsFailed && (
+					<DropdownMenuItem onClick={() => detach(refetch())} className="cursor-pointer">
+						{m.common_try_again()}
+					</DropdownMenuItem>
+				)}
+				{!(isPending || playlistsFailed) && playlists.length === 0 && (
+					<DropdownMenuItem disabled>{m.web_playlists_add_none()}</DropdownMenuItem>
+				)}
 				{playlists.map((playlist) => {
 					const isFull = playlist.itemCount >= MAX_PLAYLIST_ITEMS;
 

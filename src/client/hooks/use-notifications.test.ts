@@ -61,6 +61,9 @@ describe("received notification types", () => {
 
 		await waitFor(() => expect(result.current.types).toEqual(["type-a", "type-b"]));
 		expect(result.current.isLoading).toBe(false);
+		expect(result.current.isError).toBe(false);
+		expect(result.current.error).toBeNull();
+		expect(typeof result.current.refetch).toBe("function");
 		expect(getTypesCalls).toBe(1);
 		expect(getPageCalls).toBe(0);
 	});

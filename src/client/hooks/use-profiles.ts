@@ -94,7 +94,13 @@ export function useProfilePolicies(enabled = true) {
 		enabled,
 	});
 
-	return { policies: query.data ?? EMPTY_POLICIES, isLoading: query.isLoading };
+	return {
+		policies: query.data ?? EMPTY_POLICIES,
+		isLoading: query.isLoading,
+		isError: query.isError,
+		error: query.error,
+		refetch: query.refetch,
+	};
 }
 
 export function useSwitchProfile() {

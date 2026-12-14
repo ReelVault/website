@@ -36,6 +36,13 @@ const catalog = [
 		category: "metadata",
 		status: "installed",
 	},
+	{
+		id: "org.reelvault.extra-plugin",
+		name: "Extra Plugin",
+		description: "Available in the catalog",
+		category: "other",
+		status: "available",
+	},
 ];
 
 const searchState: { view: string; category?: string } = { view: "installed" };
@@ -85,10 +92,19 @@ await mock.module("@/pages/admin/plugins/plugin-catalog-actions", () => ({
 	}),
 }));
 
+let pluginsState: "success" | "cached-error" | "cold-error" = "success";
+let catalogState: "success" | "cached-error" | "cold-error" = "success";
+
 await mock.module("@/client/hooks/use-admin-plugins", () => ({
 	useAdminPlugins: () => ({
-		plugins: installed,
-		pluginsQuery: { isLoading: false, isError: false, refetch: noop },
+		plugins: pluginsState === "cold-error" ? [] : installed,
+		pluginsQuery: {
+			isLoading: false,
+			isError: pluginsState !== "success",
+			data: pluginsState === "cold-error" ? undefined : installed,
+			error: pluginsState === "success" ? null : new Error("plugins read failed"),
+			refetch: noop,
+		},
 		reloadAll: noop,
 		enablePlugin: noop,
 		disablePlugin: noop,
@@ -106,8 +122,14 @@ await mock.module("@/client/hooks/use-admin-plugins", () => ({
 
 await mock.module("@/client/hooks/use-plugin-catalog", () => ({
 	usePluginCatalog: () => ({
-		catalog,
-		catalogQuery: { isLoading: false, isError: false, refetch: noop },
+		catalog: catalogState === "cold-error" ? [] : catalog,
+		catalogQuery: {
+			isLoading: false,
+			isError: catalogState !== "success",
+			data: catalogState === "cold-error" ? undefined : { plugins: catalog },
+			error: catalogState === "success" ? null : new Error("catalog read failed"),
+			refetch: noop,
+		},
 		unavailableRepositories: [],
 		repositories: [],
 		installPlugin: noop,
@@ -177,6 +199,8 @@ function installedNames(view: ReturnType<typeof renderPage>): string[] {
 afterEach(() => {
 	searchState.view = "installed";
 	searchState.category = undefined;
+	pluginsState = "success";
+	catalogState = "success";
 	cleanup();
 });
 afterAll(() => {
@@ -256,6 +280,33 @@ describe("installed plugin list filters", () => {
 
 		fireEvent.click(view.getByRole("button", { name: AVAILABLE_VIEW_NAME }));
 		expect(view.queryByRole("button", { name: "Enable selected" })).toBeNull();
+	});
+
+	test("a failed refetch keeps the cached installed cards", () => {
+		pluginsState = "cached-error";
+
+		const view = renderPage({ view: "installed" });
+
+		expect(installedNames(view)).toEqual(["Subtitle Helper", "Metadata Pro"]);
+		expect(view.queryByText("Could not fetch the plugin list")).toBeNull();
+	});
+
+	test("a cold plugins failure still shows the error state", () => {
+		pluginsState = "cold-error";
+
+		const view = renderPage({ view: "installed" });
+
+		expect(view.getByText("Could not fetch the plugin list")).toBeTruthy();
+		expect(installedNames(view)).toEqual([]);
+	});
+
+	test("a failed catalog refetch keeps the cached catalog cards", () => {
+		catalogState = "cached-error";
+
+		const view = renderPage({ view: "available" });
+
+		expect(view.queryByText("Could not fetch the plugin catalog")).toBeNull();
+		expect(view.container.querySelectorAll('[data-testid="catalog-card"]').length).toBeGreaterThan(0);
 	});
 
 	test("the category choices are offered in the installed view too", () => {

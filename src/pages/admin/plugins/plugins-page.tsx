@@ -440,14 +440,14 @@ export default function AdminPluginsPage() {
 				<AdminSection title={m.admin_plugins_installed_section()}>
 					<InstalledPluginStates
 						isLoading={pluginsQuery.isLoading}
-						isError={pluginsQuery.isError}
+						isError={pluginsQuery.isError && pluginsQuery.data === undefined}
 						error={pluginsQuery.error}
 						onRetry={() => detach(pluginsQuery.refetch())}
 						pluginCount={plugins.length}
 						installedCount={installedPlugins.length}
 					/>
 
-					{!(pluginsQuery.isLoading || pluginsQuery.isError) && installedPlugins.length > 0 && (
+					{!pluginsQuery.isLoading && installedPlugins.length > 0 && (
 						<>
 							{manageableSelectedIds.length > 0 && (
 								<InstalledBulkActionBar
@@ -479,7 +479,7 @@ export default function AdminPluginsPage() {
 				<AdminSection title={m.admin_plugins_catalog_section()}>
 					<CatalogPluginStates
 						isLoading={catalogQuery.isLoading}
-						isError={catalogQuery.isError}
+						isError={catalogQuery.isError && catalogQuery.data === undefined}
 						error={catalogQuery.error}
 						onRetry={() => detach(catalogQuery.refetch())}
 						unavailableRepositories={unavailableRepositories}
@@ -487,7 +487,7 @@ export default function AdminPluginsPage() {
 						entryCount={filteredCatalog.length}
 					/>
 
-					{!(catalogQuery.isLoading || catalogQuery.isError) && filteredCatalog.length > 0 && (
+					{!catalogQuery.isLoading && filteredCatalog.length > 0 && (
 						<CatalogPluginCards
 							entries={filteredCatalog}
 							isBusy={isBusy}

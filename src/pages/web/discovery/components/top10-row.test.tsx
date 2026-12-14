@@ -34,7 +34,7 @@ const items = [
 ];
 
 const periods: string[] = [];
-let variant: "success" | "empty" | "error" | "pending" = "success";
+let variant: "success" | "empty" | "error" | "cold-error" | "pending" = "success";
 let retries = 0;
 
 const top10Hook = await import("@/client/hooks/use-top10");
@@ -43,17 +43,23 @@ await mock.module("@/client/hooks/use-top10", () => ({
 	useTop10: (period: string) => {
 		periods.push(period);
 
+		let data: { items: typeof items } | { items: never[] } | undefined;
+
+		if (variant === "empty") data = { items: [] };
+		else if (variant === "cold-error" || variant === "pending") data = undefined;
+		else data = { items };
+
 		return {
 			isPending: variant === "pending",
-			isError: variant === "error",
+			isError: variant === "error" || variant === "cold-error",
 			isSuccess: variant === "success" || variant === "empty",
-			error: variant === "error" ? new Error("ranking failed") : null,
+			error: variant === "error" || variant === "cold-error" ? new Error("ranking failed") : null,
 			refetch: () => {
 				retries += 1;
 
 				return Promise.resolve();
 			},
-			data: variant === "empty" ? { items: [] } : { items },
+			data,
 		};
 	},
 }));
@@ -109,8 +115,16 @@ describe("Top 10 row", () => {
 		expect(cards).toEqual([]);
 	});
 
-	test("failed payload shows a retryable error state", async () => {
+	test("a failed refetch with cached items keeps the carousel", () => {
 		variant = "error";
+		const view = render(<Top10Row />);
+
+		expect(cards.map((card) => card.metadata.id)).toEqual(["c", "a", "b"]);
+		expect(view.queryByText("Could not load the Top 10 ranking")).toBeNull();
+	});
+
+	test("a cold failure without cached items shows a retryable error state", async () => {
+		variant = "cold-error";
 		let view!: ReturnType<typeof render>;
 		await act(async () => {
 			view = render(<Top10Row />);
@@ -118,6 +132,7 @@ describe("Top 10 row", () => {
 		});
 
 		expect(view.getByText("Could not load the Top 10 ranking")).not.toBeNull();
+		expect(cards).toEqual([]);
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		expect(retries).toBe(1);
 	});
