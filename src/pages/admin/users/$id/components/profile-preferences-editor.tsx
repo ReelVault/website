@@ -23,15 +23,21 @@ export function ProfilePreferencesEditor({ userId, profileId }: { userId: string
 		setState((current) => ({ ...current, ...patch }));
 	};
 
+	const isBusy = isSaving || isResetting;
+
 	// Delta-only save: values the profile did not override keep inheriting the
-	// admin-configured defaults.
+	// admin-configured defaults. While either write is in flight the other
+	// action is refused here too — disabling the buttons alone would not stop
+	// a form submit from the keyboard.
 	const handleSubmit = async () => {
-		if (!preferences) return;
+		if (!preferences || isBusy) return;
 
 		await updatePreferences(diffPreferences(state, preferences));
 	};
 
 	const handleReset = async () => {
+		if (isBusy) return;
+
 		await resetPreferences();
 	};
 
@@ -54,12 +60,19 @@ export function ProfilePreferencesEditor({ userId, profileId }: { userId: string
 			<GeneralPreferencesGrid preferences={state} onChange={updateState} />
 			<ProfilePreferenceFields preferences={state} onChange={updateState} />
 			<div className="flex gap-2">
-				<AsyncButton type="submit" isPending={isSaving} pendingLabel={m.user_saving_prefs()} className="min-h-10 w-fit gap-2">
+				<AsyncButton
+					type="submit"
+					isPending={isSaving}
+					disabled={isResetting}
+					pendingLabel={m.user_saving_prefs()}
+					className="min-h-10 w-fit gap-2"
+				>
 					{m.admin_users_save_prefs()}
 				</AsyncButton>
 				<AsyncButton
 					type="button"
 					isPending={isResetting}
+					disabled={isSaving}
 					pendingLabel={m.common_restoring()}
 					onClick={() => detach(handleReset)}
 					variant="outline"

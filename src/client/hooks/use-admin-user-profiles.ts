@@ -11,6 +11,7 @@ import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, profileKeys } from "../utils/query-keys";
+import { enqueuePreferencesWrite } from "./use-profiles";
 
 export type { AdminUserProfile };
 
@@ -87,18 +88,32 @@ export function useAdminUserProfilePreferences(userId: string, profileId: string
 		queryFn: () => reelvault.admin.users.getProfilePreferences(userId, profileId ?? ""),
 		staleTime: 120_000,
 	});
+	// Save and reset share the per-profile write queue: each starts only
+	// after the other settled, and the whole-object echo reaches the cache
+	// inside the queue, so the later request always wins — never whichever
+	// echo happens to arrive last.
 	const updateMutation = useMutation({
-		mutationFn: (body: UpdateProfilePreferences) => reelvault.admin.users.updateProfilePreferences(userId, profileId ?? "", body),
-		onSuccess: (preferences) => {
-			queryClient.setQueryData(queryKey, preferences);
+		mutationFn: (body: UpdateProfilePreferences) =>
+			enqueuePreferencesWrite(profileId, async () => {
+				const preferences = await reelvault.admin.users.updateProfilePreferences(userId, profileId ?? "", body);
+				queryClient.setQueryData(queryKey, preferences);
+
+				return preferences;
+			}),
+		onSuccess: () => {
 			toast.success(m.toast_preferences_saved());
 		},
 		onError: (error) => toastError(m.toast_preferences_save_failed(), error),
 	});
 	const resetMutation = useMutation({
-		mutationFn: () => reelvault.admin.users.resetProfilePreferences(userId, profileId ?? ""),
-		onSuccess: (preferences) => {
-			queryClient.setQueryData(queryKey, preferences);
+		mutationFn: () =>
+			enqueuePreferencesWrite(profileId, async () => {
+				const preferences = await reelvault.admin.users.resetProfilePreferences(userId, profileId ?? "");
+				queryClient.setQueryData(queryKey, preferences);
+
+				return preferences;
+			}),
+		onSuccess: () => {
 			toast.success(m.toast_profile_settings_restored());
 		},
 		onError: (error) => toastError(m.toast_preferences_save_failed(), error),

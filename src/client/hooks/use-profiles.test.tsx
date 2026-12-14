@@ -19,7 +19,9 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useProfilePreferences, useResetProfilePreferences, useSwitchProfile } = await import("@/client/hooks/use-profiles");
+const { useProfilePreferences, useResetProfilePreferences, useSwitchProfile, writeProfilePreferencesPatch } = await import(
+	"@/client/hooks/use-profiles"
+);
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];
 const originalSwitch = reelvault.profiles.switch.bind(reelvault.profiles);
@@ -265,6 +267,46 @@ describe("profile preferences optimistic saves", () => {
 
 		// Never the first save's optimistic "dark": that value never reached the server.
 		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({ theme: "system" });
+	});
+
+	test("a subtitle patch through the shared writer queues behind a hanging save and keeps both changes", async () => {
+		const { client, result } = setup();
+		await waitFor(() => expect(result.current.preferences?.theme).toBe("system"));
+
+		const first = save(result, { autoplay: false });
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+
+		// The player's subtitle save goes through the same writer: its request
+		// must not start while the autoplay save is still in flight.
+		let patchSettled: Promise<void> = Promise.resolve();
+		act(() => {
+			patchSettled = (async () => {
+				try {
+					await writeProfilePreferencesPatch(client, "p1", { subtitleSize: "large" });
+				} catch {
+					// Observed through the cache below.
+				}
+			})();
+		});
+		expect(saveDeferreds).toHaveLength(1);
+
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, autoplay: false });
+			await first;
+		});
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		await act(async () => {
+			// The patch echo still carries the pre-save autoplay value; merging
+			// per patch field keeps the queued save's change.
+			saveDeferreds[1]?.resolve({ ...BASE, autoplay: true, subtitleSize: "large" });
+			await patchSettled;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
+			autoplay: false,
+			subtitleSize: "large",
+		});
 	});
 
 	test("a reset queued behind a hanging save lands on the reset object", async () => {

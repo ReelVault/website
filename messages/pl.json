@@ -4382,6 +4382,7 @@
 	"toast_artwork_download_failed": "Nie udało się pobrać wybranej grafiki",
 	"toast_artwork_fetch_failed": "Nie udało się pobrać grafik.",
 	"toast_artwork_job_scheduled": "Zlecono zadanie pobierania brakujących obrazków i odświeżenia metadanych.",
+	"toast_artwork_refresh_scheduled": "Zlecono odświeżenie grafik.",
 	"toast_artwork_schedule_error": "Błąd podczas zlecania pobierania obrazków.",
 	"toast_artwork_selected_downloaded": "Grafika została wybrana i pobrana",
 	"toast_artwork_upload_failed": "Nie udało się przesłać grafiki.",

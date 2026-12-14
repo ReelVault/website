@@ -18,9 +18,10 @@ import {
 	useTranscodeFinishedNotice,
 	useTranscodeProgress,
 } from "@/client/hooks/use-player-playback";
+import { writeProfilePreferencesPatch } from "@/client/hooks/use-profiles";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { useSeasons } from "@/client/hooks/use-seasons";
-import { episodeKeys, mePlaybackKeys, playbackSessionKeys, profileKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
+import { episodeKeys, mePlaybackKeys, playbackSessionKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
 import { useInterval } from "@/hooks/use-interval";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -1564,9 +1565,11 @@ export function usePlayerController({
 	const updateSubtitlePreferences = async (prefs: Partial<SubtitlePreferences>) => {
 		if (!profileId) return;
 
+		// Through the same per-profile queue as the settings menu's immediate
+		// saves: a subtitle echo can no longer land after (and undo) a queued
+		// autoplay change, nor two rapid subtitle picks undo each other.
 		try {
-			const updated = await reelvault.profiles.updatePreferences(profileId, prefs);
-			queryClient.setQueryData(profileKeys.preferences(profileId), updated);
+			await writeProfilePreferencesPatch(queryClient, profileId, prefs);
 		} catch (error) {
 			toastError(m.toast_preferences_save_failed(), error);
 		}

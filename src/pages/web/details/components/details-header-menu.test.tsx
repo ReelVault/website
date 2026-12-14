@@ -45,6 +45,7 @@ function renderMenu(
 	actions: ResourceActions,
 	playableMediaFileId: string | null = "file-1",
 	suggestionState?: "pending" | "failed" | "ready",
+	isRefreshingImages = false,
 ) {
 	return render(
 		<DropdownMenu>
@@ -57,6 +58,7 @@ function renderMenu(
 				onDownloadOpen={() => undefined}
 				onRefreshMetadata={() => undefined}
 				onRefreshImages={() => undefined}
+				isRefreshingImages={isRefreshingImages}
 				onIdentifyOpen={() => undefined}
 				onCopyId={() => undefined}
 			/>
@@ -94,6 +96,12 @@ describe("details header menu", () => {
 		const view = renderMenu(ADMIN_ACTIONS, null, "ready");
 		expect(view.container.querySelector('[title="This title has no file to download."][data-disabled]')).not.toBeNull();
 		expect(view.getByText("This title has no file to download.")).toBeTruthy();
+	});
+
+	test("a running artwork refresh disables the force-artwork item", () => {
+		const view = renderMenu(ADMIN_ACTIONS, "file-1", undefined, true);
+
+		expect(view.getByText("Force artwork download").closest("[data-disabled]")).not.toBeNull();
 	});
 
 	test("an allowed download with a failed suggestion read disables the item with the connection reason", () => {

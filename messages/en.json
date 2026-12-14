@@ -4344,6 +4344,7 @@
 	"toast_artwork_download_failed": "Could not download the selected artwork",
 	"toast_artwork_fetch_failed": "Could not download artwork.",
 	"toast_artwork_job_scheduled": "Artwork download and metadata refresh scheduled.",
+	"toast_artwork_refresh_scheduled": "Artwork refresh scheduled.",
 	"toast_artwork_schedule_error": "Error while scheduling artwork downloads.",
 	"toast_artwork_selected_downloaded": "The artwork has been selected and downloaded",
 	"toast_artwork_upload_failed": "Could not upload the artwork.",

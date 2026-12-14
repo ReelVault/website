@@ -141,15 +141,16 @@ describe("details cast sections", () => {
 		expect(castRefetches).toBe(1);
 	});
 
-	test("a failed cast refetch keeps both sections' content under polite notes with retry", async () => {
+	test("a failed cast refetch keeps both sections' content under one polite note with retry", async () => {
 		castMode = "warm-error";
 
 		const view = render(<DetailsSections metadata={METADATA} id="title-1" layout={LAYOUT} />);
 
 		await waitFor(() => expect(view.getByText("cast-2")).toBeTruthy());
 		expect(view.getByText("more-Ada Actor")).toBeTruthy();
-		// One shared cast query, two sections: exactly two polite notes, no alerts.
-		expect(view.getAllByRole("status")).toHaveLength(2);
+		// One shared cast query, two sections: exactly one polite note (the
+		// cast section's), no duplicate above the actor shelves, no alerts.
+		expect(view.getAllByRole("status")).toHaveLength(1);
 		expect(view.queryByRole("alert")).toBeNull();
 
 		fireEvent.click(view.getAllByRole("button", { name: TRY_AGAIN_LINK })[0] as HTMLElement);

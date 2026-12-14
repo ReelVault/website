@@ -4,6 +4,7 @@ import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTitleState } from "@/client/hooks/use-title-state";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
+import { DecorAnchor } from "@/components/decor/decorations";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -56,6 +57,8 @@ export function MetadataCardPoster({
 					className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 				/>
 
+				<DecorAnchor name="card" />
+
 				<PosterCallout metadata={metadata} callout={callout} />
 
 				{/* Subtle Watch Status & Quick Actions (Top Left) */}
@@ -107,6 +110,7 @@ export function MetadataCardPosterActions({
 	isOnWatchlist,
 	isWatchlistPending,
 	isMarkingWatched,
+	isRefreshingImages,
 	isWatched,
 	onAddToWatchlist,
 	onMarkWatched,
@@ -132,6 +136,7 @@ export function MetadataCardPosterActions({
 	isOnWatchlist?: boolean;
 	isWatchlistPending: boolean;
 	isMarkingWatched?: boolean;
+	isRefreshingImages?: boolean;
 	isWatched: boolean;
 	onAddToWatchlist: () => void;
 	onMarkWatched?: () => void;
@@ -186,6 +191,7 @@ export function MetadataCardPosterActions({
 							isOnWatchlist={isOnWatchlist}
 							isWatchlistPending={isWatchlistPending}
 							isMarkingWatched={isMarkingWatched}
+							isRefreshingImages={isRefreshingImages}
 							canEdit={canEdit}
 							canRefresh={canRefresh}
 							onAddToWatchlist={onAddToWatchlist}

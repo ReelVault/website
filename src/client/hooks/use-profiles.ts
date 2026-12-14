@@ -208,7 +208,7 @@ const preferencesWriteQueues = new Map<string, Promise<void>>();
  * response can never land after — and undo — a newer change, whether the
  * two touch the same field or one replaces the whole object.
  */
-function enqueuePreferencesWrite<T>(profileId: string | undefined, write: () => Promise<T>): Promise<T> {
+export function enqueuePreferencesWrite<T>(profileId: string | undefined, write: () => Promise<T>): Promise<T> {
 	const queueKey = JSON.stringify(preferencesQueryKey(profileId));
 	const previous = preferencesWriteQueues.get(queueKey) ?? Promise.resolve();
 	const run = (async () => {
@@ -239,6 +239,41 @@ function ownPatchFields(source: ProfilePreferences, data: UpdateProfilePreferenc
 	return Object.fromEntries(Object.entries(source).filter(([key]) => Object.hasOwn(data, key)));
 }
 
+/**
+ * One queued preferences patch: optimistic apply, whole-object echo merged
+ * back per patch field, and a per-field rollback on failure — all inside the
+ * per-profile queue above. Shared by hook mutations and by writers outside
+ * React Query mutations (the player's subtitle-style saves), so every write
+ * to a profile's preferences settles in call order however it was issued.
+ */
+export function writeProfilePreferencesPatch(
+	queryClient: QueryClient,
+	profileId: string | undefined,
+	data: UpdateProfilePreferences,
+): Promise<ProfilePreferences> {
+	return enqueuePreferencesWrite(profileId, async () => {
+		const key = preferencesQueryKey(profileId);
+		await queryClient.cancelQueries({ queryKey: key });
+		const previous = queryClient.getQueryData<ProfilePreferences>(key);
+		if (previous) queryClient.setQueryData(key, { ...previous, ...data });
+
+		try {
+			const preferences = await reelvault.profiles.updatePreferences(profileId ?? "", data);
+			const current = queryClient.getQueryData<ProfilePreferences>(key);
+			queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(preferences, data) } : preferences);
+
+			return preferences;
+		} catch (error) {
+			if (previous) {
+				const current = queryClient.getQueryData<ProfilePreferences>(key);
+				queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(previous, data) } : previous);
+			}
+
+			throw error;
+		}
+	});
+}
+
 export function useProfilePreferences(profileId: string | undefined) {
 	const queryClient = useQueryClient();
 	const query = useQuery({
@@ -256,28 +291,7 @@ export function useProfilePreferences(profileId: string | undefined) {
 	// state this save actually started from — never an optimistic snapshot of
 	// an earlier failed save.
 	const updateMutation = useMutation({
-		mutationFn: (data: UpdateProfilePreferences) =>
-			enqueuePreferencesWrite(profileId, async () => {
-				const key = preferencesQueryKey(profileId);
-				await queryClient.cancelQueries({ queryKey: key });
-				const previous = queryClient.getQueryData<ProfilePreferences>(key);
-				if (previous) queryClient.setQueryData(key, { ...previous, ...data });
-
-				try {
-					const preferences = await reelvault.profiles.updatePreferences(profileId ?? "", data);
-					const current = queryClient.getQueryData<ProfilePreferences>(key);
-					queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(preferences, data) } : preferences);
-
-					return preferences;
-				} catch (error) {
-					if (previous) {
-						const current = queryClient.getQueryData<ProfilePreferences>(key);
-						queryClient.setQueryData(key, current ? { ...current, ...ownPatchFields(previous, data) } : previous);
-					}
-
-					throw error;
-				}
-			}),
+		mutationFn: (data: UpdateProfilePreferences) => writeProfilePreferencesPatch(queryClient, profileId, data),
 		onSuccess: () => {
 			toast.success(m.toast_preferences_saved());
 		},

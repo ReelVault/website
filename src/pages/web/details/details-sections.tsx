@@ -109,7 +109,7 @@ function CastSection({ metadataId }: { metadataId: string }) {
 	);
 }
 
-/** One "more with this actor" shelf per leading actor; shares the cast request of the cast section. */
+/** One "more with this actor" shelf per leading actor; shares the cast request of the cast section, whose section shows the one refresh note for it. */
 function ActorShelves({ metadataId }: { metadataId: string }) {
 	const { data: cast, isPending, isError, error, refetch } = useMetadataCast(metadataId);
 
@@ -120,6 +120,7 @@ function ActorShelves({ metadataId }: { metadataId: string }) {
 			isError={isError}
 			error={error}
 			onRetry={() => detach(refetch())}
+			refreshNote={false}
 			errorTitle={m.web_cast_fetch_failed()}
 			errorDescription={m.web_check_connection()}
 			isEmpty={(loadedCast) => leadingActors(loadedCast).length === 0}

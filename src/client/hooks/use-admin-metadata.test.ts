@@ -30,6 +30,9 @@ const operationPollIds: string[] = [];
 const operationStatusById = new Map<string, WorkerOperation["status"]>();
 const refreshQueueFailures = new Set<string>();
 const metadataGetAllCalls: unknown[] = [];
+const refreshCalls: string[] = [];
+let refreshGate: Promise<void> | null = null;
+let releaseRefreshGate: (() => void) | null = null;
 
 await mockClientResource({
 	admin: {
@@ -68,10 +71,12 @@ await mockClientResource({
 		},
 	},
 	metadata: {
-		refresh: (metadataId: string) => {
-			if (refreshQueueFailures.has(metadataId)) return Promise.reject(new Error("queue failed"));
+		refresh: async (metadataId: string) => {
+			refreshCalls.push(metadataId);
+			if (refreshGate) await refreshGate;
+			if (refreshQueueFailures.has(metadataId)) throw new Error("queue failed");
 
-			return Promise.resolve({ success: true, operationId: `op-${metadataId}`, status: "pending" as const });
+			return { success: true, operationId: `op-${metadataId}`, status: "pending" as const };
 		},
 		list: (query: unknown) => {
 			metadataGetAllCalls.push(query);
@@ -104,6 +109,9 @@ beforeEach(() => {
 	operationPollIds.length = 0;
 	operationStatusById.clear();
 	refreshQueueFailures.clear();
+	refreshCalls.length = 0;
+	refreshGate = null;
+	releaseRefreshGate = null;
 	metadataGetAllCalls.length = 0;
 	toasts.length = 0;
 });
@@ -157,8 +165,23 @@ describe("bulk artwork refresh completion", () => {
 		unmount();
 	});
 
-	test("leaving the page stops polling an unreachable operation instead of waiting out the budget", async () => {
+	// The poll sleeps the production 2 s between status reads, so this one
+	// legitimately takes ~4 s (two sleeps before the third failed read).
+	test("an unreachable operation fails fast after the failure budget, with nobody leaving the page", async () => {
 		operationUnreachable = true;
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcome: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined;
+		await act(async () => {
+			outcome = await result.current.mutateAsync(["m1"]);
+		});
+
+		expect(outcome).toEqual({ succeeded: 0, failed: 1 });
+		expect(operationPollIds).toEqual(["op-m1", "op-m1", "op-m1"]);
+		unmount();
+	}, 15_000);
+
+	test("leaving the page cancels the wait instead of counting the title as failed, and no further status reads follow", async () => {
 		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
 
 		let outcomePromise: Promise<Awaited<ReturnType<typeof result.current.mutateAsync>>> | undefined;
@@ -169,15 +192,35 @@ describe("bulk artwork refresh completion", () => {
 		await waitFor(() => expect(operationPollIds).toContain("op-m1"));
 		unmount();
 
-		// The interrupted sleep settles the run promptly as a failure; no
-		// further status reads follow the unmount.
+		// The interrupted sleep settles the run promptly as abandoned — the
+		// operation keeps running server-side, so nothing counts as failed.
 		const outcome = await outcomePromise;
-		expect(outcome).toEqual({ succeeded: 0, failed: 1 });
+		expect(outcome).toEqual({ succeeded: 0, failed: 0 });
 		const pollsAfterUnmount = operationPollIds.length;
 		await new Promise((resolve) => {
 			setTimeout(resolve, 150);
 		});
 		expect(operationPollIds).toHaveLength(pollsAfterUnmount);
+	});
+
+	test("leaving the page mid-queue sends no further queue requests for the chunk", async () => {
+		refreshGate = new Promise<void>((resolve) => {
+			releaseRefreshGate = resolve;
+		});
+		const { result, unmount } = renderHook(() => useBulkRefreshMetadataImages(), { wrapper });
+
+		let outcomePromise: Promise<Awaited<ReturnType<typeof result.current.mutateAsync>>> | undefined;
+		act(() => {
+			outcomePromise = result.current.mutateAsync(["m1", "m2", "m3"]);
+		});
+
+		await waitFor(() => expect(refreshCalls).toEqual(["m1"]));
+		unmount();
+		releaseRefreshGate?.();
+
+		const outcome = await outcomePromise;
+		expect(outcome).toEqual({ succeeded: 0, failed: 0 });
+		expect(refreshCalls).toEqual(["m1"]);
 	});
 
 	test("a title that cannot be queued counts as failed while the queued one completes", async () => {

@@ -9,6 +9,8 @@ export interface MetadataCardMenuState {
 	isOnWatchlist?: boolean;
 	isWatchlistPending?: boolean;
 	isMarkingWatched?: boolean;
+	/** An artwork refresh for this title is already running; the menu item stays disabled until it settles. */
+	isRefreshingImages?: boolean;
 	/** Watch status of the title: a watched title offers "Mark as unwatched" instead. */
 	isWatched?: boolean;
 	/** Server permissions from the viewer; a card has no per-item actions. */
@@ -160,6 +162,7 @@ export function buildMetadataCardMenuItems(state: MetadataCardMenuState): Metada
 					icon: ImageDown,
 					iconClassName: "text-primary",
 					label: m.components_metadata_card_force_artwork(),
+					disabled: state.isRefreshingImages === true,
 					stopPropagation: true,
 					admin: true,
 					action: state.onRefreshImages,

@@ -38,6 +38,8 @@ interface DetailsHeaderMenuProps {
 	onDownloadOpen: () => void;
 	onRefreshMetadata: () => void;
 	onRefreshImages: () => void;
+	/** An artwork refresh for this title is already running; its item stays disabled until it settles. */
+	isRefreshingImages?: boolean;
 	onIdentifyOpen: () => void;
 	onCopyId: () => void;
 	/** Fired on refresh-item hover/focus (helper-module prefetch; no UI change). */
@@ -90,6 +92,7 @@ export function DetailsHeaderMenuContent({
 	onDownloadOpen,
 	onRefreshMetadata,
 	onRefreshImages,
+	isRefreshingImages,
 	onIdentifyOpen,
 	onCopyId,
 	onWarmRefresh,
@@ -177,6 +180,7 @@ export function DetailsHeaderMenuContent({
 									<span>{m.components_metadata_card_refresh_metadata()}</span>
 								</DropdownMenuItem>
 								<DropdownMenuItem
+									disabled={isRefreshingImages === true}
 									onClick={onRefreshImages}
 									onPointerEnter={onWarmRefresh}
 									onFocus={onWarmRefresh}

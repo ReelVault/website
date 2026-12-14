@@ -133,12 +133,12 @@ describe("invalidateMetadataEntities", () => {
 });
 
 describe("pollOperationUntilTerminal", () => {
-	test("a status read that always fails ends the wait after the failure budget, not the poll budget", async () => {
+	test("a status read that always fails ends the wait unsettled after the failure budget, not the poll budget", async () => {
 		operationImpl = () => Promise.reject(new Error("gone"));
 
-		const status = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
+		const result = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
 
-		expect(status).toBeNull();
+		expect(result).toEqual({ outcome: "unsettled" });
 		expect(operationCalls).toBe(3);
 	});
 
@@ -150,13 +150,13 @@ describe("pollOperationUntilTerminal", () => {
 			return attempts < 3 ? Promise.reject(new Error("blip")) : Promise.resolve({ status: "completed" });
 		};
 
-		const status = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
+		const result = await pollOperationUntilTerminal("op-1", { pollMs: 1, maxPolls: 150, maxConsecutiveFailures: 3 });
 
-		expect(status).toBe("completed");
+		expect(result).toEqual({ outcome: "terminal", status: "completed" });
 		expect(operationCalls).toBe(3);
 	});
 
-	test("cancellation stops polling instead of waiting out the interval", async () => {
+	test("cancellation stops polling instead of waiting out the interval and settles as cancelled, not unsettled", async () => {
 		let cancelled = false;
 		operationImpl = () => {
 			cancelled = true;
@@ -164,9 +164,9 @@ describe("pollOperationUntilTerminal", () => {
 			return Promise.resolve({ status: "running" });
 		};
 
-		const status = await pollOperationUntilTerminal("op-1", { pollMs: 2_000, isCancelled: () => cancelled });
+		const result = await pollOperationUntilTerminal("op-1", { pollMs: 2_000, isCancelled: () => cancelled });
 
-		expect(status).toBeNull();
+		expect(result).toEqual({ outcome: "cancelled" });
 		expect(operationCalls).toBe(1);
 	});
 });
@@ -187,5 +187,26 @@ describe("refreshMetadataImagesEntity", () => {
 
 		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
+	});
+
+	test("a cancelled wait stays silent: no failure toast for an operation that keeps running server-side", async () => {
+		let cancelled = false;
+		operationImpl = () => {
+			cancelled = true;
+
+			return Promise.resolve({ status: "running" });
+		};
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1", { pollMs: 2_000, isCancelled: () => cancelled });
+
+		expect(toasts).toEqual([]);
+	});
+
+	test("queued announcement replaces the completion claim when completion is not announced", async () => {
+		operationImpl = () => Promise.resolve({ status: "completed" });
+
+		await refreshMetadataImagesEntity(new QueryClient(), "m1", { announceQueued: true, announceCompletion: false });
+
+		expect(toasts).toEqual([{ level: "success", message: "Artwork refresh scheduled." }]);
 	});
 });

@@ -90,6 +90,19 @@ describe("QuerySection", () => {
 		expect(view.queryByRole("alert")).toBeNull();
 	});
 
+	test("refreshNote={false} keeps the cached content without the note", () => {
+		const view = render(
+			<QuerySection data="payload" isPending={false} isError refreshNote={false} onRetry={() => undefined}>
+				{(data) => <p>{`Got ${data}`}</p>}
+			</QuerySection>,
+		);
+
+		expect(view.getByText("Got payload")).toBeTruthy();
+		expect(view.queryByText(REFRESH_FAILED_TEXT)).toBeNull();
+		expect(view.queryByRole("status")).toBeNull();
+		expect(view.queryByRole("button", { name: TRY_AGAIN_LINK })).toBeNull();
+	});
+
 	test("a failed refetch keeps the empty state for an empty cached answer and retries from the note", () => {
 		let retries = 0;
 		const view = render(
@@ -112,7 +125,11 @@ describe("QuerySection", () => {
 		expect(view.getByText(REFRESH_FAILED_TEXT)).toBeTruthy();
 		expect(view.queryByText("Could not load things.")).toBeNull();
 
-		fireEvent.click(view.getByRole("button", { name: TRY_AGAIN_LINK }));
+		const retryButton = view.getByRole("button", { name: TRY_AGAIN_LINK });
+		// The live region holds only the note text, never the interactive retry.
+		expect(view.getByRole("status").contains(retryButton)).toBe(false);
+
+		fireEvent.click(retryButton);
 		expect(retries).toBe(1);
 	});
 

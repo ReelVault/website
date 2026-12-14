@@ -7,6 +7,10 @@ overwriteGetLocale(() => "en");
 
 let failed = false;
 let refetches = 0;
+let saving = false;
+let resetting = false;
+let updates = 0;
+let resets = 0;
 const PREFERENCES = {};
 
 await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
@@ -18,10 +22,16 @@ await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
 			refetches += 1;
 			return Promise.resolve();
 		},
-		updatePreferences: () => Promise.resolve(),
-		isSaving: false,
-		resetPreferences: () => Promise.resolve(),
-		isResetting: false,
+		updatePreferences: () => {
+			updates += 1;
+			return Promise.resolve();
+		},
+		isSaving: saving,
+		resetPreferences: () => {
+			resets += 1;
+			return Promise.resolve();
+		},
+		isResetting: resetting,
 	}),
 }));
 
@@ -46,6 +56,10 @@ afterEach(() => {
 	cleanup();
 	failed = false;
 	refetches = 0;
+	saving = false;
+	resetting = false;
+	updates = 0;
+	resets = 0;
 });
 afterAll(() => mock.restore());
 registerDomSuite();
@@ -68,5 +82,25 @@ describe("profile preferences editor", () => {
 
 		expect(view.getByTestId("preferences-fields")).toBeTruthy();
 		expect(view.getByRole("button", { name: "Save preferences" })).toBeTruthy();
+	});
+
+	test("while a save is pending, Reset is disabled and a submit sends nothing", () => {
+		saving = true;
+		const view = render(<ProfilePreferencesEditor userId="user-1" profileId="profile-1" />);
+
+		expect((view.getByRole("button", { name: "Restore defaults" }) as HTMLButtonElement).disabled).toBe(true);
+
+		fireEvent.submit(view.container.querySelector("form") as HTMLElement);
+		expect(updates).toBe(0);
+
+		fireEvent.click(view.getByRole("button", { name: "Restore defaults" }));
+		expect(resets).toBe(0);
+	});
+
+	test("while a reset is pending, Save is disabled", () => {
+		resetting = true;
+		const view = render(<ProfilePreferencesEditor userId="user-1" profileId="profile-1" />);
+
+		expect((view.getByRole("button", { name: "Save preferences" }) as HTMLButtonElement).disabled).toBe(true);
 	});
 });

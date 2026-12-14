@@ -104,13 +104,20 @@ function sleepUnlessCancelled(ms: number, isCancelled: () => boolean): Promise<v
 }
 
 /**
+ * How a poll settled: a terminal worker status came back, the caller
+ * cancelled the wait (its view went away), or the wait gave up — budget ran
+ * out or the status endpoint kept failing. Cancellation is its own outcome,
+ * never a failure: the queued operation usually keeps running server-side.
+ */
+type OperationPollResult = { outcome: "terminal"; status: string } | { outcome: "cancelled" } | { outcome: "unsettled" };
+
+/**
  * Waits for a queued worker operation to reach a terminal status. A 202 only
  * queues the work, so callers must not claim the outcome before this settles.
- * Returns the terminal status, or `null` when the wait was cancelled, the
- * budget ran out, or the status endpoint kept failing — a status read that
- * cannot succeed must end as a failure, not as pending forever.
+ * A status read that cannot succeed ends `unsettled` after the failure
+ * budget, not as pending forever; a cancelled wait ends `cancelled` at once.
  */
-export async function pollOperationUntilTerminal(operationId: string, options: OperationPollOptions = {}): Promise<string | null> {
+export async function pollOperationUntilTerminal(operationId: string, options: OperationPollOptions = {}): Promise<OperationPollResult> {
 	const pollMs = options.pollMs ?? OPERATION_POLL_MS;
 	const maxPolls = options.maxPolls ?? OPERATION_MAX_POLLS;
 	const maxConsecutiveFailures = options.maxConsecutiveFailures ?? OPERATION_MAX_CONSECUTIVE_FAILURES;
@@ -118,48 +125,65 @@ export async function pollOperationUntilTerminal(operationId: string, options: O
 	let consecutiveFailures = 0;
 
 	for (let round = 0; round < maxPolls; round += 1) {
-		if (isCancelled()) return null;
+		if (isCancelled()) return { outcome: "cancelled" };
 		if (round > 0) {
 			await sleepUnlessCancelled(pollMs, isCancelled);
-			if (isCancelled()) return null;
+			if (isCancelled()) return { outcome: "cancelled" };
 		}
 
 		try {
 			const operation = await reelvault.admin.workers.getOperation(operationId);
 			consecutiveFailures = 0;
-			if (TERMINAL_OPERATION_STATUSES.has(operation.status)) return operation.status;
+			if (TERMINAL_OPERATION_STATUSES.has(operation.status)) return { outcome: "terminal", status: operation.status };
 		} catch {
 			consecutiveFailures += 1;
-			if (consecutiveFailures >= maxConsecutiveFailures) return null;
+			if (consecutiveFailures >= maxConsecutiveFailures) return { outcome: "unsettled" };
 		}
 	}
 
-	return null;
+	return { outcome: "unsettled" };
+}
+
+export interface RefreshMetadataImagesOptions extends OperationPollOptions {
+	/** Announce the queued job right after the 202, before the operation settles. */
+	announceQueued?: boolean;
+	/** Claim the forced download once the operation completes (default: true). */
+	announceCompletion?: boolean;
 }
 
 export async function refreshMetadataImagesEntity(
 	queryClient: QueryClient,
 	metadataId: string,
-	pollOptions: OperationPollOptions = {},
+	options: RefreshMetadataImagesOptions = {},
 ): Promise<void> {
+	const isCancelled = options.isCancelled ?? (() => false);
 	let operationId: string;
 	try {
 		({ operationId } = await reelvault.metadata.refresh(metadataId, { scope: "images" }));
 	} catch (error) {
+		// The caller left while the queue request was in flight: its outcome
+		// is not a failure to report on the page it moved to.
+		if (isCancelled()) return;
 		toastError(m.toast_artwork_fetch_failed(), error);
 
 		return;
 	}
 
+	if (isCancelled()) return;
+	if (options.announceQueued) toast.success(m.toast_artwork_refresh_scheduled());
+
 	// The 202 only queues the refresh: success is claimed (and the entity
 	// revalidated) once the operation actually completes, like the bulk path.
-	const status = await pollOperationUntilTerminal(operationId, pollOptions);
-	if (status !== "completed") {
+	// A cancelled wait stays silent — the operation usually still completes
+	// server-side, and the caller already left.
+	const result = await pollOperationUntilTerminal(operationId, options);
+	if (result.outcome === "cancelled") return;
+	if (result.outcome !== "terminal" || result.status !== "completed") {
 		toast.error(m.toast_artwork_fetch_failed());
 
 		return;
 	}
 
-	toast.success(m.hooks_artwork_force_fetched());
+	if (options.announceCompletion !== false) toast.success(m.hooks_artwork_force_fetched());
 	await invalidateEntity(queryClient, metadataId);
 }

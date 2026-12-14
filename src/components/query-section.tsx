@@ -16,6 +16,8 @@ interface QuerySectionProps<T> {
 	errorDescription?: ReactNode;
 	/** Custom error slot (its retry wiring stays at the call site). Omit for the shared error state. */
 	errorSlot?: ReactNode;
+	/** Show the compact refresh-failed note above cached content (default: true). Set false when a sibling section already shows it for the same query. */
+	refreshNote?: boolean;
 	isEmpty?: (data: T) => boolean;
 	/** Rendered for an empty result; defaults to nothing (the section stays absent). */
 	empty?: ReactNode;
@@ -44,6 +46,7 @@ export function QuerySection<T>({
 	errorTitle,
 	errorDescription,
 	errorSlot,
+	refreshNote = true,
 	isEmpty,
 	empty,
 	loading,
@@ -66,12 +69,14 @@ export function QuerySection<T>({
 
 	const content = data === undefined || isEmpty?.(data) ? (empty ?? null) : children(data);
 
-	if (!isError) return content;
+	if (!(isError && refreshNote)) return content;
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="flex flex-wrap items-center gap-3" role="status">
-				<span className="text-destructive text-sm">{m.components_states_refresh_failed()}</span>
+			<div className="flex flex-wrap items-center gap-3">
+				<span className="text-destructive text-sm" role="status">
+					{m.components_states_refresh_failed()}
+				</span>
 				{onRetry !== undefined && (
 					<Button type="button" variant="outline" size="sm" onClick={onRetry}>
 						{m.common_try_again()}

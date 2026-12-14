@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, startTransition, useCallback, useContext, useMemo } from "react";
+import { type ReactNode, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { refreshImagesForId, refreshMetadataForId, warmMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
@@ -50,6 +50,18 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 	const hideRatingOverlay = useHideRatingOverlay();
 	const watchlistToggle = useWatchlistToggle();
 	const playback = usePlaybackMutations();
+	// Titles whose artwork refresh is still running: their menu item stays
+	// disabled, and leaving the grid's page cancels the background waits.
+	const [refreshingImageIds, setRefreshingImageIds] = useState<ReadonlySet<string>>(new Set());
+	const cancelledRef = useRef(false);
+
+	useEffect(() => {
+		cancelledRef.current = false;
+
+		return () => {
+			cancelledRef.current = true;
+		};
+	}, []);
 
 	const run = useCallback(
 		(action: MetadataCardAction, metadataId: string): void => {
@@ -105,9 +117,27 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 				case "refreshMetadata":
 					refreshMetadataForId(queryClient, metadataId);
 					break;
-				case "refreshImages":
-					refreshImagesForId(queryClient, metadataId);
+				case "refreshImages": {
+					setRefreshingImageIds((previous) => new Set(previous).add(metadataId));
+					const task = refreshImagesForId(queryClient, metadataId, { isCancelled: () => cancelledRef.current });
+					detach(
+						(async () => {
+							try {
+								await task;
+							} catch {
+								// The failure already reported where it happened.
+							}
+							if (cancelledRef.current) return;
+							setRefreshingImageIds((previous) => {
+								const next = new Set(previous);
+								next.delete(metadataId);
+
+								return next;
+							});
+						})(),
+					);
 					break;
+				}
 				case "warmRefresh":
 					warmMetadataRefresh();
 					break;
@@ -130,8 +160,9 @@ function MetadataCardActionsProviderInner({ children }: { children: ReactNode })
 			isMarkingWatchedFor: (metadataId: string) =>
 				(playback.isMarkingWatched && playback.markingMetadataId === metadataId) ||
 				(playback.isUnmarkingWatched && playback.unmarkingMetadataId === metadataId),
+			isRefreshingImagesFor: (metadataId: string) => refreshingImageIds.has(metadataId),
 		}),
-		[run, canEdit, canRefresh, hideRatingOverlay, watchlistToggle, playback],
+		[run, canEdit, canRefresh, hideRatingOverlay, watchlistToggle, playback, refreshingImageIds],
 	);
 
 	return <MetadataCardActionsContext.Provider value={value}>{children}</MetadataCardActionsContext.Provider>;

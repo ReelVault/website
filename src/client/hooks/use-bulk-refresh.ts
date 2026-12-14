@@ -45,8 +45,10 @@ export function useBulkRefresh({ send, invalidationKeys, successMessage }: UseBu
 			return outcome;
 		},
 		onSuccess: ({ succeeded, failed }) => {
-			if (failed === 0) toast.success(successMessage(succeeded));
-			else toast.error(m.admin_bulk_refresh_partial({ succeeded, failed }));
+			// An outcome with nothing settled (no ids, or a run abandoned by
+			// leaving the page) claims neither success nor failure.
+			if (failed > 0) toast.error(m.admin_bulk_refresh_partial({ succeeded, failed }));
+			else if (succeeded > 0) toast.success(successMessage(succeeded));
 		},
 		onError: (error) => {
 			toastError(m.admin_bulk_refresh_failed(), error);

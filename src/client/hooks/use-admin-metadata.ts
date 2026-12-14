@@ -315,32 +315,38 @@ export function useBulkRefreshMetadataImages() {
 			const results: Array<{ id: string; status: "ok" | "error" }> = [];
 			const queued: Array<{ id: string; operationId: string }> = [];
 
-			// Cancelled between chunks: report the rest as failed without queueing more work.
-			if (cancelledRef.current) {
-				for (const id of metadataIds) results.push({ id, status: "error" });
-			} else {
-				for (const id of metadataIds) {
-					try {
-						const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
-						queued.push({ id, operationId });
-					} catch {
-						results.push({ id, status: "error" });
-					}
+			// Leaving the page abandons the rest of the chunk: the flag is
+			// checked before every queue request, and titles never queued (or
+			// whose wait was cancelled) are dropped from the outcome instead
+			// of counted as failures — their operations may still complete.
+			for (const id of metadataIds) {
+				if (cancelledRef.current) break;
+				try {
+					const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
+					queued.push({ id, operationId });
+				} catch {
+					results.push({ id, status: "error" });
 				}
+			}
 
+			if (!cancelledRef.current) {
 				// A 202 only queues the refresh: a title counts as refreshed once
 				// its operation actually completes, so the outcome never claims
 				// artwork that may still fail in the background. A status read
 				// that keeps failing ends that title as failed (fail-fast inside
-				// the poll) instead of pending for the whole budget.
+				// the poll) instead of pending for the whole budget. A cancelled
+				// wait settles as neither: the title is left out of the outcome.
 				const settled = await Promise.all(
 					queued.map(async ({ id, operationId }) => {
-						const status = await pollOperationUntilTerminal(operationId, { isCancelled: () => cancelledRef.current });
+						const result = await pollOperationUntilTerminal(operationId, { isCancelled: () => cancelledRef.current });
+						if (result.outcome === "cancelled") return null;
 
-						return { id, status: status === "completed" ? ("ok" as const) : ("error" as const) };
+						return { id, status: result.outcome === "terminal" && result.status === "completed" ? ("ok" as const) : ("error" as const) };
 					}),
 				);
-				results.push(...settled);
+				for (const entry of settled) {
+					if (entry) results.push(entry);
+				}
 			}
 
 			const ok = results.filter((result) => result.status === "ok").length;

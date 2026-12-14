@@ -134,6 +134,7 @@ function MetadataCardBody({
 						canRefresh={actions.canRefresh}
 						isWatchlistPending={actions.isWatchlistPending}
 						isMarkingWatched={actions.isMarkingWatched}
+						isRefreshingImages={actions.isRefreshingImages}
 						onAddToWatchlist={actions.handleAddToWatchlist}
 						onMarkWatched={actions.handleMarkWatched}
 						onMarkUnwatched={actions.handleMarkUnwatched}
@@ -155,6 +156,7 @@ function MetadataCardBody({
 					isOnWatchlist={actions.isOnWatchlist}
 					isWatchlistPending={actions.isWatchlistPending}
 					isMarkingWatched={actions.isMarkingWatched}
+					isRefreshingImages={actions.isRefreshingImages}
 					canEdit={actions.canEdit}
 					canRefresh={actions.canRefresh}
 					canAddToPlaylist={metadata.type === "movie"}
