@@ -201,43 +201,73 @@ describe("file resume position", () => {
 		).toBeNull();
 	});
 
-	test("an absent server value falls back to a compatible unfinished saved position", () => {
-		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", 120)).toBe(30);
+	test("an absent server value does not resume mid-progress", () => {
+		// D-14: absent means the server has not resolved a resume target (a 1.7
+		// server always resolves one), so playback starts from the beginning;
+		// the raw saved position is never re-derived.
 		expect(
-			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 122 }) }), "file-1", 120),
-		).toBe(30);
-		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", undefined)).toBe(30);
-	});
-
-	test("an absent server value refuses a saved position from an incompatible runtime", () => {
-		expect(
-			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 1800 }) }), "file-1", 120),
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress({ position: 42, duration: 120 }) }),
+				"file-1",
+				120,
+			),
 		).toBeNull();
 	});
 
-	test("an absent server value refuses completed and zero positions", () => {
+	test("an absent server value never resumes regardless of the raw saved progress", () => {
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 1800 }) }), "file-1", 120),
+		).toBeNull();
 		expect(
 			selectFileResumePositionSeconds(fileStatus({ status: "watched", progress: savedProgress({ completed: true }) }), "file-1", 120),
 		).toBeNull();
 		expect(
 			selectFileResumePositionSeconds(fileStatus({ status: "unwatched", progress: savedProgress({ position: 0 }) }), "file-1", 120),
 		).toBeNull();
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", undefined),
+		).toBeNull();
 	});
 
-	test("the shared duration rule covers both ±2s boundaries and unknown durations", () => {
+	test("the shared duration rule covers both ±2s boundaries and unknown durations for a server resume", () => {
 		// Lower boundary of the SDK progressDurationFits rule (±2s) still fits.
 		expect(
-			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 118 }) }), "file-1", 120),
-		).toBe(30);
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress({ duration: 118 }), resumePositionSeconds: 45 }),
+				"file-1",
+				120,
+			),
+		).toBe(45);
 		// One second past the upper boundary no longer fits.
 		expect(
-			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 123 }) }), "file-1", 120),
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress({ duration: 123 }), resumePositionSeconds: 45 }),
+				"file-1",
+				120,
+			),
 		).toBeNull();
-		// Unknown durations (zero saved / null opened) cannot rule a record out.
+		// Unknown durations (zero saved / null or undefined opened) cannot rule a record out.
 		expect(
-			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 0 }) }), "file-1", 120),
-		).toBe(30);
-		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", null)).toBe(30);
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress({ duration: 0 }), resumePositionSeconds: 45 }),
+				"file-1",
+				120,
+			),
+		).toBe(45);
+		expect(
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress(), resumePositionSeconds: 45 }),
+				"file-1",
+				null,
+			),
+		).toBe(45);
+		expect(
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress(), resumePositionSeconds: 45 }),
+				"file-1",
+				undefined,
+			),
+		).toBe(45);
 		// A numeric server resume without saved progress is not refused by the duration guard.
 		expect(
 			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: null, resumePositionSeconds: 45 }), "file-1", 120),

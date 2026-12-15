@@ -87,18 +87,16 @@ export const playerSubtitlesQueryOptions = (mediaFileId: string) =>
 /**
  * The opened file's server-decided resume position, or null to start from the
  * beginning. The server's `resumePositionSeconds` already applies the
- * completion/near-end and compatible-version rules, so it is used as-is
- * (null included) — except that a value saved against a runtime differing
- * from the opened file by more than 2s is still refused (the SDK
+ * completion/near-end and compatible-version rules, so a present value is
+ * used as-is (null included) — except that a value saved against a runtime
+ * differing from the opened file by more than 2s is still refused (the SDK
  * `progressDurationFits` guard below), because the per-file status resolves
- * it without the opened file's duration. Only when that additive field is
- * absent does the narrow fallback below re-derive it from the raw saved
- * progress: a finished or zero position never resumes, and a position saved
- * against a runtime that
- * differs from the opened file by more than 2s is dropped instead of being
- * resumed into the wrong place. Completed rows are marked by the server when
- * the completion threshold is crossed, so the finished check needs no local
- * near-end heuristic.
+ * it without the opened file's duration. An absent field means the server
+ * has not resolved a resume target (D-14, matching the app): the field is
+ * additive/optional in the SDK for rollout, a 1.7 server always resolves it,
+ * and the server owns compatibility — so absent also starts from the
+ * beginning and the client never re-derives a resume point from the raw
+ * saved progress (position/completed).
  */
 export function selectFileResumePositionSeconds(
 	data: Pick<MetadataPlaybackProgressItem, "fileProgress"> | undefined,
@@ -121,12 +119,7 @@ export function selectFileResumePositionSeconds(
 		return entry.resumePositionSeconds;
 	}
 
-	const progress = entry.progress;
-	if (!progress || progress.completed || progress.position <= 0 || !progressDurationFits(progress.duration, mediaFileDuration)) {
-		return null;
-	}
-
-	return Math.floor(progress.position);
+	return null;
 }
 
 export function usePlayerMediaFile(mediaFileId: string) {
