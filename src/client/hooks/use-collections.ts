@@ -1,4 +1,3 @@
-import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import type { CollectionSort, CollectionsPageSearch } from "@/types/search-params";
 import { reelvault } from "../client";
@@ -55,19 +54,6 @@ export const collectionDetailsQueryOptions = (id: string) =>
 		enabled: Boolean(id),
 		staleTime: 1000 * 60 * 120,
 	});
-
-/**
- * Server sort for a collection's items, by its stored sort mode — the single
- * source every consumer (web page, route loader, admin editor, player)
- * delegates to. Alphabetical sorts by `sortTitle` (the server falls back to
- * `title` when no override is set), never by raw `title`.
- */
-export const COLLECTION_ITEMS_SORT = {
-	release_date: { sortBy: "releaseDate", sortOrder: "asc" },
-	manual: { sortBy: "collectionOrder", sortOrder: "asc" },
-	alphabetical: { sortBy: "sortTitle", sortOrder: "asc" },
-	recently_added: { sortBy: "recentlyAdded", sortOrder: "desc" },
-} satisfies Record<CollectionSortMode, { sortBy: NonNullable<MetadataSorting["sortBy"]>; sortOrder: "asc" | "desc" }>;
 
 export function useCollectionDetails(id: string, options?: { enabled?: boolean }) {
 	return useQuery({

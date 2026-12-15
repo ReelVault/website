@@ -7,8 +7,9 @@ const CollectionDetailPage = lazyRouteComponent(() => import("@/pages/web/collec
 export const Route = createFileRoute("/_web/collections/$id")({
 	loader: ({ context: { queryClient }, params: { id } }) => {
 		detach(async () => {
-			const [{ COLLECTION_ITEMS_SORT, collectionDetailsQueryOptions }, { metadataCollectionQueryOptions }] = await Promise.all([
+			const [{ collectionDetailsQueryOptions }, { COLLECTION_ITEMS_SORT }, { metadataCollectionQueryOptions }] = await Promise.all([
 				import("@/client/hooks/use-collections"),
+				import("@reelvault/sdk/common"),
 				import("@/client/hooks/use-metadata-queries"),
 			]);
 

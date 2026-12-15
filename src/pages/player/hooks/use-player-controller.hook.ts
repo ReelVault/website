@@ -1,12 +1,12 @@
 import type { CollectionSortMode, MediaMarker, PlaybackCommand, ProfilePreferences, TranscodeProgressResponse } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
-import type { SessionQueueResponse } from "@reelvault/sdk/common";
+import { COLLECTION_ITEMS_SORT, type SessionQueueResponse } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
-import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
+import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodeNeighbors } from "@/client/hooks/use-episode-navigation";
 import { savePlaybackProgress, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";

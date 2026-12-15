@@ -1,10 +1,11 @@
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Layers, Play, SquareStack, Tv } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
-import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
+import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodes } from "@/client/hooks/use-episodes";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";

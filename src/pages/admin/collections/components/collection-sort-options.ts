@@ -1,5 +1,5 @@
 import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
-import { COLLECTION_ITEMS_SORT } from "@/client/hooks/use-collections";
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 
 export const COLLECTION_SORT_OPTIONS: Array<{

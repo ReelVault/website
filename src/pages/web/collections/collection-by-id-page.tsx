@@ -1,6 +1,7 @@
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
 import { Layers } from "lucide-react";
 import type { ReactNode } from "react";
-import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
+import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";

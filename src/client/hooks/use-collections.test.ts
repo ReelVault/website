@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { COLLECTION_ITEMS_SORT } from "./use-collections";
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
 
 /**
- * `COLLECTION_ITEMS_SORT` is the single source mapping a collection's stored
- * sort mode to the server sort every consumer (web page, route loader,
- * admin editor, player drawer/controller) must use. Alphabetical sorts by
+ * `COLLECTION_ITEMS_SORT` (from `@reelvault/sdk/common`) is the single source
+ * mapping a collection's stored sort mode to the server sort every consumer
+ * (web page, route loader, admin editor, player drawer/controller) must use.
+ * Alphabetical sorts by
  * `sortTitle` so a manual title override is respected (the server falls
  * back to `title`); `recently_added` is the server's recently-added order,
  * not metadata-row `createdAt`.
