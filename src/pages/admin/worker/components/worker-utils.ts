@@ -79,17 +79,29 @@ export function getWorkerMeta(workerId: string): { title: string } {
 			return { title: m.admin_workers_operation_type_trickplay() };
 		case "offline-sync":
 			return { title: m.admin_worker_offline_job_sync() };
-		default:
-			if (workerId.startsWith("org.reelvault.")) {
-				const parts = workerId.split(":");
-				const pluginName = parts[0]?.replace("org.reelvault.", "") ?? "plugin";
-				const actionName = parts.slice(1).join(" ") || m.admin_worker_plugin_job();
+		default: {
+			// Plugin jobs are namespaced `${pluginId}:${jobName}` by the server (the job
+			// name is plugin-supplied or a generated `job-N`); format from the id itself.
+			const pluginTitle = formatPluginJobTitle(workerId);
 
-				return { title: `${pluginName}: ${actionName}` };
-			}
-
-			return { title: workerId };
+			return { title: pluginTitle ?? workerId };
+		}
 	}
+}
+
+/** `org.reelvault.intro-skipper:analyze-all` (or any plugin's namespaced job id) → `intro-skipper: analyze-all`; undefined when not namespaced. */
+function formatPluginJobTitle(namespacedId: string): string | undefined {
+	const separator = namespacedId.indexOf(":");
+	if (separator <= 0) return undefined;
+
+	const pluginName = namespacedId.slice(0, separator).replace("org.reelvault.", "") || "plugin";
+	const actionName =
+		namespacedId
+			.slice(separator + 1)
+			.split(":")
+			.join(" ") || m.admin_worker_plugin_job();
+
+	return `${pluginName}: ${actionName}`;
 }
 
 export function getScheduledTaskMeta(taskId: string): { title: string; description: string } {
@@ -129,16 +141,6 @@ export function getScheduledTaskMeta(taskId: string): { title: string; descripti
 				title: m.admin_worker_offline_job_sync(),
 				description: m.admin_worker_progress_sync(),
 			};
-		case "intro-skipper-analyze-all":
-			return {
-				title: m.admin_worker_intro_detection(),
-				description: m.admin_worker_episode_intro_scan(),
-			};
-		case "media-requests-sync":
-			return {
-				title: m.admin_worker_request_verification(),
-				description: m.admin_worker_request_checker(),
-			};
 		case "image-processing":
 			return {
 				title: m.admin_worker_image_processing(),
@@ -170,6 +172,14 @@ export function getScheduledTaskMeta(taskId: string): { title: string; descripti
 				description: m.admin_worker_playback_prep(),
 			};
 		default:
+			// Plugin tasks arrive namespaced (`${pluginId}:${jobName}`) with the
+			// server-provided name/description on the WorkerSummary: keep the raw id
+			// as the title sentinel so callers fall back to that name, and leave the
+			// description empty so they fall back to the server description.
+			if (formatPluginJobTitle(taskId) !== undefined) {
+				return { title: taskId, description: "" };
+			}
+
 			return {
 				title: taskId,
 				description: m.admin_workers_background_job_for({ taskId }),

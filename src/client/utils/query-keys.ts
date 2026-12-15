@@ -293,6 +293,10 @@ export const adminKeys = {
 	profilePolicyTemplates: () => [...adminKeys.all, "profile-policies", "templates"] as const,
 	contentRatings: () => [...adminKeys.all, "profile-policies", "ratings"] as const,
 	usersAll: () => [...adminKeys.all, "users"] as const,
+	// One prefix per admin user: every per-user read (detail, sessions, full
+	// composite, profile list) nests under it, so a single invalidation of the
+	// prefix refreshes all of them after any per-user mutation.
+	userPrefix: (userId: string | undefined) => [...adminKeys.all, "users", userId] as const,
 	users: (
 		search: string,
 		params?: { page?: number; limit?: number; role?: "admin" | "user" | undefined; status?: "active" | "blocked" | undefined },
@@ -301,9 +305,9 @@ export const adminKeys = {
 
 		return params ? ([...base, params] as const) : base;
 	},
-	user: (userId: string) => [...adminKeys.all, "user", userId] as const,
-	userSessions: (userId: string) => [...adminKeys.all, "user-sessions", userId] as const,
-	userFull: (userId?: string) => [...adminKeys.all, "users", userId, "full"] as const,
+	user: (userId: string) => [...adminKeys.userPrefix(userId)] as const,
+	userSessions: (userId: string) => [...adminKeys.userPrefix(userId), "sessions"] as const,
+	userFull: (userId?: string) => [...adminKeys.userPrefix(userId), "full"] as const,
 	plugins: () => [...adminKeys.all, "plugins"] as const,
 	pluginGrant: (pluginId: string) => [...adminKeys.all, "plugin-grant", pluginId] as const,
 	pluginContributionsAll: () => [...adminKeys.all, "plugin-contributions"] as const,
@@ -339,7 +343,6 @@ export const adminKeys = {
 	auditOptions: () => ["admin-audit-options"] as const,
 	filesystemBrowse: (path?: string) => [...adminKeys.all, "filesystem", "browse", path] as const,
 	workerOperationPrefix: () => [...adminKeys.all, "worker-operation"] as const,
-	userPrefix: (userId: string) => [...adminKeys.all, "users", userId] as const,
 	genres: (search?: string, params?: { page?: number; limit?: number }) => {
 		const base = search ? (["admin-genres", search] as const) : (["admin-genres"] as const);
 

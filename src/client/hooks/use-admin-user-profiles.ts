@@ -24,12 +24,10 @@ export function useAdminUserProfiles(userId: string) {
 		queryFn: () => reelvault.admin.users.listProfiles(userId),
 		staleTime: 120_000,
 	});
-	const invalidateAll = async () => {
-		await Promise.all([
-			queryClient.invalidateQueries({ queryKey }),
-			queryClient.invalidateQueries({ queryKey: adminKeys.userPrefix(userId) }),
-		]);
-	};
+	// Every per-user read nests under userPrefix (profiles, detail, sessions,
+	// full composite), so one prefix invalidation refreshes all of them — a
+	// password change also revokes the user's sessions server-side.
+	const invalidateAll = () => queryClient.invalidateQueries({ queryKey: adminKeys.userPrefix(userId) });
 
 	const createMutation = useMutation({
 		mutationFn: (body: AdminCreateUserProfile) => reelvault.admin.users.createProfile(userId, body),

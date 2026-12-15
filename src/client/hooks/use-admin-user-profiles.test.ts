@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { ProfilePreferences } from "@reelvault/sdk";
+import type { AdminUserProfile, ProfilePreferences } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
-import { profileKeys } from "@/client/utils/query-keys";
+import { adminKeys, profileKeys } from "@/client/utils/query-keys";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
@@ -16,6 +16,16 @@ import { mockClientResource } from "@/test-utils/test-harness";
 function asPreferences(partial: Partial<ProfilePreferences>): ProfilePreferences {
 	return partial as ProfilePreferences;
 }
+
+const createdProfile: AdminUserProfile = {
+	id: "p-new",
+	userId: "user-1",
+	name: "Guest",
+	avatarUrl: null,
+	hasPin: false,
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
+};
 
 interface Deferred<T> {
 	promise: Promise<T>;
@@ -31,12 +41,19 @@ function deferred<T>(): Deferred<T> {
 	return { promise, resolve };
 }
 
+let listProfilesCalls = 0;
 const updateDeferreds: Array<Deferred<ProfilePreferences>> = [];
 const resetDeferreds: Array<Deferred<ProfilePreferences>> = [];
 
 await mockClientResource({
 	admin: {
 		users: {
+			listProfiles: () => {
+				listProfilesCalls += 1;
+
+				return Promise.resolve([]);
+			},
+			createProfile: () => Promise.resolve(createdProfile),
 			getProfilePreferences: () => Promise.resolve(asPreferences({ theme: "system", autoplay: true })),
 			updateProfilePreferences: () => {
 				const pending = deferred<ProfilePreferences>();
@@ -61,7 +78,7 @@ afterAll(() => {
 });
 
 const { act, renderHook, waitFor } = await import("@testing-library/react");
-const { useAdminUserProfilePreferences } = await import("@/client/hooks/use-admin-user-profiles");
+const { useAdminUserProfilePreferences, useAdminUserProfiles } = await import("@/client/hooks/use-admin-user-profiles");
 
 let queryClient: QueryClient;
 
@@ -124,6 +141,31 @@ describe("admin profile preferences writes", () => {
 			theme: "light",
 			autoplay: false,
 		});
+		unmount();
+	});
+
+	test("a profile write invalidates the user's detail, sessions, full composite and profile list — and no other user's", async () => {
+		const { result, unmount } = renderHook(() => useAdminUserProfiles("user-1"), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		// Seed the sibling per-user reads the detail page keeps, plus another user's sessions.
+		queryClient.setQueryData(adminKeys.user("user-1"), { id: "user-1" });
+		queryClient.setQueryData(adminKeys.userSessions("user-1"), { data: [] });
+		queryClient.setQueryData(adminKeys.userFull("user-1"), { user: { id: "user-1" }, profiles: [] });
+		queryClient.setQueryData(adminKeys.userSessions("user-2"), { data: [] });
+		const callsBefore = listProfilesCalls;
+
+		await act(async () => {
+			await result.current.createProfile({ name: "Guest" });
+		});
+
+		// The active profiles query refetched (its invalidated flag clears on refetch);
+		// the inactive seeded reads stay marked invalidated until they next mount.
+		expect(listProfilesCalls).toBeGreaterThan(callsBefore);
+		for (const key of [adminKeys.user("user-1"), adminKeys.userSessions("user-1"), adminKeys.userFull("user-1")]) {
+			expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+		}
+		expect(queryClient.getQueryState(adminKeys.userSessions("user-2"))?.isInvalidated).toBe(false);
 		unmount();
 	});
 });

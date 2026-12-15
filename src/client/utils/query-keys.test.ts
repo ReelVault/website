@@ -5,6 +5,7 @@ import {
 	episodeKeys,
 	mePlaybackKeys,
 	metadataKeys,
+	profileKeys,
 	providersKeys,
 	seasonKeys,
 	viewerKeys,
@@ -28,6 +29,14 @@ describe("query key factories", () => {
 	it("admin worker keys share one canonical bucket (alias-free)", () => {
 		expect(adminKeys.workers()).toEqual(["admin", "workers"]);
 		expect(adminKeys.workerOperationJobs("op1")).toEqual(["admin", "worker-operation-jobs", "op1"]);
+	});
+
+	it("every admin per-user key nests under the per-user prefix, so one prefix invalidation refreshes them all", () => {
+		expect(adminKeys.userPrefix("u1")).toEqual(["admin", "users", "u1"]);
+		expect(adminKeys.user("u1")).toEqual(["admin", "users", "u1"]);
+		expect(adminKeys.userSessions("u1")).toEqual(["admin", "users", "u1", "sessions"]);
+		expect(adminKeys.userFull("u1")).toEqual(["admin", "users", "u1", "full"]);
+		expect(profileKeys.adminUserProfiles("u1")).toEqual(["admin", "users", "u1", "profiles"]);
 	});
 
 	it("admin collection-order key is distinct from the public collection key and sits under its per-collection prefix", () => {

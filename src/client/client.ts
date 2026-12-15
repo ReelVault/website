@@ -229,9 +229,12 @@ export function withPlaybackProgressKeepalive(url: string, options: RequestInit)
 }
 
 /**
- * Shared transport for the SDK client and the few endpoints that are not SDK resources yet.
+ * Transport for the SDK client (every endpoint is an SDK resource).
  * `no-cache` revalidates every read by ETag, so a write is visible at once, on older servers too,
- * and an unchanged body costs only a 304.
+ * and an unchanged body costs only a 304. The one deliberate bypass is the raw `/v1/me` auth
+ * probe in `handleUnauthorized` below: it must not go through this fetcher (its 401 handling
+ * is exactly what the probe serves, so routing the probe through it would recurse) nor the
+ * SDK (whose error mapping would throw instead of returning the bare status to inspect).
  */
 export const apiFetcher: Fetcher = async (url, init) => {
 	const response = await fetch(url, {

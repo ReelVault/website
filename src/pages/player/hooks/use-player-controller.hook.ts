@@ -967,8 +967,91 @@ export function usePlayerController({
 	const pendingSeekAbortRef = useRef<AbortController | null>(null);
 	const seekRequestIdRef = useRef(0);
 
+	// The shared post-seek play attempt: a blocked autoplay pauses instead of throwing.
+	const playAfterSeek = useCallback((video: HTMLVideoElement) => {
+		detach(async () => {
+			try {
+				await video.play();
+			} catch (err: unknown) {
+				console.warn("Autoplay was blocked or deferred:", err);
+				setIsPaused(true);
+			}
+		});
+	}, []);
+
+	// The target already sits in a buffered range: land the playhead locally, no server round-trip.
+	const applyBufferedSeek = useCallback(
+		(video: HTMLVideoElement, targetPosition: number, localOffset: number) => {
+			if (needsTimeAdjustment(video.currentTime, localOffset)) {
+				video.currentTime = localOffset;
+			}
+
+			applyTime(targetPosition);
+			pendingSeekPositionRef.current = null;
+			setCanPlay(true);
+			setIsBuffering(false);
+			if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
+				// This seek was the initial resume — no later canplay will start
+				// playback, so do it here (mirrors the reusedBuffer path). A user
+				// pause pressed before the resume landed must stick.
+				hasAppliedInitialResumeRef.current = true;
+				if (userPlayIntentRef.current) {
+					playAfterSeek(video);
+				}
+			}
+		},
+		[applyTime, playAfterSeek],
+	);
+
+	// The server reused its buffer: land on the returned position inside the existing stream.
+	const applyReusedBufferSeek = useCallback(
+		(video: HTMLVideoElement | null, response: Awaited<ReturnType<typeof seekPlaybackSession>>) => {
+			if (!video) {
+				pendingSeekPositionRef.current = response.position;
+				setCanPlay(false);
+				setPlaylistRevision((revision) => revision + 1);
+				detach(() => transcodeProgressQuery.refetch());
+
+				return;
+			}
+
+			const localOffset = Math.max(0, response.position - response.startTime);
+			pendingSeekPositionRef.current = null;
+			if (needsTimeAdjustment(video.currentTime, localOffset)) {
+				video.currentTime = localOffset;
+			}
+
+			setCanPlay(true);
+			if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
+				// This seek is the initial resume and took the no-reload path —
+				// no later canplay will start playback, so do it here. A user
+				// pause pressed before the resume landed must stick.
+				hasAppliedInitialResumeRef.current = true;
+				setIsBuffering(false);
+				if (canAutoPlayAfterReload(userPlayIntentRef.current, isMountedRef.current, isTerminatedRef.current)) {
+					playAfterSeek(video);
+				}
+			} else {
+				setIsBuffering(false);
+			}
+		},
+		[playAfterSeek, transcodeProgressQuery],
+	);
+
+	// The server wiped and restarted transcodes/<sessionId>: drop the stale cached
+	// ranges (they would make isSafeSeek trust a range that no longer exists) and
+	// reload the playlist until the poll repopulates them.
+	const applyStreamReloadSeek = useCallback(
+		(position: number) => {
+			clearTranscodedRanges();
+			pendingSeekPositionRef.current = position;
+			setPlaylistRevision((revision) => revision + 1);
+			detach(() => transcodeProgressQuery.refetch());
+		},
+		[clearTranscodedRanges, transcodeProgressQuery],
+	);
+
 	const seek = useCallback(
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: seek branches on buffered-range heuristics; splitting them would reshuffle the hls.js seek sequence
 		async (position: number) => {
 			const duration = mediaFile.duration ?? position;
 			const targetPosition = Math.max(0, Math.min(position, duration));
@@ -989,31 +1072,7 @@ export function usePlayerController({
 				targetLocalOffset >= 0 &&
 				canSeekWithinBuffer(video, targetPosition, streamStartTimeRef.current, transcodedRangesRef.current)
 			) {
-				const localOffset = Math.max(0, targetLocalOffset);
-				if (needsTimeAdjustment(video.currentTime, localOffset)) {
-					video.currentTime = localOffset;
-				}
-
-				applyTime(targetPosition);
-				pendingSeekPositionRef.current = null;
-				setCanPlay(true);
-				setIsBuffering(false);
-				if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
-					// This seek was the initial resume — no later canplay will start
-					// playback, so do it here (mirrors the reusedBuffer path). A user
-					// pause pressed before the resume landed must stick.
-					hasAppliedInitialResumeRef.current = true;
-					if (userPlayIntentRef.current) {
-						detach(async () => {
-							try {
-								await video.play();
-							} catch (err: unknown) {
-								console.warn("Autoplay was blocked or deferred:", err);
-								setIsPaused(true);
-							}
-						});
-					}
-				}
+				applyBufferedSeek(video, targetPosition, Math.max(0, targetLocalOffset));
 
 				return;
 			}
@@ -1040,48 +1099,9 @@ export function usePlayerController({
 				applyTime(response.position);
 
 				if (response.reusedBuffer) {
-					const localOffset = Math.max(0, response.position - response.startTime);
-
-					if (video) {
-						pendingSeekPositionRef.current = null;
-						if (needsTimeAdjustment(video.currentTime, localOffset)) {
-							video.currentTime = localOffset;
-						}
-
-						setCanPlay(true);
-						if (isInitialResumePending(initialPositionRef.current, hasAppliedInitialResumeRef.current)) {
-							// This seek is the initial resume and took the no-reload path —
-							// no later canplay will start playback, so do it here. A user
-							// pause pressed before the resume landed must stick.
-							hasAppliedInitialResumeRef.current = true;
-							setIsBuffering(false);
-							if (canAutoPlayAfterReload(userPlayIntentRef.current, isMountedRef.current, isTerminatedRef.current)) {
-								detach(async () => {
-									try {
-										await video.play();
-									} catch (err: unknown) {
-										console.warn("Autoplay was blocked or deferred:", err);
-										setIsPaused(true);
-									}
-								});
-							}
-						} else {
-							setIsBuffering(false);
-						}
-					} else {
-						pendingSeekPositionRef.current = response.position;
-						setCanPlay(false);
-						setPlaylistRevision((revision) => revision + 1);
-						detach(() => transcodeProgressQuery.refetch());
-					}
+					applyReusedBufferSeek(video, response);
 				} else {
-					// The server wiped and restarted transcodes/<sessionId>. The cached
-					// server ranges are stale now and would make isSafeSeek trust a
-					// range that no longer exists; drop them until the poll repopulates.
-					clearTranscodedRanges();
-					pendingSeekPositionRef.current = response.position;
-					setPlaylistRevision((revision) => revision + 1);
-					detach(() => transcodeProgressQuery.refetch());
+					applyStreamReloadSeek(response.position);
 				}
 			} catch (error) {
 				if (isStaleSeekRequest(controller.signal.aborted, requestId, seekRequestIdRef.current)) return;
@@ -1091,7 +1111,17 @@ export function usePlayerController({
 				throw error;
 			}
 		},
-		[applyTime, canPlay, clearTranscodedRanges, mediaFile.duration, sessionId, timeStore, transcodeProgressQuery, videoRef],
+		[
+			applyBufferedSeek,
+			applyReusedBufferSeek,
+			applyStreamReloadSeek,
+			applyTime,
+			canPlay,
+			mediaFile.duration,
+			sessionId,
+			timeStore,
+			videoRef,
+		],
 	);
 
 	// -------------------------------------------------------------------------
