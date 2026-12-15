@@ -1,9 +1,9 @@
 import type { MetadataWithRelation, RequireFields } from "@reelvault/sdk";
+import { defineFields } from "@reelvault/sdk/common/fields";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Copy, Eye, Shield } from "lucide-react";
 import { useMePermissions } from "@/client/hooks/use-viewer";
-import { defineFields } from "@/client/utils/fields";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import {

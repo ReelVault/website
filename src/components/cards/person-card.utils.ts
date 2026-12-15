@@ -1,5 +1,5 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
-import { defineFields } from "@/client/utils/fields";
+import { defineFields } from "@reelvault/sdk/common/fields";
 
 export type Cast = MetadataWithRelation["cast"][number];
 

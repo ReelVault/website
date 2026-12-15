@@ -3,7 +3,6 @@ import type {
 	CollectionWithRelations,
 	Company,
 	EpisodeWithRelations,
-	FieldPath,
 	Library,
 	MediaFileListItem,
 	MediaFileWithRelation,
@@ -12,28 +11,11 @@ import type {
 	MetadataWithRelation,
 	Person,
 	Profile,
-	RequireFields,
 	SeasonListItem,
-	SelectFields,
 	WatchedHistoryWithRelations,
 } from "@reelvault/sdk";
-
-type JoinPaths<Paths extends readonly string[], Result extends string = ""> = Paths extends readonly [
-	infer Head extends string,
-	...infer Tail extends string[],
-]
-	? JoinPaths<Tail, Result extends "" ? Head : `${Result},${Head}`>
-	: Result;
-
-/**
- * Local copy of the SDK `defineFields` helper (trivial `paths.join(",")`) so field
- * definitions do not pull the full @reelvault/sdk barrel into route chunks.
- */
-export function defineFields<T>(): <const Paths extends ReadonlyArray<FieldPath<T>>>(...paths: Paths) => JoinPaths<Paths>;
-
-export function defineFields<T>() {
-	return (...paths: ReadonlyArray<FieldPath<T>>): string => paths.join(",");
-}
+import type { RequireFields, SelectFields } from "@reelvault/sdk/common/fields";
+import { defineFields } from "@reelvault/sdk/common/fields";
 
 /** The card projection: the relation row plus the server's new-content fields. */
 type MetadataCardProjection = MetadataWithRelation & MetadataNewContentFields;
