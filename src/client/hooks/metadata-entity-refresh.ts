@@ -65,7 +65,7 @@ export async function refreshMetadataEntity(
 ): Promise<void> {
 	const isCancelled = options.isCancelled ?? (() => false);
 	try {
-		await reelvault.admin.sidecars.refreshMetadata(metadataId);
+		await reelvault.metadata.refresh(metadataId, { scope: "all" });
 	} catch (error) {
 		// The caller left while the request was in flight: its outcome is
 		// not a failure to report on the page it moved to.

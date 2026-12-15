@@ -1,0 +1,184 @@
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { QueryClient } from "@tanstack/react-query";
+import {
+	playerChaptersQueryOptions,
+	playerEpisodeQueryOptions,
+	playerMarkersQueryOptions,
+	playerMediaFileQueryOptions,
+	playerMetadataQueryOptions,
+	playerProgressQueryOptions,
+	playerSubtitlesQueryOptions,
+	selectFilePlaybackProgress,
+} from "@/client/hooks/use-player-queries";
+import { playbackMediaFileFields, playbackMetadataFields } from "@/client/utils/fields";
+import { episodeKeys, mediaKeys, mePlaybackKeys, metadataKeys, playbackSessionKeys, subtitleKeys } from "@/client/utils/query-keys";
+import { mockClientResource } from "@/test-utils/test-harness";
+
+/**
+ * The player resource reads carry the exact server contract each section maps
+ * to; the removed composite view key must not come back.
+ */
+
+interface Call {
+	method: string;
+	args: unknown[];
+}
+const calls: Call[] = [];
+const progressItem = { mediaFileId: "file-1", position: 30, duration: 120, completed: false, updatedAt: "2026-01-01T00:00:00.000Z" };
+
+await mockClientResource({
+	media: {
+		get: (id: string, query: unknown) => {
+			calls.push({ method: "media.get", args: [id, query] });
+
+			return Promise.resolve({
+				id,
+				metadataId: "meta-1",
+				episodeId: null,
+				duration: 120,
+				audioStreams: [],
+				videoStreams: [],
+			});
+		},
+		listMarkersForMediaFile: (id: string) => {
+			calls.push({ method: "media.listMarkersForMediaFile", args: [id] });
+
+			return Promise.resolve([]);
+		},
+		listChapters: (id: string) => {
+			calls.push({ method: "media.listChapters", args: [id] });
+
+			return Promise.resolve([]);
+		},
+	},
+	metadata: {
+		get: (id: string, query: unknown) => {
+			calls.push({ method: "metadata.get", args: [id, query] });
+
+			return Promise.resolve({ title: "Film", releaseDate: "2020-01-01" });
+		},
+	},
+	me: {
+		getPlaybackProgress: (query: unknown) => {
+			calls.push({ method: "me.getPlaybackProgress", args: [query] });
+
+			return Promise.resolve({
+				status: "in_progress",
+				progress: progressItem,
+				completedEpisodes: 0,
+				totalEpisodes: 0,
+				episodes: {},
+				fileProgress: { "file-1": { status: "in_progress", progress: progressItem } },
+			});
+		},
+	},
+	episodes: {
+		get: (id: string, query: unknown) => {
+			calls.push({ method: "episodes.get", args: [id, query] });
+
+			return Promise.resolve({ id, seasonId: "season-1", episodeNumber: 1, title: "Pilot", mediaFiles: [] });
+		},
+	},
+	subtitles: {
+		list: (query: { mediaFileId?: string; page?: number; limit?: number }) => {
+			calls.push({ method: "subtitles.list", args: [query] });
+
+			return Promise.resolve({
+				data: [{ id: `sub-${query.page ?? 1}` }],
+				page: query.page ?? 1,
+				limit: query.limit ?? 100,
+				total: 2,
+				totalPages: 2,
+				hasMore: (query.page ?? 1) < 2,
+			});
+		},
+	},
+});
+
+function client(): QueryClient {
+	return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+beforeEach(() => {
+	calls.length = 0;
+});
+
+afterAll(() => {
+	mock.restore();
+});
+
+describe("player query keys", () => {
+	test("new player resource keys stay in their domains and distinct shapes", () => {
+		expect(mediaKeys.playback("file-1")).toEqual(["media-files", "file-1", "playback"]);
+		expect(mediaKeys.markers("file-1")).toEqual(["media-files", "file-1", "markers"]);
+		expect(mediaKeys.chapters("file-1")).toEqual(["media-files", "file-1", "chapters"]);
+		expect(metadataKeys.player("meta-1")).toEqual(["metadata", "player", "meta-1"]);
+		expect(episodeKeys.byId("ep-1")).toEqual(["episodes", "by-id", "ep-1"]);
+		expect(subtitleKeys.byMediaFile("file-1")).toEqual(["subtitles", "media-file", "file-1"]);
+		expect(mePlaybackKeys.fileProgress("meta-1")).toEqual(["me", "playback", "progress", "file-progress", "meta-1"]);
+		// Progress invalidations target the progressAll prefix, so the fileProgress shape refreshes too.
+		expect(mePlaybackKeys.fileProgress("meta-1").slice(0, mePlaybackKeys.progressAll().length)).toEqual([...mePlaybackKeys.progressAll()]);
+		expect("playbackView" in playbackSessionKeys).toBe(false);
+	});
+});
+
+describe("player start-blocking query functions", () => {
+	test("media file read requests only the player core + streams", async () => {
+		const data = await client().query(playerMediaFileQueryOptions("file-1"));
+
+		expect(calls).toEqual([{ method: "media.get", args: ["file-1", { fields: playbackMediaFileFields, include: ["streams"] }] }]);
+		expect(playbackMediaFileFields).toContain("metadataId");
+		expect(playbackMediaFileFields).toContain("duration");
+		expect(playbackMediaFileFields).toContain("audioStreams");
+		expect(playbackMediaFileFields).toContain("videoStreams");
+		// Subtitles are a background read, not part of the start-blocking projection.
+		expect(playbackMediaFileFields).not.toContain("subtitles");
+		expect(data.audioStreams).toEqual([]);
+		expect(data.videoStreams).toEqual([]);
+	});
+
+	test("title context read projects only the header title and release year", async () => {
+		await client().query(playerMetadataQueryOptions("meta-1"));
+
+		expect(calls).toEqual([{ method: "metadata.get", args: ["meta-1", { fields: playbackMetadataFields }] }]);
+		expect(playbackMetadataFields).toBe("title,releaseDate");
+	});
+
+	test("progress read asks for the fileProgress fragment of the title aggregate", async () => {
+		const data = await client().query(playerProgressQueryOptions("meta-1"));
+
+		expect(calls).toEqual([{ method: "me.getPlaybackProgress", args: [{ metadataId: "meta-1", include: ["fileProgress"] }] }]);
+		expect(selectFilePlaybackProgress(data, "file-1")).toEqual(progressItem);
+		expect(selectFilePlaybackProgress(data, "file-missing")).toBeNull();
+		expect(selectFilePlaybackProgress(undefined, "file-1")).toBeNull();
+	});
+});
+
+describe("player background query functions", () => {
+	test("episode context asks for the episode row with its media files", async () => {
+		await client().query(playerEpisodeQueryOptions("ep-1"));
+
+		expect(calls).toEqual([{ method: "episodes.get", args: ["ep-1", { include: ["mediaFiles"] }] }]);
+	});
+
+	test("markers and chapters read their dedicated media-file resources", async () => {
+		const queryClient = client();
+		await queryClient.query(playerMarkersQueryOptions("file-1"));
+		await queryClient.query(playerChaptersQueryOptions("file-1"));
+
+		expect(calls).toEqual([
+			{ method: "media.listMarkersForMediaFile", args: ["file-1"] },
+			{ method: "media.listChapters", args: ["file-1"] },
+		]);
+	});
+
+	test("subtitle tracks read every page of one media file", async () => {
+		const data = await client().query(playerSubtitlesQueryOptions("file-1"));
+
+		expect(data.map((subtitle) => subtitle.id)).toEqual(["sub-1", "sub-2"]);
+		expect(calls).toEqual([
+			{ method: "subtitles.list", args: [{ mediaFileId: "file-1", page: 1, limit: 100 }] },
+			{ method: "subtitles.list", args: [{ mediaFileId: "file-1", page: 2, limit: 100 }] },
+		]);
+	});
+});

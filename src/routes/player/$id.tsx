@@ -38,9 +38,18 @@ export const Route = createFileRoute("/player/$id")({
 		if (!params.id) return;
 
 		detach(async () => {
-			const { playbackViewQueryOptions } = await import("@/client/hooks/use-playback-session");
+			const { playerMediaFileQueryOptions, playerMetadataQueryOptions, playerProgressQueryOptions } = await import(
+				"@/client/hooks/use-player-queries"
+			);
+			const mediaFile = await context.queryClient.query(playerMediaFileQueryOptions(params.id));
 
-			await context.queryClient.query(playbackViewQueryOptions(params.id));
+			// Only the start-blocking wave is warmed here; background sections
+			// (markers, chapters, subtitles, episode context, preferences) wait
+			// until the player session exists.
+			await Promise.all([
+				context.queryClient.query(playerMetadataQueryOptions(mediaFile.metadataId)),
+				context.queryClient.query(playerProgressQueryOptions(mediaFile.metadataId)),
+			]);
 		});
 	},
 	component: PlayerLayout,

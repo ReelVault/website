@@ -12,6 +12,7 @@ overwriteGetLocale(() => "en");
 
 const onAudioStreamChange = mock();
 const setSelectedSubtitleId = mock();
+let subtitlesLoading = false;
 
 const audioStreams = [
 	{ index: 0, language: "en", title: "Main", codecName: "aac", channels: 2, channelLayout: "stereo" },
@@ -35,6 +36,7 @@ await mock.module("@/pages/player/player-context", () => ({
 	}),
 	usePlayerSubtitles: () => ({
 		subtitles,
+		isSubtitlesLoading: subtitlesLoading,
 		preferredSubtitleLanguages: [],
 		selectedSubtitleId: "sub-srt",
 		setSelectedSubtitleId,
@@ -69,12 +71,13 @@ const ENGLISH_SUBTITLE_NAME = /English \(Built-in\)/;
 const POLISH_PGS_NAME = /Polish \(PGS \/ Graphics\)/;
 
 const { PlayerAudioSubtitlesDialog } = await import("@/pages/player/components/player-audio-subtitles-dialog");
-const { cleanup, fireEvent, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
 afterEach(() => {
 	cleanup();
 	onAudioStreamChange.mockClear();
 	setSelectedSubtitleId.mockClear();
+	subtitlesLoading = false;
 });
 registerDomSuite();
 
@@ -110,5 +113,12 @@ describe("player audio/subtitles dialog track selection", () => {
 
 		fireEvent.click(pgsRow);
 		expect(setSelectedSubtitleId).not.toHaveBeenCalled();
+	});
+
+	test("shows a loading row while the background subtitle list is still arriving", async () => {
+		subtitlesLoading = true;
+		const view = render(<PlayerAudioSubtitlesDialog open onOpenChange={mock()} />);
+
+		await waitFor(() => expect(view.getByText("Loading…")).toBeTruthy());
 	});
 });

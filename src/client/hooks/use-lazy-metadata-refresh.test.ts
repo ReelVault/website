@@ -29,28 +29,33 @@ await mock.module("@/utils/toast-facade", () => ({
 }));
 
 let operationImpl: (operationId: string) => Promise<unknown> = () => Promise.resolve({ status: "completed" });
-let metadataRefreshImpl: (metadataId: string) => Promise<unknown> = () => Promise.resolve();
+let metadataRefreshImpl: (metadataId: string) => Promise<void> = () => Promise.resolve();
 const refreshCalls: string[] = [];
 const metadataRefreshCalls: string[] = [];
+const metadataRefreshScopes: string[] = [];
 
 overwriteGetLocale(() => "en");
 
 await mockClientResource({
 	metadata: {
-		refresh: (metadataId: string) => {
-			refreshCalls.push(metadataId);
+		refresh: (metadataId: string, body: { scope: string }) => {
+			if (body.scope === "images") {
+				refreshCalls.push(metadataId);
 
-			return Promise.resolve({ success: true, operationId: `op-${metadataId}`, status: "pending" as const });
+				return Promise.resolve({ success: true, operationId: `op-${metadataId}`, status: "pending" as const });
+			}
+
+			metadataRefreshCalls.push(metadataId);
+			metadataRefreshScopes.push(body.scope);
+
+			return metadataRefreshImpl(metadataId).then(() => ({
+				success: true,
+				operationId: `op-${metadataId}`,
+				status: "pending" as const,
+			}));
 		},
 	},
 	admin: {
-		sidecars: {
-			refreshMetadata: (metadataId: string) => {
-				metadataRefreshCalls.push(metadataId);
-
-				return metadataRefreshImpl(metadataId);
-			},
-		},
 		workers: {
 			getOperation: (operationId: string) => operationImpl(operationId),
 		},
@@ -72,6 +77,7 @@ beforeEach(() => {
 	toasts.length = 0;
 	refreshCalls.length = 0;
 	metadataRefreshCalls.length = 0;
+	metadataRefreshScopes.length = 0;
 	releaseOperation = null;
 	operationImpl = () => Promise.resolve({ status: "completed" });
 	metadataRefreshImpl = () => Promise.resolve();
@@ -180,6 +186,7 @@ describe("refreshMetadataForId", () => {
 		});
 
 		expect(metadataRefreshCalls).toHaveLength(1);
+		expect(metadataRefreshScopes).toEqual(["all"]);
 		expect(toasts).toEqual([{ level: "success", message: "Metadata refresh scheduled." }]);
 	});
 

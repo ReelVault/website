@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
+import type { EpisodeWithRelations } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -38,7 +38,7 @@ function renderAction(children: ReactNode) {
 	return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
 
-type Episode = SeasonWithEpisodes["episodes"][number];
+type Episode = EpisodeWithRelations;
 
 function makeEpisode(id: string, number: number, fileId?: string): Episode {
 	const createdAt = "2026-01-01T00:00:00.000Z";
@@ -54,7 +54,6 @@ function makeEpisode(id: string, number: number, fileId?: string): Episode {
 						edition: null,
 						episodeId: id,
 						fileName: `${fileId}.mkv`,
-						filePath: `/media/${fileId}.mkv`,
 						formatName: null,
 						isDefault: true,
 						isEnabled: true,

@@ -1,4 +1,4 @@
-import type { MediaFileChapter } from "@reelvault/sdk/client";
+import type { PlaybackProgressItem } from "@reelvault/sdk";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -45,7 +45,7 @@ import { getShortcutsDisabledCookie, setShortcutsDisabledCookie } from "./utils/
 export function AppPlayer({
 	mediaFileId,
 	mediaFile,
-	chapters,
+	progress,
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
@@ -58,7 +58,7 @@ export function AppPlayer({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	chapters: MediaFileChapter[];
+	progress: PlaybackProgressItem | null;
 	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
@@ -89,7 +89,7 @@ export function AppPlayer({
 		<PlayerProvider
 			mediaFileId={mediaFileId}
 			mediaFile={mediaFile}
-			chapters={chapters}
+			progress={progress}
 			session={session}
 			resumePositionSeconds={resumePositionSeconds}
 			onSessionExpired={onSessionExpired}

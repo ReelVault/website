@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The player starts from essentials and fills in the rest in the background** — the player now reads the 1.7 resources: the file with streams, the title and resume progress gate the session start, while the episode, markers, chapters, subtitles, next episode and subtitle delay load after playback starts and never block the first frame. The subtitle dialog shows a loading row until the list arrives.
 - **Seasonal looks** - While a plugin runs a holiday event, the site is decorated (logo, top bar, hero, section titles, posters). Falling snow is hidden under reduced motion, and the player and TV mode stay undecorated.
 - **Library grids ask for posters only** — a library request names the poster as the only image kind, so the backdrops and logos of its titles are not sent.
 - **A server ahead of the page shows a banner instead of a blocked screen** — the web UI stays usable and administrators get an Update web UI button in the banner; the page blocks only when the server no longer serves a page that old.

@@ -6,6 +6,7 @@ import type {
 	Library,
 	MediaFileListItem,
 	MediaFileWithRelation,
+	Metadata,
 	MetadataListItem,
 	MetadataNewContentFields,
 	MetadataWithRelation,
@@ -244,6 +245,19 @@ export const mediaFileListFields = defineFields<MediaFileListItem>()(
 	"source",
 	"edition",
 	"libraryId",
+);
+
+/** The player's start-blocking title context: the header title and the year used in next-episode labels. */
+export const playbackMetadataFields = defineFields<Metadata>()("title", "releaseDate");
+
+/** The player's start-blocking media-file row: identity for the follow-up reads plus the streams the session needs. */
+export const playbackMediaFileFields = defineFields<MediaFileWithRelation>()(
+	"id",
+	"metadataId",
+	"episodeId",
+	"duration",
+	"audioStreams",
+	"videoStreams",
 );
 
 /** One file's probed streams, as the details info-tab spec badges read them. */

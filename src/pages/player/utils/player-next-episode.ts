@@ -1,9 +1,11 @@
-import type { PlaybackViewResponse, Season, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { Episode, EpisodeSummary, Season, SmartPlaySuggestion } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
 import type { CurrentEpisodeInfo } from "./player.types";
 
-type PlaybackEpisode = Pick<NonNullable<PlaybackViewResponse["episode"]>, "id" | "seasonId" | "episodeNumber" | "title"> | null | undefined;
-type PlaybackSuggestion = PlaybackViewResponse["nextEpisode"] | undefined;
+type PlaybackEpisode = Pick<Episode, "id" | "seasonId" | "episodeNumber" | "title"> | null | undefined;
+type PlaybackSuggestion = SmartPlaySuggestion | null | undefined;
+
+const FOUR_DIGIT_YEAR_PREFIX = /^\d{4}$/;
 
 /**
  * Projects the server's current-episode row onto the player's display shape.
@@ -30,6 +32,37 @@ export function toCurrentEpisodeInfo(
 /** The next target is entirely server-owned — no local derivation or copy. */
 export function toNextEpisodeInfo(suggestion: PlaybackSuggestion): SmartPlaySuggestion | null {
 	return suggestion ?? null;
+}
+
+/** Projects the server's next-episode neighbour onto the suggestion shape the player consumes. */
+export function toNextEpisodeSuggestion(
+	nextEpisode: EpisodeSummary | null | undefined,
+	series: { seriesTitle?: string | null | undefined; year?: number | undefined } = {},
+): SmartPlaySuggestion | null {
+	if (!(nextEpisode?.available && nextEpisode.mediaFileId)) return null;
+
+	return {
+		type: "next_episode",
+		mediaFileId: nextEpisode.mediaFileId,
+		seasonNumber: nextEpisode.seasonNumber,
+		episodeNumber: nextEpisode.episodeNumber,
+		...(nextEpisode.title ? { episodeTitle: nextEpisode.title } : {}),
+		...(series.seriesTitle ? { seriesTitle: series.seriesTitle } : {}),
+		...(series.year === undefined ? {} : { year: series.year }),
+	};
+}
+
+/** Four-digit release year prefix of a wire date; undefined when the date has none. */
+export function releaseYearOf(releaseDate: string | null | undefined): number | undefined {
+	if (!releaseDate || releaseDate.length < 4) return undefined;
+
+	const prefix = releaseDate.slice(0, 4);
+	if (!FOUR_DIGIT_YEAR_PREFIX.test(prefix)) return undefined;
+
+	const next = releaseDate.length > 4 ? releaseDate.charCodeAt(4) - 48 : -1;
+	if (next >= 0 && next <= 9) return undefined;
+
+	return Number(prefix);
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, PlaybackProgressItem, SmartPlaySuggestion } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import type Hls from "hls.js";
@@ -176,6 +176,7 @@ export function usePlayerActions(): PlayerActionsValue {
 
 interface PlayerSubtitlesValue {
 	subtitles: SubtitleOption[];
+	isSubtitlesLoading: boolean;
 	selectedSubtitleId: string | undefined;
 	setSelectedSubtitleId: (subtitleId: string | undefined) => void;
 	selectedSubtitle: SubtitleOption | undefined;
@@ -252,7 +253,7 @@ export function usePlayerDiagnosticsData() {
 interface PlayerInfoValue {
 	mediaFileId: string;
 	metadataId: string;
-	/** Container chapters from the playback view; absent when the file has none. */
+	/** Container chapters loaded in the background; absent until they arrive or when the file has none. */
 	chapters?: MediaFileChapter[];
 	profileId?: string;
 	/** The server's queue position for this session, when it carries one. */
@@ -370,7 +371,7 @@ export type PendingChange = "quality" | "audio";
 export function PlayerProvider({
 	mediaFileId,
 	mediaFile,
-	chapters,
+	progress,
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
@@ -384,7 +385,7 @@ export function PlayerProvider({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	chapters: MediaFileChapter[];
+	progress: PlaybackProgressItem | null;
 	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
@@ -425,6 +426,7 @@ export function PlayerProvider({
 	const controller = usePlayerController({
 		mediaFileId,
 		mediaFile,
+		playbackProgress: progress,
 		session,
 		sessionId: session.sessionId,
 		resumePositionSeconds,
@@ -472,7 +474,7 @@ export function PlayerProvider({
 		() => ({
 			mediaFileId,
 			metadataId: mediaFile.metadataId,
-			chapters,
+			chapters: controller.chapters,
 			profileId,
 			queue: session.queue,
 			episodeId: mediaFile.episodeId ?? null,
@@ -486,7 +488,7 @@ export function PlayerProvider({
 		[
 			mediaFileId,
 			mediaFile.metadataId,
-			chapters,
+			controller.chapters,
 			profileId,
 			mediaFile.episodeId,
 			session.sessionId,

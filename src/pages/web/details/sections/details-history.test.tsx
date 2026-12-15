@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import type { AddTitleHistoryEntry, TitleHistoryEntry, TitleHistoryQuery, TitleHistoryResponse } from "@reelvault/sdk";
-import type { SeasonWithEpisodes } from "@reelvault/sdk/compat";
+import type {
+	AddTitleHistoryEntry,
+	EpisodeWithRelations,
+	SeasonByIdResponse,
+	TitleHistoryEntry,
+	TitleHistoryQuery,
+	TitleHistoryResponse,
+} from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { m } from "@/paraglide/messages";
@@ -26,7 +32,8 @@ const toastErrors: Array<{ message: string; error: unknown }> = [];
 let historyResult: HistoryResult["result"];
 let addResult: () => Promise<void>;
 let deleteResult: () => Promise<void>;
-let currentSeasons: SeasonWithEpisodes[] = [];
+type SeasonFixture = Omit<SeasonByIdResponse, "episodes"> & { episodes: EpisodeWithRelations[] };
+let currentSeasons: SeasonFixture[] = [];
 
 await mockClientResource({
 	me: {
@@ -172,9 +179,9 @@ function page(
 	};
 }
 
-function seasonWithEpisodes(): SeasonWithEpisodes {
+function seasonFixture(): SeasonFixture {
 	const createdAt = "2026-01-01T00:00:00.000Z";
-	const episode = (id: string, episodeNumber: number) => ({
+	const episode = (id: string, episodeNumber: number): EpisodeWithRelations => ({
 		id,
 		seasonId: "season-1",
 		episodeNumber,
@@ -303,7 +310,7 @@ describe("title history section", () => {
 	});
 
 	test("adds a viewing with the chosen date and episode", async () => {
-		currentSeasons = [seasonWithEpisodes()];
+		currentSeasons = [seasonFixture()];
 
 		const view = renderHistory(true);
 		await waitFor(() => expect(view.container.textContent).toContain(m.web_title_history_play_count({ count: 0 })));

@@ -6,9 +6,10 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource, mockRouter } from "@/test-utils/test-harness";
 
 /**
- * The player page gates: a failed first read of the playback view is a retryable
- * error (never endless "preparing playback"), and a failed refetch of the view
- * or the preferences keeps the mounted player on the cached data.
+ * The player page gates: only the start-blocking wave (media file → title +
+ * progress) runs here; background sections wait for the controller. A failed
+ * first read is a retryable error (never endless "preparing playback"), and a
+ * failed refetch keeps the mounted player on the cached data.
  */
 
 ensureDom();
@@ -21,25 +22,102 @@ await mockRouter({
 	useSearch: () => ({ resume: 0 }),
 });
 
-let viewFails = false;
-let viewCalls = 0;
-let preferencesFailedWithData = false;
-let sessionError: unknown = null;
-
 const TERMINATED_SERVER_TEXT = /Playback session was terminated/;
 
-const VIEW = {
-	metadata: { title: "Test Film" },
-	mediaFile: { id: "file-1", audioStreams: [] },
-	chapters: [],
+const MEDIA = {
+	id: "file-1",
+	metadataId: "meta-1",
+	episodeId: null,
+	duration: 120,
+	audioStreams: [],
+	videoStreams: [],
+};
+const METADATA = { title: "Test Film", releaseDate: "2020-01-01" };
+const PROGRESS = {
+	status: "in_progress",
+	progress: null,
+	completedEpisodes: 0,
+	totalEpisodes: 0,
+	episodes: {},
+	fileProgress: {
+		"file-1": {
+			status: "in_progress",
+			progress: { mediaFileId: "file-1", position: 30, duration: 120, completed: false, updatedAt: "2026-01-01T00:00:00.000Z" },
+		},
+	},
 };
 
-await mockClientResource({
-	playbackSessions: {
-		getView: () => {
-			viewCalls++;
+let mediaImpl: (id: string, query: unknown) => Promise<unknown>;
+let metadataImpl: (id: string, query: unknown) => Promise<unknown>;
+let progressImpl: (query: unknown) => Promise<unknown>;
+let mediaCalls = 0;
+let metadataCalls = 0;
+let progressCalls = 0;
+let mediaQueries: unknown[] = [];
+let metadataQueries: unknown[] = [];
+let progressQueries: unknown[] = [];
+let backgroundCalls: string[] = [];
+let preferencesFailedWithData = false;
+let sessionError: unknown = null;
+let sessionEnabled = false;
 
-			return viewFails ? Promise.reject(new Error("view offline")) : Promise.resolve(VIEW);
+await mockClientResource({
+	media: {
+		get: (id: string, query: unknown) => {
+			mediaCalls++;
+			mediaQueries.push(query);
+
+			return mediaImpl(id, query);
+		},
+		listMarkersForMediaFile: () => {
+			backgroundCalls.push("markers");
+
+			return Promise.resolve([]);
+		},
+		listChapters: () => {
+			backgroundCalls.push("chapters");
+
+			return Promise.resolve([]);
+		},
+	},
+	metadata: {
+		get: (id: string, query: unknown) => {
+			metadataCalls++;
+			metadataQueries.push(query);
+
+			return metadataImpl(id, query);
+		},
+	},
+	me: {
+		getPlaybackProgress: (query: unknown) => {
+			progressCalls++;
+			progressQueries.push(query);
+
+			return progressImpl(query);
+		},
+		getMediaFilePreferences: () => {
+			backgroundCalls.push("preferences");
+
+			return Promise.resolve({ mediaFileId: "file-1", subtitleDelayMs: 0, audioLanguage: null, subtitleLanguage: null });
+		},
+	},
+	episodes: {
+		get: () => {
+			backgroundCalls.push("episode");
+
+			return Promise.resolve({});
+		},
+		getNeighbors: () => {
+			backgroundCalls.push("neighbors");
+
+			return Promise.resolve({ metadataId: "meta-1", episodeId: "episode-1", previous: null, next: null });
+		},
+	},
+	subtitles: {
+		list: () => {
+			backgroundCalls.push("subtitles");
+
+			return Promise.resolve({ data: [], page: 1, limit: 100, total: 0, totalPages: 0, hasMore: false });
 		},
 	},
 });
@@ -62,14 +140,24 @@ const playbackSessionModule = await import("@/client/hooks/use-playback-session"
 await mock.module("@/client/hooks/use-playback-session", () => {
 	return {
 		...playbackSessionModule,
-		usePlaybackSession: () => ({
-			data: { id: "session-1" },
-			isPending: false,
-			error: sessionError,
-			isFetching: false,
-			refetch: () => Promise.resolve(),
-			reconnect: () => undefined,
-		}),
+		usePlaybackSession: (
+			_id: string,
+			_capabilities: unknown,
+			_maxBitrate?: number,
+			_audioStreamIndex?: number,
+			options?: { enabled?: boolean },
+		) => {
+			sessionEnabled = options?.enabled ?? true;
+
+			return {
+				data: sessionError === null ? { id: "session-1" } : undefined,
+				isPending: false,
+				error: sessionError,
+				isFetching: false,
+				refetch: () => Promise.resolve(),
+				reconnect: () => undefined,
+			};
+		},
 	};
 });
 
@@ -81,8 +169,14 @@ await mock.module("./hooks/use-client-capabilities", () => ({
 	useClientCapabilities: () => ({}),
 }));
 
-function StubAppPlayer() {
-	return <div data-testid="player" />;
+function StubAppPlayer(props: { title?: string; progress?: { position?: number } | null }) {
+	return (
+		<div
+			data-testid="player"
+			data-title={props.title}
+			data-progress-position={props.progress?.position === undefined ? undefined : String(props.progress.position)}
+		/>
+	);
 }
 
 await mock.module("./app-player", () => ({
@@ -98,7 +192,8 @@ await mock.module("./components/cinema-pre-roll-overlay", () => ({
 }));
 
 const { default: PlayerByIdPage } = await import("@/pages/player/player-page");
-const { playbackViewQueryOptions } = await import("@/client/hooks/use-playback-session");
+const { playerMediaFileQueryOptions } = await import("@/client/hooks/use-player-queries");
+const { playbackMediaFileFields, playbackMetadataFields } = await import("@/client/utils/fields");
 
 function renderPlayer(client: QueryClient) {
 	return render(
@@ -108,11 +203,26 @@ function renderPlayer(client: QueryClient) {
 	);
 }
 
-afterEach(() => {
-	viewFails = false;
-	viewCalls = 0;
+function resetState() {
+	mediaImpl = () => Promise.resolve(MEDIA);
+	metadataImpl = () => Promise.resolve(METADATA);
+	progressImpl = () => Promise.resolve(PROGRESS);
+	mediaCalls = 0;
+	metadataCalls = 0;
+	progressCalls = 0;
+	mediaQueries = [];
+	metadataQueries = [];
+	progressQueries = [];
+	backgroundCalls = [];
 	preferencesFailedWithData = false;
 	sessionError = null;
+	sessionEnabled = false;
+}
+
+resetState();
+
+afterEach(() => {
+	resetState();
 	cleanup();
 });
 
@@ -122,8 +232,8 @@ afterAll(() => {
 });
 
 describe("player page gates", () => {
-	test("a failed first read of the view shows the playback error with a retry, not endless preparing", async () => {
-		viewFails = true;
+	test("a failed first read of the media file shows the playback error with a retry, not endless preparing", async () => {
+		mediaImpl = () => Promise.reject(new Error("media offline"));
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const view = renderPlayer(client);
 
@@ -131,14 +241,29 @@ describe("player page gates", () => {
 		expect(view.queryByText("Preparing playback…")).toBeNull();
 		expect(view.queryByTestId("player")).toBeNull();
 
-		const callsBefore = viewCalls;
-		viewFails = false;
+		const callsBefore = mediaCalls;
+		mediaImpl = () => Promise.resolve(MEDIA);
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
-		await waitFor(() => expect(viewCalls).toBeGreaterThan(callsBefore));
+		await waitFor(() => expect(mediaCalls).toBeGreaterThan(callsBefore));
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+	});
+
+	test("a failed title read surfaces the retryable error instead of endless preparing", async () => {
+		metadataImpl = () => Promise.reject(new Error("metadata offline"));
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByText("Could not start playback")).toBeTruthy());
+		expect(view.queryByText("Preparing playback…")).toBeNull();
+
+		const callsBefore = metadataCalls;
+		metadataImpl = () => Promise.resolve(METADATA);
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(metadataCalls).toBeGreaterThan(callsBefore));
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
 	});
 
 	test("an administrator-terminated session shows the translated title, never the server's English message", async () => {
-		viewFails = true;
 		sessionError = new ReelVaultError(
 			403,
 			"Forbidden",
@@ -154,17 +279,60 @@ describe("player page gates", () => {
 		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
 	});
 
-	test("a failed refetch of the view and preferences keeps the mounted player", async () => {
+	test("starts only the start-blocking wave and mounts the player once media, title and progress are ready", async () => {
+		const mediaDeferred = Promise.withResolvers<unknown>();
+		const progressDeferred = Promise.withResolvers<unknown>();
+		mediaImpl = () => mediaDeferred.promise;
+		progressImpl = () => progressDeferred.promise;
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByText("Preparing playback…")).toBeTruthy());
+		expect(mediaCalls).toBe(1);
+		expect(mediaQueries).toEqual([{ fields: playbackMediaFileFields, include: ["streams"] }]);
+		expect(metadataCalls).toBe(0);
+		expect(progressCalls).toBe(0);
+		expect(sessionEnabled).toBe(false);
+		expect(view.queryByTestId("player")).toBeNull();
+
+		await act(async () => {
+			mediaDeferred.resolve(MEDIA);
+			await Promise.resolve();
+		});
+
+		await waitFor(() => expect(metadataCalls).toBe(1));
+		await waitFor(() => expect(progressCalls).toBe(1));
+		expect(progressQueries).toEqual([{ metadataId: "meta-1", include: ["fileProgress"] }]);
+		expect(metadataQueries).toEqual([{ fields: playbackMetadataFields }]);
+		expect(sessionEnabled).toBe(false);
+		expect(view.queryByTestId("player")).toBeNull();
+		expect(backgroundCalls).toEqual([]);
+
+		await act(async () => {
+			progressDeferred.resolve(PROGRESS);
+			await Promise.resolve();
+		});
+
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+		expect(sessionEnabled).toBe(true);
+		expect(view.getByTestId("player").getAttribute("data-title")).toBe("Test Film");
+		expect(view.getByTestId("player").getAttribute("data-progress-position")).toBe("30");
+		expect(backgroundCalls).toEqual([]);
+	});
+
+	test("a failed refetch of the media file and preferences keeps the mounted player", async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const view = renderPlayer(client);
 
 		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+		const callsBefore = mediaCalls;
 
-		viewFails = true;
+		mediaImpl = () => Promise.reject(new Error("media offline"));
 		preferencesFailedWithData = true;
 		await act(async () => {
-			await client.invalidateQueries({ queryKey: playbackViewQueryOptions("file-1").queryKey });
+			await client.invalidateQueries({ queryKey: playerMediaFileQueryOptions("file-1").queryKey });
 		});
+		expect(mediaCalls).toBeGreaterThan(callsBefore);
 		// The preferences flag flips on the same render pass via the hook mock
 		// only after a state change; force one by re-rendering under the same client.
 		view.rerender(

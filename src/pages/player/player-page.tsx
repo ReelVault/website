@@ -1,10 +1,15 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
-import { playbackViewQueryOptions, usePlaybackSession } from "@/client/hooks/use-playback-session";
+import { usePlaybackSession } from "@/client/hooks/use-playback-session";
+import {
+	selectFilePlaybackProgress,
+	usePlayerFileProgress,
+	usePlayerMediaFile,
+	usePlayerMetadata,
+} from "@/client/hooks/use-player-queries";
 import { usePlaybackPreRoll } from "@/client/hooks/use-plugin-ui";
 import { useProfilePreferences } from "@/client/hooks/use-profiles";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -59,8 +64,83 @@ function shouldInitializeState(hasInitialized: boolean, isInitialDataLoading: bo
 	return !(hasInitialized || isInitialDataLoading);
 }
 
-function isPlaybackDataLoading(profileLoading: boolean, preferencesLoading: boolean, viewPending: boolean): boolean {
-	return profileLoading || preferencesLoading || viewPending;
+function isPlaybackDataLoading(
+	profileLoading: boolean,
+	preferencesLoading: boolean,
+	mediaFilePending: boolean,
+	metadataPending: boolean,
+	progressPending: boolean,
+): boolean {
+	return profileLoading || preferencesLoading || mediaFilePending || metadataPending || progressPending;
+}
+
+function hasStartBlockingError(queries: ReadonlyArray<{ isError: boolean; data: unknown }>): boolean {
+	return queries.some((query) => query.isError && query.data === undefined);
+}
+
+function isPlayerStartDataLoading(input: {
+	isProfileLoading: boolean;
+	isPreferencesLoading: boolean;
+	mediaFilePending: boolean;
+	metadataId: string | undefined;
+	metadataPending: boolean;
+	isProgressReady: boolean;
+}): boolean {
+	return isPlaybackDataLoading(
+		input.isProfileLoading,
+		input.isPreferencesLoading,
+		input.mediaFilePending,
+		Boolean(input.metadataId) && input.metadataPending,
+		Boolean(input.metadataId) && !input.isProgressReady,
+	);
+}
+
+function isPlayerStartDataReady(hasMediaFile: boolean, hasMetadata: boolean, isProgressReady: boolean): boolean {
+	return hasMediaFile && hasMetadata && isProgressReady;
+}
+
+function canStartPlaybackSession(
+	hasInitialized: boolean,
+	mediaFileId: string,
+	capabilities: unknown,
+	startDataReady: boolean,
+	preRollActive: boolean,
+): boolean {
+	return hasInitialized && Boolean(mediaFileId) && Boolean(capabilities) && startDataReady && !preRollActive;
+}
+
+/** Start-blocking player reads, mounted once per media file; the progress query freezes after its snapshot. */
+function usePlayerStartData(mediaFileId: string) {
+	const [progressSnapshotTaken, setProgressSnapshotTaken] = useState(false);
+	const mediaFileQuery = usePlayerMediaFile(mediaFileId);
+	const metadataId = mediaFileQuery.data?.metadataId;
+	const metadataQuery = usePlayerMetadata(metadataId ?? "");
+	const progressQuery = usePlayerFileProgress(metadataId ?? "", { enabled: !progressSnapshotTaken });
+	const isProgressReady = isDefined(progressQuery.data) && !progressQuery.isFetching;
+	if (!progressSnapshotTaken && isProgressReady) setProgressSnapshotTaken(true);
+	usePageTitle(metadataQuery.data?.title);
+
+	return { mediaFileQuery, metadataQuery, progressQuery, metadataId, isProgressReady };
+}
+
+function retryStartBlockingReads({
+	profilePreferencesQuery,
+	sessionQuery,
+	mediaFileQuery,
+	metadataQuery,
+	progressQuery,
+	hasMetadata,
+}: {
+	profilePreferencesQuery: { refetch: () => Promise<unknown> };
+	sessionQuery: { refetch: () => Promise<unknown> };
+	mediaFileQuery: { refetch: () => Promise<unknown> };
+	metadataQuery: { refetch: () => Promise<unknown> };
+	progressQuery: { refetch: () => Promise<unknown> };
+	hasMetadata: boolean;
+}): void {
+	const reads = [profilePreferencesQuery.refetch(), sessionQuery.refetch(), mediaFileQuery.refetch()];
+	if (hasMetadata) reads.push(metadataQuery.refetch(), progressQuery.refetch());
+	detach(() => Promise.all(reads));
 }
 
 function isPreRollBlocking(
@@ -89,14 +169,6 @@ function errorSurface(error: unknown): { title: string; description: string; can
 	}
 
 	return { title: m.player_playback_start_failed(), description: m.user_check_server_connection(), canRetry: true };
-}
-
-function viewTitle(viewData: { metadata: { title?: string | null } }): string {
-	return viewData.metadata.title ?? "";
-}
-
-function viewChapters<T>(viewData: { chapters?: T[] | null }): T[] {
-	return viewData.chapters ?? [];
 }
 
 function resolvePendingChange(isFetching: boolean, changeKind: PendingChange): PendingChange | null {
@@ -168,11 +240,11 @@ export default function PlayerByIdPage() {
 	const profilePreferencesQuery = useProfilePreferences(profile?.id);
 	const clientCapabilities = useClientCapabilities();
 
-	// One composite request carries the session-init surface (progress, markers,
-	// subtitles, next-episode); the controller reads the same query — no
-	// duplicated fetches for those.
-	const viewQuery = useQuery({ ...playbackViewQueryOptions(id), enabled: Boolean(id) });
-	usePageTitle(viewQuery.data?.metadata.title);
+	// Start-blocking wave only: the media file + streams first, then the minimal
+	// title context and saved resume position (both keyed by its metadataId).
+	// Markers, chapters, subtitles, episode context, next episode and saved
+	// preferences mount with the controller after the session/player shell exists.
+	const { mediaFileQuery, metadataQuery, progressQuery, metadataId, isProgressReady } = usePlayerStartData(id);
 
 	const [hasInitializedState, setHasInitializedState] = useState(false);
 	// Quality choice persists locally (same scope as volume/muted) so it survives
@@ -188,9 +260,15 @@ export default function PlayerByIdPage() {
 	// What the next session fetch is for, so the overlay can say so instead of "changing quality".
 	const [changeKind, setChangeKind] = useState<PendingChange>("quality");
 
-	// The playback view carries the FULL media-file row — no separate getById.
-
-	const isInitialDataLoading = isPlaybackDataLoading(isProfileLoading, profilePreferencesQuery.isLoading, viewQuery.isPending);
+	const isStartDataReady = isPlayerStartDataReady(Boolean(mediaFileQuery.data), Boolean(metadataQuery.data), isProgressReady);
+	const isInitialDataLoading = isPlayerStartDataLoading({
+		isProfileLoading,
+		isPreferencesLoading: profilePreferencesQuery.isLoading,
+		mediaFilePending: mediaFileQuery.isPending,
+		metadataId,
+		metadataPending: metadataQuery.isPending,
+		isProgressReady,
+	});
 	// Latches once the initial data is in, so session creation stays enabled from then on.
 	// Adjusting state during render makes the flag true on the same render, not one commit later.
 	if (shouldInitializeState(hasInitializedState, isInitialDataLoading)) setHasInitializedState(true);
@@ -203,34 +281,38 @@ export default function PlayerByIdPage() {
 	const isPreRollActive = isPreRollBlocking(preRoll, hasPreRollFinished);
 
 	const sessionQuery = usePlaybackSession(id, clientCapabilities, maxBitrate, audioStreamIndex, {
-		enabled: hasInitializedState && Boolean(id) && Boolean(clientCapabilities) && !isPreRollActive,
+		enabled: canStartPlaybackSession(hasInitializedState, id, clientCapabilities, isStartDataReady, isPreRollActive),
 	});
 
 	if (shouldShowPreRoll(isPreRollActive, preRoll.entries.length)) {
 		return (
-			<CinemaPreRollOverlay
-				entries={preRoll.entries}
-				featureTitle={viewQuery.data?.metadata.title}
-				onDone={() => setHasPreRollFinished(true)}
-			/>
+			<CinemaPreRollOverlay entries={preRoll.entries} featureTitle={metadataQuery.data?.title} onDone={() => setHasPreRollFinished(true)} />
 		);
 	}
 
-	const retryPlayback = () => detach(() => Promise.all([profilePreferencesQuery.refetch(), sessionQuery.refetch(), viewQuery.refetch()]));
+	const retryPlayback = () =>
+		retryStartBlockingReads({
+			profilePreferencesQuery,
+			sessionQuery,
+			mediaFileQuery,
+			metadataQuery,
+			progressQuery,
+			hasMetadata: Boolean(metadataId),
+		});
 
-	// A failed first read of the playback view must surface as an error with a
-	// retry, not as endless "preparing playback": without data the loading gate
-	// below would stay true forever and the error state would never be reached.
-	if (viewQuery.isError && viewQuery.data === undefined) {
+	// A failed first read of a start-blocking resource must surface as an error
+	// with a retry, not as endless "preparing playback": without data the loading
+	// gate below would stay true forever and the error state would never be reached.
+	if (hasStartBlockingError([mediaFileQuery, metadataQuery, progressQuery])) {
 		return renderPlaybackError(sessionQuery.error, retryPlayback);
 	}
 
-	if (isInitialDataLoading || sessionQuery.isPending || !isDefined(viewQuery.data) || !id) {
+	if (isInitialDataLoading || sessionQuery.isPending || !isStartDataReady || !isDefined(mediaFileQuery.data) || !id) {
 		return <AppLoadingState label={m.player_preparing_playback()} className="bg-background min-h-screen" />;
 	}
 
-	// A failed refetch of the view or the preferences keeps the player mounted on
-	// the cached data instead of tearing down the session mid-playback.
+	// A failed refetch of the start-blocking resources or the preferences keeps
+	// the player mounted on the cached data instead of tearing down the session mid-playback.
 	if (
 		!(isDefined(profile) && isDefined(sessionQuery.data)) ||
 		hasQueryError(Boolean(profilePreferencesQuery.error), isDefined(profilePreferencesQuery.preferences))
@@ -238,11 +320,13 @@ export default function PlayerByIdPage() {
 		return renderPlaybackError(sessionQuery.error, retryPlayback);
 	}
 
+	const mediaFile = mediaFileQuery.data;
+
 	return (
 		<AppPlayer
 			mediaFileId={id}
-			mediaFile={viewQuery.data.mediaFile}
-			chapters={viewChapters(viewQuery.data)}
+			mediaFile={mediaFile}
+			progress={selectFilePlaybackProgress(progressQuery.data, id)}
 			session={sessionQuery.data}
 			resumePositionSeconds={resume}
 			onSessionExpired={sessionQuery.reconnect}
@@ -251,10 +335,10 @@ export default function PlayerByIdPage() {
 				setChangeKind,
 				setMaxBitrate,
 				setAudioStreamIndex,
-				audioStreams: viewQuery.data.mediaFile.audioStreams,
+				audioStreams: mediaFile.audioStreams,
 			})}
 			pendingChange={resolvePendingChange(sessionQuery.isFetching, changeKind)}
-			title={viewTitle(viewQuery.data)}
+			title={metadataQuery.data?.title ?? ""}
 			profileId={profile.id}
 			profilePreferences={profilePreferencesQuery.preferences}
 		/>

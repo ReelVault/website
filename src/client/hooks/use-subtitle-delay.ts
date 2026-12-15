@@ -1,11 +1,10 @@
-import type { PlaybackViewResponse } from "@reelvault/sdk";
 import type { MediaFilePreferences, SeriesPreferences } from "@reelvault/sdk/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SubtitleDelayRequest } from "@/pages/player/utils/player-subtitle-delay";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { playbackSessionKeys, subtitleDelayKeys } from "../utils/query-keys";
+import { subtitleDelayKeys } from "../utils/query-keys";
 
 type SavedDelay = MediaFilePreferences | SeriesPreferences;
 
@@ -18,12 +17,20 @@ interface SubtitleDelayMutationVariables {
 interface SubtitleDelayContext {
 	queryKey: readonly unknown[];
 	previousDelay: SavedDelay | undefined;
-	viewKey: readonly unknown[];
-	previousView: PlaybackViewResponse | undefined;
 }
 
 function delayKey(target: SubtitleDelayRequest) {
 	return target.scope === "file" ? subtitleDelayKeys.file(target.id) : subtitleDelayKeys.series(target.id);
+}
+
+/** One file's effective subtitle shift (`MediaFilePreferences.subtitleDelayMs` includes the series fallback). */
+const mediaFileSubtitleDelayQueryOptions = (mediaFileId: string) => ({
+	queryKey: subtitleDelayKeys.file(mediaFileId),
+	queryFn: () => reelvault.me.getMediaFilePreferences(mediaFileId),
+});
+
+export function useMediaFileSubtitleDelay(mediaFileId: string) {
+	return useQuery(mediaFileSubtitleDelayQueryOptions(mediaFileId));
 }
 
 /**
@@ -32,10 +39,7 @@ function delayKey(target: SubtitleDelayRequest) {
  */
 export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null) {
 	const queryClient = useQueryClient();
-	const fileDelay = useQuery({
-		queryKey: subtitleDelayKeys.file(mediaFileId),
-		queryFn: () => reelvault.me.getMediaFilePreferences(mediaFileId),
-	});
+	const fileDelay = useMediaFileSubtitleDelay(mediaFileId);
 	const seriesDelay = useQuery({
 		queryKey: subtitleDelayKeys.series(metadataId ?? ""),
 		queryFn: () => reelvault.me.getSeriesPreferences(metadataId ?? ""),
@@ -51,27 +55,17 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 		},
 		onMutate: async ({ target, fallbackMs }): Promise<SubtitleDelayContext> => {
 			const queryKey = delayKey(target);
-			const viewKey = playbackSessionKeys.playbackView(mediaFileId);
-			await Promise.all([queryClient.cancelQueries({ queryKey }), queryClient.cancelQueries({ queryKey: viewKey })]);
+			await queryClient.cancelQueries({ queryKey });
 
 			const previousDelay = queryClient.getQueryData<SavedDelay>(queryKey);
-			const previousView = queryClient.getQueryData<PlaybackViewResponse>(viewKey);
 			const nextDelayMs = target.delayMs ?? fallbackMs;
 			queryClient.setQueryData<SavedDelay>(queryKey, (previous) => (previous ? { ...previous, subtitleDelayMs: nextDelayMs } : previous));
-			// Only a file override changes this file's effective shift directly; a series
-			// change is picked up by the refetch below, which applies the server's fallback rules.
-			if (target.scope === "file") {
-				queryClient.setQueryData<PlaybackViewResponse>(viewKey, (previous) =>
-					previous ? { ...previous, subtitleDelayMs: nextDelayMs } : previous,
-				);
-			}
 
-			return { queryKey, previousDelay, viewKey, previousView };
+			return { queryKey, previousDelay };
 		},
 		onError: (error, _variables, context) => {
 			if (context) {
 				queryClient.setQueryData(context.queryKey, context.previousDelay);
-				queryClient.setQueryData(context.viewKey, context.previousView);
 			}
 			toastError(m.player_subtitle_delay_save_failed(), error, m.common_network_error());
 		},
@@ -79,10 +73,11 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 			queryClient.setQueryData<SavedDelay>(delayKey(target), saved);
 		},
 		onSettled: async (_saved, _error, { target }) => {
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: delayKey(target) }),
-				queryClient.invalidateQueries({ queryKey: playbackSessionKeys.playbackView(mediaFileId) }),
-			]);
+			// A series write changes this file's effective shift through the server fallback,
+			// so the file read revalidates as well (the same key for a file write).
+			const fileKey = subtitleDelayKeys.file(mediaFileId);
+			const keys = target.scope === "series" ? [delayKey(target), fileKey] : [delayKey(target)];
+			await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 		},
 	});
 

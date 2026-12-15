@@ -31,6 +31,7 @@ function makeItem(dismissedAt?: string): ContinueWatchingItem {
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
+		pinned: false,
 		...(dismissedAt === undefined ? {} : { dismissedAt }),
 	};
 }

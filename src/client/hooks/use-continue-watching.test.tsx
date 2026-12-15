@@ -25,6 +25,7 @@ function makeItem(id: string, title: string): ContinueWatchingItem {
 		position: 30,
 		duration: 100,
 		progressPercent: 30,
+		pinned: false,
 		dismissedAt: null,
 	};
 }

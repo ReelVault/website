@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
+import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -490,6 +491,7 @@ function SubtitleTrackRow({ subtitle, selected, onSelect }: { subtitle: Subtitle
 
 function SubtitlesColumn({
 	visibleSubtitles,
+	isLoading,
 	selectedSubtitleId,
 	hiddenCount,
 	showIncompatible,
@@ -502,6 +504,7 @@ function SubtitlesColumn({
 	onSearch,
 }: {
 	visibleSubtitles: SubtitleOption[];
+	isLoading: boolean;
 	selectedSubtitleId: string | undefined;
 	hiddenCount: number;
 	showIncompatible: boolean;
@@ -556,6 +559,13 @@ function SubtitlesColumn({
 					</div>
 					<span>{m.common_disabled()}</span>
 				</button>
+
+				{isLoading && (
+					<div className="text-muted-foreground flex items-center gap-2 px-3 py-3 text-sm" aria-busy="true">
+						<Spinner aria-hidden="true" />
+						<span>{m.components_states_loading()}</span>
+					</div>
+				)}
 
 				{visibleSubtitles.map((subtitle) => (
 					<SubtitleTrackRow
@@ -850,6 +860,7 @@ export function PlayerAudioSubtitlesDialog({
 	const capabilities = useClientCapabilities();
 	const {
 		subtitles,
+		isSubtitlesLoading,
 		preferredSubtitleLanguages,
 		selectedSubtitleId,
 		setSelectedSubtitleId,
@@ -940,6 +951,7 @@ export function PlayerAudioSubtitlesDialog({
 							/>
 							<SubtitlesColumn
 								visibleSubtitles={visibleSubtitles}
+								isLoading={isSubtitlesLoading}
 								selectedSubtitleId={selectedSubtitleId}
 								hiddenCount={subtitleSplit.hiddenCount}
 								showIncompatible={showIncompatibleSubtitles}

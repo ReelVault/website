@@ -65,6 +65,8 @@ export const metadataKeys = {
 	mergeCandidates: (type: string, search?: string) => [...metadataKeys.all, "merge-candidates", type, search] as const,
 	adminEditor: (id: string) => [...metadataKeys.all, "admin-edit", id] as const,
 	imageOptions: (id: string, type: string) => [...metadataKeys.all, "image-options", id, type] as const,
+	/** The minimal title context a player starts with (a different fields shape from `byId`). */
+	player: (id: string) => [...metadataKeys.all, "player", id] as const,
 };
 
 export const searchKeys = {
@@ -98,7 +100,6 @@ export const watchlistKeys = {
 
 export const playbackSessionKeys = {
 	all: ["playback-sessions"] as const,
-	playbackView: (id: string) => [...playbackSessionKeys.all, "view-composite", id] as const,
 	mine: () => [...playbackSessionKeys.all, "mine"] as const,
 	diagnostics: (sessionId: string) => [...playbackSessionKeys.all, sessionId, "diagnostics"] as const,
 	transcodeProgress: (sessionId: string) => [...playbackSessionKeys.all, sessionId, "transcode-progress"] as const,
@@ -116,6 +117,8 @@ export const mePlaybackKeys = {
 	suggestionsBatch: (metadataIds: readonly string[]) => [...mePlaybackKeys.suggestionsAll(), "batch", metadataIds] as const,
 	progress: (metadataId: string) => [...mePlaybackKeys.all, "progress", metadataId] as const,
 	progressAll: () => [...mePlaybackKeys.all, "progress"] as const,
+	/** The `include=fileProgress` shape the player reads once for its starting resume position. */
+	fileProgress: (metadataId: string) => [...mePlaybackKeys.progressAll(), "file-progress", metadataId] as const,
 	/**
 	 * The one shared entry holding every mounted card's profile state (`Record<metadataId, MetadataState>`),
 	 * fed by a single batched `GET /metadata?include=state` request. Nested under `progressAll` so every
@@ -138,6 +141,8 @@ export const subtitleDelayKeys = {
 export const subtitleKeys = {
 	all: ["subtitles"] as const,
 	content: (subtitleId: string | undefined) => [...subtitleKeys.all, "content", subtitleId] as const,
+	/** Every subtitle track of one media file (the player's background track list). */
+	byMediaFile: (mediaFileId: string) => [...subtitleKeys.all, "media-file", mediaFileId] as const,
 	adminAll: () => [...subtitleKeys.all, "admin"] as const,
 	admin: (params: {
 		page: number;
@@ -244,6 +249,10 @@ export const mediaKeys = {
 	firstByMetadata: (metadataId: string | null | undefined) => ["media-files", "first-by-metadata", metadataId] as const,
 	firstByEpisode: (episodeId: string | null | undefined) => ["media-files", "first-by-episode", episodeId] as const,
 	technical: (mediaFileId: string | null | undefined) => ["media-files", mediaFileId, "technical"] as const,
+	/** The playback shell read: core file fields plus the `include=streams` fragment. */
+	playback: (mediaFileId: string) => ["media-files", mediaFileId, "playback"] as const,
+	markers: (mediaFileId: string) => ["media-files", mediaFileId, "markers"] as const,
+	chapters: (mediaFileId: string) => ["media-files", mediaFileId, "chapters"] as const,
 	artifacts: (mediaFileId?: string) => ["media-files", mediaFileId, "artifacts"] as const,
 	artifactContent: (mediaFileId?: string, artifactId?: string) => ["media-files", mediaFileId, "artifacts", artifactId, "vtt"] as const,
 	adminFiles: (params?: {
@@ -433,6 +442,8 @@ export const discoveryKeys = {
 
 export const episodeKeys = {
 	all: ["episodes"] as const,
+	/** One episode by id with the `include=mediaFiles` fragment (player episode context). */
+	byId: (episodeId: string) => [...episodeKeys.all, "by-id", episodeId] as const,
 	bySeason: (seasonId: string | null, params?: { page?: number; limit?: number }) =>
 		params ? ([...episodeKeys.all, seasonId, params] as const) : ([...episodeKeys.all, seasonId] as const),
 	byMetadata: (metadataId: string, limit?: number) =>

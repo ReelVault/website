@@ -1,14 +1,15 @@
-import type { CollectionSortMode, MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { CollectionSortMode, MediaMarker, PlaybackCommand, PlaybackProgressItem, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { reelvault } from "@/client/client";
 import { COLLECTION_ITEMS_SORT, useCollectionDetails } from "@/client/hooks/use-collections";
+import { useEpisodeNeighbors } from "@/client/hooks/use-episode-navigation";
 import { savePlaybackProgress, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
-import { playbackViewQueryOptions } from "@/client/hooks/use-playback-session";
 import {
 	seekPlaybackSession,
 	usePlaybackDiagnostics,
@@ -18,9 +19,17 @@ import {
 	useTranscodeFinishedNotice,
 	useTranscodeProgress,
 } from "@/client/hooks/use-player-playback";
+import {
+	usePlayerChapters,
+	usePlayerEpisode,
+	usePlayerMarkers,
+	usePlayerMetadata,
+	usePlayerSubtitles,
+} from "@/client/hooks/use-player-queries";
 import { writeProfilePreferencesPatch } from "@/client/hooks/use-profiles";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { useSeasons } from "@/client/hooks/use-seasons";
+import { useMediaFileSubtitleDelay } from "@/client/hooks/use-subtitle-delay";
 import { episodeKeys, mePlaybackKeys, playbackSessionKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
 import { useInterval } from "@/hooks/use-interval";
 import { detach, noopCleanup } from "@/lib/detach";
@@ -43,7 +52,7 @@ import {
 	setElementPlaybackRate,
 	syncMediaElementSettings,
 } from "../utils/player-audio-boost";
-import { resolveNextEpisode, toCurrentEpisodeInfo, toNextEpisodeInfo } from "../utils/player-next-episode";
+import { releaseYearOf, resolveNextEpisode, toCurrentEpisodeInfo, toNextEpisodeSuggestion } from "../utils/player-next-episode";
 import {
 	getStoredMuted,
 	getStoredPlaybackRate,
@@ -57,9 +66,11 @@ import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionO
 import type { PlayerTimeStore } from "../utils/player-time-store";
 import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek, sessionTerminatedMessage } from "../utils/player-utils";
 
-// Same for "no markers" — applyTime/markersValue must not get fresh identities
-// on every controller render.
+// Stable identities for empty background resource reads — applyTime/markersValue
+// must not get fresh identities on every controller render.
 const EMPTY_MEDIA_MARKERS: MediaMarker[] = [];
+const EMPTY_SUBTITLES: SubtitleOption[] = [];
+const EMPTY_CHAPTERS: MediaFileChapter[] = [];
 
 /** Volume/mute/playback-rate slice owned by the provider (PlayerVolumeContext). */
 export interface PlayerVolumeState {
@@ -171,10 +182,6 @@ function nextMovieItemIn<T>(isCollectionMode: boolean, items: T[], currentIndex:
 
 function resolveSubtitleLanguage(preferences: { subtitleLanguage?: string | null } | undefined): string {
 	return preferences?.subtitleLanguage ?? "en";
-}
-
-function viewMarkers(viewData: { markers?: MediaMarker[] | null } | undefined): MediaMarker[] {
-	return viewData?.markers ?? EMPTY_MEDIA_MARKERS;
 }
 
 function resolveResumeSource(
@@ -348,6 +355,7 @@ export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null
 export function usePlayerController({
 	mediaFileId,
 	mediaFile,
+	playbackProgress,
 	session,
 	sessionId,
 	resumePositionSeconds,
@@ -362,6 +370,7 @@ export function usePlayerController({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
+	playbackProgress: PlaybackProgressItem | null;
 	session: SessionQueueResponse;
 	sessionId: string;
 	/** Resume point from the server episode row the viewer selected, if any. */
@@ -515,9 +524,17 @@ export function usePlayerController({
 	// Queries & mutations
 	// -------------------------------------------------------------------------
 
-	const viewQuery = useQuery({ ...playbackViewQueryOptions(mediaFileId) });
-	// The playback view carries the profile's effective saved shift.
-	const savedSubtitleDelayMs = viewQuery.data?.subtitleDelayMs;
+	// Background resource reads: the controller mounts only after the player
+	// shell/session exists, so none of these block the first frame.
+	const metadataQuery = usePlayerMetadata(mediaFile.metadataId);
+	const delayQuery = useMediaFileSubtitleDelay(mediaFileId);
+	const subtitlesQuery = usePlayerSubtitles(mediaFileId);
+	const markersQuery = usePlayerMarkers(mediaFileId);
+	const chaptersQuery = usePlayerChapters(mediaFileId);
+	const episodeQuery = usePlayerEpisode(mediaFile.episodeId);
+	const neighborsQuery = useEpisodeNeighbors(mediaFile.metadataId, mediaFile.episodeId, { enabled: Boolean(mediaFile.episodeId) });
+	// The file preferences read carries the profile's effective saved shift.
+	const savedSubtitleDelayMs = delayQuery.data?.subtitleDelayMs;
 	const [lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs] = useState(savedSubtitleDelayMs);
 	adoptSavedSubtitleOffset(savedSubtitleDelayMs, lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs, setSubtitleOffset);
 	// TV-series-only data: the hook keys off episodeId, so movies skip it.
@@ -548,9 +565,9 @@ export function usePlayerController({
 		transcodedRangesRef.current = EMPTY_BUFFERED_RANGES;
 	}, [queryClient, sessionId]);
 
-	// Memoized so effect dependencies and query consumers keep a stable identity
-	// while the view query holds no data (a fresh [] per render would re-fire effects).
-	const subtitles = useMemo(() => viewQuery.data?.subtitles ?? [], [viewQuery.data?.subtitles]);
+	// The stable empty array keeps effect dependencies from re-firing before the
+	// background subtitle list arrives.
+	const subtitles: SubtitleOption[] = subtitlesQuery.data ?? EMPTY_SUBTITLES;
 	const selectedSubtitle = subtitles.find((subtitle) => subtitle.id === selectedSubtitleId);
 
 	// One selection path for the dialog, the keyboard shortcuts and subtitle downloads:
@@ -623,37 +640,38 @@ export function usePlayerController({
 
 	// -------------------------------------------------------------------------
 	// Markers & playhead writes — applyTime must exist before the seek/restore
-	// paths below because every time transition routes through it. Defined as a
-	// stable callback (markers identity is stable) so it can be listed in effect
-	// and callback dependencies without re-firing them.
+	// paths below because every time transition routes through it. Markers are a
+	// background read, so applyTime reads them through a ref to keep its identity
+	// stable and avoid re-firing the guarded seek/resume effects when they arrive.
 	// -------------------------------------------------------------------------
 
-	// Markers ride the playback view (session-init composite) — no separate fetch.
-	const markers = viewMarkers(viewQuery.data);
+	const markers = markersQuery.data ?? EMPTY_MEDIA_MARKERS;
+	const markersRef = useRef<MediaMarker[]>(EMPTY_MEDIA_MARKERS);
+	useEffect(() => {
+		markersRef.current = markers;
+	}, [markers]);
 
 	const applyTime = useCallback(
 		(absoluteTime: number) => {
 			currentTimeRef.current = absoluteTime;
 			timeStore.set(absoluteTime);
-			const nextMarkerId = markers.find((marker) => absoluteTime >= marker.startSeconds && absoluteTime < marker.endSeconds)?.id ?? null;
+			const nextMarkerId =
+				markersRef.current.find((marker) => absoluteTime >= marker.startSeconds && absoluteTime < marker.endSeconds)?.id ?? null;
 			if (nextMarkerId !== activeMarkerIdRef.current) {
 				activeMarkerIdRef.current = nextMarkerId;
 				setActiveMarkerId(nextMarkerId);
 			}
 		},
-		[markers, timeStore],
+		[timeStore],
 	);
 
 	// -------------------------------------------------------------------------
 	// Initial resume position
 	// -------------------------------------------------------------------------
 
-	// Server returns this file's playback status inside the playback view
-	// (session-init composite) — no separate progress fetch at open.
-	const playbackProgress = viewQuery.data?.progress;
+	// The start-blocking progress read already resolved before the shell mounted.
 	// An explicit episode choice carries the server's resume point; otherwise the
-	// playback view's saved position is the resume source. Rewind a little on
-	// resume so the viewer regains context; never past the start.
+	// saved position is the resume source. Rewind a little on resume so the viewer regains context; never past the start.
 	const { isNearEnd, selectedPosition, resumeRewind } = resolveResumeSource(
 		playbackProgress,
 		resumePositionSeconds,
@@ -1293,11 +1311,16 @@ export function usePlayerController({
 	const nextMovieSuggestionQuery = usePlaybackSuggestion(nextMovieItem?.id ?? "");
 	const nextMovieMediaFileId = nextMovieSuggestionQuery.data?.suggestion?.mediaFileId;
 
-	// Both the current episode and the next target are facts from the playback
-	// view (session-init composite) — the client never sorts the show to find them.
-	const currentEpisode = toCurrentEpisodeInfo(viewQuery.data?.episode, seasonsQuery.data?.data ?? []);
-	const serverNextEpisode = toNextEpisodeInfo(viewQuery.data?.nextEpisode);
-	const isNextEpisodeLoading = viewQuery.isPending;
+	// Both the current episode and the next target are facts the server owns —
+	// the client never sorts the show to find them. The episode's next neighbour
+	// comes from the episode-neighbors resource (effective order); getSeriesUpNext
+	// starts at the resume/first-unwatched point, so it stays the overlay's queue.
+	const currentEpisode = toCurrentEpisodeInfo(episodeQuery.data, seasonsQuery.data?.data ?? []);
+	const serverNextEpisode = toNextEpisodeSuggestion(neighborsQuery.data?.next, {
+		seriesTitle: metadataQuery.data?.title,
+		year: releaseYearOf(metadataQuery.data?.releaseDate),
+	});
+	const isNextEpisodeLoading = Boolean(mediaFile.episodeId) && neighborsQuery.isPending;
 
 	// Stable identity: the ref-sync effect below must not re-fire on unrelated renders.
 	const nextEpisode = useMemo(
@@ -1577,6 +1600,7 @@ export function usePlayerController({
 
 	const subtitlesValue = {
 		subtitles,
+		isSubtitlesLoading: subtitlesQuery.isPending,
 		selectedSubtitleId,
 		setSelectedSubtitleId,
 		selectedSubtitle,
@@ -1640,6 +1664,7 @@ export function usePlayerController({
 		diagnosticsData,
 		nextEpisode: nextEpisodeValue,
 		markers: markersValue,
+		chapters: chaptersQuery.data ?? EMPTY_CHAPTERS,
 		seasons: seasonsQuery.data?.data ?? [],
 	};
 }
