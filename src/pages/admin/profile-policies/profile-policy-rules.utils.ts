@@ -1,4 +1,5 @@
-import type { ProfilePolicyRuleDefinition, ProfilePolicyRules, ProfilePolicyRuleValue } from "@reelvault/sdk";
+import type { CorePolicyRuleKey, ProfilePolicyRuleDefinition, ProfilePolicyRules, ProfilePolicyRuleValue } from "@reelvault/sdk";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 
 export type RulesPatch = Record<string, ProfilePolicyRuleValue | null>;
@@ -79,26 +80,52 @@ interface RuleText {
 	description?: string;
 }
 
-/** Core rules are translated by key; plugin rules carry their own text; anything else shows its key. */
+const CORE_RULE_KEY_SET: ReadonlySet<string> = new Set(Object.values(CORE_POLICY_RULE_KEYS));
+
+function isCorePolicyRuleKey(key: string): key is CorePolicyRuleKey {
+	return CORE_RULE_KEY_SET.has(key);
+}
+
+/**
+ * Core rules are translated by key; plugin rules carry their own text; anything else shows its key.
+ * Typed by `CorePolicyRuleKey`, so a core key the SDK adds fails compilation here instead of silently
+ * falling back to showing its raw key in the editor.
+ */
+const CORE_RULE_TEXT = {
+	[CORE_POLICY_RULE_KEYS.restrictRatings]: () => ({
+		label: m.profile_policy_rule_restrict_ratings(),
+		description: m.profile_policy_rule_restrict_ratings_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.allowedRatings]: () => ({
+		label: m.profile_policy_rule_allowed_ratings(),
+		description: m.profile_policy_rule_allowed_ratings_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.includeUnrated]: () => ({
+		label: m.profile_policy_rule_include_unrated(),
+		description: m.profile_policy_rule_include_unrated_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.blockPlayback]: () => ({
+		label: m.profile_policy_rule_block_playback(),
+		description: m.profile_policy_rule_block_playback_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.blockDownloads]: () => ({
+		label: m.profile_policy_rule_block_downloads(),
+		description: m.profile_policy_rule_block_downloads_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.blockProfileCreation]: () => ({
+		label: m.profile_policy_rule_block_creation(),
+		description: m.profile_policy_rule_block_creation_desc(),
+	}),
+	[CORE_POLICY_RULE_KEYS.lockSwitching]: () => ({
+		label: m.profile_policy_rule_lock_switching(),
+		description: m.profile_policy_rule_lock_switching_desc(),
+	}),
+} satisfies Record<CorePolicyRuleKey, () => RuleText>;
+
 export function ruleText(rule: ProfilePolicyRuleDefinition): RuleText {
-	switch (rule.key) {
-		case "content.restrictRatings":
-			return { label: m.profile_policy_rule_restrict_ratings(), description: m.profile_policy_rule_restrict_ratings_desc() };
-		case "content.allowedRatings":
-			return { label: m.profile_policy_rule_allowed_ratings(), description: m.profile_policy_rule_allowed_ratings_desc() };
-		case "content.includeUnrated":
-			return { label: m.profile_policy_rule_include_unrated(), description: m.profile_policy_rule_include_unrated_desc() };
-		case "playback.block":
-			return { label: m.profile_policy_rule_block_playback(), description: m.profile_policy_rule_block_playback_desc() };
-		case "downloads.block":
-			return { label: m.profile_policy_rule_block_downloads(), description: m.profile_policy_rule_block_downloads_desc() };
-		case "profiles.blockCreation":
-			return { label: m.profile_policy_rule_block_creation(), description: m.profile_policy_rule_block_creation_desc() };
-		case "profiles.lockSwitching":
-			return { label: m.profile_policy_rule_lock_switching(), description: m.profile_policy_rule_lock_switching_desc() };
-		default:
-			return { label: rule.label ?? rule.key, ...(rule.description ? { description: rule.description } : {}) };
-	}
+	if (isCorePolicyRuleKey(rule.key)) return CORE_RULE_TEXT[rule.key]();
+
+	return { label: rule.label ?? rule.key, ...(rule.description ? { description: rule.description } : {}) };
 }
 
 /** Built-in templates are translated by id; a template the client does not know keeps the server's name. */

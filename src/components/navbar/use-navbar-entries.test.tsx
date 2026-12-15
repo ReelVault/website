@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { reelvault } from "@/client/client";
@@ -204,7 +205,7 @@ describe("viewer-driven navigation", () => {
 describe("profile-policy-menu", () => {
 	describe("navbar profile menu policy", () => {
 		test("exposes the active profile's policy from bootstrap", async () => {
-			const policy = { id: "policy-kids", name: "Junior", rules: { "playback.block": true } };
+			const policy = { id: "policy-kids", name: "Junior", rules: { [CORE_POLICY_RULE_KEYS.blockPlayback]: true } };
 			setViewer(
 				viewerFixture({
 					session: { ...SESSION, profile: { ...SESSION.profile, policy } },
@@ -217,7 +218,7 @@ describe("profile-policy-menu", () => {
 				expect(menu.result.current.policy).toEqual({
 					id: "policy-kids",
 					name: "Junior",
-					rules: { "playback.block": true },
+					rules: { [CORE_POLICY_RULE_KEYS.blockPlayback]: true },
 				}),
 			);
 		});

@@ -1,4 +1,5 @@
 import type { EffectiveProfilePolicy } from "@reelvault/sdk";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import { ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
@@ -12,10 +13,10 @@ export function NavbarProfilePolicyHint({ policy }: { policy: EffectiveProfilePo
 
 	const { rules } = policy;
 	const notes: string[] = [];
-	if (rules["content.restrictRatings"] === true) notes.push(m.profile_policy_hint_ratings_limited());
-	if (rules["playback.block"] === true) notes.push(m.profile_policy_hint_playback_blocked());
-	if (rules["downloads.block"] === true) notes.push(m.profile_policy_hint_downloads_blocked());
-	if (rules["profiles.blockCreation"] === true) notes.push(m.profile_policy_hint_creation_blocked());
+	if (rules[CORE_POLICY_RULE_KEYS.restrictRatings] === true) notes.push(m.profile_policy_hint_ratings_limited());
+	if (rules[CORE_POLICY_RULE_KEYS.blockPlayback] === true) notes.push(m.profile_policy_hint_playback_blocked());
+	if (rules[CORE_POLICY_RULE_KEYS.blockDownloads] === true) notes.push(m.profile_policy_hint_downloads_blocked());
+	if (rules[CORE_POLICY_RULE_KEYS.blockProfileCreation] === true) notes.push(m.profile_policy_hint_creation_blocked());
 
 	return (
 		<span className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-1.5 text-xs" title={m.profile_policy_hint_description()}>

@@ -1,4 +1,5 @@
 import type { ContentRatingCatalog, ProfilePolicyRuleDefinition, ProfilePolicyRuleValue } from "@reelvault/sdk";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -8,12 +9,10 @@ import { Switch } from "@/components/ui/switch";
 import { ruleText } from "../profile-policy-rules.utils";
 import { StringArrayRuleControl, type ValueSuggestion } from "./string-array-rule-control";
 
-const ALLOWED_RATINGS_KEY = "content.allowedRatings";
-
 type RuleText = ReturnType<typeof ruleText>;
 
 function ratingSuggestions(ratings: ContentRatingCatalog | undefined, rule: ProfilePolicyRuleDefinition): ValueSuggestion[] {
-	if (rule.key !== ALLOWED_RATINGS_KEY) return (rule.options ?? []).map((value) => ({ value }));
+	if (rule.key !== CORE_POLICY_RULE_KEYS.allowedRatings) return (rule.options ?? []).map((value) => ({ value }));
 	const counted = new Map((ratings?.ratings ?? []).map((item) => [item.value, item.titleCount] as const));
 	const scaleValues = (ratings?.scales ?? []).flatMap((scale) => scale.values);
 	const values = [...new Set([...scaleValues, ...counted.keys()])];
@@ -73,7 +72,7 @@ function StringArrayInput({
 			value={Array.isArray(value) ? value : []}
 			onChange={onChange}
 			suggestions={ratingSuggestions(ratings, rule)}
-			scales={rule.key === ALLOWED_RATINGS_KEY ? (ratings?.scales ?? []) : []}
+			scales={rule.key === CORE_POLICY_RULE_KEYS.allowedRatings ? (ratings?.scales ?? []) : []}
 			disabled={locked}
 		/>
 	);

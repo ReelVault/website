@@ -1,5 +1,6 @@
 import type { Profile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import { Link, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { Lock, Plus, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
@@ -51,7 +52,8 @@ export default function ProfilesSelectionPage() {
 		// Leaving a profile whose policy locks switching needs the target profile's
 		// PIN, unless the target runs under the same policy. No PIN on the target
 		// means there is no proof an adult could supply here.
-		const lockedOut = activeProfile?.policy.rules["profiles.lockSwitching"] === true && profile.policyId !== activeProfile.policyId;
+		const lockedOut =
+			activeProfile?.policy.rules[CORE_POLICY_RULE_KEYS.lockSwitching] === true && profile.policyId !== activeProfile.policyId;
 		if (lockedOut) {
 			if (!profile.hasPin) {
 				setSwitchError(translateByKey("profile.pin_required"));
