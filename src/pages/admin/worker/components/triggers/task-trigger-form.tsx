@@ -22,14 +22,12 @@ export function TaskTriggerForm({ onAdd, onCancel }: TaskTriggerFormProps) {
 	const [newTimeOfDay, setNewTimeOfDay] = useState("03:00");
 	const [newDayOfWeek, setNewDayOfWeek] = useState(1);
 	const [newIntervalHours, setNewIntervalHours] = useState(24);
-	const [newMaxRuntimeMinutes, setNewMaxRuntimeMinutes] = useState<number | undefined>();
 
 	const submitTrigger = () => {
 		// No id: the server assigns trigger ids, so a new trigger omits it and
 		// the save payload carries it only once the server has answered.
 		const newTrigger: TaskTrigger = {
 			type: newType,
-			maxRuntimeMinutes: newMaxRuntimeMinutes && newMaxRuntimeMinutes > 0 ? newMaxRuntimeMinutes : undefined,
 		};
 
 		if (newType === "daily") {
@@ -141,20 +139,6 @@ export function TaskTriggerForm({ onAdd, onCancel }: TaskTriggerFormProps) {
 							/>
 						</div>
 					)}
-
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor={`${id}-max-runtime`} tone="muted" size="xs">
-							{m.admin_workers_timeout_optional_min()}
-						</Label>
-						<Input
-							id={`${id}-max-runtime`}
-							type="number"
-							min={1}
-							placeholder={m.admin_workers_no_limit()}
-							value={newMaxRuntimeMinutes ?? ""}
-							onChange={(e) => setNewMaxRuntimeMinutes(e.target.value ? Number(e.target.value) : undefined)}
-						/>
-					</div>
 				</div>
 
 				<div className="flex items-center justify-end gap-2 pt-1">

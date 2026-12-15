@@ -35,6 +35,7 @@ describe("task trigger item accessible names", () => {
 			/>,
 		);
 
+		expect(view.container.textContent).not.toContain("Runtime limit");
 		const button = view.getByRole("button", { name: "Delete trigger Daily at 08:30" });
 		expect(button.getAttribute("aria-label")).toBe("Delete trigger Daily at 08:30");
 		expect(view.queryByRole("button", { name: "Delete trigger" })).toBeNull();
