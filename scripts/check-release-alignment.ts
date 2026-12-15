@@ -6,14 +6,14 @@
  *
  * For a release X.Y.Z the rules are:
  * - package.json `version` is X.Y.Z;
- * - the runtime contract (src/components/providers/api-contract.utils.ts) is X.Y.0;
- * - the build-time `apiContractVersion` (scripts/web-version-file.ts, written into dist/version.json) is X.Y.0;
+ * - the runtime contract (src/components/providers/api-contract.utils.ts,
+ *   which re-exports the SDK constant) is X.Y.0;
+ * - the build-time `apiContractVersion` (scripts/web-version-file.ts, written into dist/version.json) is the
+ *   same SDK constant, so it too must be X.Y.0 — the two can only drift from
+ *   the release together, never from each other;
  * - the @reelvault/sdk dependency is `^X.Y.<patch>` — any patch on the
  *   release's minor line, since SDK patch releases are fixes that do not
  *   move the `X.Y.0` contract.
- *
- * A `VITE_API_CONTRACT_VERSION` in the environment overrides the contract for
- * the build, so the check reads it the same way the build does.
  *
  * Usage: bun scripts/check-release-alignment.ts <X.Y.Z> [--root <dir>]
  */
@@ -127,7 +127,7 @@ export async function checkWebAlignment(root: string, release: string): Promise<
 		problems.push({ check: "api contract", message: `cannot load api-contract.utils.ts: ${describeError(error)}` });
 	}
 
-	const buildContract = webVersionFileFor(release, process.env.VITE_API_CONTRACT_VERSION).apiContractVersion;
+	const buildContract = webVersionFileFor(release).apiContractVersion;
 	if (buildContract !== contract) {
 		problems.push({
 			check: "build contract",

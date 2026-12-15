@@ -1,6 +1,10 @@
-import packageInfo from "../../../package.json";
+import { API_CONTRACT_VERSION as SDK_API_CONTRACT_VERSION } from "@reelvault/sdk/common/contract/version";
 
-const [contractMajor = "0", contractMinor = "0"] = packageInfo.version.split(".");
-
-/** The contract this build expects; the server publishes the same value in its bootstrap/health payload. It follows the minor release line, like the server's. */
-export const API_CONTRACT_VERSION: string = import.meta.env.VITE_API_CONTRACT_VERSION ?? `${contractMajor}.${contractMinor}.0`;
+/**
+ * The contract this build expects. The SDK owns the value (`1.7.0` with the
+ * 1.7 contract): the server publishes the same constant as `apiContractVersion`
+ * of `GET /server`, while `GET /health` reports the oldest contract it still
+ * answers. Deep import on purpose — the `@reelvault/sdk/common` barrel would
+ * pull every contract schema into the eager shell for one string.
+ */
+export const API_CONTRACT_VERSION: string = SDK_API_CONTRACT_VERSION;

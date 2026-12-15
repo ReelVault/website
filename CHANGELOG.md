@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The web UI takes its API contract from the SDK** — the contract version and build metadata come from the SDK's `API_CONTRACT_VERSION` (1.7.0) instead of the website's own package version, and the `VITE_API_CONTRACT_VERSION` override is gone; scheduled-task triggers added in the admin are saved without an id and the server assigns it.
 - **The player starts from essentials and fills in the rest in the background** — the player now reads the 1.7 resources: the file with streams, the title and resume progress gate the session start, while the episode, markers, chapters, subtitles, next episode and subtitle delay load after playback starts and never block the first frame. The subtitle dialog shows a loading row until the list arrives.
 - **Seasonal looks** - While a plugin runs a holiday event, the site is decorated (logo, top bar, hero, section titles, posters). Falling snow is hidden under reduced motion, and the player and TV mode stay undecorated.
 - **Library grids ask for posters only** — a library request names the poster as the only image kind, so the backdrops and logos of its titles are not sent.

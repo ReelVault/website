@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { AdminInfoPanel, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { safeUuid } from "@/utils/id-utils";
 import { TaskTriggerForm } from "./triggers/task-trigger-form";
 import { TaskTriggerItem } from "./triggers/task-trigger-item";
 import { getScheduledTaskMeta } from "./worker-utils";
@@ -17,9 +18,20 @@ interface TaskTriggersPanelProps {
 	isSaving?: boolean;
 }
 
+/**
+ * One editable row. `rowId` is local UI identity only (the server id when the
+ * trigger already has one, a fresh UUID otherwise); it is never sent — the
+ * save payload carries the bare triggers, and the server assigns ids to the
+ * ones that arrive without one.
+ */
+interface TriggerRow {
+	rowId: string;
+	trigger: TaskTrigger;
+}
+
 /** Inline trigger editor: no modal, changes are saved or cancelled inside the panel. */
 export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTriggersPanelProps) {
-	const [triggers, setTriggers] = useState<TaskTrigger[]>([]);
+	const [rows, setRows] = useState<TriggerRow[]>([]);
 	const [isAdding, setIsAdding] = useState(false);
 
 	// Re-seed on another task only: polling hands in a new task object for the same
@@ -28,25 +40,31 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 	if (task?.id !== syncedTaskId) {
 		setSyncedTaskId(task?.id);
 		if (task) {
-			setTriggers([...task.triggers]);
+			setRows(task.triggers.map((trigger) => ({ rowId: trigger.id ?? safeUuid(), trigger })));
 			setIsAdding(false);
 		}
 	}
 
 	if (!task) return null;
 
-	const handleDeleteTrigger = (triggerId: string) => {
-		setTriggers((previous) => previous.filter((trigger) => trigger.id !== triggerId));
+	// Delete by the row's local identity, not by trigger id: a trigger added
+	// in this panel has no server id yet, and filtering on `undefined` would
+	// remove every unsaved trigger at once.
+	const handleDeleteTrigger = (rowId: string) => {
+		setRows((previous) => previous.filter((row) => row.rowId !== rowId));
 	};
 
 	const handleAddTrigger = (trigger: TaskTrigger) => {
-		setTriggers((previous) => [...previous, trigger]);
+		setRows((previous) => [...previous, { rowId: safeUuid(), trigger }]);
 		setIsAdding(false);
 	};
 
 	const handleSaveAll = () => {
 		detach(async () => {
-			await onSave(task.id, triggers);
+			await onSave(
+				task.id,
+				rows.map((row) => row.trigger),
+			);
 			onClose();
 		});
 	};
@@ -60,7 +78,7 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 			<div className="flex flex-col gap-4">
 				<div className="border-border/40 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
 					<div>
-						<h4 className="text-foreground text-xs font-semibold">{m.admin_worker_configured_rules({ triggersCount: triggers.length })}</h4>
+						<h4 className="text-foreground text-xs font-semibold">{m.admin_worker_configured_rules({ triggersCount: rows.length })}</h4>
 						<p className="text-muted-foreground text-xs">{m.admin_worker_triggers_description()}</p>
 					</div>
 					{!isAdding && (
@@ -74,7 +92,7 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 				{isAdding && <TaskTriggerForm onAdd={handleAddTrigger} onCancel={() => setIsAdding(false)} />}
 
 				<div className="flex max-h-75 flex-col gap-2 overflow-y-auto pr-1">
-					{triggers.length === 0 ? (
+					{rows.length === 0 ? (
 						<AppEmptyState
 							icon={Clock}
 							title={m.admin_workers_no_triggers()}
@@ -91,7 +109,7 @@ export function TaskTriggersPanel({ task, onClose, onSave, isSaving }: TaskTrigg
 							}
 						/>
 					) : (
-						triggers.map((trigger) => <TaskTriggerItem key={trigger.id} trigger={trigger} onDelete={handleDeleteTrigger} />)
+						rows.map((row) => <TaskTriggerItem key={row.rowId} trigger={row.trigger} onDelete={() => handleDeleteTrigger(row.rowId)} />)
 					)}
 				</div>
 

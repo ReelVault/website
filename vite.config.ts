@@ -26,10 +26,7 @@ function webVersionPlugin(): Plugin {
 		name: "reelvault-web-version",
 		apply: "build",
 		closeBundle() {
-			writeFileSync(
-				new URL("./dist/version.json", import.meta.url),
-				JSON.stringify(webVersionFileFor(version, process.env.VITE_API_CONTRACT_VERSION)),
-			);
+			writeFileSync(new URL("./dist/version.json", import.meta.url), JSON.stringify(webVersionFileFor(version)));
 		},
 	};
 }

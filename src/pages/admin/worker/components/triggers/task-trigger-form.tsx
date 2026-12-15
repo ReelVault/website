@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
-import { safeUuid } from "@/utils/id-utils";
 import { DAYS_OF_WEEK } from "./trigger-utils";
 
 interface TaskTriggerFormProps {
@@ -26,8 +25,9 @@ export function TaskTriggerForm({ onAdd, onCancel }: TaskTriggerFormProps) {
 	const [newMaxRuntimeMinutes, setNewMaxRuntimeMinutes] = useState<number | undefined>();
 
 	const submitTrigger = () => {
+		// No id: the server assigns trigger ids, so a new trigger omits it and
+		// the save payload carries it only once the server has answered.
 		const newTrigger: TaskTrigger = {
-			id: safeUuid(),
 			type: newType,
 			maxRuntimeMinutes: newMaxRuntimeMinutes && newMaxRuntimeMinutes > 0 ? newMaxRuntimeMinutes : undefined,
 		};

@@ -132,6 +132,80 @@ describe("worker inline panels", () => {
 		expect(closed).toBe(1);
 	});
 
+	test("triggers without server ids delete by row, one at a time, and save without an id", async () => {
+		let closed = 0;
+		const unsavedTask: WorkerSummary = {
+			...task,
+			triggers: [
+				{ type: "daily", timeOfDay: "03:00" },
+				{ type: "daily", timeOfDay: "03:00" },
+			],
+		};
+		const view = render(
+			<TaskTriggersPanel
+				task={unsavedTask}
+				onClose={() => (closed += 1)}
+				onSave={(taskId, next) => {
+					saves.push({ taskId, triggers: next });
+
+					return Promise.resolve();
+				}}
+			/>,
+		);
+
+		expect(view.getByText("Configured rules (2)")).toBeTruthy();
+
+		fireEvent.click(view.getAllByRole("button", { name: "Delete trigger Daily at 03:00" })[0] as HTMLElement);
+		expect(view.getByText("Configured rules (1)")).toBeTruthy();
+
+		await act(async () => {
+			fireEvent.click(view.getByRole("button", { name: "Save schedule" }));
+			await Promise.resolve();
+		});
+
+		expect(saves).toEqual([{ taskId: "library-scan", triggers: [{ type: "daily", timeOfDay: "03:00" }] }]);
+		expect(saves[0]?.triggers[0] && "id" in saves[0].triggers[0]).toBe(false);
+		expect(closed).toBe(1);
+	});
+
+	test("a trigger added in the panel is saved without an id for the server to assign", async () => {
+		let closed = 0;
+		const view = render(
+			<TaskTriggersPanel
+				task={task}
+				onClose={() => (closed += 1)}
+				onSave={(taskId, next) => {
+					saves.push({ taskId, triggers: next });
+
+					return Promise.resolve();
+				}}
+			/>,
+		);
+
+		fireEvent.click(view.getByRole("button", { name: "Add trigger" }));
+		fireEvent.click(view.getByRole("button", { name: "Add rule" }));
+		expect(view.getByText("Configured rules (3)")).toBeTruthy();
+
+		await act(async () => {
+			fireEvent.click(view.getByRole("button", { name: "Save schedule" }));
+			await Promise.resolve();
+		});
+
+		expect(saves).toEqual([
+			{
+				taskId: "library-scan",
+				triggers: [
+					{ id: "trigger-1", type: "daily", timeOfDay: "03:00" },
+					{ id: "trigger-2", type: "interval", intervalMinutes: 60 },
+					{ type: "daily", timeOfDay: "03:00" },
+				],
+			},
+		]);
+		const added = saves[0]?.triggers[2];
+		expect(added && "id" in added).toBe(false);
+		expect(closed).toBe(1);
+	});
+
 	test("cancelling an inline trigger edit keeps the saved triggers untouched", () => {
 		let closed = 0;
 		const view = render(<TaskTriggersPanel task={task} onClose={() => (closed += 1)} onSave={() => Promise.resolve()} />);

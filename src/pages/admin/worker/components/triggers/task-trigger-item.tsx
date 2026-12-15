@@ -8,7 +8,8 @@ import { formatTriggerDescription, getTriggerIcon } from "./trigger-utils";
 
 interface TaskTriggerItemProps {
 	trigger: TaskTrigger;
-	onDelete: (id: string) => void;
+	/** Deletes this row; the parent owns the row's identity, since a not-yet-saved trigger has no server id. */
+	onDelete: () => void;
 }
 
 export function TaskTriggerItem({ trigger, onDelete }: TaskTriggerItemProps) {
@@ -41,7 +42,7 @@ export function TaskTriggerItem({ trigger, onDelete }: TaskTriggerItemProps) {
 				type="button"
 				variant="ghost"
 				size="icon-xs"
-				onClick={() => onDelete(trigger.id)}
+				onClick={() => onDelete()}
 				title={m.admin_worker_delete_trigger()}
 				aria-label={m.admin_worker_delete_trigger_named({ description })}
 			>

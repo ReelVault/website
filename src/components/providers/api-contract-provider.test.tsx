@@ -19,6 +19,7 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const { ReelVaultError } = await import("@reelvault/sdk/client");
 const { reelvault } = await import("@/client/client");
 const { API_CONTRACT_VERSION } = await import("@/components/providers/api-contract.utils");
+const { API_CONTRACT_VERSION: SDK_API_CONTRACT_VERSION } = await import("@reelvault/sdk/common/contract/version");
 const { ApiContractProvider } = await import("@/components/providers/api-contract-provider");
 
 overwriteGetLocale(() => "en");
@@ -79,7 +80,8 @@ registerDomSuite();
 const BANNER_TEXT = `This web UI (API ${API_CONTRACT_VERSION}) is older than the server (API ${NEWER_CONTRACT}). Some features may not work until it is updated.`;
 
 describe("API contract check", () => {
-	test("the page speaks the contract of its minor release line", () => {
+	test("the page speaks the SDK's current contract, the value GET /server reports", () => {
+		expect(API_CONTRACT_VERSION).toBe(SDK_API_CONTRACT_VERSION);
 		expect(API_CONTRACT_VERSION).toMatch(CONTRACT_LINE_PATTERN);
 	});
 
