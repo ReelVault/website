@@ -43,6 +43,17 @@ describe("details play button", () => {
 		expect(link.getAttribute("href")).toBe("/player/file-1");
 	});
 
+	test("the server suggestion resume point travels to the player", () => {
+		const view = render(
+			<DetailsPlayButton
+				decision={{ allowed: true }}
+				suggestion={{ type: "continue", mediaFileId: "file-1", resumePositionSeconds: 45 }}
+			/>,
+		);
+		const link = view.getByRole("link");
+		expect(link.getAttribute("href")).toBe("/player/file-1?resume=45");
+	});
+
 	test("an allowed decision with a pending suggestion renders nothing yet", () => {
 		const view = render(<DetailsPlayButton decision={{ allowed: true }} suggestionState="pending" />);
 		expect(view.container.textContent).toBe("");

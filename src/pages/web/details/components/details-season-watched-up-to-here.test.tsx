@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { EpisodeWithRelations } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /** The season action marks files only up to the last watched episode of the shown season. */
@@ -38,33 +38,22 @@ function renderAction(children: ReactNode) {
 	return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
 
-type Episode = EpisodeWithRelations;
+type Episode = EpisodeDetailsItem;
 
 function makeEpisode(id: string, number: number, fileId?: string): Episode {
-	const createdAt = "2026-01-01T00:00:00.000Z";
 	const file =
 		fileId === undefined
 			? []
 			: [
 					{
 						id: fileId,
-						bitRate: null,
-						createdAt,
 						duration: 600,
 						edition: null,
-						episodeId: id,
 						fileName: `${fileId}.mkv`,
 						formatName: null,
 						isDefault: true,
-						isEnabled: true,
-						libraryId: "library-1",
-						metadataId: "title-1",
-						movieId: null,
 						qualityTag: null,
-						size: 1000,
 						source: null,
-						sourceMtimeMs: null,
-						updatedAt: createdAt,
 					},
 				];
 
@@ -78,9 +67,7 @@ function makeEpisode(id: string, number: number, fileId?: string): Episode {
 		overview: null,
 		airDate: null,
 		imageId: null,
-		stableKey: `episode:${id}`,
-		createdAt,
-		updatedAt: createdAt,
+		preferredMediaFileId: fileId ?? null,
 		mediaFiles: file,
 	};
 }

@@ -221,6 +221,7 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 	"episodeNumber",
 	"absoluteNumber",
 	"airDate",
+	"preferredMediaFileId",
 	// Drawer rows read only identity/default/duration of each file — whole file rows (streams, paths) would ship for up to 500 episodes.
 	"mediaFiles.id",
 	"mediaFiles.isDefault",
@@ -288,6 +289,7 @@ export const episodeDetailsFields = defineFields<EpisodeWithRelations>()(
 	"episodeNumber",
 	"absoluteNumber",
 	"airDate",
+	"preferredMediaFileId",
 	"mediaFiles.id",
 	"mediaFiles.isDefault",
 	"mediaFiles.duration",

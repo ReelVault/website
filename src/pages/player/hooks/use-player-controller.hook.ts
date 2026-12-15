@@ -1,4 +1,4 @@
-import type { CollectionSortMode, MediaMarker, PlaybackCommand, PlaybackProgressItem, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { CollectionSortMode, MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +34,7 @@ import { episodeKeys, mePlaybackKeys, playbackSessionKeys, watchedHistoryKeys } 
 import { useInterval } from "@/hooks/use-interval";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { announcePlayerChange } from "../components/player-announcer.store";
@@ -141,19 +142,6 @@ function canAutoPlayAfterReload(userPlayIntent: boolean, isMounted: boolean, isT
 	return userPlayIntent && isMounted && !isTerminated;
 }
 
-function isNearEndOfFile(duration: number | null | undefined, position: number): boolean {
-	return Boolean(duration && duration > 0 && position >= duration - 5);
-}
-
-function resolveInitialPosition(
-	progress: { completed?: boolean } | null | undefined,
-	isNearEnd: boolean,
-	selectedPosition: number,
-	resumeRewind: number,
-): number {
-	return progress?.completed || isNearEnd ? 0 : Math.max(0, selectedPosition - resumeRewind);
-}
-
 function resolvePreferredSubtitleLanguages(language: string, fallback: string | null | undefined): string[] {
 	return [language, ...(fallback ?? "").split(",")]
 		.map((item) => item.trim().toLowerCase())
@@ -182,22 +170,6 @@ function nextMovieItemIn<T>(isCollectionMode: boolean, items: T[], currentIndex:
 
 function resolveSubtitleLanguage(preferences: { subtitleLanguage?: string | null } | undefined): string {
 	return preferences?.subtitleLanguage ?? "en";
-}
-
-function resolveResumeSource(
-	progress: { position?: number | null; completed?: boolean } | null | undefined,
-	resumePositionSeconds: number | undefined,
-	duration: number | null | undefined,
-	rewindSeconds: number | undefined,
-) {
-	const rawPosition = progress?.position ?? 0;
-
-	return {
-		rawPosition,
-		isNearEnd: isNearEndOfFile(duration, rawPosition),
-		selectedPosition: resumePositionSeconds ?? rawPosition,
-		resumeRewind: rewindSeconds ?? 0,
-	};
 }
 
 function resolveSortMode(data: { sortMode?: CollectionSortMode | null } | undefined): CollectionSortMode {
@@ -355,7 +327,6 @@ export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null
 export function usePlayerController({
 	mediaFileId,
 	mediaFile,
-	playbackProgress,
 	session,
 	sessionId,
 	resumePositionSeconds,
@@ -370,10 +341,9 @@ export function usePlayerController({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	playbackProgress: PlaybackProgressItem | null;
 	session: SessionQueueResponse;
 	sessionId: string;
-	/** Resume point from the server episode row the viewer selected, if any. */
+	/** Server-decided resume point (explicit episode choice, else the per-file playback status); absent starts at the beginning. */
 	resumePositionSeconds: number | undefined;
 	playbackConfigKey: string;
 	onSessionExpired: () => Promise<void>;
@@ -669,16 +639,11 @@ export function usePlayerController({
 	// Initial resume position
 	// -------------------------------------------------------------------------
 
-	// The start-blocking progress read already resolved before the shell mounted.
-	// An explicit episode choice carries the server's resume point; otherwise the
-	// saved position is the resume source. Rewind a little on resume so the viewer regains context; never past the start.
-	const { isNearEnd, selectedPosition, resumeRewind } = resolveResumeSource(
-		playbackProgress,
-		resumePositionSeconds,
-		mediaFile.duration,
-		profilePreferences?.resumeRewindSeconds,
-	);
-	const initialPosition = resolveInitialPosition(playbackProgress, isNearEnd, selectedPosition, resumeRewind);
+	// The start-blocking progress read already resolved before the shell mounted
+	// and the page hands over the server-decided resume point (its completion,
+	// near-end and compatible-version rules already applied there). The only
+	// local adjustment left is the viewer's own resume-rewind preference.
+	const initialPosition = resumePositionSeconds ? Math.max(0, resumePositionSeconds - (profilePreferences?.resumeRewindSeconds ?? 0)) : 0;
 
 	const initialPositionRef = useRef(initialPosition);
 	useEffect(() => {
@@ -1364,7 +1329,7 @@ export function usePlayerController({
 			navigate({
 				to: "/player/$id",
 				params: { id: cleanId },
-				search,
+				search: { ...search, ...resumePlaySearch(targetEpisode.resumePositionSeconds) },
 				replace: true,
 			}),
 		);

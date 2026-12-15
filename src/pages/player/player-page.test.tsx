@@ -17,9 +17,11 @@ overwriteGetLocale(() => "en");
 
 const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
+let searchResume: number | undefined;
+
 await mockRouter({
 	useParams: () => ({ id: "file-1" }),
-	useSearch: () => ({ resume: 0 }),
+	useSearch: () => ({ resume: searchResume }),
 });
 
 const TERMINATED_SERVER_TEXT = /Playback session was terminated/;
@@ -43,6 +45,7 @@ const PROGRESS = {
 		"file-1": {
 			status: "in_progress",
 			progress: { mediaFileId: "file-1", position: 30, duration: 120, completed: false, updatedAt: "2026-01-01T00:00:00.000Z" },
+			resumePositionSeconds: 45,
 		},
 	},
 };
@@ -169,12 +172,12 @@ await mock.module("./hooks/use-client-capabilities", () => ({
 	useClientCapabilities: () => ({}),
 }));
 
-function StubAppPlayer(props: { title?: string; progress?: { position?: number } | null }) {
+function StubAppPlayer(props: { title?: string; resumePositionSeconds?: number }) {
 	return (
 		<div
 			data-testid="player"
 			data-title={props.title}
-			data-progress-position={props.progress?.position === undefined ? undefined : String(props.progress.position)}
+			data-resume-position={props.resumePositionSeconds === undefined ? undefined : String(props.resumePositionSeconds)}
 		/>
 	);
 }
@@ -217,6 +220,7 @@ function resetState() {
 	preferencesFailedWithData = false;
 	sessionError = null;
 	sessionEnabled = false;
+	searchResume = undefined;
 }
 
 resetState();
@@ -316,8 +320,32 @@ describe("player page gates", () => {
 		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
 		expect(sessionEnabled).toBe(true);
 		expect(view.getByTestId("player").getAttribute("data-title")).toBe("Test Film");
-		expect(view.getByTestId("player").getAttribute("data-progress-position")).toBe("30");
+		expect(view.getByTestId("player").getAttribute("data-resume-position")).toBe("45");
 		expect(backgroundCalls).toEqual([]);
+	});
+
+	test("a server null resume starts the player from the beginning", async () => {
+		progressImpl = () =>
+			Promise.resolve({
+				...PROGRESS,
+				fileProgress: {
+					"file-1": { ...PROGRESS.fileProgress["file-1"], resumePositionSeconds: null },
+				},
+			});
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+		expect(view.getByTestId("player").getAttribute("data-resume-position")).toBeNull();
+	});
+
+	test("an explicit episode resume in the URL wins over the per-file server resume", async () => {
+		searchResume = 99;
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+		expect(view.getByTestId("player").getAttribute("data-resume-position")).toBe("99");
 	});
 
 	test("a failed refetch of the media file and preferences keeps the mounted player", async () => {

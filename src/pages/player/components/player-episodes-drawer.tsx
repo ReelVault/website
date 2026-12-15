@@ -18,6 +18,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
+import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
 import { usePlayerActions, usePlayerEpisodes, usePlayerInfo, usePlayerNextEpisode } from "../player-context";
 import { PlayerControlButton } from "./player-control-button";
 
@@ -376,7 +377,7 @@ function EpisodeItemList({
 		<div className="flex flex-col gap-2 pb-6">
 			{episodes.map((episode) => {
 				const files = episode.mediaFiles;
-				const defaultFile = files.find((f) => f.isDefault) ?? files[0];
+				const defaultFile = preferredEpisodeMediaFile(files, episode.preferredMediaFileId);
 				const targetMediaFileId = defaultFile?.id;
 				const isCurrent = episode.id === episodeId || targetMediaFileId === currentMediaFileId;
 				const progress = playback?.episodes?.[episode.id]?.progress;

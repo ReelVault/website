@@ -32,9 +32,15 @@ let suggestionsData: Array<{
 	inWatchlist: boolean;
 }> = [];
 let collectionItemsData: Array<{ id: string; title: string; overview: string | null; images: [] }> | undefined;
+let navigateCalls: Array<Record<string, unknown>> = [];
+let useServerPreferredFile = false;
 
 await mockRouter({
-	useNavigate: () => () => Promise.resolve(),
+	useNavigate: () => (to: Record<string, unknown>) => {
+		navigateCalls.push(to);
+
+		return Promise.resolve();
+	},
 	useSearch: () => ({ ...searchState.value }),
 });
 
@@ -118,7 +124,15 @@ await mock.module("@/client/hooks/use-episodes", () => ({
 								title: "First episode",
 								overview: null,
 								imageId: null,
-								mediaFiles: [{ id: "file-1", isDefault: true, duration: 600 }],
+								...(useServerPreferredFile
+									? {
+											preferredMediaFileId: "file-1b",
+											mediaFiles: [
+												{ id: "file-1", isDefault: true, duration: 600 },
+												{ id: "file-1b", isDefault: false, duration: 600 },
+											],
+										}
+									: { mediaFiles: [{ id: "file-1", isDefault: true, duration: 600 }] }),
 							},
 							{
 								id: "ep-2",
@@ -162,6 +176,8 @@ afterEach(() => {
 	suggestionsBatchCalls = 0;
 	suggestionsData = [];
 	collectionItemsData = undefined;
+	navigateCalls = [];
+	useServerPreferredFile = false;
 	cleanup();
 });
 afterAll(async () => {
@@ -184,6 +200,19 @@ describe("episodes drawer current row", () => {
 
 		expect(current?.getAttribute("aria-current")).toBe("true");
 		expect(other?.getAttribute("aria-current")).toBeNull();
+	});
+
+	test("selecting an episode navigates to the server preferred file, not the default flag", async () => {
+		useServerPreferredFile = true;
+		render(<PlayerEpisodesDrawer open onOpenChange={() => undefined} />, { wrapper: Wrapper });
+
+		const first = (await within(document.body).findAllByRole("button", { name: EPISODE_BUTTON_NAME })).find((button) =>
+			button.textContent.includes("First episode"),
+		);
+		fireEvent.click(first as HTMLElement);
+
+		await waitFor(() => expect(navigateCalls.length).toBeGreaterThan(0));
+		expect(navigateCalls[0]?.params).toEqual({ id: "file-1b" });
 	});
 
 	test("a failed episodes read shows an error with a retry, not an empty season", async () => {

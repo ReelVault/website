@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { usePlaybackSession } from "@/client/hooks/use-playback-session";
 import {
-	selectFilePlaybackProgress,
+	selectFileResumePositionSeconds,
 	usePlayerFileProgress,
 	usePlayerMediaFile,
 	usePlayerMetadata,
@@ -326,9 +326,8 @@ export default function PlayerByIdPage() {
 		<AppPlayer
 			mediaFileId={id}
 			mediaFile={mediaFile}
-			progress={selectFilePlaybackProgress(progressQuery.data, id)}
 			session={sessionQuery.data}
-			resumePositionSeconds={resume}
+			resumePositionSeconds={resume ?? selectFileResumePositionSeconds(progressQuery.data, id, mediaFile.duration) ?? undefined}
 			onSessionExpired={sessionQuery.reconnect}
 			settings={{ maxBitrate, audioStreamIndex }}
 			settingsActions={createSettingsActions({

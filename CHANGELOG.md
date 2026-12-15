@@ -2,6 +2,7 @@
 
 ### Features
 
+- **The player resumes and picks files as the server decides** — the player starts from the server's `resumePositionSeconds` on progress items, smart-play suggestions and next-episode neighbors instead of the raw saved progress and a local near-end guess (a saved position from a replaced file of another length is refused), and episode play buttons and the episodes drawer open the server's `preferredMediaFileId` instead of the default flag or first file; the old fallback remains only when those fields are absent.
 - **The web UI takes its API contract from the SDK** — the contract version and build metadata come from the SDK's `API_CONTRACT_VERSION` (1.7.0) instead of the website's own package version, and the `VITE_API_CONTRACT_VERSION` override is gone; scheduled-task triggers added in the admin are saved without an id and the server assigns it.
 - **The player starts from essentials and fills in the rest in the background** — the player now reads the 1.7 resources: the file with streams, the title and resume progress gate the session start, while the episode, markers, chapters, subtitles, next episode and subtitle delay load after playback starts and never block the first frame. The subtitle dialog shows a loading row until the list arrives.
 - **Seasonal looks** - While a plugin runs a holiday event, the site is decorated (logo, top bar, hero, section titles, posters). Falling snow is hidden under reduced motion, and the player and TV mode stay undecorated.

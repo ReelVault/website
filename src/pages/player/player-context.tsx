@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, PlaybackProgressItem, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, SmartPlaySuggestion } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import type Hls from "hls.js";
@@ -371,7 +371,6 @@ export type PendingChange = "quality" | "audio";
 export function PlayerProvider({
 	mediaFileId,
 	mediaFile,
-	progress,
 	session,
 	resumePositionSeconds,
 	onSessionExpired,
@@ -385,7 +384,6 @@ export function PlayerProvider({
 }: {
 	mediaFileId: string;
 	mediaFile: PlayerMediaFile;
-	progress: PlaybackProgressItem | null;
 	session: SessionQueueResponse;
 	resumePositionSeconds?: number;
 	onSessionExpired: () => Promise<void>;
@@ -426,7 +424,6 @@ export function PlayerProvider({
 	const controller = usePlayerController({
 		mediaFileId,
 		mediaFile,
-		playbackProgress: progress,
 		session,
 		sessionId: session.sessionId,
 		resumePositionSeconds,

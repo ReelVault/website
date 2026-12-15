@@ -9,6 +9,7 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
+import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import type { getMetadataPoster } from "@/utils/metadata-utils";
 import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
@@ -130,7 +131,7 @@ export function MetadataCardPosterActions({
 	hideGenres?: boolean | undefined;
 	isInteracted: boolean;
 	isSuggestionLoading: boolean;
-	suggestion?: { mediaFileId?: string } | null;
+	suggestion?: { mediaFileId?: string; resumePositionSeconds?: number | null } | null;
 	canEdit: boolean;
 	canRefresh: boolean;
 	isOnWatchlist?: boolean;
@@ -160,7 +161,14 @@ export function MetadataCardPosterActions({
 				aria-label={m.components_metadata_card_play_title({ title: metadata.title })}
 				className="pointer-events-auto group-hover:scale-105"
 				nativeButton={false}
-				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} preloadDelay={250} />}
+				render={
+					<Link
+						to="/player/$id"
+						params={{ id: suggestion.mediaFileId }}
+						search={resumePlaySearch(suggestion.resumePositionSeconds)}
+						preloadDelay={250}
+					/>
+				}
 			>
 				<Play className="size-6 fill-current pl-0.5" aria-hidden="true" />
 			</Button>

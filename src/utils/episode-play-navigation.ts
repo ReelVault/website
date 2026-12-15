@@ -11,6 +11,22 @@ export function playableMediaFileId(target: EpisodePlayTarget): string | null {
 }
 
 /**
+ * The file of an episode the server prefers among its versions. When the
+ * server resolved one (`preferredMediaFileId` present, possibly null) that
+ * decision is final — an id outside the loaded files is not replaced by a
+ * local guess. Only when the field is absent (older server / projection
+ * without it) does the legacy default-then-first fallback apply.
+ */
+export function preferredEpisodeMediaFile<T extends { id: string; isDefault?: boolean | null }>(
+	mediaFiles: readonly T[],
+	preferredMediaFileId?: string | null,
+): T | undefined {
+	if (preferredMediaFileId !== undefined) return mediaFiles.find((file) => file.id === preferredMediaFileId);
+
+	return mediaFiles.find((file) => file.isDefault) ?? mediaFiles[0];
+}
+
+/**
  * The resume point comes from the server's episode row. It travels in the
  * player URL so the new player instance can seek there on first canplay; the
  * client never invents or clamps a position.

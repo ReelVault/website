@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
+import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import { isTitleWatched } from "@/utils/spoiler-free";
 
 export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) {
@@ -61,7 +62,17 @@ export function DashboardHeroInfo({ metadata }: { metadata: DiscoverMetadata }) 
 
 				<div className="flex flex-wrap items-center gap-4 pt-2">
 					{suggestion && (
-						<Button size="hero" nativeButton={false} render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}>
+						<Button
+							size="hero"
+							nativeButton={false}
+							render={
+								<Link
+									to="/player/$id"
+									params={{ id: suggestion.mediaFileId }}
+									search={resumePlaySearch(suggestion.resumePositionSeconds)}
+								/>
+							}
+						>
 							<Play className="size-4 fill-current" data-icon="inline-start" aria-hidden="true" />
 							{(suggestion.type === "continue" || suggestion.type === "next_episode") && m.web_continue_watching()}
 							{suggestion.type === "new" && m.web_watch_teraz()}

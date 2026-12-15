@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
+import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
 import { DetailsEpisodeContextMenu } from "./details-episode-context-menu";
 import { DetailsEpisodeInfo } from "./details-episode-info";
 import { DetailsEpisodePlayAction } from "./details-episode-play-action";
@@ -45,7 +46,7 @@ export function DetailsEpisodeCard({
 	onRefreshImage,
 }: DetailsEpisodeCardProps) {
 	const files = episode.mediaFiles;
-	const defaultFile = files.find((f) => f.isDefault) ?? files[0];
+	const defaultFile = preferredEpisodeMediaFile(files, episode.preferredMediaFileId);
 	const mediaFileId = defaultFile?.id;
 	const numberLabel = episode.absoluteNumber !== null ? `#${episode.absoluteNumber}` : `${episode.episodeNumber}`;
 	const episodeTitle = `${numberLabel}. ${episode.title ?? m.details_episode_fallback({ number: String(episode.episodeNumber) })}`;

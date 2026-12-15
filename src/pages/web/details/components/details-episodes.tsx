@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
 import { DetailsEpisodeCard } from "./details-episode-card";
 
 // Episodes arrive from the season's own granular query (see DetailsSeasons); this list is a pure render.
@@ -60,7 +61,7 @@ export function DetailsEpisodes({
 
 	// One file per episode, the one the episode card plays: the bulk actions act on what the list shows.
 	const seasonFileIds = episodes.flatMap((episode) => {
-		const defaultFile = episode.mediaFiles.find((file) => file.isDefault) ?? episode.mediaFiles[0];
+		const defaultFile = preferredEpisodeMediaFile(episode.mediaFiles, episode.preferredMediaFileId);
 
 		return defaultFile ? [defaultFile.id] : [];
 	});
@@ -104,7 +105,7 @@ export function DetailsEpisodes({
 				<div className="grid gap-4 pr-4">
 					{episodes.map((episode) => {
 						const files = episode.mediaFiles;
-						const defaultFile = files.find((f) => f.isDefault) ?? files[0];
+						const defaultFile = preferredEpisodeMediaFile(files, episode.preferredMediaFileId);
 						const mediaFileId = defaultFile?.id;
 						const episodePlayback = playback?.episodes?.[episode.id];
 

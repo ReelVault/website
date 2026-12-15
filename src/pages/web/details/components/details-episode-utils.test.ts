@@ -88,6 +88,14 @@ describe("season up to here boundary", () => {
 		expect(getDefaultEpisodeFileId(episode("e7", 7, true))).toBe("file-7");
 		expect(getDefaultEpisodeFileId(episode("e8", 8))).toBeUndefined();
 	});
+
+	test("the server preferred file wins over the default flag, and an explicit null targets no file", () => {
+		const withPreferred = { ...episode("e9", 9, true), preferredMediaFileId: "file-9b", mediaFiles: [file("file-9a"), file("file-9b")] };
+		const withNull = { ...episode("e10", 10, true), preferredMediaFileId: null };
+
+		expect(getDefaultEpisodeFileId(withPreferred)).toBe("file-9b");
+		expect(getDefaultEpisodeFileId(withNull)).toBeUndefined();
+	});
 });
 
 describe("watched season progress", () => {

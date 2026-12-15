@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import type { PlaybackItemStatus, PlaybackProgressItem } from "@reelvault/sdk";
 import { QueryClient } from "@tanstack/react-query";
 import {
 	playerChaptersQueryOptions,
@@ -8,7 +9,7 @@ import {
 	playerMetadataQueryOptions,
 	playerProgressQueryOptions,
 	playerSubtitlesQueryOptions,
-	selectFilePlaybackProgress,
+	selectFileResumePositionSeconds,
 } from "@/client/hooks/use-player-queries";
 import { playbackMediaFileFields, playbackMetadataFields } from "@/client/utils/fields";
 import { episodeKeys, mediaKeys, mePlaybackKeys, metadataKeys, playbackSessionKeys, subtitleKeys } from "@/client/utils/query-keys";
@@ -68,7 +69,7 @@ await mockClientResource({
 				completedEpisodes: 0,
 				totalEpisodes: 0,
 				episodes: {},
-				fileProgress: { "file-1": { status: "in_progress", progress: progressItem } },
+				fileProgress: { "file-1": { status: "in_progress", progress: progressItem, resumePositionSeconds: 45 } },
 			});
 		},
 	},
@@ -148,9 +149,79 @@ describe("player start-blocking query functions", () => {
 		const data = await client().query(playerProgressQueryOptions("meta-1"));
 
 		expect(calls).toEqual([{ method: "me.getPlaybackProgress", args: [{ metadataId: "meta-1", include: ["fileProgress"] }] }]);
-		expect(selectFilePlaybackProgress(data, "file-1")).toEqual(progressItem);
-		expect(selectFilePlaybackProgress(data, "file-missing")).toBeNull();
-		expect(selectFilePlaybackProgress(undefined, "file-1")).toBeNull();
+		expect(selectFileResumePositionSeconds(data, "file-1", 120)).toBe(45);
+		expect(selectFileResumePositionSeconds(data, "file-missing", 120)).toBeNull();
+		expect(selectFileResumePositionSeconds(undefined, "file-1", 120)).toBeNull();
+	});
+});
+
+function fileStatus(entry: PlaybackItemStatus) {
+	return { fileProgress: { "file-1": entry } };
+}
+
+function savedProgress(overrides: Partial<PlaybackProgressItem> = {}): PlaybackProgressItem {
+	return {
+		mediaFileId: "file-1",
+		position: 30.9,
+		duration: 120,
+		completed: false,
+		updatedAt: "2026-01-01T00:00:00.000Z",
+		...overrides,
+	};
+}
+
+describe("file resume position", () => {
+	test("the server resume value wins over the raw saved position", () => {
+		expect(
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress(), resumePositionSeconds: 45 }),
+				"file-1",
+				120,
+			),
+		).toBe(45);
+	});
+
+	test("a server resume saved against a different runtime is refused", () => {
+		expect(
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress({ duration: 1800 }), resumePositionSeconds: 45 }),
+				"file-1",
+				120,
+			),
+		).toBeNull();
+	});
+
+	test("a server null resume starts from the beginning even with a saved position", () => {
+		expect(
+			selectFileResumePositionSeconds(
+				fileStatus({ status: "in_progress", progress: savedProgress(), resumePositionSeconds: null }),
+				"file-1",
+				120,
+			),
+		).toBeNull();
+	});
+
+	test("an absent server value falls back to a compatible unfinished saved position", () => {
+		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", 120)).toBe(30);
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 122 }) }), "file-1", 120),
+		).toBe(30);
+		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", undefined)).toBe(30);
+	});
+
+	test("an absent server value refuses a saved position from an incompatible runtime", () => {
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 1800 }) }), "file-1", 120),
+		).toBeNull();
+	});
+
+	test("an absent server value refuses completed and zero positions", () => {
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "watched", progress: savedProgress({ completed: true }) }), "file-1", 120),
+		).toBeNull();
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "unwatched", progress: savedProgress({ position: 0 }) }), "file-1", 120),
+		).toBeNull();
 	});
 });
 

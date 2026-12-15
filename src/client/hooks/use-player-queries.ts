@@ -1,4 +1,4 @@
-import type { MetadataPlaybackProgressItem, PlaybackProgressItem, Subtitle } from "@reelvault/sdk";
+import type { MetadataPlaybackProgressItem, Subtitle } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { playbackMediaFileFields, playbackMetadataFields } from "../utils/fields";
@@ -83,12 +83,56 @@ export const playerSubtitlesQueryOptions = (mediaFileId: string) =>
 		staleTime: 60_000,
 	});
 
-/** The opened file's saved progress from the title aggregate, or null when it has none. */
-export function selectFilePlaybackProgress(
+/** Whether a saved runtime fits the opened file; unknown durations cannot rule a record out (server compatible-progress rule, ±2s). */
+function durationFits(savedDuration: number | null | undefined, openedDuration: number | null | undefined): boolean {
+	const saved = savedDuration ?? 0;
+	const opened = openedDuration ?? 0;
+
+	return saved <= 0 || opened <= 0 || Math.abs(saved - opened) <= 2;
+}
+
+/**
+ * The opened file's server-decided resume position, or null to start from the
+ * beginning. The server's `resumePositionSeconds` already applies the
+ * completion/near-end and compatible-version rules, so it is used as-is
+ * (null included) — except that a value saved against a runtime differing
+ * from the opened file by more than 2s is still refused, because the
+ * per-file status resolves it without the opened file's duration. Only when
+ * that additive field is absent does the narrow
+ * fallback below re-derive it from the raw saved progress: a finished or
+ * zero position never resumes, and a position saved against a runtime that
+ * differs from the opened file by more than 2s is dropped instead of being
+ * resumed into the wrong place. Completed rows are marked by the server when
+ * the completion threshold is crossed, so the finished check needs no local
+ * near-end heuristic.
+ */
+export function selectFileResumePositionSeconds(
 	data: Pick<MetadataPlaybackProgressItem, "fileProgress"> | undefined,
 	mediaFileId: string,
-): PlaybackProgressItem | null {
-	return data?.fileProgress?.[mediaFileId]?.progress ?? null;
+	mediaFileDuration?: number | null,
+): number | null {
+	const entry = data?.fileProgress?.[mediaFileId];
+
+	if (!entry) return null;
+	if (entry.resumePositionSeconds !== undefined) {
+		if (
+			typeof entry.resumePositionSeconds !== "number" ||
+			!Number.isFinite(entry.resumePositionSeconds) ||
+			entry.resumePositionSeconds <= 0 ||
+			(entry.progress && !durationFits(entry.progress.duration, mediaFileDuration))
+		) {
+			return null;
+		}
+
+		return entry.resumePositionSeconds;
+	}
+
+	const progress = entry.progress;
+	if (!progress || progress.completed || progress.position <= 0 || !durationFits(progress.duration, mediaFileDuration)) {
+		return null;
+	}
+
+	return Math.floor(progress.position);
 }
 
 export function usePlayerMediaFile(mediaFileId: string) {

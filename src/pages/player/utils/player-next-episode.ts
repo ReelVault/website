@@ -44,6 +44,7 @@ export function toNextEpisodeSuggestion(
 	return {
 		type: "next_episode",
 		mediaFileId: nextEpisode.mediaFileId,
+		resumePositionSeconds: nextEpisode.resumePositionSeconds,
 		seasonNumber: nextEpisode.seasonNumber,
 		episodeNumber: nextEpisode.episodeNumber,
 		...(nextEpisode.title ? { episodeTitle: nextEpisode.title } : {}),

@@ -135,12 +135,27 @@ describe("server-owned next episode", () => {
 		expect(next).toEqual({
 			type: "next_episode",
 			mediaFileId: "file-3",
+			resumePositionSeconds: null,
 			seasonNumber: 2,
 			episodeNumber: 1,
 			episodeTitle: "Third",
 			seriesTitle: "Winterfell Chronicles",
 			year: 2024,
 		});
+	});
+
+	test("projects the server neighbour resume point onto the suggestion", () => {
+		const next = toNextEpisodeSuggestion({
+			episodeId: "episode-3",
+			mediaFileId: "file-3",
+			title: "Third",
+			seasonNumber: 2,
+			episodeNumber: 1,
+			available: true,
+			resumePositionSeconds: 45,
+		});
+
+		expect(next?.resumePositionSeconds).toBe(45);
 	});
 
 	test("keeps no next-episode target when the server neighbour is unavailable or missing", () => {

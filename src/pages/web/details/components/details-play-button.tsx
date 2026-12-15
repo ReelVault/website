@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
+import { resumePlaySearch } from "@/utils/episode-play-navigation";
 
 /**
  * The suggestion query's state, so a missing suggestion is never read the same
@@ -40,7 +41,9 @@ export function DetailsPlayButton({
 				size="lg"
 				className="w-full max-w-xs max-sm:w-auto"
 				nativeButton={false}
-				render={<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} />}
+				render={
+					<Link to="/player/$id" params={{ id: suggestion.mediaFileId }} search={resumePlaySearch(suggestion.resumePositionSeconds)} />
+				}
 			>
 				<Play className="size-5 fill-current" aria-hidden="true" />
 				{label}

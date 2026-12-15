@@ -2,11 +2,13 @@ import type { SeasonProgress } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";
+import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
 
 /** The episode fields the progress-boundary helpers read — satisfied by both full and projected episode rows. */
 interface EpisodeForBoundary {
 	id: string;
 	mediaFiles: ReadonlyArray<{ id: string; isDefault?: boolean | null }>;
+	preferredMediaFileId?: string | null;
 }
 interface PlaybackForBoundary {
 	episodes?: Record<string, { status?: string; progress?: { position?: number; duration?: number } | null }>;
@@ -63,11 +65,9 @@ export function seasonWatchedProgressFromServer(progress: SeasonProgress | undef
 	};
 }
 
-/** The default file of an episode is the one the episode card plays and the bulk actions act on. */
+/** The preferred file of an episode is the one the episode card plays and the bulk actions act on. */
 export function getDefaultEpisodeFileId(episode: EpisodeForBoundary): string | undefined {
-	const files = episode.mediaFiles;
-
-	return (files.find((file) => file.isDefault) ?? files[0])?.id;
+	return preferredEpisodeMediaFile(episode.mediaFiles, episode.preferredMediaFileId)?.id;
 }
 
 /**
