@@ -19,9 +19,8 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useProfilePreferences, useResetProfilePreferences, useSwitchProfile, writeProfilePreferencesPatch } = await import(
-	"@/client/hooks/use-profiles"
-);
+const { useCopyProfilePreferences, useProfilePreferences, useResetProfilePreferences, useSwitchProfile, writeProfilePreferencesPatch } =
+	await import("@/client/hooks/use-profiles");
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];
 const originalSwitch = reelvault.profiles.switch.bind(reelvault.profiles);
@@ -72,11 +71,22 @@ reelvault.profiles.resetPreferences = () => {
 	return pending.promise;
 };
 
+const copyDeferreds: Array<Deferred<ProfilePreferences>> = [];
+const originalCopyPreferences = reelvault.profiles.copyPreferences.bind(reelvault.profiles);
+
+reelvault.profiles.copyPreferences = () => {
+	const pending = deferred<ProfilePreferences>();
+	copyDeferreds.push(pending);
+
+	return pending.promise;
+};
+
 afterEach(() => {
 	cleanup();
 	switchCalls.length = 0;
 	saveDeferreds.length = 0;
 	resetDeferreds.length = 0;
+	copyDeferreds.length = 0;
 });
 
 afterAll(() => {
@@ -84,6 +94,7 @@ afterAll(() => {
 	reelvault.profiles.getPreferences = originalGetPreferences;
 	reelvault.profiles.updatePreferences = originalUpdatePreferences;
 	reelvault.profiles.resetPreferences = originalResetPreferences;
+	reelvault.profiles.copyPreferences = originalCopyPreferences;
 });
 registerDomSuite();
 
@@ -346,6 +357,114 @@ describe("profile preferences optimistic saves", () => {
 		await act(async () => {
 			resetDeferreds[0]?.resolve({ ...BASE, theme: "light", autoplay: false });
 			await resetSettled;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
+			theme: "light",
+			autoplay: false,
+		});
+	});
+
+	test("saves from two hook instances for the same profile share the scope queue", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function wrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const { result } = renderHook(() => ({ first: useProfilePreferences("p1"), second: useProfilePreferences("p1") }), { wrapper });
+		await waitFor(() => expect(result.current.first.preferences?.theme).toBe("system"));
+
+		const first = save({ current: result.current.first }, { theme: "dark" });
+		const second = save({ current: result.current.second }, { autoplay: false });
+
+		// Serialized across instances: only the first request is in flight.
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, theme: "dark" });
+			await first;
+		});
+
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+		await act(async () => {
+			saveDeferreds[1]?.resolve({ ...BASE, theme: "dark", autoplay: false });
+			await second;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({
+			theme: "dark",
+			autoplay: false,
+		});
+	});
+
+	test("a hanging save does not block another profile's save", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function wrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const { result } = renderHook(() => ({ p1: useProfilePreferences("p1"), p2: useProfilePreferences("p2") }), { wrapper });
+		await waitFor(() => expect(result.current.p1.preferences?.theme).toBe("system"));
+		await waitFor(() => expect(result.current.p2.preferences?.theme).toBe("system"));
+
+		const first = save({ current: result.current.p1 }, { theme: "dark" });
+		const second = save({ current: result.current.p2 }, { autoplay: false });
+
+		// Different scope ids: the p2 request starts while p1 is in flight.
+		await waitFor(() => expect(saveDeferreds).toHaveLength(2));
+
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, theme: "dark" });
+			await first;
+		});
+		await act(async () => {
+			saveDeferreds[1]?.resolve({ ...BASE, autoplay: false });
+			await second;
+		});
+
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({ theme: "dark", autoplay: true });
+		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p2"))).toMatchObject({ theme: "system", autoplay: false });
+	});
+
+	test("a copy queued behind a hanging save lands on the copied object", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function wrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const { result } = renderHook(() => ({ preferencesHook: useProfilePreferences("p1"), copyHook: useCopyProfilePreferences("p1") }), {
+			wrapper,
+		});
+		await waitFor(() => expect(result.current.preferencesHook.preferences?.theme).toBe("system"));
+
+		const update = save({ current: result.current.preferencesHook }, { theme: "dark" });
+		let copySettled: Promise<void> = Promise.resolve();
+		act(() => {
+			copySettled = (async () => {
+				try {
+					await result.current.copyHook.mutateAsync("p-source");
+				} catch {
+					// Observed through the cache below.
+				}
+			})();
+		});
+
+		// The copy request waits for the hanging save to settle first.
+		await waitFor(() => expect(saveDeferreds).toHaveLength(1));
+		expect(copyDeferreds).toHaveLength(0);
+
+		await act(async () => {
+			saveDeferreds[0]?.resolve({ ...BASE, theme: "dark" });
+			await update;
+		});
+
+		await waitFor(() => expect(copyDeferreds).toHaveLength(1));
+		await act(async () => {
+			copyDeferreds[0]?.resolve({ ...BASE, theme: "light", autoplay: false });
+			await copySettled;
 		});
 
 		expect(client.getQueryData<ProfilePreferences>(profileKeys.preferences("p1"))).toMatchObject({

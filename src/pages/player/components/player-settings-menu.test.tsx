@@ -91,6 +91,14 @@ await mock.module("@tanstack/react-router", () => ({
 }));
 
 await mock.module("@/client/hooks/use-current-profile", () => ({
+	// `use-viewer` (pulled in transitively) imports the query options too;
+	// mirror the real shape (`authKeys.me()`, 5-minute staleTime) without network.
+	currentProfileQueryOptions: () => ({
+		queryKey: ["auth", "me"] as const,
+		queryFn: () => Promise.resolve({ user: { id: "user-1" }, profile: { id: "profile-1" } }),
+		staleTime: 300_000,
+		retry: (failureCount: number) => failureCount < 1,
+	}),
 	useCurrentUser: () => ({ profile: { id: "profile-1" } }),
 }));
 
@@ -113,6 +121,8 @@ await mock.module("@/client/hooks/use-profiles", () => ({
 		updatePreferences,
 		isSaving: false,
 	}),
+	// Imported transitively by the player controller; never invoked here.
+	writeProfilePreferencesPatch: () => Promise.resolve({ autoplay: false, autoSkipIntro: false }),
 }));
 
 const playerContextModule = await import("@/pages/player/player-context");
