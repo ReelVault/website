@@ -223,6 +223,26 @@ describe("file resume position", () => {
 			selectFileResumePositionSeconds(fileStatus({ status: "unwatched", progress: savedProgress({ position: 0 }) }), "file-1", 120),
 		).toBeNull();
 	});
+
+	test("the shared duration rule covers both ±2s boundaries and unknown durations", () => {
+		// Lower boundary of the SDK progressDurationFits rule (±2s) still fits.
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 118 }) }), "file-1", 120),
+		).toBe(30);
+		// One second past the upper boundary no longer fits.
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 123 }) }), "file-1", 120),
+		).toBeNull();
+		// Unknown durations (zero saved / null opened) cannot rule a record out.
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress({ duration: 0 }) }), "file-1", 120),
+		).toBe(30);
+		expect(selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: savedProgress() }), "file-1", null)).toBe(30);
+		// A numeric server resume without saved progress is not refused by the duration guard.
+		expect(
+			selectFileResumePositionSeconds(fileStatus({ status: "in_progress", progress: null, resumePositionSeconds: 45 }), "file-1", 120),
+		).toBe(45);
+	});
 });
 
 describe("player background query functions", () => {
