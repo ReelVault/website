@@ -1,6 +1,7 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { subtitleDelayKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
@@ -15,16 +16,11 @@ const calls: Array<{ method: string; id: string; delayMs?: number }> = [];
 let fileDelayMs = 500;
 let seriesDelayMs = -1_000;
 let failNextWrite = false;
-let pendingFileRead: {
-	promise: Promise<{ mediaFileId: string; subtitleDelayMs: number }>;
-	resolve: (value: { mediaFileId: string; subtitleDelayMs: number }) => void;
-} | null = null;
 
 await mockClientResource({
 	me: {
 		getMediaFilePreferences: (id: string) => {
 			calls.push({ method: "getFile", id });
-			if (pendingFileRead) return pendingFileRead.promise;
 
 			return Promise.resolve({ mediaFileId: id, subtitleDelayMs: fileDelayMs });
 		},
@@ -97,7 +93,6 @@ beforeEach(() => {
 	fileDelayMs = 500;
 	seriesDelayMs = -1_000;
 	failNextWrite = false;
-	pendingFileRead = null;
 });
 
 afterEach(cleanup);
@@ -152,8 +147,7 @@ describe("subtitle delay control", () => {
 		const view = render(<SubtitleDelayControl mediaFileId="file-1" metadataId="meta-1" />, { wrapper });
 		await waitFor(() => expect(view.getByText("+0.5s (500 ms)")).toBeTruthy());
 
-		// Hold the validating refetch so the only value change after the failure is the rollback itself.
-		pendingFileRead = Promise.withResolvers<{ mediaFileId: string; subtitleDelayMs: number }>();
+		// The failed write must roll back to the saved value.
 		failNextWrite = true;
 		act(() => {
 			fireEvent.click(view.getByRole("button", { name: "+0.5s" }));
@@ -165,8 +159,6 @@ describe("subtitle delay control", () => {
 		expect(translateByKey("playback.subtitle_delay_out_of_range", { min: -10000, max: 10000 })).toBe(
 			"Subtitle delay must be between -10000 and 10000 ms.",
 		);
-		pendingFileRead.resolve({ mediaFileId: "file-1", subtitleDelayMs: 500 });
-		pendingFileRead = null;
 	});
 
 	test("controller and settings control share one file-delay fetch through the same hook", async () => {
@@ -193,5 +185,53 @@ describe("subtitle delay control", () => {
 
 		expect(view.queryByRole("button", { name: "Whole series" })).toBeNull();
 		expect(view.getByLabelText("Reset delay")).toBeTruthy();
+	});
+
+	test("a file-scope save writes the cache without revalidating the key it just wrote", async () => {
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		const view = render(
+			<StableQueryWrapper client={queryClient}>
+				<SubtitleDelayControl mediaFileId="file-1" metadataId="meta-1" />
+			</StableQueryWrapper>,
+		);
+
+		await waitFor(() => expect(view.getByText("+0.5s (500 ms)")).toBeTruthy());
+		invalidations.mockClear();
+		fireEvent.click(view.getByRole("button", { name: "+0.5s" }));
+
+		await waitFor(() => expect(calls.some((call) => call.method === "setFile" && call.delayMs === 1_000)).toBe(true));
+		await waitFor(() => expect(view.container.querySelector("[data-subtitle-delay-control]")?.getAttribute("aria-busy")).toBe("false"));
+		expect(view.getByText("+1s (1000 ms)")).toBeTruthy();
+		expect(invalidations.mock.calls).toHaveLength(0);
+		expect(calls.filter((call) => call.method === "getFile")).toHaveLength(1);
+	});
+
+	test("a series-scope save revalidates only the file key, not the series key it just wrote", async () => {
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		const view = render(
+			<StableQueryWrapper client={queryClient}>
+				<SubtitleDelayControl mediaFileId="file-1" metadataId="meta-1" />
+			</StableQueryWrapper>,
+		);
+
+		await waitFor(() => expect(view.getByText("+0.5s (500 ms)")).toBeTruthy());
+		fireEvent.click(view.getByRole("button", { name: "Whole series" }));
+		await waitFor(() => expect(view.getByText("-1s (-1000 ms)")).toBeTruthy());
+		invalidations.mockClear();
+		fireEvent.click(view.getByRole("button", { name: "+0.5s" }));
+
+		await waitFor(() =>
+			expect(calls.some((call) => call.method === "setSeries" && call.id === "meta-1" && call.delayMs === -500)).toBe(true),
+		);
+		await waitFor(() => expect(view.container.querySelector("[data-subtitle-delay-control]")?.getAttribute("aria-busy")).toBe("false"));
+		expect(view.getByText("-0.5s (-500 ms)")).toBeTruthy();
+		expect(invalidations.mock.calls).toHaveLength(1);
+		expect(invalidations.mock.calls[0]?.[0]).toEqual({ queryKey: subtitleDelayKeys.file("file-1") });
+		expect(calls.filter((call) => call.method === "getSeries")).toHaveLength(1);
+		expect(calls.filter((call) => call.method === "getFile")).toHaveLength(2);
 	});
 });

@@ -9,17 +9,23 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 ## Viewer
 
 - `useViewer()` (`src/client/hooks/use-viewer.ts`) is the single authorization source. It loads the
-  viewer through `viewerQueryOptions()` and the `viewerKeys.viewer()` key factory, with a bounded
-  retry. The same options are shared with router guards outside hooks.
+  viewer through the per-slice `serverQueryOptions()` / `setupQueryOptions()` /
+  `announcementQueryOptions()` / `permissionsQueryOptions()` / `navigationQueryOptions()` options
+  and the matching `viewerKeys.server()` / `setup()` / `announcement()` / `permissions()` /
+  `navigation()` keys (`src/client/utils/query-keys.ts`), with a bounded retry. The same options
+  are shared with router guards outside hooks via `createViewerLoader()`.
 - The viewer is composed from separate resources (there is no bootstrap route since 1.7): the public
-  `GET /server` (`include=capabilities`), `GET /setup` and `GET /announcement` are read first; when
-  setup is complete and a session may exist, `GET /me`, `GET /me/permissions`, `GET /me/navigation`
-  and `GET /me/profiles/:id/preferences` follow. Anonymous callers get `session: null`.
+  bare `GET /server` (no `include=capabilities` — capabilities come from `/me/permissions`),
+  `GET /setup` and `GET /announcement` are read first; when setup is complete and a session may
+  exist, `GET /me`, `GET /me/permissions`, `GET /me/navigation` and
+  `GET /me/profiles/:id/preferences` follow. Anonymous callers get `session: null`.
 - Guards, nav and page visibility read `session.permissions` (via `hasPermission`) and
   `navigation`; route ids are mapped to local paths by the shell. See `src/utils/viewer-navigation.ts`.
-  `isAdminUser()` in `src/components/auth/admin-access.ts` is a legacy helper for callers that
-  already hold a user object — new code must use `hasPermission("admin.access")`.
-- Capability checks come from `session.capabilities` / `server.capabilities`, never from a feature
+  Admin access is `hasPermission("admin.access")` from `useViewer()` / `useMePermissions()`
+  (also exposed as `isAdmin` / `useIsAdmin()`); never branch on `user.role` or a local
+  `isAdminUser` helper — the static guards in `tests/guards/static-guards.test.ts` forbid that
+  pattern in the shell, details, cards and file views.
+- Capability checks come from `session.capabilities` (from `/me/permissions`), never from a feature
   flag guessed in the browser. If a screen needs a fact that `/server`, `/setup` or `/me` does not send, that
   is a server contract change, not a local patch.
 
@@ -79,8 +85,13 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 
 ## DoD for a data-only change
 
-From the website root: `bun run format`, `bun run lint`, `bun run check-types`,
-`bun run deadcode`, `bun run test`; `npx react-doctor@latest -y --score` (≥70) for changed
-components/hooks; `bun run build` for bundle/routing changes. After a backend contract change,
-rebuild the SDK and refresh the local copy before running these. Report what was run and its
-outcome; behavior changes get a `CHANGELOG.md` entry.
+Verification is proportional to the diff (tiers in `../AGENTS.md`): scoped
+`bunx biome check --write <changed files>` and `bunx oxlint --type-aware <changed files>` plus the
+affected tests for the touched area; `bun run check-types` when shared types, query keys, route
+search params or i18n keys changed; `bun run deadcode` only when exports or files were added,
+removed or renamed; `bunx react-doctor@latest --scope changed --blocking warning` (no new
+findings) for changed components/hooks. The full gate — `bun run lint:ci`, `bun run check-types`,
+`bun run deadcode`, `bun run test`, `bun run build` and the full React Doctor score (100/100) —
+is Tier 3 / release only. Never run a whole-repo `bun run format` / `bun run lint` on a dirty
+tree. After a backend contract change, rebuild the SDK and refresh the local copy before running
+these. Report what was run and its outcome; behavior changes get a `CHANGELOG.md` entry.

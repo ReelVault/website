@@ -74,10 +74,10 @@ export function useSubtitleDelay(mediaFileId: string, metadataId?: string | null
 		},
 		onSettled: async (_saved, _error, { target }) => {
 			// A series write changes this file's effective shift through the server fallback,
-			// so the file read revalidates as well (the same key for a file write).
-			const fileKey = subtitleDelayKeys.file(mediaFileId);
-			const keys = target.scope === "series" ? [delayKey(target), fileKey] : [delayKey(target)];
-			await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+			// so only the file read revalidates. The target key was just written by onSuccess;
+			// invalidating it again would only order a redundant refetch.
+			if (target.scope !== "series") return;
+			await queryClient.invalidateQueries({ queryKey: subtitleDelayKeys.file(mediaFileId) });
 		},
 	});
 
