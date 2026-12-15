@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { useState } from "react";
 import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSubtitles, usePlayerTime } from "../player-context";
+import type { SubtitlePosition } from "../utils/player.types";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import { parseSubtitleMarkup } from "../utils/subtitle-markup.utils";
 import { cuesActiveAt } from "./player-subtitle-cues";
@@ -52,7 +53,7 @@ interface CueBuckets {
 	bottom: SubtitleCue[];
 }
 
-function splitCuesByPosition(cues: readonly SubtitleCue[], subtitlePosition: "top" | "middle" | "bottom"): CueBuckets {
+function splitCuesByPosition(cues: readonly SubtitleCue[], subtitlePosition: SubtitlePosition): CueBuckets {
 	const buckets: CueBuckets = { top: [], middle: [], bottom: [] };
 
 	for (const cue of cues) {

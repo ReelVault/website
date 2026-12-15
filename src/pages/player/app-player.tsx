@@ -1,3 +1,4 @@
+import type { ProfilePreferences } from "@reelvault/sdk";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -65,19 +66,22 @@ export function AppPlayer({
 	title: string;
 	profileId: string | undefined;
 	profilePreferences:
-		| {
-				autoplay?: boolean;
-				resumeRewindSeconds?: number;
-				autoSkipIntro?: boolean;
-				autoSkipCredits?: boolean;
-				autoSkipRecap?: boolean;
-				subtitleSize?: "small" | "normal" | "large" | "extra-large";
-				subtitlePosition?: "bottom" | "top" | "middle";
-				subtitleColor?: "white" | "yellow" | "cyan" | "green";
-				subtitleBackground?: "none" | "semi" | "solid";
-				subtitleLanguage?: string | null;
-				subtitleFallbackLanguages?: string | null;
-		  }
+		| Partial<
+				Pick<
+					ProfilePreferences,
+					| "autoplay"
+					| "resumeRewindSeconds"
+					| "autoSkipIntro"
+					| "autoSkipCredits"
+					| "autoSkipRecap"
+					| "subtitleSize"
+					| "subtitlePosition"
+					| "subtitleColor"
+					| "subtitleBackground"
+					| "subtitleLanguage"
+					| "subtitleFallbackLanguages"
+				>
+		  >
 		| undefined;
 }) {
 	const mediaFps = parseFrameRate(mediaFile.videoStreams[0]?.frameRate);

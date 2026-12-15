@@ -1,4 +1,4 @@
-import type { MediaFile, MediaFileWithRelation, Subtitle } from "@reelvault/sdk";
+import type { MediaFile, MediaFileWithRelation, ProfilePreferences, Subtitle } from "@reelvault/sdk";
 
 /**
  * Single source of truth for the media file shape the player needs.
@@ -49,20 +49,20 @@ export interface SubtitleCandidate {
 	format: string;
 }
 
-export type SubtitleSize = "small" | "normal" | "large" | "extra-large";
+/**
+ * Subtitle appearance preferences, derived from the SDK `ProfilePreferences`
+ * contract (the SDK exports no standalone enum types for these fields), so a
+ * new value there reaches the player without a second edit here.
+ */
+export type SubtitleSize = ProfilePreferences["subtitleSize"];
 
-export type SubtitlePosition = "bottom" | "top" | "middle";
+export type SubtitlePosition = ProfilePreferences["subtitlePosition"];
 
-export type SubtitleColor = "white" | "yellow" | "cyan" | "green";
+export type SubtitleColor = ProfilePreferences["subtitleColor"];
 
-export type SubtitleBackground = "none" | "semi" | "solid";
+export type SubtitleBackground = ProfilePreferences["subtitleBackground"];
 
-export interface SubtitlePreferences {
-	subtitleSize: SubtitleSize;
-	subtitlePosition: SubtitlePosition;
-	subtitleColor: SubtitleColor;
-	subtitleBackground: SubtitleBackground;
-}
+export type SubtitlePreferences = Pick<ProfilePreferences, "subtitleSize" | "subtitlePosition" | "subtitleColor" | "subtitleBackground">;
 
 const BITMAP_SUBTITLE_FORMATS = new Set([
 	"hdmv_pgs_subtitle",

@@ -1,4 +1,4 @@
-import type { CollectionSortMode, MediaMarker, PlaybackCommand, TranscodeProgressResponse } from "@reelvault/sdk";
+import type { CollectionSortMode, MediaMarker, PlaybackCommand, ProfilePreferences, TranscodeProgressResponse } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
@@ -177,16 +177,7 @@ function resolveActiveMarker(markers: MediaMarker[], markerId: string | null): M
 	return markers.find((marker) => marker.id === markerId) ?? null;
 }
 
-function resolveSubtitleStyle(
-	preferences:
-		| {
-				subtitleSize?: SubtitlePreferences["subtitleSize"];
-				subtitlePosition?: SubtitlePreferences["subtitlePosition"];
-				subtitleColor?: SubtitlePreferences["subtitleColor"];
-				subtitleBackground?: SubtitlePreferences["subtitleBackground"];
-		  }
-		| undefined,
-) {
+function resolveSubtitleStyle(preferences: Partial<SubtitlePreferences> | undefined) {
 	return {
 		subtitleSize: preferences?.subtitleSize ?? "normal",
 		subtitlePosition: preferences?.subtitlePosition ?? "bottom",
@@ -347,19 +338,22 @@ export function usePlayerController({
 	/** Owned by the provider (PlayerVolumeContext state) — see usePlayerVolumeState. */
 	volumeState: PlayerVolumeState;
 	profilePreferences:
-		| {
-				autoplay?: boolean;
-				resumeRewindSeconds?: number;
-				autoSkipIntro?: boolean;
-				autoSkipCredits?: boolean;
-				autoSkipRecap?: boolean;
-				subtitleSize?: SubtitlePreferences["subtitleSize"];
-				subtitlePosition?: SubtitlePreferences["subtitlePosition"];
-				subtitleColor?: SubtitlePreferences["subtitleColor"];
-				subtitleBackground?: SubtitlePreferences["subtitleBackground"];
-				subtitleLanguage?: string | null;
-				subtitleFallbackLanguages?: string | null;
-		  }
+		| Partial<
+				Pick<
+					ProfilePreferences,
+					| "autoplay"
+					| "resumeRewindSeconds"
+					| "autoSkipIntro"
+					| "autoSkipCredits"
+					| "autoSkipRecap"
+					| "subtitleSize"
+					| "subtitlePosition"
+					| "subtitleColor"
+					| "subtitleBackground"
+					| "subtitleLanguage"
+					| "subtitleFallbackLanguages"
+				>
+		  >
 		| undefined;
 }) {
 	// -------------------------------------------------------------------------

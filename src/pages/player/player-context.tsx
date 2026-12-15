@@ -1,4 +1,4 @@
-import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, SmartPlaySuggestion } from "@reelvault/sdk";
+import type { MediaFileWithRelation, MediaMarker, PlaybackDiagnostics, ProfilePreferences, SmartPlaySuggestion } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import type Hls from "hls.js";
@@ -393,18 +393,21 @@ export function PlayerProvider({
 	title: string;
 	profileId: string | undefined;
 	profilePreferences:
-		| {
-				autoplay?: boolean;
-				autoSkipIntro?: boolean;
-				autoSkipCredits?: boolean;
-				autoSkipRecap?: boolean;
-				subtitleSize?: SubtitleSize;
-				subtitlePosition?: SubtitlePosition;
-				subtitleColor?: SubtitleColor;
-				subtitleBackground?: SubtitleBackground;
-				subtitleLanguage?: string | null;
-				subtitleFallbackLanguages?: string | null;
-		  }
+		| Partial<
+				Pick<
+					ProfilePreferences,
+					| "autoplay"
+					| "autoSkipIntro"
+					| "autoSkipCredits"
+					| "autoSkipRecap"
+					| "subtitleSize"
+					| "subtitlePosition"
+					| "subtitleColor"
+					| "subtitleBackground"
+					| "subtitleLanguage"
+					| "subtitleFallbackLanguages"
+				>
+		  >
 		| undefined;
 	children: ReactNode;
 }) {

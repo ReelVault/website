@@ -106,9 +106,10 @@ describe("ensureAuthenticated (protected route guard)", () => {
 			to: "/auth/profiles",
 			search: { redirect: "/admin/media" },
 		});
-		expect(await redirectOptions(clientFailingWith(new ReelVaultError(401, "Unauthorized", null, "/v1/bootstrap")), "/player/abc")).toEqual(
-			{ to: "/auth/login", search: { reason: "session_expired", redirect: "/player/abc" } },
-		);
+		expect(await redirectOptions(clientFailingWith(new ReelVaultError(401, "Unauthorized", null, "/v1/me")), "/player/abc")).toEqual({
+			to: "/auth/login",
+			search: { reason: "session_expired", redirect: "/player/abc" },
+		});
 	});
 
 	it("drops a non-internal requested location instead of echoing it as redirect", async () => {
@@ -165,12 +166,12 @@ describe("ensureAuthenticated (protected route guard)", () => {
 		restoreViewerStub();
 	});
 
-	it("treats a rejected bootstrap (401) as an expired session", async () => {
-		expect(await redirectTarget(clientFailingWith(new ReelVaultError(401, "Unauthorized", null, "/v1/bootstrap")))).toBe("/auth/login");
+	it("treats a rejected /v1/me (401) as an expired session", async () => {
+		expect(await redirectTarget(clientFailingWith(new ReelVaultError(401, "Unauthorized", null, "/v1/me")))).toBe("/auth/login");
 	});
 
 	it("does not send a 403 refusal to the login form", async () => {
-		const denial = new ReelVaultError(403, "Forbidden", null, "/v1/bootstrap");
+		const denial = new ReelVaultError(403, "Forbidden", null, "/v1/me");
 
 		const outcome = await redirectTarget(clientFailingWith(denial)).then(
 			(target) => ({ redirectedTo: target }),
@@ -181,7 +182,7 @@ describe("ensureAuthenticated (protected route guard)", () => {
 	});
 
 	it("does not bounce a valid session to login when the server fails", async () => {
-		const serverError = new ReelVaultError(503, "Service Unavailable", null, "/v1/bootstrap");
+		const serverError = new ReelVaultError(503, "Service Unavailable", null, "/v1/me");
 
 		const outcome = await redirectTarget(clientFailingWith(serverError)).then(
 			(target) => ({ redirectedTo: target }),
