@@ -22,7 +22,7 @@ await mock.module("@/components/lazy-render", () => ({
 	LazyRender: LazyRenderStub,
 }));
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { MediaFilesList } = await import("@/components/media-files/media-files-list");
 
 const fileData = { id: "file-1", fileName: "movie.mkv" };
@@ -37,12 +37,17 @@ describe("media files list", () => {
 			<MediaFilesList
 				isPending={false}
 				isError
+				isFetching={false}
 				hasData
 				error={new Error("files read failed")}
 				files={[fileData as never]}
-				filteredFiles={[fileData as never]}
+				total={1}
+				page={1}
+				totalPages={1}
 				searchQuery=""
+				appliedSearchQuery=""
 				onSearchChange={() => undefined}
+				onPageChange={() => undefined}
 				onRetry={() => undefined}
 			/>,
 		);
@@ -56,17 +61,99 @@ describe("media files list", () => {
 			<MediaFilesList
 				isPending={false}
 				isError
+				isFetching={false}
 				hasData={false}
 				error={new Error("files read failed")}
 				files={[]}
-				filteredFiles={[]}
+				total={0}
+				page={1}
+				totalPages={0}
 				searchQuery=""
+				appliedSearchQuery=""
 				onSearchChange={() => undefined}
+				onPageChange={() => undefined}
 				onRetry={() => undefined}
 			/>,
 		);
 
 		expect(view.queryByText("movie.mkv")).toBeNull();
 		expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
+	});
+
+	test("an empty server page explains an active search instead of showing no files assigned", () => {
+		const view = render(
+			<MediaFilesList
+				isPending={false}
+				isError={false}
+				isFetching={false}
+				hasData
+				error={null}
+				files={[]}
+				total={0}
+				page={1}
+				totalPages={0}
+				searchQuery="needle"
+				appliedSearchQuery="needle"
+				onSearchChange={() => undefined}
+				onPageChange={() => undefined}
+				onRetry={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("No files match the search criteria.")).toBeTruthy();
+		expect(view.queryByText("No video files are assigned to this metadata.")).toBeNull();
+		expect(view.getByRole("textbox", { name: "Search files by name, path, id, edition, quality or source…" })).toBeTruthy();
+	});
+
+	test("an empty result without a search says no files are assigned", () => {
+		const view = render(
+			<MediaFilesList
+				isPending={false}
+				isError={false}
+				isFetching={false}
+				hasData
+				error={null}
+				files={[]}
+				total={0}
+				page={1}
+				totalPages={0}
+				searchQuery=""
+				appliedSearchQuery=""
+				onSearchChange={() => undefined}
+				onPageChange={() => undefined}
+				onRetry={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("No video files are assigned to this metadata.")).toBeTruthy();
+		expect(view.queryByText("No files match the search criteria.")).toBeNull();
+	});
+
+	test("pagination asks the hook for the next server page", () => {
+		let requestedPage: number | undefined;
+		const view = render(
+			<MediaFilesList
+				isPending={false}
+				isError={false}
+				isFetching={false}
+				hasData
+				error={null}
+				files={[fileData as never]}
+				total={150}
+				page={1}
+				totalPages={2}
+				searchQuery=""
+				appliedSearchQuery=""
+				onSearchChange={() => undefined}
+				onPageChange={(page) => {
+					requestedPage = page;
+				}}
+				onRetry={() => undefined}
+			/>,
+		);
+
+		fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
+
+		expect(requestedPage).toBe(2);
 	});
 });

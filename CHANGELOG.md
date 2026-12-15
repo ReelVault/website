@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **Video file search runs on the server and the list is paged** — searching a title's or episode's files sends the term to the server (which matches file name, path, id, edition, quality tag and source) and shows the server's matching page, with the count covering every match and pagination reaching the rest; the page no longer downloads every file to filter in the browser.
 - **Image addresses refuse invalid ids** — an image link now validates its id through the SDK before becoming an address, so empty, dot-segment or unencodable ids are refused instead of producing a path to a different resource; valid ids produce the same address and display parameters as before.
 - **A profile switch also clears media, subtitle and plugin data** — media-file reads, subtitle lists and plugin-backed data sources are filtered by the active profile's content policy, so switching profiles now drops their cached roots too; admin and profile-keyed preferences survive. Website dead-code detection is also back on: unused exports, types and duplicate exports are enforced again.
 - **Series progress no longer stays from the previous profile** — profile switches now clear the season progress cache along with the genre, keyword and company card state, and playback progress changes invalidate the season progress reads too (with a shorter fallback stale time), so watched counts follow the active profile and refresh after watching.

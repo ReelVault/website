@@ -3357,7 +3357,7 @@
 	"components_media_files_params_for": "Detailed parameters of files assigned to: {title}",
 	"components_media_files_refresh_episode": "Refresh episode",
 	"components_media_files_refresh_episode_metadata": "Refresh episode metadata",
-	"components_media_files_search_placeholder": "Search files by name, edition, quality…",
+	"components_media_files_search_placeholder": "Search files by name, path, id, edition, quality or source…",
 	"components_media_files_server_error": "The server request failed.",
 	"components_media_quoted_label": "\"{label}\"",
 	"components_metadata_card_added_to_list": "Title added to the list.",

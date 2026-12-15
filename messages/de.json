@@ -3767,7 +3767,7 @@
 	"components_media_files_params_for": "Detaillierte Parameter der zugeordneten Dateien von: {title}",
 	"components_media_files_refresh_episode": "Episode aktualisieren",
 	"components_media_files_refresh_episode_metadata": "Episoden-Metadaten aktualisieren",
-	"components_media_files_search_placeholder": "Dateien nach Name, Edition, Qualität suchen…",
+	"components_media_files_search_placeholder": "Dateien nach Name, Pfad, ID, Edition, Qualität oder Quelle suchen…",
 	"components_media_files_server_error": "Die Serveranfrage ist fehlgeschlagen.",
 	"components_media_quoted_label": "„{label}“",
 	"components_metadata_card_added_to_list": "Titel zur Liste hinzugefügt.",

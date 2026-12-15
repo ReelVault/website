@@ -3781,7 +3781,7 @@
 	"components_media_files_params_for": "Paramètres détaillés des fichiers attribués à : {title}",
 	"components_media_files_refresh_episode": "Actualiser l'épisode",
 	"components_media_files_refresh_episode_metadata": "Actualiser les métadonnées de l'épisode",
-	"components_media_files_search_placeholder": "Rechercher des fichiers par nom, édition, qualité…",
+	"components_media_files_search_placeholder": "Rechercher des fichiers par nom, chemin, ID, édition, qualité ou source…",
 	"components_media_files_server_error": "La requête au serveur a échoué.",
 	"components_media_quoted_label": "« {label} »",
 	"components_metadata_card_added_to_list": "Titre ajouté à la liste.",

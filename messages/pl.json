@@ -3379,7 +3379,7 @@
 	"components_media_files_params_for": "Szczegółowe parametry plików przypisanych do: {title}",
 	"components_media_files_refresh_episode": "Odśwież odcinek",
 	"components_media_files_refresh_episode_metadata": "Odśwież metadane odcinka",
-	"components_media_files_search_placeholder": "Szukaj pliku po nazwie, edycji, jakości…",
+	"components_media_files_search_placeholder": "Szukaj pliku po nazwie, ścieżce, id, edycji, jakości lub źródle…",
 	"components_media_files_server_error": "Wystąpił błąd podczas komunikacji z serwerem.",
 	"components_media_quoted_label": "\"{label}\"",
 	"components_metadata_card_added_to_list": "Dodano tytuł do listy.",

@@ -1,9 +1,11 @@
 import type { MediaFileListItem, MediaFileListQuery } from "@reelvault/sdk";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { startTransition, useState } from "react";
 import { reelvault } from "@/client/client";
-import { fetchAllPages } from "@/client/utils/query-helpers";
 import { mediaKeys } from "@/client/utils/query-keys";
+import { useDebounce } from "@/hooks/use-debounce";
+
+const PAGE_SIZE = 100;
 
 interface UseMediaFilesOptions {
 	metadataId?: string;
@@ -11,49 +13,47 @@ interface UseMediaFilesOptions {
 	enabled: boolean;
 }
 
-/** Keeps a file when the query matches its name, edition, quality tag or source. */
-function filterMediaFiles(files: MediaFileListItem[], searchQuery: string) {
-	if (!searchQuery.trim()) return files;
-
-	const queryLower = searchQuery.toLowerCase();
-
-	return files.filter(
-		(file) =>
-			file.fileName.toLowerCase().includes(queryLower) ||
-			Boolean(file.edition?.toLowerCase().includes(queryLower)) ||
-			Boolean(file.qualityTag?.toLowerCase().includes(queryLower)) ||
-			Boolean(file.source?.toLowerCase().includes(queryLower)),
-	);
-}
-
-/** Files attached to a title or to one episode, with the free-text filter shared by the dialog and the page. */
+/**
+ * Files attached to a title or to one episode, with the free-text filter shared
+ * by the dialog and the page. Search and paging run in SQL: the response is the
+ * requested page of matches and the total count covers the whole query.
+ */
 export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesOptions) {
 	const [searchQuery, setSearchQuery] = useState("");
+	const appliedSearchQuery = useDebounce({ value: searchQuery.trim(), delay: 300 });
+	const [pageState, setPageState] = useState({ query: appliedSearchQuery, page: 1 });
+
+	// A new search term starts a new result set whose first page is page 1 —
+	// adjusting state during render applies it in the same pass as the term.
+	if (pageState.query !== appliedSearchQuery) {
+		setPageState({ query: appliedSearchQuery, page: 1 });
+	}
+
+	const page = pageState.query === appliedSearchQuery ? pageState.page : 1;
+	const setPage = (next: number) => setPageState({ query: appliedSearchQuery, page: next });
 
 	const query = useQuery({
-		queryKey: mediaKeys.detailsModal({ metadataId, episodeId }),
+		queryKey: mediaKeys.detailsModal({ metadataId, episodeId, q: appliedSearchQuery, page }),
 		queryFn: async () => {
-			// The count and the free-text search cover every file of the title or
-			// episode, so a first page must never present itself as the full list.
-			// The list row is the core row plus opt-in fragments: the card renders the
-			// stream rows, so they are requested explicitly.
-			const res = await fetchAllPages((page) => {
-				const filter: MediaFileListQuery = { limit: 100, page, include: ["streams"] };
-				if (metadataId) filter.metadataId = metadataId;
+			// The list row is the core row plus opt-in fragments: the card renders
+			// the stream rows, so they are requested explicitly.
+			const filter: MediaFileListQuery = { limit: PAGE_SIZE, page, include: ["streams"] };
+			if (metadataId) filter.metadataId = metadataId;
 
-				if (episodeId) filter.episodeId = episodeId;
+			if (episodeId) filter.episodeId = episodeId;
 
-				return reelvault.media.list(filter);
-			});
+			if (appliedSearchQuery) filter.q = appliedSearchQuery;
 
-			return res.data;
+			return await reelvault.media.list(filter);
 		},
 		enabled: enabled && (Boolean(metadataId) || Boolean(episodeId)),
+		placeholderData: keepPreviousData,
 		staleTime: 300_000,
 	});
 
-	const files: MediaFileListItem[] = query.data ?? [];
-	const filteredFiles = filterMediaFiles(files, searchQuery);
+	const files: MediaFileListItem[] = query.data?.data ?? [];
+	const total = query.data?.total ?? 0;
+	const totalPages = query.data?.totalPages ?? 0;
 
 	const retry = () => {
 		startTransition(async () => {
@@ -61,5 +61,16 @@ export function useMediaFiles({ metadataId, episodeId, enabled }: UseMediaFilesO
 		});
 	};
 
-	return { query, files, filteredFiles, searchQuery, setSearchQuery, retry };
+	return {
+		query,
+		files,
+		total,
+		totalPages,
+		page,
+		setPage,
+		searchQuery,
+		setSearchQuery,
+		appliedSearchQuery,
+		retry,
+	};
 }

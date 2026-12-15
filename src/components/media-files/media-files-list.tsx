@@ -2,6 +2,7 @@ import type { MediaFileListItem } from "@reelvault/sdk";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { SearchInput } from "@/components/search-input";
+import { SimplePagination } from "@/components/simple-pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
 import { MediaFileCard } from "./media-file-card";
@@ -9,36 +10,47 @@ import { MediaFileCard } from "./media-file-card";
 interface MediaFilesListProps {
 	isPending: boolean;
 	isError: boolean;
+	isFetching: boolean;
 	hasData: boolean;
 	error: Error | null;
 	files: MediaFileListItem[];
-	filteredFiles: MediaFileListItem[];
+	total: number;
+	page: number;
+	totalPages: number;
 	metadataId?: string;
 	searchQuery: string;
+	appliedSearchQuery: string;
 	onSearchChange: (value: string) => void;
+	onPageChange: (page: number) => void;
 	onRetry: () => void;
 }
 
-/** Search bar, loading, error and empty states, and the scrollable file cards. Shared by the files dialog and page. */
+/** Search bar, loading, error and empty states, pagination and the scrollable file cards. Shared by the files dialog and page. */
 export function MediaFilesList({
 	isPending,
 	isError,
+	isFetching,
 	hasData,
 	error,
 	files,
-	filteredFiles,
+	total,
+	page,
+	totalPages,
 	metadataId,
 	searchQuery,
+	appliedSearchQuery,
 	onSearchChange,
+	onPageChange,
 	onRetry,
 }: MediaFilesListProps) {
 	const failed = isError && !hasData;
 	const hasLoaded = !(isPending || failed);
+	const hasActiveSearch = appliedSearchQuery.length > 0;
 
 	return (
 		<>
-			{/* SEARCH BAR (when there are many files, e.g. in a series) */}
-			{files.length > 2 && (
+			{/* SEARCH BAR (when there are many files, e.g. in a series, or while a search is typed) */}
+			{(total > 2 || searchQuery.trim().length > 0) && (
 				<div className="border-border/60 bg-background/50 shrink-0 border-b px-6 py-3">
 					<SearchInput
 						value={searchQuery}
@@ -63,14 +75,14 @@ export function MediaFilesList({
 					/>
 				)}
 
-				{hasLoaded && files.length === 0 && <AppEmptyState title={m.components_media_files_none_assigned()} />}
+				{hasLoaded && total === 0 && !hasActiveSearch && <AppEmptyState title={m.components_media_files_none_assigned()} />}
 
-				{hasLoaded && filteredFiles.length === 0 && files.length > 0 && <AppEmptyState title={m.components_media_files_no_matches()} />}
+				{hasLoaded && total === 0 && hasActiveSearch && <AppEmptyState title={m.components_media_files_no_matches()} />}
 
-				{filteredFiles.length > 0 && (
+				{files.length > 0 && (
 					<ScrollArea className="h-[60vh] w-full pr-3">
 						<div className="flex flex-col gap-4 pb-4">
-							{filteredFiles.map((file) => (
+							{files.map((file) => (
 								<LazyRender key={file.id} minHeight={80}>
 									{() => <MediaFileCard file={file} metadataId={metadataId} />}
 								</LazyRender>
@@ -78,6 +90,8 @@ export function MediaFilesList({
 						</div>
 					</ScrollArea>
 				)}
+
+				<SimplePagination currentPage={page} totalPages={totalPages} isLoading={isFetching} onPageChange={onPageChange} />
 			</div>
 		</>
 	);

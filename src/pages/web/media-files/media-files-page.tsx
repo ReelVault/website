@@ -20,7 +20,7 @@ export default function MediaFilesPage() {
 
 	usePageTitle(title ? m.components_media_files_params_for({ title }) : m.components_media_files_data_heading());
 
-	const { query, files, filteredFiles, searchQuery, setSearchQuery, retry } = useMediaFiles({
+	const { query, files, total, totalPages, page, setPage, searchQuery, setSearchQuery, appliedSearchQuery, retry } = useMediaFiles({
 		metadataId: id,
 		episodeId: episode,
 		enabled: true,
@@ -44,7 +44,7 @@ export default function MediaFilesPage() {
 					title={m.components_media_files_data_heading()}
 					actions={
 						<>
-							{files.length > 0 && <Badge variant="secondary">{m.common_files_count({ count: files.length })}</Badge>}
+							{total > 0 && <Badge variant="secondary">{m.common_files_count({ count: total })}</Badge>}
 							{hasPermission("metadata.refresh") && <AdminRefreshButtons metadataId={id} episodeId={episode} {...refresh} />}
 						</>
 					}
@@ -54,13 +54,18 @@ export default function MediaFilesPage() {
 					<MediaFilesList
 						isPending={query.isPending}
 						isError={query.isError}
+						isFetching={query.isFetching}
 						hasData={query.data !== undefined}
 						error={query.error}
 						files={files}
-						filteredFiles={filteredFiles}
+						total={total}
+						page={page}
+						totalPages={totalPages}
 						metadataId={id}
 						searchQuery={searchQuery}
+						appliedSearchQuery={appliedSearchQuery}
 						onSearchChange={setSearchQuery}
+						onPageChange={setPage}
 						onRetry={retry}
 					/>
 				</section>
