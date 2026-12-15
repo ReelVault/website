@@ -69,7 +69,6 @@ const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
 	adminKeys.cacheStats(),
 	adminSettingsKeys.all,
 	viewerKeys.permissions(),
-	viewerKeys.viewer(),
 	viewerKeys.server(),
 ];
 
@@ -284,16 +283,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 	// does not show stale values — and the announcement banner with them, since
 	// the announcement is a system setting read through its own viewer slice.
 	// System settings also feed the viewer capabilities (downloads/cast/
-	// trickplay), which live in the permissions/server slices — the composite
-	// viewer entry can't be the only one invalidated, or it would rebuild from
-	// the stale sub-entries. Navigation does not depend on system settings.
+	// trickplay), which live in the permissions/server slices. Navigation does
+	// not depend on system settings.
 	useRealtimeEvent("settings:changed", () => {
 		invalidateCoalesced([
 			adminSettingsKeys.all,
 			viewerKeys.announcement(),
 			adminKeys.announcement(),
 			viewerKeys.permissions(),
-			viewerKeys.viewer(),
 			viewerKeys.server(),
 		]);
 	});

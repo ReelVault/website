@@ -50,7 +50,6 @@ describe("plugin manifest realtime sync", () => {
 		expect(invalidations).toHaveBeenCalledWith({ queryKey: pluginKeys.list() });
 		expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.permissions() });
 		expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.navigation() });
-		expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.viewer() });
 	});
 
 	test("a plugin disable event refreshes the same keys", async () => {

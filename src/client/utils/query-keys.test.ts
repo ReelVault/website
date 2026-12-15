@@ -7,6 +7,7 @@ import {
 	metadataKeys,
 	providersKeys,
 	seasonKeys,
+	viewerKeys,
 	watchedHistoryKeys,
 } from "@/client/utils/query-keys";
 
@@ -75,5 +76,14 @@ describe("query key factories", () => {
 		expect(watchedHistoryKeys.wrapped(2026)).toEqual(["watched-history", "wrapped", 2026]);
 		// The list payload key must not collide with the shared root insights/wrapped hang off.
 		expect(watchedHistoryKeys.list(100)).not.toEqual(watchedHistoryKeys.all);
+	});
+
+	it("viewerKeys expose one entry per slice and no composite viewer entry", () => {
+		// The shell composes the slices; a second `viewer` entry would duplicate
+		// every fact and force writers to invalidate both layers.
+		expect(Object.keys(viewerKeys).toSorted()).toEqual(["all", "announcement", "navigation", "permissions", "server", "setup"]);
+		expect(viewerKeys.all).toEqual(["viewer"]);
+		expect(viewerKeys.permissions()).toEqual(["viewer", "permissions"]);
+		expect(viewerKeys.navigation()).toEqual(["viewer", "navigation"]);
 	});
 });

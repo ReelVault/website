@@ -18,7 +18,7 @@ ensureDom();
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-const { viewerKeys } = await import("@/client/utils/query-keys");
+const { seedViewerSlices } = await import("@/test-utils/viewer-stub");
 
 overwriteGetLocale(() => "en");
 
@@ -194,7 +194,7 @@ function bootstrapFor(granted: Permission[]): Viewer {
 
 function renderWithViewer(content: ReactNode) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
+	seedViewerSlices(client, bootstrapFor(permissions));
 
 	return render(<QueryClientProvider client={client}>{content}</QueryClientProvider>);
 }
@@ -242,7 +242,7 @@ describe("metadata bulk actions", () => {
 	test("an external ?q= change (back/forward) clears the selection", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
+		seedViewerSlices(client, bootstrapFor(permissions));
 		const makeTree = () => (
 			<QueryClientProvider client={client}>
 				<AdminMetadataPageComponent />
@@ -264,7 +264,7 @@ describe("metadata bulk actions", () => {
 	test("an external filter, type or browse change clears the selection, a page change keeps it", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		client.setQueryData(viewerKeys.viewer(), bootstrapFor(permissions));
+		seedViewerSlices(client, bootstrapFor(permissions));
 		const makeTree = () => (
 			<QueryClientProvider client={client}>
 				<AdminMetadataPageComponent />

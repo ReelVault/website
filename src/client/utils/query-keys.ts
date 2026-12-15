@@ -163,9 +163,9 @@ export const authKeys = {
 	backupCodesStatus: () => [...authKeys.all, "backup-codes-status"] as const,
 };
 
+/** One cache entry per viewer slice; the shell composes them, it never duplicates them in a second entry. */
 export const viewerKeys = {
 	all: ["viewer"] as const,
-	viewer: () => [...viewerKeys.all, "viewer"] as const,
 	server: () => [...viewerKeys.all, "server"] as const,
 	setup: () => [...viewerKeys.all, "setup"] as const,
 	announcement: () => [...viewerKeys.all, "announcement"] as const,

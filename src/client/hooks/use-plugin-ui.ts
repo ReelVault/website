@@ -337,8 +337,8 @@ export function usePluginSearch(provider: PluginSearchProvider | null, term: str
 /**
  * Keeps plugin surfaces fresh: manifest + lists re-fetch when a plugin is
  * enabled/disabled live. Plugins also contribute navigation and permissions,
- * so the viewer slices (and the composite read off them) refresh with them
- * instead of waiting out their stale time.
+ * so the viewer's access slices refresh with them instead of waiting out their
+ * stale time.
  */
 export function usePluginManifestRealtimeSync(): void {
 	const queryClient = useQueryClient();
@@ -349,7 +349,6 @@ export function usePluginManifestRealtimeSync(): void {
 			queryClient.invalidateQueries({ queryKey: pluginKeys.list() }),
 			queryClient.invalidateQueries({ queryKey: viewerKeys.permissions() }),
 			queryClient.invalidateQueries({ queryKey: viewerKeys.navigation() }),
-			queryClient.invalidateQueries({ queryKey: viewerKeys.viewer() }),
 		]);
 
 	useRealtimeEvent("plugin:enabled", () => detach(invalidate));

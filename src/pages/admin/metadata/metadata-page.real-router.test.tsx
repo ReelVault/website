@@ -19,7 +19,7 @@ ensureDom();
 
 const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-const { viewerKeys } = await import("@/client/utils/query-keys");
+const { seedViewerSlices } = await import("@/test-utils/viewer-stub");
 
 overwriteGetLocale(() => "en");
 
@@ -185,7 +185,7 @@ function createProbeRouter(initialEntry: string) {
 
 function renderPage(router: ReturnType<typeof createProbeRouter>) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	client.setQueryData(viewerKeys.viewer(), bootstrapFor(["admin.access", "metadata.edit", "metadata.delete"]));
+	seedViewerSlices(client, bootstrapFor(["admin.access", "metadata.edit", "metadata.delete"]));
 
 	return render(
 		<QueryClientProvider client={client}>

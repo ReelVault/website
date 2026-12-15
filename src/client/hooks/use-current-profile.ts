@@ -2,7 +2,6 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
-import { useMePermissions } from "./use-viewer";
 
 /** Query options for the /me entry used by `useCurrentUser`. */
 export const currentProfileQueryOptions = () => ({
@@ -46,8 +45,4 @@ export function useCurrentUser(options?: { enabled?: boolean }) {
 		refetch: query.refetch,
 		isAuthenticated: !!query.data?.user,
 	};
-}
-
-export function useIsAdmin(): boolean {
-	return useMePermissions().isAdmin;
 }

@@ -1,5 +1,7 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
 import type { Viewer } from "@/client/hooks/use-viewer";
+import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { PREFERENCES } from "./bootstrap-fixture";
 
 const originals = {
@@ -28,6 +30,26 @@ export function stubViewer(viewer: Viewer): void {
 		});
 	reelvault.me.getNavigation = () => Promise.resolve(viewer.navigation);
 	reelvault.profiles.getPreferences = () => Promise.resolve(PREFERENCES);
+}
+
+/**
+ * Seeds the viewer slices into a test cache the way the bootstrap loader
+ * leaves them. There is no composite viewer entry to seed: every fact lives in
+ * its own slice, so tests populate exactly the entries `useViewer` reads.
+ */
+export function seedViewerSlices(queryClient: QueryClient, viewer: Viewer): void {
+	const session = viewer.session;
+
+	queryClient.setQueryData(viewerKeys.server(), viewer.server);
+	queryClient.setQueryData(viewerKeys.setup(), viewer.setup);
+	queryClient.setQueryData(viewerKeys.announcement(), viewer.announcement ?? null);
+	queryClient.setQueryData(authKeys.me(), { session: null, user: session?.user ?? null, profile: session?.profile ?? null });
+	queryClient.setQueryData(viewerKeys.permissions(), {
+		permissions: session?.permissions ?? [],
+		capabilities: session?.capabilities ?? {},
+		profileSelectionRequired: session?.profileSelectionRequired ?? false,
+	});
+	queryClient.setQueryData(viewerKeys.navigation(), viewer.navigation);
 }
 
 /** Makes the first read of the viewer fail with `error`. */

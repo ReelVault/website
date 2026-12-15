@@ -1,7 +1,6 @@
 import type { AuthProfile, AuthUser, Permission, SetupState } from "@reelvault/sdk";
 import { isRedirect, redirect } from "@tanstack/react-router";
-import { currentProfileQueryOptions } from "@/client/hooks/use-current-profile";
-import { navigationQueryOptions, permissionsQueryOptions, setupQueryOptions } from "@/client/hooks/use-viewer";
+import { createViewerLoader, type ViewerScope } from "@/client/hooks/use-viewer";
 import { type AuthOutcome, resolveAuthOutcome } from "@/utils/auth-outcome";
 import { safeInternalPath } from "@/utils/safe-link";
 import type { RouterContext } from "./__root";
@@ -83,27 +82,24 @@ export async function ensureAuthenticated(
 	let setup: SetupState | undefined;
 	let me: { user: AuthUser | null; profile: AuthProfile | null } | undefined;
 	let permissions: readonly Permission[] | undefined;
+	let scope: ViewerScope = "none";
+	if (accessContext === "full") scope = "full";
+	else if (accessContext === "permissions") scope = "permissions";
+	const loader = createViewerLoader(context.queryClient, { scope });
 
 	try {
-		setup = await context.queryClient.query(setupQueryOptions());
+		setup = await loader.loadSetup();
 
 		const setupOutcome = resolveAuthOutcome({ setup, requireProfile, requireAdmin });
 		if (setupOutcome.kind === "login") applyOutcome(setupOutcome, redirectTarget);
 
-		me = await context.queryClient.query(currentProfileQueryOptions());
+		me = (await loader.loadIdentity()) ?? undefined;
 
 		const identityOutcome = resolveAuthOutcome({ setup, me, requireProfile, requireAdmin });
 		if (identityOutcome.kind !== "ok") applyOutcome(identityOutcome, redirectTarget);
 
-		if (accessContext === "full") {
-			const [access] = await Promise.all([
-				context.queryClient.query(permissionsQueryOptions()),
-				context.queryClient.query(navigationQueryOptions()),
-			]);
-			permissions = access.permissions;
-		} else if (accessContext === "permissions") {
-			permissions = (await context.queryClient.query(permissionsQueryOptions())).permissions;
-		}
+		const access = await loader.loadAccess();
+		permissions = access?.permissions.permissions;
 
 		const outcome = resolveAuthOutcome({ setup, me, permissions, requireProfile, requireAdmin });
 		if (outcome.kind !== "ok") applyOutcome(outcome, redirectTarget);

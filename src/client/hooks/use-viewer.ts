@@ -1,8 +1,10 @@
 import type { Announcement, AuthProfile, AuthUser, MeNavigation, MePermissions, Permission, ServerInfo, SetupState } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { type QueryClient, type QueryFunctionContext, useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { reelvault } from "../client";
-import { authKeys, viewerKeys } from "../utils/query-keys";
+import { viewerKeys } from "../utils/query-keys";
+import { currentProfileQueryOptions } from "./use-current-profile";
 
 /** The signed-in principal as the shell uses it: who, which profile and what the server allows. */
 export interface ViewerSession extends MePermissions {
@@ -31,7 +33,10 @@ const viewerRetry = (failureCount: number, error: unknown): boolean => {
 	return failureCount < 1;
 };
 
-/** Bare `/server` form only: capabilities are read from `/me/permissions` (`session.capabilities`), never from here. */
+/**
+ * Bare `/server` form only: capabilities are read from `/me/permissions`
+ * (`session.capabilities`), never from here.
+ */
 export const serverQueryOptions = () => ({
 	queryKey: viewerKeys.server(),
 	queryFn: async () => await reelvault.server.get(),
@@ -67,75 +72,206 @@ export const navigationQueryOptions = () => ({
 	retry: viewerRetry,
 });
 
+/** How far a bootstrap goes: only the public slices, identity, permissions, or the whole shell view. */
+export type ViewerScope = "public" | "none" | "permissions" | "full";
+
+export interface ViewerLoaderOptions {
+	/** How far the bootstrap goes. Defaults to the whole shell view. */
+	scope?: ViewerScope;
+	/** Read the `/server` and announcement slices with setup (the root warm-up; guards do not read them). */
+	publicSlices?: boolean;
+	/**
+	 * Start `/me` with setup instead of after it. Only the root warm-up sets
+	 * this: it must not spend a serial RTT before the shell can mount. Guards
+	 * keep the default so a settled signed-out answer never probes `/me`.
+	 */
+	eagerIdentity?: boolean;
+}
+
+export interface ViewerAccessSlices {
+	permissions: MePermissions;
+	/** Null for the `"permissions"` scope, which never reads navigation. */
+	navigation: MeNavigation | null;
+}
+
+/** The `/me` identity the loader resolves: who is signed in and the active profile. */
+export interface ViewerIdentity {
+	user: AuthUser | null;
+	profile: AuthProfile | null;
+}
+
+export interface ViewerLoader {
+	/** Setup (plus the requested public slices, in parallel with it). */
+	loadSetup(): Promise<SetupState>;
+	/** `/me` once setup says a session is expected; null when setup settles signed out. */
+	loadIdentity(): Promise<ViewerIdentity | null>;
+	/** Permissions (and navigation for the full scope) once a user exists; null otherwise. */
+	loadAccess(): Promise<ViewerAccessSlices | null>;
+	/** Every phase in dependency order — the root warm-up's single entry. */
+	loadAll(): Promise<void>;
+}
+
+const SETUP_ANONYMOUS_STEPS: ReadonlySet<SetupState["next"]> = new Set(["setup", "login"]);
+
 /**
- * Reads the server, setup state and announcement in parallel (all public), then,
- * only when a session exists, the caller's identity, permissions and navigation
- * in parallel. Profile preferences are not read here: `useProfilePreferences`
- * owns that cache entry, and no shell consumer reads them off the viewer.
+ * The one non-hook viewer bootstrap. Public slices resolve in parallel; `/me`
+ * waits for setup unless the caller opts into the root's eager start; the
+ * session-dependent access slices then resolve in parallel. The phases are
+ * memoized, so a caller can decide between them on the same reads instead of
+ * issuing them twice. `useViewer` reads the same cache entries.
  */
-async function loadViewer(client: QueryClient): Promise<Viewer> {
-	const [server, setup, announcement] = await Promise.all([
-		client.query(serverQueryOptions()),
-		client.query(setupQueryOptions()),
-		client.query(announcementQueryOptions()),
-	]);
+export function createViewerLoader(client: QueryClient, options: ViewerLoaderOptions = {}): ViewerLoader {
+	const scope = options.scope ?? "full";
+	const setupPromise = client.query(setupQueryOptions());
+	const publicPromise = options.publicSlices
+		? Promise.all([client.query(serverQueryOptions()), client.query(announcementQueryOptions())])
+		: null;
+	const eagerMe = options.eagerIdentity && scope !== "public" ? client.query(currentProfileQueryOptions()) : null;
 
-	if (setup.next === "setup" || setup.next === "login") {
-		return { server, setup, session: null, navigation: ANONYMOUS_NAVIGATION, announcement };
-	}
+	let identityPromise: Promise<ViewerIdentity | null> | undefined;
+	let accessPromise: Promise<ViewerAccessSlices | null> | undefined;
 
-	// `/me` goes through the shared cache entry the shell's `useCurrentUser` reads (and the root guard warms
-	// in parallel), so the three reads below cost one request, not two.
-	const [me, access, navigation] = await Promise.all([
-		client.query({ queryKey: authKeys.me(), queryFn: async () => await reelvault.me.get(), staleTime: 300_000 }),
-		client.query(permissionsQueryOptions()),
-		client.query(navigationQueryOptions()),
-	]);
-	return {
-		server,
-		setup,
-		session: me.user ? { user: me.user, profile: me.profile, ...access } : null,
-		navigation,
-		announcement,
+	const loadIdentity = () =>
+		(identityPromise ??= (async (): Promise<ViewerIdentity | null> => {
+			const setup = await setupPromise;
+			if (SETUP_ANONYMOUS_STEPS.has(setup.next)) {
+				// An eager `/me` is already in flight; its signed-out answer is not
+				// part of the anonymous viewer, so its rejection is absorbed here.
+				await eagerMe?.catch(() => null);
+
+				return null;
+			}
+
+			return eagerMe ? await eagerMe : await client.query(currentProfileQueryOptions());
+		})());
+
+	const loadAccess = () =>
+		(accessPromise ??= (async () => {
+			if (scope === "public" || scope === "none") return null;
+
+			const me = await loadIdentity();
+			if (!me?.user) return null;
+
+			const permissions = client.query(permissionsQueryOptions());
+			if (scope === "permissions") return { permissions: await permissions, navigation: null };
+
+			const [resolvedPermissions, navigation] = await Promise.all([permissions, client.query(navigationQueryOptions())]);
+
+			return { permissions: resolvedPermissions, navigation };
+		})());
+
+	const loadAll = async (): Promise<void> => {
+		await Promise.all([setupPromise, publicPromise]);
+		await loadIdentity();
+		await loadAccess();
 	};
+
+	return { loadSetup: () => setupPromise, loadIdentity, loadAccess, loadAll };
 }
 
 /**
- * Shared query options so router guards and other non-hook callers resolve the
- * exact same viewer entry as `useViewer`.
+ * The scope each route class warms, in one place: no session probe on the
+ * signed-out pages, no navigation on the player (it never renders the shell
+ * menus), no access reads on the auth screens.
  */
-export const viewerQueryOptions = () => ({
-	queryKey: viewerKeys.viewer(),
-	queryFn: async ({ client }: QueryFunctionContext) => await loadViewer(client),
-	staleTime: 300_000,
-	retry: viewerRetry,
-});
+export function viewerScopeForPath(pathname: string): ViewerScope {
+	if (isPublicNoSessionPath(pathname)) return "public";
+	if (pathname.startsWith("/auth/") || pathname === "/quick-connect") return "none";
+	if (pathname.startsWith("/player/")) return "permissions";
+
+	return "full";
+}
+
+/** The root warm-up: public slices in parallel, eager identity, then the route's access slices. */
+export function warmViewer(client: QueryClient, scope: ViewerScope): Promise<void> {
+	return createViewerLoader(client, { scope, publicSlices: true, eagerIdentity: scope !== "public" }).loadAll();
+}
+
+interface ViewerSlices {
+	server: ServerInfo | undefined;
+	setup: SetupState | undefined;
+	announcement: Announcement | null | undefined;
+	me: ViewerIdentity | undefined;
+	access: MePermissions | null;
+	navigation: MeNavigation | undefined;
+	setupNext: SetupState["next"] | undefined;
+}
+
+/** The composed viewer is null until the slices its branch needs have loaded. */
+function composeViewer(slices: ViewerSlices): Viewer | null {
+	const { server, setup, announcement, me, access, navigation, setupNext } = slices;
+	if (server === undefined || setup === undefined || announcement === undefined) return null;
+
+	const publicSlices = { server, setup, announcement };
+	const signedOut = setupNext !== undefined && (SETUP_ANONYMOUS_STEPS.has(setupNext) || (me !== undefined && !me.user));
+	if (signedOut) return { ...publicSlices, session: null, navigation: ANONYMOUS_NAVIGATION };
+
+	const session = me?.user && access ? { user: me.user, profile: me.profile, ...access } : null;
+
+	return session && navigation !== undefined ? { ...publicSlices, session, navigation } : null;
+}
 
 /**
  * The single source of viewer authorization: permissions and capabilities come
- * from the server, never from a client-side role guess.
+ * from the server, never from a client-side role guess. The viewer itself is
+ * composed from the slice entries the loader warms — there is no second cache
+ * entry duplicating them.
  */
 export function useViewer() {
-	const query = useQuery(viewerQueryOptions());
-	const session = query.data?.session ?? null;
+	const serverQuery = useQuery(serverQueryOptions());
+	const setupQuery = useQuery(setupQueryOptions());
+	const announcementQuery = useQuery(announcementQueryOptions());
+
+	const next = setupQuery.data?.next;
+	const identityEnabled = next !== undefined && !SETUP_ANONYMOUS_STEPS.has(next);
+	const meQuery = useQuery({ ...currentProfileQueryOptions(), enabled: identityEnabled });
+	const hasUser = Boolean(meQuery.data?.user);
+	const permissionsQuery = useQuery({ ...permissionsQueryOptions(), enabled: hasUser });
+	const navigationQuery = useQuery({ ...navigationQueryOptions(), enabled: hasUser });
+
+	const access = hasUser ? (permissionsQuery.data ?? null) : null;
+	const session: ViewerSession | null =
+		meQuery.data?.user && access ? { user: meQuery.data.user, profile: meQuery.data.profile, ...access } : null;
+	const viewer = composeViewer({
+		server: serverQuery.data,
+		setup: setupQuery.data,
+		announcement: announcementQuery.data,
+		me: meQuery.data,
+		access,
+		navigation: navigationQuery.data,
+		setupNext: next,
+	});
+
 	const permissions = session?.permissions ?? [];
+	const queries = [serverQuery, setupQuery, announcementQuery, meQuery, permissionsQuery, navigationQuery];
+	const failure = queries.find((query) => query.isError);
 
 	function hasPermission(permission: Permission): boolean {
 		return permissions.includes(permission);
 	}
 
+	async function refetch(): Promise<void> {
+		await Promise.all([
+			serverQuery.refetch(),
+			setupQuery.refetch(),
+			announcementQuery.refetch(),
+			...(identityEnabled ? [meQuery.refetch()] : []),
+			...(hasUser ? [permissionsQuery.refetch(), navigationQuery.refetch()] : []),
+		]);
+	}
+
 	return {
-		viewer: query.data ?? null,
-		session,
-		setup: query.data?.setup ?? null,
-		navigation: query.data?.navigation ?? null,
+		viewer,
+		session: viewer?.session ?? null,
+		setup: viewer?.setup ?? null,
+		navigation: viewer?.navigation ?? null,
 		permissions,
 		capabilities: session?.capabilities ?? {},
-		isLoading: query.isLoading,
-		isFetching: query.isFetching,
-		isError: query.isError,
-		error: query.error instanceof Error ? query.error : null,
-		refetch: query.refetch,
+		isLoading: queries.some((query) => query.isLoading),
+		isFetching: queries.some((query) => query.isFetching),
+		isError: failure !== undefined,
+		error: failure?.error instanceof Error ? failure.error : null,
+		refetch,
 		hasPermission,
 		isAdmin: hasPermission("admin.access"),
 	};
@@ -174,4 +310,9 @@ export function useMePermissions() {
 		hasPermission,
 		isAdmin: hasPermission("admin.access"),
 	};
+}
+
+/** Admin access from the server-granted permissions alone, never from a role string. */
+export function useIsAdmin(): boolean {
+	return useMePermissions().isAdmin;
 }

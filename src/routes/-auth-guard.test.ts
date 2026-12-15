@@ -3,10 +3,11 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 import { reelvault } from "@/client/client";
+import { warmViewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { type EnsureAuthenticatedOptions, ensureAuthenticated } from "@/routes/-auth-guard";
 import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
-import { restoreViewerStub } from "@/test-utils/viewer-stub";
+import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 import { loginSearchValidator } from "@/types/search-params";
 
 /**
@@ -208,5 +209,23 @@ describe("ensureAuthenticated (protected route guard)", () => {
 		const roleOnly = bootstrapFixture({ session: { ...SESSION, user: { ...SESSION.user, role: "admin" }, permissions: [] } });
 
 		expect(await redirectTarget(clientWithViewer(roleOnly), "/admin", { requireProfile: true, requireAdmin: true })).toBe("/dashboard");
+	});
+
+	it("reuses the slices the root warm-up already loaded instead of reading them again", async () => {
+		stubViewer(bootstrapFixture());
+		const queryClient = new QueryClient();
+		await warmViewer(queryClient, "full");
+
+		let permissionReads = 0;
+		const permissionsRead = reelvault.me.getPermissions.bind(reelvault.me);
+		reelvault.me.getPermissions = () => {
+			permissionReads += 1;
+
+			return permissionsRead();
+		};
+
+		expect(await redirectTarget(queryClient)).toBeNull();
+		expect(permissionReads).toBe(0);
+		reelvault.me.getPermissions = permissionsRead;
 	});
 });

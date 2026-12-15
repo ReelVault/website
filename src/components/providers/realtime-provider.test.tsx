@@ -216,13 +216,12 @@ describe("realtime provider progress events", () => {
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.announcement() }), { timeout: 3000 });
 	});
 
-	test("a settings change also invalidates the viewer capability slices (permissions, composite, server)", async () => {
+	test("a settings change also invalidates the viewer capability slices (permissions, server)", async () => {
 		const { invalidations, socket } = renderProvider();
 
 		act(() => socket.receive(frame("settings:changed", { keys: ["system.downloads"], updatedAt: "2023-11-14T22:13:20.000Z" })));
 
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.permissions() }), { timeout: 3000 });
-		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.viewer() }), { timeout: 3000 });
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: viewerKeys.server() }), { timeout: 3000 });
 		// Navigation does not depend on system settings and stays untouched.
 		expect(invalidations).not.toHaveBeenCalledWith({ queryKey: viewerKeys.navigation() });
