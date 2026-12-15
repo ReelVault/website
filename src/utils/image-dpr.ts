@@ -1,6 +1,12 @@
 import { IMAGE_SUPPORTED_QUALITIES, IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
 import { getImageWidthLimit } from "./web-display-preferences";
 
+/**
+ * CSS widths offered for fill images. The top width reaches the largest stored
+ * backdrop (1920 px), so a wide DPR-2 display is not stretched from 1500 px.
+ */
+export const DEFAULT_FILL_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
+
 /** Browsers report fractional DPR on zoom; cap it so a 3x phone never asks for 4x images. */
 export function getDevicePixelRatio(): number {
 	if (typeof window === "undefined") return 1;

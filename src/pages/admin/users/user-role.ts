@@ -1,6 +1,7 @@
+import type { AdminUser } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 
-export type UserRole = "admin" | "user";
+export type UserRole = AdminUser["role"];
 
 /** Role facts and the label of the action that switches them — not authorization decisions. */
 export const ROLE_LABELS: Record<UserRole, () => string> = {

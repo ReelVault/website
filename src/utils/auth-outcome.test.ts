@@ -60,6 +60,12 @@ describe("resolveAuthOutcome", () => {
 		expect(resolveAuthOutcome({ error: coded }).kind).toBe("expired");
 	});
 
+	it("classifies server denied codes as denied regardless of status", () => {
+		const coded = new ReelVaultError(400, "Bad Request", { code: "permission.denied" }, "/v1/me");
+
+		expect(resolveAuthOutcome({ error: coded }).kind).toBe("denied");
+	});
+
 	it("classifies a 403 read failure as denied without a redirect", () => {
 		expect(resolveAuthOutcome({ setup: setupApp, me: signedIn, error: forbidden })).toEqual({ kind: "denied" });
 	});

@@ -58,7 +58,7 @@ function bufferStateLabel(state: string): string {
 	return m.common_waiting();
 }
 
-function formatDuration(seconds?: number | null): string {
+function formatOptionalTimestamp(seconds?: number | null): string {
 	if (!seconds || seconds <= 0) return m.player_no_data();
 
 	return formatTimestamp(seconds);
@@ -79,7 +79,7 @@ function SourceSection({ source }: { source: PlaybackDiagnostics["source"] }) {
 						{m.player_source_summary({
 							container: source.container?.toUpperCase() ?? m.player_no_data(),
 							size: formatBytes(source.sizeBytes),
-							duration: formatDuration(source.duration),
+							duration: formatOptionalTimestamp(source.duration),
 						})}
 					</span>
 				</div>

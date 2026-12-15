@@ -70,7 +70,7 @@ export const metadataKeys = {
 
 export const searchKeys = {
 	all: ["search"] as const,
-	universal: (request: UniversalSearchRequest) => [...searchKeys.all, "universal", request] as const,
+	universal: <F extends string>(request: UniversalSearchRequest<F>) => [...searchKeys.all, "universal", request] as const,
 };
 
 export const adminSettingsKeys = {

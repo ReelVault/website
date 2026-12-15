@@ -1,4 +1,5 @@
-import type { UniversalSearchFilters } from "@reelvault/sdk";
+import type { SearchResult, UniversalSearchFilters } from "@reelvault/sdk";
+import { defineFields, type FieldsQuery } from "@reelvault/sdk/common/fields";
 import { SEARCH_FILTER_TYPES } from "@/types/search-params";
 
 /** One server page per view; the page size matches the search route default. */
@@ -11,14 +12,17 @@ export const SEARCH_PAGE_LIMIT = 24;
 export const ALL_SEARCH_TYPES = [...SEARCH_FILTER_TYPES, "episode"].join(",");
 
 /** Only the fields the result cards render cross the wire. */
-export const SEARCH_FIELDS = "type,id,title,subtitle,imagePath,year";
+export const SEARCH_FIELDS = defineFields<SearchResult>()("type", "id", "title", "subtitle", "imagePath", "year");
 
-export interface UniversalSearchRequest extends UniversalSearchFilters {
-	q: string;
+/**
+ * The SDK search filters with this view's paging pinned: `q` comes from the
+ * contract, `page`/`limit` are always sent, and `fields` is the typed
+ * projection above (the same shape `SearchClient.get` expects).
+ */
+export type UniversalSearchRequest<F extends string = typeof SEARCH_FIELDS> = Omit<UniversalSearchFilters, "fields" | "page" | "limit"> & {
 	page: number;
 	limit: number;
-	fields: string;
-}
+} & FieldsQuery<F>;
 
 /** Builds the exact query object handed to `reelvault.search.get`. */
 export function buildSearchRequest(q: string, types: string | undefined, page: number): UniversalSearchRequest {

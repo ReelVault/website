@@ -4,6 +4,10 @@ import { buildSearchRequest, SEARCH_FIELDS, SEARCH_PAGE_LIMIT } from "@/client/u
 import { parseSearchTypes } from "@/types/search-params";
 
 describe("universal search request", () => {
+	it("projects exactly the fields the result cards render", () => {
+		expect(SEARCH_FIELDS).toBe("type,id,title,subtitle,imagePath,year");
+	});
+
 	it("sends q, types, page, limit and the projected fields to one server query", () => {
 		expect(buildSearchRequest(" matrix ", "movie,tv_show", 3)).toEqual({
 			q: "matrix",

@@ -1,3 +1,5 @@
+import type { SearchResult } from "@reelvault/sdk";
+import { defineFields } from "@reelvault/sdk/common/fields";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useDebounce } from "../../hooks/use-debounce";
@@ -18,7 +20,11 @@ export function useTitleSearch(options?: TitleSearchOptions) {
 	const query = options?.query ?? internalQuery;
 	const debouncedQuery = useDebounce({ value: query, delay: options?.debounceDelay ?? 500 });
 	const limit = options?.limit ?? 20;
-	const request = { ...buildSearchRequest(debouncedQuery, "movie,tv_show", 1), limit, fields: "type,id,title" };
+	const request = {
+		...buildSearchRequest(debouncedQuery, "movie,tv_show", 1),
+		limit,
+		fields: defineFields<SearchResult>()("type", "id", "title"),
+	};
 	const searchQuery = useQuery({
 		queryKey: searchKeys.universal(request),
 		placeholderData: keepPreviousData,

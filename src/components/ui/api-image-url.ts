@@ -1,11 +1,7 @@
 import { imageUrl } from "@reelvault/sdk/client";
 import { resolveApiPath } from "@/client/client";
-import { getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
+import { DEFAULT_FILL_WIDTHS, getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 import type { ImageLoaderProps } from "./image";
-
-// Fill candidates reach the largest stored backdrop (1920 px), so a wide DPR-2
-// display is not stretched from 1500 px. The Image component's fallback list has the same top width.
-const FILL_CSS_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
 
 /** The SDK-owned image path prefix (`/v1/images/`), used to recognize image URLs the loader can size. */
 const IMAGE_PATH_PREFIX = imageUrl("x").slice(0, -1);
@@ -116,7 +112,7 @@ export function buildImageSrcSet(
 			const dpr = getDevicePixelRatio();
 			// The DPR cap can map two CSS widths to one resource width; a duplicate descriptor is dropped.
 			const resourceWidths = new Set<number>();
-			for (const cssWidth of FILL_CSS_WIDTHS) {
+			for (const cssWidth of DEFAULT_FILL_WIDTHS) {
 				const resourceWidth = imageWidthForDisplay(cssWidth, dpr);
 				if (resourceWidths.has(resourceWidth)) continue;
 				resourceWidths.add(resourceWidth);

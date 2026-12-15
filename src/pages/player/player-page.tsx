@@ -1,4 +1,5 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -167,7 +168,7 @@ function hasQueryError(hasPreferencesError: boolean, hasPreferencesData: boolean
 }
 
 function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean } {
-	if (error instanceof ReelVaultError && error.code === "stream.session_terminated") {
+	if (error instanceof ReelVaultError && error.code === ERROR_CODES.streamSessionTerminated) {
 		return {
 			title: m.player_stopped_by_admin(),
 			description: m.player_stopped_by_admin_notice(),

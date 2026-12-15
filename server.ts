@@ -36,7 +36,7 @@ const API_ORIGIN_META_TAG = '<meta name="reelvault-api-origin" content="same-ori
 /**
  * Starts the viewer's three public reads (server, setup, announcement) at
  * HTML-parse time instead of after the entry graph downloads and executes:
- * root `beforeLoad` awaits those same requests on every cold route. Measured reuse: the SDK fetcher's `cache: "no-store"`
+ * root `beforeLoad` awaits those same requests on every cold route. Measured reuse: the SDK fetcher's `cache: "no-cache"`
  * still consumes the preload (exactly one network request — see the wave-2
  * network evidence). Same-origin only, exactly like the marker above; the
  * integrated server needs the matching injection (cross-repo).

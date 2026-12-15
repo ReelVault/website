@@ -1,3 +1,4 @@
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
@@ -10,7 +11,7 @@ import { translateCode } from "@/utils/translate-error";
  * instead of surfacing server text.
  */
 export function sessionTerminatedMessage(reason?: string): string {
-	if (!reason || reason === "admin.terminated" || reason === "stream.session_terminated" || reason === "forbidden") {
+	if (!reason || reason === "admin.terminated" || reason === ERROR_CODES.streamSessionTerminated || reason === ERROR_CODES.forbidden) {
 		return m.player_stopped_by_server_admin();
 	}
 

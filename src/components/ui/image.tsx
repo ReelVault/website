@@ -1,8 +1,8 @@
 import { cn } from "cn";
 import { type ComponentProps, type ReactElement, type SyntheticEvent, useState } from "react";
+import { DEFAULT_FILL_WIDTHS } from "@/utils/image-dpr";
 
 const DEFAULT_FALLBACK_SRC = "/basic/unknown-cover.jpg";
-const DEFAULT_FILL_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
 
 export interface ImageLoaderProps {
 	src: string;

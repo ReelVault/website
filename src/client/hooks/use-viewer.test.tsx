@@ -109,7 +109,8 @@ describe("viewer route scope", () => {
 		expect(viewerScopeForPath("/setup")).toBe("public");
 		expect(viewerScopeForPath("/auth/login")).toBe("public");
 		expect(viewerScopeForPath("/auth/profiles")).toBe("none");
-		expect(viewerScopeForPath("/quick-connect")).toBe("none");
+		expect(viewerScopeForPath("/auth/register")).toBe("public");
+		expect(viewerScopeForPath("/quick-connect")).toBe("public");
 		expect(viewerScopeForPath("/player/movie-1")).toBe("permissions");
 		expect(viewerScopeForPath("/dashboard")).toBe("full");
 	});
