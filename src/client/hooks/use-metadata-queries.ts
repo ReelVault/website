@@ -64,7 +64,7 @@ export function useMetadataRelated(metadataId: string, options?: { enabled?: boo
 	return useQuery({
 		queryKey: metadataKeys.related(metadataId),
 		// `getSimilar` carries no `state` yet; mounted cards join the shared state batch themselves.
-		queryFn: () => reelvault.metadata.listSimilar(metadataId, { fields: metadataCardFields }),
+		queryFn: () => reelvault.metadata.listSimilar(metadataId, { fields: metadataCardFields, imageTypes: "poster" }),
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});

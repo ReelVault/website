@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { Permission } from "@reelvault/sdk";
+import type { Permission, ServerCapabilities } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -19,6 +19,7 @@ ensureDom();
 
 const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const {
+	DISABLED_CAPABILITIES,
 	announcementQueryOptions,
 	createViewerLoader,
 	navigationQueryOptions,
@@ -31,7 +32,7 @@ const {
 } = await import("@/client/hooks/use-viewer");
 const { authKeys, viewerKeys } = await import("@/client/utils/query-keys");
 
-function viewerFor(role: string, permissions: Permission[], capabilities: Record<string, boolean> = {}): Viewer {
+function viewerFor(role: string, permissions: Permission[], capabilities: ServerCapabilities = DISABLED_CAPABILITIES): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -110,7 +111,7 @@ describe("viewer route scope", () => {
 		expect(viewerScopeForPath("/auth/login")).toBe("public");
 		expect(viewerScopeForPath("/auth/profiles")).toBe("none");
 		expect(viewerScopeForPath("/auth/register")).toBe("public");
-		expect(viewerScopeForPath("/quick-connect")).toBe("public");
+		expect(viewerScopeForPath("/quick-connect")).toBe("full");
 		expect(viewerScopeForPath("/player/movie-1")).toBe("permissions");
 		expect(viewerScopeForPath("/dashboard")).toBe("full");
 	});
@@ -188,7 +189,8 @@ describe("viewer loader", () => {
 
 describe("useViewer", () => {
 	test("reads permissions, capabilities and navigation from the slice entries", async () => {
-		const payload = viewerFor("user", ["playback.play", "playlists.manage.own"], { downloads: true });
+		const capabilities = { ...DISABLED_CAPABILITIES, downloads: true };
+		const payload = viewerFor("user", ["playback.play", "playlists.manage.own"], capabilities);
 		stubViewer(payload);
 		activeClient = new QueryClient();
 
@@ -196,7 +198,7 @@ describe("useViewer", () => {
 		await waitFor(() => expect(result.current.viewer).not.toBeNull());
 
 		expect(result.current.permissions).toEqual(["playback.play", "playlists.manage.own"]);
-		expect(result.current.capabilities).toEqual({ downloads: true });
+		expect(result.current.capabilities).toEqual(capabilities);
 		expect(result.current.navigation).toEqual(payload.navigation);
 		expect(result.current.setup).toEqual(payload.setup);
 		expect(result.current.session).toEqual(payload.session);
@@ -258,6 +260,7 @@ describe("useViewer", () => {
 
 		expect(result.current.session).toBeNull();
 		expect(result.current.permissions).toEqual([]);
+		expect(result.current.capabilities).toEqual({ trickplay: false, downloads: false, cast: false, discovery: false });
 		expect(result.current.navigation).toEqual({ admin: [], user: [], hidden: [], pluginPages: [] });
 		expect(activeClient.getQueryData(authKeys.me())).toBeUndefined();
 		expect(activeClient.getQueryData(viewerKeys.permissions())).toBeUndefined();

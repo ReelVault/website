@@ -1,8 +1,9 @@
 import type { ActionDecision, ErrorCode, PluginAdminStatus } from "@reelvault/sdk";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { useViewer } from "@/client/hooks/use-viewer";
 
 function decision(allowed: boolean, code?: ErrorCode): ActionDecision {
-	return allowed ? { allowed: true } : { allowed: false, code: code ?? "permission.denied" };
+	return allowed ? { allowed: true } : { allowed: false, code: code ?? ERROR_CODES.permissionDenied };
 }
 
 /**
@@ -13,7 +14,7 @@ function decision(allowed: boolean, code?: ErrorCode): ActionDecision {
 export function usePluginCatalogActions(plugins: PluginAdminStatus[]) {
 	const { hasPermission } = useViewer();
 	const canManage = hasPermission("plugin.manage");
-	const fallback = () => decision(canManage, canManage ? undefined : "permission.denied");
+	const fallback = () => decision(canManage, canManage ? undefined : ERROR_CODES.permissionDenied);
 	const byId = new Map(plugins.map((plugin) => [plugin.id, plugin]));
 
 	return {

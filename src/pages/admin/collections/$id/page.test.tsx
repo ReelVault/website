@@ -37,7 +37,6 @@ const requests: FakeMetadataQuery[] = [];
 await mockClientResource({
 	metadata: {
 		list: (query?: FakeMetadataQuery) => {
-			const page = query?.page ?? 1;
 			requests.push({ ...query });
 			if (itemsFail) return Promise.reject(new Error("offline"));
 			if (multiPage) {

@@ -11,7 +11,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { act, cleanup, fireEvent, render } = await import("@testing-library/react");
+const { cleanup, render } = await import("@testing-library/react");
 
 const HISTORY_PAGE = Array.from({ length: 100 }, (_, index) => ({ id: `history-${index + 1}` }));
 const fetchNextPage = mock(() => Promise.resolve());

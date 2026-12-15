@@ -129,6 +129,30 @@ describe("media files list", () => {
 		expect(view.queryByText("No files match the search criteria.")).toBeNull();
 	});
 
+	test("an out-of-range page with files still in the title explains the empty page", () => {
+		const view = render(
+			<MediaFilesList
+				isPending={false}
+				isError={false}
+				isFetching={false}
+				hasData
+				error={null}
+				files={[]}
+				total={150}
+				page={2}
+				totalPages={1}
+				searchQuery=""
+				appliedSearchQuery=""
+				onSearchChange={() => undefined}
+				onPageChange={() => undefined}
+				onRetry={() => undefined}
+			/>,
+		);
+
+		expect(view.getByText("No files on this page.")).toBeTruthy();
+		expect(view.queryByText("No video files are assigned to this metadata.")).toBeNull();
+	});
+
 	test("pagination asks the hook for the next server page", () => {
 		let requestedPage: number | undefined;
 		const view = render(

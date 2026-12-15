@@ -32,9 +32,9 @@ describe("metadata card menu permissions", () => {
 	});
 
 	test("a watched title offers mark as unwatched instead of mark as watched", () => {
-		const ids = buildMetadataCardMenuItems(cardState({ isWatched: true, onMarkWatched: () => {}, onMarkUnwatched: () => {} })).map(
-			(item) => item.id,
-		);
+		const ids = buildMetadataCardMenuItems(
+			cardState({ isWatched: true, onMarkWatched: () => undefined, onMarkUnwatched: () => undefined }),
+		).map((item) => item.id);
 		expect(ids).toContain("mark-unwatched");
 		expect(ids).not.toContain("mark-watched");
 	});

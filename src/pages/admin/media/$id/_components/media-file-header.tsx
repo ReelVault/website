@@ -1,4 +1,3 @@
-import type { AdminMediaFile } from "./admin-media-file";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Clapperboard, Clock, FileVideo, HardDrive, Layers, RefreshCw, Save, Search, ShieldCheck, Trash2, Tv } from "lucide-react";
 import { useDeleteTrickplay } from "@/client/hooks/use-admin-trickplay";
@@ -12,6 +11,7 @@ import { detach } from "@/lib/detach";
 import { AdminBackLink } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 
 interface MediaFileHeaderProps {
 	file: AdminMediaFile;

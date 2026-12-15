@@ -25,7 +25,25 @@ interface MediaFilesListProps {
 	onRetry: () => void;
 }
 
-/** Search bar, loading, error and empty states, pagination and the scrollable file cards. Shared by the files dialog and page. */
+function MediaFilesEmptyState({
+	hasLoaded,
+	hasActiveSearch,
+	files,
+	total,
+}: {
+	hasLoaded: boolean;
+	hasActiveSearch: boolean;
+	files: MediaFileListItem[];
+	total: number;
+}) {
+	if (!hasLoaded || files.length > 0) return null;
+	if (total > 0) return <AppEmptyState title={m.components_media_files_empty_page()} />;
+	if (hasActiveSearch) return <AppEmptyState title={m.components_media_files_no_matches()} />;
+
+	return <AppEmptyState title={m.components_media_files_none_assigned()} />;
+}
+
+/** Search bar, loading, error and empty states, pagination and the scrollable file cards of the title/episode files page. */
 export function MediaFilesList({
 	isPending,
 	isError,
@@ -75,9 +93,7 @@ export function MediaFilesList({
 					/>
 				)}
 
-				{hasLoaded && total === 0 && !hasActiveSearch && <AppEmptyState title={m.components_media_files_none_assigned()} />}
-
-				{hasLoaded && total === 0 && hasActiveSearch && <AppEmptyState title={m.components_media_files_no_matches()} />}
+				<MediaFilesEmptyState hasLoaded={hasLoaded} hasActiveSearch={hasActiveSearch} files={files} total={total} />
 
 				{files.length > 0 && (
 					<ScrollArea className="h-[60vh] w-full pr-3">

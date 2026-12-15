@@ -1,4 +1,5 @@
 import type { PluginGrantView } from "@reelvault/sdk/client";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { ExternalLink, Info, ShieldAlert } from "lucide-react";
 import { useAdminPluginGrant } from "@/client/hooks/use-admin-plugin-grant";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -57,7 +58,7 @@ export function PluginGrantPanel({ pluginId, errorCode }: { pluginId: string; er
 					<AlertDescription>{m.admin_plugins_grant_warning()}</AlertDescription>
 				</Alert>
 
-				{errorCode === "plugin.consent_required" && (
+				{errorCode === ERROR_CODES.pluginConsentRequired && (
 					<Alert>
 						<Info aria-hidden="true" className="size-4" />
 						<AlertTitle>{m.admin_plugins_grant_consent_required_title()}</AlertTitle>

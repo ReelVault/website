@@ -3370,6 +3370,7 @@
 	"components_media_file_video_stream": "Strumień Wideo ({videoCount})",
 	"components_media_files_data_heading": "Dane plików wideo",
 	"components_media_files_download_thumbnail": "Pobierz miniaturkę",
+	"components_media_files_empty_page": "Brak plików na tej stronie.",
 	"components_media_files_fetch_failed": "Nie udało się pobrać danych plików.",
 	"components_media_files_fetch_graphics": "Pobierz grafiki",
 	"components_media_files_force_thumbnail": "Wymuś pobranie miniaturki odcinka",

@@ -262,8 +262,7 @@ export const mediaKeys = {
 	}) => (params ? (["admin", "media-files", params] as const) : (["admin", "media-files"] as const)),
 	adminFile: (id: string) => ["admin", "media-file", id] as const,
 	adminByMetadata: (metadataId: string) => ["admin", "media-files", "by-metadata", metadataId] as const,
-	detailsModal: (params: { metadataId?: string; episodeId?: string; q: string; page: number }) =>
-		["media-files", "details-modal", params] as const,
+	listPage: (params: { metadataId?: string; episodeId?: string; q: string; page: number }) => ["media-files", "list-page", params] as const,
 };
 
 export const pluginKeys = {

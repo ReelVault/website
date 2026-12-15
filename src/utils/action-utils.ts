@@ -1,4 +1,5 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { translateByKey } from "./translate-error";
 
 /** The actions the details and file views can render from server-owned policy. */
@@ -25,5 +26,5 @@ export function actionReason(decision: ActionDecision | undefined): string | und
 
 	const translated = translateByKey(decision.code, decision.params);
 
-	return translated === decision.code ? translateByKey("permission.denied") : translated;
+	return translated === decision.code ? translateByKey(ERROR_CODES.permissionDenied) : translated;
 }

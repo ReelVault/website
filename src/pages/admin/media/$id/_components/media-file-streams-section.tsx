@@ -1,10 +1,10 @@
-import type { AdminMediaFile } from "./admin-media-file";
 import { AudioLines, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatNumber } from "@/utils/format-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 
 interface MediaFileStreamsSectionProps {
 	videoStreams?: AdminMediaFile["videoStreams"];

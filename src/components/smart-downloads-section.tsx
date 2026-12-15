@@ -34,9 +34,9 @@ function parseWindow(value: string | null): number {
 export function SmartDownloadsSection({ metadataId }: { metadataId: string }) {
 	const [quality, setQuality] = useState<DownloadQuality>("720p-mobile");
 	const [limit, setLimit] = useState<number>(3);
-	// Same reading as the other download surfaces: only an explicit `false` from the server turns downloads off.
+	// The server answers every capability flag; `false` turns downloads off.
 	const { capabilities } = useViewer();
-	const downloadsEnabled = capabilities.downloads !== false;
+	const downloadsEnabled = capabilities.downloads;
 	const { data: plan, isLoading, isError, error, refetch } = useSmartDownloadPlan(metadataId, limit, downloadsEnabled);
 	const queueMutation = useQueueSmartDownloads();
 

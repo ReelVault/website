@@ -3758,6 +3758,7 @@
 	"components_media_file_video_stream": "Videostream ({videoCount})",
 	"components_media_files_data_heading": "Videodateidaten",
 	"components_media_files_download_thumbnail": "Vorschaubild herunterladen",
+	"components_media_files_empty_page": "Keine Dateien auf dieser Seite.",
 	"components_media_files_fetch_failed": "Dateidaten konnten nicht abgerufen werden.",
 	"components_media_files_fetch_graphics": "Artwork abrufen",
 	"components_media_files_force_thumbnail": "Download des Episoden-Vorschaubilds erzwingen",

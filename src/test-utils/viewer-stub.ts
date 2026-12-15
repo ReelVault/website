@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
-import type { Viewer } from "@/client/hooks/use-viewer";
+import { DISABLED_CAPABILITIES, type Viewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { PREFERENCES } from "./viewer-fixture";
 
@@ -25,7 +25,7 @@ export function stubViewer(viewer: Viewer): void {
 	reelvault.me.getPermissions = () =>
 		Promise.resolve({
 			permissions: session?.permissions ?? [],
-			capabilities: session?.capabilities ?? {},
+			capabilities: session?.capabilities ?? DISABLED_CAPABILITIES,
 			profileSelectionRequired: session?.profileSelectionRequired ?? false,
 		});
 	reelvault.me.getNavigation = () => Promise.resolve(viewer.navigation);
@@ -46,7 +46,7 @@ export function seedViewerSlices(queryClient: QueryClient, viewer: Viewer): void
 	queryClient.setQueryData(authKeys.me(), { session: null, user: session?.user ?? null, profile: session?.profile ?? null });
 	queryClient.setQueryData(viewerKeys.permissions(), {
 		permissions: session?.permissions ?? [],
-		capabilities: session?.capabilities ?? {},
+		capabilities: session?.capabilities ?? DISABLED_CAPABILITIES,
 		profileSelectionRequired: session?.profileSelectionRequired ?? false,
 	});
 	queryClient.setQueryData(viewerKeys.navigation(), viewer.navigation);

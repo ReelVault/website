@@ -3348,6 +3348,7 @@
 	"components_media_file_video_stream": "Video stream ({videoCount})",
 	"components_media_files_data_heading": "Video file data",
 	"components_media_files_download_thumbnail": "Download thumbnail",
+	"components_media_files_empty_page": "No files on this page.",
 	"components_media_files_fetch_failed": "Could not fetch file data.",
 	"components_media_files_fetch_graphics": "Fetch artwork",
 	"components_media_files_force_thumbnail": "Force episode thumbnail download",

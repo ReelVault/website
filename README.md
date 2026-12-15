@@ -55,18 +55,18 @@ bun run dev        # http://localhost:3000, forwards /v1 and /api to port 3030
 <details>
 <summary><b>Commands</b></summary>
 
-| Command | What it does |
-|---|---|
-| `bun run dev` | Dev server with hot reload |
-| `bun run build` | Build into `dist/`, with Brotli and gzip copies |
-| `bun run start` | Serve the built app |
+| Command               | What it does                                            |
+| --------------------- | ------------------------------------------------------- |
+| `bun run dev`         | Dev server with hot reload                              |
+| `bun run build`       | Build into `dist/`, with Brotli and gzip copies         |
+| `bun run start`       | Serve the built app                                     |
 | `bun run check-types` | Regenerate route and translation types, then type-check |
-| `bun run lint` | Biome and oxlint |
-| `bun run format` | Format with Biome |
-| `bun run deadcode` | Find unused files, exports and dependencies |
-| `bun run test` | Unit tests |
-| `bun run doctor` | Scan React components for common mistakes |
-| `bun run i18n:unused` | List unused translation keys |
+| `bun run lint`        | Biome and oxlint                                        |
+| `bun run format`      | Format with Biome                                       |
+| `bun run deadcode`    | Find unused files, exports and dependencies             |
+| `bun run test`        | Unit tests                                              |
+| `bun run doctor`      | Scan React components for common mistakes               |
+| `bun run i18n:unused` | List unused translation keys                            |
 
 </details>
 
@@ -113,12 +113,12 @@ After an API change, rebuild the SDK and refresh the copy. [AGENTS.md](AGENTS.md
 
 The build targets ES2022.
 
-| Browser | Minimum |
-|---|---|
-| Chrome / Edge | 120 |
-| Firefox | 121 |
-| Safari / iOS Safari | 17 |
-| Android TV WebView | 120 |
+| Browser             | Minimum |
+| ------------------- | ------- |
+| Chrome / Edge       | 120     |
+| Firefox             | 121     |
+| Safari / iOS Safari | 17      |
+| Android TV WebView  | 120     |
 
 Newer built-ins go through the fallbacks in `src/utils/compat.ts`.
 
@@ -126,15 +126,15 @@ Newer built-ins go through the fallbacks in `src/utils/compat.ts`.
 
 ### Where things are
 
-| Folder | What is inside |
-|---|---|
-| `src/routes/` | Route definitions. `routeTree.gen.ts` is generated from them |
-| `src/pages/` | Screens: `web/`, `admin/`, `player/`, `auth/`, `setup/`, `user/` |
-| `src/components/` | Shared components |
-| `src/client/` | Server calls, query hooks and query keys |
-| `src/hooks/`, `utils/`, `lib/`, `types/` | Shared hooks, helpers and types |
-| `src/plugin-host/` | Renders plugin pages, dialogs and slots |
-| `messages/` | Translations. `src/paraglide/` is generated from them |
+| Folder                                   | What is inside                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `src/routes/`                            | Route definitions. `routeTree.gen.ts` is generated from them     |
+| `src/pages/`                             | Screens: `web/`, `admin/`, `player/`, `auth/`, `setup/`, `user/` |
+| `src/components/`                        | Shared components                                                |
+| `src/client/`                            | Server calls, query hooks and query keys                         |
+| `src/hooks/`, `utils/`, `lib/`, `types/` | Shared hooks, helpers and types                                  |
+| `src/plugin-host/`                       | Renders plugin pages, dialogs and slots                          |
+| `messages/`                              | Translations. `src/paraglide/` is generated from them            |
 
 Tests sit next to the file they cover. The player (`src/pages/player/`) is timing-sensitive; read [AGENTS.md](AGENTS.md) before changing it.
 

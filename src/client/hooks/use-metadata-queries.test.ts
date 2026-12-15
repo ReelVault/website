@@ -21,6 +21,7 @@ interface FakePersonQuery {
 const PERSON_TOTAL = 150;
 const PERSON_LIMIT = 100;
 const personRequests: FakePersonQuery[] = [];
+const similarCalls: Array<{ metadataId: string; query: FakePersonQuery }> = [];
 
 await mock.module("@/client/client", () => ({
 	reelvault: {
@@ -29,6 +30,11 @@ await mock.module("@/client/client", () => ({
 				detailsCalls.push({ id: "", query });
 
 				return Promise.resolve({});
+			},
+			listSimilar: (metadataId: string, query?: FakePersonQuery) => {
+				similarCalls.push({ metadataId, query: query ?? {} });
+
+				return Promise.resolve({ data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false });
 			},
 			list: (query?: FakePersonQuery) => {
 				const page = query?.page ?? 1;
@@ -57,8 +63,10 @@ const {
 	metadataCollectionQueryOptions,
 	metadataPersonQueryOptions,
 	metadataPopularQueryOptions,
+	useMetadataRelated,
 	useMetadataSimilarByActor,
 } = await import("@/client/hooks/use-metadata-queries");
+const { metadataCardFields } = await import("@/client/utils/fields");
 
 afterEach(() => cleanup());
 registerDomSuite(() => mock.restore());
@@ -133,6 +141,14 @@ describe("details hero query", () => {
 			imageTypes: "poster",
 			include: ["state", "images", "genres", "rating"],
 		});
+	});
+
+	test("related titles ask the server for posters only", async () => {
+		similarCalls.length = 0;
+		const { result } = renderHook(() => useMetadataRelated("title-1"), { wrapper });
+
+		await waitFor(() => expect(result.current.isSuccess).toBe(true));
+		expect(similarCalls).toEqual([{ metadataId: "title-1", query: { fields: metadataCardFields, imageTypes: "poster" } }]);
 	});
 
 	test("more-by-actor reads past the limit instead of truncating at 100 titles", async () => {

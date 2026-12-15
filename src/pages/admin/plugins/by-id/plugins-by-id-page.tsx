@@ -1,4 +1,5 @@
 import type { PluginConfigExport } from "@reelvault/sdk";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
@@ -47,7 +48,7 @@ function invalidConfigField(error: unknown): string | null {
 	if (!error || typeof error !== "object") return null;
 
 	const { code, params } = error as { code?: unknown; params?: unknown };
-	if (code !== "plugin.config_invalid" || !params || typeof params !== "object") return null;
+	if (code !== ERROR_CODES.pluginConfigInvalid || !params || typeof params !== "object") return null;
 
 	const { field } = params as { field?: unknown };
 

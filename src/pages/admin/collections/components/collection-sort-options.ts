@@ -1,4 +1,4 @@
-import type { CollectionSortMode, MetadataSorting } from "@reelvault/sdk";
+import type { CollectionItemsSort, CollectionSortMode } from "@reelvault/sdk";
 import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
 import { m } from "@/paraglide/messages";
 
@@ -60,10 +60,7 @@ export const COLLECTION_SORT_LABELS: Record<CollectionSortMode, string> = {
 	},
 };
 
-/** Delegates to the single collection-items sort map in `use-collections`. */
-export function getCollectionSortConfig(mode: CollectionSortMode): {
-	sortBy: NonNullable<MetadataSorting["sortBy"]>;
-	sortOrder: "asc" | "desc";
-} {
+/** Delegates to the SDK's single collection-items sort map. */
+export function getCollectionSortConfig(mode: CollectionSortMode): CollectionItemsSort {
 	return COLLECTION_ITEMS_SORT[mode];
 }

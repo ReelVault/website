@@ -3772,6 +3772,7 @@
 	"components_media_file_video_stream": "Flux vidéo ({videoCount})",
 	"components_media_files_data_heading": "Données du fichier vidéo",
 	"components_media_files_download_thumbnail": "Télécharger la miniature",
+	"components_media_files_empty_page": "Aucun fichier sur cette page.",
 	"components_media_files_fetch_failed": "Impossible de récupérer les données du fichier.",
 	"components_media_files_fetch_graphics": "Récupérer les visuels",
 	"components_media_files_force_thumbnail": "Forcer le téléchargement de la miniature de l'épisode",

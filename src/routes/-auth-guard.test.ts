@@ -3,7 +3,7 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 import { reelvault } from "@/client/client";
-import { warmViewer } from "@/client/hooks/use-viewer";
+import { DISABLED_CAPABILITIES, warmViewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { type EnsureAuthenticatedOptions, ensureAuthenticated } from "@/routes/-auth-guard";
 import { SESSION, viewerFixture } from "@/test-utils/viewer-fixture";
@@ -31,7 +31,7 @@ function clientWithViewer(viewer: ReturnType<typeof viewerFixture>): QueryClient
 	});
 	queryClient.setQueryData(viewerKeys.permissions(), {
 		permissions: viewer.session?.permissions ?? [],
-		capabilities: viewer.session?.capabilities ?? {},
+		capabilities: viewer.session?.capabilities ?? DISABLED_CAPABILITIES,
 		profileSelectionRequired: viewer.session?.profileSelectionRequired ?? false,
 	});
 	queryClient.setQueryData(viewerKeys.navigation(), viewer.navigation);

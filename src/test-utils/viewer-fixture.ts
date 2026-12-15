@@ -53,7 +53,7 @@ export const SESSION = {
 		updatedAt: "2026-01-01T00:00:00.000Z",
 	},
 	permissions: [],
-	capabilities: {},
+	capabilities: { trickplay: true, downloads: true, cast: true, discovery: true },
 	profileSelectionRequired: false,
 } satisfies NonNullable<Viewer["session"]>;
 

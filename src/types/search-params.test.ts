@@ -3,6 +3,8 @@ import { seededRandom } from "@/test-utils/property.helper";
 import {
 	coerceSearchBoolean,
 	curationSearchValidator,
+	MEDIA_FILES_PAGE_SIZE,
+	mediaFilesPageSearchValidator,
 	parsePageParam,
 	parseSearchParams,
 	redirectSearchValidator,
@@ -63,6 +65,20 @@ describe("search-params", () => {
 			expect(searchPageSearchValidator({ q: "" })).toEqual({});
 			expect(searchPageSearchValidator({ q: 5 })).toEqual({});
 			expect(searchPageSearchValidator({ q: ["matrix"] })).toEqual({});
+		});
+
+		it("keeps the media files episode scope, query and page inside the server offset ceiling", () => {
+			expect(mediaFilesPageSearchValidator({ episode: "ep-1", label: "1. Pilot", q: "needle", page: 2 })).toEqual({
+				episode: "ep-1",
+				label: "1. Pilot",
+				q: "needle",
+				page: 2,
+			});
+			expect(mediaFilesPageSearchValidator({ episode: "", label: "  ", q: "  ", page: 1 })).toEqual({});
+			expect(mediaFilesPageSearchValidator({ episode: 7, label: false, q: ["x"], page: MEDIA_FILES_PAGE_SIZE + 2 })).toEqual({});
+			expect(mediaFilesPageSearchValidator({ page: Math.floor(10_000 / MEDIA_FILES_PAGE_SIZE) + 1 })).toEqual({
+				page: Math.floor(10_000 / MEDIA_FILES_PAGE_SIZE) + 1,
+			});
 		});
 	});
 

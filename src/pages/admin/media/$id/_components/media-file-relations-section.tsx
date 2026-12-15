@@ -1,4 +1,3 @@
-import type { AdminMediaFile } from "./admin-media-file";
 import { Link } from "@tanstack/react-router";
 import { Layers, LucideLink } from "lucide-react";
 import { CopyIcon } from "@/components/copy-icon";
@@ -8,6 +7,7 @@ import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 
 interface MediaFileRelationsSectionProps {
 	file: AdminMediaFile;

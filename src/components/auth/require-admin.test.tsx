@@ -70,7 +70,7 @@ function viewerFor(role: string, permissions: Permission[]): Viewer {
 			},
 			profile: null,
 			permissions,
-			capabilities: {},
+			capabilities: { trickplay: true, downloads: true, cast: true, discovery: true },
 			profileSelectionRequired: false,
 		},
 		navigation: { admin: [], user: [], hidden: [], pluginPages: [] },

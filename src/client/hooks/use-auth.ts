@@ -3,7 +3,7 @@ import { writeDocumentCookie } from "@/lib/document-cookie";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
-import { authKeys, viewerKeys } from "../utils/query-keys";
+import { authKeys, pluginKeys, viewerKeys } from "../utils/query-keys";
 import { resetWatchlistBatch } from "./use-watchlist";
 
 /** Module-scope so the compiler never sees DOM writes inside the mutation. */
@@ -16,12 +16,16 @@ function clearSessionCookies(): void {
 	writeDocumentCookie("profile_unlock=; Max-Age=0; path=/;");
 }
 
-/** Session state and the viewer bootstrap are the two caches an auth change must refresh. */
+/** Session state, the viewer bootstrap and the session-gated plugin UI manifest are the caches an auth change must refresh. */
 export function useInvalidateSession() {
 	const queryClient = useQueryClient();
 
 	return () =>
-		Promise.all([queryClient.invalidateQueries({ queryKey: authKeys.me() }), queryClient.invalidateQueries({ queryKey: viewerKeys.all })]);
+		Promise.all([
+			queryClient.invalidateQueries({ queryKey: authKeys.me() }),
+			queryClient.invalidateQueries({ queryKey: viewerKeys.all }),
+			queryClient.invalidateQueries({ queryKey: pluginKeys.uiManifest() }),
+		]);
 }
 
 export function useLogin() {

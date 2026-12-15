@@ -1,4 +1,5 @@
 import type { ActionDecision, PluginAdminStatus } from "@reelvault/sdk";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import {
 	AlertTriangle,
@@ -113,7 +114,7 @@ function PluginDetails({ plugin }: { plugin: PluginAdminStatus }) {
 				</div>
 			)}
 
-			{plugin.errorCode === "plugin.consent_required" && (
+			{plugin.errorCode === ERROR_CODES.pluginConsentRequired && (
 				<p className="text-warning border-warning/30 bg-warning/10 rounded-lg border p-3 text-xs">
 					{m.admin_plugins_grant_consent_required_card({ name: plugin.name })}
 				</p>

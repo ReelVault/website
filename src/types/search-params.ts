@@ -117,6 +117,33 @@ export function searchPageSearchValidator(search: Record<string, unknown>): Sear
 	return { ...(q === undefined ? {} : { q }), ...(types === undefined ? {} : { types }), ...(page === undefined ? {} : { page }) };
 }
 
+/** Page size the media-files page reads from the server. */
+export const MEDIA_FILES_PAGE_SIZE = 100;
+
+export interface MediaFilesPageSearch {
+	/** Narrows the page to one episode's files. */
+	episode?: string;
+	/** Episode heading shown on the files page. */
+	label?: string;
+	q?: string;
+	page?: number;
+}
+
+/** Keeps the episode scope, a non-empty query and a whole page inside the server offset ceiling. */
+export function mediaFilesPageSearchValidator(search: Record<string, unknown>): MediaFilesPageSearch {
+	const episode = typeof search.episode === "string" && search.episode !== "" ? search.episode : undefined;
+	const label = typeof search.label === "string" && search.label.trim() !== "" ? search.label : undefined;
+	const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
+	const page = parsePageParam(search.page, { pageSize: MEDIA_FILES_PAGE_SIZE });
+
+	return {
+		...(episode === undefined ? {} : { episode }),
+		...(label === undefined ? {} : { label }),
+		...(q === undefined ? {} : { q }),
+		...(page === undefined ? {} : { page }),
+	};
+}
+
 /** Watchlist tabs and sorts: `all` and `added` are the defaults and are omitted from the URL. */
 export const WATCHLIST_TYPES = ["movie", "tv_show"] as const;
 export const WATCHLIST_SORTS = ["added", "updated", "title", "year", "releaseDate"] as const;

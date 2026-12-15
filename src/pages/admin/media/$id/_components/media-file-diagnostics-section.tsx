@@ -1,4 +1,3 @@
-import type { AdminMediaFile } from "./admin-media-file";
 import { Calendar, Clock, HardDrive, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
@@ -9,6 +8,7 @@ import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatBitrate, formatDateTime, formatNumber, formatTimeAgo } from "@/utils/format-utils";
+import type { AdminMediaFile } from "./admin-media-file";
 
 interface MediaFileDiagnosticsSectionProps {
 	duration: string;

@@ -355,7 +355,7 @@ export function MediaFileCard({ file, metadataId }: MediaFileCardProps) {
 	const [showReassignDialog, setShowReassignDialog] = useState(false);
 	const { hasPermission, capabilities } = useMePermissions();
 	const canManageFiles = hasPermission("media.manage");
-	const downloadsEnabled = capabilities.downloads !== false;
+	const downloadsEnabled = capabilities.downloads;
 	const { refreshMediaFile, refreshingMediaFileId } = useRefreshMediaFile(metadataId);
 	const { library } = useLibraryLookup();
 	const isMovie = library(file.libraryId)?.type === "movies";

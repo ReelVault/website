@@ -3772,6 +3772,7 @@
 	"components_media_file_video_stream": "Stream video ({videoCount})",
 	"components_media_files_data_heading": "Dati del file video",
 	"components_media_files_download_thumbnail": "Scarica miniatura",
+	"components_media_files_empty_page": "Nessun file in questa pagina.",
 	"components_media_files_fetch_failed": "Impossibile recuperare i dati del file.",
 	"components_media_files_fetch_graphics": "Recupera la grafica",
 	"components_media_files_force_thumbnail": "Forza il download della miniatura dell'episodio",

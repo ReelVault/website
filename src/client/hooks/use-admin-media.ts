@@ -299,7 +299,7 @@ export function useAdminReassignMediaFile() {
 		mutationFn: ({ mediaFileId, body }: { mediaFileId: string; body: ReassignMediaFile }) => reelvault.media.reassign(mediaFileId, body),
 		onSuccess: async (_, { mediaFileId, body }) => {
 			const invalidations = [
-				// The media-files family (by-metadata / by-episode / details-modal)
+				// The media-files family (by-metadata / by-episode / list-page)
 				// holds the old + new relations.
 				queryClient.invalidateQueries({ queryKey: mediaKeys.files() }),
 				queryClient.invalidateQueries({ queryKey: mediaKeys.adminFiles() }),

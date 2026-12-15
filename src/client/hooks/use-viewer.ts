@@ -1,4 +1,14 @@
-import type { Announcement, AuthProfile, AuthUser, MeNavigation, MePermissions, Permission, ServerInfo, SetupState } from "@reelvault/sdk";
+import type {
+	Announcement,
+	AuthProfile,
+	AuthUser,
+	MeNavigation,
+	MePermissions,
+	Permission,
+	ServerCapabilities,
+	ServerInfo,
+	SetupState,
+} from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
@@ -22,6 +32,14 @@ export interface Viewer {
 }
 
 const ANONYMOUS_NAVIGATION: MeNavigation = { admin: [], user: [], hidden: [], pluginPages: [] };
+
+/** Every capability stays off until the server grants it (signed out or still loading). */
+export const DISABLED_CAPABILITIES: ServerCapabilities = {
+	trickplay: false,
+	downloads: false,
+	cast: false,
+	discovery: false,
+};
 
 /**
  * A 401/403/404 is a settled answer, not a transient failure. The SDK already
@@ -176,7 +194,7 @@ export function createViewerLoader(client: QueryClient, options: ViewerLoaderOpt
  */
 export function viewerScopeForPath(pathname: string): ViewerScope {
 	if (isPublicNoSessionPath(pathname)) return "public";
-	if (pathname.startsWith("/auth/") || pathname === "/quick-connect") return "none";
+	if (pathname.startsWith("/auth/")) return "none";
 	if (pathname.startsWith("/player/")) return "permissions";
 
 	return "full";
@@ -266,7 +284,7 @@ export function useViewer() {
 		setup: viewer?.setup ?? null,
 		navigation: viewer?.navigation ?? null,
 		permissions,
-		capabilities: session?.capabilities ?? {},
+		capabilities: session?.capabilities ?? DISABLED_CAPABILITIES,
 		isLoading: queries.some((query) => query.isLoading),
 		isFetching: queries.some((query) => query.isFetching),
 		isError: failure !== undefined,
@@ -303,7 +321,7 @@ export function useMePermissions() {
 
 	return {
 		permissions,
-		capabilities: query.data?.capabilities ?? {},
+		capabilities: query.data?.capabilities ?? DISABLED_CAPABILITIES,
 		isLoading: query.isLoading,
 		isError: query.isError,
 		error: query.error instanceof Error ? query.error : null,
