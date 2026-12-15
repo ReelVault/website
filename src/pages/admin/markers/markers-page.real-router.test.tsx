@@ -1,9 +1,10 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type AdminMediaMarkersPageType from "@/pages/admin/markers/markers-page";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { mockClientResource } from "@/test-utils/test-harness";
 
 /**
  * With a real router: an external change of `?q=` must resync the markers
@@ -28,9 +29,34 @@ const noopVoid = () => undefined;
 
 let AdminMediaMarkersPageComponent: typeof AdminMediaMarkersPageType;
 
-function TestMarkerFilterBar(props: { search?: string; onSearchChange?: (value: string) => void }) {
+const markerExportCalls: Array<Record<string, unknown> | undefined> = [];
+const clickedDownloads: string[] = [];
+let clickSpy: { mockRestore: () => void } | undefined;
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+
+beforeEach(() => {
+	markerExportCalls.length = 0;
+	clickedDownloads.length = 0;
+	Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: () => "blob:markers-export" });
+	Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: () => undefined });
+	clickSpy = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+		clickedDownloads.push(this.download);
+	});
+});
+
+function TestMarkerFilterBar(props: { search?: string; onSearchChange?: (value: string) => void; onExport?: () => void }) {
 	return (
-		<input aria-label="markers search" value={props.search ?? ""} onChange={(event) => props.onSearchChange?.(event.currentTarget.value)} />
+		<div>
+			<input
+				aria-label="markers search"
+				value={props.search ?? ""}
+				onChange={(event) => props.onSearchChange?.(event.currentTarget.value)}
+			/>
+			<button type="button" onClick={() => props.onExport?.()}>
+				Export markers
+			</button>
+		</div>
 	);
 }
 
@@ -45,6 +71,16 @@ function TestAdminPageHeader(props: { title?: ReactNode; actions?: ReactNode; ch
 }
 
 beforeAll(async () => {
+	await mockClientResource({
+		media: {
+			exportMarkers: (query?: Record<string, unknown>) => {
+				markerExportCalls.push(query);
+
+				return Promise.resolve(new Response("marker-rows"));
+			},
+		},
+	});
+
 	const markerHooks = await import("@/client/hooks/use-admin-markers");
 	await mock.module("@/client/hooks/use-admin-markers", () => ({
 		...markerHooks,
@@ -81,10 +117,17 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+	clickSpy?.mockRestore();
 	cleanup();
 	requests.length = 0;
 });
-registerDomSuite(() => mock.restore());
+registerDomSuite(() => {
+	if (originalCreateObjectURL) Object.defineProperty(URL, "createObjectURL", originalCreateObjectURL);
+	else Reflect.deleteProperty(URL, "createObjectURL");
+	if (originalRevokeObjectURL) Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectURL);
+	else Reflect.deleteProperty(URL, "revokeObjectURL");
+	mock.restore();
+});
 
 function stringParam(value: unknown): string | undefined {
 	return typeof value === "string" && value !== "" ? value : undefined;
@@ -185,6 +228,17 @@ describe("admin markers page ?q= resync (real router)", () => {
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(requests.at(-1)?.q).toBe("typed");
 		expect(attempts).toHaveLength(1);
+	});
+
+	test("exports the current filters through the SDK raw marker export", async () => {
+		const router = createProbeRouter("/admin/markers/?q=anna&type=intro&source=manual");
+		const view = renderPage(router);
+		const exportButton = await view.findByRole("button", { name: "Export markers" });
+
+		fireEvent.click(exportButton);
+
+		await waitFor(() => expect(clickedDownloads).toEqual(["markers.ndjson"]));
+		expect(markerExportCalls).toEqual([{ type: "intro", source: "manual", q: "anna" }]);
 	});
 
 	test("the search input follows an external ?q= change", async () => {

@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { useAdminLogFiles, useAdminLogs } from "@/client/hooks/use-admin-logs";
 import { useDebounce } from "@/hooks/use-debounce";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { toIsoDateTime } from "@/utils/date-utils";
+import { downloadResponse } from "@/utils/download-response";
 import { isFfmpegLog, isServerLog } from "../components/log-file-utils";
 
 function openLogsBundle() {
-	const url = `${getReelVaultApiUrl()}/v1/admin/log-files/bundle`;
-	window.open(url, "_blank", "noopener,noreferrer");
+	detach(downloadResponse(reelvault.admin.logs.downloadBundle(), { fallbackFilename: "logs.zip" }));
 }
 
 export function useLogsPageController() {
@@ -71,11 +72,11 @@ export function useLogsPageController() {
 	);
 
 	const handleDownload = () => {
-		const apiUrl = getReelVaultApiUrl();
-		const url = effectiveFileId
-			? `${apiUrl}/v1/admin/log-files/${encodeURIComponent(effectiveFileId)}`
-			: `${apiUrl}/v1/admin/log-files/current`;
-		window.open(url, "_blank", "noopener,noreferrer");
+		detach(
+			downloadResponse(reelvault.admin.logs.downloadFile(effectiveFileId || "current"), {
+				fallbackFilename: activeFile?.name,
+			}),
+		);
 	};
 
 	const handleDownloadAll = openLogsBundle;

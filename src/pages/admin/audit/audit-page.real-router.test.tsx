@@ -1,8 +1,9 @@
-import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import type AdminAuditPageType from "@/pages/admin/audit/audit-page";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { mockClientResource } from "@/test-utils/test-harness";
 
 /**
  * With a real router: an external change of the audit text filters (`?q=`,
@@ -33,7 +34,35 @@ function renderPage(router: ReturnType<typeof createProbeRouter>) {
 
 let AdminAuditPageComponent: typeof AdminAuditPageType;
 
+const exportCalls: Array<Record<string, unknown> | undefined> = [];
+const clickedDownloads: string[] = [];
+let clickSpy: { mockRestore: () => void } | undefined;
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, "createObjectURL");
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObjectURL");
+
+beforeEach(() => {
+	exportCalls.length = 0;
+	clickedDownloads.length = 0;
+	Object.defineProperty(URL, "createObjectURL", { configurable: true, writable: true, value: () => "blob:audit-export" });
+	Object.defineProperty(URL, "revokeObjectURL", { configurable: true, writable: true, value: () => undefined });
+	clickSpy = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+		clickedDownloads.push(this.download);
+	});
+});
+
 beforeAll(async () => {
+	await mockClientResource({
+		admin: {
+			logs: {
+				exportAudit: (query?: Record<string, unknown>) => {
+					exportCalls.push(query);
+
+					return Promise.resolve(new Response("audit-rows"));
+				},
+			},
+		},
+	});
+
 	const auditHooks = await import("@/client/hooks/use-admin-audit");
 	await mock.module("@/client/hooks/use-admin-audit", () => ({
 		...auditHooks,
@@ -52,8 +81,17 @@ beforeAll(async () => {
 	({ default: AdminAuditPageComponent } = await import("@/pages/admin/audit/audit-page"));
 });
 
-afterEach(() => cleanup());
-registerDomSuite(() => mock.restore());
+afterEach(() => {
+	clickSpy?.mockRestore();
+	cleanup();
+});
+registerDomSuite(() => {
+	if (originalCreateObjectURL) Object.defineProperty(URL, "createObjectURL", originalCreateObjectURL);
+	else Reflect.deleteProperty(URL, "createObjectURL");
+	if (originalRevokeObjectURL) Object.defineProperty(URL, "revokeObjectURL", originalRevokeObjectURL);
+	else Reflect.deleteProperty(URL, "revokeObjectURL");
+	mock.restore();
+});
 
 function stringParam(value: unknown): string | undefined {
 	return typeof value === "string" && value !== "" ? value : undefined;
@@ -195,5 +233,16 @@ describe("admin audit page text-filter resync (real router)", () => {
 
 		expect(router.state.location.searchStr).toContain("ipAddress=9.9.9.9");
 		expect(attempts).toHaveLength(1);
+	});
+
+	test("exports the current filters through the SDK raw audit export", async () => {
+		const router = createProbeRouter("/admin/audit?action=create&resourceType=media&actorUserId=user-1&q=anna");
+		const view = renderPage(router);
+		const exportButton = await view.findByRole("button", { name: "Export JSON" });
+
+		fireEvent.click(exportButton);
+
+		await waitFor(() => expect(clickedDownloads).toEqual(["audit-export.jsonl"]));
+		expect(exportCalls).toEqual([{ action: "create", resourceType: "media", actorUserId: "user-1", q: "anna", format: "jsonl" }]);
 	});
 });

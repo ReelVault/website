@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { HardDrive, RefreshCw } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import { useState } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -19,8 +19,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { detach } from "@/lib/detach";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { downloadResponse } from "@/utils/download-response";
 import { LogFileItem } from "./log-file-item";
 
 interface LogFilesSidebarProps {
@@ -40,8 +42,11 @@ const handleDownloadFile = (event: MouseEvent<HTMLElement>) => {
 	const fileId = event.currentTarget.dataset.fileId;
 	if (!fileId) return;
 
-	const url = `${getReelVaultApiUrl()}/v1/admin/log-files/${encodeURIComponent(fileId)}`;
-	window.open(url, "_blank", "noopener,noreferrer");
+	detach(
+		downloadResponse(reelvault.admin.logs.downloadFile(fileId), {
+			fallbackFilename: event.currentTarget.dataset.fileName,
+		}),
+	);
 };
 
 export function LogFilesSidebar({

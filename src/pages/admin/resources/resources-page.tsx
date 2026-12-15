@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { Download, RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { useAdminResources } from "@/client/hooks/use-admin-resources";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { downloadResponse } from "@/utils/download-response";
 import { FfmpegHwaccelDiagnostics } from "./components/ffmpeg-hwaccel-diagnostics";
 import { ResourceAggregatesGrid } from "./components/resource-aggregates-section";
 import { ResourceAlertsSection } from "./components/resource-alerts-section";
@@ -30,8 +31,11 @@ function windowLabel(hours: number): string {
 }
 
 function openResourceExport(format: "csv" | "json", hours: number) {
-	const url = `${getReelVaultApiUrl()}/v1/admin/system/resources/export?format=${format}&hours=${hours}`;
-	window.open(url, "_blank", "noopener,noreferrer");
+	detach(
+		downloadResponse(reelvault.admin.logs.exportResources({ format, hours }), {
+			fallbackFilename: `resources-${hours}h.${format === "json" ? "json" : "csv"}`,
+		}),
+	);
 }
 
 export default function AdminResourcesPage() {

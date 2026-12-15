@@ -47,7 +47,7 @@ export function LogFileItem({ file, isSelected, onSelect, onDelete, onDownload }
 				</div>
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-48">
-				<ContextMenuItem onClick={onDownload} data-file-id={file.id}>
+				<ContextMenuItem onClick={onDownload} data-file-id={file.id} data-file-name={file.name}>
 					<Download className="mr-2 size-4" />
 					{m.downloads_download_file()}
 				</ContextMenuItem>

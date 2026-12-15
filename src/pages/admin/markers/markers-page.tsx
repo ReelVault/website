@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "@/client/hooks/use-admin-markers";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useRealtimeEvent } from "@/client/hooks/use-realtime";
@@ -15,6 +15,7 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
+import { downloadResponse } from "@/utils/download-response";
 import { MarkerFilterBar } from "./components/marker-filter-bar";
 import { MarkerStats } from "./components/marker-stats";
 import { isMediaMarkerType } from "./components/marker-types";
@@ -82,12 +83,16 @@ export default function AdminMediaMarkersPage() {
 	const importMutation = useImportAdminMarkers();
 
 	const handleExport = () => {
-		const params = new URLSearchParams();
-		if (typeFilter !== "all") params.set("type", typeFilter);
-		if (sourceFilter !== "all") params.set("source", sourceFilter);
-		if (search.trim()) params.set("q", search.trim());
-		const query = params.toString();
-		window.open(`${getReelVaultApiUrl()}/v1/media-files/markers/export${query ? `?${query}` : ""}`, "_blank", "noopener,noreferrer");
+		detach(
+			downloadResponse(
+				reelvault.media.exportMarkers({
+					...(isMediaMarkerType(typeFilter) ? { type: typeFilter } : {}),
+					...(isMarkerSource(sourceFilter) ? { source: sourceFilter } : {}),
+					...(search.trim() ? { q: search.trim() } : {}),
+				}),
+				{ fallbackFilename: "markers.ndjson" },
+			),
+		);
 	};
 
 	const handleImportFile = (file: File) => {

@@ -1,7 +1,8 @@
-import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { mockClientResource } from "@/test-utils/test-harness";
 
 /**
  * Every stream card carries its own selection checkbox; the bulk stop action
@@ -46,7 +47,28 @@ await mock.module("@/client/hooks/use-admin-live-activity", () => ({
 	useTerminateLiveStream: () => ({ isPending: false, mutateAsync: () => Promise.resolve() }),
 	useTerminateLiveStreams: () => ({ isPending: false, mutateAsync: () => Promise.resolve() }),
 }));
-await mock.module("./live-activity/live-stream-card", () => ({ LiveStreamCard: () => null }));
+const liveLogUrlCalls: string[] = [];
+await mockClientResource({
+	admin: {
+		logs: {
+			getLiveSessionLogUrl: (sessionId: string) => {
+				liveLogUrlCalls.push(sessionId);
+
+				return `https://api.example/v1/admin/live-activity/${sessionId}/log`;
+			},
+		},
+	},
+});
+
+function TestLiveStreamCard({ onDownloadLog }: { onDownloadLog: (sessionId: string) => void }) {
+	return (
+		<button type="button" onClick={() => onDownloadLog("session-ada")}>
+			Download session log
+		</button>
+	);
+}
+
+await mock.module("./live-activity/live-stream-card", () => ({ LiveStreamCard: TestLiveStreamCard }));
 await mock.module("./live-activity/ended-sessions-list", () => ({ EndedSessionsList: () => null }));
 await mock.module("./live-activity/live-maintenance-banner", () => ({ LiveMaintenanceBanner: () => null }));
 await mock.module("./live-activity/active-device-card", () => ({ ActiveDeviceCard: () => null }));
@@ -54,11 +76,24 @@ await mock.module("./live-activity/active-device-card", () => ({ ActiveDeviceCar
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { AdminLiveActivitySection } = await import("./admin-live-activity-section");
 
+const openedWindows: Array<{ url?: string; target?: string; features?: string }> = [];
+let openSpy: { mockRestore: () => void } | undefined;
+
 beforeEach(() => {
 	liveFailed = false;
 	refetchCalls = 0;
+	liveLogUrlCalls.length = 0;
+	openedWindows.length = 0;
+	openSpy = spyOn(window, "open").mockImplementation(((url?: string, target?: string, features?: string) => {
+		openedWindows.push({ url, target, features });
+
+		return null;
+	}) as typeof window.open);
 });
-afterEach(cleanup);
+afterEach(() => {
+	openSpy?.mockRestore();
+	cleanup();
+});
 
 afterAll(() => {
 	mock.restore();
@@ -90,6 +125,19 @@ describe("AdminLiveActivitySection stream selection checkboxes", () => {
 
 		expect(selectAll.checked).toBe(true);
 		expect(selectAll.indeterminate).toBe(false);
+	});
+});
+
+describe("AdminLiveActivitySection session log download", () => {
+	test("opens the SDK live-session log URL in a new tab", () => {
+		const view = render(<AdminLiveActivitySection />);
+
+		fireEvent.click(view.getAllByRole("button", { name: "Download session log" })[0] as HTMLElement);
+
+		expect(liveLogUrlCalls).toEqual(["session-ada"]);
+		expect(openedWindows).toEqual([
+			{ url: "https://api.example/v1/admin/live-activity/session-ada/log", target: "_blank", features: "noopener,noreferrer" },
+		]);
 	});
 });
 

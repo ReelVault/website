@@ -1,6 +1,6 @@
 import { Activity, PauseCircle, Video, Wifi } from "lucide-react";
 import { useState } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { useAdminLiveActivity, useTerminateLiveStream, useTerminateLiveStreams } from "@/client/hooks/use-admin-live-activity";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -16,7 +16,7 @@ import { LiveStreamCard } from "./live-activity/live-stream-card";
 
 /** Opens the FFmpeg log zip of an active session; the browser sends the admin session cookie with it. */
 function openSessionLog(sessionId: string) {
-	window.open(`${getReelVaultApiUrl()}/v1/admin/live-activity/${encodeURIComponent(sessionId)}/log`, "_blank", "noopener,noreferrer");
+	window.open(reelvault.admin.logs.getLiveSessionLogUrl(sessionId), "_blank", "noopener,noreferrer");
 }
 
 export function AdminLiveActivitySection() {

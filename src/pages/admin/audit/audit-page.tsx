@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Download, History, RefreshCw } from "lucide-react";
 import { type ReactNode, Suspense } from "react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { type AdminAuditAction, useAdminAudit, useAdminAuditOptions } from "@/client/hooks/use-admin-audit";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { SimplePagination } from "@/components/simple-pagination";
@@ -17,6 +17,7 @@ import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { AdminAuditSearch } from "@/routes/admin/audit";
 import { toIsoDateTime } from "@/utils/date-utils";
+import { downloadResponse } from "@/utils/download-response";
 import { auditResourceTypeLabel } from "./audit-entry-label";
 import { AuditActorSummary } from "./components/audit-actor-summary";
 import { AuditEntryRow } from "./components/audit-entry-row";
@@ -38,35 +39,6 @@ function resolveAuditAction(value: string[]): AdminAuditAction | undefined {
 	if (!next) return undefined;
 
 	return ACTIONS.find((item) => item.value === next)?.value;
-}
-
-function buildExportUrl(filters: {
-	action: string;
-	resourceType: string;
-	actorUserId: string;
-	ipAddress: string;
-	requestId: string;
-	q: string;
-	from: string;
-	to: string;
-	format: "csv" | "jsonl";
-}): string {
-	const params = new URLSearchParams({ format: filters.format });
-	const entries = {
-		action: filters.action === "all" ? "" : filters.action,
-		resourceType: filters.resourceType,
-		actorUserId: filters.actorUserId,
-		ipAddress: filters.ipAddress,
-		requestId: filters.requestId,
-		q: filters.q,
-		from: filters.from,
-		to: filters.to,
-	};
-	for (const [key, value] of Object.entries(entries)) {
-		if (value) params.set(key, value);
-	}
-
-	return `${getReelVaultApiUrl()}/v1/admin/audit/export?${params.toString()}`;
 }
 
 function AuditHeaderActions({
@@ -335,18 +307,24 @@ function AdminAuditContent() {
 	 * input values, so typed-but-not-yet-settled text is included.
 	 */
 	const handleExport = (format: "csv" | "jsonl") => {
-		const url = buildExportUrl({
-			action,
-			resourceType,
-			actorUserId,
-			ipAddress: inputIpAddress,
-			requestId: inputRequestId,
-			q: inputQuery,
-			from: toIsoDateTime(from) ?? "",
-			to: toIsoDateTime(to) ?? "",
-			format,
-		});
-		window.open(url, "_blank", "noopener,noreferrer");
+		const fromIso = toIsoDateTime(from);
+		const toIso = toIsoDateTime(to);
+		detach(
+			downloadResponse(
+				reelvault.admin.logs.exportAudit({
+					...(action === "all" ? {} : { action }),
+					...(resourceType ? { resourceType } : {}),
+					...(actorUserId ? { actorUserId } : {}),
+					...(inputIpAddress ? { ipAddress: inputIpAddress } : {}),
+					...(inputRequestId ? { requestId: inputRequestId } : {}),
+					...(inputQuery ? { q: inputQuery } : {}),
+					...(fromIso ? { from: fromIso } : {}),
+					...(toIso ? { to: toIso } : {}),
+					format,
+				}),
+				{ fallbackFilename: format === "csv" ? "audit-export.csv" : "audit-export.jsonl" },
+			),
+		);
 	};
 
 	const setPage = (next: number) => {

@@ -1,9 +1,11 @@
 import { Clock, Database, Download, Eye, Trash2 } from "lucide-react";
-import { getReelVaultApiUrl } from "@/client/client";
+import { reelvault } from "@/client/client";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { downloadResponse } from "@/utils/download-response";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatFullDateTime } from "@/utils/format-utils";
 import type { BackupItem } from "./database-stats-grid";
@@ -14,11 +16,6 @@ interface DatabaseBackupCardProps {
 	onDelete: (fileName: string) => void;
 	onPreview: (fileName: string) => void;
 	restorePending: boolean;
-}
-
-/** Opens the backup as a file download through the API, so the browser keeps the admin session. */
-function downloadUrl(fileName: string): string {
-	return `${getReelVaultApiUrl()}/v1/admin/database/backups/${encodeURIComponent(fileName)}`;
 }
 
 export function DatabaseBackupCard({ backup, isPending, onDelete, onPreview, restorePending }: DatabaseBackupCardProps) {
@@ -43,7 +40,13 @@ export function DatabaseBackupCard({ backup, isPending, onDelete, onPreview, res
 				</div>
 
 				<div className="flex shrink-0 items-center gap-2">
-					<Button variant="ghost" size="sm" onClick={() => window.open(downloadUrl(backup.fileName), "_blank", "noopener,noreferrer")}>
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={() =>
+							detach(downloadResponse(reelvault.admin.database.downloadBackup(backup.fileName), { fallbackFilename: backup.fileName }))
+						}
+					>
 						<Download className="size-3.5" />
 						{m.admin_database_download()}
 					</Button>
