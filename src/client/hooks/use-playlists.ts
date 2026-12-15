@@ -1,4 +1,4 @@
-import { type PlaylistItemWithCard, ReelVaultError } from "@reelvault/sdk/client";
+import { type PlaylistItemsWithCardsResponse, type PlaylistItemWithCard, ReelVaultError } from "@reelvault/sdk/client";
 import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
 import { type QueryClient, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { detach } from "@/lib/detach";
@@ -35,16 +35,53 @@ export function usePlaylist(playlistId: string) {
 	return useQuery(playlistQueryOptions(playlistId));
 }
 
+/** One items request; the server schema caps a single page at this size for every list kind. */
+const PLAYLIST_ITEMS_PAGE_SIZE = MAX_PLAYLIST_ITEMS;
+
+/**
+ * Reads every page of a playlist's items and merges them in playlist order into the single-page envelope consumers
+ * already read. Reordering names every visible item, so a truncated first page would send an incomplete order and
+ * the server would refuse it (`playlists.reorder_mismatch`); the default list has no item cap, so only paging reads
+ * it whole. The page count comes from the first response's `totalPages`, so the loop is bounded; a failed later
+ * page rejects the whole read instead of presenting a partial list as complete.
+ */
+async function fetchAllPlaylistItemPages(playlistId: string): Promise<PlaylistItemsWithCardsResponse<typeof metadataCardFields>> {
+	const fetchPage = (page: number) =>
+		reelvault.playlists.listItems(playlistId, {
+			page,
+			limit: PLAYLIST_ITEMS_PAGE_SIZE,
+			include: ["metadata", "state"],
+			fields: metadataCardFields,
+		});
+
+	const first = await fetchPage(1);
+	if (first.totalPages <= 1) return first;
+
+	const rest = await Promise.all(Array.from({ length: first.totalPages - 1 }, (_, index) => fetchPage(index + 2)));
+
+	// An item added or removed while paging can shift an offset page onto a row already read; the first occurrence
+	// keeps the playlist order and the one-id-once invariant a reorder depends on.
+	const seen = new Set<string>();
+	const data: PlaylistItemsWithCardsResponse<typeof metadataCardFields>["data"] = [];
+	for (const page of [first, ...rest]) {
+		for (const item of page.data) {
+			if (seen.has(item.id)) continue;
+			seen.add(item.id);
+			data.push(item);
+		}
+	}
+
+	if (first.total !== null && data.length !== first.total) {
+		throw new Error("Playlist items changed while paging");
+	}
+
+	return { ...first, data, page: 1, limit: data.length, totalPages: data.length > 0 ? 1 : 0, hasMore: false };
+}
+
 export function playlistItemsQueryOptions(playlistId: string) {
 	return queryOptions({
 		queryKey: playlistKeys.items(playlistId),
-		// Reordering names every visible item, so the detail page reads the whole list, with each title's card, in one request.
-		queryFn: () =>
-			reelvault.playlists.listItems(playlistId, {
-				limit: MAX_PLAYLIST_ITEMS,
-				include: ["metadata", "state"],
-				fields: metadataCardFields,
-			}),
+		queryFn: () => fetchAllPlaylistItemPages(playlistId),
 		enabled: Boolean(playlistId),
 		staleTime: 1000 * 60,
 	});

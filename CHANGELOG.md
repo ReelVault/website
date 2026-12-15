@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **Playlists show every item and reorder sends all of them** — the playlist page reads every page of items (so the default watchlist shows more than 500 entries), keeps the server's order, and drag-reordering sends the complete visible list instead of the first 500 items.
 - **Admin user details and sessions refresh after a profile change** — the admin user detail and sessions queries now live under the same per-user key prefix as profiles, so saving, resetting or copying a profile refreshes them too instead of leaving a stale active-session count.
 - **Generated plugin jobs show the server's title and description** — the worker list no longer tries to match plugin jobs by retired author-invented ids; namespaced plugin jobs format their title generically and fall back to the name and description the server sent.
 - **A seek no longer snaps back to the previous position** — the player's playhead has one owner, so a seek that lands between a progress tick and its animation-frame publish is no longer overwritten by the stale tick; the subtitle offset is derived without render-phase state writes and the controller and its settings control share one subtitle-delay read.
