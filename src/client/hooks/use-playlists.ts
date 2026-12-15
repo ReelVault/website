@@ -35,7 +35,12 @@ export function usePlaylist(playlistId: string) {
 	return useQuery(playlistQueryOptions(playlistId));
 }
 
-/** One items request; the server schema caps a single page at this size for every list kind. */
+/**
+ * One items request. Paging at `MAX_PLAYLIST_ITEMS` (500) is safe for every
+ * list kind: it is the server cap for custom playlists, while the default
+ * watchlist page bound is larger (5000) and may hold more than one such
+ * page — the caller pages to the end either way.
+ */
 const PLAYLIST_ITEMS_PAGE_SIZE = MAX_PLAYLIST_ITEMS;
 
 /**

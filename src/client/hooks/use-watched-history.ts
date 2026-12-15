@@ -3,7 +3,7 @@ import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { watchedHistoryFields } from "../utils/fields";
-import { watchedHistoryKeys } from "../utils/query-keys";
+import { seasonKeys, watchedHistoryKeys } from "../utils/query-keys";
 
 /** One cursor page at a time; `limit` is the page size, so a one-page preview never asks for the next page. */
 export const watchedHistoryQueryOptions = (limit = 100) =>
@@ -31,7 +31,11 @@ export function useWatchedHistory() {
 	const clearMutation = useMutation({
 		mutationFn: () => reelvault.me.clearWatchedHistory(),
 		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() });
+			// Clearing watch state also moves the per-season watched counts.
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
+				queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
+			]);
 		},
 		onError: (err) => toastError(m.user_failed_to_clear_history(), err),
 	});

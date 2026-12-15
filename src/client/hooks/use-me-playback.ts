@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { episodeKeys, mePlaybackKeys, metadataKeys, watchedHistoryKeys } from "../utils/query-keys";
+import { episodeKeys, mePlaybackKeys, metadataKeys, seasonKeys, watchedHistoryKeys } from "../utils/query-keys";
 
 export function usePlaybackSuggestion(metadataId: string, options?: { enabled?: boolean }) {
 	return useQuery({
@@ -57,6 +57,8 @@ export function usePlaybackMutations(metadataId?: string) {
 		const invalidations: Array<Promise<unknown>> = [
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
+			// Per-season watched counts move with every reset/mark/bulk watch-state change.
+			queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 			queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
 		];

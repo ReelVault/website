@@ -6,7 +6,7 @@ import { type ContinueWatchingSort, readContinueWatchingSort, saveContinueWatchi
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { mePlaybackKeys, watchedHistoryKeys } from "../utils/query-keys";
+import { mePlaybackKeys, seasonKeys, watchedHistoryKeys } from "../utils/query-keys";
 
 export function useContinueWatching() {
 	const queryClient = useQueryClient();
@@ -38,6 +38,7 @@ export function useContinueWatching() {
 			);
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
+				queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 				queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
 			]);
@@ -77,6 +78,7 @@ export function useContinueWatching() {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: continueWatchingKey }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
+				queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestionsAll() }),
 				queryClient.invalidateQueries({ queryKey: watchedHistoryKeys.listAll() }),
 			]);

@@ -2,7 +2,17 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import type { ProfilePreferences, SwitchProfileResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { episodeKeys, mePlaybackKeys, profileKeys, searchKeys, titleHistoryKeys } from "@/client/utils/query-keys";
+import {
+	companyKeys,
+	episodeKeys,
+	genreKeys,
+	keywordKeys,
+	mePlaybackKeys,
+	profileKeys,
+	searchKeys,
+	seasonKeys,
+	titleHistoryKeys,
+} from "@/client/utils/query-keys";
 import { buildSearchRequest } from "@/client/utils/search-request";
 import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
@@ -99,13 +109,25 @@ afterAll(() => {
 registerDomSuite();
 
 describe("profile switch cache purge", () => {
-	test("drops title history, episode progress/up-next and search entries of the previous profile", async () => {
+	test("drops title history, episode progress/up-next, season progress, taxonomy card state and search entries of the previous profile", async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const searchRequest = buildSearchRequest("matrix", undefined, 1);
 
 		client.setQueryData(titleHistoryKeys.forTitle("title-1"), { pages: [{ page: 1 }], pageParams: [1] });
 		client.setQueryData(episodeKeys.seriesProgress("series-1"), { completedEpisodes: 3 });
 		client.setQueryData(episodeKeys.upNext("series-1", 10), { data: [{ id: "ep-1" }] });
+		// Season watched counts are the active profile's (`include=progress`); serving
+		// them to the next profile after a switch would show the wrong counts for 24h.
+		client.setQueryData(seasonKeys.byMetadata("series-1", true), { data: [{ id: "season-1", progress: { watched: 3, total: 10 } }] });
+		client.setQueryData(seasonKeys.byMetadata("series-1"), { data: [{ id: "season-1" }] });
+		// Genre/keyword/company title lists carry the profile's card `state` fragment.
+		client.setQueryData(genreKeys.metadata("genre-1", { page: 1, limit: 24 }), { data: [{ id: "title-1", state: { status: "watched" } }] });
+		client.setQueryData(keywordKeys.metadata("keyword-1", { page: 1, limit: 24 }), {
+			data: [{ id: "title-1", state: { status: "watched" } }],
+		});
+		client.setQueryData(companyKeys.metadata("company-1", { page: 1, limit: 24 }), {
+			data: [{ id: "title-1", state: { status: "watched" } }],
+		});
 		client.setQueryData(searchKeys.universal(searchRequest), { data: [{ id: "title-1" }] });
 		client.setQueryData(mePlaybackKeys.titleStates(), { "title-1": { inDefaultList: false, status: "watched", progressPercent: null } });
 		// Keyed by profile id on purpose: another profile's entry must survive.
@@ -126,6 +148,11 @@ describe("profile switch cache purge", () => {
 		expect(client.getQueryData(titleHistoryKeys.forTitle("title-1"))).toBeUndefined();
 		expect(client.getQueryData(episodeKeys.seriesProgress("series-1"))).toBeUndefined();
 		expect(client.getQueryData(episodeKeys.upNext("series-1", 10))).toBeUndefined();
+		expect(client.getQueryData(seasonKeys.byMetadata("series-1", true))).toBeUndefined();
+		expect(client.getQueryData(seasonKeys.byMetadata("series-1"))).toBeUndefined();
+		expect(client.getQueryData(genreKeys.metadata("genre-1", { page: 1, limit: 24 }))).toBeUndefined();
+		expect(client.getQueryData(keywordKeys.metadata("keyword-1", { page: 1, limit: 24 }))).toBeUndefined();
+		expect(client.getQueryData(companyKeys.metadata("company-1", { page: 1, limit: 24 }))).toBeUndefined();
 		expect(client.getQueryData(searchKeys.universal(searchRequest))).toBeUndefined();
 		expect(client.getQueryData(mePlaybackKeys.titleStates())).toBeUndefined();
 		expect(client.getQueryData(profileKeys.preferences("p1"))).toEqual({ language: "en" });

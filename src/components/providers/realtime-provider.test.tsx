@@ -9,6 +9,7 @@ import {
 	libraryKeys,
 	mePlaybackKeys,
 	playbackSessionKeys,
+	seasonKeys,
 	viewerKeys,
 } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -183,7 +184,7 @@ describe("realtime provider progress events", () => {
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workerOperationPrefix() }), { timeout: 3000 });
 	});
 
-	test("a playback progress event invalidates progress and continue-watching", async () => {
+	test("a playback progress event invalidates progress, continue-watching and season progress", async () => {
 		const { invalidations, socket } = renderProvider();
 
 		act(() =>
@@ -192,6 +193,8 @@ describe("realtime provider progress events", () => {
 
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: mePlaybackKeys.progressAll() }), { timeout: 3000 });
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: mePlaybackKeys.continueWatching() }), { timeout: 3000 });
+		// Per-season watched counts change with the same progress, so they refresh too.
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: seasonKeys.progressAll() }), { timeout: 3000 });
 	});
 
 	test("system resource events invalidate the resources prefix", async () => {

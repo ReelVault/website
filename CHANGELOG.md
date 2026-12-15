@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **Series progress no longer stays from the previous profile** — profile switches now clear the season progress cache along with the genre, keyword and company card state, and playback progress changes invalidate the season progress reads too (with a shorter fallback stale time), so watched counts follow the active profile and refresh after watching.
 - **Playlists show every item and reorder sends all of them** — the playlist page reads every page of items (so the default watchlist shows more than 500 entries), keeps the server's order, and drag-reordering sends the complete visible list instead of the first 500 items.
 - **Admin user details and sessions refresh after a profile change** — the admin user detail and sessions queries now live under the same per-user key prefix as profiles, so saving, resetting or copying a profile refreshes them too instead of leaving a stale active-session count.
 - **Generated plugin jobs show the server's title and description** — the worker list no longer tries to match plugin jobs by retired author-invented ids; namespaced plugin jobs format their title generically and fall back to the name and description the server sent.

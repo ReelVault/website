@@ -5,7 +5,7 @@ import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { mediaFileListFields, mediaFileTechnicalFields } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
-import { mediaKeys, mePlaybackKeys, metadataKeys } from "../utils/query-keys";
+import { mediaKeys, mePlaybackKeys, metadataKeys, seasonKeys } from "../utils/query-keys";
 
 export function useMediaFilesByMetadata(metadataId: string | null | undefined, options?: { enabled?: boolean }) {
 	return useQuery({
@@ -75,6 +75,8 @@ export function useRefreshMediaFile(metadataId?: string) {
 				...(metadataId ? [queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) })] : []),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+				// A refreshed duration can flip completion, which the season counts read.
+				queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 			]);
 			toast.success(m.toast_file_info_refreshed());
 		},

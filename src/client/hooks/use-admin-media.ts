@@ -9,7 +9,7 @@ import { libraryDetailQueryOptions } from "../library-queries";
 import { adminMediaFileFields } from "../utils/fields";
 import { pollWhile } from "../utils/poll-while";
 import { emptyToUndefined } from "../utils/query-helpers";
-import { adminKeys, mediaKeys, mePlaybackKeys, metadataKeys } from "../utils/query-keys";
+import { adminKeys, mediaKeys, mePlaybackKeys, metadataKeys, seasonKeys } from "../utils/query-keys";
 import { TERMINAL_OPERATION_STATUSES } from "../utils/worker-status";
 import { useBulkDelete, useBulkRefresh } from "./use-bulk-refresh";
 
@@ -165,6 +165,7 @@ function useApplyOperationResult({ operationId, mediaFileId, operation, complete
 					queryClient.invalidateQueries({ queryKey: mediaKeys.files() }),
 					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 					queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+					queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 				]);
 			});
 			toast.success(m.toast_media_info_refreshed());
@@ -305,6 +306,8 @@ export function useAdminReassignMediaFile() {
 				queryClient.invalidateQueries({ queryKey: mediaKeys.adminFile(mediaFileId) }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progressAll() }),
 				queryClient.invalidateQueries({ queryKey: mePlaybackKeys.continueWatching() }),
+				// Reassigning the file moves its progress (and watched count) between titles.
+				queryClient.invalidateQueries({ queryKey: seasonKeys.progressAll() }),
 			];
 			if (body.targetMetadataId) {
 				invalidations.push(queryClient.invalidateQueries({ queryKey: metadataKeys.details(body.targetMetadataId) }));

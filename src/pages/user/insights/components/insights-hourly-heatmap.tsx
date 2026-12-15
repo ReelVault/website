@@ -127,7 +127,8 @@ export function InsightsHourlyHeatmap({ heatmap }: InsightsHourlyHeatmapProps) {
 
 	const peakDayName = DAY_FULL_NAMES[peakDay] ?? m.common_not_available();
 
-	// TODO: handle better
+	// Four opacity buckets of the busiest slot (`maxMinutes`); zero-activity
+	// slots stay muted so empty hours do not read as signal.
 	const getCellColor = (minutes: number) => {
 		if (minutes === 0) return "bg-muted/30 border border-border/30 hover:border-primary/50";
 

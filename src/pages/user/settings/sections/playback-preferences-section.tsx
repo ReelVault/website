@@ -50,7 +50,7 @@ export function PlaybackPreferencesSection({ profileId }: PlaybackPreferencesSec
 			if (!(key in patch)) continue;
 
 			const value = patch[key];
-			if (normalizedPreferenceValue(key, value) === normalizedPreferenceValue(key, serverPreferences[key])) continue;
+			if (normalizedPreferenceValue(value) === normalizedPreferenceValue(serverPreferences[key])) continue;
 
 			delta[key] = NULLABLE_LANGUAGE_KEYS.has(key) && value === "" ? null : value;
 		}

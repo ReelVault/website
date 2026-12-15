@@ -8,9 +8,12 @@ import { reelvault } from "../client";
 import { profileListFields } from "../utils/fields";
 import {
 	authKeys,
+	companyKeys,
 	discoveryKeys,
 	downloadKeys,
 	episodeKeys,
+	genreKeys,
+	keywordKeys,
 	meKeys,
 	metadataKeys,
 	notificationKeys,
@@ -18,6 +21,7 @@ import {
 	playlistKeys,
 	profileKeys,
 	searchKeys,
+	seasonKeys,
 	titleHistoryKeys,
 	viewerKeys,
 	watchedHistoryKeys,
@@ -31,8 +35,9 @@ import { resetWatchlistBatch } from "./use-watchlist";
  * switch would otherwise serve the previous profile's data (continue-watching,
  * history, watchlist, notifications, downloads, discover, metadata user state).
  * Drop those roots; mounted queries refetch immediately with the new
- * `current_profile_id` cookie. The `me` root also covers the playback
- * slice under it; the playback-session root is reset separately below. `resetWatchlistBatch`
+ * `current_profile_id` cookie. The `me` root also covers the playback,
+ * ratings and subtitle-delay slices nested under it; the playback-session
+ * root is reset separately below. `resetWatchlistBatch`
  * also clears the shared metadata-state batch the card hooks queue into.
  */
 function resetProfileScopedQueries(queryClient: QueryClient): void {
@@ -56,6 +61,15 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 		// `metadata` carries profile-scoped state: the details hero `state`
 		// (watchlist/rating/progress) and library queries with watched/rating filters.
 		metadataKeys.all,
+		// `seasons` with `include=progress` carries the active profile's per-season
+		// watched counts (details picker dots); the plain rows are server-filtered
+		// catalog rows, so the whole root goes like `metadata`/`episodes`.
+		seasonKeys.all,
+		// The genre/keyword/company title lists are `metadata.list` reads carrying
+		// the same card `state` fragment, keyed under their taxonomy roots.
+		genreKeys.all,
+		keywordKeys.all,
+		companyKeys.all,
 	]) {
 		queryClient.removeQueries({ queryKey: key });
 	}

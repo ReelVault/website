@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { seasonFields } from "@/client/utils/fields";
+import { seasonKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -14,7 +15,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
+const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 
 const TOTAL = 150;
 const LIMIT = 100;
@@ -90,5 +91,27 @@ describe("season lists", () => {
 			expect(request.fields).toBe(seasonFields);
 			expect(request.include).toEqual(["progress"]);
 		}
+	});
+
+	// A playback-progress change invalidates the season progress prefix; the mounted
+	// details read must refetch (its watched counts changed) instead of serving the
+	// cached counts until staleTime expires.
+	test("invalidating the season progress prefix refetches a mounted progress read", async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+		function progressWrapper({ children }: { children: ReactNode }) {
+			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+		}
+
+		const { result } = renderHook(() => useSeasons("title-1", { includeProgress: true }), { wrapper: progressWrapper });
+		await waitFor(() => expect(result.current.data?.data).toHaveLength(TOTAL));
+		const readsBefore = requests.length;
+
+		await act(async () => {
+			await client.invalidateQueries({ queryKey: seasonKeys.progressAll() });
+		});
+
+		await waitFor(() => expect(requests.length).toBe(readsBefore * 2));
+		expect(result.current.data?.data).toHaveLength(TOTAL);
 	});
 });

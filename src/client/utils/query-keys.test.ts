@@ -97,8 +97,15 @@ describe("query key factories", () => {
 
 	it("seasonKeys.byMetadata keeps the plain shape and distinguishes the progress variant", () => {
 		expect(seasonKeys.byMetadata("m1")).toEqual(["seasons", "m1"]);
-		expect(seasonKeys.byMetadata("m1", true)).toEqual(["seasons", "m1", "progress"]);
+		expect(seasonKeys.byMetadata("m1", false)).toEqual(["seasons", "m1"]);
+		expect(seasonKeys.byMetadata("m1", true)).toEqual(["seasons", "progress", "m1"]);
 		expect(seasonKeys.byMetadata("m1", true)).not.toEqual(seasonKeys.byMetadata("m1"));
+	});
+
+	it("seasonKeys.progressAll is the prefix of every progress variant (and of no plain read)", () => {
+		expect(seasonKeys.progressAll()).toEqual(["seasons", "progress"]);
+		expect(seasonKeys.byMetadata("m1", true).slice(0, seasonKeys.progressAll().length)).toEqual([...seasonKeys.progressAll()]);
+		expect(seasonKeys.byMetadata("m1").slice(0, seasonKeys.progressAll().length)).not.toEqual([...seasonKeys.progressAll()]);
 	});
 
 	it("watchedHistoryKeys isolate the history list from insights/wrapped", () => {

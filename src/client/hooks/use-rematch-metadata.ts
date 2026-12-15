@@ -28,6 +28,7 @@ export function useRematchMetadata({
 			queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 			queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() }),
 			queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId) }),
+			queryClient.invalidateQueries({ queryKey: seasonKeys.byMetadata(metadataId, true) }),
 			queryClient.invalidateQueries({ queryKey: episodeKeys.byMetadata(metadataId) }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.progress(metadataId) }),
 			queryClient.invalidateQueries({ queryKey: mePlaybackKeys.suggestions(metadataId) }),

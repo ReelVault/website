@@ -468,9 +468,16 @@ export const episodeKeys = {
 
 export const seasonKeys = {
 	all: ["seasons"] as const,
-	/** With-progress (`include=progress`) reads are a different payload shape, so they carry their own discriminant. */
+	/**
+	 * Prefix of every with-progress (`include=progress`) read, mirroring
+	 * `mePlaybackKeys.progressAll`/`episodeKeys.seriesProgress`: progress and
+	 * watch-state changes invalidate this one prefix to refresh the active
+	 * profile's per-season watched counts wherever they are mounted.
+	 */
+	progressAll: () => [...seasonKeys.all, "progress"] as const,
+	/** With-progress reads are a different payload shape, so they carry their own discriminant. */
 	byMetadata: (metadataId: string, includeProgress?: boolean) =>
-		includeProgress ? ([...seasonKeys.all, metadataId, "progress"] as const) : ([...seasonKeys.all, metadataId] as const),
+		includeProgress ? ([...seasonKeys.progressAll(), metadataId] as const) : ([...seasonKeys.all, metadataId] as const),
 };
 
 export const personKeys = {

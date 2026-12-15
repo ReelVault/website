@@ -38,6 +38,10 @@ export function useSeasons(metadataId: string, options?: UseSeasonsOptions) {
 		},
 		// Empty id = caller intentionally opted out (e.g. movies) — no request.
 		enabled: metadataId !== "",
-		staleTime: 1000 * 60 * 60 * 24,
+		// Plain season rows are catalog data and keep the long stale time; the
+		// progress variant carries the active profile's watched counts, so it
+		// goes stale sooner as a backstop behind the progress invalidations
+		// (`seasonKeys.progressAll`) and the profile-switch cache reset.
+		staleTime: includeProgress ? 1000 * 60 * 5 : 1000 * 60 * 60 * 24,
 	});
 }

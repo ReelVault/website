@@ -268,10 +268,11 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 	});
 
 	// Watch progress saved on another device: the payload names a media file,
-	// not the metadata row the progress cache keys by, so refresh the progress
-	// and continue-watching views instead of waiting out their stale time.
+	// not the metadata row the progress cache keys by, so refresh the progress,
+	// continue-watching and per-season watched-count views instead of waiting
+	// out their stale time.
 	useRealtimeEvent("playback:progress:updated", () => {
-		invalidateCoalesced([mePlaybackKeys.progressAll(), mePlaybackKeys.continueWatching()]);
+		invalidateCoalesced([mePlaybackKeys.progressAll(), mePlaybackKeys.continueWatching(), seasonKeys.progressAll()]);
 	});
 
 	// Resource alerts and rescue state ride along with the resources response
