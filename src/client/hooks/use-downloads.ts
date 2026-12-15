@@ -8,7 +8,9 @@ import { toastError } from "../../utils/toast-utils";
 import { lazyTranslateCode } from "../../utils/translate-error-lazy";
 import { reelvault } from "../client";
 import { chunkDownloadIds, summarizeBulkResults } from "../utils/download-batch";
+import { pollWhile } from "../utils/poll-while";
 import { downloadKeys } from "../utils/query-keys";
+import { useRealtimeConnected } from "./use-realtime";
 
 export type DownloadQuality = "original" | "1080p-high" | "720p-mobile" | "480p-low";
 
@@ -51,18 +53,22 @@ export const userDownloadsQueryOptions = (params: DownloadsListParams = {}) => (
 });
 
 export function useUserDownloads(params: DownloadsListParams = {}) {
+	const connected = useRealtimeConnected();
+
 	return useQuery({
 		...userDownloadsQueryOptions(params),
 		select: (response) => response.data,
 		placeholderData: keepPreviousData,
 		// Realtime download events drive the refresh; this interval is only a
-		// slow safety net after repeated fetch failures, never a steady poll.
-		refetchInterval: (query) => {
-			if (query.state.fetchFailureCount >= 3) return false;
-			if (query.state.fetchFailureCount >= 2) return 30_000;
-
-			return false;
-		},
+		// slow safety net after repeated fetch failures, never a steady poll,
+		// and only while disconnected — while connected the events refetch.
+		refetchInterval: pollWhile({
+			enabled: !connected,
+			isActive: () => false,
+			activeMs: 30_000,
+			stopAfterFailures: 3,
+			failureMs: 30_000,
+		}),
 	});
 }
 
@@ -108,6 +114,8 @@ export function usePrepareDownload() {
 }
 
 export function useDownloadJobStatus(jobId: string | null | undefined) {
+	const connected = useRealtimeConnected();
+
 	return useQuery<DownloadJob | null>({
 		queryKey: downloadKeys.status(jobId),
 		queryFn: async () => {
@@ -124,13 +132,15 @@ export function useDownloadJobStatus(jobId: string | null | undefined) {
 		},
 		enabled: Boolean(jobId),
 		// Realtime download events drive the refresh; this interval is only a
-		// slow safety net after repeated fetch failures, never a steady poll.
-		refetchInterval: (query) => {
-			if (query.state.fetchFailureCount >= 3) return false;
-			if (query.state.fetchFailureCount >= 2) return 30_000;
-
-			return false;
-		},
+		// slow safety net after repeated fetch failures, never a steady poll,
+		// and only while disconnected — while connected the events refetch.
+		refetchInterval: pollWhile({
+			enabled: !connected,
+			isActive: () => false,
+			activeMs: 30_000,
+			stopAfterFailures: 3,
+			failureMs: 30_000,
+		}),
 	});
 }
 
@@ -312,17 +322,21 @@ export const adminDownloadJobsQueryOptions = (params: AdminDownloadJobsParams) =
 
 /** One page of every user's download jobs, optionally narrowed to one status. */
 export function useAdminDownloadJobs(params: AdminDownloadJobsParams) {
+	const connected = useRealtimeConnected();
+
 	return useQuery({
 		...adminDownloadJobsQueryOptions(params),
 		placeholderData: keepPreviousData,
 		// Realtime download events drive the refresh; this interval is only a
-		// slow safety net after repeated fetch failures, never a steady poll.
-		refetchInterval: (query) => {
-			if (query.state.fetchFailureCount >= 3) return false;
-			if (query.state.fetchFailureCount >= 2) return 30_000;
-
-			return false;
-		},
+		// slow safety net after repeated fetch failures, never a steady poll,
+		// and only while disconnected — while connected the events refetch.
+		refetchInterval: pollWhile({
+			enabled: !connected,
+			isActive: () => false,
+			activeMs: 30_000,
+			stopAfterFailures: 3,
+			failureMs: 30_000,
+		}),
 	});
 }
 

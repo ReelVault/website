@@ -10,6 +10,7 @@ import { reelvault } from "../client";
 
 import { pollWhile } from "../utils/poll-while";
 import { playbackSessionKeys } from "../utils/query-keys";
+import { useRealtimeConnected } from "./use-realtime";
 
 export function usePlaybackSession(
 	mediaFileId: string | undefined,
@@ -200,6 +201,8 @@ export function usePlaybackCommand(sessionId?: string) {
 
 /** Sessions started by this user on any device — remote-control page. */
 export function useMyPlaybackSessions(options?: { refetchInterval?: number }) {
+	const connected = useRealtimeConnected();
+
 	return useQuery({
 		queryKey: playbackSessionKeys.mine(),
 		queryFn: () => reelvault.playbackSessions.listMine({ include: ["display"] }),
@@ -207,7 +210,10 @@ export function useMyPlaybackSessions(options?: { refetchInterval?: number }) {
 		// poll only needs to be fast while a session is actually running. The
 		// remote page refetches on started/ended, so no idle cadence is needed;
 		// the active cadence keeps session summaries fresh while one runs.
+		// While connected the events carry every change; the poll is only the
+		// offline fallback.
 		refetchInterval: pollWhile<MyPlaybackSessionsResponse>({
+			enabled: !connected,
 			isActive: (data) => (data?.data.length ?? 0) > 0,
 			activeMs: options?.refetchInterval ?? 15_000,
 			stopAfterFailures: 3,

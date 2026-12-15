@@ -10,6 +10,8 @@ export function useAdminResources(hours = 24) {
 		placeholderData: keepPreviousData,
 		// An idle server with monitoring off (or no samples yet) cannot produce new
 		// data, so stop polling instead of hitting the endpoint forever.
+		// Not realtime-gated: resource alerts fire only on threshold crossings,
+		// so they cannot keep the current samples/aggregates fresh between alerts.
 		refetchInterval: pollWhile({
 			isActive: (data) => data?.config.monitoringEnabled === true && data.current != null,
 			activeMs: 15_000,

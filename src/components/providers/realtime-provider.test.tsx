@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { TranscodeProgressResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { setRealtimeConnectionAllowed } from "@/client/hooks/use-realtime";
+import { realtimeConnection, setRealtimeConnectionAllowed } from "@/client/hooks/use-realtime";
 import {
 	adminKeys,
 	adminSettingsKeys,
@@ -233,6 +233,29 @@ describe("realtime provider progress events", () => {
 		act(() => socket.receive(frame("library:scan:progress", { libraryId: "lib-1", percent: 10 })));
 
 		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: libraryKeys.scanProgress() }), { timeout: 3000 });
+	});
+
+	test("a reconnect refetches the active queries so data missed during the drop is refreshed", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.close());
+		act(() => realtimeConnection.connect());
+		const reopened = FakeWebSocket.instances.at(-1) as FakeWebSocket;
+		act(() => reopened.open());
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ type: "active" }), { timeout: 3000 });
+	});
+
+	test("a resync reset refetches the caches realtime events feed", async () => {
+		const { invalidations, socket } = renderProvider();
+
+		act(() => socket.receive(JSON.stringify({ type: "resync.reset", version: 1, seq: 999 })));
+
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: downloadKeys.all }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.workers() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.cacheStats() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: adminKeys.resources() }), { timeout: 3000 });
+		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: playbackSessionKeys.mine() }), { timeout: 3000 });
 	});
 
 	test("a transcode progress event writes the session cache entry directly", () => {

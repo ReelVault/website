@@ -67,6 +67,11 @@ const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
 	adminKeys.workerOperationJobsPrefix(),
 	adminKeys.stats(),
 	adminKeys.cacheStats(),
+	// Resources and the own-sessions list are event-fed too (alerts/rescue
+	// state; session started/ended): a resync gap that swallowed those events
+	// must not leave them stale until the next poll/refetch.
+	adminKeys.resources(),
+	playbackSessionKeys.mine(),
 	adminSettingsKeys.all,
 	viewerKeys.permissions(),
 	viewerKeys.server(),

@@ -12,6 +12,9 @@ export function useAdminCacheStats() {
 		queryFn: () => reelvault.admin.settings.getCacheStats(),
 		// Cache sizes only change when something uses the caches; an entirely
 		// empty set of disk/memory caches is idle and needs no 30 s poll.
+		// Not realtime-gated: worker events invalidate this cache, but memory
+		// caches fill on ordinary requests and disk transcodes/images grow
+		// during playback/requests with no covering event, so the poll stays.
 		refetchInterval: pollWhile({
 			isActive: (data) =>
 				data !== undefined && (data.memory.some((cache) => cache.entries > 0) || Object.values(data.disk).some((dir) => dir.files > 0)),

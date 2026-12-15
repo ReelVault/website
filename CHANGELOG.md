@@ -93,6 +93,7 @@
 
 ### Performance
 
+- **An open realtime connection stops redundant polls** — while the event socket is open, worker stats (5 s poll → 0) and my playback sessions (15 s poll → 0) no longer poll and download queries rely on their events; resource, cache and admin stats keep polling because no event covers every change, and reconnect/resync refreshes the remaining keys.
 - **A playlist page loads in one request** — the playlist page asked for the items and then the cards of its titles in batches of 100; it now reads both in one request. For a playlist of 250 titles that is 4 requests → 1.
 - **The dashboard hero and recommendations shelf share one request** — the dashboard asked twice for the same recommendations list (5 hero slides with overviews and 12 shelf cards with reasons); one 12-item response now feeds both, so a cold dashboard load sends 6 → 5 requests (8 → 7 when the profile has no recommendations). The discovery page keeps its own card-only request and payload.
 - **The dashboard and the discovery page load shelf by shelf** — the six discover lists were one query that waited for the slowest of them, so the hero and every row appeared together. Each list is now its own request: the dashboard hero asks for its 5 slides (the only ones that carry the overview) and shows as soon as they arrive, and a shelf is requested when it scrolls into view. On the discovery page the first screen sends 3 requests (recommendations, movies and shows for you) and the 3 shelves below it follow in the background once those answered, each with its own placeholder.

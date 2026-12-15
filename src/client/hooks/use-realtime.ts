@@ -1,5 +1,5 @@
 import type { RealtimeEnvelope, RealtimeEventMap, RealtimeEventName, RealtimeResyncFrame } from "@reelvault/sdk";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { reelvault } from "../client";
 
 type EventCallback<T = unknown> = (data: T, event: RealtimeEnvelope<T>) => void;
@@ -99,6 +99,24 @@ export function subscribeRealtimeStatus(listener: () => void): () => void {
 	statusListeners.add(listener);
 
 	return () => statusListeners.delete(listener);
+}
+
+function getRealtimeConnectedSnapshot(): boolean {
+	return realtimeStatus === "open";
+}
+
+function getServerRealtimeConnectedSnapshot(): false {
+	return false;
+}
+
+/**
+ * Whether the realtime socket is currently open. Unknown/connecting counts
+ * as not connected, so status polls keep running until the socket opens —
+ * connected is the only state where realtime events can be trusted to keep
+ * the caches fresh (reconnect and resync refetch the active queries).
+ */
+export function useRealtimeConnected(): boolean {
+	return useSyncExternalStore(subscribeRealtimeStatus, getRealtimeConnectedSnapshot, getServerRealtimeConnectedSnapshot);
 }
 
 // Replay markers are a quiet status signal: the indicator can show a brief pill,
