@@ -21,8 +21,8 @@ interface ShelfResult {
 	reasons: RecommendationReason[] | undefined;
 }
 
-// The discover rows are core by default: a card asks for its poster, genres and rating.
-const CARD_INCLUDES: DiscoverListInclude[] = ["images", "genres", "rating"];
+// The discover rows are core by default: a card asks for its poster, genres, rating and profile state.
+const CARD_INCLUDES: DiscoverListInclude[] = ["state", "images", "genres", "rating"];
 const card = { limit: SHELF_LIMIT, fields: metadataCardFields, include: CARD_INCLUDES } as const;
 
 interface RecommendationsResult {
@@ -70,7 +70,6 @@ const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
 export const discoveryShelfQueryOptions = (shelf: DiscoverShelf) =>
 	queryOptions({
 		queryKey: discoveryKeys.shelf(shelf),
-		// The discover contract carries no `state` yet; mounted cards join the shared state batch themselves.
 		queryFn: () => SHELF_FETCHERS[shelf](),
 		staleTime: STALE_MS,
 	});

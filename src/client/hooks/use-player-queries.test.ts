@@ -11,7 +11,7 @@ import {
 	playerSubtitlesQueryOptions,
 	selectFileResumePositionSeconds,
 } from "@/client/hooks/use-player-queries";
-import { playbackMediaFileFields, playbackMetadataFields } from "@/client/utils/fields";
+import { playbackMediaFileFields, playbackMetadataFields, playerEpisodeFields } from "@/client/utils/fields";
 import { episodeKeys, mediaKeys, mePlaybackKeys, metadataKeys, playbackSessionKeys, subtitleKeys } from "@/client/utils/query-keys";
 import { mockClientResource } from "@/test-utils/test-harness";
 
@@ -276,10 +276,11 @@ describe("file resume position", () => {
 });
 
 describe("player background query functions", () => {
-	test("episode context asks for the episode row with its media files", async () => {
+	test("episode context projects only the four fields the player reads and omits media files", async () => {
 		await client().query(playerEpisodeQueryOptions("ep-1"));
 
-		expect(calls).toEqual([{ method: "episodes.get", args: ["ep-1", { include: ["mediaFiles"] }] }]);
+		expect(calls).toEqual([{ method: "episodes.get", args: ["ep-1", { fields: playerEpisodeFields }] }]);
+		expect(playerEpisodeFields).toBe("id,seasonId,episodeNumber,title");
 	});
 
 	test("markers and chapters read their dedicated media-file resources", async () => {

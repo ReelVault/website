@@ -2,6 +2,7 @@ import type {
 	Collection,
 	CollectionWithRelations,
 	Company,
+	Episode,
 	EpisodeWithRelations,
 	Library,
 	MediaFileListItem,
@@ -219,6 +220,9 @@ export const episodeFields = defineFields<EpisodeWithRelations>()(
 
 /** Slim episode index for progress counts and the history dialog picker: identity, season link, label, file ids. */
 export const episodeIndexFields = defineFields<EpisodeWithRelations>()("id", "seasonId", "title", "episodeNumber", "mediaFiles.id");
+
+/** The player's background episode context: identity, season link, number and title only. */
+export const playerEpisodeFields = defineFields<Episode>()("id", "seasonId", "episodeNumber", "title");
 
 /** Media-file rows as the details versions section, multiple-files badge and player version switcher read them. */
 export const mediaFileListFields = defineFields<MediaFileListItem>()(

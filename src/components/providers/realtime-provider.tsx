@@ -1,3 +1,4 @@
+import type { AdminDownloadsResponse, DownloadJob, DownloadStatus, DownloadsListResponse, RealtimeEventMap } from "@reelvault/sdk";
 import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, startTransition, useEffect, useRef } from "react";
@@ -47,6 +48,31 @@ const INVALIDATION_COALESCE_MS = 400;
 // Only mounted while a maintenance operation runs; keeps Progress (and the base-ui
 // chunks behind it) out of the first-load graph.
 const MaintenanceProgressCard = lazy(() => import("./maintenance-progress-card"));
+
+type DownloadProgressUpdate = RealtimeEventMap["download:progress"];
+
+interface DownloadProgressRow {
+	id: string;
+	progressPercent: number;
+	status: DownloadStatus;
+}
+
+/** Patches one matching job in a cached downloads page, preserving its quota and other rows. */
+function patchDownloadPage<T extends { data: DownloadProgressRow[] }>(
+	cached: T | undefined,
+	update: DownloadProgressUpdate,
+): T | undefined {
+	if (!(cached && Array.isArray(cached.data))) return cached;
+
+	const jobIndex = cached.data.findIndex((job) => job.id === update.jobId);
+	if (jobIndex === -1) return cached;
+
+	const data = cached.data.map((job, index) =>
+		index === jobIndex ? { ...job, progressPercent: update.percent, status: update.state } : job,
+	);
+
+	return { ...cached, data };
+}
 
 /** Everything realtime events update: refetched together when replay hits a gap. */
 const RESYNC_QUERY_KEYS: readonly QueryKey[] = [
@@ -234,10 +260,17 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 		invalidateCoalesced(workerInvalidationKeys);
 	});
 
-	// Download progress and terminal state drive the list, quota and per-job
-	// status views — no polling while a download runs.
-	useRealtimeEvent("download:progress", () => {
-		invalidateCoalesced([downloadKeys.all]);
+	// Download progress ticks patch the cached list pages (and their quota),
+	// admin job pages and the per-job status directly, like the app does; the
+	// terminal update still invalidates the download root. No polling while connected.
+	useRealtimeEvent("download:progress", (data) => {
+		queryClient.setQueriesData<DownloadsListResponse>({ queryKey: downloadKeys.listAll() }, (cached) => patchDownloadPage(cached, data));
+		queryClient.setQueriesData<AdminDownloadsResponse>({ queryKey: downloadKeys.adminJobs() }, (cached) => patchDownloadPage(cached, data));
+		const statusKey = downloadKeys.status(data.jobId);
+		const status = queryClient.getQueryData<DownloadJob | null>(statusKey);
+		if (status) {
+			queryClient.setQueryData(statusKey, { ...status, progressPercent: data.percent, status: data.state });
+		}
 	});
 
 	useRealtimeEvent("download:updated", () => {

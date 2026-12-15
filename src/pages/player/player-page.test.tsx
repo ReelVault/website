@@ -339,13 +339,29 @@ describe("player page gates", () => {
 		expect(view.getByTestId("player").getAttribute("data-resume-position")).toBeNull();
 	});
 
-	test("an explicit episode resume in the URL wins over the per-file server resume", async () => {
+	test("an explicit episode resume in the URL wins over the per-file server resume without reading progress", async () => {
 		searchResume = 99;
+		progressImpl = () => Promise.reject(new Error("progress should not be read with a URL resume"));
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		const view = renderPlayer(client);
 
 		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
 		expect(view.getByTestId("player").getAttribute("data-resume-position")).toBe("99");
+		expect(progressCalls).toBe(0);
+	});
+
+	test("URL resumes that are not finite positive numbers fall back to the fetched server resume", async () => {
+		for (const invalidResume of [0, -5, Number.NaN]) {
+			searchResume = invalidResume;
+			progressCalls = 0;
+			const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+			const view = renderPlayer(client);
+
+			await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+			expect(progressCalls).toBe(1);
+			expect(view.getByTestId("player").getAttribute("data-resume-position")).toBe("45");
+			view.unmount();
+		}
 	});
 
 	test("a failed refetch of the media file and preferences keeps the mounted player", async () => {

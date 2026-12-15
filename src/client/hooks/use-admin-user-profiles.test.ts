@@ -144,6 +144,24 @@ describe("admin profile preferences writes", () => {
 		unmount();
 	});
 
+	test("a disabled profiles read still exposes working mutations and per-user invalidation", async () => {
+		const callsBefore = listProfilesCalls;
+		const { result, unmount } = renderHook(() => useAdminUserProfiles("user-1", { enabled: false }), { wrapper });
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(listProfilesCalls).toBe(callsBefore);
+
+		queryClient.setQueryData(adminKeys.userFull("user-1"), { user: { id: "user-1" }, profiles: [] });
+		await act(async () => {
+			await result.current.createProfile({ name: "Guest" });
+		});
+
+		expect(listProfilesCalls).toBe(callsBefore);
+		expect(queryClient.getQueryState(adminKeys.userFull("user-1"))?.isInvalidated).toBe(true);
+		unmount();
+	});
+
 	test("a profile write invalidates the user's detail, sessions, full composite and profile list — and no other user's", async () => {
 		const { result, unmount } = renderHook(() => useAdminUserProfiles("user-1"), { wrapper });
 		await waitFor(() => expect(result.current.hasData).toBe(true));

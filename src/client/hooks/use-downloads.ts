@@ -86,10 +86,10 @@ export function useUserDownloadsPageInfo(params: DownloadsListParams = {}) {
 	});
 }
 
-/** Storage the finished downloads use against the profile's limit. */
-export function useUserDownloadQuota() {
+/** Storage the finished downloads use against the profile's limit, read from a cached downloads page response. */
+export function useUserDownloadQuota(params: DownloadsListParams = defaultDownloadsListParams) {
 	return useQuery({
-		...userDownloadsQueryOptions(),
+		...userDownloadsQueryOptions(params),
 		select: (response) => response.quota,
 	});
 }

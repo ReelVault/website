@@ -27,6 +27,10 @@ export default function AdminUserProfilesPage() {
 	const params = useParams({ from: "/admin/users/$id" });
 	const navigate = useNavigate();
 	const fullUserQuery = useAdminUserFull(params.id);
+	// The composite already reads the user row and profiles in parallel; the
+	// separate fallback reads stay off unless that read fails without data, so
+	// the detail page never duplicates either request.
+	const useFallbackReads = fullUserQuery.isError && fullUserQuery.data === undefined;
 	const {
 		profiles: fallbackProfiles,
 		hasData: profilesHasData,
@@ -36,8 +40,8 @@ export default function AdminUserProfilesPage() {
 		deleteProfile,
 		isSaving,
 		isDeleting,
-	} = useAdminUserProfiles(params.id);
-	const { user: fallbackUser, updateUser, isUpdating } = useAdminUser(params.id);
+	} = useAdminUserProfiles(params.id, { enabled: useFallbackReads });
+	const { user: fallbackUser, updateUser, isUpdating } = useAdminUser(params.id, { enabled: useFallbackReads });
 	const deleteUserMutation = useAdminDeleteUser();
 	const [banOpen, setBanOpen] = useState(false);
 

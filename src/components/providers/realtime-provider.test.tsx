@@ -139,12 +139,80 @@ function renderProvider() {
 }
 
 describe("realtime provider progress events", () => {
-	test("a download progress event invalidates the download keys", async () => {
-		const { invalidations, socket } = renderProvider();
+	test("a download progress event patches cached pages, quota, admin jobs and job status without invalidating downloads", async () => {
+		const { invalidations, queryClient, socket } = renderProvider();
+		const listKey = downloadKeys.listParams({ page: 1, limit: 25 });
+		const otherPageKey = downloadKeys.listParams({ page: 2, limit: 25 });
+		const adminKey = downloadKeys.adminJobs({ page: 1 });
+		const statusKey = downloadKeys.status("job-1");
+		const quota = { usedBytes: 345, maxBytes: 999 };
+		const otherPage = {
+			page: 2,
+			limit: 25,
+			total: 1,
+			totalPages: 2,
+			hasMore: false,
+			quota,
+			data: [{ id: "job-3", progressPercent: 5, status: "processing" }],
+		};
+		queryClient.setQueryData(listKey, {
+			page: 1,
+			limit: 25,
+			total: 2,
+			totalPages: 1,
+			hasMore: false,
+			quota,
+			data: [
+				{ id: "job-1", progressPercent: 0, status: "pending" },
+				{ id: "job-2", progressPercent: 10, status: "processing" },
+			],
+		});
+		queryClient.setQueryData(otherPageKey, otherPage);
+		queryClient.setQueryData(adminKey, {
+			page: 1,
+			limit: 25,
+			total: 1,
+			totalPages: 1,
+			hasMore: false,
+			counts: { pending: 1, processing: 0, completed: 0, failed: 0, cancelled: 0 },
+			data: [{ id: "job-1", progressPercent: 0, status: "pending" }],
+		});
+		queryClient.setQueryData(statusKey, { id: "job-1", progressPercent: 0, status: "pending" });
 
 		act(() => socket.receive(frame("download:progress", { jobId: "job-1", percent: 42, state: "processing" })));
 
-		await waitFor(() => expect(invalidations).toHaveBeenCalledWith({ queryKey: downloadKeys.all }), { timeout: 3000 });
+		expect(queryClient.getQueryData(listKey)).toMatchObject({
+			quota,
+			data: [
+				{ id: "job-1", progressPercent: 42, status: "processing" },
+				{ id: "job-2", progressPercent: 10, status: "processing" },
+			],
+		});
+		expect(queryClient.getQueryData(otherPageKey)).toBe(otherPage);
+		expect(queryClient.getQueryData(adminKey)).toMatchObject({
+			counts: { pending: 1, processing: 0, completed: 0, failed: 0, cancelled: 0 },
+			data: [{ id: "job-1", progressPercent: 42, status: "processing" }],
+		});
+		expect(queryClient.getQueryData(statusKey)).toMatchObject({ id: "job-1", progressPercent: 42, status: "processing" });
+
+		await new Promise((resolve) => {
+			setTimeout(resolve, 500);
+		});
+		expect(invalidations).not.toHaveBeenCalledWith({ queryKey: downloadKeys.all });
+		expect(invalidations).not.toHaveBeenCalled();
+	});
+
+	test("a download progress event with no cached entry stays safe and creates nothing", async () => {
+		const { invalidations, queryClient, socket } = renderProvider();
+
+		act(() => socket.receive(frame("download:progress", { jobId: "job-missing", percent: 42, state: "processing" })));
+
+		expect(queryClient.getQueryData(downloadKeys.status("job-missing"))).toBeUndefined();
+		expect(queryClient.getQueryCache().findAll({ queryKey: downloadKeys.all })).toEqual([]);
+		await new Promise((resolve) => {
+			setTimeout(resolve, 500);
+		});
+		expect(invalidations).not.toHaveBeenCalled();
 	});
 
 	test("a download updated event invalidates the download keys", async () => {

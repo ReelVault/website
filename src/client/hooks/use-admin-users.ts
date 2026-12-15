@@ -1,7 +1,7 @@
 import type { AdminCreateUser } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { adminKeys } from "../utils/query-keys";
+import { adminKeys, profileKeys } from "../utils/query-keys";
 import { useAdminDeleteUser } from "./use-admin-user";
 
 const ADMIN_USERS_PAGE_SIZE = 25;
@@ -76,15 +76,15 @@ export function useAdminUserFull(userId?: string) {
 
 	return useQuery({
 		queryKey: adminKeys.userFull(userId),
-		// Seed the plain-user cache from the composite: the detail page reads the
-		// user through useAdminUser too, and this turns that into a cache hit
-		// instead of a third fetch of the same row.
+		// Seed the plain-user and profiles caches from the composite so the detail
+		// page and direct profile pages read the same rows instead of refetching them.
 		queryFn: async () => {
 			if (!userId) throw new Error("userId is required");
 
 			// The old composite is gone: read the user row and its profiles as two calls in parallel.
 			const [user, profiles] = await Promise.all([reelvault.admin.users.get(userId), reelvault.admin.users.listProfiles(userId)]);
 			queryClient.setQueryData(adminKeys.user(userId), user);
+			queryClient.setQueryData(profileKeys.adminUserProfiles(userId), profiles);
 
 			return { user, profiles };
 		},

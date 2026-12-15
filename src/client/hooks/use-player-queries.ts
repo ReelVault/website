@@ -2,7 +2,7 @@ import type { MetadataPlaybackProgressItem, Subtitle } from "@reelvault/sdk";
 import { progressDurationFits } from "@reelvault/sdk/common/playback-progress.utils";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { playbackMediaFileFields, playbackMetadataFields } from "../utils/fields";
+import { playbackMediaFileFields, playbackMetadataFields, playerEpisodeFields } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { episodeKeys, mediaKeys, mePlaybackKeys, metadataKeys, subtitleKeys } from "../utils/query-keys";
 
@@ -42,11 +42,11 @@ export const playerProgressQueryOptions = (metadataId: string) =>
 		staleTime: 15_000,
 	});
 
-/** The episode row behind the current-episode header and season lookup. */
+/** The episode row behind the current-episode header and season lookup; only the four consumed fields are read. */
 export const playerEpisodeQueryOptions = (episodeId: string) =>
 	queryOptions({
 		queryKey: episodeKeys.byId(episodeId),
-		queryFn: () => reelvault.episodes.get(episodeId, { include: ["mediaFiles"] }),
+		queryFn: () => reelvault.episodes.get(episodeId, { fields: playerEpisodeFields }),
 		staleTime: 60_000,
 	});
 

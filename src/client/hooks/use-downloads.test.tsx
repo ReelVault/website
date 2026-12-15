@@ -11,6 +11,8 @@ import { mockClientResource } from "@/test-utils/test-harness";
 beforeAll(() => ensureDom());
 
 const bulkCalls: Array<{ action: string; ids: string[] }> = [];
+const listCalls: unknown[] = [];
+const QUOTA = { usedBytes: 345, maxBytes: 999 };
 let bulkResult: () => Promise<{
 	dryRun: boolean;
 	summary: { ok: number; failed: number; skipped: number };
@@ -25,6 +27,19 @@ const perItemCalls: string[] = [];
 
 await mockClientResource({
 	downloads: {
+		list: (query?: unknown) => {
+			listCalls.push(query);
+
+			return Promise.resolve({
+				page: 1,
+				limit: 25,
+				total: 1,
+				totalPages: 1,
+				hasMore: false,
+				quota: QUOTA,
+				data: [{ id: "job-1", status: "processing", progressPercent: 40 }],
+			});
+		},
 		getDownloadStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
 		bulkCancel: (ids: string[]) => {
 			bulkCalls.push({ action: "cancel", ids });
@@ -67,6 +82,8 @@ const {
 	downloadListQuery,
 	useDownloadBulkAction,
 	useDownloadJobStatus,
+	useUserDownloadQuota,
+	useUserDownloads,
 	userDownloadsQueryOptions,
 } = await import("@/client/hooks/use-downloads");
 const { downloadKeys } = await import("@/client/utils/query-keys");
@@ -80,6 +97,7 @@ function wrapper({ children }: { children: ReactNode }) {
 beforeEach(() => {
 	queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 	bulkCalls.length = 0;
+	listCalls.length = 0;
 	perItemCalls.length = 0;
 	bulkResult = () =>
 		Promise.resolve({ dryRun: false, summary: { ok: 1, failed: 0, skipped: 0 }, results: [{ id: "job-1", status: "ok" }] });
@@ -212,6 +230,23 @@ describe("downloads loader options", () => {
 
 		expect(pageKey).toBe(loaderKey);
 		expect(adminDownloadJobsQueryOptions({ page: 1 }).queryKey).toEqual(downloadKeys.adminJobs({ page: 1 }));
+	});
+});
+
+describe("downloads quota", () => {
+	test("reads the quota from the same page request as the downloads list", async () => {
+		const { result } = renderHook(
+			() => ({
+				list: useUserDownloads(defaultDownloadsListParams),
+				quota: useUserDownloadQuota(defaultDownloadsListParams),
+			}),
+			{ wrapper },
+		);
+
+		await waitFor(() => expect(result.current.quota.data).toEqual(QUOTA));
+		await waitFor(() => expect(result.current.list.data).toHaveLength(1));
+		expect(listCalls).toHaveLength(1);
+		expect(listCalls[0]).toMatchObject({ page: 1, limit: 25, include: ["display"] });
 	});
 });
 

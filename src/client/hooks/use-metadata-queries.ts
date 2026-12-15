@@ -27,18 +27,18 @@ export function useMetadata(metadataId: string) {
 
 /**
  * The details hero row in one granular request: the projected title row (crew, rating, collections,
- * companies, keywords and images included) plus the profile `state`, via the by-id read. Action
- * decisions come from their own by-id `include=actions` query below; smart play, playback progress
- * and the viewer's rating are separate small queries owned by their sections, so the hero paints on
- * this row alone. The provider rows ride `include=externalIds`. `fields`
- * projects only the core row, while every `include` fragment rides in full
- * and stays optional in the type — it is present only when asked for.
+ * companies, keywords and images included), the profile `state` and the server-owned `actions`, via
+ * the by-id read. Smart play, playback progress and the viewer's rating are separate small queries
+ * owned by their sections, so the hero paints on this row alone. The provider rows ride
+ * `include=externalIds`. `fields` projects only the core row, while every `include` fragment rides
+ * in full and stays optional in the type — it is present only when asked for.
  */
 export type DetailsMetadata = MetadataByIdResponse<typeof metadataDetailsFields>;
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
 const DETAILS_INCLUDES: MetadataInclude[] = [
 	"state",
+	"actions",
 	"images",
 	"genres",
 	"collections",
@@ -59,18 +59,6 @@ export const detailsMetadataQueryOptions = (id: string) =>
 
 export function useDetailsMetadata(id: string) {
 	return useQuery({ ...detailsMetadataQueryOptions(id), enabled: Boolean(id) });
-}
-
-/** The server-owned action decisions for one title (`include=actions` on the by-id core read). */
-export const detailsActionsQueryOptions = (id: string) =>
-	queryOptions({
-		queryKey: metadataKeys.detailsActions(id),
-		queryFn: async () => (await reelvault.metadata.get(id, { include: ["actions"] })).actions,
-		staleTime: 30_000,
-	});
-
-export function useDetailsActions(id: string) {
-	return useQuery({ ...detailsActionsQueryOptions(id), enabled: Boolean(id) });
 }
 
 /** The cast of a title from its own request, so the header never waits for hundreds of people. */

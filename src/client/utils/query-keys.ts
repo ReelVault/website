@@ -17,7 +17,6 @@ export const metadataKeys = {
 	all: ["metadata"] as const,
 	byId: (id: string) => [...metadataKeys.all, id] as const,
 	details: (id: string) => [...metadataKeys.all, "details", id] as const,
-	detailsActions: (id: string) => [...metadataKeys.details(id), "actions"] as const,
 	cast: (id: string) => [...metadataKeys.all, "cast", id] as const,
 	statuses: () => [...metadataKeys.all, "filter-options", "statuses"] as const,
 	related: (id: string) => [...metadataKeys.all, "related", id] as const,
@@ -94,8 +93,6 @@ export const watchlistKeys = {
 	all: ["watchlist"] as const,
 	items: (params: { q?: string; type?: MetadataType; page: number; limit: number }) => [...watchlistKeys.all, "items", params] as const,
 	itemsAll: () => [...watchlistKeys.all, "items"] as const,
-	count: (params: { q?: string; type: MetadataType }) => [...watchlistKeys.all, "count", params] as const,
-	countsAll: () => [...watchlistKeys.all, "count"] as const,
 };
 
 export const playbackSessionKeys = {
@@ -449,7 +446,7 @@ export const discoveryKeys = {
 
 export const episodeKeys = {
 	all: ["episodes"] as const,
-	/** One episode by id with the `include=mediaFiles` fragment (player episode context). */
+	/** One episode by id with the minimal player episode projection. */
 	byId: (episodeId: string) => [...episodeKeys.all, "by-id", episodeId] as const,
 	bySeason: (seasonId: string | null, params?: { page?: number; limit?: number }) =>
 		params ? ([...episodeKeys.all, seasonId, params] as const) : ([...episodeKeys.all, seasonId] as const),

@@ -24,6 +24,8 @@ let fullError: Error | null = null;
 let profilesError: Error | null = null;
 let profilesHasData = true;
 let fallbackProfiles: FakeProfile[] = [];
+let fallbackProfilesOptions: { enabled?: boolean } | undefined;
+let fallbackUserOptions: { enabled?: boolean } | undefined;
 
 await mockRouter({
 	useNavigate: () => () => Promise.resolve(),
@@ -34,24 +36,33 @@ await mock.module("@/client/hooks/use-admin-users", () => ({
 	useAdminUserFull: () => ({
 		data: fullData,
 		isLoading: false,
+		isError: fullError !== null,
 		error: fullError,
 		refetch: () => Promise.resolve(),
 	}),
 }));
 await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
-	useAdminUserProfiles: () => ({
-		profiles: fallbackProfiles,
-		hasData: profilesHasData,
-		error: profilesError,
-		refetch: () => Promise.resolve(),
-		updateProfile: () => Promise.resolve(),
-		deleteProfile: () => Promise.resolve(),
-		isSaving: false,
-		isDeleting: false,
-	}),
+	useAdminUserProfiles: (_userId: string, options?: { enabled?: boolean }) => {
+		fallbackProfilesOptions = options;
+
+		return {
+			profiles: fallbackProfiles,
+			hasData: profilesHasData,
+			error: profilesError,
+			refetch: () => Promise.resolve(),
+			updateProfile: () => Promise.resolve(),
+			deleteProfile: () => Promise.resolve(),
+			isSaving: false,
+			isDeleting: false,
+		};
+	},
 }));
 await mock.module("@/client/hooks/use-admin-user", () => ({
-	useAdminUser: () => ({ user: undefined, updateUser: () => Promise.resolve(), isUpdating: false }),
+	useAdminUser: (_userId: string, options?: { enabled?: boolean }) => {
+		fallbackUserOptions = options;
+
+		return { user: undefined, updateUser: () => Promise.resolve(), isUpdating: false };
+	},
 	useAdminDeleteUser: () => ({ mutateAsync: () => Promise.resolve(), isPending: false }),
 }));
 await mock.module("@/pages/admin/users/$id/sections/user-account-header", () => ({ UserAccountHeader: () => null }));
@@ -75,6 +86,8 @@ afterEach(() => {
 	profilesError = null;
 	profilesHasData = true;
 	fallbackProfiles = [];
+	fallbackProfilesOptions = undefined;
+	fallbackUserOptions = undefined;
 });
 registerDomSuite(() => mock.restore());
 
@@ -106,5 +119,25 @@ describe("admin user profiles page error gate", () => {
 
 		expect(view.getByText(PROFILE_ERROR)).toBeTruthy();
 		expect(view.queryByText("This account has no profiles")).toBeNull();
+	});
+
+	test("the full composite read keeps the duplicate user and profiles fallback reads disabled", () => {
+		fullData = { user: { id: "user-1" }, profiles: [{ id: "profile-1", name: "Main profile" }] };
+		const view = render(<AdminUserProfilesPage />);
+
+		expect(view.getByText("Main profile")).toBeTruthy();
+		expect(fallbackProfilesOptions).toEqual({ enabled: false });
+		expect(fallbackUserOptions).toEqual({ enabled: false });
+	});
+
+	test("a failed composite read without data enables the fallback reads and still renders cached fallback profiles", () => {
+		fullError = new Error("composite failed");
+		fallbackProfiles = [{ id: "profile-fallback", name: "Fallback profile" }];
+		const view = render(<AdminUserProfilesPage />);
+
+		expect(fallbackProfilesOptions).toEqual({ enabled: true });
+		expect(fallbackUserOptions).toEqual({ enabled: true });
+		expect(view.getByText("Fallback profile")).toBeTruthy();
+		expect(view.queryByText(PROFILE_ERROR)).toBeNull();
 	});
 });

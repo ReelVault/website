@@ -31,12 +31,13 @@ function playerSearchValidator(search: Record<string, unknown>): PlayerSearch {
 }
 
 export const Route = createFileRoute("/player/$id")({
-	beforeLoad: async ({ context, params, location }) => {
+	beforeLoad: async ({ context, params, location, search }) => {
 		await ensureAuthenticated(context, "permissions", location.href, { requireProfile: true });
 		// Playback start is the most latency-sensitive navigation in the app —
 		// kick off the gating fetches while the chunk is still downloading.
 		if (!params.id) return;
 
+		const hasUrlResume = typeof search.resume === "number" && Number.isFinite(search.resume) && search.resume > 0;
 		detach(async () => {
 			const { playerMediaFileQueryOptions, playerMetadataQueryOptions, playerProgressQueryOptions } = await import(
 				"@/client/hooks/use-player-queries"
@@ -45,11 +46,11 @@ export const Route = createFileRoute("/player/$id")({
 
 			// Only the start-blocking wave is warmed here; background sections
 			// (markers, chapters, subtitles, episode context, preferences) wait
-			// until the player session exists.
-			await Promise.all([
-				context.queryClient.query(playerMetadataQueryOptions(mediaFile.metadataId)),
-				context.queryClient.query(playerProgressQueryOptions(mediaFile.metadataId)),
-			]);
+			// until the player session exists. An explicit URL resume replaces
+			// the saved progress, so that read is warmed only when needed.
+			const reads: Array<Promise<unknown>> = [context.queryClient.query(playerMetadataQueryOptions(mediaFile.metadataId))];
+			if (!hasUrlResume) reads.push(context.queryClient.query(playerProgressQueryOptions(mediaFile.metadataId)));
+			await Promise.all(reads);
 		});
 	},
 	component: PlayerLayout,

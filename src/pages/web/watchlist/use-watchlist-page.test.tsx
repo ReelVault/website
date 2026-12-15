@@ -16,24 +16,18 @@ ensureDom();
 const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
 const listRequests: Array<{ q?: string }> = [];
-const countRequests: Array<string | undefined> = [];
 
 await mock.module("@/client/hooks/use-watchlist", () => ({
 	useWatchlist: (search: { q?: string }) => {
 		listRequests.push({ q: search.q });
 
 		return {
-			watchlist: { data: [], total: 0, page: 1, limit: 48, totalPages: 0 },
+			watchlist: { data: [], total: 0, page: 1, limit: 48, totalPages: 0, counts: { movie: 100, tv_show: 37 } },
 			metadata: [],
 			isLoading: false,
 			error: null,
 			refetch: () => Promise.resolve(),
 		};
-	},
-	useWatchlistTypeCounts: (q?: string) => {
-		countRequests.push(q);
-
-		return { movies: 0, series: 0 };
 	},
 }));
 
@@ -42,7 +36,6 @@ const { useWatchlistPage } = await import("@/pages/web/watchlist/use-watchlist-p
 afterEach(() => {
 	cleanup();
 	listRequests.length = 0;
-	countRequests.length = 0;
 });
 registerDomSuite(() => {
 	mock.restore();
@@ -50,11 +43,12 @@ registerDomSuite(() => {
 });
 
 function Probe() {
-	const { actions, filters } = useWatchlistPage();
+	const { actions, filters, counts } = useWatchlistPage();
 
 	return (
 		<div>
 			<span data-testid="input-q">{filters.q}</span>
+			<span data-testid="counts">{`${counts.movies}:${counts.series}`}</span>
 			<button type="button" onClick={() => actions.setQuery("typed")}>
 				type query
 			</button>
@@ -118,7 +112,7 @@ async function renderSettled(router: ReturnType<typeof createProbeRouter>, settl
 }
 
 describe("useWatchlistPage URL resync (real router)", () => {
-	test("an external ?q= change primes the requests at once and is never written back over", async () => {
+	test("an external ?q= change primes the request at once and is never written back over", async () => {
 		const router = createProbeRouter("/watchlist?q=anna");
 		const view = await renderSettled(router, "anna");
 		const seen = trackSearches(router);
@@ -138,7 +132,6 @@ describe("useWatchlistPage URL resync (real router)", () => {
 			});
 		}
 		const primedListQ = listRequests.at(-1)?.q;
-		const primedCountQ = countRequests.at(-1);
 
 		await act(async () => {
 			await sleep(DEBOUNCE_SETTLE_MS);
@@ -148,7 +141,14 @@ describe("useWatchlistPage URL resync (real router)", () => {
 		expect(seen.slice(mark)).toEqual(["?q=external"]);
 		expect(attempts).toEqual([]);
 		expect(primedListQ).toBe("external");
-		expect(primedCountQ).toBe("external");
+	});
+
+	test("type counts come from the page response without extra count requests", async () => {
+		const router = createProbeRouter("/watchlist?type=movie");
+		const view = await renderSettled(router, "");
+
+		expect(view.getByTestId("counts").textContent).toBe("100:37");
+		expect(listRequests).toHaveLength(1);
 	});
 
 	test("ordinary typing navigates at once but debounces into the requests", async () => {
@@ -170,7 +170,6 @@ describe("useWatchlistPage URL resync (real router)", () => {
 
 		expect(router.state.location.searchStr).toContain("q=typed");
 		expect(listRequests.at(-1)?.q).toBe("typed");
-		expect(countRequests.at(-1)).toBe("typed");
 		// No second navigate: the debounced value only feeds the requests.
 		expect(attempts).toHaveLength(1);
 	});

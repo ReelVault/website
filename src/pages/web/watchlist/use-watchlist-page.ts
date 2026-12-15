@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useWatchlist, useWatchlistTypeCounts } from "@/client/hooks/use-watchlist";
+import { useWatchlist } from "@/client/hooks/use-watchlist";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { isWatchlistSort, type WATCHLIST_TYPES, type WatchlistPageSearch, type WatchlistSort } from "@/types/search-params";
@@ -44,7 +44,8 @@ export function useWatchlistPage() {
 	const q = debouncedQ.trim() !== "" ? debouncedQ : undefined;
 	const querySearch: WatchlistPageSearch = { ...search, q };
 	const list = useWatchlist(querySearch);
-	const counts = useWatchlistTypeCounts(q);
+	// The page envelope counts every filtered title per type, independent of the active type tab.
+	const counts = { movies: list.watchlist.counts.movie, series: list.watchlist.counts.tv_show };
 	const type: WatchlistTypeFilter = search.type === "movie" || search.type === "tv_show" ? search.type : "all";
 	const sort = isWatchlistSort(search.sort) ? search.sort : "added";
 

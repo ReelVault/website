@@ -88,6 +88,7 @@ describe("media file lists", () => {
 		expect(requests.map((request) => request.limit)).toEqual([100, 100]);
 		for (const request of requests) {
 			expect(request.episodeId).toBe("episode-1");
+			expect(request.fields).toBe(mediaFileListFields);
 		}
 	});
 });

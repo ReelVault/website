@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+import { createElement, type ReactNode } from "react";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { mockClientResource } from "@/test-utils/test-harness";
 
 /** The route loader prefetches the URL search's query, so a filtered deep link reuses it instead of firing a second list call. */
 
@@ -9,9 +11,30 @@ afterAll(() => {
 	unregisterDom();
 });
 
-const { adminKeys } = await import("@/client/utils/query-keys");
-const { QueryClient } = await import("@tanstack/react-query");
-const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch } = await import("@/client/hooks/use-admin-users");
+const getCalls: string[] = [];
+const listProfilesCalls: string[] = [];
+
+await mockClientResource({
+	admin: {
+		users: {
+			get: (id: string) => {
+				getCalls.push(id);
+
+				return Promise.resolve({ id });
+			},
+			listProfiles: (id: string) => {
+				listProfilesCalls.push(id);
+
+				return Promise.resolve([{ id: "profile-1", name: "Main" }]);
+			},
+		},
+	},
+});
+
+const { adminKeys, profileKeys } = await import("@/client/utils/query-keys");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { renderHook, waitFor } = await import("@testing-library/react");
+const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch, useAdminUserFull } = await import("@/client/hooks/use-admin-users");
 
 describe("admin users loader params", () => {
 	test("a filtered deep link builds the same key as the page's first query", () => {
@@ -46,5 +69,23 @@ describe("admin users loader params", () => {
 
 		expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
 		expect(queryClient.getQueryState(listKeyWithParams)?.isInvalidated).toBe(true);
+	});
+});
+
+describe("admin user composite", () => {
+	test("reads the user and profiles once in parallel and seeds both caches", async () => {
+		getCalls.length = 0;
+		listProfilesCalls.length = 0;
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		function wrapper({ children }: { children: ReactNode }) {
+			return createElement(QueryClientProvider, { client: queryClient }, children);
+		}
+		const { result } = renderHook(() => useAdminUserFull("user-1"), { wrapper });
+
+		await waitFor(() => expect(result.current.data?.profiles).toHaveLength(1));
+		expect(getCalls).toEqual(["user-1"]);
+		expect(listProfilesCalls).toEqual(["user-1"]);
+		expect(queryClient.getQueryData(adminKeys.user("user-1"))).toEqual({ id: "user-1" });
+		expect(queryClient.getQueryData(profileKeys.adminUserProfiles("user-1"))).toEqual([{ id: "profile-1", name: "Main" }]);
 	});
 });

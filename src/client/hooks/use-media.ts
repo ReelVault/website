@@ -54,6 +54,7 @@ export function useMediaFilesByEpisode(episodeId: string | null | undefined, opt
 					episodeId,
 					limit: 100,
 					page,
+					fields: mediaFileListFields,
 				}),
 			);
 

@@ -38,6 +38,7 @@ const TOTAL_PAGES = 7; // 260 titles — the old client cap stopped at page 5 (2
 const TOTAL_ITEMS = LIMIT * (TOTAL_PAGES - 1) + LIMIT / 2;
 const PAGE_CURSORS: Array<string | undefined> = [undefined, "cursor-2", "cursor-3", "cursor-4", "cursor-5", "cursor-6", "cursor-7"];
 const requests: Array<{ cursor: string | undefined; page: number }> = [];
+const rawRequests: Array<CursorPaginationQuery & MetadataFilters & MetadataSorting & { fields?: string; include?: unknown }> = [];
 const genreRequests: number[] = [];
 const GENRE_TOTAL = 130;
 
@@ -45,6 +46,7 @@ function envelopeFor<F extends string>(
 	query: CursorPaginationQuery & FieldsQuery<F> & MetadataFilters & MetadataSorting,
 ): Page<SelectFields<MetadataWithRelation, F>> {
 	requests.push({ cursor: query.cursor, page: query.page ?? 1 });
+	rawRequests.push(query);
 	const index = typeof query.cursor === "string" ? PAGE_CURSORS.indexOf(query.cursor) : (query.page ?? 1) - 1;
 	if (index < 0 || index >= TOTAL_PAGES) throw new Error(`unexpected page param: ${JSON.stringify(query)}`);
 	const page = index + 1;
@@ -97,9 +99,8 @@ function installClientMock() {
 
 await installClientMock();
 
-const { DEFAULT_LIBRARY_FILTERS, buildLibraryRequestParams, useLibraryGenres, useLibraryMetadataInfinite } = await import(
-	"@/client/hooks/use-library-metadata"
-);
+const { DEFAULT_LIBRARY_FILTERS, buildLibraryRequestParams, useLibraryGenres, useLibraryMetadataInfinite, useNewIn7DaysCount } =
+	await import("@/client/hooks/use-library-metadata");
 
 function wrapper({ children }: { children: ReactNode }) {
 	return <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
@@ -114,6 +115,7 @@ beforeAll(async () => {
 afterEach(() => {
 	cleanup();
 	requests.length = 0;
+	rawRequests.length = 0;
 	genreRequests.length = 0;
 });
 
@@ -193,6 +195,24 @@ describe("library-new-in-7-days", () => {
 				limit: 1,
 				type: "tv_show",
 			});
+		});
+
+		test("the bell count requests only the id field with no includes or card projection", async () => {
+			const addedFrom = addedFromLast7Days(Date.parse("2026-11-29T12:00:00.000Z"));
+			const { result } = renderHook(() => useNewIn7DaysCount({ libraryId: "lib-2", type: "tv_show", addedFrom }), { wrapper });
+
+			await waitFor(() => expect(result.current.data).toBe(TOTAL_ITEMS));
+			expect(rawRequests).toHaveLength(1);
+			expect(rawRequests[0]).toMatchObject({
+				addedFrom: "2026-11-22T12:00:00.000Z",
+				libraryIds: "lib-2",
+				page: 1,
+				limit: 1,
+				type: "tv_show",
+				fields: "id",
+			});
+			expect(rawRequests[0]).not.toHaveProperty("include");
+			expect(rawRequests[0]).not.toHaveProperty("imageTypes");
 		});
 	});
 });

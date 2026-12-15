@@ -7,12 +7,12 @@ import { reelvault } from "../client";
 import { adminKeys, profileKeys } from "../utils/query-keys";
 import { preferencesWriteScopeId } from "./use-profiles";
 
-export function useAdminUserProfiles(userId: string) {
+export function useAdminUserProfiles(userId: string, options?: { enabled?: boolean }) {
 	const queryClient = useQueryClient();
 	const queryKey = profileKeys.adminUserProfiles(userId);
 	const profilesQuery = useQuery({
 		queryKey,
-		enabled: Boolean(userId),
+		enabled: (options?.enabled ?? true) && Boolean(userId),
 		queryFn: () => reelvault.admin.users.listProfiles(userId),
 		staleTime: 120_000,
 	});

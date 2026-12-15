@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
-import { type DetailsMetadata, useDetailsActions } from "@/client/hooks/use-metadata-queries";
+import type { DetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { useBackdropBlur } from "@/client/hooks/use-web-display-preferences";
 import { ApiImage } from "@/components/ui/api-image";
 import { detach } from "@/lib/detach";
@@ -31,8 +31,8 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 	const [downloadOpen, setDownloadOpen] = useState(false);
 	const { refreshMetadata, refreshImages, warmRefresh, isRefreshingMetadata, isRefreshingImages } = useLazyMetadataRefresh(metadata.id);
 
-	// Action decisions come from the by-id `include=actions` query; smart play is the viewer's own suggestion query.
-	const { data: actions } = useDetailsActions(metadata.id);
+	// Action decisions ride the hero row's included `actions`; smart play is the viewer's own suggestion query.
+	const actions = metadata.actions;
 	const { data: suggestionData, isPending: suggestionPending, isError: suggestionFailed } = usePlaybackSuggestion(metadata.id);
 	let suggestionState: DetailsSuggestionState = "ready";
 	if (suggestionPending) suggestionState = "pending";

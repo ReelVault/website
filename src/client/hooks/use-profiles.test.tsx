@@ -17,6 +17,7 @@ import {
 	seasonKeys,
 	subtitleKeys,
 	titleHistoryKeys,
+	viewerKeys,
 } from "@/client/utils/query-keys";
 import { buildSearchRequest } from "@/client/utils/search-request";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
@@ -152,6 +153,12 @@ describe("profile switch cache purge", () => {
 		client.setQueryData(profileKeys.preferences("p1"), { language: "en" });
 		// Admin media files live under the separate admin root, not `media-files`.
 		client.setQueryData(mediaKeys.adminFiles(), { data: [{ id: "file-1" }] });
+		// Profile-dependent viewer slices drop; the public server/setup/announcement slices survive.
+		client.setQueryData(viewerKeys.server(), { version: "1.7.0" });
+		client.setQueryData(viewerKeys.setup(), { required: false });
+		client.setQueryData(viewerKeys.announcement(), { id: "announcement-1" });
+		client.setQueryData(viewerKeys.permissions(), { permissions: [], capabilities: {} });
+		client.setQueryData(viewerKeys.navigation(), { admin: [], user: [], hidden: [], pluginPages: [] });
 		// Catalog dictionary rows (collections, people) carry no profile-resolved
 		// data: their member/title reads go through the metadata root above.
 		client.setQueryData(collectionKeys.detail("collection-1"), { id: "collection-1" });
@@ -188,6 +195,11 @@ describe("profile switch cache purge", () => {
 		expect(client.getQueryData(pluginKeys.playbackPreRoll("plugin-1", "file-1"))).toBeUndefined();
 		expect(client.getQueryData(profileKeys.preferences("p1"))).toEqual({ language: "en" });
 		expect(client.getQueryData(mediaKeys.adminFiles())).toEqual({ data: [{ id: "file-1" }] });
+		expect(client.getQueryData(viewerKeys.server())).toEqual({ version: "1.7.0" });
+		expect(client.getQueryData(viewerKeys.setup())).toEqual({ required: false });
+		expect(client.getQueryData(viewerKeys.announcement())).toEqual({ id: "announcement-1" });
+		expect(client.getQueryData(viewerKeys.permissions())).toBeUndefined();
+		expect(client.getQueryData(viewerKeys.navigation())).toBeUndefined();
 		expect(client.getQueryData(collectionKeys.detail("collection-1"))).toEqual({ id: "collection-1" });
 		expect(client.getQueryData(personKeys.detail("person-1"))).toEqual({ id: "person-1" });
 	});

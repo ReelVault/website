@@ -1,7 +1,7 @@
 import { useParams } from "@tanstack/react-router";
 import { useLayoutEffect } from "react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
-import { useDetailsActions, useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
+import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
@@ -19,7 +19,6 @@ export default function DetailsByIdPage() {
 
 function DetailsContent({ id }: { id: string }) {
 	const detailsQuery = useDetailsMetadata(id);
-	const actionsQuery = useDetailsActions(id);
 	const layout = useDetailsViewPreferences();
 	usePageTitle(detailsQuery.data?.title);
 
@@ -51,7 +50,7 @@ function DetailsContent({ id }: { id: string }) {
 	return (
 		<main id="main-content" tabIndex={-1} className="cinema-page">
 			<DetailsHeader metadata={metadata} />
-			<DetailsSections metadata={metadata} id={id} layout={layout} actions={actionsQuery.data} />
+			<DetailsSections metadata={metadata} id={id} layout={layout} actions={metadata.actions} />
 		</main>
 	);
 }

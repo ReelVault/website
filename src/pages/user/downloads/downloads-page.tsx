@@ -83,7 +83,7 @@ export default function DownloadsPage() {
 	const retryMutation = useRetryDownload();
 	const pinMutation = useSetDownloadPinned();
 	const batchMutation = useDownloadBulkAction();
-	const { data: quota } = useUserDownloadQuota();
+	const { data: quota } = useUserDownloadQuota(listParams);
 
 	const groups = groupDownloadsBySeries(downloads);
 	const series = groups.flatMap((group) =>

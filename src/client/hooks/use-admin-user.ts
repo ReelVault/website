@@ -5,11 +5,11 @@ import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys } from "../utils/query-keys";
 
-export function useAdminUser(userId: string) {
+export function useAdminUser(userId: string, options?: { enabled?: boolean }) {
 	const queryClient = useQueryClient();
 	const query = useQuery({
 		queryKey: adminKeys.user(userId),
-		enabled: Boolean(userId),
+		enabled: (options?.enabled ?? true) && Boolean(userId),
 		queryFn: () => reelvault.admin.users.get(userId),
 		staleTime: 300_000,
 	});

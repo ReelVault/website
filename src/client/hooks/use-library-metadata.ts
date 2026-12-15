@@ -158,7 +158,7 @@ export function useNewIn7DaysCount({
 }) {
 	return useQuery({
 		queryKey: metadataKeys.newIn7DaysCount({ libraryId, type, addedFrom }),
-		queryFn: () => reelvault.metadata.list(buildLibraryRequestParams(libraryId, type, 1, 1, { type, addedFrom })),
+		queryFn: () => reelvault.metadata.list({ libraryIds: libraryId, type, addedFrom, fields: "id", page: 1, limit: 1 }),
 		select: (response) => response.total ?? 0,
 		enabled,
 		staleTime: 1000 * 60,

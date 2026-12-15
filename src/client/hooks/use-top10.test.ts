@@ -13,11 +13,11 @@ afterAll(() => {
 	unregisterDom();
 });
 
-const calls: Array<{ window?: string; limit?: number; type?: string }> = [];
+const calls: Array<{ window?: string; limit?: number; fields?: string; include?: string[] }> = [];
 
 await mockClientResource({
 	discover: {
-		listTop10: (query: { window?: string; limit?: number; type?: string }) => {
+		listTop10: (query: { window?: string; limit?: number; fields?: string; include?: string[] }) => {
 			calls.push(query);
 
 			return Promise.resolve({ window: query.window ?? "week", since: "", generatedAt: "", items: [] });
@@ -26,6 +26,7 @@ await mockClientResource({
 });
 
 const { renderHook, waitFor } = await import("@testing-library/react");
+const { metadataCardFields } = await import("@/client/utils/fields");
 const { isTop10Window, TOP10_LIMIT, useTop10 } = await import("@/client/hooks/use-top10");
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -46,10 +47,17 @@ describe("Top 10 server query", () => {
 		expect(discoveryKeys.top10("week")).not.toEqual(discoveryKeys.hero());
 	});
 
-	test("passes the window and bounded limit to the SDK ranking method", async () => {
+	test("passes the window, bounded limit, card fields and rendered card includes", async () => {
 		const { result } = renderHook(() => useTop10("month"), { wrapper });
 		await waitFor(() => expect(result.current.data).toBeDefined());
 
-		expect(calls).toEqual([{ window: "month", limit: TOP10_LIMIT }]);
+		expect(calls).toEqual([
+			{
+				window: "month",
+				limit: TOP10_LIMIT,
+				fields: metadataCardFields,
+				include: ["images", "rating", "state"],
+			},
+		]);
 	});
 });

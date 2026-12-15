@@ -63,24 +63,6 @@ export function useWatchlist(search: WatchlistPageSearch = {}) {
 	};
 }
 
-/** Small count-only queries: the sidebar's type breakdown must not come from the loaded page. */
-export function useWatchlistTypeCounts(q?: string) {
-	const movies = useQuery({
-		queryKey: watchlistKeys.count({ q, type: "movie" }),
-		queryFn: () => reelvault.playlists.listDefaultItems({ q, type: "movie", limit: 1 }),
-		select: (response) => response.total ?? 0,
-		staleTime: 1000 * 60 * 5,
-	});
-	const series = useQuery({
-		queryKey: watchlistKeys.count({ q, type: "tv_show" }),
-		queryFn: () => reelvault.playlists.listDefaultItems({ q, type: "tv_show", limit: 1 }),
-		select: (response) => response.total ?? 0,
-		staleTime: 1000 * 60 * 5,
-	});
-
-	return { movies: movies.data ?? 0, series: series.data ?? 0 };
-}
-
 export type WatchlistItem = ReturnType<typeof useWatchlist>["metadata"][number];
 
 // --- Default-list flag from the shared title-state batch ---
@@ -134,9 +116,8 @@ export function useWatchlistToggle() {
 		},
 		onSuccess: async (_, { metadataId }) => {
 			await Promise.all([
-				// Every filtered page and both type counts may contain the toggled title.
+				// Every filtered page may contain the toggled title; its response also carries the type counts.
 				queryClient.invalidateQueries({ queryKey: watchlistKeys.itemsAll() }),
-				queryClient.invalidateQueries({ queryKey: watchlistKeys.countsAll() }),
 				// The details view keeps userState.inDefaultList from the composite.
 				queryClient.invalidateQueries({ queryKey: metadataKeys.details(metadataId) }),
 			]);

@@ -109,15 +109,19 @@ function canStartPlaybackSession(
 	return hasInitialized && Boolean(mediaFileId) && Boolean(capabilities) && startDataReady && !preRollActive;
 }
 
+function isFinitePositiveResume(value: number | undefined): value is number {
+	return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
 /** Start-blocking player reads, mounted once per media file; the progress query freezes after its snapshot. */
-function usePlayerStartData(mediaFileId: string) {
+function usePlayerStartData(mediaFileId: string, hasUrlResume: boolean) {
 	const [progressSnapshotTaken, setProgressSnapshotTaken] = useState(false);
 	const mediaFileQuery = usePlayerMediaFile(mediaFileId);
 	const metadataId = mediaFileQuery.data?.metadataId;
 	const metadataQuery = usePlayerMetadata(metadataId ?? "");
-	const progressQuery = usePlayerFileProgress(metadataId ?? "", { enabled: !progressSnapshotTaken });
-	const isProgressReady = isDefined(progressQuery.data) && !progressQuery.isFetching;
-	if (!progressSnapshotTaken && isProgressReady) setProgressSnapshotTaken(true);
+	const progressQuery = usePlayerFileProgress(metadataId ?? "", { enabled: !(hasUrlResume || progressSnapshotTaken) });
+	const isProgressReady = hasUrlResume || (isDefined(progressQuery.data) && !progressQuery.isFetching);
+	if (!(hasUrlResume || progressSnapshotTaken) && isProgressReady) setProgressSnapshotTaken(true);
 	usePageTitle(metadataQuery.data?.title);
 
 	return { mediaFileQuery, metadataQuery, progressQuery, metadataId, isProgressReady };
@@ -130,6 +134,7 @@ function retryStartBlockingReads({
 	metadataQuery,
 	progressQuery,
 	hasMetadata,
+	needsProgress,
 }: {
 	profilePreferencesQuery: { refetch: () => Promise<unknown> };
 	sessionQuery: { refetch: () => Promise<unknown> };
@@ -137,9 +142,11 @@ function retryStartBlockingReads({
 	metadataQuery: { refetch: () => Promise<unknown> };
 	progressQuery: { refetch: () => Promise<unknown> };
 	hasMetadata: boolean;
+	needsProgress: boolean;
 }): void {
 	const reads = [profilePreferencesQuery.refetch(), sessionQuery.refetch(), mediaFileQuery.refetch()];
-	if (hasMetadata) reads.push(metadataQuery.refetch(), progressQuery.refetch());
+	if (hasMetadata) reads.push(metadataQuery.refetch());
+	if (hasMetadata && needsProgress) reads.push(progressQuery.refetch());
 	detach(() => Promise.all(reads));
 }
 
@@ -235,6 +242,7 @@ function createSettingsActions({
 export default function PlayerByIdPage() {
 	const { id } = useParams({ from: "/player/$id" });
 	const { resume } = useSearch({ from: "/player/$id" });
+	const urlResume = isFinitePositiveResume(resume) ? resume : undefined;
 
 	const { profile, isLoading: isProfileLoading } = useCurrentUser();
 	const profilePreferencesQuery = useProfilePreferences(profile?.id);
@@ -242,9 +250,11 @@ export default function PlayerByIdPage() {
 
 	// Start-blocking wave only: the media file + streams first, then the minimal
 	// title context and saved resume position (both keyed by its metadataId).
+	// An explicit finite positive URL resume replaces the saved one, so that
+	// read is skipped instead of holding playback start.
 	// Markers, chapters, subtitles, episode context, next episode and saved
 	// preferences mount with the controller after the session/player shell exists.
-	const { mediaFileQuery, metadataQuery, progressQuery, metadataId, isProgressReady } = usePlayerStartData(id);
+	const { mediaFileQuery, metadataQuery, progressQuery, metadataId, isProgressReady } = usePlayerStartData(id, urlResume !== undefined);
 
 	const [hasInitializedState, setHasInitializedState] = useState(false);
 	// Quality choice persists locally (same scope as volume/muted) so it survives
@@ -298,6 +308,7 @@ export default function PlayerByIdPage() {
 			metadataQuery,
 			progressQuery,
 			hasMetadata: Boolean(metadataId),
+			needsProgress: urlResume === undefined,
 		});
 
 	// A failed first read of a start-blocking resource must surface as an error
@@ -327,7 +338,7 @@ export default function PlayerByIdPage() {
 			mediaFileId={id}
 			mediaFile={mediaFile}
 			session={sessionQuery.data}
-			resumePositionSeconds={resume ?? selectFileResumePositionSeconds(progressQuery.data, id, mediaFile.duration) ?? undefined}
+			resumePositionSeconds={urlResume ?? selectFileResumePositionSeconds(progressQuery.data, id, mediaFile.duration) ?? undefined}
 			onSessionExpired={sessionQuery.reconnect}
 			settings={{ maxBitrate, audioStreamIndex }}
 			settingsActions={createSettingsActions({
