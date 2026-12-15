@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **A profile switch also clears media, subtitle and plugin data** — media-file reads, subtitle lists and plugin-backed data sources are filtered by the active profile's content policy, so switching profiles now drops their cached roots too; admin and profile-keyed preferences survive. Website dead-code detection is also back on: unused exports, types and duplicate exports are enforced again.
 - **Series progress no longer stays from the previous profile** — profile switches now clear the season progress cache along with the genre, keyword and company card state, and playback progress changes invalidate the season progress reads too (with a shorter fallback stale time), so watched counts follow the active profile and refresh after watching.
 - **Playlists show every item and reorder sends all of them** — the playlist page reads every page of items (so the default watchlist shows more than 500 entries), keeps the server's order, and drag-reordering sends the complete visible list instead of the first 500 items.
 - **Admin user details and sessions refresh after a profile change** — the admin user detail and sessions queries now live under the same per-user key prefix as profiles, so saving, resetting or copying a profile refreshes them too instead of leaving a stale active-session count.
