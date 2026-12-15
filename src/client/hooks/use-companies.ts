@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { companyListFields, metadataCardFields } from "../utils/fields";
+import { companyListFields, metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { companyKeys } from "../utils/query-keys";
 
 const COMPANIES_PAGE_SIZE = 100;
@@ -43,7 +43,7 @@ export function useCompanyDetails(id: string, page = 1, limit = 24) {
 			const response = await reelvault.metadata.list({
 				companyIds: id,
 				fields: metadataCardFields,
-				include: ["state", "images", "genres", "rating"],
+				...metadataCardQuery,
 				page,
 				limit,
 			});

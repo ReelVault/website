@@ -1,7 +1,7 @@
 import type { Top10Window } from "@reelvault/sdk/client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { metadataCardFields } from "../utils/fields";
+import { metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
 
 export const TOP10_LIMIT = 10;
@@ -20,6 +20,7 @@ export const top10QueryOptions = (window: Top10Window) =>
 				limit: TOP10_LIMIT,
 				fields: metadataCardFields,
 				include: ["images", "rating", "state"],
+				imageTypes: metadataCardQuery.imageTypes,
 			}),
 		staleTime: 60_000,
 	});

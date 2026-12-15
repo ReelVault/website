@@ -1,7 +1,13 @@
-import type { DiscoverListInclude, RecommendationReason } from "@reelvault/sdk";
+import type { RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { type DiscoverCardMetadata, type DiscoverMetadata, discoverHeroFields, metadataCardFields } from "../utils/fields";
+import {
+	type DiscoverCardMetadata,
+	type DiscoverMetadata,
+	discoverHeroFields,
+	metadataCardFields,
+	metadataCardQuery,
+} from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
 
 const SHELF_LIMIT = 12;
@@ -22,8 +28,10 @@ interface ShelfResult {
 }
 
 // The discover rows are core by default: a card asks for its poster, genres, rating and profile state.
-const CARD_INCLUDES: DiscoverListInclude[] = ["state", "images", "genres", "rating"];
-const card = { limit: SHELF_LIMIT, fields: metadataCardFields, include: CARD_INCLUDES } as const;
+const card = { limit: SHELF_LIMIT, fields: metadataCardFields, ...metadataCardQuery } as const;
+
+// The dashboard hero draws the backdrop and its shared response also feeds the shelf cards' posters.
+const HERO_IMAGE_TYPES = "poster,backdrop" as const;
 
 interface RecommendationsResult {
 	items: DiscoverMetadata[];
@@ -35,7 +43,8 @@ async function fetchDashboardRecommendations(): Promise<RecommendationsResult> {
 	const result = await reelvault.discover.listRecommendations({
 		limit: SHELF_LIMIT,
 		fields: discoverHeroFields,
-		include: ["reasons", ...CARD_INCLUDES],
+		include: ["reasons", ...metadataCardQuery.include],
+		imageTypes: HERO_IMAGE_TYPES,
 	});
 
 	return { items: result.data, reasons: result.reasons };
@@ -43,7 +52,7 @@ async function fetchDashboardRecommendations(): Promise<RecommendationsResult> {
 
 const SHELF_FETCHERS: Record<DiscoverShelf, () => Promise<ShelfResult>> = {
 	recommendations: async () => {
-		const result = await reelvault.discover.listRecommendations({ ...card, include: ["reasons", ...CARD_INCLUDES] });
+		const result = await reelvault.discover.listRecommendations({ ...card, include: ["reasons", ...metadataCardQuery.include] });
 
 		return { items: result.data, reasons: result.reasons };
 	},
@@ -111,7 +120,8 @@ export const discoveryHeroQueryOptions = () =>
 			const trending = await reelvault.discover.listTrending({
 				limit: HERO_SLIDES,
 				fields: discoverHeroFields,
-				include: CARD_INCLUDES,
+				include: metadataCardQuery.include,
+				imageTypes: HERO_IMAGE_TYPES,
 			});
 
 			return trending.data;

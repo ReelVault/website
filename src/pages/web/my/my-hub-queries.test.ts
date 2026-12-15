@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { QueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { downloadListQuery } from "@/client/hooks/use-downloads";
 import { metadataCardFields } from "@/client/utils/fields";
@@ -17,6 +18,7 @@ import {
 	myHubUpcomingParams,
 	ratingsPreviewQuery,
 	watchAgainQuery,
+	watchAgainQueryOptions,
 	watchlistPreviewQuery,
 } from "@/pages/web/my/my-hub-queries";
 
@@ -73,6 +75,38 @@ describe("my hub server query payloads", () => {
 		const params = watchAgainQuery(NOW);
 		expect(metadataKeys.watchAgain(params)).toEqual(["metadata", "watch-again", params]);
 		expect(metadataKeys.watchAgain(params)).not.toEqual(metadataKeys.popular(MY_HUB_TITLE_LIMIT));
+	});
+
+	it("watch again cards request posters only with the shared card includes", async () => {
+		const originalFetch = globalThis.fetch;
+		const urls: string[] = [];
+		globalThis.fetch = Object.assign(
+			(input: RequestInfo | URL) => {
+				if (typeof input === "string") urls.push(input);
+				else if (input instanceof URL) urls.push(input.href);
+				else urls.push(input.url);
+
+				return Promise.resolve(
+					new Response(JSON.stringify({ data: [], total: 0, page: 1, limit: MY_HUB_TITLE_LIMIT, totalPages: 0 }), {
+						status: 200,
+						headers: { "content-type": "application/json" },
+					}),
+				);
+			},
+			{ preconnect: originalFetch.preconnect },
+		);
+
+		try {
+			const options = watchAgainQueryOptions(NOW);
+			const client = new QueryClient();
+			await options.queryFn?.({ client, queryKey: options.queryKey, signal: new AbortController().signal, meta: undefined });
+			const url = new URL(urls[0] ?? "");
+
+			expect(url.searchParams.get("imageTypes")).toBe("poster");
+			expect(url.searchParams.getAll("include")).toEqual(["state", "images", "genres", "rating"]);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
 	});
 
 	it("asks for the first default-list page only, with metadata cards for posters", () => {

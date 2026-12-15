@@ -24,6 +24,7 @@
 
 ### Fixes
 
+- **Image addresses refuse invalid ids** — an image link now validates its id through the SDK before becoming an address, so empty, dot-segment or unencodable ids are refused instead of producing a path to a different resource; valid ids produce the same address and display parameters as before.
 - **A profile switch also clears media, subtitle and plugin data** — media-file reads, subtitle lists and plugin-backed data sources are filtered by the active profile's content policy, so switching profiles now drops their cached roots too; admin and profile-keyed preferences survive. Website dead-code detection is also back on: unused exports, types and duplicate exports are enforced again.
 - **Series progress no longer stays from the previous profile** — profile switches now clear the season progress cache along with the genre, keyword and company card state, and playback progress changes invalidate the season progress reads too (with a shorter fallback stale time), so watched counts follow the active profile and refresh after watching.
 - **Playlists show every item and reorder sends all of them** — the playlist page reads every page of items (so the default watchlist shows more than 500 entries), keeps the server's order, and drag-reordering sends the complete visible list instead of the first 500 items.
@@ -103,6 +104,7 @@
 
 ### Performance
 
+- **Card rows ask for posters only** — library, discover, dashboard, top 10, taxonomy, studio, My Hub and admin title grids no longer request every image kind of each title: one title now asks for its poster only instead of all four kinds (poster, backdrop, logo, thumbnail), while the collection queue and dashboard hero still receive the backdrop they draw (two kinds instead of four).
 - **A resume link starts without waiting for saved progress** — when the player URL already carries a finite positive `?resume=`, the start-blocking progress read (and its route prefetch) is skipped, so the session starts after the media file and title metadata alone; a link without a valid resume still reads progress for the server's resume position.
 - **The details, downloads, watchlist and admin user pages read each resource once** — details actions ride the hero request's `actions` include instead of a second full title read; the downloads quota comes from the list page response instead of a second `listAll()` request; watchlist movie/series counts come from the page response `counts` instead of two count queries; and the admin user page's full composite seeds both the user and profiles caches so its normal path makes 2 reads instead of 4 (the fallback reads enable only if the composite fails without data).
 - **The Top 10, player episode context and count-only reads ask for what they draw** — Top 10 requests card fields with `images`, `rating` and `state` instead of full rows; the player's episode context requests only `id`, `seasonId`, `episodeNumber` and `title` without media files; discover shelves include `state` directly, the new-in-7-days count asks for `id` only, and per-episode media-file reads use the projected list fields.

@@ -1,17 +1,8 @@
-import type {
-	CatalogGroup,
-	MetadataFilters,
-	MetadataGrouping,
-	MetadataListInclude,
-	MetadataSorting,
-	MetadataState,
-	MetadataType,
-	Page,
-} from "@reelvault/sdk";
+import type { CatalogGroup, MetadataFilters, MetadataGrouping, MetadataSorting, MetadataState, MetadataType, Page } from "@reelvault/sdk";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
-import { type MetadataCardMetadata, metadataCardFields } from "../utils/fields";
+import { type MetadataCardMetadata, metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";
@@ -67,9 +58,8 @@ export function buildLibraryRequestParams(
 ) {
 	return {
 		fields: metadataCardFields,
-		include: ["state", "images", "genres", "rating"] satisfies MetadataListInclude[],
 		// The library grid and list draw a poster per title, so the backdrops and logos stay on the server.
-		imageTypes: "poster",
+		...metadataCardQuery,
 		// A cursor with page > 1 is a mode conflict on the server; page one is the cursor's first page.
 		page: cursor === undefined ? page : 1,
 		limit,

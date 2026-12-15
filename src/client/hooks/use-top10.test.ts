@@ -13,11 +13,11 @@ afterAll(() => {
 	unregisterDom();
 });
 
-const calls: Array<{ window?: string; limit?: number; fields?: string; include?: string[] }> = [];
+const calls: Array<{ window?: string; limit?: number; fields?: string; include?: string[]; imageTypes?: string }> = [];
 
 await mockClientResource({
 	discover: {
-		listTop10: (query: { window?: string; limit?: number; fields?: string; include?: string[] }) => {
+		listTop10: (query: { window?: string; limit?: number; fields?: string; include?: string[]; imageTypes?: string }) => {
 			calls.push(query);
 
 			return Promise.resolve({ window: query.window ?? "week", since: "", generatedAt: "", items: [] });
@@ -57,6 +57,7 @@ describe("Top 10 server query", () => {
 				limit: TOP10_LIMIT,
 				fields: metadataCardFields,
 				include: ["images", "rating", "state"],
+				imageTypes: "poster",
 			},
 		]);
 	});

@@ -2,6 +2,7 @@ import type {
 	Collection,
 	CollectionWithRelations,
 	Company,
+	DiscoverListInclude,
 	Episode,
 	EpisodeWithRelations,
 	Library,
@@ -67,6 +68,16 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"images.data.updatedAt",
 	"newContent",
 );
+
+/**
+ * The card-list request fragment shared by every poster grid: profile state, poster images,
+ * genres and rating. `imageTypes` keeps only the poster in `images`, so backdrops, logos and
+ * thumbnails stay on the server.
+ */
+export const metadataCardQuery = {
+	include: ["state", "images", "genres", "rating"] satisfies DiscoverListInclude[],
+	imageTypes: "poster",
+} as const;
 
 /** The hero of the dashboard also reads the overview of its few slides. */
 export const discoverHeroFields = defineFields<MetadataCardProjection>()(

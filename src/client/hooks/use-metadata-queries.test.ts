@@ -15,6 +15,7 @@ interface FakePersonQuery {
 	sortOrder?: string;
 	fields?: string;
 	include?: string[];
+	imageTypes?: string;
 }
 
 const PERSON_TOTAL = 150;
@@ -51,9 +52,13 @@ await mock.module("@/client/client", () => ({
 ensureDom();
 
 const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
-const { detailsMetadataQueryOptions, metadataCollectionQueryOptions, metadataPersonQueryOptions, useMetadataSimilarByActor } = await import(
-	"@/client/hooks/use-metadata-queries"
-);
+const {
+	detailsMetadataQueryOptions,
+	metadataCollectionQueryOptions,
+	metadataPersonQueryOptions,
+	metadataPopularQueryOptions,
+	useMetadataSimilarByActor,
+} = await import("@/client/hooks/use-metadata-queries");
 
 afterEach(() => cleanup());
 registerDomSuite(() => mock.restore());
@@ -97,6 +102,7 @@ describe("details hero query", () => {
 			expect(request.personIds).toBe("person-1");
 			expect(request.sortBy).toBe("releaseDate");
 			expect(request.sortOrder).toBe("desc");
+			expect(request.imageTypes).toBe("poster");
 		}
 	});
 
@@ -113,7 +119,20 @@ describe("details hero query", () => {
 		expect(personRequests.map((request) => request.limit)).toEqual([100, 100]);
 		for (const request of personRequests) {
 			expect(request.collectionIds).toBe("collection-1");
+			expect(request.imageTypes).toBe("poster,backdrop");
 		}
+	});
+
+	test("popular shelf cards ask for posters only with the shared card includes", async () => {
+		personRequests.length = 0;
+		const options = metadataPopularQueryOptions(10);
+		await options.queryFn?.({ client, queryKey: options.queryKey, signal: signal(), meta: undefined });
+
+		expect(personRequests).toHaveLength(1);
+		expect(personRequests[0]).toMatchObject({
+			imageTypes: "poster",
+			include: ["state", "images", "genres", "rating"],
+		});
 	});
 
 	test("more-by-actor reads past the limit instead of truncating at 100 titles", async () => {
@@ -128,6 +147,7 @@ describe("details hero query", () => {
 			expect(request.castIds).toBe("actor-1");
 			expect(request.sortBy).toBe("castOrder");
 			expect(request.sortOrder).toBe("asc");
+			expect(request.imageTypes).toBe("poster");
 		}
 	});
 

@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
 import type { DownloadsListParams } from "@/client/hooks/use-downloads";
-import { metadataCardFields } from "@/client/utils/fields";
+import { metadataCardFields, metadataCardQuery } from "@/client/utils/fields";
 import { discoveryKeys, downloadKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
 import { resolveUpcomingRange } from "@/types/upcoming-search";
 
@@ -53,7 +53,7 @@ export const watchAgainQueryOptions = (now?: Date) => {
 
 	return queryOptions({
 		queryKey: metadataKeys.watchAgain(params),
-		queryFn: () => reelvault.metadata.list({ ...params, include: ["state", "images", "genres", "rating"] }),
+		queryFn: () => reelvault.metadata.list({ ...params, ...metadataCardQuery }),
 		staleTime: 60_000,
 	});
 };

@@ -1,20 +1,9 @@
-import type {
-	MetadataByIdResponse,
-	MetadataInclude,
-	MetadataListInclude,
-	MetadataListItem,
-	MetadataSorting,
-	MetadataType,
-	Page,
-} from "@reelvault/sdk";
+import type { MetadataByIdResponse, MetadataInclude, MetadataListItem, MetadataSorting, MetadataType, Page } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { metadataCardFields, metadataCastFields, metadataDetailsFields, metadataInfoFields } from "../utils/fields";
+import { metadataCardFields, metadataCardQuery, metadataCastFields, metadataDetailsFields, metadataInfoFields } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { metadataKeys } from "../utils/query-keys";
-
-/** Every list row that renders a card asks for its images and genres; `state` is the profile watch state. */
-const CARD_INCLUDES: MetadataListInclude[] = ["state", "images", "genres", "rating"];
 
 export function useMetadata(metadataId: string) {
 	return useQuery({
@@ -93,7 +82,7 @@ export function useMetadataSimilarByActor(actorId?: string, options?: { enabled?
 				reelvault.metadata.list({
 					castIds: actorId,
 					fields: metadataCardFields,
-					include: CARD_INCLUDES,
+					...metadataCardQuery,
 					sortBy: "castOrder",
 					sortOrder: "asc",
 					limit: 100,
@@ -129,7 +118,9 @@ export const metadataCollectionQueryOptions = (
 				reelvault.metadata.list({
 					collectionIds: collectionId,
 					fields: metadataInfoFields,
-					include: CARD_INCLUDES,
+					// The featured card draws the poster; the queue cards draw the backdrop (poster fallback).
+					include: metadataCardQuery.include,
+					imageTypes: "poster,backdrop",
 					sortBy,
 					sortOrder,
 					limit: 100,
@@ -162,7 +153,7 @@ export const metadataPersonQueryOptions = (personId: string) =>
 				reelvault.metadata.list({
 					personIds: personId,
 					fields: metadataCardFields,
-					include: CARD_INCLUDES,
+					...metadataCardQuery,
 					sortBy: "releaseDate",
 					sortOrder: "desc",
 					limit: 100,
@@ -183,7 +174,7 @@ export const metadataPopularQueryOptions = (limit = 10) =>
 		queryFn: async () => {
 			const page = await reelvault.metadata.list({
 				fields: metadataInfoFields,
-				include: CARD_INCLUDES,
+				...metadataCardQuery,
 				sortBy: "popularity",
 				sortOrder: "desc",
 				limit,
@@ -204,7 +195,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		queryFn: async () => {
 			const page = await reelvault.metadata.list({
 				fields: metadataCardFields,
-				include: CARD_INCLUDES,
+				...metadataCardQuery,
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",
 				sortOrder: "desc",
@@ -231,7 +222,7 @@ export function useMetadataCards(ids: readonly string[]) {
 			const page = await reelvault.metadata.list({
 				metadataIds: ids.join(","),
 				fields: metadataCardFields,
-				include: CARD_INCLUDES,
+				...metadataCardQuery,
 				limit: ids.length,
 			});
 

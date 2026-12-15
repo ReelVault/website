@@ -4,7 +4,7 @@ import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
-import { adminMetadataListFields } from "../utils/fields";
+import { adminMetadataListFields, metadataCardQuery } from "../utils/fields";
 import { pollWhile } from "../utils/poll-while";
 import { purgeMetadataCaches } from "../utils/purge-metadata-caches";
 import { adminKeys, metadataKeys } from "../utils/query-keys";
@@ -71,6 +71,7 @@ export const adminMetadataQueryOptions = ({
 			fields: adminMetadataListFields,
 			// The admin card draws the poster; genres and state are not part of its row.
 			include: ["images", "rating"],
+			imageTypes: metadataCardQuery.imageTypes,
 			page,
 			limit: pageSize,
 			title: search || undefined,

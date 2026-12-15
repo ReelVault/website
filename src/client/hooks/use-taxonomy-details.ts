@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { metadataCardFields } from "../utils/fields";
+import { metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { genreKeys, keywordKeys } from "../utils/query-keys";
 
 const taxonomyListFields = "id,name" as const;
@@ -31,7 +31,7 @@ export function useTaxonomyDetails(kind: TaxonomyDetailsKind, id: string, page =
 			return await reelvault.metadata.list({
 				...filter,
 				fields: metadataCardFields,
-				include: ["state", "images", "genres", "rating"],
+				...metadataCardQuery,
 				page,
 				limit,
 			});

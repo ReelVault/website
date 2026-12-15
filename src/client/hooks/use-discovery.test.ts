@@ -56,7 +56,10 @@ describe("discover shelves", () => {
 		await run(discoveryShelfQueryOptions("recommendedMovies"));
 
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["state", "images", "genres", "rating"], type: "movie" }],
+			[
+				"recommendations",
+				{ limit: 12, fields: CARD_FIELDS, include: ["state", "images", "genres", "rating"], imageTypes: "poster", type: "movie" },
+			],
 		]);
 	});
 
@@ -65,8 +68,11 @@ describe("discover shelves", () => {
 		await run(discoveryShelfQueryOptions("trending"));
 
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
-			["trending", { limit: 12, fields: CARD_FIELDS, include: ["state", "images", "genres", "rating"] }],
+			[
+				"recommendations",
+				{ limit: 12, fields: CARD_FIELDS, include: ["reasons", "state", "images", "genres", "rating"], imageTypes: "poster" },
+			],
+			["trending", { limit: 12, fields: CARD_FIELDS, include: ["state", "images", "genres", "rating"], imageTypes: "poster" }],
 		]);
 	});
 
@@ -79,15 +85,34 @@ describe("discover shelves", () => {
 
 		expect(shelf.items).toEqual([{ id: "recommended-1" }]);
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
+			[
+				"recommendations",
+				{
+					limit: 12,
+					fields: HERO_FIELDS,
+					include: ["reasons", "state", "images", "genres", "rating"],
+					imageTypes: "poster,backdrop",
+				},
+			],
 		]);
 
 		// The discovery page shelf keeps its own key and card-fields request.
 		await client.query(discoveryShelfQueryOptions("recommendations"));
 
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
-			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
+			[
+				"recommendations",
+				{
+					limit: 12,
+					fields: HERO_FIELDS,
+					include: ["reasons", "state", "images", "genres", "rating"],
+					imageTypes: "poster,backdrop",
+				},
+			],
+			[
+				"recommendations",
+				{ limit: 12, fields: CARD_FIELDS, include: ["reasons", "state", "images", "genres", "rating"], imageTypes: "poster" },
+			],
 		]);
 	});
 
@@ -111,7 +136,15 @@ describe("dashboard hero", () => {
 
 		expect(slides).toEqual(["1", "2", "3", "4", "5"].map((id) => ({ id: `recommended-${id}` })));
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
+			[
+				"recommendations",
+				{
+					limit: 12,
+					fields: HERO_FIELDS,
+					include: ["reasons", "state", "images", "genres", "rating"],
+					imageTypes: "poster,backdrop",
+				},
+			],
 		]);
 	});
 
@@ -120,8 +153,16 @@ describe("dashboard hero", () => {
 
 		expect(slides).toEqual([{ id: "trending-1" }]);
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "state", "images", "genres", "rating"] }],
-			["trending", { limit: 5, fields: HERO_FIELDS, include: ["state", "images", "genres", "rating"] }],
+			[
+				"recommendations",
+				{
+					limit: 12,
+					fields: HERO_FIELDS,
+					include: ["reasons", "state", "images", "genres", "rating"],
+					imageTypes: "poster,backdrop",
+				},
+			],
+			["trending", { limit: 5, fields: HERO_FIELDS, include: ["state", "images", "genres", "rating"], imageTypes: "poster,backdrop" }],
 		]);
 	});
 });

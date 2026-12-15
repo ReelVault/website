@@ -270,6 +270,8 @@ describe("admin-metadata-projection", () => {
 			expect(getAllCalls).toHaveLength(1);
 			expect(getAllCalls[0]).toMatchObject({
 				fields: "id,type,title,releaseDate,rating,images.imageType,images.data.id,images.data.updatedAt",
+				include: ["images", "rating"],
+				imageTypes: "poster",
 				page: 1,
 				limit: 20,
 				sortBy: "createdAt",

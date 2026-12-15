@@ -1,3 +1,4 @@
+import { imageUrl } from "@reelvault/sdk/client";
 import { resolveApiPath } from "@/client/client";
 import { getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 import type { ImageLoaderProps } from "./image";
@@ -5,6 +6,9 @@ import type { ImageLoaderProps } from "./image";
 // Fill candidates reach the largest stored backdrop (1920 px), so a wide DPR-2
 // display is not stretched from 1500 px. The Image component's fallback list has the same top width.
 const FILL_CSS_WIDTHS = [384, 640, 1080, 1500, 1920] as const;
+
+/** The SDK-owned image path prefix (`/v1/images/`), used to recognize image URLs the loader can size. */
+const IMAGE_PATH_PREFIX = imageUrl("x").slice(0, -1);
 
 /**
  * Quality for every display request. The server defaults to 60 when a request has
@@ -77,11 +81,11 @@ export function buildImageUrl(
 ): string | null {
 	if (!fileId) return null;
 
-	return imageUrlWithBase(imageUrlBase(`/v1/images/${encodeURIComponent(fileId)}`), options);
+	return imageUrlWithBase(imageUrlBase(imageUrl(fileId)), options);
 }
 
 export function apiImageLoader({ src, width, quality }: ImageLoaderProps): string {
-	if (!src.includes("/v1/images/")) return src;
+	if (!src.includes(IMAGE_PATH_PREFIX)) return src;
 
 	try {
 		const url = new URL(src, window.location.origin);
@@ -107,7 +111,7 @@ export function buildImageSrcSet(
 ): string | undefined {
 	const candidates: string[] = [];
 	if (fileId) {
-		const base = imageUrlBase(`/v1/images/${encodeURIComponent(fileId)}`);
+		const base = imageUrlBase(imageUrl(fileId));
 		if (fill) {
 			const dpr = getDevicePixelRatio();
 			// The DPR cap can map two CSS widths to one resource width; a duplicate descriptor is dropped.
