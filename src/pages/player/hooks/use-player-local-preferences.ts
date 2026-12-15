@@ -1,48 +1,33 @@
 import { useSyncExternalStore } from "react";
+import { useStoredPreference } from "@/utils/storage-preferences";
 import { getAudioDelay, getServerAudioDelay, subscribeAudioDelay } from "../utils/player-audio-delay";
 import {
 	type AspectMode,
+	aspectModePreference,
 	type ChapterThumbnailInterval,
-	DEFAULT_ASPECT_MODE,
-	DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
-	DEFAULT_SEEK_STEP,
-	DEFAULT_SUBTITLE_FONT,
-	DEFAULT_SUBTITLE_OUTLINE,
-	DEFAULT_SUBTITLE_SCALE,
-	DEFAULT_TV_SEEK_MODE,
-	getStoredAspectMode,
-	getStoredChapterThumbnailInterval,
-	getStoredPreviewMode,
-	getStoredSeekStep,
-	getStoredSubtitleFont,
-	getStoredSubtitleOutline,
-	getStoredSubtitleScale,
-	getStoredTimeLabels,
-	getStoredTvSeekMode,
+	chapterThumbnailIntervalPreference,
+	previewModePreference,
 	type SeekStep,
 	type SubtitleFont,
 	type SubtitleOutline,
-	subscribeAspectMode,
-	subscribeChapterThumbnailInterval,
-	subscribePreviewMode,
-	subscribeSeekStep,
-	subscribeSubtitleFont,
-	subscribeSubtitleOutline,
-	subscribeSubtitleScale,
-	subscribeTimeLabels,
-	subscribeTvSeekMode,
+	seekStepPreference,
+	subtitleFontPreference,
+	subtitleOutlinePreference,
+	subtitleScalePreference,
 	type TvSeekMode,
+	timeLabelsPreference,
+	tvSeekModePreference,
 } from "../utils/player-preferences.storage";
-import { DEFAULT_PREVIEW_MODE, type PreviewMode } from "../utils/player-preview";
-import { DEFAULT_TIME_LABELS, type TimeLabels } from "../utils/player-time-labels";
+import type { PreviewMode } from "../utils/player-preview";
+import type { TimeLabels } from "../utils/player-time-labels";
 
 /** Local player preferences live outside React state: every consumer sees a change immediately. */
 export function useSeekStep(): SeekStep {
-	return useSyncExternalStore(subscribeSeekStep, getStoredSeekStep, () => DEFAULT_SEEK_STEP);
+	return useStoredPreference(seekStepPreference);
 }
 
 export function useAspectMode(): AspectMode {
-	return useSyncExternalStore(subscribeAspectMode, getStoredAspectMode, () => DEFAULT_ASPECT_MODE);
+	return useStoredPreference(aspectModePreference);
 }
 
 /** Session-only audio delay: no localStorage, no server value to hydrate. */
@@ -51,34 +36,30 @@ export function useAudioDelay(): number {
 }
 
 export function useSubtitleFont(): SubtitleFont {
-	return useSyncExternalStore(subscribeSubtitleFont, getStoredSubtitleFont, () => DEFAULT_SUBTITLE_FONT);
+	return useStoredPreference(subtitleFontPreference);
 }
 
 export function useSubtitleOutline(): SubtitleOutline {
-	return useSyncExternalStore(subscribeSubtitleOutline, getStoredSubtitleOutline, () => DEFAULT_SUBTITLE_OUTLINE);
+	return useStoredPreference(subtitleOutlinePreference);
 }
 
 export function useSubtitleScale(): number {
-	return useSyncExternalStore(subscribeSubtitleScale, getStoredSubtitleScale, () => DEFAULT_SUBTITLE_SCALE);
+	return useStoredPreference(subtitleScalePreference);
 }
 
 /** Chapter thumbnails are a browser-only preference scoped to the active profile. */
 export function useChapterThumbnailInterval(profileId?: string): ChapterThumbnailInterval {
-	return useSyncExternalStore(
-		subscribeChapterThumbnailInterval,
-		() => getStoredChapterThumbnailInterval(profileId),
-		() => DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
-	);
+	return useStoredPreference(chapterThumbnailIntervalPreference, profileId);
 }
 
 export function usePreviewMode(): PreviewMode {
-	return useSyncExternalStore(subscribePreviewMode, getStoredPreviewMode, () => DEFAULT_PREVIEW_MODE);
+	return useStoredPreference(previewModePreference);
 }
 
 export function useTvSeekMode(): TvSeekMode {
-	return useSyncExternalStore(subscribeTvSeekMode, getStoredTvSeekMode, () => DEFAULT_TV_SEEK_MODE);
+	return useStoredPreference(tvSeekModePreference);
 }
 
 export function useTimeLabels(): TimeLabels {
-	return useSyncExternalStore(subscribeTimeLabels, getStoredTimeLabels, () => DEFAULT_TIME_LABELS);
+	return useStoredPreference(timeLabelsPreference);
 }

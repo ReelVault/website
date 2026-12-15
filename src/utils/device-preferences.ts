@@ -1,14 +1,35 @@
-import { resetPlayerPreferences } from "../pages/player/utils/player-preferences.storage";
-import { resetContinueWatchingSort } from "./continue-watching-sort";
-import { resetDashboardRowPreferences } from "./dashboard-row-preferences";
-import { resetDetailsViewPreferences } from "./details-view-preferences";
-import { resetUiScale } from "./interface-scale";
-import { resetLibraryOrder } from "./library-order-preferences";
-import { resetLibraryViewPreferences } from "./library-view-preferences";
-import { resetProfileAccent } from "./profile-accent";
-import { resetPluginSearchSectionPreference } from "./search-plugin-section-preferences";
-import { resetSpoilerFree } from "./spoiler-free-preferences";
-import { resetWebDisplayPreferences } from "./web-display-preferences";
+import { playerPreferenceStores, resetPlayerExtraPreferences } from "../pages/player/utils/player-preferences.storage";
+import { continueWatchingSortPreference } from "./continue-watching-sort";
+import { dashboardRowPreferencesStore } from "./dashboard-row-preferences";
+import { detailsViewPreferencesStore } from "./details-view-preferences";
+import { uiScalePreference } from "./interface-scale";
+import { libraryOrderPreference } from "./library-order-preferences";
+import { libraryViewPreferencesStore } from "./library-view-preferences";
+import { profileAccentPreference } from "./profile-accent";
+import { pluginSearchSectionPreference } from "./search-plugin-section-preferences";
+import { spoilerFreePreference } from "./spoiler-free-preferences";
+import { resetStoredPreferences } from "./storage-preferences";
+import { backdropBlurPreference, imageWidthLimitPreference } from "./web-display-preferences";
+
+/**
+ * The registry of factory-created device preferences. Each store owns its
+ * key, format and reset semantics; adding a preference means declaring its
+ * store and listing it here — there is no second key list to keep in sync.
+ */
+const devicePreferenceStores = [
+	detailsViewPreferencesStore,
+	dashboardRowPreferencesStore,
+	libraryViewPreferencesStore,
+	libraryOrderPreference,
+	spoilerFreePreference,
+	uiScalePreference,
+	profileAccentPreference,
+	backdropBlurPreference,
+	imageWidthLimitPreference,
+	pluginSearchSectionPreference,
+	continueWatchingSortPreference,
+	...playerPreferenceStores,
+];
 
 /**
  * Every "This device" choice of one profile: layout, library defaults and
@@ -21,27 +42,14 @@ import { resetWebDisplayPreferences } from "./web-display-preferences";
  * device choice, so it stays out.
  */
 export function resetDevicePreferences(profileId: string): void {
-	const steps: Array<() => void> = [
-		() => resetDetailsViewPreferences(profileId),
-		() => resetDashboardRowPreferences(profileId),
-		() => resetLibraryViewPreferences(profileId),
-		() => resetLibraryOrder(profileId),
-		() => resetSpoilerFree(profileId),
-		() => resetUiScale(profileId),
-		() => resetProfileAccent(profileId),
-		resetWebDisplayPreferences,
-		resetPluginSearchSectionPreference,
-		resetContinueWatchingSort,
-		() => resetPlayerPreferences(profileId),
-	];
+	resetStoredPreferences(profileId, devicePreferenceStores);
 
-	// One blocked store must not stop the remaining resets: every step is
-	// best-effort on its own, and the chain guards the ones that are not.
-	for (const step of steps) {
-		try {
-			step();
-		} catch {
-			// Browser storage is best-effort (private mode / disabled storage).
-		}
+	// The player's non-store keys (volume, mute, playback rate, bitrate cap
+	// and the equalizer) have no factory store, so they reset separately.
+	// One blocked store must not stop the remaining resets.
+	try {
+		resetPlayerExtraPreferences();
+	} catch {
+		// Browser storage is best-effort (private mode / disabled storage).
 	}
 }

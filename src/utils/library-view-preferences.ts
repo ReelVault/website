@@ -1,5 +1,5 @@
 import type { MetadataType } from "@reelvault/sdk";
-import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
+import { createStoredPreference } from "./storage-preferences";
 
 export const LIBRARY_VIEW_MODES = ["grid", "list"] as const;
 export const LIBRARY_CARD_SIZES = ["compact", "normal", "large"] as const;
@@ -33,8 +33,6 @@ export const DEFAULT_LIBRARY_VIEW_PREFERENCES: LibraryViewPreferences = {
 };
 
 const STORAGE_PREFIX = "reelvault:web:libraryView:";
-
-const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 const VIEW_MODE_SET: ReadonlySet<string> = new Set(LIBRARY_VIEW_MODES);
 const CARD_SIZE_SET: ReadonlySet<string> = new Set(LIBRARY_CARD_SIZES);
@@ -101,16 +99,20 @@ export function isDefaultLibraryViewPreferences(preferences: LibraryViewPreferen
 }
 
 /** Display-only choices: the server has no profile field for layout or library defaults. */
-const readLibraryViewPreferences = createSnapshotReader(channel.read, parseLibraryViewPreferences);
+export const libraryViewPreferencesStore = createStoredPreference<LibraryViewPreferences>({
+	keyPrefix: STORAGE_PREFIX,
+	parse: parseLibraryViewPreferences,
+	serialize: serializeLibraryViewPreferences,
+	defaultValue: DEFAULT_LIBRARY_VIEW_PREFERENCES,
+});
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getLibraryViewPreferences(profileId: string): LibraryViewPreferences {
-	return readLibraryViewPreferences(`${STORAGE_PREFIX}${profileId}`);
+	return libraryViewPreferencesStore.get(profileId);
 }
 
 export function setLibraryViewPreferences(profileId: string, preferences: LibraryViewPreferences): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeLibraryViewPreferences(preferences));
-	channel.emit();
+	libraryViewPreferencesStore.set(preferences, profileId);
 }
 
 /** Remember the sorting chosen in a library as the profile's next default. */
@@ -121,12 +123,11 @@ export function setLibraryViewSort(profileId: string, patch: Partial<Pick<Librar
 }
 
 export function resetLibraryViewPreferences(profileId: string): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
-	channel.emit();
+	libraryViewPreferencesStore.reset(profileId);
 }
 
 export function subscribeLibraryViewPreferences(listener: () => void): () => void {
-	return channel.subscribe(listener);
+	return libraryViewPreferencesStore.subscribe(listener);
 }
 
 /** The default type only applies when the library being opened is of that type. */

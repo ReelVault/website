@@ -1,11 +1,11 @@
-import { useSyncExternalStore } from "react";
-import { getBackdropBlur, getImageWidthLimit, subscribeWebDisplayPreferences } from "@/utils/web-display-preferences";
+import { useStoredPreference } from "@/utils/storage-preferences";
+import { backdropBlurPreference, imageWidthLimitPreference } from "@/utils/web-display-preferences";
 
 /** Local display preferences are shared through the same storage-backed store. */
 export function useBackdropBlur(): boolean {
-	return useSyncExternalStore(subscribeWebDisplayPreferences, getBackdropBlur, () => false);
+	return useStoredPreference(backdropBlurPreference);
 }
 
 export function useImageWidthLimit(): number {
-	return useSyncExternalStore(subscribeWebDisplayPreferences, getImageWidthLimit, getImageWidthLimit);
+	return useStoredPreference(imageWidthLimitPreference);
 }

@@ -1,3 +1,4 @@
+import { createStoredPreference } from "@/utils/storage-preferences";
 import { DEFAULT_EQUALIZER_CONFIG, type EqualizerConfig, MAX_PLAYER_VOLUME, saveStoredEqualizerConfig } from "../utils/player-audio-boost";
 import { DEFAULT_PREVIEW_MODE, PREVIEW_MODES, type PreviewMode } from "./player-preview";
 import { DEFAULT_TIME_LABELS, type TimeLabels } from "./player-time-labels";
@@ -35,20 +36,6 @@ export const SUBTITLE_SCALE_STEP = 10;
 export const DEFAULT_SUBTITLE_SCALE = 100;
 export const DEFAULT_CHAPTER_THUMBNAIL_INTERVAL: ChapterThumbnailInterval = 10;
 export const DEFAULT_TV_SEEK_MODE: TvSeekMode = 30;
-
-const seekStepListeners = new Set<() => void>();
-const aspectModeListeners = new Set<() => void>();
-const subtitleFontListeners = new Set<() => void>();
-const subtitleOutlineListeners = new Set<() => void>();
-const subtitleScaleListeners = new Set<() => void>();
-const chapterThumbnailIntervalListeners = new Set<() => void>();
-const previewModeListeners = new Set<() => void>();
-const tvSeekModeListeners = new Set<() => void>();
-const timeLabelsListeners = new Set<() => void>();
-
-// useSyncExternalStore requires a stable object snapshot: parse only when the stored string changes.
-let cachedTimeLabelsRaw: string | null = null;
-let cachedTimeLabels: TimeLabels = DEFAULT_TIME_LABELS;
 
 /** Error fields the player reacts to across client/server failure paths. */
 export interface PlaybackErrorShape {
@@ -117,64 +104,6 @@ export const getStoredPlaybackRate = (): number => {
 	}
 };
 
-export const getStoredSeekStep = (): SeekStep => {
-	if (typeof window === "undefined") return DEFAULT_SEEK_STEP;
-
-	try {
-		const stored = localStorage.getItem(SEEK_STEP_STORAGE_KEY);
-
-		return stored === "30" ? 30 : DEFAULT_SEEK_STEP;
-	} catch {
-		return DEFAULT_SEEK_STEP;
-	}
-};
-
-export const storeSeekStep = (step: SeekStep): void => {
-	try {
-		localStorage.setItem(SEEK_STEP_STORAGE_KEY, String(step));
-	} catch {
-		// Private mode can reject writes; the in-memory React state still updates.
-	}
-	for (const listener of seekStepListeners) listener();
-};
-
-export const subscribeSeekStep = (listener: () => void): (() => void) => {
-	seekStepListeners.add(listener);
-
-	return () => seekStepListeners.delete(listener);
-};
-
-function isAspectMode(value: string | null): value is AspectMode {
-	return value === "fit" || value === "fill" || value === "stretch" || value === "zoom";
-}
-
-export const getStoredAspectMode = (): AspectMode => {
-	if (typeof window === "undefined") return DEFAULT_ASPECT_MODE;
-
-	try {
-		const stored = localStorage.getItem(ASPECT_MODE_STORAGE_KEY);
-
-		return isAspectMode(stored) ? stored : DEFAULT_ASPECT_MODE;
-	} catch {
-		return DEFAULT_ASPECT_MODE;
-	}
-};
-
-export const storeAspectMode = (mode: AspectMode): void => {
-	try {
-		localStorage.setItem(ASPECT_MODE_STORAGE_KEY, mode);
-	} catch {
-		// Private mode can reject writes; the in-memory React state still updates.
-	}
-	for (const listener of aspectModeListeners) listener();
-};
-
-export const subscribeAspectMode = (listener: () => void): (() => void) => {
-	aspectModeListeners.add(listener);
-
-	return () => aspectModeListeners.delete(listener);
-};
-
 /** Scale is a whole percentage of the video-height-based base size. */
 export function snapSubtitleScale(value: number): number {
 	if (!Number.isFinite(value)) return DEFAULT_SUBTITLE_SCALE;
@@ -183,172 +112,6 @@ export function snapSubtitleScale(value: number): number {
 
 	return Math.min(SUBTITLE_SCALE_MAX, Math.max(SUBTITLE_SCALE_MIN, steps));
 }
-
-function isSubtitleFont(value: string | null): value is SubtitleFont {
-	return value === "sans" || value === "heading" || value === "mono";
-}
-
-export const getStoredSubtitleFont = (): SubtitleFont => {
-	if (typeof window === "undefined") return DEFAULT_SUBTITLE_FONT;
-
-	try {
-		const stored = localStorage.getItem(SUBTITLE_FONT_STORAGE_KEY);
-
-		return isSubtitleFont(stored) ? stored : DEFAULT_SUBTITLE_FONT;
-	} catch {
-		return DEFAULT_SUBTITLE_FONT;
-	}
-};
-
-export const storeSubtitleFont = (font: SubtitleFont): void => {
-	try {
-		localStorage.setItem(SUBTITLE_FONT_STORAGE_KEY, font);
-	} catch {
-		// Private mode can reject writes; the in-memory React state still updates.
-	}
-	for (const listener of subtitleFontListeners) listener();
-};
-
-export const subscribeSubtitleFont = (listener: () => void): (() => void) => {
-	subtitleFontListeners.add(listener);
-
-	return () => subtitleFontListeners.delete(listener);
-};
-
-export const getStoredSubtitleOutline = (): SubtitleOutline => {
-	if (typeof window === "undefined") return DEFAULT_SUBTITLE_OUTLINE;
-
-	try {
-		return localStorage.getItem(SUBTITLE_OUTLINE_STORAGE_KEY) === "off" ? "off" : DEFAULT_SUBTITLE_OUTLINE;
-	} catch {
-		return DEFAULT_SUBTITLE_OUTLINE;
-	}
-};
-
-export const storeSubtitleOutline = (outline: SubtitleOutline): void => {
-	try {
-		localStorage.setItem(SUBTITLE_OUTLINE_STORAGE_KEY, outline);
-	} catch {
-		// Private mode can reject writes; the in-memory React state still updates.
-	}
-	for (const listener of subtitleOutlineListeners) listener();
-};
-
-export const subscribeSubtitleOutline = (listener: () => void): (() => void) => {
-	subtitleOutlineListeners.add(listener);
-
-	return () => subtitleOutlineListeners.delete(listener);
-};
-
-export const getStoredSubtitleScale = (): number => {
-	if (typeof window === "undefined") return DEFAULT_SUBTITLE_SCALE;
-
-	try {
-		return snapSubtitleScale(Number.parseFloat(localStorage.getItem(SUBTITLE_SCALE_STORAGE_KEY) ?? ""));
-	} catch {
-		return DEFAULT_SUBTITLE_SCALE;
-	}
-};
-
-export const storeSubtitleScale = (scale: number): void => {
-	const next = snapSubtitleScale(scale);
-	try {
-		localStorage.setItem(SUBTITLE_SCALE_STORAGE_KEY, String(next));
-	} catch {
-		// Private mode can reject writes; the in-memory React state still updates.
-	}
-	for (const listener of subtitleScaleListeners) listener();
-};
-
-export const subscribeSubtitleScale = (listener: () => void): (() => void) => {
-	subtitleScaleListeners.add(listener);
-
-	return () => subtitleScaleListeners.delete(listener);
-};
-
-/** The server has no preference field for this, so the key is scoped to the profile id. */
-const chapterThumbnailIntervalKey = (profileId?: string) => `${CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY}:${profileId ?? "guest"}`;
-
-export const getStoredChapterThumbnailInterval = (profileId?: string): ChapterThumbnailInterval => {
-	if (typeof window === "undefined") return DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
-
-	try {
-		const stored = localStorage.getItem(chapterThumbnailIntervalKey(profileId));
-
-		return CHAPTER_THUMBNAIL_INTERVAL_OPTIONS.find((option) => String(option) === stored) ?? DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
-	} catch {
-		return DEFAULT_CHAPTER_THUMBNAIL_INTERVAL;
-	}
-};
-
-export const storeChapterThumbnailInterval = (interval: ChapterThumbnailInterval, profileId?: string): void => {
-	try {
-		localStorage.setItem(chapterThumbnailIntervalKey(profileId), String(interval));
-	} catch {
-		// Private mode can reject writes; the next read falls back to the default.
-	}
-	for (const listener of chapterThumbnailIntervalListeners) listener();
-};
-
-export const subscribeChapterThumbnailInterval = (listener: () => void): (() => void) => {
-	chapterThumbnailIntervalListeners.add(listener);
-
-	return () => chapterThumbnailIntervalListeners.delete(listener);
-};
-
-export const getStoredPreviewMode = (): PreviewMode => {
-	if (typeof window === "undefined") return DEFAULT_PREVIEW_MODE;
-
-	try {
-		const stored = localStorage.getItem(PREVIEW_MODE_STORAGE_KEY);
-
-		return PREVIEW_MODES.find((mode) => mode === stored) ?? DEFAULT_PREVIEW_MODE;
-	} catch {
-		return DEFAULT_PREVIEW_MODE;
-	}
-};
-
-export const storePreviewMode = (mode: PreviewMode): void => {
-	try {
-		localStorage.setItem(PREVIEW_MODE_STORAGE_KEY, mode);
-	} catch {
-		// Private mode can reject writes; the next read falls back to the default.
-	}
-	for (const listener of previewModeListeners) listener();
-};
-
-export const subscribePreviewMode = (listener: () => void): (() => void) => {
-	previewModeListeners.add(listener);
-
-	return () => previewModeListeners.delete(listener);
-};
-
-export const getStoredTvSeekMode = (): TvSeekMode => {
-	if (typeof window === "undefined") return DEFAULT_TV_SEEK_MODE;
-
-	try {
-		const stored = localStorage.getItem(TV_SEEK_MODE_STORAGE_KEY);
-
-		return TV_SEEK_MODES.find((mode) => String(mode) === stored) ?? DEFAULT_TV_SEEK_MODE;
-	} catch {
-		return DEFAULT_TV_SEEK_MODE;
-	}
-};
-
-export const storeTvSeekMode = (mode: TvSeekMode): void => {
-	try {
-		localStorage.setItem(TV_SEEK_MODE_STORAGE_KEY, String(mode));
-	} catch {
-		// Private mode can reject writes; the next read falls back to the default.
-	}
-	for (const listener of tvSeekModeListeners) listener();
-};
-
-export const subscribeTvSeekMode = (listener: () => void): (() => void) => {
-	tvSeekModeListeners.add(listener);
-
-	return () => tvSeekModeListeners.delete(listener);
-};
 
 function parseTimeLabels(raw: string | null): TimeLabels {
 	if (!raw) return DEFAULT_TIME_LABELS;
@@ -372,33 +135,153 @@ function parseTimeLabels(raw: string | null): TimeLabels {
 	return DEFAULT_TIME_LABELS;
 }
 
-export const getStoredTimeLabels = (): TimeLabels => {
-	if (typeof window === "undefined") return DEFAULT_TIME_LABELS;
+/**
+ * Listener-backed player choices. A reset writes the default (rather than
+ * dropping the key) and announces it, exactly as the hand-written stores did.
+ */
+export const seekStepPreference = createStoredPreference<SeekStep>({
+	key: SEEK_STEP_STORAGE_KEY,
+	parse: (raw) => (raw === "30" ? 30 : DEFAULT_SEEK_STEP),
+	serialize: (step) => String(step),
+	defaultValue: DEFAULT_SEEK_STEP,
+	resetMode: "default",
+});
 
-	const raw = localStorage.getItem(TIME_LABELS_STORAGE_KEY);
-	if (raw !== cachedTimeLabelsRaw) {
-		cachedTimeLabelsRaw = raw;
-		cachedTimeLabels = parseTimeLabels(raw);
+export const getStoredSeekStep = (): SeekStep => seekStepPreference.get();
+export const storeSeekStep = (step: SeekStep): void => seekStepPreference.set(step);
+export const subscribeSeekStep = (listener: () => void): (() => void) => seekStepPreference.subscribe(listener);
+
+export const aspectModePreference = createStoredPreference<AspectMode>({
+	key: ASPECT_MODE_STORAGE_KEY,
+	parse: (raw) => (raw !== null && (raw === "fit" || raw === "fill" || raw === "stretch" || raw === "zoom") ? raw : DEFAULT_ASPECT_MODE),
+	serialize: (mode) => mode,
+	defaultValue: DEFAULT_ASPECT_MODE,
+	resetMode: "default",
+});
+
+export const getStoredAspectMode = (): AspectMode => aspectModePreference.get();
+export const storeAspectMode = (mode: AspectMode): void => aspectModePreference.set(mode);
+export const subscribeAspectMode = (listener: () => void): (() => void) => aspectModePreference.subscribe(listener);
+
+export const subtitleFontPreference = createStoredPreference<SubtitleFont>({
+	key: SUBTITLE_FONT_STORAGE_KEY,
+	parse: (raw) => (raw === "sans" || raw === "heading" || raw === "mono" ? raw : DEFAULT_SUBTITLE_FONT),
+	serialize: (font) => font,
+	defaultValue: DEFAULT_SUBTITLE_FONT,
+	resetMode: "default",
+});
+
+export const getStoredSubtitleFont = (): SubtitleFont => subtitleFontPreference.get();
+export const storeSubtitleFont = (font: SubtitleFont): void => subtitleFontPreference.set(font);
+export const subscribeSubtitleFont = (listener: () => void): (() => void) => subtitleFontPreference.subscribe(listener);
+
+export const subtitleOutlinePreference = createStoredPreference<SubtitleOutline>({
+	key: SUBTITLE_OUTLINE_STORAGE_KEY,
+	parse: (raw) => (raw === "off" ? "off" : DEFAULT_SUBTITLE_OUTLINE),
+	serialize: (outline) => outline,
+	defaultValue: DEFAULT_SUBTITLE_OUTLINE,
+	resetMode: "default",
+});
+
+export const getStoredSubtitleOutline = (): SubtitleOutline => subtitleOutlinePreference.get();
+export const storeSubtitleOutline = (outline: SubtitleOutline): void => subtitleOutlinePreference.set(outline);
+export const subscribeSubtitleOutline = (listener: () => void): (() => void) => subtitleOutlinePreference.subscribe(listener);
+
+export const subtitleScalePreference = createStoredPreference<number>({
+	key: SUBTITLE_SCALE_STORAGE_KEY,
+	parse: (raw) => snapSubtitleScale(Number.parseFloat(raw ?? "")),
+	serialize: (scale) => String(snapSubtitleScale(scale)),
+	defaultValue: DEFAULT_SUBTITLE_SCALE,
+	resetMode: "default",
+});
+
+export const getStoredSubtitleScale = (): number => subtitleScalePreference.get();
+export const storeSubtitleScale = (scale: number): void => subtitleScalePreference.set(scale);
+export const subscribeSubtitleScale = (listener: () => void): (() => void) => subtitleScalePreference.subscribe(listener);
+
+/** The server has no preference field for this, so the key is scoped to the profile id. */
+export const chapterThumbnailIntervalPreference = createStoredPreference<ChapterThumbnailInterval>({
+	keyPrefix: `${CHAPTER_THUMBNAIL_INTERVAL_STORAGE_KEY}:`,
+	defaultScope: "guest",
+	parse: (raw) => CHAPTER_THUMBNAIL_INTERVAL_OPTIONS.find((option) => String(option) === raw) ?? DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
+	serialize: (interval) => String(interval),
+	defaultValue: DEFAULT_CHAPTER_THUMBNAIL_INTERVAL,
+	resetMode: "default",
+});
+
+export const getStoredChapterThumbnailInterval = (profileId?: string): ChapterThumbnailInterval =>
+	chapterThumbnailIntervalPreference.get(profileId);
+export const storeChapterThumbnailInterval = (interval: ChapterThumbnailInterval, profileId?: string): void =>
+	chapterThumbnailIntervalPreference.set(interval, profileId);
+export const subscribeChapterThumbnailInterval = (listener: () => void): (() => void) =>
+	chapterThumbnailIntervalPreference.subscribe(listener);
+
+export const previewModePreference = createStoredPreference<PreviewMode>({
+	key: PREVIEW_MODE_STORAGE_KEY,
+	parse: (raw) => PREVIEW_MODES.find((mode) => mode === raw) ?? DEFAULT_PREVIEW_MODE,
+	serialize: (mode) => mode,
+	defaultValue: DEFAULT_PREVIEW_MODE,
+	resetMode: "default",
+});
+
+export const getStoredPreviewMode = (): PreviewMode => previewModePreference.get();
+export const storePreviewMode = (mode: PreviewMode): void => previewModePreference.set(mode);
+export const subscribePreviewMode = (listener: () => void): (() => void) => previewModePreference.subscribe(listener);
+
+export const tvSeekModePreference = createStoredPreference<TvSeekMode>({
+	key: TV_SEEK_MODE_STORAGE_KEY,
+	parse: (raw) => TV_SEEK_MODES.find((mode) => String(mode) === raw) ?? DEFAULT_TV_SEEK_MODE,
+	serialize: (mode) => String(mode),
+	defaultValue: DEFAULT_TV_SEEK_MODE,
+	resetMode: "default",
+});
+
+export const getStoredTvSeekMode = (): TvSeekMode => tvSeekModePreference.get();
+export const storeTvSeekMode = (mode: TvSeekMode): void => tvSeekModePreference.set(mode);
+export const subscribeTvSeekMode = (listener: () => void): (() => void) => tvSeekModePreference.subscribe(listener);
+
+export const timeLabelsPreference = createStoredPreference<TimeLabels>({
+	key: TIME_LABELS_STORAGE_KEY,
+	parse: parseTimeLabels,
+	serialize: (labels) => JSON.stringify(labels),
+	defaultValue: DEFAULT_TIME_LABELS,
+	resetMode: "default",
+});
+
+export const getStoredTimeLabels = (): TimeLabels => timeLabelsPreference.get();
+export const storeTimeLabels = (labels: TimeLabels): void => timeLabelsPreference.set(labels);
+export const subscribeTimeLabels = (listener: () => void): (() => void) => timeLabelsPreference.subscribe(listener);
+
+export const playerPreferenceStores = [
+	seekStepPreference,
+	aspectModePreference,
+	subtitleFontPreference,
+	subtitleOutlinePreference,
+	subtitleScalePreference,
+	chapterThumbnailIntervalPreference,
+	previewModePreference,
+	tvSeekModePreference,
+	timeLabelsPreference,
+];
+
+/**
+ * Resets the player choices that have no factory store: the equalizer config
+ * and the volume, mute, playback-rate and bitrate-cap keys the controller and
+ * the player page write directly. The audio delay is deliberately absent: it
+ * is session-scoped state (sessionStorage, reset per media), not a device
+ * preference.
+ */
+export const resetPlayerExtraPreferences = (): void => {
+	const defaultGains: EqualizerConfig["gains"] = [...DEFAULT_EQUALIZER_CONFIG.gains];
+	saveStoredEqualizerConfig({ ...DEFAULT_EQUALIZER_CONFIG, gains: defaultGains });
+
+	for (const key of ["reelvault:player:volume", "reelvault:player:muted", PLAYBACK_RATE_STORAGE_KEY, "reelvault:player:maxBitrate"]) {
+		try {
+			localStorage.removeItem(key);
+		} catch {
+			// Private mode can reject writes; the next read falls back to the default.
+		}
 	}
-
-	return cachedTimeLabels;
-};
-
-export const storeTimeLabels = (labels: TimeLabels): void => {
-	cachedTimeLabelsRaw = JSON.stringify(labels);
-	cachedTimeLabels = labels;
-	try {
-		localStorage.setItem(TIME_LABELS_STORAGE_KEY, cachedTimeLabelsRaw);
-	} catch {
-		// Private mode can reject writes; the in-memory snapshot still updates.
-	}
-	for (const listener of timeLabelsListeners) listener();
-};
-
-export const subscribeTimeLabels = (listener: () => void): (() => void) => {
-	timeLabelsListeners.add(listener);
-
-	return () => timeLabelsListeners.delete(listener);
 };
 
 /**
@@ -411,24 +294,7 @@ export const subscribeTimeLabels = (listener: () => void): (() => void) => {
  * reset per media), not a device preference.
  */
 export const resetPlayerPreferences = (profileId?: string): void => {
-	storeSeekStep(DEFAULT_SEEK_STEP);
-	storeAspectMode(DEFAULT_ASPECT_MODE);
-	storeSubtitleFont(DEFAULT_SUBTITLE_FONT);
-	storeSubtitleOutline(DEFAULT_SUBTITLE_OUTLINE);
-	storeSubtitleScale(DEFAULT_SUBTITLE_SCALE);
-	storeChapterThumbnailInterval(DEFAULT_CHAPTER_THUMBNAIL_INTERVAL, profileId);
-	storePreviewMode(DEFAULT_PREVIEW_MODE);
-	storeTvSeekMode(DEFAULT_TV_SEEK_MODE);
-	storeTimeLabels(DEFAULT_TIME_LABELS);
+	for (const preference of playerPreferenceStores) preference.reset(profileId);
 
-	const defaultGains: EqualizerConfig["gains"] = [...DEFAULT_EQUALIZER_CONFIG.gains];
-	saveStoredEqualizerConfig({ ...DEFAULT_EQUALIZER_CONFIG, gains: defaultGains });
-
-	for (const key of ["reelvault:player:volume", "reelvault:player:muted", PLAYBACK_RATE_STORAGE_KEY, "reelvault:player:maxBitrate"]) {
-		try {
-			localStorage.removeItem(key);
-		} catch {
-			// Private mode can reject writes; the next read falls back to the default.
-		}
-	}
+	resetPlayerExtraPreferences();
 };

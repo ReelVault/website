@@ -1,9 +1,7 @@
 import { toSorted } from "./compat";
-import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
+import { createStoredPreference } from "./storage-preferences";
 
 const STORAGE_PREFIX = "reelvault:web:libraryOrder:";
-
-const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 /** Stored ids are a preference only; libraries the server no longer sends are dropped. */
 export function parseLibraryOrder(raw: string | null | undefined): string[] {
@@ -25,25 +23,28 @@ export function serializeLibraryOrder(ids: readonly string[]): string {
 	return JSON.stringify(ids);
 }
 
-const readLibraryOrder = createSnapshotReader(channel.read, parseLibraryOrder);
+export const libraryOrderPreference = createStoredPreference<string[]>({
+	keyPrefix: STORAGE_PREFIX,
+	parse: parseLibraryOrder,
+	serialize: (ids) => serializeLibraryOrder(ids),
+	defaultValue: [],
+});
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed array must be cached per stored value. */
 export function getLibraryOrder(profileId: string): string[] {
-	return readLibraryOrder(`${STORAGE_PREFIX}${profileId}`);
+	return libraryOrderPreference.get(profileId);
 }
 
 export function setLibraryOrder(profileId: string, ids: readonly string[]): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeLibraryOrder(ids));
-	channel.emit();
+	libraryOrderPreference.set([...ids], profileId);
 }
 
 export function resetLibraryOrder(profileId: string): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
-	channel.emit();
+	libraryOrderPreference.reset(profileId);
 }
 
 export function subscribeLibraryOrder(listener: () => void): () => void {
-	return channel.subscribe(listener);
+	return libraryOrderPreference.subscribe(listener);
 }
 
 /** Profiles may keep their own order; libraries without a stored position keep the server order. */

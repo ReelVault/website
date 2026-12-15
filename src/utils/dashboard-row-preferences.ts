@@ -1,4 +1,4 @@
-import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
+import { createStoredPreference } from "./storage-preferences";
 
 export const DASHBOARD_ROW_IDS = ["continueWatching", "recommendations", "popular", "lastAdded"] as const;
 
@@ -15,8 +15,6 @@ export const DEFAULT_DASHBOARD_ROW_PREFERENCES: DashboardRowPreferences = {
 };
 
 const STORAGE_PREFIX = "reelvault:web:dashboardRows:";
-
-const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 const ROW_ID_SET: ReadonlySet<string> = new Set(DASHBOARD_ROW_IDS);
 const isRowId = (value: unknown): value is DashboardRowId => typeof value === "string" && ROW_ID_SET.has(value);
@@ -74,23 +72,26 @@ export function moveDashboardRow(preferences: DashboardRowPreferences, id: Dashb
 }
 
 /** Row layout is a display choice: the server has no profile field for it. */
-const readDashboardRowPreferences = createSnapshotReader(channel.read, parseDashboardRowPreferences);
+export const dashboardRowPreferencesStore = createStoredPreference<DashboardRowPreferences>({
+	keyPrefix: STORAGE_PREFIX,
+	parse: parseDashboardRowPreferences,
+	serialize: serializeDashboardRowPreferences,
+	defaultValue: DEFAULT_DASHBOARD_ROW_PREFERENCES,
+});
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getDashboardRowPreferences(profileId: string): DashboardRowPreferences {
-	return readDashboardRowPreferences(`${STORAGE_PREFIX}${profileId}`);
+	return dashboardRowPreferencesStore.get(profileId);
 }
 
 export function setDashboardRowPreferences(profileId: string, preferences: DashboardRowPreferences): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeDashboardRowPreferences(preferences));
-	channel.emit();
+	dashboardRowPreferencesStore.set(preferences, profileId);
 }
 
 export function resetDashboardRowPreferences(profileId: string): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
-	channel.emit();
+	dashboardRowPreferencesStore.reset(profileId);
 }
 
 export function subscribeDashboardRowPreferences(listener: () => void): () => void {
-	return channel.subscribe(listener);
+	return dashboardRowPreferencesStore.subscribe(listener);
 }

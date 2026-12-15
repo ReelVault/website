@@ -1,20 +1,10 @@
-import { useSyncExternalStore } from "react";
-import {
-	DEFAULT_DETAILS_VIEW_PREFERENCES,
-	type DetailsViewPreferences,
-	getDetailsViewPreferences,
-	subscribeDetailsViewPreferences,
-} from "@/utils/details-view-preferences";
+import { type DetailsViewPreferences, detailsViewPreferencesStore } from "@/utils/details-view-preferences";
+import { useStoredPreference } from "@/utils/storage-preferences";
 import { useCurrentUser } from "./use-current-profile";
 
 /** The active profile's details-page layout, persisted locally when no server field exists. */
 export function useDetailsViewPreferences(): DetailsViewPreferences {
 	const { profile } = useCurrentUser();
-	const profileId = profile?.id ?? "none";
 
-	return useSyncExternalStore(
-		subscribeDetailsViewPreferences,
-		() => getDetailsViewPreferences(profileId),
-		() => DEFAULT_DETAILS_VIEW_PREFERENCES,
-	);
+	return useStoredPreference(detailsViewPreferencesStore, profile?.id ?? "none");
 }

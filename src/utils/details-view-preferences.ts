@@ -1,4 +1,4 @@
-import { createSnapshotReader, createStorageChannel } from "./storage-preferences";
+import { createStoredPreference } from "./storage-preferences";
 
 export const DETAILS_SECTION_IDS = ["cast", "seasons", "history", "similar", "technicalInfo"] as const;
 export const DETAILS_META_CHIP_IDS = ["year", "genres", "versions"] as const;
@@ -17,8 +17,6 @@ export const DEFAULT_DETAILS_VIEW_PREFERENCES: DetailsViewPreferences = {
 };
 
 const STORAGE_PREFIX = "reelvault:web:detailsLayout:";
-
-const channel = createStorageChannel((key) => key.startsWith(STORAGE_PREFIX));
 
 const SECTION_ID_SET: ReadonlySet<string> = new Set(DETAILS_SECTION_IDS);
 const META_CHIP_ID_SET: ReadonlySet<string> = new Set(DETAILS_META_CHIP_IDS);
@@ -85,23 +83,26 @@ export function moveDetailsMetaChip(preferences: DetailsViewPreferences, id: Det
 }
 
 /** These choices stay local (the settings screen's "This device" group): no server profile-preference field exposes them. */
-const readDetailsViewPreferences = createSnapshotReader(channel.read, parseDetailsViewPreferences);
+export const detailsViewPreferencesStore = createStoredPreference<DetailsViewPreferences>({
+	keyPrefix: STORAGE_PREFIX,
+	parse: parseDetailsViewPreferences,
+	serialize: serializeDetailsViewPreferences,
+	defaultValue: DEFAULT_DETAILS_VIEW_PREFERENCES,
+});
 
 /** `useSyncExternalStore` compares snapshots by identity, so the parsed object must be cached per stored value. */
 export function getDetailsViewPreferences(profileId: string): DetailsViewPreferences {
-	return readDetailsViewPreferences(`${STORAGE_PREFIX}${profileId}`);
+	return detailsViewPreferencesStore.get(profileId);
 }
 
 export function setDetailsViewPreferences(profileId: string, preferences: DetailsViewPreferences): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, serializeDetailsViewPreferences(preferences));
-	channel.emit();
+	detailsViewPreferencesStore.set(preferences, profileId);
 }
 
 export function resetDetailsViewPreferences(profileId: string): void {
-	channel.write(`${STORAGE_PREFIX}${profileId}`, null);
-	channel.emit();
+	detailsViewPreferencesStore.reset(profileId);
 }
 
 export function subscribeDetailsViewPreferences(listener: () => void): () => void {
-	return channel.subscribe(listener);
+	return detailsViewPreferencesStore.subscribe(listener);
 }
