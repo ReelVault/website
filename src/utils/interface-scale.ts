@@ -28,11 +28,6 @@ export function setUiScale(profileId: string, scale: UiScale): void {
 	uiScalePreference.set(scale, profileId);
 }
 
-/** Back to the default scale (100%). */
-export function resetUiScale(profileId: string): void {
-	uiScalePreference.reset(profileId);
-}
-
 /** Applies the preference through the root CSS variable consumed by the document font-size. */
 export function applyUiScale(scale: UiScale, root: HTMLElement = document.documentElement): void {
 	root.style.setProperty("--ui-scale", String(scale / 100));

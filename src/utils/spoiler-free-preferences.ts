@@ -15,12 +15,3 @@ export function getSpoilerFree(profileId: string): boolean {
 export function setSpoilerFree(profileId: string, enabled: boolean): void {
 	spoilerFreePreference.set(enabled, profileId);
 }
-
-/** Back to the unset default (spoilers shown). */
-export function resetSpoilerFree(profileId: string): void {
-	spoilerFreePreference.reset(profileId);
-}
-
-export function subscribeSpoilerFree(listener: () => void): () => void {
-	return spoilerFreePreference.subscribe(listener);
-}

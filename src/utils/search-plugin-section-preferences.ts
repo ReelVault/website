@@ -15,8 +15,3 @@ export function isPluginSearchSectionEnabled(): boolean {
 export function setPluginSearchSectionEnabled(enabled: boolean): void {
 	pluginSearchSectionPreference.set(enabled);
 }
-
-/** Drops the stored choice so the section shows by default again. */
-export function resetPluginSearchSectionPreference(): void {
-	pluginSearchSectionPreference.reset();
-}

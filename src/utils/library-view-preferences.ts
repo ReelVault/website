@@ -126,10 +126,6 @@ export function resetLibraryViewPreferences(profileId: string): void {
 	libraryViewPreferencesStore.reset(profileId);
 }
 
-export function subscribeLibraryViewPreferences(listener: () => void): () => void {
-	return libraryViewPreferencesStore.subscribe(listener);
-}
-
 /** The default type only applies when the library being opened is of that type. */
 export function defaultTypeForLibrary(type: LibraryDefaultType, libraryType: MetadataType): MetadataType | undefined {
 	return type === libraryType ? type : undefined;

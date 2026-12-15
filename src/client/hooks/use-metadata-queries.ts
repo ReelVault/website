@@ -9,14 +9,7 @@ import type {
 } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import {
-	detailsMetadataFields,
-	discoverCardFields,
-	metadataCardFields,
-	metadataCastFields,
-	metadataDetailsFields,
-	metadataInfoFields,
-} from "../utils/fields";
+import { metadataCardFields, metadataCastFields, metadataDetailsFields, metadataInfoFields } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { metadataKeys } from "../utils/query-keys";
 
@@ -41,7 +34,7 @@ export function useMetadata(metadataId: string) {
  * projects only the core row, while every `include` fragment rides in full
  * and stays optional in the type — it is present only when asked for.
  */
-export type DetailsMetadata = MetadataByIdResponse<typeof detailsMetadataFields>;
+export type DetailsMetadata = MetadataByIdResponse<typeof metadataDetailsFields>;
 
 /** The by-id fragments the details hero draws; every one of them is opt-in in 1.7. */
 const DETAILS_INCLUDES: MetadataInclude[] = [
@@ -60,7 +53,7 @@ export const detailsMetadataQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: metadataKeys.details(id),
 		queryFn: async (): Promise<DetailsMetadata> =>
-			await reelvault.metadata.get(id, { fields: detailsMetadataFields, include: DETAILS_INCLUDES }),
+			await reelvault.metadata.get(id, { fields: metadataDetailsFields, include: DETAILS_INCLUDES }),
 		staleTime: 30_000,
 	});
 
@@ -222,7 +215,7 @@ export function useMetadataRecentlyAdded(limit = 10, type?: MetadataType, option
 		queryKey: metadataKeys.recentlyAdded(limit, type),
 		queryFn: async () => {
 			const page = await reelvault.metadata.list({
-				fields: discoverCardFields,
+				fields: metadataCardFields,
 				include: CARD_INCLUDES,
 				// Last file added, so a show with new episodes moves to the front.
 				sortBy: "recentlyAdded",

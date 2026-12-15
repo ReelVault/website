@@ -7,8 +7,7 @@ import { PLAYBACK_DEFAULTS_TRANSLATIONS } from "./settings-i18n-playback-default
 import {
 	getSettingDescription as getRegisteredDescription,
 	getSettingLabel as getRegisteredLabel,
-	getSettingOptionLabel as getRegisteredOptionLabel,
-	type SettingTranslation,
+	registerSettingTranslations,
 } from "./settings-i18n-registry";
 import { RESOURCES_TRANSLATIONS } from "./settings-i18n-resources";
 import { SCANNING_TRANSLATIONS } from "./settings-i18n-scanning";
@@ -21,9 +20,11 @@ import { WORKERS_TRANSLATIONS } from "./settings-i18n-workers";
  * Aggregated catalog: importing this module registers every tab slice.
  * Production tab panels import only their own slice (settings-page-parts), so a
  * cold settings load fetches just the active tab's messages; this module keeps
- * the full catalog available to tests/tools that look labels up by key.
+ * the full catalog registered for tests/tools that look labels up by key.
+ * Slices also self-register on import; re-registering the same entries here
+ * replaces them with identical translations.
  */
-export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
+const SETTINGS_TRANSLATIONS = {
 	...DOWNLOADS_TRANSLATIONS,
 	...IMAGES_TRANSLATIONS,
 	...MARKERS_TRANSLATIONS,
@@ -38,14 +39,12 @@ export const SETTINGS_TRANSLATIONS: Record<string, SettingTranslation> = {
 	...WORKERS_TRANSLATIONS,
 };
 
+registerSettingTranslations(SETTINGS_TRANSLATIONS);
+
 export function getSettingLabel(key: string): string {
 	return getRegisteredLabel(key);
 }
 
 export function getSettingDescription(key: string): string {
 	return getRegisteredDescription(key);
-}
-
-export function getSettingOptionLabel(key: string, optionValue: string): string {
-	return getRegisteredOptionLabel(key, optionValue);
 }

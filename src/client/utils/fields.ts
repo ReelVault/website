@@ -67,9 +67,6 @@ export const metadataCardFields = defineFields<MetadataCardProjection>()(
 	"newContent",
 );
 
-/** The projection of a discover shelf: what a poster card renders — the metadata-card shape. */
-export const discoverCardFields = metadataCardFields;
-
 /** The hero of the dashboard also reads the overview of its few slides. */
 export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 	"id",
@@ -87,7 +84,7 @@ export const discoverHeroFields = defineFields<MetadataCardProjection>()(
 );
 
 /** The row shape of a discover shelf: what a card renders and nothing else. */
-export type DiscoverCardMetadata = SelectListFields<typeof discoverCardFields>;
+export type DiscoverCardMetadata = SelectListFields<typeof metadataCardFields>;
 
 /** The row shape of a hero slide. */
 export type DiscoverMetadata = SelectListFields<typeof discoverHeroFields>;
@@ -134,13 +131,6 @@ export const metadataDetailsFields = defineFields<MetadataWithRelation>()(
 	"providers.name",
 	"providers.externalId",
 );
-
-/**
- * The details page hero fields: everything the first screen reads, without the cast list
- * — the `metadataDetailsFields` shape. (`state`/`actions` arrive via `include=`, not
- * fields — see `detailsMetadataQueryOptions`.)
- */
-export const detailsMetadataFields = metadataDetailsFields;
 
 /** The cast section of a title page, fetched when that section is about to scroll into view. */
 export const metadataCastFields = defineFields<MetadataWithRelation>()(
@@ -189,7 +179,6 @@ export type AdminMetadataListItem = SelectListFields<typeof adminMetadataListFie
 
 export const libraryListFields = defineFields<Library>()("id", "type", "name", "imageId", "icon");
 
-export const libraryDetailFields = libraryListFields;
 type SeasonView = SeasonListItem & { title: string | null; posterId: string | null };
 
 export const seasonFields = defineFields<SeasonView>()(

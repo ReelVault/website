@@ -27,16 +27,6 @@ export const imageWidthLimitPreference = createStoredPreference<number>({
 	defaultValue: DEFAULT_IMAGE_WIDTH_LIMIT,
 });
 
-export function subscribeWebDisplayPreferences(listener: () => void): () => void {
-	const unsubscribeBlur = backdropBlurPreference.subscribe(listener);
-	const unsubscribeWidth = imageWidthLimitPreference.subscribe(listener);
-
-	return () => {
-		unsubscribeBlur();
-		unsubscribeWidth();
-	};
-}
-
 /** No server preference exists for these display-only choices, so they stay local. */
 export function getBackdropBlur(): boolean {
 	return backdropBlurPreference.get();
@@ -50,12 +40,6 @@ export function getImageWidthLimit(): number {
 	// snapImageWidth asks for this several times per rendered image; the
 	// factory cache parses only when the stored string changes.
 	return imageWidthLimitPreference.get();
-}
-
-/** Back to the defaults (backdrops unblurred, full image width). */
-export function resetWebDisplayPreferences(): void {
-	backdropBlurPreference.reset();
-	imageWidthLimitPreference.reset();
 }
 
 export function setImageWidthLimit(width: number): void {

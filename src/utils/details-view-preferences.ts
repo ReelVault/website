@@ -102,7 +102,3 @@ export function setDetailsViewPreferences(profileId: string, preferences: Detail
 export function resetDetailsViewPreferences(profileId: string): void {
 	detailsViewPreferencesStore.reset(profileId);
 }
-
-export function subscribeDetailsViewPreferences(listener: () => void): () => void {
-	return detailsViewPreferencesStore.subscribe(listener);
-}

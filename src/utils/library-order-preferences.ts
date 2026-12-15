@@ -43,10 +43,6 @@ export function resetLibraryOrder(profileId: string): void {
 	libraryOrderPreference.reset(profileId);
 }
 
-export function subscribeLibraryOrder(listener: () => void): () => void {
-	return libraryOrderPreference.subscribe(listener);
-}
-
 /** Profiles may keep their own order; libraries without a stored position keep the server order. */
 export function applyLibraryOrder<T extends { id: string }>(ids: readonly string[], libraries: readonly T[]): T[] {
 	const positions = new Map(ids.map((id, index) => [id, index]));

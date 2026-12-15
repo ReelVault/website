@@ -1,7 +1,7 @@
 import type { DiscoverListInclude, RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { reelvault } from "../client";
-import { type DiscoverCardMetadata, type DiscoverMetadata, discoverCardFields, discoverHeroFields } from "../utils/fields";
+import { type DiscoverCardMetadata, type DiscoverMetadata, discoverHeroFields, metadataCardFields } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";
 
 const SHELF_LIMIT = 12;
@@ -23,7 +23,7 @@ interface ShelfResult {
 
 // The discover rows are core by default: a card asks for its poster, genres and rating.
 const CARD_INCLUDES: DiscoverListInclude[] = ["images", "genres", "rating"];
-const card = { limit: SHELF_LIMIT, fields: discoverCardFields, include: CARD_INCLUDES } as const;
+const card = { limit: SHELF_LIMIT, fields: metadataCardFields, include: CARD_INCLUDES } as const;
 
 interface RecommendationsResult {
 	items: DiscoverMetadata[];

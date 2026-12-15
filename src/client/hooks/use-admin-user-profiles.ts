@@ -1,10 +1,4 @@
-import type {
-	AdminCreateUserProfile,
-	AdminSetUserPassword,
-	AdminUpdateUserProfile,
-	AdminUserProfile,
-	UpdateProfilePreferences,
-} from "@reelvault/sdk";
+import type { AdminCreateUserProfile, AdminSetUserPassword, AdminUpdateUserProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -12,8 +6,6 @@ import { toastError } from "../../utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, profileKeys } from "../utils/query-keys";
 import { preferencesWriteScopeId } from "./use-profiles";
-
-export type { AdminUserProfile };
 
 export function useAdminUserProfiles(userId: string) {
 	const queryClient = useQueryClient();

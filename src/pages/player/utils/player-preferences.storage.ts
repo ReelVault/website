@@ -149,7 +149,6 @@ export const seekStepPreference = createStoredPreference<SeekStep>({
 
 export const getStoredSeekStep = (): SeekStep => seekStepPreference.get();
 export const storeSeekStep = (step: SeekStep): void => seekStepPreference.set(step);
-export const subscribeSeekStep = (listener: () => void): (() => void) => seekStepPreference.subscribe(listener);
 
 export const aspectModePreference = createStoredPreference<AspectMode>({
 	key: ASPECT_MODE_STORAGE_KEY,
@@ -161,7 +160,6 @@ export const aspectModePreference = createStoredPreference<AspectMode>({
 
 export const getStoredAspectMode = (): AspectMode => aspectModePreference.get();
 export const storeAspectMode = (mode: AspectMode): void => aspectModePreference.set(mode);
-export const subscribeAspectMode = (listener: () => void): (() => void) => aspectModePreference.subscribe(listener);
 
 export const subtitleFontPreference = createStoredPreference<SubtitleFont>({
 	key: SUBTITLE_FONT_STORAGE_KEY,
@@ -173,7 +171,6 @@ export const subtitleFontPreference = createStoredPreference<SubtitleFont>({
 
 export const getStoredSubtitleFont = (): SubtitleFont => subtitleFontPreference.get();
 export const storeSubtitleFont = (font: SubtitleFont): void => subtitleFontPreference.set(font);
-export const subscribeSubtitleFont = (listener: () => void): (() => void) => subtitleFontPreference.subscribe(listener);
 
 export const subtitleOutlinePreference = createStoredPreference<SubtitleOutline>({
 	key: SUBTITLE_OUTLINE_STORAGE_KEY,
@@ -185,7 +182,6 @@ export const subtitleOutlinePreference = createStoredPreference<SubtitleOutline>
 
 export const getStoredSubtitleOutline = (): SubtitleOutline => subtitleOutlinePreference.get();
 export const storeSubtitleOutline = (outline: SubtitleOutline): void => subtitleOutlinePreference.set(outline);
-export const subscribeSubtitleOutline = (listener: () => void): (() => void) => subtitleOutlinePreference.subscribe(listener);
 
 export const subtitleScalePreference = createStoredPreference<number>({
 	key: SUBTITLE_SCALE_STORAGE_KEY,
@@ -197,7 +193,6 @@ export const subtitleScalePreference = createStoredPreference<number>({
 
 export const getStoredSubtitleScale = (): number => subtitleScalePreference.get();
 export const storeSubtitleScale = (scale: number): void => subtitleScalePreference.set(scale);
-export const subscribeSubtitleScale = (listener: () => void): (() => void) => subtitleScalePreference.subscribe(listener);
 
 /** The server has no preference field for this, so the key is scoped to the profile id. */
 export const chapterThumbnailIntervalPreference = createStoredPreference<ChapterThumbnailInterval>({
@@ -213,8 +208,6 @@ export const getStoredChapterThumbnailInterval = (profileId?: string): ChapterTh
 	chapterThumbnailIntervalPreference.get(profileId);
 export const storeChapterThumbnailInterval = (interval: ChapterThumbnailInterval, profileId?: string): void =>
 	chapterThumbnailIntervalPreference.set(interval, profileId);
-export const subscribeChapterThumbnailInterval = (listener: () => void): (() => void) =>
-	chapterThumbnailIntervalPreference.subscribe(listener);
 
 export const previewModePreference = createStoredPreference<PreviewMode>({
 	key: PREVIEW_MODE_STORAGE_KEY,
@@ -226,7 +219,6 @@ export const previewModePreference = createStoredPreference<PreviewMode>({
 
 export const getStoredPreviewMode = (): PreviewMode => previewModePreference.get();
 export const storePreviewMode = (mode: PreviewMode): void => previewModePreference.set(mode);
-export const subscribePreviewMode = (listener: () => void): (() => void) => previewModePreference.subscribe(listener);
 
 export const tvSeekModePreference = createStoredPreference<TvSeekMode>({
 	key: TV_SEEK_MODE_STORAGE_KEY,
@@ -238,7 +230,6 @@ export const tvSeekModePreference = createStoredPreference<TvSeekMode>({
 
 export const getStoredTvSeekMode = (): TvSeekMode => tvSeekModePreference.get();
 export const storeTvSeekMode = (mode: TvSeekMode): void => tvSeekModePreference.set(mode);
-export const subscribeTvSeekMode = (listener: () => void): (() => void) => tvSeekModePreference.subscribe(listener);
 
 export const timeLabelsPreference = createStoredPreference<TimeLabels>({
 	key: TIME_LABELS_STORAGE_KEY,
@@ -250,7 +241,6 @@ export const timeLabelsPreference = createStoredPreference<TimeLabels>({
 
 export const getStoredTimeLabels = (): TimeLabels => timeLabelsPreference.get();
 export const storeTimeLabels = (labels: TimeLabels): void => timeLabelsPreference.set(labels);
-export const subscribeTimeLabels = (listener: () => void): (() => void) => timeLabelsPreference.subscribe(listener);
 
 export const playerPreferenceStores = [
 	seekStepPreference,
@@ -282,19 +272,4 @@ export const resetPlayerExtraPreferences = (): void => {
 			// Private mode can reject writes; the next read falls back to the default.
 		}
 	}
-};
-
-/**
- * Returns every locally stored player choice to its default, notifying the
- * subscribers of the listener-backed stores so a mounted player follows at
- * once. Volume, mute, playback rate and the bitrate cap have no store
- * helpers here (the controller and the player page write them), so their
- * keys are dropped and the next read falls back to the default. The audio
- * delay is deliberately absent: it is session-scoped state (sessionStorage,
- * reset per media), not a device preference.
- */
-export const resetPlayerPreferences = (profileId?: string): void => {
-	for (const preference of playerPreferenceStores) preference.reset(profileId);
-
-	resetPlayerExtraPreferences();
 };

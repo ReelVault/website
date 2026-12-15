@@ -24,11 +24,6 @@ export function setProfileAccent(profileId: string, accent: ProfileAccent): void
 	profileAccentPreference.set(accent, profileId);
 }
 
-/** Back to the default accent. */
-export function resetProfileAccent(profileId: string): void {
-	profileAccentPreference.reset(profileId);
-}
-
 /** The CSS rules in globals.css map this token back onto the existing theme colours. */
 export function applyProfileAccent(accent: ProfileAccent, root: HTMLElement = document.documentElement): void {
 	if (accent === DEFAULT_PROFILE_ACCENT) delete root.dataset.accent;

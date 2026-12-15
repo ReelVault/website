@@ -91,7 +91,3 @@ export function setDashboardRowPreferences(profileId: string, preferences: Dashb
 export function resetDashboardRowPreferences(profileId: string): void {
 	dashboardRowPreferencesStore.reset(profileId);
 }
-
-export function subscribeDashboardRowPreferences(listener: () => void): () => void {
-	return dashboardRowPreferencesStore.subscribe(listener);
-}

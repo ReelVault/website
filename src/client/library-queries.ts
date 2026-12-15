@@ -1,7 +1,7 @@
 import type { LibraryType } from "@reelvault/sdk";
 import { queryOptions } from "@tanstack/react-query";
 import { reelvault } from "./client";
-import { libraryDetailFields, libraryListFields } from "./utils/fields";
+import { libraryListFields } from "./utils/fields";
 import { fetchAllPages } from "./utils/query-helpers";
 import { libraryKeys } from "./utils/query-keys";
 
@@ -23,6 +23,6 @@ export const librariesQueryOptions = (type: LibraryType) =>
 export const libraryDetailQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: libraryKeys.detail(id),
-		queryFn: () => reelvault.libraries.get(id, { fields: libraryDetailFields }),
+		queryFn: () => reelvault.libraries.get(id, { fields: libraryListFields }),
 		staleTime: 1000 * 60 * 10,
 	});

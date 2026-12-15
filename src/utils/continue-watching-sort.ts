@@ -38,8 +38,3 @@ export function readContinueWatchingSort(): ContinueWatchingSort {
 export function saveContinueWatchingSort(sort: ContinueWatchingSort): void {
 	continueWatchingSortPreference.set(sort);
 }
-
-/** Drops the stored choice so the reader falls back to the default sort. */
-export function resetContinueWatchingSort(): void {
-	continueWatchingSortPreference.reset();
-}

@@ -14,14 +14,17 @@ import {
 	episodeKeys,
 	genreKeys,
 	keywordKeys,
+	mediaKeys,
 	meKeys,
 	metadataKeys,
 	notificationKeys,
 	playbackSessionKeys,
 	playlistKeys,
+	pluginKeys,
 	profileKeys,
 	searchKeys,
 	seasonKeys,
+	subtitleKeys,
 	titleHistoryKeys,
 	viewerKeys,
 	watchedHistoryKeys,
@@ -33,7 +36,8 @@ import { resetWatchlistBatch } from "./use-watchlist";
 /**
  * Profile-scoped caches are keyed by profile-agnostic roots, so a profile
  * switch would otherwise serve the previous profile's data (continue-watching,
- * history, watchlist, notifications, downloads, discover, metadata user state).
+ * history, watchlist, notifications, downloads, discover, metadata user state,
+ * media files, subtitles and profile-resolved plugin data).
  * Drop those roots; mounted queries refetch immediately with the new
  * `current_profile_id` cookie. The `me` root also covers the playback,
  * ratings and subtitle-delay slices nested under it; the playback-session
@@ -70,6 +74,18 @@ function resetProfileScopedQueries(queryClient: QueryClient): void {
 		genreKeys.all,
 		keywordKeys.all,
 		companyKeys.all,
+		// Media-file lists and by-id reads are server-filtered by the active
+		// profile's content policy, and the player keeps them for 60s; the
+		// `media-files` root covers every player/list read (admin media files
+		// live under the separate admin root and survive).
+		mediaKeys.files(),
+		// Subtitle lists are filtered by the same policy on the server.
+		subtitleKeys.all,
+		// Plugin route handlers receive the active profile in their request
+		// context (schema sources, search and pre-roll entries are resolved
+		// for it), so the whole plugins root goes; admin plugin config lives
+		// under the admin root and survives.
+		pluginKeys.all,
 	]) {
 		queryClient.removeQueries({ queryKey: key });
 	}

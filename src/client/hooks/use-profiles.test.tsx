@@ -3,14 +3,19 @@ import type { ProfilePreferences, SwitchProfileResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
+	collectionKeys,
 	companyKeys,
 	episodeKeys,
 	genreKeys,
 	keywordKeys,
+	mediaKeys,
 	mePlaybackKeys,
+	personKeys,
+	pluginKeys,
 	profileKeys,
 	searchKeys,
 	seasonKeys,
+	subtitleKeys,
 	titleHistoryKeys,
 } from "@/client/utils/query-keys";
 import { buildSearchRequest } from "@/client/utils/search-request";
@@ -130,8 +135,27 @@ describe("profile switch cache purge", () => {
 		});
 		client.setQueryData(searchKeys.universal(searchRequest), { data: [{ id: "title-1" }] });
 		client.setQueryData(mePlaybackKeys.titleStates(), { "title-1": { inDefaultList: false, status: "watched", progressPercent: null } });
+		// Media files are server-filtered by the active profile's content policy
+		// (lists and by-id reads), and the player keeps them for 60s.
+		client.setQueryData(mediaKeys.byMetadata("title-1"), { data: [{ id: "file-1" }] });
+		client.setQueryData(mediaKeys.playback("file-1"), { id: "file-1", streams: [] });
+		// Subtitle lists/content resolve against the active profile's policy too.
+		client.setQueryData(subtitleKeys.byMediaFile("file-1"), [{ id: "sub-1" }]);
+		client.setQueryData(subtitleKeys.content("sub-1"), "WEBVTT");
+		// Plugin route handlers run with the active profile in their request
+		// context, so schema sources, search results and pre-roll entries are
+		// resolved for that profile but keyed without it.
+		client.setQueryData(pluginKeys.schemaSource("plugin-1", "/items", {}), { items: [1] });
+		client.setQueryData(pluginKeys.search("plugin-1", "matrix"), { items: [] });
+		client.setQueryData(pluginKeys.playbackPreRoll("plugin-1", "file-1"), { entries: [] });
 		// Keyed by profile id on purpose: another profile's entry must survive.
 		client.setQueryData(profileKeys.preferences("p1"), { language: "en" });
+		// Admin media files live under the separate admin root, not `media-files`.
+		client.setQueryData(mediaKeys.adminFiles(), { data: [{ id: "file-1" }] });
+		// Catalog dictionary rows (collections, people) carry no profile-resolved
+		// data: their member/title reads go through the metadata root above.
+		client.setQueryData(collectionKeys.detail("collection-1"), { id: "collection-1" });
+		client.setQueryData(personKeys.detail("person-1"), { id: "person-1" });
 
 		function wrapper({ children }: { children: ReactNode }) {
 			return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -155,7 +179,17 @@ describe("profile switch cache purge", () => {
 		expect(client.getQueryData(companyKeys.metadata("company-1", { page: 1, limit: 24 }))).toBeUndefined();
 		expect(client.getQueryData(searchKeys.universal(searchRequest))).toBeUndefined();
 		expect(client.getQueryData(mePlaybackKeys.titleStates())).toBeUndefined();
+		expect(client.getQueryData(mediaKeys.byMetadata("title-1"))).toBeUndefined();
+		expect(client.getQueryData(mediaKeys.playback("file-1"))).toBeUndefined();
+		expect(client.getQueryData(subtitleKeys.byMediaFile("file-1"))).toBeUndefined();
+		expect(client.getQueryData(subtitleKeys.content("sub-1"))).toBeUndefined();
+		expect(client.getQueryData(pluginKeys.schemaSource("plugin-1", "/items", {}))).toBeUndefined();
+		expect(client.getQueryData(pluginKeys.search("plugin-1", "matrix"))).toBeUndefined();
+		expect(client.getQueryData(pluginKeys.playbackPreRoll("plugin-1", "file-1"))).toBeUndefined();
 		expect(client.getQueryData(profileKeys.preferences("p1"))).toEqual({ language: "en" });
+		expect(client.getQueryData(mediaKeys.adminFiles())).toEqual({ data: [{ id: "file-1" }] });
+		expect(client.getQueryData(collectionKeys.detail("collection-1"))).toEqual({ id: "collection-1" });
+		expect(client.getQueryData(personKeys.detail("person-1"))).toEqual({ id: "person-1" });
 	});
 });
 
