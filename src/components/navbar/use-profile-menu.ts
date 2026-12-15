@@ -5,8 +5,9 @@ import { startTransition } from "react";
 import { resolveApiAssetUrl } from "@/client/client";
 import { useLogout } from "@/client/hooks/use-auth";
 import { useSessionProfile } from "@/client/hooks/use-current-profile";
-import { useMePermissions } from "@/client/hooks/use-viewer";
+import { useMeNavigation, useMePermissions } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
+import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 
 export interface ProfileMenuLink {
 	to: "/my" | "/remote" | "/quick-connect" | "/devices" | "/security" | "/settings" | "/admin";
@@ -23,11 +24,16 @@ export function useProfileMenu() {
 	const router = useRouter();
 	const profile = useSessionProfile();
 	const { hasPermission } = useMePermissions();
+	const { navigation } = useMeNavigation();
 	const logoutMutation = useLogout();
 
+	// The server offers (or policy-hides) `remote` in /me/navigation; while that
+	// slice is unavailable the entry stays visible, per the helper's fallback.
 	const links: ProfileMenuLink[] = [
 		{ to: "/my", label: m.navbar_my_reelvault(), Icon: UserRound },
-		{ to: "/remote", label: m.user_remote_pilot_heading(), Icon: MonitorSmartphone },
+		...(isNavigationEntryVisible(navigation, "user", "remote")
+			? [{ to: "/remote" as const, label: m.user_remote_pilot_heading(), Icon: MonitorSmartphone }]
+			: []),
 		{ to: "/quick-connect", label: m.components_navbar_quick_connect(), Icon: Unplug },
 		{ to: "/devices", label: m.components_navbar_my_devices(), Icon: Monitor },
 		{ to: "/security", label: m.user_security(), Icon: ShieldCheck },

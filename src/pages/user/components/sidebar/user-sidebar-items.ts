@@ -72,6 +72,7 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 		href: "/remote",
 		icon: MonitorSmartphone,
 		pageId: "remote",
+		routeId: "remote",
 	},
 	{
 		get label() {

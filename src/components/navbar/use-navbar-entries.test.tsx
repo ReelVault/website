@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { reelvault } from "@/client/client";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { profileKeys } from "@/client/utils/query-keys";
 import { ADMIN_NAVIGATION, bootstrapFixture, PREFERENCES, SESSION, USER_NAVIGATION } from "@/test-utils/bootstrap-fixture";
@@ -120,6 +121,68 @@ describe("viewer-driven navigation", () => {
 		const menu = renderHook(() => useProfileMenu(), { wrapper });
 		await waitFor(() => expect(menu.result.current.links.length).toBeGreaterThan(0));
 		expect(menu.result.current.links.some((link) => link.to === "/admin")).toBe(false);
+	});
+
+	test("profile menu shows /remote only while the server offers the remote navigation id", async () => {
+		setViewer(
+			bootstrapFixture({
+				navigation: { ...USER_NAVIGATION, user: [...USER_NAVIGATION.user, "remote"] },
+				session: { ...SESSION, permissions: ["playback.play"] },
+			}),
+		);
+		await settleViewer();
+
+		const menu = renderHook(() => useProfileMenu(), { wrapper });
+		await waitFor(() => expect(menu.result.current.links.some((link) => link.to === "/remote")).toBe(true));
+	});
+
+	test("profile menu hides /remote when the server hides or omits the remote navigation id", async () => {
+		setViewer(
+			bootstrapFixture({
+				navigation: { ...USER_NAVIGATION, hidden: [...USER_NAVIGATION.hidden, "remote"] },
+				session: { ...SESSION, permissions: ["playback.play"] },
+			}),
+		);
+		await settleViewer();
+
+		const menu = renderHook(() => useProfileMenu(), { wrapper });
+		await waitFor(() => expect(menu.result.current.links.length).toBeGreaterThan(0));
+		expect(menu.result.current.links.some((link) => link.to === "/remote")).toBe(false);
+	});
+
+	test("profile menu hides /remote when the server lists it as both offered and hidden", async () => {
+		setViewer(
+			bootstrapFixture({
+				navigation: {
+					...USER_NAVIGATION,
+					user: [...USER_NAVIGATION.user, "remote"],
+					hidden: [...USER_NAVIGATION.hidden, "remote"],
+				},
+				session: { ...SESSION, permissions: ["playback.play"] },
+			}),
+		);
+		await settleViewer();
+
+		const menu = renderHook(() => useProfileMenu(), { wrapper });
+		await waitFor(() => expect(menu.result.current.links.length).toBeGreaterThan(0));
+		expect(menu.result.current.links.some((link) => link.to === "/remote")).toBe(false);
+	});
+
+	test("profile menu keeps /remote while navigation is unavailable (offline fallback)", () => {
+		setViewer(
+			bootstrapFixture({
+				navigation: { ...USER_NAVIGATION, user: [...USER_NAVIGATION.user, "remote"] },
+				session: { ...SESSION, permissions: ["playback.play"] },
+			}),
+		);
+		// A navigation read that never settles leaves the slice null in the hook.
+		reelvault.me.getNavigation = () =>
+			new Promise<never>(() => {
+				// Never settles: navigation stays unavailable for the hook.
+			});
+
+		const menu = renderHook(() => useProfileMenu(), { wrapper });
+		expect(menu.result.current.links.some((link) => link.to === "/remote")).toBe(true);
 	});
 
 	test("an admin role without the admin.access permission gets no admin link", async () => {

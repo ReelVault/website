@@ -55,7 +55,7 @@ describe("my hub route and navigation", () => {
 	it("pins which sidebar entries are server-driven", () => {
 		const routeIds = USER_NAV_ITEMS.map((item) => item.routeId).filter((id): id is string => id !== undefined);
 
-		expect(routeIds).toEqual(["my", "history", "downloads", "settings"]);
+		expect(routeIds).toEqual(["my", "history", "downloads", "remote", "settings"]);
 	});
 });
 
