@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { useAdminPeople } from "@/client/hooks/use-admin-people";
 import { useBulkRefreshPeople, useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -9,6 +8,7 @@ import { LazyRender } from "@/components/lazy-render";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
+import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -21,8 +21,14 @@ export default function AdminPeoplePage() {
 	// but a new search query starts a new result set: picks from the previous
 	// one are cleared so a bulk refresh never touches people the current
 	// query no longer shows.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const clearSelection = () => setSelectedIds(new Set());
+	const {
+		clearSelection,
+		selectedKeys: selectedIds,
+		toggle: toggleSelect,
+		toggleAllOnPage,
+	} = useSelection<string>({
+		getKey: (id) => id,
+	});
 
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -45,31 +51,6 @@ export default function AdminPeoplePage() {
 	const refreshPersonMutation = useRefreshPerson();
 	const refreshPersonImageMutation = useRefreshPersonImage();
 	const bulkRefreshPeople = useBulkRefreshPeople();
-
-	const toggleSelect = (id: string) => {
-		setSelectedIds((current) => {
-			const next = new Set(current);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-
-			return next;
-		});
-	};
-
-	/** Selects every person on the page, or clears them when they are all selected already. */
-	const toggleAllOnPage = () => {
-		const pageIds = people.map((person) => person.id);
-		setSelectedIds((current) => {
-			const allSelected = pageIds.every((id) => current.has(id));
-			const next = new Set(current);
-			for (const id of pageIds) {
-				if (allSelected) next.delete(id);
-				else next.add(id);
-			}
-
-			return next;
-		});
-	};
 
 	const refreshSelectedPeople = async () => {
 		try {
@@ -116,7 +97,7 @@ export default function AdminPeoplePage() {
 					<AdminSelectAll
 						checked={allOnPageSelected}
 						indeterminate={someOnPageSelected && !allOnPageSelected}
-						onChange={() => toggleAllOnPage()}
+						onChange={() => toggleAllOnPage(people.map((person) => person.id))}
 						label={m.admin_people_select_all()}
 					/>
 					{selectedIds.size > 0 && (

@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Captions, FileText, Globe } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
 	type AdminSubtitleSort,
 	useAdminDeleteSubtitle,
@@ -16,6 +16,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
+import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -212,8 +213,21 @@ export default function AdminSubtitlesPage() {
 	// but a search, type, language or sort change starts a new result set and
 	// clears the picks, so a bulk delete never touches subtitles the current
 	// view no longer shows.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const clearSelection = () => setSelectedIds(new Set());
+	const sort = sortParam ?? "added";
+	// An external change of the type, language or sort (a pasted link,
+	// back/forward) starts a new result set just like the handlers below, so
+	// the picks are dropped when it moves. Page changes keep them; q has its
+	// own resync below.
+	const {
+		clearSelection,
+		deselectKey,
+		selectedKeys: selectedIds,
+		toggle: toggleSelect,
+		toggleAllOnPage,
+	} = useSelection<string>({
+		getKey: (id) => id,
+		viewKey: [type ?? "", language ?? "", sort].join("|"),
+	});
 
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -230,21 +244,6 @@ export default function AdminSubtitlesPage() {
 		onExternalChange: clearSelection,
 		value: q ?? "",
 	});
-	const sort = sortParam ?? "added";
-	// An external change of the type, language or sort (a pasted link,
-	// back/forward) starts a new result set just like the handlers below, so
-	// the picks are dropped when it moves. Page changes keep them; q has its
-	// own resync above.
-	const selectionViewKey = [type ?? "", language ?? "", sort].join("|");
-	const previousSelectionViewKey = useRef(selectionViewKey);
-
-	useEffect(() => {
-		if (previousSelectionViewKey.current !== selectionViewKey) {
-			previousSelectionViewKey.current = selectionViewKey;
-			setSelectedIds(new Set());
-		}
-	}, [selectionViewKey]);
-
 	const filters = { type, language, q: debouncedSearch.trim() || undefined };
 	const { data, isLoading, error, refetch } = useAdminSubtitles(page, 50, filters, sort);
 	const { data: embeddedData } = useAdminSubtitles(1, 1, { type: "embedded" });
@@ -305,31 +304,6 @@ export default function AdminSubtitlesPage() {
 		detach(navigate({ to: "/admin/subtitles/$id", params: { id }, search: { edit: true } }));
 	};
 
-	const toggleSelect = (id: string) => {
-		setSelectedIds((current) => {
-			const next = new Set(current);
-			if (next.has(id)) next.delete(id);
-			else next.add(id);
-
-			return next;
-		});
-	};
-
-	/** Selects every subtitle on the page, or clears them when they are all selected already. */
-	const toggleAllOnPage = () => {
-		const pageIds = subtitles.map((subtitle) => subtitle.id);
-		setSelectedIds((current) => {
-			const allSelected = pageIds.every((id) => current.has(id));
-			const next = new Set(current);
-			for (const id of pageIds) {
-				if (allSelected) next.delete(id);
-				else next.add(id);
-			}
-
-			return next;
-		});
-	};
-
 	const allOnPageSelected = subtitles.length > 0 && subtitles.every((subtitle) => selectedIds.has(subtitle.id));
 	const someOnPageSelected = subtitles.some((subtitle) => selectedIds.has(subtitle.id));
 
@@ -348,12 +322,7 @@ export default function AdminSubtitlesPage() {
 		if (pendingDeleteId === null) return;
 
 		await deleteMutation.mutateAsync(pendingDeleteId);
-		setSelectedIds((current) => {
-			const next = new Set(current);
-			next.delete(pendingDeleteId);
-
-			return next;
-		});
+		deselectKey(pendingDeleteId);
 	};
 
 	return (
@@ -396,7 +365,7 @@ export default function AdminSubtitlesPage() {
 					<AdminSelectAll
 						checked={allOnPageSelected}
 						indeterminate={someOnPageSelected && !allOnPageSelected}
-						onChange={() => toggleAllOnPage()}
+						onChange={() => toggleAllOnPage(subtitles.map((subtitle) => subtitle.id))}
 						label={m.admin_subtitles_select_page()}
 					/>
 				)}

@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
 	useAdminMediaFiles,
 	useAdminRefreshAllMediaFiles,
@@ -17,6 +17,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
+import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -27,28 +28,9 @@ import { MediaStats } from "./components/media-stats";
 import { TrickplayDeleteDescription } from "./components/trickplay-delete-description";
 
 type MediaFile = ReturnType<typeof useAdminMediaFiles>["mediaFiles"][number];
-type Selection = ReadonlyMap<string, string | null>;
-
-function toggleOne(current: Selection, id: string, episodeId: string | null): Selection {
-	const next = new Map(current);
-	if (next.has(id)) next.delete(id);
-	else next.set(id, episodeId);
-
-	return next;
-}
-
-function togglePage(current: Selection, mediaFiles: MediaFile[], allSelected: boolean): Selection {
-	const next = new Map(current);
-	for (const file of mediaFiles) {
-		if (allSelected) next.delete(file.id);
-		else next.set(file.id, file.episodeId ?? null);
-	}
-
-	return next;
-}
 
 function MediaSelectionBarView({
-	selection,
+	selectedIds,
 	selectedEpisodeIds,
 	pending,
 	onClear,
@@ -57,7 +39,7 @@ function MediaSelectionBarView({
 	onRemovePreviews,
 	onDelete,
 }: {
-	selection: Selection;
+	selectedIds: string[];
 	selectedEpisodeIds: string[];
 	pending: { refreshFiles: boolean; refreshEpisodes: boolean; removePreviews: boolean; deleteFiles: boolean };
 	onClear: () => void;
@@ -66,11 +48,9 @@ function MediaSelectionBarView({
 	onRemovePreviews: () => void;
 	onDelete: () => void;
 }) {
-	const selectedIds = [...selection.keys()];
-
 	return (
 		<AdminSelectionBar
-			countLabel={m.admin_media_selected_count({ count: selection.size })}
+			countLabel={m.admin_media_selected_count({ count: selectedIds.length })}
 			clearLabel={m.admin_media_clear_selection()}
 			onClear={onClear}
 		>
@@ -86,7 +66,7 @@ function MediaSelectionBarView({
 						{m.admin_media_remove_previews_selected()}
 					</Button>
 				}
-				title={m.admin_media_remove_previews_confirm_title({ count: selection.size })}
+				title={m.admin_media_remove_previews_confirm_title({ count: selectedIds.length })}
 				description={<TrickplayDeleteDescription mediaFileIds={selectedIds} />}
 				confirmLabel={m.admin_media_remove_previews_selected()}
 				onConfirm={onRemovePreviews}
@@ -97,7 +77,7 @@ function MediaSelectionBarView({
 						{m.admin_media_delete_selected()}
 					</Button>
 				}
-				title={m.admin_media_delete_selected_title({ count: selection.size })}
+				title={m.admin_media_delete_selected_title({ count: selectedIds.length })}
 				description={m.admin_media_delete_selected_description()}
 				confirmLabel={m.admin_media_delete_selected()}
 				onConfirm={onDelete}
@@ -113,9 +93,21 @@ export default function AdminMediaFilesPage() {
 	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
 	// A search, sort or library change starts a new result set and clears the picks, so a bulk action
 	// never touches files the current view no longer shows.
-	const [selection, setSelection] = useState<Selection>(() => new Map());
-	const selectedIds: ReadonlySet<string> = new Set(selection.keys());
-	const clearSelection = () => setSelection(new Map());
+	// An external change of the sort or library filter (a pasted link,
+	// back/forward) starts a new result set just like the handlers below, so
+	// the picks are dropped when it moves. Page changes keep them; q has its
+	// own resync below.
+	const {
+		clearSelection,
+		deselectKey,
+		selectedItems,
+		selectedKeys: selectedIds,
+		toggle,
+		toggleAllOnPage,
+	} = useSelection<MediaFile>({
+		getKey: (file) => file.id,
+		viewKey: `${search.libraryId ?? ""}|${search.sort ?? ""}`,
+	});
 
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -134,19 +126,6 @@ export default function AdminMediaFilesPage() {
 	});
 	// The builder the route loader prefetches with: same validated search, same params.
 	const { sortOption, page: currentPage, sortBy, sortOrder } = adminMediaFilesParamsFromSearch(search);
-	// An external change of the sort or library filter (a pasted link,
-	// back/forward) starts a new result set just like the handlers below, so
-	// the picks are dropped when it moves. Page changes keep them; q has its
-	// own resync above.
-	const selectionViewKey = `${search.libraryId ?? ""}|${search.sort ?? ""}`;
-	const previousSelectionViewKey = useRef(selectionViewKey);
-
-	useEffect(() => {
-		if (previousSelectionViewKey.current !== selectionViewKey) {
-			previousSelectionViewKey.current = selectionViewKey;
-			setSelection(new Map());
-		}
-	}, [selectionViewKey]);
 	const { hasPermission } = useViewer();
 	const canManageMedia = hasPermission("media.manage");
 
@@ -170,23 +149,20 @@ export default function AdminMediaFilesPage() {
 		});
 
 	const toggleSelect = (id: string) => {
-		const episodeId = mediaFiles.find((file) => file.id === id)?.episodeId ?? null;
-		setSelection((current) => toggleOne(current, id, episodeId));
+		const file = mediaFiles.find((candidate) => candidate.id === id);
+		if (file) toggle(file);
+		else if (selectedIds.has(id)) deselectKey(id);
 	};
 
-	/** Selects every file on the page, or clears them when they are all selected already. */
-	const toggleAllOnPage = () => {
-		const allSelected = mediaFiles.every((file) => selection.has(file.id));
-		setSelection((current) => togglePage(current, mediaFiles, allSelected));
-	};
-
-	const allOnPageSelected = mediaFiles.length > 0 && mediaFiles.every((file) => selection.has(file.id));
-	const someOnPageSelected = mediaFiles.some((file) => selection.has(file.id));
-	const selectedEpisodeIds = [...new Set([...selection.values()].filter((episodeId): episodeId is string => episodeId !== null))];
+	const allOnPageSelected = mediaFiles.length > 0 && mediaFiles.every((file) => selectedIds.has(file.id));
+	const someOnPageSelected = mediaFiles.some((file) => selectedIds.has(file.id));
+	const selectedEpisodeIds = [
+		...new Set(selectedItems.map((file) => file.episodeId).filter((episodeId): episodeId is string => episodeId !== null)),
+	];
 
 	const removeSelectedPreviews = async () => {
 		try {
-			await deleteTrickplayMany.mutateAsync([...selection.keys()]);
+			await deleteTrickplayMany.mutateAsync([...selectedIds]);
 			clearSelection();
 		} catch {
 			// Toast is handled by hook
@@ -195,7 +171,7 @@ export default function AdminMediaFilesPage() {
 
 	const refreshSelectedFiles = async () => {
 		try {
-			await bulkRefreshFiles.mutateAsync([...selection.keys()]);
+			await bulkRefreshFiles.mutateAsync([...selectedIds]);
 			clearSelection();
 		} catch {
 			// Toast is handled by hook
@@ -254,13 +230,13 @@ export default function AdminMediaFilesPage() {
 						<AdminSelectAll
 							checked={allOnPageSelected}
 							indeterminate={someOnPageSelected && !allOnPageSelected}
-							onChange={() => toggleAllOnPage()}
+							onChange={() => toggleAllOnPage(mediaFiles)}
 							label={m.admin_media_select_page()}
 						/>
 					)}
-					{selection.size > 0 && canManageMedia && (
+					{selectedIds.size > 0 && canManageMedia && (
 						<MediaSelectionBarView
-							selection={selection}
+							selectedIds={selectedItems.map((file) => file.id)}
 							selectedEpisodeIds={selectedEpisodeIds}
 							pending={{
 								refreshFiles: bulkRefreshFiles.isPending,
@@ -273,7 +249,7 @@ export default function AdminMediaFilesPage() {
 							onRefreshEpisodes={() => detach(refreshSelectedEpisodes())}
 							onRemovePreviews={() => detach(removeSelectedPreviews())}
 							onDelete={() => {
-								bulkDeleteFiles.deleteItems([...selection.keys()]);
+								bulkDeleteFiles.deleteItems([...selectedIds]);
 								clearSelection();
 							}}
 						/>

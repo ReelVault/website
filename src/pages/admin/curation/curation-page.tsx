@@ -1,7 +1,7 @@
 import type { CurationFinding, CurationItemResult } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { EyeOff, FileQuestion, Lock, LockOpen, RotateCcw, ScanSearch, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { buildBlockBody, buildIgnoreBody, findingKey, selectedPaths } from "@/client/curation-payloads";
 import { useCurationBlock, useCurationFindings, useCurationIgnore, useCurationRuns } from "@/client/hooks/use-admin-curation";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -52,23 +53,6 @@ function resolveSelectionInfo(selected: CurationFinding[]) {
 		canActOnSelection: selected.length > 0 && !mixedLibraries && selectionSource === "scan",
 		canIgnoreSelection: selected.length > 0 && !mixedLibraries && selectionSource !== undefined,
 	};
-}
-
-function toggleFindingIn(current: CurationFinding[], finding: CurationFinding): CurationFinding[] {
-	return current.some((item) => findingKey(item) === findingKey(finding))
-		? current.filter((item) => findingKey(item) !== findingKey(finding))
-		: [...current, finding];
-}
-
-function toggleAllFindings(current: CurationFinding[], pageItems: CurationFinding[], selected: CurationFinding[]): CurationFinding[] {
-	const allSelected = pageItems.length > 0 && pageItems.every((item) => selected.some((chosen) => findingKey(chosen) === findingKey(item)));
-	if (allSelected) {
-		const keys = new Set(pageItems.map((item) => findingKey(item)));
-
-		return current.filter((item) => !keys.has(findingKey(item)));
-	}
-
-	return [...current, ...pageItems.filter((item) => !current.some((chosen) => findingKey(chosen) === findingKey(item)))];
 }
 
 function CurationHeaderActions({ runs, decodeCheckLibraryIds }: { runs: CurationRuns; decodeCheckLibraryIds: string[] }) {
@@ -193,7 +177,7 @@ function CurationFindingsView({
 	hasData: boolean;
 	error: CurationFindingsState["error"];
 	items: CurationFinding[];
-	selected: Set<string>;
+	selected: ReadonlySet<string>;
 	page: number;
 	totalPages: number;
 	onToggle: (finding: CurationFinding) => void;
@@ -224,12 +208,29 @@ export default function CurationPage() {
 	// never touches findings the current view no longer shows. The open
 	// match/import panel belongs to the selection it was opened for, so it
 	// closes with it.
-	const [selected, setSelected] = useState<CurationFinding[]>([]);
 	const [activePanel, setActivePanel] = useState<"match" | "import" | null>(null);
-	const clearSelection = () => {
-		setSelected([]);
-		setActivePanel(null);
-	};
+	// An external change of the library, status, source, reason or blocked
+	// filter (a pasted link, back/forward) starts a new result set just like
+	// the handlers below, so the picks (and the panel) are dropped when it
+	// moves. Page changes keep them; q has its own resync below.
+	const {
+		clearSelection,
+		resetSelection,
+		selectedItems: selected,
+		selectedKeys,
+		toggle: toggleFinding,
+		toggleAllOnPage,
+	} = useSelection<CurationFinding>({
+		getKey: findingKey,
+		onClear: () => setActivePanel(null),
+		viewKey: [
+			search.libraryId ?? "",
+			search.status ?? "",
+			search.source ?? "",
+			search.reason ?? "",
+			search.blocked === undefined ? "" : String(search.blocked),
+		].join("|"),
+	});
 
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -246,27 +247,6 @@ export default function CurationPage() {
 		onExternalChange: clearSelection,
 		value: search.q ?? "",
 	});
-
-	// An external change of the library, status, source, reason or blocked
-	// filter (a pasted link, back/forward) starts a new result set just like
-	// the handlers below, so the picks are dropped when it moves. Page
-	// changes keep them; q has its own resync above.
-	const selectionViewKey = [
-		search.libraryId ?? "",
-		search.status ?? "",
-		search.source ?? "",
-		search.reason ?? "",
-		search.blocked === undefined ? "" : String(search.blocked),
-	].join("|");
-	const previousSelectionViewKey = useRef(selectionViewKey);
-
-	useEffect(() => {
-		if (previousSelectionViewKey.current !== selectionViewKey) {
-			previousSelectionViewKey.current = selectionViewKey;
-			setSelected([]);
-			setActivePanel(null);
-		}
-	}, [selectionViewKey]);
 
 	const filters = buildCurationFilters(search, debouncedQ);
 	const { data, isLoading, isError, error, refetch } = useCurationFindings(filters);
@@ -301,16 +281,10 @@ export default function CurationPage() {
 	const changePage = (page: number) => {
 		detach(navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }) }));
 	};
-	const toggleFinding = (finding: CurationFinding) => {
-		setSelected((current) => toggleFindingIn(current, finding));
-	};
-	const toggleAllOnPage = () => {
-		setSelected((current) => toggleAllFindings(current, data?.data ?? [], selected));
-	};
 	const applyBlock = async (blocked: boolean) => {
 		const response = await blockMutation.mutateAsync(buildBlockBody(selectionLibraryId, selectedPaths(selected), blocked, false));
 		setBlockResult(response.results);
-		setSelected([]);
+		resetSelection();
 	};
 	const applyIgnore = async (ignored: boolean) => {
 		if (selectionSource === undefined) return;
@@ -318,7 +292,7 @@ export default function CurationPage() {
 			buildIgnoreBody(selectionLibraryId, selectionSource, selectedPaths(selected), ignored),
 		);
 		setBlockResult(response.results);
-		setSelected([]);
+		resetSelection();
 	};
 
 	const togglePanel = (panel: "match" | "import") => {
@@ -359,7 +333,7 @@ export default function CurationPage() {
 				<CurationMatchPanel
 					key={`match:${selectionLibraryId}`}
 					selected={selected}
-					onApplied={() => setSelected([])}
+					onApplied={resetSelection}
 					onClose={() => setActivePanel(null)}
 				/>
 			)}
@@ -388,11 +362,11 @@ export default function CurationPage() {
 				hasData={data !== undefined}
 				error={error}
 				items={items}
-				selected={new Set(selected.map((item) => findingKey(item)))}
+				selected={selectedKeys}
 				page={search.page ?? 1}
 				totalPages={totalPages}
 				onToggle={toggleFinding}
-				onToggleAll={toggleAllOnPage}
+				onToggleAll={() => toggleAllOnPage(data?.data ?? [])}
 				onPageChange={changePage}
 				onRetry={() => detach(refetch())}
 			/>

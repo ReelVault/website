@@ -1,5 +1,4 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
 import {
 	type ADMIN_METADATA_SORTS,
 	type AdminMetadataBrowseFilters,
@@ -15,6 +14,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
+import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -49,24 +49,6 @@ function getSectionTitle(mediaFilter: MediaFilter, total: number): string {
 	}
 
 	return title;
-}
-
-function toggleOneId(current: ReadonlySet<string>, id: string): ReadonlySet<string> {
-	const next = new Set(current);
-	if (next.has(id)) next.delete(id);
-	else next.add(id);
-
-	return next;
-}
-
-function togglePageIds(current: ReadonlySet<string>, pageIds: string[], allSelected: boolean): ReadonlySet<string> {
-	const next = new Set(current);
-	for (const id of pageIds) {
-		if (allSelected) next.delete(id);
-		else next.add(id);
-	}
-
-	return next;
 }
 
 /** Titles named in the destructive dialog before the rest collapse into a count. */
@@ -164,8 +146,39 @@ export default function AdminMetadataPage() {
 	// it), but a filter change starts a new result set: picks from the previous
 	// set are cleared so a bulk action never touches titles the current filter
 	// no longer shows.
-	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const clearSelection = () => setSelectedIds(new Set());
+	// The builder the route loader prefetches with: same validated search, same params.
+	const {
+		page: currentPage,
+		mediaFilter,
+		typeFilter,
+		sort,
+		browse,
+		hasMediaFiles,
+		isLowConfidence,
+		isMissingTranslation,
+	} = adminMetadataParamsFromSearch(search);
+	// An external change of the result-set params (filter, type or any browse
+	// field — a pasted link, back/forward) starts a new result set just like
+	// the handler-driven changes clear the picks below, so the tuple is
+	// serialized explicitly and the selection dropped when it moves. Page and
+	// sort deliberately keep the picks; q has its own resync below.
+	const {
+		clearSelection,
+		selectedKeys: selectedIds,
+		toggle: toggleSelect,
+		toggleAllOnPage,
+	} = useSelection<string>({
+		getKey: (id) => id,
+		viewKey: [
+			mediaFilter,
+			typeFilter ?? "",
+			browse.yearFrom ?? "",
+			browse.yearTo ?? "",
+			browse.minMatchScore ?? "",
+			browse.startsWith ?? "",
+			browse.status ?? "",
+		].join("|"),
+	});
 
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
@@ -182,40 +195,6 @@ export default function AdminMetadataPage() {
 		onExternalChange: clearSelection,
 		value: search.q ?? "",
 	});
-	// The builder the route loader prefetches with: same validated search, same params.
-	const {
-		page: currentPage,
-		mediaFilter,
-		typeFilter,
-		sort,
-		browse,
-		hasMediaFiles,
-		isLowConfidence,
-		isMissingTranslation,
-	} = adminMetadataParamsFromSearch(search);
-	// An external change of the result-set params (filter, type or any browse
-	// field — a pasted link, back/forward) starts a new result set just like
-	// the handler-driven changes clear the picks above, so the tuple is
-	// serialized explicitly and the selection dropped when it moves. Page and
-	// sort deliberately keep the picks; q has its own resync above.
-	const selectionViewKey = [
-		mediaFilter,
-		typeFilter ?? "",
-		browse.yearFrom ?? "",
-		browse.yearTo ?? "",
-		browse.minMatchScore ?? "",
-		browse.startsWith ?? "",
-		browse.status ?? "",
-	].join("|");
-	const previousSelectionViewKey = useRef(selectionViewKey);
-
-	useEffect(() => {
-		if (previousSelectionViewKey.current !== selectionViewKey) {
-			previousSelectionViewKey.current = selectionViewKey;
-			setSelectedIds(new Set());
-		}
-	}, [selectionViewKey]);
-
 	const { hasPermission } = useViewer();
 	const canEditMetadata = hasPermission("metadata.edit");
 	const canDeleteMetadata = hasPermission("metadata.delete");
@@ -274,16 +253,6 @@ export default function AdminMetadataPage() {
 	const bulkDeleteMetadata = useBulkDeleteMetadata();
 	const allOnPageSelected = data.data.length > 0 && data.data.every((item) => selectedIds.has(item.id));
 	const someOnPageSelected = data.data.some((item) => selectedIds.has(item.id));
-
-	const toggleSelect = (id: string) => {
-		setSelectedIds((current) => toggleOneId(current, id));
-	};
-
-	/** Selects every title on the page, or clears them when they are all selected already. */
-	const toggleAllOnPage = () => {
-		const pageIds = data.data.map((item) => item.id);
-		setSelectedIds((current) => togglePageIds(current, pageIds, allOnPageSelected));
-	};
 
 	const refreshSelectedArtwork = async () => {
 		try {
@@ -369,7 +338,7 @@ export default function AdminMetadataPage() {
 							canEdit={canEditMetadata}
 							canDelete={canDeleteMetadata}
 							pending={{ refreshArtwork: bulkRefreshArtwork.isPending, delete: bulkDeleteMetadata.isPending }}
-							onToggleAll={toggleAllOnPage}
+							onToggleAll={() => toggleAllOnPage(data.data.map((item) => item.id))}
 							onClear={clearSelection}
 							onRefreshArtwork={() => detach(refreshSelectedArtwork())}
 							onDelete={() => {
