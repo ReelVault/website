@@ -105,36 +105,83 @@ function isRateLimitError(error: unknown): boolean {
 	return error instanceof ReelVaultError && error.status === 429;
 }
 
+/** An expired or refused session: every later title would get the same refusal, so the sweep stops at once. */
+function isAuthError(error: unknown): boolean {
+	return error instanceof ReelVaultError && (error.status === 401 || error.status === 403);
+}
+
+/**
+ * Consecutive queue failures that stop the sweep. Three in a row mean the
+ * server is unreachable or rejecting everything (the SDK already retries a
+ * 5xx per request), so firing one request per remaining title to the end of
+ * the catalog would only hammer it with the action button disabled. A
+ * success resets the count; isolated failures still count as failed and the
+ * sweep continues.
+ */
+const MAX_CONSECUTIVE_QUEUE_FAILURES = 3;
+
+interface MetadataRefreshQueueOutcome {
+	queued: number;
+	failed: number;
+	/** The title a 429 refused and every title after it in this batch (0 unless a 429 stopped the sweep). */
+	rateLimited: number;
+	/** Titles never attempted because an auth refusal or the failure budget stopped the sweep. */
+	notAttempted: number;
+	/** Whether a stop condition fired, even when it fired on the batch's last title. */
+	stopped: boolean;
+	/** Trailing consecutive failures, carried across catalog pages by refresh-all. */
+	consecutiveFailures: number;
+}
+
 /**
  * Queues a full refresh (`scope: "all"`) per title, one after another. The 1.7
  * contract has no bulk or refresh-all route (the SDK's compat trio is gone), so
  * this fans out over the per-title refresh the SDK documents for a batch; the
  * server dedupes each title onto its active refresh. A title that cannot be
- * queued counts as failed and the sweep continues — except the first 429,
- * which stops the sweep: the title it refused and every title not yet
- * attempted are reported separately as `rateLimited`, never as failed.
+ * queued counts as failed and the sweep continues, with three stop conditions:
+ * the first 429 (the refused title and the unattempted rest are reported as
+ * `rateLimited`, never as failed), an auth refusal 401/403 (stops at once),
+ * and `MAX_CONSECUTIVE_QUEUE_FAILURES` failures in a row. The last two report
+ * the titles they never attempted as `notAttempted`, so
+ * queued + failed + rateLimited + notAttempted always accounts for the batch.
  * Sequential on purpose: the per-title route carries a small per-user request
  * budget, so firing the whole sweep at once would only earn failures (the
  * bulk-artwork queue below paces the same way).
  */
-async function queueMetadataRefreshes(metadataIds: readonly string[]): Promise<{ queued: number; failed: number; rateLimited: number }> {
+async function queueMetadataRefreshes(
+	metadataIds: readonly string[],
+	initialConsecutiveFailures = 0,
+): Promise<MetadataRefreshQueueOutcome> {
 	let queued = 0;
 	let failed = 0;
+	let consecutiveFailures = initialConsecutiveFailures;
 
 	for (const [index, id] of metadataIds.entries()) {
 		try {
 			await reelvault.metadata.refresh(id, { scope: "all" });
 			queued += 1;
+			consecutiveFailures = 0;
 		} catch (error) {
 			if (isRateLimitError(error)) {
-				return { queued, failed, rateLimited: metadataIds.length - index };
+				return { queued, failed, rateLimited: metadataIds.length - index, notAttempted: 0, stopped: true, consecutiveFailures };
 			}
 
 			failed += 1;
+			consecutiveFailures += 1;
+			if (isAuthError(error) || consecutiveFailures >= MAX_CONSECUTIVE_QUEUE_FAILURES) {
+				return {
+					queued,
+					failed,
+					rateLimited: 0,
+					notAttempted: metadataIds.length - index - 1,
+					stopped: true,
+					consecutiveFailures,
+				};
+			}
 		}
 	}
 
-	return { queued, failed, rateLimited: 0 };
+	return { queued, failed, rateLimited: 0, notAttempted: 0, stopped: false, consecutiveFailures };
 }
 
 /**
@@ -257,6 +304,9 @@ export function useAdminMetadata(
 			let queued = 0;
 			let failed = 0;
 			let rateLimited = 0;
+			let notAttempted = 0;
+			let consecutiveFailures = 0;
+			let fetchedIds = 0;
 			let incomplete = false;
 			let page = 1;
 			let totalPages = 1;
@@ -267,22 +317,40 @@ export function useAdminMetadata(
 					break;
 				}
 				totalPages = response.totalPages;
-				const outcome = await queueMetadataRefreshes(response.data.map((item) => item.id));
+				fetchedIds += response.data.length;
+				const outcome = await queueMetadataRefreshes(
+					response.data.map((item) => item.id),
+					consecutiveFailures,
+				);
 				queued += outcome.queued;
 				failed += outcome.failed;
-				if (outcome.rateLimited > 0) {
-					rateLimited = outcome.rateLimited;
+				consecutiveFailures = outcome.consecutiveFailures;
+				if (outcome.stopped) {
+					// The stopped page's remainder is in the outcome; the titles on
+					// the pages never read are the rest of the catalog (`total`
+					// minus the ids fetched so far), so the report accounts for
+					// every title instead of only the current page.
+					// `total` is null on cursor-shaped pages; this sweep pages by
+					// offset, but an absent total must not invent later titles.
+					const laterTitles = Math.max(0, (response.total ?? fetchedIds) - fetchedIds);
+					if (outcome.rateLimited > 0) {
+						rateLimited = outcome.rateLimited + laterTitles;
+					} else {
+						notAttempted = outcome.notAttempted + laterTitles;
+					}
 					break;
 				}
 
 				page += 1;
 			}
 
-			return { queued, failed, rateLimited, incomplete };
+			return { queued, failed, rateLimited, notAttempted, incomplete };
 		},
-		onSuccess: async ({ queued, failed, rateLimited, incomplete }) => {
+		onSuccess: async ({ queued, failed, rateLimited, notAttempted, incomplete }) => {
 			if (rateLimited > 0) {
 				toast.error(m.admin_bulk_metadata_rate_limited({ queued, failed }));
+			} else if (notAttempted > 0) {
+				toast.error(m.admin_bulk_metadata_stopped_early({ queued, failed, notAttempted }));
 			} else if (incomplete) {
 				toast.error(m.admin_bulk_metadata_incomplete({ queued, failed }));
 			} else if (failed > 0) {
@@ -328,14 +396,18 @@ export function useAdminMetadata(
 			}
 
 			if (ids.length === 0) {
-				return { queued: 0, failed: 0, rateLimited: 0 };
+				return { queued: 0, failed: 0, rateLimited: 0, notAttempted: 0 };
 			}
 
-			return await queueMetadataRefreshes(ids.slice(0, MAX_IDS));
+			const outcome = await queueMetadataRefreshes(ids.slice(0, MAX_IDS));
+
+			return { queued: outcome.queued, failed: outcome.failed, rateLimited: outcome.rateLimited, notAttempted: outcome.notAttempted };
 		},
-		onSuccess: async ({ queued, failed, rateLimited }) => {
+		onSuccess: async ({ queued, failed, rateLimited, notAttempted }) => {
 			if (rateLimited > 0) {
 				toast.error(m.admin_bulk_metadata_rate_limited({ queued, failed }));
+			} else if (notAttempted > 0) {
+				toast.error(m.admin_bulk_metadata_stopped_early({ queued, failed, notAttempted }));
 			} else if (queued === 0 && failed === 0) {
 				toast.success(m.hooks_metadata_no_missing_translations());
 			} else if (failed > 0) {

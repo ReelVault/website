@@ -17,8 +17,10 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 - The viewer is composed from separate resources (there is no bootstrap route since 1.7): the public
   bare `GET /server` (no `include=capabilities` — capabilities come from `/me/permissions`),
   `GET /setup` and `GET /announcement` are read first; when setup is complete and a session may
-  exist, `GET /me`, `GET /me/permissions`, `GET /me/navigation` and
-  `GET /me/profiles/:id/preferences` follow. Anonymous callers get `session: null`.
+  exist, `GET /me`, `GET /me/permissions` and `GET /me/navigation` follow. Anonymous callers get
+  `session: null`. Profile preferences are not part of the viewer — neither `GET /me` nor the
+  session carries them; they load lazily through `useProfilePreferences()`
+  (`src/client/hooks/use-profiles.ts`) when a screen needs them.
 - Guards, nav and page visibility read `session.permissions` (via `hasPermission`) and
   `navigation`; route ids are mapped to local paths by the shell. See `src/utils/viewer-navigation.ts`.
   Admin access is `hasPermission("admin.access")` from `useViewer()` / `useMePermissions()`

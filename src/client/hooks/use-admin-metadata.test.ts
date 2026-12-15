@@ -31,6 +31,8 @@ const operationPollIds: string[] = [];
 const operationStatusById = new Map<string, WorkerOperation["status"]>();
 const refreshQueueFailures = new Set<string>();
 const refreshRateLimited = new Set<string>();
+const refreshAuthFailures = new Set<string>();
+const refreshServerFailures = new Set<string>();
 const metadataGetAllCalls: unknown[] = [];
 const refreshCalls: string[] = [];
 const refreshBodies: unknown[] = [];
@@ -82,6 +84,9 @@ await mockClientResource({
 			refreshBodies.push(body);
 			if (refreshGate) await refreshGate;
 			if (refreshRateLimited.has(metadataId)) throw new ReelVaultError(429, "Too Many Requests", {}, "https://reelvault.test/v1/metadata");
+			if (refreshAuthFailures.has(metadataId)) throw new ReelVaultError(401, "Unauthorized", {}, "https://reelvault.test/v1/metadata");
+			if (refreshServerFailures.has(metadataId))
+				throw new ReelVaultError(500, "Internal Server Error", {}, "https://reelvault.test/v1/metadata");
 			if (refreshQueueFailures.has(metadataId)) throw new Error("queue failed");
 
 			return { success: true, operationId: `op-${metadataId}`, status: "pending" as const };
@@ -96,7 +101,8 @@ await mockClientResource({
 
 				return Promise.resolve({
 					data: (metadataListPages[pageNumber] ?? []).map((id) => ({ id })),
-					total: metadataListTotalPages,
+					// The real envelope's total counts every title, not pages.
+					total: Object.values(metadataListPages).reduce((sum, ids) => sum + ids.length, 0),
 					page: pageNumber,
 					limit: 500,
 					totalPages: metadataListTotalPages,
@@ -132,6 +138,8 @@ beforeEach(() => {
 	operationStatusById.clear();
 	refreshQueueFailures.clear();
 	refreshRateLimited.clear();
+	refreshAuthFailures.clear();
+	refreshServerFailures.clear();
 	metadataListFailPages.clear();
 	refreshCalls.length = 0;
 	refreshBodies.length = 0;
@@ -292,7 +300,9 @@ describe("bulk artwork refresh completion", () => {
  * catalog, refresh-flagged takes the flagged subset. A title that cannot be
  * queued is counted in the partial-failure toast, never silently dropped.
  * The first 429 stops the sweep and the unqueued remainder is reported as
- * rate-limited, not failed; a catalog page that fails to load mid-sweep
+ * rate-limited, not failed; an auth refusal or three consecutive failures
+ * stop it too, with the unattempted titles (later catalog pages included)
+ * reported as not attempted; a catalog page that fails to load mid-sweep
  * reports the titles queued so far instead of losing them.
  */
 describe("bulk metadata refresh queueing", () => {
@@ -309,7 +319,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshAllMetadata();
 		});
 
-		expect(outcome).toEqual({ queued: 3, failed: 0, rateLimited: 0, incomplete: false });
+		expect(outcome).toEqual({ queued: 3, failed: 0, rateLimited: 0, notAttempted: 0, incomplete: false });
 		const idReads = metadataGetAllCalls.filter((query) => (query as { fields?: unknown }).fields === "id");
 		expect(idReads.map((query) => (query as { page?: unknown }).page)).toEqual([1, 2]);
 		expect(idReads.map((query) => (query as { limit?: unknown }).limit)).toEqual([500, 500]);
@@ -330,7 +340,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshAllMetadata();
 		});
 
-		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0, incomplete: false });
+		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0, notAttempted: 0, incomplete: false });
 		expect(refreshCalls).toEqual([]);
 		expect(toasts.some((entry) => entry.level === "info")).toBe(true);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(false);
@@ -351,7 +361,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshMissingTranslations();
 		});
 
-		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0 });
+		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0, notAttempted: 0 });
 		expect(refreshCalls).toEqual(["m1", "m2"]);
 		expect(refreshBodies).toEqual([{ scope: "all" }, { scope: "all" }]);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(true);
@@ -369,7 +379,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshMissingTranslations();
 		});
 
-		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0 });
+		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0, notAttempted: 0 });
 		expect(refreshCalls).toEqual([]);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(true);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(false);
@@ -389,7 +399,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshMissingTranslations();
 		});
 
-		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0 });
+		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0, notAttempted: 0 });
 		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
@@ -409,7 +419,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshAllMetadata();
 		});
 
-		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0, incomplete: false });
+		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0, notAttempted: 0, incomplete: false });
 		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
@@ -430,12 +440,141 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshAllMetadata();
 		});
 
-		expect(outcome).toEqual({ queued: 1, failed: 0, rateLimited: 2, incomplete: false });
+		expect(outcome).toEqual({ queued: 1, failed: 0, rateLimited: 2, notAttempted: 0, incomplete: false });
 		// m3 is never attempted: the sweep stopped at the refused title.
 		expect(refreshCalls).toEqual(["m1", "m2"]);
 		expect(toasts.some((entry) => entry.level === "error" && entry.message.includes("Rate limit reached"))).toBe(true);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
 		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.all });
+		unmount();
+	});
+
+	test("an auth refusal stops the sweep at once and the rest is not attempted, not failed", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3", "m4"] };
+		metadataListTotalPages = 1;
+		refreshAuthFailures.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshMissingTranslations>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshMissingTranslations();
+		});
+
+		// m3 and m4 are never attempted: an expired session must not be retried title by title.
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(outcome).toEqual({ queued: 1, failed: 1, rateLimited: 0, notAttempted: 2 });
+		expect(toasts.some((entry) => entry.level === "error" && entry.message.includes("not attempted"))).toBe(true);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		unmount();
+	});
+
+	test("three consecutive server failures stop the sweep; successes reset the count", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3", "m4", "m5", "m6"] };
+		metadataListTotalPages = 1;
+		refreshServerFailures.add("m1");
+		refreshServerFailures.add("m2");
+		refreshServerFailures.add("m3");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
+		expect(outcome).toEqual({ queued: 0, failed: 3, rateLimited: 0, notAttempted: 3, incomplete: false });
+		expect(toasts.some((entry) => entry.level === "error" && entry.message.includes("not attempted"))).toBe(true);
+		unmount();
+	});
+
+	test("isolated failures separated by successes never stop the sweep", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3", "m4", "m5", "m6"] };
+		metadataListTotalPages = 1;
+		for (const id of ["m1", "m2", "m4", "m5"]) refreshServerFailures.add(id);
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2", "m3", "m4", "m5", "m6"]);
+		expect(outcome).toEqual({ queued: 2, failed: 4, rateLimited: 0, notAttempted: 0, incomplete: false });
+		unmount();
+	});
+
+	test("the consecutive-failure count carries across catalog pages", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3", "m4", "m5"] };
+		metadataListTotalPages = 2;
+		refreshServerFailures.add("m1");
+		refreshServerFailures.add("m2");
+		refreshServerFailures.add("m3");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
+		// m4 and m5 sit on the second page and were never attempted.
+		expect(outcome).toEqual({ queued: 0, failed: 3, rateLimited: 0, notAttempted: 2, incomplete: false });
+		unmount();
+	});
+
+	test("a rate limit on an early page reports the remainder of every later page too", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3", "m4"], 3: ["m5"] };
+		metadataListTotalPages = 3;
+		refreshRateLimited.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		// The refused m2 plus the three titles on the later pages.
+		expect(outcome).toEqual({ queued: 1, failed: 0, rateLimited: 4, notAttempted: 0, incomplete: false });
+		unmount();
+	});
+
+	test("an auth refusal on an early page reports the titles on every later page as not attempted", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3", "m4"], 3: ["m5"] };
+		metadataListTotalPages = 3;
+		refreshAuthFailures.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(outcome).toEqual({ queued: 1, failed: 1, rateLimited: 0, notAttempted: 3, incomplete: false });
+		unmount();
+	});
+
+	test("an auth refusal on a page's last title still stops before the next page", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3"] };
+		metadataListTotalPages = 2;
+		refreshAuthFailures.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(outcome).toEqual({ queued: 1, failed: 1, rateLimited: 0, notAttempted: 1, incomplete: false });
 		unmount();
 	});
 
@@ -452,7 +591,7 @@ describe("bulk metadata refresh queueing", () => {
 			outcome = await result.current.refreshAllMetadata();
 		});
 
-		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0, incomplete: true });
+		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0, notAttempted: 0, incomplete: true });
 		expect(refreshCalls).toEqual(["m1", "m2"]);
 		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
 		expect(toasts.some((entry) => entry.level === "success")).toBe(false);

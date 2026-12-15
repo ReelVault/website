@@ -212,6 +212,7 @@
 	"admin_bulk_refresh_partial": "{succeeded} actualisés, {failed} en échec.",
 	"admin_bulk_metadata_queued_partial": "{queued} titres mis en file, {failed} en échec.",
 	"admin_bulk_metadata_rate_limited": "{queued} titres mis en file, {failed} en échec. Limite atteinte — réessayez dans une minute.",
+	"admin_bulk_metadata_stopped_early": "{queued} titres mis en file, {failed} en échec. Arrêt anticipé — {notAttempted} titres non tentés.",
 	"admin_bulk_metadata_incomplete": "{queued} titres mis en file, {failed} en échec. Le catalogue n'a pas pu être chargé complètement.",
 	"admin_bulk_metadata_no_titles": "Aucun titre à actualiser.",
 	"admin_checking_live_activity": "Vérification de l’activité en direct du serveur…",

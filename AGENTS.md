@@ -129,7 +129,7 @@ The server owns permissions, capabilities, state and actions; the website render
 them. See the `rv-frontend-data-only` skill.
 
 - Authorization/navigation from the viewer provider (`/server`, `/setup`, `/announcement` + `/me`, `/me/permissions`, `/me/navigation`:
-  `permissions`, `capabilities`, `navigation`, preferences). No `role === "admin"`
+  `permissions`, `capabilities`, `navigation`). No `role === "admin"`
   checks outside the viewer, no local permission rules.
 - Render server `state` and `actions` (`allowed`, `reason?`); disable/explain from
   those fields, not from a role or guess.
