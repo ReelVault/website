@@ -1,8 +1,9 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import type { WorkerOperation } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
-import { adminKeys } from "@/client/utils/query-keys";
+import { adminKeys, metadataKeys } from "@/client/utils/query-keys";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
@@ -29,8 +30,13 @@ let operationUnreachable = false;
 const operationPollIds: string[] = [];
 const operationStatusById = new Map<string, WorkerOperation["status"]>();
 const refreshQueueFailures = new Set<string>();
+const refreshRateLimited = new Set<string>();
 const metadataGetAllCalls: unknown[] = [];
 const refreshCalls: string[] = [];
+const refreshBodies: unknown[] = [];
+let metadataListPages: Record<number, string[]> | null = null;
+let metadataListTotalPages = 0;
+const metadataListFailPages = new Set<number>();
 let refreshGate: Promise<void> | null = null;
 let releaseRefreshGate: (() => void) | null = null;
 
@@ -71,15 +77,31 @@ await mockClientResource({
 		},
 	},
 	metadata: {
-		refresh: async (metadataId: string) => {
+		refresh: async (metadataId: string, body?: unknown) => {
 			refreshCalls.push(metadataId);
+			refreshBodies.push(body);
 			if (refreshGate) await refreshGate;
+			if (refreshRateLimited.has(metadataId)) throw new ReelVaultError(429, "Too Many Requests", {}, "https://reelvault.test/v1/metadata");
 			if (refreshQueueFailures.has(metadataId)) throw new Error("queue failed");
 
 			return { success: true, operationId: `op-${metadataId}`, status: "pending" as const };
 		},
 		list: (query: unknown) => {
 			metadataGetAllCalls.push(query);
+
+			if (metadataListPages) {
+				const pageValue = (query as { page?: unknown }).page;
+				const pageNumber = typeof pageValue === "number" ? pageValue : 1;
+				if (metadataListFailPages.has(pageNumber)) return Promise.reject(new Error("catalog page failed"));
+
+				return Promise.resolve({
+					data: (metadataListPages[pageNumber] ?? []).map((id) => ({ id })),
+					total: metadataListTotalPages,
+					page: pageNumber,
+					limit: 500,
+					totalPages: metadataListTotalPages,
+				});
+			}
 
 			return Promise.resolve({ data: [], total: 0, page: 1, limit: 20, totalPages: 0 });
 		},
@@ -109,7 +131,12 @@ beforeEach(() => {
 	operationPollIds.length = 0;
 	operationStatusById.clear();
 	refreshQueueFailures.clear();
+	refreshRateLimited.clear();
+	metadataListFailPages.clear();
 	refreshCalls.length = 0;
+	refreshBodies.length = 0;
+	metadataListPages = null;
+	metadataListTotalPages = 0;
 	refreshGate = null;
 	releaseRefreshGate = null;
 	metadataGetAllCalls.length = 0;
@@ -255,6 +282,181 @@ describe("bulk artwork refresh completion", () => {
 		});
 
 		expect(outcome).toEqual({ succeeded: 1, failed: 1 });
+		unmount();
+	});
+});
+
+/**
+ * The 1.7 contract has no bulk or refresh-all route, so the header actions fan
+ * out over the per-title refresh (`scope: "all"`): refresh-all pages the whole
+ * catalog, refresh-flagged takes the flagged subset. A title that cannot be
+ * queued is counted in the partial-failure toast, never silently dropped.
+ * The first 429 stops the sweep and the unqueued remainder is reported as
+ * rate-limited, not failed; a catalog page that fails to load mid-sweep
+ * reports the titles queued so far instead of losing them.
+ */
+describe("bulk metadata refresh queueing", () => {
+	test("refresh-all queues a full refresh for every title across catalog pages", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3"] };
+		metadataListTotalPages = 2;
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		metadataGetAllCalls.length = 0;
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(outcome).toEqual({ queued: 3, failed: 0, rateLimited: 0, incomplete: false });
+		const idReads = metadataGetAllCalls.filter((query) => (query as { fields?: unknown }).fields === "id");
+		expect(idReads.map((query) => (query as { page?: unknown }).page)).toEqual([1, 2]);
+		expect(idReads.map((query) => (query as { limit?: unknown }).limit)).toEqual([500, 500]);
+		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
+		expect(refreshBodies).toEqual([{ scope: "all" }, { scope: "all" }, { scope: "all" }]);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(true);
+		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.all });
+		unmount();
+	});
+
+	test("refresh-all on an empty catalog queues nothing and informs instead of erroring", async () => {
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0, incomplete: false });
+		expect(refreshCalls).toEqual([]);
+		expect(toasts.some((entry) => entry.level === "info")).toBe(true);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(false);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		expect(invalidations).not.toHaveBeenCalledWith({ queryKey: metadataKeys.all });
+		unmount();
+	});
+
+	test("refresh-flagged queues a full refresh for the flagged titles", async () => {
+		metadataListPages = { 1: ["m1", "m2"] };
+		metadataListTotalPages = 1;
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshMissingTranslations>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshMissingTranslations();
+		});
+
+		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0 });
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(refreshBodies).toEqual([{ scope: "all" }, { scope: "all" }]);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(true);
+		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.adminAll() });
+		unmount();
+	});
+
+	test("refresh-flagged with no flagged titles queues nothing and says so", async () => {
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshMissingTranslations>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshMissingTranslations();
+		});
+
+		expect(outcome).toEqual({ queued: 0, failed: 0, rateLimited: 0 });
+		expect(refreshCalls).toEqual([]);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(true);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(false);
+		expect(invalidations).not.toHaveBeenCalledWith({ queryKey: metadataKeys.adminAll() });
+		unmount();
+	});
+
+	test("a title that cannot be queued is counted failed while the rest still queue", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3"] };
+		metadataListTotalPages = 1;
+		refreshQueueFailures.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshMissingTranslations>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshMissingTranslations();
+		});
+
+		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0 });
+		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		unmount();
+	});
+
+	test("refresh-all counts a title that cannot be queued as failed and still invalidates", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3"] };
+		metadataListTotalPages = 1;
+		refreshQueueFailures.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(outcome).toEqual({ queued: 2, failed: 1, rateLimited: 0, incomplete: false });
+		expect(refreshCalls).toEqual(["m1", "m2", "m3"]);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.all });
+		unmount();
+	});
+
+	test("the first rate limit stops the sweep and the unqueued rest is rate-limited, not failed", async () => {
+		metadataListPages = { 1: ["m1", "m2", "m3"] };
+		metadataListTotalPages = 1;
+		refreshRateLimited.add("m2");
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(outcome).toEqual({ queued: 1, failed: 0, rateLimited: 2, incomplete: false });
+		// m3 is never attempted: the sweep stopped at the refused title.
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(toasts.some((entry) => entry.level === "error" && entry.message.includes("Rate limit reached"))).toBe(true);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.all });
+		unmount();
+	});
+
+	test("refresh-all reports the queued titles when a later catalog page fails to load", async () => {
+		metadataListPages = { 1: ["m1", "m2"], 2: ["m3"] };
+		metadataListTotalPages = 2;
+		metadataListFailPages.add(2);
+		const { result, unmount } = renderHook(() => useAdminMetadata(1, 20, ""), { wrapper });
+		await waitFor(() => expect(result.current.hasData).toBe(true));
+		const invalidations = spyOn(queryClient, "invalidateQueries");
+
+		let outcome: Awaited<ReturnType<typeof result.current.refreshAllMetadata>> | undefined;
+		await act(async () => {
+			outcome = await result.current.refreshAllMetadata();
+		});
+
+		expect(outcome).toEqual({ queued: 2, failed: 0, rateLimited: 0, incomplete: true });
+		expect(refreshCalls).toEqual(["m1", "m2"]);
+		expect(toasts.some((entry) => entry.level === "error")).toBe(true);
+		expect(toasts.some((entry) => entry.level === "success")).toBe(false);
+		expect(invalidations).toHaveBeenCalledWith({ queryKey: metadataKeys.all });
 		unmount();
 	});
 });

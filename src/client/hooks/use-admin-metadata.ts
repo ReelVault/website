@@ -1,3 +1,4 @@
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
@@ -99,6 +100,59 @@ export function useMetadataStatuses() {
 	});
 }
 
+/** The per-title refresh route's budget is spent: queued titles stay queued, the rest wait for the next window. */
+function isRateLimitError(error: unknown): boolean {
+	return error instanceof ReelVaultError && error.status === 429;
+}
+
+/**
+ * Queues a full refresh (`scope: "all"`) per title, one after another. The 1.7
+ * contract has no bulk or refresh-all route (the SDK's compat trio is gone), so
+ * this fans out over the per-title refresh the SDK documents for a batch; the
+ * server dedupes each title onto its active refresh. A title that cannot be
+ * queued counts as failed and the sweep continues — except the first 429,
+ * which stops the sweep: the title it refused and every title not yet
+ * attempted are reported separately as `rateLimited`, never as failed.
+ * Sequential on purpose: the per-title route carries a small per-user request
+ * budget, so firing the whole sweep at once would only earn failures (the
+ * bulk-artwork queue below paces the same way).
+ */
+async function queueMetadataRefreshes(metadataIds: readonly string[]): Promise<{ queued: number; failed: number; rateLimited: number }> {
+	let queued = 0;
+	let failed = 0;
+
+	for (const [index, id] of metadataIds.entries()) {
+		try {
+			await reelvault.metadata.refresh(id, { scope: "all" });
+			queued += 1;
+		} catch (error) {
+			if (isRateLimitError(error)) {
+				return { queued, failed, rateLimited: metadataIds.length - index };
+			}
+
+			failed += 1;
+		}
+	}
+
+	return { queued, failed, rateLimited: 0 };
+}
+
+/**
+ * Reads one page of catalog ids for the refresh-all sweep. A failed read with
+ * nothing queued yet rethrows (the mutation error path reports it); a failed
+ * read after some titles queued returns null so the sweep stops and reports
+ * the partial counts instead of losing them with a rejected mutation.
+ */
+async function readCatalogIdPage(page: number, hasQueuedTitles: boolean) {
+	try {
+		return await reelvault.metadata.list({ fields: "id", limit: 500, page });
+	} catch (error) {
+		if (!hasQueuedTitles) throw error;
+
+		return null;
+	}
+}
+
 export function useAdminMetadata(
 	currentPage: number,
 	pageSize: number,
@@ -198,10 +252,48 @@ export function useAdminMetadata(
 
 	const refreshAllMetadataMutation = useMutation({
 		mutationFn: async () => {
-			return await reelvault.admin.sidecars.refreshAllMetadata();
+			// No refresh-all route in 1.7: page the catalog ids (500 at a time) and
+			// queue each title as its page arrives instead of holding every id first.
+			let queued = 0;
+			let failed = 0;
+			let rateLimited = 0;
+			let incomplete = false;
+			let page = 1;
+			let totalPages = 1;
+			while (page <= totalPages) {
+				const response = await readCatalogIdPage(page, queued > 0 || failed > 0);
+				if (!response) {
+					incomplete = true;
+					break;
+				}
+				totalPages = response.totalPages;
+				const outcome = await queueMetadataRefreshes(response.data.map((item) => item.id));
+				queued += outcome.queued;
+				failed += outcome.failed;
+				if (outcome.rateLimited > 0) {
+					rateLimited = outcome.rateLimited;
+					break;
+				}
+
+				page += 1;
+			}
+
+			return { queued, failed, rateLimited, incomplete };
 		},
-		onSuccess: async () => {
-			toast.success(m.toast_artwork_job_scheduled());
+		onSuccess: async ({ queued, failed, rateLimited, incomplete }) => {
+			if (rateLimited > 0) {
+				toast.error(m.admin_bulk_metadata_rate_limited({ queued, failed }));
+			} else if (incomplete) {
+				toast.error(m.admin_bulk_metadata_incomplete({ queued, failed }));
+			} else if (failed > 0) {
+				toast.error(m.admin_bulk_metadata_queued_partial({ queued, failed }));
+			} else if (queued > 0) {
+				toast.success(m.toast_artwork_job_scheduled());
+			} else {
+				toast.info(m.admin_bulk_metadata_no_titles());
+			}
+
+			if (queued === 0) return;
 			// Refresh-all rewrites every title by definition, so the domain-wide
 			// invalidation is the correct scope here (unlike per-title refreshes).
 			await queryClient.invalidateQueries({ queryKey: metadataKeys.all });
@@ -214,9 +306,10 @@ export function useAdminMetadata(
 
 	// Refreshes every title matching the missing-translation filter — the admin
 	// repairs exactly the flagged subset instead of sweeping the whole catalog.
-	// The list endpoint caps at 500/page (the server pagination max), so the
-	// 1000-id batch takes at most 2 requests; anything past the batch cap stays
-	// flagged and a later run picks it up.
+	// The list endpoint caps at 500/page (the server pagination max), so fetching
+	// the 1000-id batch takes at most 2 list requests; anything past the batch cap
+	// stays flagged and a later run picks it up. The titles are then queued one
+	// by one (see `queueMetadataRefreshes`).
 	const refreshMissingTranslationsMutation = useMutation({
 		mutationFn: async () => {
 			const MAX_IDS = 1000;
@@ -235,19 +328,25 @@ export function useAdminMetadata(
 			}
 
 			if (ids.length === 0) {
-				return { operationId: "" };
+				return { queued: 0, failed: 0, rateLimited: 0 };
 			}
 
-			return await reelvault.admin.sidecars.bulkRefreshMetadata(ids.slice(0, MAX_IDS));
+			return await queueMetadataRefreshes(ids.slice(0, MAX_IDS));
 		},
-		onSuccess: async (result) => {
-			if (result.operationId) {
-				toast.success(m.toast_metadata_refresh_scheduled());
-			} else {
+		onSuccess: async ({ queued, failed, rateLimited }) => {
+			if (rateLimited > 0) {
+				toast.error(m.admin_bulk_metadata_rate_limited({ queued, failed }));
+			} else if (queued === 0 && failed === 0) {
 				toast.success(m.hooks_metadata_no_missing_translations());
+			} else if (failed > 0) {
+				toast.error(m.admin_bulk_metadata_queued_partial({ queued, failed }));
+			} else {
+				toast.success(m.toast_metadata_refresh_scheduled());
 			}
 
-			await queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() });
+			if (queued > 0) {
+				await queryClient.invalidateQueries({ queryKey: metadataKeys.adminAll() });
+			}
 		},
 		onError: (error) => {
 			console.error("Failed to queue missing-translation refresh", error);
