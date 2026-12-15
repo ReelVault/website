@@ -2,7 +2,7 @@ import type { MediaMarker } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { MARKERS_PAGE_SIZE, useAdminMediaMarkers, useImportAdminMarkers } from "@/client/hooks/use-admin-markers";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
@@ -10,7 +10,7 @@ import { useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { adminKeys } from "@/client/utils/query-keys";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -33,48 +33,19 @@ export default function AdminMediaMarkersPage() {
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
 	// keystroke. External URL changes resync the input.
-	const urlSearch = searchParams.q ?? "";
-	const [search, setSearch] = useState(urlSearch);
-	const lastWrittenSearch = useRef(urlSearch);
-	// Bumped by the resync effect in the same batch as setSearch: the commit
-	// carrying an external value primes the debounced copy with it, so the
-	// results follow the URL immediately instead of trailing the debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
-
-	useEffect(() => {
-		if (urlSearch !== lastWrittenSearch.current) {
-			lastWrittenSearch.current = urlSearch;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setSearch(urlSearch);
-		}
-	}, [urlSearch]);
+	const {
+		debouncedValue: debouncedSearch,
+		inputValue: search,
+		setInputValue: setSearch,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 300,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next }), replace: true })),
+		value: searchParams.q ?? "",
+	});
 
 	const typeFilter = searchParams.type ?? "all";
 	const sourceFilter = searchParams.source ?? "all";
-	const debouncedSearch = useDebounce({ value: search, delay: 300, primeKey: resyncPrimeKey });
-
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedSearch !== search) return;
-
-		const next = debouncedSearch || undefined;
-		if (next !== (urlSearch || undefined)) {
-			lastWrittenSearch.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next }), replace: true }));
-		}
-	}, [debouncedSearch, navigate, search, urlSearch]);
 
 	// A new text query starts again at the first page of its results (local
 	// state, so this stays free); the URL write follows on the debounced copy.

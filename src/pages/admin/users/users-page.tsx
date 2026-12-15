@@ -7,7 +7,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { SkeletonList } from "@/components/ui/skeleton";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -32,31 +32,19 @@ export default function AdminUsersPage() {
 	const revokeSessions = useRevokeUsersSessions();
 	// The search input is local state; the debounced copy writes ?q= (replace)
 	// and feeds the query, so typing does not run a router transaction per
-	// keystroke. Back/refresh restore everything from the URL.
-	const search = q ?? "";
-	const [inputSearch, setInputSearch] = useState(search);
-	const lastWrittenSearch = useRef(search);
-	// Bumped by the resync effect in the same batch as setInputSearch: the
-	// commit carrying an external value primes the debounced copy with it,
-	// so the results follow the URL immediately instead of trailing the
-	// debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
-
-	useEffect(() => {
-		if (search !== lastWrittenSearch.current) {
-			lastWrittenSearch.current = search;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setInputSearch(search);
-			// An external ?q= change (back/forward, a pasted link) is a new
-			// result set too, so the picks from the previous query go with it.
-			setSelectedIds(new Set());
-		}
-	}, [search]);
+	// keystroke. Back/refresh restore everything from the URL; an external
+	// change is a new result set too, so it drops the picks with it.
+	const {
+		debouncedValue: debouncedSearch,
+		inputValue: inputSearch,
+		setInputValue: setInputSearch,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 500,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		onExternalChange: clearSelection,
+		value: q ?? "",
+	});
 	// Typing a new query starts a new result set, so the picks go with the old
 	// one (the debounced URL write then carries the change; selection clearing
 	// itself happens here, in the event, not in that effect).
@@ -72,25 +60,6 @@ export default function AdminUsersPage() {
 		clearSelection();
 		detach(navigate({ search: (prev) => ({ ...prev, status: value, page: undefined }), replace: true }));
 	};
-	const debouncedSearch = useDebounce({ value: inputSearch, delay: 500, primeKey: resyncPrimeKey });
-
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedSearch !== inputSearch) return;
-
-		const next = debouncedSearch || undefined;
-		if (next !== (search || undefined)) {
-			lastWrittenSearch.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
-		}
-	}, [debouncedSearch, inputSearch, navigate, search]);
 	const page = urlPage;
 	// An external change of the role or status filter (a pasted link,
 	// back/forward) starts a new result set just like the handlers above, so

@@ -15,7 +15,7 @@ import { LazyRender } from "@/components/lazy-render";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -208,22 +208,6 @@ export default function AdminSubtitlesPage() {
 	const { page: urlPage = 1, type, language, q, sort: sortParam } = useSearch({ from: "/admin/subtitles/" });
 	const navigate = useNavigate({ from: "/admin/subtitles/" });
 	const page = urlPage;
-	// The search input is local state; the debounced copy writes ?q= (replace,
-	// via patchSearch below) and feeds the query, so typing does not run a
-	// router transaction per keystroke. External URL changes resync the input.
-	const urlQuery = q ?? "";
-	const [searchQuery, setSearchQuery] = useState(urlQuery);
-	const lastWrittenQuery = useRef(urlQuery);
-	// Bumped by the resync effect in the same batch as setSearchQuery: the
-	// commit carrying an external value primes the debounced copy with it,
-	// so the results follow the URL immediately instead of trailing the
-	// debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
-
 	// Selection spans the pages shown while it lasts, like the admin media list,
 	// but a search, type, language or sort change starts a new result set and
 	// clears the picks, so a bulk delete never touches subtitles the current
@@ -231,19 +215,21 @@ export default function AdminSubtitlesPage() {
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const clearSelection = () => setSelectedIds(new Set());
 
-	useEffect(() => {
-		if (urlQuery !== lastWrittenQuery.current) {
-			lastWrittenQuery.current = urlQuery;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setSearchQuery(urlQuery);
-			// An external ?q= change (back/forward, a pasted link) is a new
-			// result set too, so the picks from the previous query go with it.
-			setSelectedIds(new Set());
-		}
-	}, [urlQuery]);
-
-	const debouncedSearch = useDebounce({ value: searchQuery, delay: 300, primeKey: resyncPrimeKey });
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. External URL changes resync the input; an external change is
+	// a new result set too, so it drops the picks with it.
+	const {
+		debouncedValue: debouncedSearch,
+		inputValue: searchQuery,
+		setInputValue: setSearchQuery,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 300,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		onExternalChange: clearSelection,
+		value: q ?? "",
+	});
 	const sort = sortParam ?? "added";
 	// An external change of the type, language or sort (a pasted link,
 	// back/forward) starts a new result set just like the handlers below, so
@@ -310,25 +296,6 @@ export default function AdminSubtitlesPage() {
 	const setPage = (next: number) => {
 		patchSearch({ page: next > 1 ? next : undefined });
 	};
-
-	// The settled text query writes ?q= once typing pauses (page reset included).
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedSearch !== searchQuery) return;
-
-		const next = debouncedSearch || undefined;
-		if (next !== (urlQuery || undefined)) {
-			lastWrittenQuery.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
-		}
-	}, [debouncedSearch, navigate, searchQuery, urlQuery]);
 
 	// Detail and edit are full pages; the list keeps its filters in the address.
 	const openDetails = (id: string) => {

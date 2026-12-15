@@ -117,3 +117,101 @@ describe("useDebouncedSearchParam", () => {
 		expect(changes).toEqual([undefined]);
 	});
 });
+
+function setupDebouncedUrlWrite(initialValue: string) {
+	const changes: Array<string | undefined> = [];
+	let externalChanges = 0;
+	const onChange = (next: string | undefined) => {
+		changes.push(next);
+	};
+	const onExternalChange = () => {
+		externalChanges += 1;
+	};
+	const hook = renderHook(
+		({ value }: { value: string }) =>
+			useDebouncedSearchParam({ debouncedUrlWrite: true, delay: DELAY_MS, onChange, onExternalChange, value }),
+		{
+			initialProps: { value: initialValue },
+		},
+	);
+
+	return { changes, externalChanges: () => externalChanges, ...hook };
+}
+
+describe("useDebouncedSearchParam with debouncedUrlWrite", () => {
+	test("typing only moves the draft; the settled copy writes the URL exactly once and its echo is not external", async () => {
+		const { changes, externalChanges, rerender, result } = setupDebouncedUrlWrite("");
+
+		act(() => {
+			result.current.setInputValue("typed");
+		});
+
+		expect(result.current.inputValue).toBe("typed");
+		expect(result.current.debouncedValue).toBe("");
+		expect(changes).toEqual([]);
+
+		await settle();
+
+		expect(result.current.debouncedValue).toBe("typed");
+		expect(changes).toEqual(["typed"]);
+
+		// The caller navigates with the written param: the echo must neither
+		// re-write nor count as an external change.
+		rerender({ value: "typed" });
+		await settle();
+
+		expect(changes).toEqual(["typed"]);
+		expect(externalChanges()).toBe(0);
+	});
+
+	test("a settled blank draft writes undefined, while whitespace is written verbatim", async () => {
+		const blank = setupDebouncedUrlWrite("anna");
+
+		act(() => {
+			blank.result.current.setInputValue("");
+		});
+		await settle();
+		expect(blank.changes).toEqual([undefined]);
+		blank.unmount();
+
+		const spaced = setupDebouncedUrlWrite("anna");
+
+		act(() => {
+			spaced.result.current.setInputValue("   ");
+		});
+		await settle();
+		expect(spaced.changes).toEqual(["   "]);
+	});
+
+	test("an external URL change replaces the draft, primes at once, fires onExternalChange, and is never written back over", async () => {
+		const { changes, externalChanges, rerender, result } = setupDebouncedUrlWrite("anna");
+
+		rerender({ value: "external" });
+
+		expect(result.current.inputValue).toBe("external");
+		expect(result.current.debouncedValue).toBe("external");
+		expect(externalChanges()).toBe(1);
+
+		await settle();
+
+		expect(changes).toEqual([]);
+		expect(externalChanges()).toBe(1);
+	});
+
+	test("an external change while typing discards the unsettled draft instead of writing it over the URL", async () => {
+		const { changes, externalChanges, rerender, result } = setupDebouncedUrlWrite("");
+
+		act(() => {
+			result.current.setInputValue("abc");
+		});
+		rerender({ value: "ext" });
+
+		expect(result.current.inputValue).toBe("ext");
+		expect(result.current.debouncedValue).toBe("ext");
+		expect(externalChanges()).toBe(1);
+
+		await settle();
+
+		expect(changes).toEqual([]);
+	});
+});

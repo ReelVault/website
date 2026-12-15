@@ -14,7 +14,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -160,21 +160,6 @@ function MetadataSelectionBar({
 export default function AdminMetadataPage() {
 	const search = useSearch({ from: "/admin/metadata/" });
 	const navigate = useNavigate({ from: "/admin/metadata/" });
-	// The search input is local state; the debounced copy writes ?q= (replace)
-	// and feeds the query, so typing does not run a router transaction per
-	// keystroke. Back/refresh restore from the URL; external changes resync.
-	const urlQuery = search.q ?? "";
-	const [searchQuery, setSearchQuery] = useState(urlQuery);
-	const lastWrittenQuery = useRef(urlQuery);
-	// Bumped by the resync effect in the same batch as setSearchQuery: the
-	// commit carrying an external value primes the debounced copy with it,
-	// so the results follow the URL immediately instead of trailing the
-	// debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
 	// Selection spans the pages shown while it lasts (page and sort changes keep
 	// it), but a filter change starts a new result set: picks from the previous
 	// set are cleared so a bulk action never touches titles the current filter
@@ -182,37 +167,21 @@ export default function AdminMetadataPage() {
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const clearSelection = () => setSelectedIds(new Set());
 
-	useEffect(() => {
-		if (urlQuery !== lastWrittenQuery.current) {
-			lastWrittenQuery.current = urlQuery;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setSearchQuery(urlQuery);
-			// An external ?q= change (back/forward, a pasted link) is a new
-			// result set too, so the picks from the previous query go with it.
-			setSelectedIds(new Set());
-		}
-	}, [urlQuery]);
-
-	const debouncedSearch = useDebounce({ value: searchQuery, delay: 500, primeKey: resyncPrimeKey });
-
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedSearch !== searchQuery) return;
-
-		const next = debouncedSearch || undefined;
-		if (next !== (urlQuery || undefined)) {
-			lastWrittenQuery.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
-		}
-	}, [debouncedSearch, navigate, searchQuery, urlQuery]);
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. Back/refresh restore from the URL; an external change is a
+	// new result set too, so it drops the picks with it.
+	const {
+		debouncedValue: debouncedSearch,
+		inputValue: searchQuery,
+		setInputValue: setSearchQuery,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 500,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		onExternalChange: clearSelection,
+		value: search.q ?? "",
+	});
 	// The builder the route loader prefetches with: same validated search, same params.
 	const {
 		page: currentPage,

@@ -10,7 +10,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSelectionBar } from "@/pages/admin/admin-ui";
@@ -219,21 +219,6 @@ function CurationFindingsView({
 export default function CurationPage() {
 	const search = useSearch({ from: "/admin/curation" });
 	const navigate = useNavigate({ from: "/admin/curation" });
-	// The search input is local state; the debounced copy writes ?q= (replace)
-	// and feeds the query, so typing does not run a router transaction per
-	// keystroke. External URL changes resync the input.
-	const urlQ = search.q ?? "";
-	const [inputQ, setInputQ] = useState(urlQ);
-	const lastWrittenQ = useRef(urlQ);
-	// Bumped by the resync effect in the same batch as setInputQ: the commit
-	// carrying an external value primes the debounced copy with it, so the
-	// results follow the URL immediately instead of trailing the debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
-
 	// Selection spans the pages shown while it lasts, but a search or filter
 	// change starts a new result set and clears the picks, so a bulk action
 	// never touches findings the current view no longer shows. The open
@@ -246,18 +231,21 @@ export default function CurationPage() {
 		setActivePanel(null);
 	};
 
-	useEffect(() => {
-		if (urlQ !== lastWrittenQ.current) {
-			lastWrittenQ.current = urlQ;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setInputQ(urlQ);
-			// An external ?q= change (back/forward, a pasted link) is a new
-			// result set too, so the picks from the previous query go with it.
-			setSelected([]);
-			setActivePanel(null);
-		}
-	}, [urlQ]);
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. External URL changes resync the input; an external change is
+	// a new result set too, so it drops the picks (and the panel) with it.
+	const {
+		debouncedValue: debouncedQ,
+		inputValue: inputQ,
+		setInputValue: setInputQ,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 400,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		onExternalChange: clearSelection,
+		value: search.q ?? "",
+	});
 
 	// An external change of the library, status, source, reason or blocked
 	// filter (a pasted link, back/forward) starts a new result set just like
@@ -280,7 +268,6 @@ export default function CurationPage() {
 		}
 	}, [selectionViewKey]);
 
-	const debouncedQ = useDebounce({ value: inputQ, delay: 400, primeKey: resyncPrimeKey });
 	const filters = buildCurationFilters(search, debouncedQ);
 	const { data, isLoading, isError, error, refetch } = useCurationFindings(filters);
 	const { libraries } = useAdminLibraries();
@@ -300,25 +287,6 @@ export default function CurationPage() {
 	const updateFilters = (patch: Partial<CurationPageSearch>) => {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
 	};
-	// The settled text query writes ?q= once typing pauses (page reset included);
-	// discrete selects above keep navigating immediately via updateFilters.
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedQ !== inputQ) return;
-
-		const next = debouncedQ || undefined;
-		if (next !== (urlQ || undefined)) {
-			lastWrittenQ.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
-		}
-	}, [debouncedQ, inputQ, navigate, urlQ]);
 	// Any filter change starts a new result set, so the picks go with the old
 	// one — for the text query that happens here, in the event, before the
 	// debounce trails the input.

@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Download, History, RefreshCw } from "lucide-react";
-import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense } from "react";
 import { getReelVaultApiUrl } from "@/client/client";
 import { type AdminAuditAction, useAdminAudit, useAdminAuditOptions } from "@/client/hooks/use-admin-audit";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -292,93 +292,27 @@ function AdminAuditContent() {
 	// the fetch) follows the debounced copy, so typing runs one router
 	// transaction per settled burst instead of one per keystroke. Discrete
 	// controls keep immediate navigate. External URL changes (Back/forward,
-	// palette jump) resync the local text via the last-written refs.
-	const [inputQuery, setInputQuery] = useState(urlQuery);
-	const [inputIpAddress, setInputIpAddress] = useState(urlIpAddress);
-	const [inputRequestId, setInputRequestId] = useState(urlRequestId);
-	const lastWrittenQuery = useRef(urlQuery);
-	const lastWrittenIpAddress = useRef(urlIpAddress);
-	const lastWrittenRequestId = useRef(urlRequestId);
-	// Per-field priming keys, bumped by the resync effect in the same batch
-	// as the matching setInput*: the commit carrying an external value
-	// primes that field's debounced copy with it, so the fetch follows the
-	// URL immediately instead of trailing the debounce. Fields resync
-	// independently — an external ?q= change must not flush a still-typing
-	// ipAddress input early — hence one key (and one commit guard) per field.
-	const [resyncPrimeKeyQuery, setResyncPrimeKeyQuery] = useState(0);
-	const [resyncPrimeKeyIpAddress, setResyncPrimeKeyIpAddress] = useState(0);
-	const [resyncPrimeKeyRequestId, setResyncPrimeKeyRequestId] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync inputs,
-	// so the resynced fields' write-back must stand down instead of
-	// reverting the URL.
-	const resyncPendingQuery = useRef(false);
-	const resyncPendingIpAddress = useRef(false);
-	const resyncPendingRequestId = useRef(false);
-
-	useEffect(() => {
-		if (urlQuery !== lastWrittenQuery.current) {
-			lastWrittenQuery.current = urlQuery;
-			setResyncPrimeKeyQuery((key) => key + 1);
-			resyncPendingQuery.current = true;
-			setInputQuery(urlQuery);
-		}
-		if (urlIpAddress !== lastWrittenIpAddress.current) {
-			lastWrittenIpAddress.current = urlIpAddress;
-			setResyncPrimeKeyIpAddress((key) => key + 1);
-			resyncPendingIpAddress.current = true;
-			setInputIpAddress(urlIpAddress);
-		}
-		if (urlRequestId !== lastWrittenRequestId.current) {
-			lastWrittenRequestId.current = urlRequestId;
-			setResyncPrimeKeyRequestId((key) => key + 1);
-			resyncPendingRequestId.current = true;
-			setInputRequestId(urlRequestId);
-		}
-	}, [urlQuery, urlIpAddress, urlRequestId]);
-
-	const debouncedQuery = useDebounce({ value: inputQuery, delay: 400, primeKey: resyncPrimeKeyQuery });
-	const debouncedIpAddress = useDebounce({ value: inputIpAddress, delay: 400, primeKey: resyncPrimeKeyIpAddress });
-	const debouncedRequestId = useDebounce({ value: inputRequestId, delay: 400, primeKey: resyncPrimeKeyRequestId });
-
-	useEffect(() => {
-		const resyncQuery = resyncPendingQuery.current;
-		resyncPendingQuery.current = false;
-		const resyncIpAddress = resyncPendingIpAddress.current;
-		resyncPendingIpAddress.current = false;
-		const resyncRequestId = resyncPendingRequestId.current;
-		resyncPendingRequestId.current = false;
-
-		const patch: Partial<AdminAuditSearch> = {};
-		// Per field: only a settled debounced value may write, and never in
-		// the commit that carries that field's external resync.
-		if (!resyncQuery && debouncedQuery === inputQuery && (debouncedQuery || undefined) !== (urlQuery || undefined)) {
-			patch.q = debouncedQuery === "" ? undefined : debouncedQuery;
-			lastWrittenQuery.current = debouncedQuery;
-		}
-		if (!resyncIpAddress && debouncedIpAddress === inputIpAddress && (debouncedIpAddress || undefined) !== (urlIpAddress || undefined)) {
-			patch.ipAddress = debouncedIpAddress === "" ? undefined : debouncedIpAddress;
-			lastWrittenIpAddress.current = debouncedIpAddress;
-		}
-		if (!resyncRequestId && debouncedRequestId === inputRequestId && (debouncedRequestId || undefined) !== (urlRequestId || undefined)) {
-			patch.requestId = debouncedRequestId === "" ? undefined : debouncedRequestId;
-			lastWrittenRequestId.current = debouncedRequestId;
-		}
-		if (Object.keys(patch).length > 0) {
-			detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));
-		}
-	}, [
-		debouncedQuery,
-		debouncedIpAddress,
-		debouncedRequestId,
-		inputQuery,
-		inputIpAddress,
-		inputRequestId,
-		urlQuery,
-		urlIpAddress,
-		urlRequestId,
-		navigate,
-	]);
+	// palette jump) resync the local text. Fields resync independently — an
+	// external ?q= change must not flush a still-typing ipAddress input
+	// early — hence one hook instance per field.
+	const { inputValue: inputQuery, setInputValue: setInputQuery } = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 400,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		value: urlQuery,
+	});
+	const { inputValue: inputIpAddress, setInputValue: setInputIpAddress } = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 400,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, ipAddress: next, page: undefined }), replace: true })),
+		value: urlIpAddress,
+	});
+	const { inputValue: inputRequestId, setInputValue: setInputRequestId } = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 400,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, requestId: next, page: undefined }), replace: true })),
+		value: urlRequestId,
+	});
 
 	const { data: options } = useAdminAuditOptions();
 	const resourceTypes = options?.resourceTypes ?? [];

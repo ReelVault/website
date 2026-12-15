@@ -16,7 +16,7 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { SimplePagination } from "@/components/simple-pagination";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -109,22 +109,6 @@ function MediaSelectionBarView({
 export default function AdminMediaFilesPage() {
 	const search = useSearch({ from: "/admin/media/" });
 	const navigate = useNavigate({ from: "/admin/media/" });
-	// The search input is local state; the debounced copy writes ?q= (replace)
-	// and feeds the query, so typing does not run a router transaction per
-	// keystroke. Back/refresh restore from the URL; external changes resync.
-	const urlQuery = search.q ?? "";
-	const [searchQuery, setSearchQuery] = useState(urlQuery);
-	const lastWrittenQuery = useRef(urlQuery);
-	// Bumped by the resync effect in the same batch as setSearchQuery: the
-	// commit carrying an external value primes the debounced copy with it,
-	// so the results follow the URL immediately instead of trailing the
-	// debounce.
-	const [resyncPrimeKey, setResyncPrimeKey] = useState(0);
-	// Set by the resync effect and consumed by the write-back effect below
-	// in the same commit: that commit still renders the pre-resync input,
-	// so its write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
-
 	// Bulk selection spans the pages shown while it lasts; the toolbar says how many files it holds. Each selected
 	// file keeps its episode id, so the episodes of the selection can be refreshed even from another page.
 	// A search, sort or library change starts a new result set and clears the picks, so a bulk action
@@ -133,37 +117,21 @@ export default function AdminMediaFilesPage() {
 	const selectedIds: ReadonlySet<string> = new Set(selection.keys());
 	const clearSelection = () => setSelection(new Map());
 
-	useEffect(() => {
-		if (urlQuery !== lastWrittenQuery.current) {
-			lastWrittenQuery.current = urlQuery;
-			setResyncPrimeKey((key) => key + 1);
-			resyncPending.current = true;
-			setSearchQuery(urlQuery);
-			// An external ?q= change (back/forward, a pasted link) is a new
-			// result set too, so the picks from the previous query go with it.
-			setSelection(new Map());
-		}
-	}, [urlQuery]);
-
-	const debouncedSearch = useDebounce({ value: searchQuery, delay: 500, primeKey: resyncPrimeKey });
-
-	useEffect(() => {
-		if (resyncPending.current) {
-			resyncPending.current = false;
-
-			return;
-		}
-
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedSearch !== searchQuery) return;
-
-		const next = debouncedSearch || undefined;
-		if (next !== (urlQuery || undefined)) {
-			lastWrittenQuery.current = next ?? "";
-			detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true }));
-		}
-	}, [debouncedSearch, navigate, searchQuery, urlQuery]);
+	// The search input is local state; the debounced copy writes ?q= (replace)
+	// and feeds the query, so typing does not run a router transaction per
+	// keystroke. Back/refresh restore from the URL; an external change is a
+	// new result set too, so it drops the picks with it.
+	const {
+		debouncedValue: debouncedSearch,
+		inputValue: searchQuery,
+		setInputValue: setSearchQuery,
+	} = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 500,
+		onChange: (next) => detach(navigate({ search: (prev) => ({ ...prev, q: next, page: undefined }), replace: true })),
+		onExternalChange: clearSelection,
+		value: search.q ?? "",
+	});
 	// The builder the route loader prefetches with: same validated search, same params.
 	const { sortOption, page: currentPage, sortBy, sortOrder } = adminMediaFilesParamsFromSearch(search);
 	// An external change of the sort or library filter (a pasted link,
