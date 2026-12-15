@@ -301,7 +301,11 @@ export const adminKeys = {
 		search: string,
 		params?: { page?: number; limit?: number; role?: "admin" | "user" | undefined; status?: "active" | "blocked" | undefined },
 	) => {
-		const base = [...adminKeys.all, "users", search] as const;
+		// The "list" discriminant keeps the collection namespace disjoint from
+		// userPrefix(userId): a search equal to a user id must not collide with
+		// (or be prefix-invalidated as) that user's detail keys. usersAll()
+		// remains the shared root that invalidates both namespaces.
+		const base = [...adminKeys.all, "users", "list", search] as const;
 
 		return params ? ([...base, params] as const) : base;
 	},

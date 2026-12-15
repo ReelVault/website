@@ -12,6 +12,8 @@ import {
 	watchedHistoryKeys,
 } from "@/client/utils/query-keys";
 
+const isPrefix = (prefix: readonly unknown[], key: readonly unknown[]) => prefix.every((segment, index) => segment === key[index]);
+
 describe("query key factories", () => {
 	it("providersKeys.search distinguishes type/title/year", () => {
 		expect(providersKeys.search("movie", { title: "Matrix", year: 1999 })).not.toEqual(
@@ -37,6 +39,27 @@ describe("query key factories", () => {
 		expect(adminKeys.userSessions("u1")).toEqual(["admin", "users", "u1", "sessions"]);
 		expect(adminKeys.userFull("u1")).toEqual(["admin", "users", "u1", "full"]);
 		expect(profileKeys.adminUserProfiles("u1")).toEqual(["admin", "users", "u1", "profiles"]);
+	});
+
+	it("admin user list keys are disjoint from per-user keys, even when the search text equals a user id", () => {
+		const params = { page: 1, limit: 25 };
+		// The "list" discriminant separates the collection namespace from the
+		// per-user namespace that shares the ["admin", "users"] root.
+		expect(adminKeys.users("u1")).toEqual(["admin", "users", "list", "u1"]);
+		expect(adminKeys.users("u1", params)).toEqual(["admin", "users", "list", "u1", params]);
+		expect(adminKeys.users("u1")).not.toEqual(adminKeys.user("u1"));
+		expect(adminKeys.users("u1")).not.toEqual(adminKeys.userSessions("u1"));
+		expect(adminKeys.users("u1", params)).not.toEqual(adminKeys.userFull("u1"));
+
+		// A per-user invalidation must never reach a list query (search == user id),
+		// while the shared root still invalidates both namespaces.
+		expect(isPrefix(adminKeys.userPrefix("u1"), adminKeys.users("u1"))).toBe(false);
+		expect(isPrefix(adminKeys.userPrefix("u1"), adminKeys.users("u1", params))).toBe(false);
+		expect(isPrefix(adminKeys.usersAll(), adminKeys.users("u1", params))).toBe(true);
+		expect(isPrefix(adminKeys.usersAll(), adminKeys.user("u1"))).toBe(true);
+		expect(isPrefix(adminKeys.usersAll(), adminKeys.userSessions("u1"))).toBe(true);
+		expect(isPrefix(adminKeys.usersAll(), adminKeys.userFull("u1"))).toBe(true);
+		expect(isPrefix(adminKeys.usersAll(), profileKeys.adminUserProfiles("u1"))).toBe(true);
 	});
 
 	it("admin collection-order key is distinct from the public collection key and sits under its per-collection prefix", () => {
