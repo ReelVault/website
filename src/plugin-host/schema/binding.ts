@@ -68,6 +68,18 @@ export function resolveTemplate(value: unknown, scope: SchemaScope): unknown {
 	return value;
 }
 
+/** Keeps only the string entries of a resolved template object (plugin query/params are string records). */
+export function toStringRecord(value: unknown): Record<string, string> | undefined {
+	if (!isRecord(value)) return undefined;
+
+	const result: Record<string, string> = {};
+	for (const [key, entry] of Object.entries(value)) {
+		if (typeof entry === "string") result[key] = entry;
+	}
+
+	return result;
+}
+
 /** Interpolates a plain string (always returns a string). */
 export function interpolate(value: string, scope: SchemaScope): string {
 	return stringify(resolveTemplate(value, scope));
