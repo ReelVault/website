@@ -29,7 +29,7 @@ import {
 import { writeProfilePreferencesPatch } from "@/client/hooks/use-profiles";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { useSeasons } from "@/client/hooks/use-seasons";
-import { useMediaFileSubtitleDelay } from "@/client/hooks/use-subtitle-delay";
+import { useSubtitleDelay } from "@/client/hooks/use-subtitle-delay";
 import { episodeKeys, mePlaybackKeys, playbackSessionKeys, watchedHistoryKeys } from "@/client/utils/query-keys";
 import { useInterval } from "@/hooks/use-interval";
 import { detach, noopCleanup } from "@/lib/detach";
@@ -63,6 +63,11 @@ import {
 } from "../utils/player-preferences.storage";
 import { findRecapMarker, shouldAutoSkipMarker } from "../utils/player-recap";
 import { consumeSleepAfterEpisode } from "../utils/player-sleep-timer";
+import {
+	type ManualSubtitleOffset,
+	manualSubtitleOffsetForDisplay,
+	resolveDisplaySubtitleOffsetSeconds,
+} from "../utils/player-subtitle-delay";
 import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "../utils/player-subtitle-mute";
 import type { PlayerTimeStore } from "../utils/player-time-store";
 import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek, sessionTerminatedMessage } from "../utils/player-utils";
@@ -97,19 +102,6 @@ const PLAYER_PATH_PREFIX_REGEX = /^\/player\//;
 // Stable identity for "no transcode data" — a fresh [] per render would churn
 // every closure that captures transcodedRanges (seek → actions slice).
 const EMPTY_BUFFERED_RANGES: BufferedRange[] = [];
-
-/** Adopts a changed server delay while rendering; manual subtitle nudges survive unchanged refetches. */
-function adoptSavedSubtitleOffset(
-	savedMs: number | undefined,
-	previousMs: number | undefined,
-	setPreviousMs: (value: number | undefined) => void,
-	setOffset: (seconds: number) => void,
-): void {
-	if (savedMs === undefined || savedMs === previousMs) return;
-
-	setPreviousMs(savedMs);
-	setOffset(savedMs / 1000);
-}
 
 // Pure decision helpers. They keep the branchy *reading* of state out of the
 // controller and seek bodies — no store writes, timers or async sequencing move.
@@ -379,7 +371,6 @@ export function usePlayerController({
 	const hlsRef = useRef<Hls | null>(null);
 	const queryClient = useQueryClient();
 
-	const currentTimeRef = useRef(0);
 	const restoredPlaybackConfigRef = useRef<string | null>(null);
 	const pendingSeekPositionRef = useRef<number | null>(null);
 	const streamStartTimeRef = useRef(0);
@@ -457,7 +448,14 @@ export function usePlayerController({
 		() => resolvePreferredSubtitleLanguages(subtitleLanguage, fallbackSubtitleLanguages),
 		[subtitleLanguage, fallbackSubtitleLanguages],
 	);
-	const [subtitleOffset, setSubtitleOffset] = useState<number>(0);
+	// Session-only nudge on top of the saved shift. Keyed to (mediaFileId,
+	// savedMs) inside resolveDisplaySubtitleOffsetSeconds, so a changed saved
+	// value drops it by derivation — no render-phase or effect reset needed.
+	const [manualSubtitleOffset, setManualSubtitleOffset] = useState<ManualSubtitleOffset>({
+		mediaFileId,
+		serverDelayMs: undefined,
+		deltaSeconds: 0,
+	});
 	const [isDocumentVisible, setIsDocumentVisible] = useState(resolveDocumentVisibility);
 
 	useEffect(() => {
@@ -466,14 +464,6 @@ export function usePlayerController({
 
 		return () => document.removeEventListener("visibilitychange", handleVisibility);
 	}, []);
-
-	const adjustSubtitleOffset = (delta: number) => {
-		setSubtitleOffset((prev) => {
-			const next = Math.round((prev + delta) * 10) / 10;
-
-			return Math.min(10, Math.max(-10, next));
-		});
-	};
 
 	// -------------------------------------------------------------------------
 	// Buffered ranges — read directly from the <video> element's TimeRanges.
@@ -497,16 +487,39 @@ export function usePlayerController({
 	// Background resource reads: the controller mounts only after the player
 	// shell/session exists, so none of these block the first frame.
 	const metadataQuery = usePlayerMetadata(mediaFile.metadataId);
-	const delayQuery = useMediaFileSubtitleDelay(mediaFileId);
+	// Same hook + query key the settings delay control writes through: one
+	// cached read serves controller rendering and the control (no metadata id
+	// here — the series read stays with the control that edits that scope).
+	const delayQuery = useSubtitleDelay(mediaFileId);
 	const subtitlesQuery = usePlayerSubtitles(mediaFileId);
 	const markersQuery = usePlayerMarkers(mediaFileId);
 	const chaptersQuery = usePlayerChapters(mediaFileId);
 	const episodeQuery = usePlayerEpisode(mediaFile.episodeId);
 	const neighborsQuery = useEpisodeNeighbors(mediaFile.metadataId, mediaFile.episodeId, { enabled: Boolean(mediaFile.episodeId) });
-	// The file preferences read carries the profile's effective saved shift.
-	const savedSubtitleDelayMs = delayQuery.data?.subtitleDelayMs;
-	const [lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs] = useState(savedSubtitleDelayMs);
-	adoptSavedSubtitleOffset(savedSubtitleDelayMs, lastSavedSubtitleDelayMs, setLastSavedSubtitleDelayMs, setSubtitleOffset);
+	// The file preferences read carries the profile's effective saved shift
+	// (file override, else the series fallback — resolved by the server). The
+	// displayed offset derives from it in this same render, so the saved shift
+	// is already applied when the first subtitle cue renders.
+	const savedSubtitleDelayMs = delayQuery.fileDelayMs;
+	const subtitleOffset = resolveDisplaySubtitleOffsetSeconds({
+		mediaFileId,
+		serverDelayMs: savedSubtitleDelayMs,
+		manual: manualSubtitleOffset,
+	});
+	const setSubtitleOffset = (displaySeconds: number) => {
+		setManualSubtitleOffset(manualSubtitleOffsetForDisplay({ mediaFileId, serverDelayMs: savedSubtitleDelayMs, displaySeconds }));
+	};
+	const adjustSubtitleOffset = (delta: number) => {
+		setManualSubtitleOffset((previous) => {
+			const current = resolveDisplaySubtitleOffsetSeconds({ mediaFileId, serverDelayMs: savedSubtitleDelayMs, manual: previous });
+
+			return manualSubtitleOffsetForDisplay({
+				mediaFileId,
+				serverDelayMs: savedSubtitleDelayMs,
+				displaySeconds: Math.round((current + delta) * 10) / 10,
+			});
+		});
+	};
 	// TV-series-only data: the hook keys off episodeId, so movies skip it.
 	const seasonsQuery = useSeasons(mediaFile.episodeId ? mediaFile.metadataId : "");
 	const diagnosticsQuery = usePlaybackDiagnostics(sessionId, isDiagnosticsOpen, DIAGNOSTICS_POLL_INTERVAL_MS);
@@ -623,7 +636,6 @@ export function usePlayerController({
 
 	const applyTime = useCallback(
 		(absoluteTime: number) => {
-			currentTimeRef.current = absoluteTime;
 			timeStore.set(absoluteTime);
 			const nextMarkerId =
 				markersRef.current.find((marker) => absoluteTime >= marker.startSeconds && absoluteTime < marker.endSeconds)?.id ?? null;
@@ -692,7 +704,7 @@ export function usePlayerController({
 		lastResetConfigKeyRef.current = playbackConfigKey;
 		const video = videoRef.current;
 		const localOffset = video ? video.currentTime : 0;
-		const currentPos = currentTimeRef.current;
+		const currentPos = timeStore.getTime();
 
 		const hasValidBuffer = video && currentPos > 0 ? hasBufferAt(video, localOffset) : false;
 
@@ -722,7 +734,7 @@ export function usePlayerController({
 			setPlayerErrorState(false);
 			hasStartedInitialResumeRef.current = false;
 		}
-	}, [applyTime, playbackConfigKey, setBufferedRanges, videoRef]);
+	}, [applyTime, playbackConfigKey, setBufferedRanges, timeStore, videoRef]);
 
 	// -------------------------------------------------------------------------
 	// Restore playback position (after playlist reload or seek)
@@ -730,7 +742,7 @@ export function usePlayerController({
 
 	const restorePlaybackPosition = useCallback(() => {
 		const pendingPosition = pendingSeekPositionRef.current;
-		const position = pendingPosition ?? currentTimeRef.current;
+		const position = pendingPosition ?? timeStore.getTime();
 		const video = videoRef.current;
 		if (shouldSkipRestore(pendingPosition, position, restoredPlaybackConfigRef.current, playbackConfigKey, video)) return;
 
@@ -746,7 +758,7 @@ export function usePlayerController({
 			hasAppliedInitialResumeRef.current = true;
 			announcePlayerChange(m.player_a11y_resumed({ position: formatTime(position) }));
 		}
-	}, [applyTime, playbackConfigKey, videoRef]);
+	}, [applyTime, playbackConfigKey, timeStore, videoRef]);
 
 	useEffect(() => {
 		restorePlaybackPosition();
@@ -758,7 +770,7 @@ export function usePlayerController({
 
 	const syncPlaybackProgress = useCallback(
 		async (force = false) => {
-			const position = currentTimeRef.current;
+			const position = timeStore.getTime();
 			// Tab close fires pagehide + beforeunload AND the unmount cleanup — one save
 			// per burst is enough (same position, same payload).
 			if (shouldSkipProgressSync(position, force, lastSyncedPositionRef.current, lastForcedSaveAtRef.current)) return;
@@ -786,7 +798,7 @@ export function usePlayerController({
 				console.error("Failed to sync playback progress:", error);
 			}
 		},
-		[mediaFile.metadataId, mediaFileId, queryClient],
+		[mediaFile.metadataId, mediaFileId, queryClient, timeStore],
 	);
 
 	const navigate = useNavigate();
@@ -885,7 +897,7 @@ export function usePlayerController({
 
 			isRecoveringSessionRef.current = true;
 			try {
-				let currentPos = currentTimeRef.current;
+				let currentPos = timeStore.getTime();
 				if (currentPos <= 0) {
 					currentPos =
 						lastPositionBeforeConfigChangeRef.current > 0 ? lastPositionBeforeConfigChangeRef.current : initialPositionRef.current;
@@ -918,7 +930,7 @@ export function usePlayerController({
 
 			isRecoveringSessionRef.current = false;
 		},
-		[handleSessionTerminated, mediaFileId, surfaceRecoveryFailure],
+		[handleSessionTerminated, mediaFileId, surfaceRecoveryFailure, timeStore],
 	);
 
 	// -------------------------------------------------------------------------
@@ -926,20 +938,22 @@ export function usePlayerController({
 	// -------------------------------------------------------------------------
 
 	const rafIdRef = useRef(0);
-	const pendingTimeRef = useRef(0);
 	const heartbeatInFlightRef = useRef(false);
 
 	const updatePlaybackTime = (videoCurrentTime: number) => {
 		const safeVideoTime = typeof videoCurrentTime === "number" && Number.isFinite(videoCurrentTime) ? Math.max(0, videoCurrentTime) : 0;
 		const absoluteTime = streamStartTimeRef.current + safeVideoTime;
-		currentTimeRef.current = absoluteTime;
-		pendingTimeRef.current = absoluteTime;
+		// The store owns the playhead: the tick moves its authoritative time at
+		// once (heartbeat/progress reads stay current), subscribers publish on
+		// the next frame. Publishing reads getTime() back, so a seek landing in
+		// between cannot be rewound by this frame.
+		timeStore.setPending(absoluteTime);
 		// Playback that actually moves is not a recovery loop; a flaky link may recover many times over a long film.
 		if (safeVideoTime >= RECOVERY_RESET_PLAYBACK_SECONDS && recoveryTimestampsRef.current.length > 0) recoveryTimestampsRef.current = [];
 		if (!rafIdRef.current) {
 			rafIdRef.current = requestAnimationFrame(() => {
 				rafIdRef.current = 0;
-				applyTime(pendingTimeRef.current);
+				applyTime(timeStore.getTime());
 			});
 		}
 	};
@@ -958,7 +972,7 @@ export function usePlayerController({
 		async (position: number) => {
 			const duration = mediaFile.duration ?? position;
 			const targetPosition = Math.max(0, Math.min(position, duration));
-			if (isNoOpSeek(targetPosition, currentTimeRef.current, canPlay)) return;
+			if (isNoOpSeek(targetPosition, timeStore.getTime(), canPlay)) return;
 
 			pendingSeekAbortRef.current?.abort();
 			const controller = new AbortController();
@@ -1077,7 +1091,7 @@ export function usePlayerController({
 				throw error;
 			}
 		},
-		[applyTime, canPlay, clearTranscodedRanges, mediaFile.duration, sessionId, transcodeProgressQuery, videoRef],
+		[applyTime, canPlay, clearTranscodedRanges, mediaFile.duration, sessionId, timeStore, transcodeProgressQuery, videoRef],
 	);
 
 	// -------------------------------------------------------------------------
@@ -1129,7 +1143,7 @@ export function usePlayerController({
 		detach(async () => {
 			try {
 				await reelvault.playbackSessions.keepAlive(sessionId, {
-					position: currentTimeRef.current,
+					position: timeStore.getTime(),
 					subtitleId: selectedSubtitleIdRef.current ?? null,
 					audioStreamIndex: settingsRef.current.audioStreamIndex,
 					duration: mediaFile.duration ?? null,
@@ -1459,7 +1473,7 @@ export function usePlayerController({
 							sendHeartbeatRef.current();
 						});
 					} else if (typeof cmd.relative === "number") {
-						const targetTime = Math.max(0, currentTimeRef.current + cmd.relative);
+						const targetTime = Math.max(0, timeStore.getTime() + cmd.relative);
 						detach(async () => {
 							await seek(targetTime);
 							sendHeartbeatRef.current();
@@ -1493,7 +1507,7 @@ export function usePlayerController({
 		// The encode restarted at the new origin: stale server ranges must not keep
 		// drawing on the bar (or feeding isSafeSeek) until the next poll repopulates.
 		clearTranscodedRanges();
-		pendingSeekPositionRef.current = currentTimeRef.current;
+		pendingSeekPositionRef.current = timeStore.getTime();
 		setPlaylistRevision((revision) => revision + 1);
 	});
 

@@ -70,7 +70,7 @@ export function usePlayerCastController(input: PlayerCastInput): PlayerCastValue
 		if (phaseRef.current === "idle") return;
 
 		const { videoRef, actions, timeStore } = inputRef.current;
-		const remoteTime = timeStore.getSnapshot().currentTime;
+		const remoteTime = timeStore.getTime();
 		setPhase("idle");
 		videoRef.current?.pause();
 		actions.setIsPaused(true);

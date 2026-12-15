@@ -72,11 +72,23 @@ await mock.module("@/utils/toast-utils", () => ({
 
 const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { SubtitleDelayControl } = await import("@/pages/player/components/player-subtitle-delay-control");
+const { useSubtitleDelay } = await import("@/client/hooks/use-subtitle-delay");
 
 function wrapper({ children }: { children: ReactNode }) {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
 	return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
+function StableQueryWrapper({ children, client }: { children: ReactNode; client: QueryClient }) {
+	return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+/** Stands in for the player controller's read of the same saved-delay source. */
+function ControllerProbe() {
+	const { fileDelayMs: savedDelayMs } = useSubtitleDelay("file-1");
+
+	return <span data-file-delay>{savedDelayMs ?? "pending"}</span>;
 }
 
 beforeEach(() => {
@@ -155,6 +167,24 @@ describe("subtitle delay control", () => {
 		);
 		pendingFileRead.resolve({ mediaFileId: "file-1", subtitleDelayMs: 500 });
 		pendingFileRead = null;
+	});
+
+	test("controller and settings control share one file-delay fetch through the same hook", async () => {
+		// One stable QueryClient for the whole tree: the probe stands in for the
+		// player controller (which reads the saved delay through useSubtitleDelay),
+		// the control for the settings menu — both must observe one server read.
+		const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+
+		const view = render(
+			<StableQueryWrapper client={queryClient}>
+				<ControllerProbe />
+				<SubtitleDelayControl mediaFileId="file-1" metadataId="meta-1" />
+			</StableQueryWrapper>,
+		);
+
+		await waitFor(() => expect(view.getByText("+0.5s (500 ms)")).toBeTruthy());
+		expect(view.container.querySelector("[data-file-delay]")?.textContent).toBe("500");
+		expect(calls.filter((call) => call.method === "getFile" && call.id === "file-1")).toHaveLength(1);
 	});
 
 	test("hides the series scope until a metadata id is known", async () => {

@@ -36,3 +36,45 @@ export function adjustSubtitleDelayMs(delayMs: number, deltaMs: number): number 
 export function buildSubtitleDelayRequest(target: SubtitleDelayTarget, delayMs: number | null): SubtitleDelayRequest {
 	return { ...target, delayMs: delayMs === null ? null : clampSubtitleDelayMs(delayMs) };
 }
+
+/**
+ * A session-only nudge on top of the saved shift, keyed to the file and saved
+ * value it was made against: when the server value (or the file) changes, the
+ * nudge stops applying by derivation — no effect or render-phase write resets it.
+ */
+export interface ManualSubtitleOffset {
+	mediaFileId: string;
+	serverDelayMs: number | undefined;
+	deltaSeconds: number;
+}
+
+const MAX_DISPLAY_OFFSET_SECONDS = SUBTITLE_DELAY_MAX_MS / 1000;
+const MIN_DISPLAY_OFFSET_SECONDS = SUBTITLE_DELAY_MIN_MS / 1000;
+
+/** The shift the subtitle overlay renders with: saved server value plus any still-applicable manual nudge. */
+export function resolveDisplaySubtitleOffsetSeconds(input: {
+	mediaFileId: string;
+	serverDelayMs: number | undefined;
+	manual: ManualSubtitleOffset;
+}): number {
+	const serverSeconds = (input.serverDelayMs ?? 0) / 1000;
+	const manualApplies = input.manual.mediaFileId === input.mediaFileId && input.manual.serverDelayMs === input.serverDelayMs;
+	const displaySeconds = serverSeconds + (manualApplies ? input.manual.deltaSeconds : 0);
+
+	return Math.min(MAX_DISPLAY_OFFSET_SECONDS, Math.max(MIN_DISPLAY_OFFSET_SECONDS, displaySeconds));
+}
+
+/** Records an absolute displayed shift (dialog slider, keyboard step) as a nudge against the current saved value. */
+export function manualSubtitleOffsetForDisplay(input: {
+	mediaFileId: string;
+	serverDelayMs: number | undefined;
+	displaySeconds: number;
+}): ManualSubtitleOffset {
+	const clampedSeconds = Math.min(MAX_DISPLAY_OFFSET_SECONDS, Math.max(MIN_DISPLAY_OFFSET_SECONDS, input.displaySeconds));
+
+	return {
+		mediaFileId: input.mediaFileId,
+		serverDelayMs: input.serverDelayMs,
+		deltaSeconds: clampedSeconds - (input.serverDelayMs ?? 0) / 1000,
+	};
+}

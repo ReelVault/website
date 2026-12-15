@@ -15,6 +15,14 @@ export interface PlayerTimeSnapshot {
 export interface PlayerTimeStore {
 	subscribe: (listener: () => void) => () => void;
 	getSnapshot: () => PlayerTimeSnapshot;
+	/** The authoritative playhead, including ticks not yet published to subscribers. */
+	getTime: () => number;
+	/**
+	 * Moves the authoritative playhead without notifying — the rAF tick path.
+	 * The following `set(getTime())` publishes it; an intervening `set` (seek,
+	 * restore) wins and the pending publish cannot rewind to the stale tick.
+	 */
+	setPending: (absoluteTime: number) => void;
 	set: (absoluteTime: number) => void;
 	setDuration: (duration: number) => void;
 }
@@ -58,10 +66,20 @@ export function createPlayerTimeStore(initialDuration = 0): PlayerTimeStore {
 			};
 		},
 		getSnapshot: () => snapshot,
+		getTime: () => currentTime,
+		setPending(absoluteTime) {
+			currentTime = absoluteTime;
+		},
 		set(absoluteTime) {
 			// Paused timeupdate can re-report the same position — no snapshot change,
 			// no subscriber notifications (mirrors React bailing on equal setState).
-			if (absoluteTime === currentTime) return;
+			// Compare against the published snapshot, not the authoritative time:
+			// a pending tick already moved the latter, and publishing it must commit.
+			if (absoluteTime === snapshot.currentTime) {
+				currentTime = absoluteTime;
+
+				return;
+			}
 
 			currentTime = absoluteTime;
 			commit();

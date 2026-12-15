@@ -66,6 +66,7 @@ function makeInput(syncPlaybackProgress: () => Promise<void>): CastInput {
 		videoRef: { current: video },
 		actions: makeActions(syncPlaybackProgress),
 		timeStore: {
+			getTime: () => 12,
 			getSnapshot: () => ({ currentTime: 12 }),
 			subscribe: () => () => undefined,
 		} as unknown as PlayerTimeStore,
