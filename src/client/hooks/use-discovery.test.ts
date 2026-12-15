@@ -26,12 +26,16 @@ await mock.module("@/client/client", () => ({
 	},
 }));
 
-const { discoveryHeroQueryOptions, discoveryShelfQueryOptions } = await import("@/client/hooks/use-discovery");
+const { discoveryDashboardRecommendationsQueryOptions, discoveryHeroQueryOptions, discoveryShelfQueryOptions } = await import(
+	"@/client/hooks/use-discovery"
+);
 
-const client = new QueryClient();
 const signal = () => new AbortController().signal;
 
-async function run(options: { queryFn?: unknown; queryKey: readonly unknown[] }): Promise<unknown> {
+async function run(
+	options: { queryFn?: unknown; queryKey: readonly unknown[] },
+	client: QueryClient = new QueryClient(),
+): Promise<unknown> {
 	const queryFn = options.queryFn as (context: object) => Promise<unknown>;
 
 	return await queryFn({ client, queryKey: options.queryKey, signal: signal(), meta: undefined });
@@ -56,7 +60,7 @@ describe("discover shelves", () => {
 		]);
 	});
 
-	test("the recommendations shelf asks for the reasons and no other shelf does", async () => {
+	test("the discovery recommendations shelf asks for the reasons with card fields only and no other shelf does", async () => {
 		await run(discoveryShelfQueryOptions("recommendations"));
 		await run(discoveryShelfQueryOptions("trending"));
 
@@ -66,23 +70,49 @@ describe("discover shelves", () => {
 		]);
 	});
 
+	test("the dashboard hero and shelf read one shared request, separate from the discovery shelf", async () => {
+		recommendations = [{ id: "recommended-1" }];
+		const client = new QueryClient();
+
+		await run(discoveryHeroQueryOptions(), client);
+		const shelf = (await client.query(discoveryDashboardRecommendationsQueryOptions())) as { items: unknown[] };
+
+		expect(shelf.items).toEqual([{ id: "recommended-1" }]);
+		expect(discoverCalls).toEqual([
+			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "images", "genres", "rating"] }],
+		]);
+
+		// The discovery page shelf keeps its own key and card-fields request.
+		await client.query(discoveryShelfQueryOptions("recommendations"));
+
+		expect(discoverCalls).toEqual([
+			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "images", "genres", "rating"] }],
+			["recommendations", { limit: 12, fields: CARD_FIELDS, include: ["reasons", "images", "genres", "rating"] }],
+		]);
+	});
+
 	test("every shelf has its own cache entry, so one slow list never holds back another", () => {
 		const keys = (
 			["recommendations", "recommendedMovies", "recommendedShows", "trending", "recentlyAddedMovies", "recentlyAddedShows"] as const
 		).map((shelf) => JSON.stringify(discoveryShelfQueryOptions(shelf).queryKey));
+		const dashboardKey = JSON.stringify(discoveryDashboardRecommendationsQueryOptions().queryKey);
+		const heroKey = JSON.stringify(discoveryHeroQueryOptions().queryKey);
 
-		expect(new Set(keys).size).toBe(6);
+		expect(new Set([...keys, dashboardKey, heroKey]).size).toBe(8);
+		expect(dashboardKey).toContain('"shelf"');
 	});
 });
 
 describe("dashboard hero", () => {
-	test("reads five recommended slides with the overview and nothing else", async () => {
-		recommendations = [{ id: "recommended-1" }];
+	test("takes the first five slides of the shared recommendations list", async () => {
+		recommendations = ["1", "2", "3", "4", "5", "6", "7"].map((id) => ({ id: `recommended-${id}` }));
 
 		const slides = await run(discoveryHeroQueryOptions());
 
-		expect(slides).toEqual([{ id: "recommended-1" }]);
-		expect(discoverCalls).toEqual([["recommendations", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres", "rating"] }]]);
+		expect(slides).toEqual(["1", "2", "3", "4", "5"].map((id) => ({ id: `recommended-${id}` })));
+		expect(discoverCalls).toEqual([
+			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "images", "genres", "rating"] }],
+		]);
 	});
 
 	test("falls back to the trending titles for a profile without recommendations", async () => {
@@ -90,7 +120,7 @@ describe("dashboard hero", () => {
 
 		expect(slides).toEqual([{ id: "trending-1" }]);
 		expect(discoverCalls).toEqual([
-			["recommendations", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres", "rating"] }],
+			["recommendations", { limit: 12, fields: HERO_FIELDS, include: ["reasons", "images", "genres", "rating"] }],
 			["trending", { limit: 5, fields: HERO_FIELDS, include: ["images", "genres", "rating"] }],
 		]);
 	});

@@ -1,10 +1,10 @@
 import { Sparkles } from "lucide-react";
-import { useDiscoveryShelf } from "@/client/hooks/use-discovery";
+import { useDiscoveryDashboardRecommendations, useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { m } from "@/paraglide/messages";
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
 
 export default function DashboardRecommendations() {
-	const recommendationsQuery = useDiscoveryShelf("recommendations");
+	const recommendationsQuery = useDiscoveryDashboardRecommendations();
 	const recommendations = recommendationsQuery.data?.items ?? [];
 	// Trending is read only for a profile that has no recommendations yet. Cached
 	// empty recommendations keep the fallback on a failed refetch too.

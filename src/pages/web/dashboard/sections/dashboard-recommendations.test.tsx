@@ -22,6 +22,7 @@ let shelves: Record<string, ShelfState> = {};
 
 await mock.module("@/client/hooks/use-discovery", () => ({
 	useDiscoveryShelf: (shelfName: string) => ({ ...shelves[shelfName], refetch: () => Promise.resolve() }),
+	useDiscoveryDashboardRecommendations: () => ({ ...shelves.dashboardRecommendations, refetch: () => Promise.resolve() }),
 }));
 
 function StubDiscoverySection({ category, items }: { category: string; items: Array<{ id: string }> }) {
@@ -59,7 +60,7 @@ afterAll(() => {
 describe("dashboard recommendations fallback", () => {
 	test("cached empty recommendations keep the trending fallback when a refetch fails", () => {
 		shelves = {
-			recommendations: shelf({ data: { items: [] }, isError: true, error: new Error("offline") }),
+			dashboardRecommendations: shelf({ data: { items: [] }, isError: true, error: new Error("offline") }),
 			trending: shelf({ data: { items: TRENDING_ITEMS } }),
 		};
 		const view = render(<DashboardRecommendations />);
@@ -70,7 +71,7 @@ describe("dashboard recommendations fallback", () => {
 
 	test("successful empty recommendations also use the trending fallback", () => {
 		shelves = {
-			recommendations: shelf({ data: { items: [] } }),
+			dashboardRecommendations: shelf({ data: { items: [] } }),
 			trending: shelf({ data: { items: TRENDING_ITEMS } }),
 		};
 		const view = render(<DashboardRecommendations />);
@@ -81,7 +82,7 @@ describe("dashboard recommendations fallback", () => {
 
 	test("a cold recommendations failure stays on the recommendations query without data", () => {
 		shelves = {
-			recommendations: shelf({ isError: true, error: new Error("offline") }),
+			dashboardRecommendations: shelf({ isError: true, error: new Error("offline") }),
 			trending: shelf({ data: { items: TRENDING_ITEMS } }),
 		};
 		const view = render(<DashboardRecommendations />);
