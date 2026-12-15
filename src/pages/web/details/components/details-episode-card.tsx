@@ -26,7 +26,7 @@ interface DetailsEpisodeCardProps {
 	isEpisodeMarking: boolean;
 	isEpisodeUnmarking: boolean;
 	isEpisodeResetting: boolean;
-	onToggleWatched: (mediaFileId: string, isWatched: boolean, duration?: number) => void;
+	onToggleWatched: (mediaFileId: string, isWatched: boolean) => void;
 	onResetProgress: (mediaFileId: string) => void;
 	onSelectForFiles: (ep: { id: string; number: number; title?: string | null }) => void;
 	onRefreshEpisode?: (id: string) => void;
@@ -57,7 +57,7 @@ export function DetailsEpisodeCard({
 	const handleToggle = () => {
 		if (!mediaFileId || isEpisodePending) return;
 
-		onToggleWatched(mediaFileId, isWatched, defaultFile.duration ?? undefined);
+		onToggleWatched(mediaFileId, isWatched);
 	};
 
 	const handleReset = () => {

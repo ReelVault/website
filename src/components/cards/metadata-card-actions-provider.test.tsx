@@ -43,10 +43,12 @@ await mockClientResource({
 		get: () => Promise.resolve({ user: { id: "user-1" }, profile: null }),
 		getPermissions: () => Promise.resolve({ permissions: [], capabilities: {} }),
 		getPlaybackSuggestions: (metadataId: string) => Promise.resolve({ suggestion: { mediaFileId: `file-${metadataId}` } }),
-		updatePlaybackProgress: (mediaFileId: string) => {
-			const metadataId = mediaFileId.replace("file-", "");
-			const row = serverStates[metadataId];
-			if (row) serverStates[metadataId] = { ...row, status: "watched" };
+		bulkCreateWatchedHistory: (ids: string[]) => {
+			for (const mediaFileId of ids) {
+				const metadataId = mediaFileId.replace("file-", "");
+				const row = serverStates[metadataId];
+				if (row) serverStates[metadataId] = { ...row, status: "watched" };
+			}
 
 			return markGate.promise;
 		},

@@ -84,10 +84,7 @@ export function usePlaybackMutations(metadataId?: string) {
 	});
 
 	const markAsWatchedMutation = useMutation({
-		mutationFn: ({ mediaFileId, duration }: { mediaFileId: string; duration?: number | null; metadataId?: string }) =>
-			reelvault.me.updatePlaybackProgress(mediaFileId, {
-				position: duration && duration > 0 ? duration : Number.MAX_SAFE_INTEGER,
-			}),
+		mutationFn: ({ mediaFileId }: { mediaFileId: string; metadataId?: string }) => reelvault.me.bulkCreateWatchedHistory([mediaFileId]),
 		onSuccess: async (_result, variables) => {
 			toast.success(m.toast_me_playback_marked_watched());
 			await invalidatePlayback(variables.metadataId);

@@ -70,10 +70,7 @@ export function useContinueWatching() {
 	});
 
 	const markAsWatchedMutation = useMutation({
-		mutationFn: ({ mediaFileId, duration }: { mediaFileId: string; duration?: number }) =>
-			reelvault.me.updatePlaybackProgress(mediaFileId, {
-				position: duration && duration > 0 ? duration : Number.MAX_SAFE_INTEGER,
-			}),
+		mutationFn: ({ mediaFileId }: { mediaFileId: string }) => reelvault.me.bulkCreateWatchedHistory([mediaFileId]),
 		onSuccess: async () => {
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: continueWatchingKey }),
