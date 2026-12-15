@@ -5,7 +5,7 @@ import { isRedirect } from "@tanstack/react-router";
 import { reelvault } from "@/client/client";
 import { viewerKeys } from "@/client/utils/query-keys";
 import { ensureSetupComplete } from "@/routes/__root";
-import { bootstrapFixture } from "@/test-utils/bootstrap-fixture";
+import { viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer, stubViewerFailure } from "@/test-utils/viewer-stub";
 
 afterAll(() => {
@@ -26,13 +26,13 @@ async function guardOutcome(queryClient: QueryClient): Promise<string | null> {
 
 describe("root setup guard", () => {
 	it("redirects to /setup when the server's next step is setup", async () => {
-		stubViewer(bootstrapFixture({ setup: { required: true, tokenRequired: false, next: "setup" } }));
+		stubViewer(viewerFixture({ setup: { required: true, tokenRequired: false, next: "setup" } }));
 
 		expect(await guardOutcome(new QueryClient())).toBe("/setup");
 	});
 
 	it("does not block public or auth routes when setup is complete", async () => {
-		stubViewer(bootstrapFixture({ setup: { required: false, tokenRequired: false, next: "login" } }));
+		stubViewer(viewerFixture({ setup: { required: false, tokenRequired: false, next: "login" } }));
 
 		expect(await guardOutcome(new QueryClient())).toBeNull();
 	});
@@ -42,7 +42,7 @@ describe("root setup guard", () => {
 		reelvault.setup.get = () => {
 			calls += 1;
 
-			return Promise.resolve(bootstrapFixture().setup);
+			return Promise.resolve(viewerFixture().setup);
 		};
 		const queryClient = new QueryClient();
 		queryClient.setQueryData(viewerKeys.setup(), { required: false, tokenRequired: true, next: "app" });

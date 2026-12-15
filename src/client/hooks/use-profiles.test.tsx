@@ -14,8 +14,8 @@ import {
 	titleHistoryKeys,
 } from "@/client/utils/query-keys";
 import { buildSearchRequest } from "@/client/utils/search-request";
-import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { PREFERENCES } from "@/test-utils/viewer-fixture";
 
 /**
  * A profile switch must not leave the previous profile's viewing data in the

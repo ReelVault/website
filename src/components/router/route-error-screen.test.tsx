@@ -37,7 +37,7 @@ function expectAnchoredStandaloneMain(container: HTMLElement): void {
 
 describe("RouteErrorScreen auth states", () => {
 	test("a 403 shows no-access with a back action, never a login form", () => {
-		const view = render(<RouteErrorScreen error={new ReelVaultError(403, "Forbidden", null, "/v1/bootstrap")} reset={() => undefined} />);
+		const view = render(<RouteErrorScreen error={new ReelVaultError(403, "Forbidden", null, "/v1/server")} reset={() => undefined} />);
 
 		expect(view.getByText(m.auth_no_access_title())).toBeTruthy();
 		expectAnchoredStandaloneMain(view.container);
@@ -48,7 +48,7 @@ describe("RouteErrorScreen auth states", () => {
 
 	test("a transport failure shows a retry screen", () => {
 		const reset = mock(() => undefined);
-		const view = render(<RouteErrorScreen error={new NetworkError("offline", "/v1/bootstrap")} reset={reset} />);
+		const view = render(<RouteErrorScreen error={new NetworkError("offline", "/v1/server")} reset={reset} />);
 
 		expect(view.getByText(m.auth_server_unreachable_title())).toBeTruthy();
 		expectAnchoredStandaloneMain(view.container);
@@ -93,7 +93,7 @@ describe("RouteErrorScreen inside a layout landmark", () => {
 		const view = render(
 			<main id="main-content" tabIndex={-1}>
 				<MainLandmarkScope>
-					<RouteErrorScreen error={new NetworkError("offline", "/v1/bootstrap")} reset={() => undefined} />
+					<RouteErrorScreen error={new NetworkError("offline", "/v1/server")} reset={() => undefined} />
 				</MainLandmarkScope>
 			</main>,
 		);
@@ -107,7 +107,7 @@ describe("RouteErrorScreen inside a layout landmark", () => {
 		const view = render(
 			<main id="main-content" tabIndex={-1}>
 				<MainLandmarkScope>
-					<RouteErrorScreen error={new ReelVaultError(403, "Forbidden", null, "/v1/bootstrap")} reset={() => undefined} />
+					<RouteErrorScreen error={new ReelVaultError(403, "Forbidden", null, "/v1/server")} reset={() => undefined} />
 				</MainLandmarkScope>
 			</main>,
 		);

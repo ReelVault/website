@@ -2,8 +2,8 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { ProfilePreferences } from "@reelvault/sdk";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { PREFERENCES } from "@/test-utils/viewer-fixture";
 import type { ProfilePreferencesState } from "@/types/profile-preferences";
 
 /**

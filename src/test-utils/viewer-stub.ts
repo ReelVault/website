@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { reelvault } from "@/client/client";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
-import { PREFERENCES } from "./bootstrap-fixture";
+import { PREFERENCES } from "./viewer-fixture";
 
 const originals = {
 	server: reelvault.server.get.bind(reelvault.server),
@@ -33,7 +33,7 @@ export function stubViewer(viewer: Viewer): void {
 }
 
 /**
- * Seeds the viewer slices into a test cache the way the bootstrap loader
+ * Seeds the viewer slices into a test cache the way the viewer loader
  * leaves them. There is no composite viewer entry to seed: every fact lives in
  * its own slice, so tests populate exactly the entries `useViewer` reads.
  */

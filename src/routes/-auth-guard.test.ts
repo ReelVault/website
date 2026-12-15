@@ -6,7 +6,7 @@ import { reelvault } from "@/client/client";
 import { warmViewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { type EnsureAuthenticatedOptions, ensureAuthenticated } from "@/routes/-auth-guard";
-import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
+import { SESSION, viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 import { loginSearchValidator } from "@/types/search-params";
 
@@ -21,7 +21,7 @@ afterAll(() => {
 	restoreViewerStub();
 });
 
-function clientWithViewer(viewer: ReturnType<typeof bootstrapFixture>): QueryClient {
+function clientWithViewer(viewer: ReturnType<typeof viewerFixture>): QueryClient {
 	const queryClient = new QueryClient();
 	queryClient.setQueryData(viewerKeys.setup(), viewer.setup);
 	queryClient.setQueryData(authKeys.me(), {
@@ -90,19 +90,19 @@ describe("login reason search param", () => {
 
 describe("ensureAuthenticated (protected route guard)", () => {
 	it("sends a signed-out visitor to the login page", async () => {
-		expect(await redirectTarget(clientWithViewer(bootstrapFixture({ session: null })))).toBe("/auth/login");
+		expect(await redirectTarget(clientWithViewer(viewerFixture({ session: null })))).toBe("/auth/login");
 	});
 
 	it("sends a signed-in user without a profile to profile selection", async () => {
-		expect(await redirectTarget(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })))).toBe("/auth/profiles");
+		expect(await redirectTarget(clientWithViewer(viewerFixture({ session: { ...SESSION, profile: null } })))).toBe("/auth/profiles");
 	});
 
 	it("carries the requested deep link through login and profile selection", async () => {
-		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: null })), "/history?tab=all")).toEqual({
+		expect(await redirectOptions(clientWithViewer(viewerFixture({ session: null })), "/history?tab=all")).toEqual({
 			to: "/auth/login",
 			search: { redirect: "/history?tab=all" },
 		});
-		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })), "/admin/media")).toEqual({
+		expect(await redirectOptions(clientWithViewer(viewerFixture({ session: { ...SESSION, profile: null } })), "/admin/media")).toEqual({
 			to: "/auth/profiles",
 			search: { redirect: "/admin/media" },
 		});
@@ -113,20 +113,18 @@ describe("ensureAuthenticated (protected route guard)", () => {
 	});
 
 	it("drops a non-internal requested location instead of echoing it as redirect", async () => {
-		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: null })), "https://evil.example/phish")).toEqual({
+		expect(await redirectOptions(clientWithViewer(viewerFixture({ session: null })), "https://evil.example/phish")).toEqual({
 			to: "/auth/login",
 			search: undefined,
 		});
-		expect(await redirectOptions(clientWithViewer(bootstrapFixture({ session: { ...SESSION, profile: null } })), "//evil.example")).toEqual(
-			{
-				to: "/auth/profiles",
-				search: undefined,
-			},
-		);
+		expect(await redirectOptions(clientWithViewer(viewerFixture({ session: { ...SESSION, profile: null } })), "//evil.example")).toEqual({
+			to: "/auth/profiles",
+			search: undefined,
+		});
 	});
 
 	it("lets a user with a profile through", async () => {
-		expect(await redirectTarget(clientWithViewer(bootstrapFixture()))).toBeNull();
+		expect(await redirectTarget(clientWithViewer(viewerFixture()))).toBeNull();
 	});
 
 	it("sends a setup-login visitor to plain login without reading /me", async () => {
@@ -154,9 +152,9 @@ describe("ensureAuthenticated (protected route guard)", () => {
 		reelvault.me.getNavigation = () => {
 			navigationCalls += 1;
 
-			return Promise.resolve(bootstrapFixture().navigation);
+			return Promise.resolve(viewerFixture().navigation);
 		};
-		const queryClient = clientWithViewer(bootstrapFixture());
+		const queryClient = clientWithViewer(viewerFixture());
 		// Drop the seeded navigation entry so only the guard's own reads count.
 		queryClient.removeQueries({ queryKey: viewerKeys.navigation() });
 
@@ -193,7 +191,7 @@ describe("ensureAuthenticated (protected route guard)", () => {
 	});
 
 	it("bounces a non-admin away from admin before the route renders", async () => {
-		const regular = bootstrapFixture({ session: { ...SESSION, permissions: ["playback.play"] } });
+		const regular = viewerFixture({ session: { ...SESSION, permissions: ["playback.play"] } });
 
 		expect(await redirectTarget(clientWithViewer(regular), "/admin/media", { requireProfile: true, requireAdmin: true })).toBe(
 			"/dashboard",
@@ -201,19 +199,19 @@ describe("ensureAuthenticated (protected route guard)", () => {
 	});
 
 	it("lets a server-granted admin through the admin guard", async () => {
-		const admin = bootstrapFixture({ session: { ...SESSION, permissions: ["admin.access"] } });
+		const admin = viewerFixture({ session: { ...SESSION, permissions: ["admin.access"] } });
 
 		expect(await redirectTarget(clientWithViewer(admin), "/admin/media", { requireProfile: true, requireAdmin: true })).toBeNull();
 	});
 
 	it("does not let an admin role string substitute for the permission", async () => {
-		const roleOnly = bootstrapFixture({ session: { ...SESSION, user: { ...SESSION.user, role: "admin" }, permissions: [] } });
+		const roleOnly = viewerFixture({ session: { ...SESSION, user: { ...SESSION.user, role: "admin" }, permissions: [] } });
 
 		expect(await redirectTarget(clientWithViewer(roleOnly), "/admin", { requireProfile: true, requireAdmin: true })).toBe("/dashboard");
 	});
 
 	it("reuses the slices the root warm-up already loaded instead of reading them again", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const queryClient = new QueryClient();
 		await warmViewer(queryClient, "full");
 

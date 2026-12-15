@@ -42,7 +42,7 @@ describe("RouteErrorScreen retry with a real router", () => {
 
 	test("the network branch re-runs the failed beforeLoad and renders the page", async () => {
 		const { router, beforeLoadCalls } = createFlakyBeforeLoadRouter({
-			makeError: () => new NetworkError("offline", "/v1/bootstrap"),
+			makeError: () => new NetworkError("offline", "/v1/server"),
 			errorComponent: RouteErrorScreen,
 		});
 		const view = render(<RouterProvider router={router} />);

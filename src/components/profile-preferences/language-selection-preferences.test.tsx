@@ -2,8 +2,8 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { PREFERENCES } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { PREFERENCES } from "@/test-utils/viewer-fixture";
 
 /** The tri-state mode is an ordinary profile preference: it maps to state, into the save delta and back. */
 

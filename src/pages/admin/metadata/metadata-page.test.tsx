@@ -161,7 +161,7 @@ afterEach(() => {
 // dialog test leaves scheduler work queued behind it).
 registerDomSuite(() => mock.restore());
 
-function bootstrapFor(granted: Permission[]): Viewer {
+function viewerFor(granted: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -194,7 +194,7 @@ function bootstrapFor(granted: Permission[]): Viewer {
 
 function renderWithViewer(content: ReactNode) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	seedViewerSlices(client, bootstrapFor(permissions));
+	seedViewerSlices(client, viewerFor(permissions));
 
 	return render(<QueryClientProvider client={client}>{content}</QueryClientProvider>);
 }
@@ -242,7 +242,7 @@ describe("metadata bulk actions", () => {
 	test("an external ?q= change (back/forward) clears the selection", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		seedViewerSlices(client, bootstrapFor(permissions));
+		seedViewerSlices(client, viewerFor(permissions));
 		const makeTree = () => (
 			<QueryClientProvider client={client}>
 				<AdminMetadataPageComponent />
@@ -264,7 +264,7 @@ describe("metadata bulk actions", () => {
 	test("an external filter, type or browse change clears the selection, a page change keeps it", async () => {
 		permissions = ["admin.access", "metadata.edit", "metadata.delete"];
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-		seedViewerSlices(client, bootstrapFor(permissions));
+		seedViewerSlices(client, viewerFor(permissions));
 		const makeTree = () => (
 			<QueryClientProvider client={client}>
 				<AdminMetadataPageComponent />

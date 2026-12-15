@@ -57,8 +57,8 @@ export const SESSION = {
 	profileSelectionRequired: false,
 } satisfies NonNullable<Viewer["session"]>;
 
-/** Public bootstrap payload used by guard, setup and navigation tests. */
-export function bootstrapFixture(overrides: Partial<Viewer> = {}): Viewer {
+/** Viewer payload composed from the `/server`, `/setup` and `/me` slices; used by guard, setup and navigation tests. */
+export function viewerFixture(overrides: Partial<Viewer> = {}): Viewer {
 	return {
 		server: {
 			version: "1.4.0",

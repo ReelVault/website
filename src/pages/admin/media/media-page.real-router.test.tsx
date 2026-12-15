@@ -125,7 +125,7 @@ afterEach(() => {
 });
 registerDomSuite(() => mock.restore());
 
-function bootstrapFor(granted: Permission[]): Viewer {
+function viewerFor(granted: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -189,7 +189,7 @@ function createProbeRouter(initialEntry: string) {
 
 function renderPage(router: ReturnType<typeof createProbeRouter>) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	seedViewerSlices(client, bootstrapFor(["admin.access", "media.manage"]));
+	seedViewerSlices(client, viewerFor(["admin.access", "media.manage"]));
 
 	return render(
 		<QueryClientProvider client={client}>

@@ -46,7 +46,7 @@ await mock.module("@/components/loading-screen", () => ({
 
 const { RequireAdmin } = await import("@/components/auth/require-admin");
 
-function bootstrapFor(role: string, permissions: Permission[]): Viewer {
+function viewerFor(role: string, permissions: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -99,7 +99,7 @@ afterAll(() => {
 
 describe("RequireAdmin", () => {
 	test("renders the guarded content and stays put for a server-granted admin", async () => {
-		stubViewer(bootstrapFor("user", ["admin.access"]));
+		stubViewer(viewerFor("user", ["admin.access"]));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("admin content"));
@@ -109,7 +109,7 @@ describe("RequireAdmin", () => {
 	});
 
 	test("renders the dashboard redirect for a demoted user without rendering the guarded content", async () => {
-		stubViewer(bootstrapFor("user", ["playback.play"]));
+		stubViewer(viewerFor("user", ["playback.play"]));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("navigate").getAttribute("data-to")).toBe("/dashboard"));

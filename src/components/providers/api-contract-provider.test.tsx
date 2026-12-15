@@ -3,8 +3,8 @@ import type { AdminUpdateInstallResponse, MaintenancePreviewResponse } from "@re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { SESSION, viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /**
@@ -39,7 +39,7 @@ const WEB_INSTALL: AdminUpdateInstallResponse = { started: true, target: "web", 
 
 /** A viewer whose server speaks `apiContractVersion` and refuses pages older than `minWebVersion`. */
 function viewerWith(apiContractVersion: string, minWebVersion = "1.6.0", role = "user"): Viewer {
-	const base = bootstrapFixture();
+	const base = viewerFixture();
 
 	return {
 		...base,

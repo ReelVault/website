@@ -4,8 +4,8 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Viewer } from "@/client/hooks/use-viewer";
-import { bootstrapFixture } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /**
@@ -31,7 +31,7 @@ const {
 } = await import("@/client/hooks/use-viewer");
 const { authKeys, viewerKeys } = await import("@/client/utils/query-keys");
 
-function bootstrapFor(role: string, permissions: Permission[], capabilities: Record<string, boolean> = {}): Viewer {
+function viewerFor(role: string, permissions: Permission[], capabilities: Record<string, boolean> = {}): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
@@ -117,7 +117,7 @@ describe("viewer route scope", () => {
 
 describe("viewer loader", () => {
 	test("the root warm-up fills every slice from the shared entries", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const queryClient = new QueryClient();
 
 		await warmViewer(queryClient, "full");
@@ -131,7 +131,7 @@ describe("viewer loader", () => {
 	});
 
 	test("the public scope warms only the public slices, never probing the session", async () => {
-		stubViewer(bootstrapFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
+		stubViewer(viewerFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
 		const queryClient = new QueryClient();
 
 		await warmViewer(queryClient, "public");
@@ -145,7 +145,7 @@ describe("viewer loader", () => {
 	});
 
 	test("the player scope warms permissions but not navigation", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const queryClient = new QueryClient();
 
 		await warmViewer(queryClient, "permissions");
@@ -156,7 +156,7 @@ describe("viewer loader", () => {
 	});
 
 	test("a guard can decide between phases without fetching the next phase early", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const queryClient = new QueryClient();
 		const loader = createViewerLoader(queryClient, { scope: "full" });
 
@@ -172,7 +172,7 @@ describe("viewer loader", () => {
 	});
 
 	test("an anonymous setup answers the identity phase with null and reads no access slices", async () => {
-		stubViewer(bootstrapFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
+		stubViewer(viewerFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
 		const queryClient = new QueryClient();
 		const loader = createViewerLoader(queryClient, { scope: "full" });
 
@@ -187,7 +187,7 @@ describe("viewer loader", () => {
 
 describe("useViewer", () => {
 	test("reads permissions, capabilities and navigation from the slice entries", async () => {
-		const payload = bootstrapFor("user", ["playback.play", "playlists.manage.own"], { downloads: true });
+		const payload = viewerFor("user", ["playback.play", "playlists.manage.own"], { downloads: true });
 		stubViewer(payload);
 		activeClient = new QueryClient();
 
@@ -205,7 +205,7 @@ describe("useViewer", () => {
 	});
 
 	test("composes the viewer from the slice entries only, with no second cache entry", async () => {
-		stubViewer(bootstrapFor("user", ["playback.play"]));
+		stubViewer(viewerFor("user", ["playback.play"]));
 		activeClient = new QueryClient();
 
 		const { result } = renderHook(() => useViewer(), { wrapper: Wrapper });
@@ -227,7 +227,7 @@ describe("useViewer", () => {
 	});
 
 	test("a user role with the server permission is an admin", async () => {
-		stubViewer(bootstrapFor("user", ["admin.access"]));
+		stubViewer(viewerFor("user", ["admin.access"]));
 		activeClient = new QueryClient();
 
 		const { result } = renderHook(() => useViewer(), { wrapper: Wrapper });
@@ -237,7 +237,7 @@ describe("useViewer", () => {
 	});
 
 	test("an admin role without the server permission is not an admin", async () => {
-		stubViewer(bootstrapFor("admin", ["playback.play"]));
+		stubViewer(viewerFor("admin", ["playback.play"]));
 		activeClient = new QueryClient();
 
 		const { result } = renderHook(() => useViewer(), { wrapper: Wrapper });
@@ -249,7 +249,7 @@ describe("useViewer", () => {
 	});
 
 	test("a signed-out setup composes an anonymous viewer without probing the session slices", async () => {
-		stubViewer(bootstrapFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
+		stubViewer(viewerFixture({ session: null, setup: { required: false, tokenRequired: false, next: "login" } }));
 		activeClient = new QueryClient();
 
 		const { result } = renderHook(() => useViewer(), { wrapper: Wrapper });

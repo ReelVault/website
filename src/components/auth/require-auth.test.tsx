@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { authKeys } from "@/client/utils/query-keys";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
-import { bootstrapFixture, SESSION } from "@/test-utils/bootstrap-fixture";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { SESSION, viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer, stubViewerFailure } from "@/test-utils/viewer-stub";
 
 /**
@@ -83,7 +83,7 @@ afterAll(() => {
 
 describe("RequireAuth", () => {
 	test("renders children for a session with a profile", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));
@@ -93,7 +93,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("renders a declarative redirect to login for a signed-out visitor", async () => {
-		stubViewer(bootstrapFixture({ session: null }));
+		stubViewer(viewerFixture({ session: null }));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("navigate").getAttribute("data-to")).toBe("/auth/login"));
@@ -104,7 +104,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("renders a declarative redirect to profile selection without a profile", async () => {
-		stubViewer(bootstrapFixture({ session: { ...SESSION, profile: null } }));
+		stubViewer(viewerFixture({ session: { ...SESSION, profile: null } }));
 
 		const view = renderGuard();
 		await waitFor(() => expect(view.getByTestId("navigate").getAttribute("data-to")).toBe("/auth/profiles"));
@@ -166,7 +166,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("a network failure on a background revalidation keeps the app mounted for a cached session", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const client = new QueryClient();
 		const view = renderGuard(true, client);
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));
@@ -182,7 +182,7 @@ describe("RequireAuth", () => {
 	});
 
 	test("an expired session still redirects even with a cached user", async () => {
-		stubViewer(bootstrapFixture());
+		stubViewer(viewerFixture());
 		const client = new QueryClient();
 		const view = renderGuard(true, client);
 		await waitFor(() => expect(view.getByTestId("protected").textContent).toBe("protected content"));

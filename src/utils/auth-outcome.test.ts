@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { SetupState } from "@reelvault/sdk";
 import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/client";
-import { SESSION } from "@/test-utils/bootstrap-fixture";
+import { SESSION } from "@/test-utils/viewer-fixture";
 import { resolveAuthOutcome } from "@/utils/auth-outcome";
 
 /**

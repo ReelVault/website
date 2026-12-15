@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { reelvault } from "@/client/client";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { profileKeys } from "@/client/utils/query-keys";
-import { ADMIN_NAVIGATION, bootstrapFixture, PREFERENCES, SESSION, USER_NAVIGATION } from "@/test-utils/bootstrap-fixture";
 import { currentProfileState } from "@/test-utils/current-profile-state";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { ADMIN_NAVIGATION, PREFERENCES, SESSION, USER_NAVIGATION, viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 
 /** Menu visibility comes from the server's viewer, never from `user.role`. */
@@ -84,7 +84,7 @@ registerDomSuite();
 describe("viewer-driven navigation", () => {
 	test("admin session sees every mapped user page and the admin panel link", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: ADMIN_NAVIGATION,
 				session: { ...SESSION, permissions: ["admin.access", "playback.play", "playlists.manage.own"] },
 			}),
@@ -108,7 +108,7 @@ describe("viewer-driven navigation", () => {
 
 	test("a user session loses routes the server omits or hides, and gets no admin link", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: { ...USER_NAVIGATION, user: ["home"], hidden: [...USER_NAVIGATION.hidden, "collections", "watchlist"] },
 				session: { ...SESSION, permissions: ["playback.play"] },
 			}),
@@ -125,7 +125,7 @@ describe("viewer-driven navigation", () => {
 
 	test("profile menu shows /remote only while the server offers the remote navigation id", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: { ...USER_NAVIGATION, user: [...USER_NAVIGATION.user, "remote"] },
 				session: { ...SESSION, permissions: ["playback.play"] },
 			}),
@@ -138,7 +138,7 @@ describe("viewer-driven navigation", () => {
 
 	test("profile menu hides /remote when the server hides or omits the remote navigation id", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: { ...USER_NAVIGATION, hidden: [...USER_NAVIGATION.hidden, "remote"] },
 				session: { ...SESSION, permissions: ["playback.play"] },
 			}),
@@ -152,7 +152,7 @@ describe("viewer-driven navigation", () => {
 
 	test("profile menu hides /remote when the server lists it as both offered and hidden", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: {
 					...USER_NAVIGATION,
 					user: [...USER_NAVIGATION.user, "remote"],
@@ -170,7 +170,7 @@ describe("viewer-driven navigation", () => {
 
 	test("profile menu keeps /remote while navigation is unavailable (offline fallback)", () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: { ...USER_NAVIGATION, user: [...USER_NAVIGATION.user, "remote"] },
 				session: { ...SESSION, permissions: ["playback.play"] },
 			}),
@@ -187,7 +187,7 @@ describe("viewer-driven navigation", () => {
 
 	test("an admin role without the admin.access permission gets no admin link", async () => {
 		setViewer(
-			bootstrapFixture({
+			viewerFixture({
 				navigation: USER_NAVIGATION,
 				session: { ...SESSION, user: { ...SESSION.user, role: "admin" }, permissions: ["playback.play"] },
 			}),
@@ -206,7 +206,7 @@ describe("profile-policy-menu", () => {
 		test("exposes the active profile's policy from bootstrap", async () => {
 			const policy = { id: "policy-kids", name: "Junior", rules: { "playback.block": true } };
 			setViewer(
-				bootstrapFixture({
+				viewerFixture({
 					session: { ...SESSION, profile: { ...SESSION.profile, policy } },
 				}),
 			);
@@ -223,7 +223,7 @@ describe("profile-policy-menu", () => {
 		});
 
 		test("a visitor without a session has no policy", async () => {
-			setViewer(bootstrapFixture({ session: null }));
+			setViewer(viewerFixture({ session: null }));
 			await settleViewer();
 
 			const menu = renderHook(() => useProfileMenu(), { wrapper });
