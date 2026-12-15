@@ -47,6 +47,15 @@ const state = {
 			lastErrorCode: null,
 		},
 	],
+	repositoriesQuery: {
+		isPending: false,
+		isError: false,
+		get data() {
+			return state.repositories;
+		},
+		error: null,
+		refetch: () => Promise.resolve(),
+	},
 	archiveEntries: [] as PluginArchiveEntry[],
 	archiveSummary: null as PluginArchiveSummary | null,
 	isInstallingArchive: false,

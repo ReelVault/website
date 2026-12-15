@@ -9,7 +9,7 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 overwriteGetLocale(() => "en");
 ensureDom();
 
-const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen, waitFor, within } = await import("@testing-library/react");
 
 const updateLibrary = mock<(args: unknown) => Promise<void>>();
 const deleteLibrary = mock<(id: string) => Promise<void>>();
@@ -105,8 +105,8 @@ describe("library editor actions", () => {
 		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
 
 		fireEvent.click(await view.findByRole("button", { name: "Delete library" }));
-		const buttons = view.getAllByRole("button", { name: "Delete library" });
-		fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete library" }));
 
 		await waitFor(() => expect(deleteLibrary).toHaveBeenCalledWith("lib-1"));
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
