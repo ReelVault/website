@@ -49,11 +49,12 @@ export function PluginSurface({ pluginId, tag, schema, page, dialog, params, pla
 	}
 
 	const entry = pluginManifest?.entry;
-	if (!(tag && entry)) return <p className={className}>{m.components_plugin_unavailable()}</p>;
+	const entryUrl = entry ? getPluginUiFileUrl(pluginId, entry) : undefined;
+	if (!(tag && entryUrl && pluginManifest)) return <p className={className}>{m.components_plugin_unavailable()}</p>;
 
 	// Version the module URL so a rebuilt plugin is fetched immediately instead of
 	// being served from the browser's module/HTTP cache under the same path.
-	const moduleUrl = `${getPluginUiFileUrl(pluginId, entry)}?v=${encodeURIComponent(pluginManifest.version)}`;
+	const moduleUrl = `${entryUrl}?v=${encodeURIComponent(pluginManifest.version)}`;
 
 	return (
 		<PluginCustomElement pluginId={pluginId} tag={tag} moduleUrl={moduleUrl} context={context} onClose={onClose} className={className} />

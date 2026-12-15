@@ -1,3 +1,4 @@
+import { pluginUiAssetUrl, ReelVaultValidationError } from "@reelvault/sdk/client";
 import type {
 	PluginDialogContribution,
 	PluginLocalizedText,
@@ -22,7 +23,7 @@ import { getAppLocale } from "@/utils/locale";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
-import { getReelVaultApiUrl, reelvault } from "../client";
+import { reelvault, resolveApiPath } from "../client";
 import { pluginKeys, viewerKeys } from "../utils/query-keys";
 
 /** Contribution types resolved with the owning plugin id and default locale by the host. */
@@ -139,10 +140,25 @@ export function usePluginDialogs() {
 	return { getDialog };
 }
 
-export function getPluginUiFileUrl(pluginId: string, filePath: string): string {
-	const cleanPath = filePath.startsWith("/") ? filePath.slice(1) : filePath;
+const PACKAGE_PREFIX = /^\.\//;
 
-	return `${getReelVaultApiUrl()}/v1/plugins/ui/${pluginId}/${cleanPath}`;
+/**
+ * Absolute URL of a plugin UI asset, built by the SDK so the path is confined
+ * to the plugin's namespace. Manifest paths are package-relative (`./dist/…`),
+ * which the SDK refuses as-is, so the leading `./` is stripped first. A path
+ * the SDK refuses means a broken or hostile manifest: return `undefined` so
+ * callers skip the asset instead of crashing the render.
+ */
+export function getPluginUiFileUrl(pluginId: string, filePath: string): string | undefined {
+	const cleanPath = filePath.replace(PACKAGE_PREFIX, "");
+
+	try {
+		return resolveApiPath(pluginUiAssetUrl(pluginId, cleanPath));
+	} catch (error) {
+		if (error instanceof ReelVaultValidationError) return undefined;
+
+		throw error;
+	}
 }
 
 /** One pre-play item served by a plugin's `playbackPreRoll` route. */

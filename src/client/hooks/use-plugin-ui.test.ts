@@ -19,7 +19,15 @@ await mock.module("@/client/hooks/use-realtime", () => ({
 }));
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
-const { usePluginManifestRealtimeSync } = await import("@/client/hooks/use-plugin-ui");
+const { getPluginUiFileUrl, usePluginManifestRealtimeSync } = await import("@/client/hooks/use-plugin-ui");
+
+const ENV_KEY = "VITE_REELVAULT_API_URL";
+const originalEnv: string | undefined = Reflect.get(import.meta.env, ENV_KEY);
+
+function setApiEnv(value: string | undefined): void {
+	if (value === undefined) Reflect.deleteProperty(import.meta.env, ENV_KEY);
+	else Reflect.set(import.meta.env, ENV_KEY, value);
+}
 
 let queryClient: QueryClient;
 
@@ -30,11 +38,47 @@ function wrapper({ children }: { children: ReactNode }) {
 afterEach(() => {
 	cleanup();
 	callbacks.clear();
+	setApiEnv(originalEnv);
 });
 
 afterAll(() => {
 	mock.restore();
 	unregisterDom();
+});
+
+describe("getPluginUiFileUrl", () => {
+	test("builds the SDK asset path on the API base without a trailing slash", () => {
+		setApiEnv("https://tv.example/api");
+
+		expect(getPluginUiFileUrl("org.example.seasons", "assets/hat.svg")).toBe(
+			"https://tv.example/api/v1/plugins/ui/org.example.seasons/assets/hat.svg",
+		);
+	});
+
+	test("builds the same URL when the API base has a trailing slash", () => {
+		setApiEnv("https://tv.example/api/");
+
+		expect(getPluginUiFileUrl("org.example.seasons", "assets/hat.svg")).toBe(
+			"https://tv.example/api/v1/plugins/ui/org.example.seasons/assets/hat.svg",
+		);
+	});
+
+	test("accepts the package-relative leading ./ used by manifest entries and decorations", () => {
+		setApiEnv("https://tv.example/api");
+
+		expect(getPluginUiFileUrl("org.example.seasons", "./dist/ui/index.js")).toBe(
+			"https://tv.example/api/v1/plugins/ui/org.example.seasons/dist/ui/index.js",
+		);
+	});
+
+	test.each(["../secret.js", "a/../../secret.js", "%2e%2e/secret.js", "%2fsecret.js", ""])(
+		"refuses the unsafe manifest path %j instead of throwing",
+		(path) => {
+			setApiEnv("https://tv.example/api");
+
+			expect(getPluginUiFileUrl("org.example.seasons", path)).toBeUndefined();
+		},
+	);
 });
 
 describe("plugin manifest realtime sync", () => {

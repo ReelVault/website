@@ -19,6 +19,7 @@ const manifest: PluginUiManifestResponse = {
 					to: "12-26",
 					decorations: [
 						{ kind: "image", anchor: "logo", asset: "./assets/hat.svg", placement: "top-start", width: 40, height: 30 },
+						{ kind: "image", anchor: "logo", asset: "../assets/evil.svg", placement: "top-start", width: 40, height: 30 },
 						{ kind: "particles", anchor: "page", asset: "./assets/flake.svg", count: 3, size: 8 },
 					],
 				},
@@ -29,12 +30,16 @@ const manifest: PluginUiManifestResponse = {
 
 let pathname = "/dashboard";
 
+const PACKAGE_PREFIX = /^\.\//;
+
 await mock.module("@tanstack/react-router", () => ({
 	useLocation: ({ select }: { select: (location: { pathname: string }) => unknown }) => select({ pathname }),
 }));
 await mock.module("@/client/hooks/use-plugin-ui", () => ({
 	usePluginUiManifest: () => ({ data: manifest }),
-	getPluginUiFileUrl: (pluginId: string, path: string) => `/v1/plugins/ui/${pluginId}/${path}`,
+	// Mirrors the real helper's contract: a refused path comes back undefined.
+	getPluginUiFileUrl: (pluginId: string, path: string) =>
+		path.includes("..") ? undefined : `/v1/plugins/ui/${pluginId}/${path.replace(PACKAGE_PREFIX, "")}`,
 }));
 
 const { DecorAnchor } = await import("./decor-anchor");
@@ -60,6 +65,15 @@ describe("seasonal decorations", () => {
 		const hat = view.baseElement.querySelector<HTMLElement>('[data-decor="logo"]');
 
 		expect(hat?.style.backgroundImage).toBe('url("/v1/plugins/ui/org.example.seasons/assets/hat.svg?v=1.0.0")');
+	});
+
+	test("skips a decoration whose asset path is refused, keeping the valid ones", () => {
+		const view = renderLogo();
+
+		const hats = view.baseElement.querySelectorAll<HTMLElement>('[data-decor="logo"]');
+
+		expect(hats).toHaveLength(1);
+		expect(hats[0]?.style.backgroundImage).toBe('url("/v1/plugins/ui/org.example.seasons/assets/hat.svg?v=1.0.0")');
 	});
 
 	test("lets the page's particles fall", () => {

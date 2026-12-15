@@ -5,9 +5,6 @@ import { getPluginUiFileUrl, usePluginUiManifest } from "@/client/hooks/use-plug
 import { type ActiveDecoration, DecorAnchor, DecorationsContext, NO_DECORATIONS } from "@/components/decor/decor-anchor";
 import { isTvDevice } from "@/utils/tv-device";
 
-/** Asset paths are package-relative; the file URL takes them without the leading `./`. */
-const PACKAGE_PREFIX = /^\.\//;
-
 /** The decorations of every event the server reports as running. */
 function useActiveDecorations(): ActiveDecoration[] {
 	const { data } = usePluginUiManifest();
@@ -17,11 +14,19 @@ function useActiveDecorations(): ActiveDecoration[] {
 
 	return Object.entries(data?.plugins ?? {}).flatMap(([pluginId, manifest]) =>
 		(manifest.seasonalEvents ?? []).flatMap((event) =>
-			event.decorations.map((decoration, index) => ({
-				key: `${pluginId}:${event.id}:${index}`,
-				url: `${getPluginUiFileUrl(pluginId, decoration.asset.replace(PACKAGE_PREFIX, ""))}?v=${encodeURIComponent(manifest.version)}`,
-				decoration,
-			})),
+			event.decorations.flatMap((decoration, index) => {
+				// A refused asset path (broken or hostile manifest) skips just this decoration.
+				const assetUrl = getPluginUiFileUrl(pluginId, decoration.asset);
+				if (!assetUrl) return [];
+
+				return [
+					{
+						key: `${pluginId}:${event.id}:${index}`,
+						url: `${assetUrl}?v=${encodeURIComponent(manifest.version)}`,
+						decoration,
+					},
+				];
+			}),
 		),
 	);
 }
