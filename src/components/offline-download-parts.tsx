@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { ArrowRight, Check, Download, Sparkles, Trash2 } from "lucide-react";
 import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { getDownloadFileUrl } from "@/client/hooks/use-downloads";
+import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { SelectableLabelCard } from "@/components/selectable-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { translateCode } from "@/utils/translate-error";
+import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 import { PROFILES } from "./offline-download-profiles";
 
 export function QualityPicker({
@@ -175,6 +177,9 @@ export function DialogActions({
 	onClose: () => void;
 	onStart: () => void;
 }) {
+	const { navigation } = useMeNavigation();
+	const downloadsVisible = isNavigationEntryVisible(navigation, "user", "downloads");
+
 	return (
 		<DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
 			{hasJob ? (
@@ -185,10 +190,12 @@ export function DialogActions({
 								{m.components_offline_cancel_job()}
 							</Button>
 						)}
-						<Button variant="outline" size="sm" nativeButton={false} render={<Link to={"/downloads"} />} onClick={onClose}>
-							<span>{m.components_offline_open_download_list()}</span>
-							<ArrowRight className="size-3.5" />
-						</Button>
+						{downloadsVisible && (
+							<Button variant="outline" size="sm" nativeButton={false} render={<Link to={"/downloads"} />} onClick={onClose}>
+								<span>{m.components_offline_open_download_list()}</span>
+								<ArrowRight className="size-3.5" />
+							</Button>
+						)}
 					</div>
 					<Button variant="default" size="sm" onClick={onClose}>
 						{isCompleted ? m.components_offline_done() : m.components_offline_close_window()}

@@ -1,12 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
+import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 
 /** Shown while downloads run or wait: the running and waiting counts, the average progress of the running ones, linking to the downloads page. */
 export function NavbarDownloadsIndicator() {
-	const { data: jobs = [] } = useUserDownloads();
+	const { navigation } = useMeNavigation();
+	const downloadsVisible = isNavigationEntryVisible(navigation, "user", "downloads");
+	const { data: jobs = [] } = useUserDownloads({}, { enabled: downloadsVisible });
+	if (!downloadsVisible) return null;
 	const running = jobs.filter((job) => job.status === "processing");
 	const waiting = jobs.filter((job) => job.status === "pending");
 	const activeCount = running.length + waiting.length;

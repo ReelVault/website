@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
 import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
+import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { watchedHistoryQueryOptions } from "@/client/hooks/use-watched-history";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { MetadataCard } from "@/components/cards/metadata-card";
@@ -15,6 +16,7 @@ import { detach } from "@/lib/detach";
 import { HistoryCard } from "@/pages/user/history/components/history-card";
 import { UpcomingCard } from "@/pages/web/upcoming/components/upcoming-card";
 import { m } from "@/paraglide/messages";
+import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 import { MyHubSection } from "../components/my-hub-section";
 import {
 	MY_HUB_DOWNLOADS_PARAMS,
@@ -149,8 +151,12 @@ export function WatchAgainSection() {
 }
 
 export function DownloadsSection() {
-	const query = useUserDownloads(MY_HUB_DOWNLOADS_PARAMS);
+	const { navigation } = useMeNavigation();
+	const downloadsVisible = isNavigationEntryVisible(navigation, "user", "downloads");
+	const query = useUserDownloads(MY_HUB_DOWNLOADS_PARAMS, { enabled: downloadsVisible });
 	const items = query.data ?? [];
+
+	if (!downloadsVisible) return null;
 
 	return (
 		<MyHubSection

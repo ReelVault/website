@@ -52,11 +52,12 @@ export const userDownloadsQueryOptions = (params: DownloadsListParams = {}) => (
 	queryFn: () => reelvault.downloads.list(downloadListQuery(params)),
 });
 
-export function useUserDownloads(params: DownloadsListParams = {}) {
+export function useUserDownloads(params: DownloadsListParams = {}, options?: { enabled?: boolean }) {
 	const connected = useRealtimeConnected();
 
 	return useQuery({
 		...userDownloadsQueryOptions(params),
+		enabled: options?.enabled,
 		select: (response) => response.data,
 		placeholderData: keepPreviousData,
 		// Realtime download events drive the refresh; this interval is only a

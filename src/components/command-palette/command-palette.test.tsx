@@ -15,6 +15,7 @@ const CATALOG_OPTION = /Search the catalog/;
 const RANDOM_OPTION = /Random unwatched/;
 const WATCHED_OPTION = /Mark current title as watched/;
 const UNWATCHED_OPTION = /Mark current title as unwatched/;
+const DOWNLOADS_OPTION = /Downloads/;
 
 let palettePathname = "/dashboard";
 let paletteSuggestionFileId: string | null = null;
@@ -27,10 +28,12 @@ await mock.module("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
 }));
 
+let paletteNavigation: unknown = null;
+
 const viewerHooks = await import("@/client/hooks/use-viewer");
 await mock.module("@/client/hooks/use-viewer", () => ({
 	...viewerHooks,
-	useViewer: () => ({ navigation: null, session: { id: "session-1" } }),
+	useViewer: () => ({ navigation: paletteNavigation, session: { id: "session-1" } }),
 }));
 
 const currentProfileHooks = await import("@/client/hooks/use-current-profile");
@@ -117,6 +120,7 @@ afterEach(() => {
 	navigate.mockClear();
 	palettePathname = "/dashboard";
 	paletteSuggestionFileId = null;
+	paletteNavigation = null;
 });
 
 afterAll(() => {
@@ -219,6 +223,27 @@ describe("command palette interaction", () => {
 			fireEvent.change(input, { target: { value: "nieobejrzany" } });
 		});
 		expect(screen.getByRole("option", { name: UNWATCHED_OPTION })).toBeDefined();
+	});
+
+	test("the downloads command follows the server downloads navigation", async () => {
+		const inputView = render(<CommandPalette open />);
+		const input = await screen.findByRole("combobox");
+
+		act(() => {
+			fireEvent.change(input, { target: { value: "downloads" } });
+		});
+		// Navigation unavailable (null mock): the offline fallback keeps the entry.
+		expect(screen.getByRole("option", { name: DOWNLOADS_OPTION })).toBeDefined();
+		inputView.unmount();
+
+		paletteNavigation = { admin: [], user: ["my"], hidden: ["downloads"], pluginPages: [] };
+		render(<CommandPalette open />);
+		const hiddenInput = await screen.findByRole("combobox");
+
+		act(() => {
+			fireEvent.change(hiddenInput, { target: { value: "downloads" } });
+		});
+		expect(screen.queryByRole("option", { name: DOWNLOADS_OPTION })).toBeNull();
 	});
 
 	test("options stay out of the tab order while the combobox owns navigation", async () => {

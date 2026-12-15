@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Download } from "lucide-react";
 import { downloadListQuery } from "@/client/hooks/use-downloads";
 import { metadataCardFields } from "@/client/utils/fields";
 import { discoveryKeys, meRatingsKeys, metadataKeys, watchedHistoryKeys, watchlistKeys } from "@/client/utils/query-keys";
@@ -43,10 +44,18 @@ describe("my hub route and navigation", () => {
 		expect(menu).toContain("m.navbar_my_reelvault()");
 	});
 
+	it("offers the downloads page as a server-driven sidebar entry", () => {
+		const entry = USER_NAV_ITEMS.find((item) => item.href === "/downloads");
+
+		expect(entry?.label).toBe("Downloads");
+		expect(entry?.routeId).toBe("downloads");
+		expect(entry?.icon).toBe(Download);
+	});
+
 	it("pins which sidebar entries are server-driven", () => {
 		const routeIds = USER_NAV_ITEMS.map((item) => item.routeId).filter((id): id is string => id !== undefined);
 
-		expect(routeIds).toEqual(["my", "history", "settings"]);
+		expect(routeIds).toEqual(["my", "history", "downloads", "settings"]);
 	});
 });
 

@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/use-debounce";
-import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
@@ -67,9 +66,6 @@ function renderDownloadCard(
 }
 
 export default function DownloadsPage() {
-	// Not in the user sidebar (reached from the navbar indicator), so the layout cannot name it.
-	usePageTitle(m.user_downloads_heading());
-
 	const [params, setParams] = useState<DownloadsListParams>({ ...defaultDownloadsListParams });
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
 	const [searchText, setSearchText] = useState("");

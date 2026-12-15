@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bell, Clock3, Monitor, MonitorSmartphone, Settings2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { Bell, Clock3, Download, Monitor, MonitorSmartphone, Settings2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { m } from "@/paraglide/messages";
 import type { OptionalPageId } from "@/utils/hidden-pages";
 
@@ -33,6 +33,14 @@ export const USER_NAV_ITEMS: UserNavItem[] = [
 		href: "/history",
 		icon: Clock3,
 		routeId: "history",
+	},
+	{
+		get label() {
+			return m.user_downloads_heading();
+		},
+		href: "/downloads",
+		icon: Download,
+		routeId: "downloads",
 	},
 	{
 		get label() {
