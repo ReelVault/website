@@ -293,7 +293,7 @@ function Html5Section({ session, clientMetrics }: { session: PlayerSessionState;
 export function PlayerDiagnostics() {
 	const { isOpen, close } = usePlayerDiagnosticsToggle();
 	const { diagnostics, isPending, isError, session } = usePlayerDiagnosticsData();
-	const { hasCopied, markCopied } = useCopyToClipboard();
+	const { hasCopied, copy } = useCopyToClipboard();
 	const { videoRef, hlsRef } = usePlayerActions();
 
 	// Client metrics tick (relocated verbatim from the player controller): the
@@ -350,11 +350,10 @@ export function PlayerDiagnostics() {
 				clientMetrics,
 				timestamp: new Date().toISOString(),
 			};
-			await navigator.clipboard.writeText(JSON.stringify(payload, null, 2));
-			markCopied();
-			toast.success(m.player_telemetry_copied());
+			await copy(JSON.stringify(payload, null, 2), m.common_json_label());
 		} catch {
-			toast.error(m.admin_failed_to_copy_data());
+			// copy() toasts clipboard failures itself; this covers serialization.
+			toast.error(m.utils_copy_failed_label({ label: m.common_json_label() }));
 		}
 	};
 

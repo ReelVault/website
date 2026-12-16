@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import { buildRulesPatch, effectiveRuleValue, isRuleInactive, setDraftRule } from "../profile-policy-rules.utils";
 import { PolicyRuleControl } from "./policy-rule-control";
 
@@ -21,7 +22,7 @@ function groupBySource(rules: readonly ProfilePolicyRuleDefinition[]): Array<[st
 	const groups = new Map<string, ProfilePolicyRuleDefinition[]>();
 	for (const rule of rules) groups.set(rule.source, [...(groups.get(rule.source) ?? []), rule]);
 
-	return [...groups.entries()].toSorted(([left], [right]) => sourceRank(left) - sourceRank(right) || left.localeCompare(right));
+	return toSorted([...groups.entries()], ([left], [right]) => sourceRank(left) - sourceRank(right) || left.localeCompare(right));
 }
 
 export function PolicyCard({

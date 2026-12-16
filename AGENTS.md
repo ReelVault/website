@@ -168,7 +168,7 @@ them. See the `rv-frontend-data-only` skill.
 Never reimplement: `formatCountdown`, `formatDuration(Precise)`, `formatTimestamp`,
 date formatters (`format-utils.ts`/`date-utils.ts`), `copyToClipboard`/
 `useCopyToClipboard()`, `CopyIcon`, `toastError`, `useDebounce`,
-`emptyPagination`, `crypto.randomUUID()` (no `uuid` pkg),
+`emptyPagination`, `safeUuid()` (`id-utils.ts`; never `crypto.randomUUID()` — undefined in insecure contexts),
 `AppEmptyState`/`AppLoadingState`/`Spinner`, pagination components,
 `translateError`/`translateByKey` (`translate-error.ts`), `getAppLocale`/
 `setAppLocale` (`locale.ts`). Some formatters intentionally differ in edge-case

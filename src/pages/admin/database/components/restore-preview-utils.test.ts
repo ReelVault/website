@@ -103,6 +103,25 @@ describe("database restore preview", () => {
 		});
 	});
 
+	test("keeps drive and UNC roots intact instead of sending a relative path", () => {
+		// A drive root validated as absolute must be SENT as `C:/`, not stripped
+		// to `C:` — the server's normalizeRoot rejects `C:` as not absolute.
+		expect(buildRestoreBody("backup.sqlite", [row("drive", "C:\\", "D:\\media\\")])).toEqual({
+			fileName: "backup.sqlite",
+			pathRemap: [{ from: "C:/", to: "D:/media" }],
+		});
+		expect(buildRestoreBody("backup.sqlite", [row("unc", "\\\\server\\share\\", "/mnt/share")])).toEqual({
+			fileName: "backup.sqlite",
+			pathRemap: [{ from: "//server/share", to: "/mnt/share" }],
+		});
+		// The same root spelled with either separator is still an identity remap.
+		expect(validateRemapRows([row("same-root", "C:\\", "C:/")])["same-root"]).toBe("identity");
+		// A drive root also overlaps the paths under it.
+		const issues = validateRemapRows([row("root", "C:\\", "/dst-a"), row("child", "C:\\media", "/dst-b")]);
+		expect(issues.root).toBe("overlap");
+		expect(issues.child).toBe("overlap");
+	});
+
 	test("treats roots that differ only by separators as duplicates", () => {
 		const issues = validateRemapRows([row("a", "/old\\library", "/new-a"), row("b", "/old/library/", "/new-b")]);
 

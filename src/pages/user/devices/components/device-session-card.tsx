@@ -17,19 +17,8 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime } from "@/utils/format-utils";
-import { toastError } from "@/utils/toast-utils";
 
 type SessionItem = NonNullable<ReturnType<typeof useSessions>["sessions"]>["data"][number];
-
-// copyToClipboard reports clipboard failures through its own toasts and never
-// rejects; a revoked session request reports failure through the toast below.
-async function revokeSession(revoke: (id: string) => Promise<void> | void, id: string): Promise<void> {
-	try {
-		await revoke(id);
-	} catch (error) {
-		toastError(m.user_session_terminate_failed(), error);
-	}
-}
 
 interface DeviceSessionCardProps {
 	session: SessionItem;
@@ -77,7 +66,6 @@ export function DeviceSessionCard({ session, isRevoking, onRevoke }: DeviceSessi
 							description={m.user_terminate_session_immediately()}
 							confirmLabel={m.auth_logout()}
 							onConfirm={() => onRevoke(session.id)}
-							onError={(error) => toastError(m.user_session_terminate_failed(), error)}
 						/>
 					)}
 				</CardContent>
@@ -114,7 +102,15 @@ export function DeviceSessionCard({ session, isRevoking, onRevoke }: DeviceSessi
 							<ContextMenuSeparator />
 							<ContextMenuItem
 								onClick={() => {
-									detach(revokeSession(onRevoke, session.id));
+									// The sessions hook owns the failure toast; swallow the rejection
+									// here so detach does not also log it on this fire-and-forget path.
+									detach(async () => {
+										try {
+											await onRevoke(session.id);
+										} catch {
+											return;
+										}
+									});
 								}}
 								variant="destructive"
 								className="cursor-pointer"

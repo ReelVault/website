@@ -12,14 +12,25 @@ export type RemapIssues = Record<string, RemapIssue | undefined>;
 const SEPARATOR = /[\\/]/;
 const ABSOLUTE_ROOT = /^(\/|[A-Za-z]:[\\/]|\\\\)/;
 const TRAILING_SEPARATORS = /\/+$/;
+const DRIVE_ROOT = /^[A-Za-z]:\//;
+const SLASH_ROOT = /^\/{1,2}/;
 
 /**
  * The one path shape both validation and the sent payload use: trimmed, every
- * separator a forward slash, no trailing separators (a bare root stays "/").
- * What was validated is exactly what `remapFromRows` sends.
+ * separator a forward slash, no trailing separators — except a bare root,
+ * which stays intact (`/` POSIX, `C:/` drive, `//host/share` UNC). Stripping
+ * the trailing separator from `C:/` would leave `C:`, which the server's
+ * normalizeRoot rejects as not absolute. What was validated is exactly what
+ * `remapFromRows` sends.
  */
 function normalizePathRemap(value: string): string {
-	return value.trim().replaceAll(/[\\/]/g, "/").replace(TRAILING_SEPARATORS, "") || "/";
+	const normalized = value.trim().replaceAll(/[\\/]/g, "/");
+	const root = DRIVE_ROOT.exec(normalized)?.[0] ?? SLASH_ROOT.exec(normalized)?.[0] ?? "";
+	const rest = normalized.slice(root.length).replace(TRAILING_SEPARATORS, "");
+	if (rest !== "") return `${root}${rest}`;
+	if (root === "" || root === "//") return "/";
+
+	return root;
 }
 
 type RootIssue = Extract<RemapIssue, "traversal" | "not_absolute">;
@@ -32,8 +43,14 @@ function rootIssue(value: string): RootIssue | null {
 	return null;
 }
 
+// A bare root (`/`, `C:/`) already ends in the separator, so the child
+// prefix is the root itself rather than root + another slash.
+function isAtOrUnder(value: string, parent: string): boolean {
+	return value === parent || value.startsWith(parent.endsWith("/") ? parent : `${parent}/`);
+}
+
 function overlaps(left: string, right: string): boolean {
-	return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`);
+	return isAtOrUnder(left, right) || isAtOrUnder(right, left);
 }
 
 /**

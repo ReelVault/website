@@ -1,6 +1,7 @@
 import type { CreateProfile, ProfilePreferences, UpdateProfile, UpdateProfilePreferences } from "@reelvault/sdk";
 import { MutationObserver, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
+import { hasOwn } from "@/utils/compat";
 import { parseHiddenPages } from "@/utils/hidden-pages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
@@ -246,7 +247,7 @@ export function preferencesWriteScopeId(profileId: string | undefined): string {
 
 /** The fields of one patch, read from a full preferences object. */
 function ownPatchFields(source: ProfilePreferences, data: UpdateProfilePreferences): Partial<ProfilePreferences> {
-	return Object.fromEntries(Object.entries(source).filter(([key]) => Object.hasOwn(data, key)));
+	return Object.fromEntries(Object.entries(source).filter(([key]) => hasOwn(data, key)));
 }
 
 /**

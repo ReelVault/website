@@ -26,7 +26,7 @@ export function LiveStreamDetailsFooter({
 	isSendingCommand,
 	isTerminating,
 }: LiveStreamDetailsFooterProps) {
-	const { hasCopied, markCopied } = useCopyToClipboard();
+	const { hasCopied, copy } = useCopyToClipboard();
 	const [isCopying, setIsCopying] = useState(false);
 
 	const handleCopyJson = async () => {
@@ -34,13 +34,11 @@ export function LiveStreamDetailsFooter({
 
 		setIsCopying(true);
 		try {
-			await navigator.clipboard.writeText(JSON.stringify(stream, null, 2));
-			markCopied();
-			toast.success(m.admin_session_telemetry_copied());
+			await copy(JSON.stringify(stream, null, 2), m.common_json_label());
 		} catch {
-			toast.error(m.admin_failed_to_copy_data());
+			// copy() toasts clipboard failures itself; this covers serialization.
+			toast.error(m.utils_copy_failed_label({ label: m.common_json_label() }));
 		}
-
 		setIsCopying(false);
 	};
 

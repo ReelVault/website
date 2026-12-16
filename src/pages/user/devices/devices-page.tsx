@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { toastError } from "@/utils/toast-utils";
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { DeviceSessionCard } from "./components/device-session-card";
 
@@ -16,17 +15,19 @@ export default function DevicesPage() {
 	const { sessionsQuery, sessions, revokeSessionAsync, revokeOtherSessionsAsync, isRevoking, isRevokingOthers } = useSessions();
 	const sessionItems = sessions?.data ?? [];
 
+	// The sessions hook owns the failure toast, so a rejection is left to reach
+	// ConfirmAction: it keeps the dialog open instead of closing as if the
+	// revoke had succeeded.
 	const handleRevokeOthers = async () => {
 		if (isRevokingOthers) return;
 
-		// The sessions hook reports a failure itself.
-		await revokeOtherSessionsAsync().catch(() => null);
+		await revokeOtherSessionsAsync();
 	};
 
 	const handleRevokeSession = async (id: string) => {
 		if (isRevoking) return;
 
-		await revokeSessionAsync(id).catch(() => null);
+		await revokeSessionAsync(id);
 	};
 
 	return (
@@ -46,7 +47,6 @@ export default function DevicesPage() {
 							description={m.user_other_sessions_terminated_notice()}
 							confirmLabel={m.user_log_out_rest()}
 							onConfirm={handleRevokeOthers}
-							onError={(error) => toastError(m.user_logout_rest_failed(), error)}
 						/>
 					)
 				}
