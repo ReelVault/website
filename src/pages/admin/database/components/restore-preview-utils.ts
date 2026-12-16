@@ -1,4 +1,5 @@
 import type { AdminDatabaseRestoreRequest, LibraryPathMapping } from "@reelvault/sdk/common";
+import { safeUuid } from "@/utils/id-utils";
 
 export interface RemapRow extends LibraryPathMapping {
 	id: string;
@@ -113,4 +114,4 @@ export function buildRestoreBody(fileName: string, rows: readonly RemapRow[], fo
 	return { fileName, ...(force ? { force: true } : {}), ...(pathRemap.length > 0 ? { pathRemap } : {}) };
 }
 
-export const newRemapRow = (): RemapRow => ({ id: crypto.randomUUID(), from: "", to: "" });
+export const newRemapRow = (): RemapRow => ({ id: safeUuid(), from: "", to: "" });

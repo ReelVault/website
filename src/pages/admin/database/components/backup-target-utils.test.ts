@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
 import { reelvault } from "@/client/client";
-import { parseTargetsJson, type TargetIssueCode } from "@/pages/admin/database/components/backup-target-utils";
+import { parseTargetsJson, type TargetIssueCode, targetTemplate } from "@/pages/admin/database/components/backup-target-utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { translateByKey } from "@/utils/translate-error";
@@ -39,6 +39,20 @@ afterAll(() => {
 
 function issueCodes(raw: string): TargetIssueCode[] {
 	return parseTargetsJson(raw).issues.map((item) => item.code);
+}
+
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Simulates a plain-HTTP LAN origin, where `crypto.randomUUID` is undefined but `getRandomValues` remains. */
+function withoutRandomUuid(run: () => void): void {
+	const original = Object.getOwnPropertyDescriptor(globalThis.crypto, "randomUUID");
+	Object.defineProperty(globalThis.crypto, "randomUUID", { value: undefined, configurable: true, writable: true });
+	try {
+		run();
+	} finally {
+		if (original) Object.defineProperty(globalThis.crypto, "randomUUID", original);
+		else Reflect.deleteProperty(globalThis.crypto, "randomUUID");
+	}
 }
 
 describe("offsite backup targets", () => {
@@ -125,6 +139,23 @@ describe("offsite backup targets", () => {
 			issueCodes(JSON.stringify([{ id: "f", type: "sftp", host: "h", port: 70_000, username: "u", privateKeyPath: "k", remoteDir: "d" }])),
 		).toEqual(["invalid_sftp"]);
 		expect(issueCodes(JSON.stringify([{ id: "bad id", type: "local", dir: "/a", retentionCount: 0 }]))).toEqual(["invalid_common"]);
+	});
+
+	test("target templates get a v4 id even without crypto.randomUUID (plain-HTTP LAN)", () => {
+		withoutRandomUuid(() => {
+			const ids = (["local", "s3", "sftp"] as const).map((type) => {
+				const target = targetTemplate(type);
+
+				expect(target.type).toBe(type);
+				expect(target.enabled).toBe(true);
+				expect(target.id).toMatch(UUID_V4);
+
+				return target.id;
+			});
+
+			expect(new Set(ids).size).toBe(ids.length);
+		});
+		expect(typeof globalThis.crypto.randomUUID).toBe("function");
 	});
 
 	test("stable target failures are translated", () => {

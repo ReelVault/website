@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
 import { reelvault } from "@/client/client";
-import { buildRestoreBody, type RemapRow, validateRemapRows } from "@/pages/admin/database/components/restore-preview-utils";
+import { buildRestoreBody, newRemapRow, type RemapRow, validateRemapRows } from "@/pages/admin/database/components/restore-preview-utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { translateByKey } from "@/utils/translate-error";
@@ -30,6 +30,20 @@ afterAll(() => {
 });
 
 const row = (id: string, from: string, to: string): RemapRow => ({ id, from, to });
+
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** Simulates a plain-HTTP LAN origin, where `crypto.randomUUID` is undefined but `getRandomValues` remains. */
+function withoutRandomUuid(run: () => void): void {
+	const original = Object.getOwnPropertyDescriptor(globalThis.crypto, "randomUUID");
+	Object.defineProperty(globalThis.crypto, "randomUUID", { value: undefined, configurable: true, writable: true });
+	try {
+		run();
+	} finally {
+		if (original) Object.defineProperty(globalThis.crypto, "randomUUID", original);
+		else Reflect.deleteProperty(globalThis.crypto, "randomUUID");
+	}
+}
 
 describe("database restore preview", () => {
 	test("preview and restore send the server's fileName, force and pathRemap shape", async () => {
@@ -103,6 +117,20 @@ describe("database restore preview", () => {
 			pathRemap: [{ from: "/old", to: "/new" }],
 		});
 		expect(buildRestoreBody("backup.sqlite", [row("bad", "relative", "/new")])).toEqual({ fileName: "backup.sqlite" });
+	});
+
+	test("new remap rows get a v4 id even without crypto.randomUUID (plain-HTTP LAN)", () => {
+		withoutRandomUuid(() => {
+			const first = newRemapRow();
+			const second = newRemapRow();
+
+			expect(first.id).toMatch(UUID_V4);
+			expect(first.from).toBe("");
+			expect(first.to).toBe("");
+			expect(second.id).toMatch(UUID_V4);
+			expect(second.id).not.toBe(first.id);
+		});
+		expect(typeof globalThis.crypto.randomUUID).toBe("function");
 	});
 
 	test("stable restore failures are translated", () => {
