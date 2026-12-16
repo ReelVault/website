@@ -260,15 +260,11 @@ function NumberFieldInput({
 	const initial = typeof value === "number" ? String(value) : "";
 	const [draft, setDraft] = useState(initial);
 	// `edited` marks an uncommitted keystroke burst; a focused-but-untouched
-	// field is still clean. Either blocks adopting a refreshed prop mid-edit.
+	// field is still clean. While either holds, the draft is shown; otherwise
+	// the latest prop renders directly, so a refreshed value needs no state sync.
 	const [edited, setEdited] = useState(false);
 	const [focused, setFocused] = useState(false);
-	const [prevInitial, setPrevInitial] = useState(initial);
-
-	if (initial !== prevInitial) {
-		setPrevInitial(initial);
-		if (!(edited || focused)) setDraft(initial);
-	}
+	const shownValue = edited || focused ? draft : initial;
 
 	const commit = () => {
 		setFocused(false);
@@ -297,7 +293,7 @@ function NumberFieldInput({
 			aria-required={required ? true : undefined}
 			className="mt-1.5"
 			type="number"
-			value={draft}
+			value={shownValue}
 			placeholder={placeholder}
 			min={min}
 			max={max}
@@ -306,7 +302,10 @@ function NumberFieldInput({
 				setDraft(event.target.value);
 				setEdited(true);
 			}}
-			onFocus={() => setFocused(true)}
+			onFocus={() => {
+				setDraft(initial);
+				setFocused(true);
+			}}
 			onBlur={commit}
 			onKeyDown={(event) => {
 				if (event.key === "Enter") {

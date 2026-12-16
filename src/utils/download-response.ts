@@ -23,6 +23,19 @@ function filenameFromContentDisposition(header: string | null): string | undefin
 	return filename?.length ? filename : undefined;
 }
 
+/** Hands the server's bytes to the browser as a download and revokes the object URL after the click. */
+function saveBlobAsDownload(blob: Blob, filename: string): void {
+	const url = URL.createObjectURL(blob);
+	try {
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = filename;
+		link.click();
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+}
+
 /**
  * Saves an authenticated raw SDK response as a browser download: the SDK sends
  * the session cookie, the server's bytes and filename go straight to the
@@ -34,20 +47,26 @@ export async function downloadResponse(
 	request: Promise<Response>,
 	options: { fallbackFilename?: string | undefined; errorMessage?: string | undefined } = {},
 ): Promise<void> {
-	try {
-		const response = await request;
-		if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
+	const fail = (error: unknown) => toastError(options.errorMessage ?? m.download_failed(), error);
 
-		const url = URL.createObjectURL(await response.blob());
-		try {
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = filenameFromContentDisposition(response.headers.get("content-disposition")) ?? options.fallbackFilename ?? "";
-			link.click();
-		} finally {
-			URL.revokeObjectURL(url);
-		}
+	let response: Response;
+	try {
+		response = await request;
 	} catch (error) {
-		toastError(options.errorMessage ?? m.download_failed(), error);
+		fail(error);
+
+		return;
+	}
+	if (!response.ok) {
+		fail(new Error(`Download failed with status ${response.status}`));
+
+		return;
+	}
+
+	try {
+		const filename = filenameFromContentDisposition(response.headers.get("content-disposition")) ?? options.fallbackFilename ?? "";
+		saveBlobAsDownload(await response.blob(), filename);
+	} catch (error) {
+		fail(error);
 	}
 }

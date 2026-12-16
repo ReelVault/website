@@ -39,6 +39,9 @@ export default function AdminProvidersPage() {
 	};
 
 	const isSaving = updateProvider.isPending || reorderProviders.isPending;
+	// The list (and its empty state) only renders once a loading or error-with-no-data
+	// state is over; the same predicate guarded both blocks before.
+	const showProviders = !(providersQuery.isLoading || (providersQuery.isError && providersQuery.data === undefined));
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -54,11 +57,11 @@ export default function AdminProvidersPage() {
 					/>
 				)}
 
-				{!(providersQuery.isLoading || (providersQuery.isError && providersQuery.data === undefined)) && items.length === 0 && (
+				{showProviders && items.length === 0 && (
 					<AppEmptyState title={m.admin_providers_none()} description={m.admin_providers_install_hint()} />
 				)}
 
-				{!(providersQuery.isLoading || (providersQuery.isError && providersQuery.data === undefined)) && items.length > 0 && (
+				{showProviders && items.length > 0 && (
 					<DragDropProvider onDragEnd={handleDragEnd}>
 						<ul aria-busy={reorderProviders.isPending} className="flex flex-col gap-2">
 							{items.map((provider, index) => (

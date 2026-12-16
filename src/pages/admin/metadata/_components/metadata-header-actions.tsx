@@ -15,7 +15,8 @@ interface MetadataHeaderActionsProps {
 	onDeleteOrphans: () => void;
 	onRefetch: () => void;
 	/** Shown only in the missing-translation view — re-fetches the flagged subset. */
-	onRefreshFlagged?: () => void;
+	showRefreshFlagged: boolean;
+	onRefreshFlagged: () => void;
 	isRefreshingFlagged?: boolean;
 }
 
@@ -28,12 +29,13 @@ export function MetadataHeaderActions({
 	onRefreshAll,
 	onDeleteOrphans,
 	onRefetch,
+	showRefreshFlagged,
 	onRefreshFlagged,
 	isRefreshingFlagged,
 }: MetadataHeaderActionsProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{canEdit && onRefreshFlagged && (
+			{canEdit && showRefreshFlagged && (
 				<ConfirmAction
 					trigger={
 						<Button variant="outline" size="sm" disabled={isRefreshingFlagged}>

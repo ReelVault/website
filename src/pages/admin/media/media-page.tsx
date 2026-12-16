@@ -29,9 +29,49 @@ import { TrickplayDeleteDescription } from "./components/trickplay-delete-descri
 
 type MediaFile = ReturnType<typeof useAdminMediaFiles>["mediaFiles"][number];
 
+/** Select-all for the current page, shown only when the viewer may manage media and the page has files. */
+function SelectAllRow({
+	mediaFiles,
+	canManageMedia,
+	selectedIds,
+	onToggleAll,
+}: {
+	mediaFiles: MediaFile[];
+	canManageMedia: boolean;
+	selectedIds: ReadonlySet<string>;
+	onToggleAll: () => void;
+}) {
+	if (mediaFiles.length === 0 || !canManageMedia) return null;
+
+	const allSelected = mediaFiles.every((file) => selectedIds.has(file.id));
+	const someSelected = mediaFiles.some((file) => selectedIds.has(file.id));
+
+	return (
+		<AdminSelectAll
+			checked={allSelected}
+			indeterminate={someSelected && !allSelected}
+			onChange={onToggleAll}
+			label={m.admin_media_select_page()}
+		/>
+	);
+}
+
+/** Clears the library filter, present only while one is applied. */
+function LibraryFilterClear({ libraryId, onClear }: { libraryId: string | undefined; onClear: () => void }) {
+	if (!libraryId) return null;
+
+	return (
+		<Button variant="outline" size="sm" className="w-fit" onClick={onClear}>
+			<X className="size-3.5" />
+			{m.admin_media_library_filter_clear()}
+		</Button>
+	);
+}
+
 function MediaSelectionBarView({
 	selectedIds,
 	selectedEpisodeIds,
+	canManageMedia,
 	pending,
 	onClear,
 	onRefreshFiles,
@@ -41,6 +81,7 @@ function MediaSelectionBarView({
 }: {
 	selectedIds: string[];
 	selectedEpisodeIds: string[];
+	canManageMedia: boolean;
 	pending: { refreshFiles: boolean; refreshEpisodes: boolean; removePreviews: boolean; deleteFiles: boolean };
 	onClear: () => void;
 	onRefreshFiles: () => void;
@@ -48,6 +89,8 @@ function MediaSelectionBarView({
 	onRemovePreviews: () => void;
 	onDelete: () => void;
 }) {
+	if (!canManageMedia || selectedIds.length === 0) return null;
+
 	return (
 		<AdminSelectionBar
 			countLabel={m.admin_media_selected_count({ count: selectedIds.length })}
@@ -154,8 +197,6 @@ export default function AdminMediaFilesPage() {
 		else if (selectedIds.has(id)) deselectKey(id);
 	};
 
-	const allOnPageSelected = mediaFiles.length > 0 && mediaFiles.every((file) => selectedIds.has(file.id));
-	const someOnPageSelected = mediaFiles.some((file) => selectedIds.has(file.id));
 	const selectedEpisodeIds = [
 		...new Set(selectedItems.map((file) => file.episodeId).filter((episodeId): episodeId is string => episodeId !== null)),
 	];
@@ -213,6 +254,8 @@ export default function AdminMediaFilesPage() {
 		detach(() => navigate({ search: (prev) => ({ ...prev, page: page > 1 ? page : undefined }), replace: false }));
 	};
 
+	const listPending = isLoading || isPlaceholderData;
+
 	let viewContent: ReactNode;
 	if (error && !hasData) {
 		viewContent = <AppErrorState error={error} onRetry={() => detach(refetch)} />;
@@ -220,43 +263,35 @@ export default function AdminMediaFilesPage() {
 		viewContent = (
 			<AdminSection title={m.admin_media_heading_files_list({ total })}>
 				<div className="flex flex-col gap-4">
-					{search.libraryId && (
-						<Button variant="outline" size="sm" className="w-fit" onClick={handleClearLibrary}>
-							<X className="size-3.5" />
-							{m.admin_media_library_filter_clear()}
-						</Button>
-					)}
-					{mediaFiles.length > 0 && canManageMedia && (
-						<AdminSelectAll
-							checked={allOnPageSelected}
-							indeterminate={someOnPageSelected && !allOnPageSelected}
-							onChange={() => toggleAllOnPage(mediaFiles)}
-							label={m.admin_media_select_page()}
-						/>
-					)}
-					{selectedIds.size > 0 && canManageMedia && (
-						<MediaSelectionBarView
-							selectedIds={selectedItems.map((file) => file.id)}
-							selectedEpisodeIds={selectedEpisodeIds}
-							pending={{
-								refreshFiles: bulkRefreshFiles.isPending,
-								refreshEpisodes: bulkRefreshEpisodes.isPending,
-								removePreviews: deleteTrickplayMany.isPending,
-								deleteFiles: bulkDeleteFiles.isPending,
-							}}
-							onClear={clearSelection}
-							onRefreshFiles={() => detach(refreshSelectedFiles())}
-							onRefreshEpisodes={() => detach(refreshSelectedEpisodes())}
-							onRemovePreviews={() => detach(removeSelectedPreviews())}
-							onDelete={() => {
-								bulkDeleteFiles.deleteItems([...selectedIds]);
-								clearSelection();
-							}}
-						/>
-					)}
+					<LibraryFilterClear libraryId={search.libraryId} onClear={handleClearLibrary} />
+					<SelectAllRow
+						mediaFiles={mediaFiles}
+						canManageMedia={canManageMedia}
+						selectedIds={selectedIds}
+						onToggleAll={() => toggleAllOnPage(mediaFiles)}
+					/>
+					<MediaSelectionBarView
+						selectedIds={selectedItems.map((file) => file.id)}
+						selectedEpisodeIds={selectedEpisodeIds}
+						canManageMedia={canManageMedia}
+						pending={{
+							refreshFiles: bulkRefreshFiles.isPending,
+							refreshEpisodes: bulkRefreshEpisodes.isPending,
+							removePreviews: deleteTrickplayMany.isPending,
+							deleteFiles: bulkDeleteFiles.isPending,
+						}}
+						onClear={clearSelection}
+						onRefreshFiles={() => detach(refreshSelectedFiles())}
+						onRefreshEpisodes={() => detach(refreshSelectedEpisodes())}
+						onRemovePreviews={() => detach(removeSelectedPreviews())}
+						onDelete={() => {
+							bulkDeleteFiles.deleteItems([...selectedIds]);
+							clearSelection();
+						}}
+					/>
 					<MediaList
 						mediaFiles={mediaFiles}
-						isLoading={isLoading || isPlaceholderData}
+						isLoading={listPending}
 						deletingIds={deletingIds}
 						selectedIds={selectedIds}
 						onToggleSelect={toggleSelect}
@@ -268,7 +303,7 @@ export default function AdminMediaFilesPage() {
 						variant="admin"
 						currentPage={currentPage}
 						totalPages={totalPages}
-						isLoading={isLoading || isPlaceholderData}
+						isLoading={listPending}
 						onPageChange={handlePageChange}
 					/>
 				</div>

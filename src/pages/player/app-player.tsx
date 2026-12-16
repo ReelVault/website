@@ -36,7 +36,7 @@ import {
 	usePlayerSubtitles,
 	usePlayerVolume,
 } from "./player-context";
-import { createHlsRecoveryState, type HlsRecoveryState } from "./utils/hls-recovery-policy";
+import { createHlsRecoveryState } from "./utils/hls-recovery-policy";
 import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 import { aspectModeClass } from "./utils/player-aspect";
 import { parseFrameRate } from "./utils/player-fps";
@@ -171,7 +171,10 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	const playlistUrl = getPlaybackPlaylistUrl(info.sessionId, `${info.playbackConfigKey}:${info.playlistRevision}`);
 
-	const hlsRecoveryStateRef = useRef<HlsRecoveryState>(createHlsRecoveryState());
+	// Created once per player instance: `useState`'s initializer runs only on
+	// mount, and the mutable recovery object is shared through a ref.
+	const [hlsRecoveryState] = useState(createHlsRecoveryState);
+	const hlsRecoveryStateRef = useRef(hlsRecoveryState);
 	const wasPlayingBeforeReloadRef = useRef(false);
 
 	useHlsMediaInitialization({

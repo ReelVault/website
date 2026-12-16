@@ -146,24 +146,28 @@ export function useSchemaActions({ pluginId, schema, context, formValues, onClos
 
 		activeActionRequestsRef.current += 1;
 		setActionPending(true);
-		try {
-			await reelvault.plugins.call(pluginId, path, callOptions);
-			if (action.successToast) toast.success(toastText(action.successToast, scope));
+		await (async () => {
+			try {
+				await reelvault.plugins.call(pluginId, path, callOptions);
+				if (action.successToast) toast.success(toastText(action.successToast, scope));
 
-			// Fire-and-forget like the reload it replaces: the surface closes now,
-			// sibling surfaces refetch from their invalidated cache entries.
-			if (action.refresh && action.refresh.length > 0) refreshSources(scope, action.refresh, "declared");
-			else refreshSources(scope, undefined, "all");
-			if (action.close) onClose?.();
-		} catch (error) {
-			// The surface can close while the catalog loads; do not toast
-			// into a detached view.
-			const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_request_failed(), () => isMountedRef.current);
-			if (message !== null) toast.error(message);
-		} finally {
+				// Fire-and-forget like the reload it replaces: the surface closes now,
+				// sibling surfaces refetch from their invalidated cache entries.
+				if (action.refresh && action.refresh.length > 0) refreshSources(scope, action.refresh, "declared");
+				else refreshSources(scope, undefined, "all");
+				if (action.close) onClose?.();
+			} catch (error) {
+				// The surface can close while the catalog loads; do not toast
+				// into a detached view.
+				const message = await lazyTranslateErrorIfCurrent(error, m.plugins_schema_request_failed(), () => isMountedRef.current);
+				if (message !== null) toast.error(message);
+			}
+		})().finally(() => {
+			// Settle in a promise finally (React Compiler cannot lower a
+			// try/finally statement) and only for the last in-flight request.
 			activeActionRequestsRef.current -= 1;
 			if (activeActionRequestsRef.current === 0) setActionPending(false);
-		}
+		});
 	};
 
 	/**

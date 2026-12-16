@@ -1,3 +1,4 @@
+import type { MediaFileByIdResponse } from "@reelvault/sdk";
 import { useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useAdminMediaFile, useAdminRefreshMediaFile, useAdminUpdateMediaFile, useMediaFileLibrary } from "@/client/hooks/use-admin-media";
@@ -25,6 +26,23 @@ const emptyForm: FormState = {
 	isDefault: false,
 };
 
+/** The editable form state for one media file: absent optional fields edit as empty text. */
+function formFromMediaFile(mediaFile: MediaFileByIdResponse): FormState {
+	return {
+		edition: mediaFile.edition ?? "",
+		qualityTag: mediaFile.qualityTag ?? "",
+		source: mediaFile.source ?? "",
+		fileName: mediaFile.fileName,
+		filePath: mediaFile.configuration?.filePath ?? "",
+		formatName: mediaFile.formatName ?? "",
+		duration: mediaFile.duration?.toString() ?? "",
+		size: mediaFile.size?.toString() ?? "",
+		bitRate: mediaFile.bitRate?.toString() ?? "",
+		isEnabled: mediaFile.isEnabled,
+		isDefault: mediaFile.isDefault,
+	};
+}
+
 export default function MediaFileEditor() {
 	const { id: mediaFileId } = useParams({ from: "/admin/media/$id" });
 	const [form, setForm] = useState<FormState>(emptyForm);
@@ -40,21 +58,7 @@ export default function MediaFileEditor() {
 	const [syncedMediaFile, setSyncedMediaFile] = useState<typeof mediaFile>();
 	if (mediaFile !== syncedMediaFile) {
 		setSyncedMediaFile(mediaFile);
-		if (mediaFile) {
-			setForm({
-				edition: mediaFile.edition ?? "",
-				qualityTag: mediaFile.qualityTag ?? "",
-				source: mediaFile.source ?? "",
-				fileName: mediaFile.fileName,
-				filePath: mediaFile.configuration?.filePath ?? "",
-				formatName: mediaFile.formatName ?? "",
-				duration: mediaFile.duration?.toString() ?? "",
-				size: mediaFile.size?.toString() ?? "",
-				bitRate: mediaFile.bitRate?.toString() ?? "",
-				isEnabled: mediaFile.isEnabled,
-				isDefault: mediaFile.isDefault,
-			});
-		}
+		if (mediaFile) setForm(formFromMediaFile(mediaFile));
 	}
 
 	if (!mediaFileId) return <AppErrorState title={m.admin_media_no_identifier_back_to_list()} />;

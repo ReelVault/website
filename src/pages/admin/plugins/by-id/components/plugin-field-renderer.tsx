@@ -186,6 +186,44 @@ interface TextFieldRendererProps extends FieldRendererProps {
 	onToggleSecret: () => void;
 }
 
+/** Secret fields keep their mask/reveal chrome together, out of the renderer's branches. */
+function SecretRevealButton({ showSecret, onToggleSecret }: { showSecret: boolean; onToggleSecret: () => void }) {
+	const label = showSecret ? m.admin_plugins_hide_secret() : m.admin_plugins_show_secret();
+
+	return (
+		<Button
+			tone="muted"
+			type="button"
+			variant="ghost"
+			size="icon-sm"
+			onClick={onToggleSecret}
+			className="absolute top-1/2 right-1 -translate-y-1/2"
+			aria-label={label}
+			title={label}
+		>
+			{showSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+		</Button>
+	);
+}
+
+/** The heading of a secret field: key icon, secret badges and no default value. */
+function SecretFieldHeading({ field, htmlFor }: { field: FieldType; htmlFor: string }) {
+	return (
+		<FieldHeading
+			field={field}
+			htmlFor={htmlFor}
+			beforeLabel={<KeyRound className="text-warning size-3.5" />}
+			afterLabel={
+				<>
+					<Badge variant="warning">{m.admin_plugins_secret_badge()}</Badge>
+					{field.hasValue && <Badge variant="success-outline">{m.admin_plugins_secret_set()}</Badge>}
+				</>
+			}
+			showDefault={false}
+		/>
+	);
+}
+
 /** String and secret fields render a text input; secrets are masked and get a reveal toggle. */
 function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange }: TextFieldRendererProps) {
 	const stringDefault = typeof field.default === "string" ? field.default : "";
@@ -197,20 +235,7 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 	return (
 		<Card variant="subtle">
 			<CardContent className="flex flex-col gap-3">
-				<FieldHeading
-					field={field}
-					htmlFor={controlId}
-					beforeLabel={isSecret ? <KeyRound className="text-warning size-3.5" /> : undefined}
-					afterLabel={
-						isSecret ? (
-							<>
-								<Badge variant="warning">{m.admin_plugins_secret_badge()}</Badge>
-								{field.hasValue && <Badge variant="success-outline">{m.admin_plugins_secret_set()}</Badge>}
-							</>
-						) : undefined
-					}
-					showDefault={!isSecret}
-				/>
+				{isSecret ? <SecretFieldHeading field={field} htmlFor={controlId} /> : <FieldHeading field={field} htmlFor={controlId} />}
 
 				<div className="relative">
 					<Input
@@ -223,20 +248,7 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 						font={isSecret ? "mono" : "sans"}
 						className={isSecret ? "pr-10" : undefined}
 					/>
-					{isSecret && (
-						<Button
-							tone="muted"
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							onClick={onToggleSecret}
-							className="absolute top-1/2 right-1 -translate-y-1/2"
-							aria-label={showSecret ? m.admin_plugins_hide_secret() : m.admin_plugins_show_secret()}
-							title={showSecret ? m.admin_plugins_hide_secret() : m.admin_plugins_show_secret()}
-						>
-							{showSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-						</Button>
-					)}
+					{isSecret && <SecretRevealButton showSecret={showSecret} onToggleSecret={onToggleSecret} />}
 				</div>
 			</CardContent>
 		</Card>

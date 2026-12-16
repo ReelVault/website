@@ -82,7 +82,7 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 	const target = new URL(url.pathname + url.search, proxyTarget);
 	target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
 
-	const upstream = openWebSocketWithHeaders(target.toString(), upstreamHeaders(req, url, clientIp));
+	const upstreamSocket = openWebSocketWithHeaders(target.toString(), upstreamHeaders(req, url, clientIp));
 
 	let downstream: ServerWebSocket<WsProxySocket> | undefined;
 	let downstreamClosed = false;
@@ -106,19 +106,19 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 	// The client send() takes string | Blob | BufferSource; a Bun Buffer is an
 	// ArrayBufferLike view, so binary frames are copied into a plain Uint8Array.
 	const sendUpstream = (data: string | Buffer) => {
-		upstream.send(typeof data === "string" ? data : new Uint8Array(data));
+		upstreamSocket.send(typeof data === "string" ? data : new Uint8Array(data));
 	};
 
-	upstream.addEventListener("open", () => {
+	upstreamSocket.addEventListener("open", () => {
 		for (const data of queuedForUpstream.splice(0)) sendUpstream(data);
 	});
-	upstream.addEventListener("message", (event: MessageEvent) => {
+	upstreamSocket.addEventListener("message", (event: MessageEvent) => {
 		if (downstreamClosed || !isForwardableFrame(event.data)) return;
 		if (downstream) downstream.send(event.data);
 		else queuedForDownstream.push(event.data);
 	});
-	upstream.addEventListener("close", closeDownstream);
-	upstream.addEventListener("error", closeDownstream);
+	upstreamSocket.addEventListener("close", closeDownstream);
+	upstreamSocket.addEventListener("error", closeDownstream);
 
 	return {
 		attachDownstream(ws) {
@@ -135,14 +135,14 @@ export function openUpstreamWebSocket(req: Request, proxyTarget: string, clientI
 			for (const data of queuedForDownstream.splice(0)) ws.send(data);
 		},
 		sendToUpstream(data) {
-			if (upstream.readyState === WebSocket.OPEN) sendUpstream(data);
-			else if (upstream.readyState === WebSocket.CONNECTING) queuedForUpstream.push(data);
+			if (upstreamSocket.readyState === WebSocket.OPEN) sendUpstream(data);
+			else if (upstreamSocket.readyState === WebSocket.CONNECTING) queuedForUpstream.push(data);
 			// CLOSING/CLOSED: the peer is gone; dropping is the only option.
 		},
 		closeUpstream() {
 			queuedForDownstream.splice(0);
 			queuedForUpstream.splice(0);
-			upstream.close();
+			upstreamSocket.close();
 		},
 	};
 }

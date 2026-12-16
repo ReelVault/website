@@ -172,6 +172,31 @@ function SubtitleFilters({
 	);
 }
 
+/** Select-all for the current page, shown only when the page has subtitles. */
+function SubtitlesSelectAll({
+	subtitles,
+	selectedIds,
+	onToggleAll,
+}: {
+	subtitles: SubtitleRow[];
+	selectedIds: ReadonlySet<string>;
+	onToggleAll: () => void;
+}) {
+	if (subtitles.length === 0) return null;
+
+	const allSelected = subtitles.every((subtitle) => selectedIds.has(subtitle.id));
+	const someSelected = subtitles.some((subtitle) => selectedIds.has(subtitle.id));
+
+	return (
+		<AdminSelectAll
+			checked={allSelected}
+			indeterminate={someSelected && !allSelected}
+			onChange={onToggleAll}
+			label={m.admin_subtitles_select_page()}
+		/>
+	);
+}
+
 function SubtitleSelectionBar({
 	count,
 	deletePending,
@@ -183,6 +208,8 @@ function SubtitleSelectionBar({
 	onClear: () => void;
 	onDelete: () => void;
 }) {
+	if (count === 0) return null;
+
 	return (
 		<AdminSelectionBar
 			countLabel={m.admin_subtitles_selected({ count })}
@@ -304,9 +331,6 @@ export default function AdminSubtitlesPage() {
 		detach(navigate({ to: "/admin/subtitles/$id", params: { id }, search: { edit: true } }));
 	};
 
-	const allOnPageSelected = subtitles.length > 0 && subtitles.every((subtitle) => selectedIds.has(subtitle.id));
-	const someOnPageSelected = subtitles.some((subtitle) => selectedIds.has(subtitle.id));
-
 	const deleteSelected = async () => {
 		try {
 			await bulkDeleteMutation.mutateAsync([...selectedIds]);
@@ -361,14 +385,11 @@ export default function AdminSubtitlesPage() {
 					onSort={setSort}
 				/>
 
-				{subtitles.length > 0 && (
-					<AdminSelectAll
-						checked={allOnPageSelected}
-						indeterminate={someOnPageSelected && !allOnPageSelected}
-						onChange={() => toggleAllOnPage(subtitles.map((subtitle) => subtitle.id))}
-						label={m.admin_subtitles_select_page()}
-					/>
-				)}
+				<SubtitlesSelectAll
+					subtitles={subtitles}
+					selectedIds={selectedIds}
+					onToggleAll={() => toggleAllOnPage(subtitles.map((subtitle) => subtitle.id))}
+				/>
 				<ConfirmAction
 					open={pendingDeleteId !== null}
 					onOpenChange={(open) => {
@@ -379,14 +400,12 @@ export default function AdminSubtitlesPage() {
 					confirmLabel={m.common_delete()}
 					onConfirm={confirmDelete}
 				/>
-				{selectedIds.size > 0 && (
-					<SubtitleSelectionBar
-						count={selectedIds.size}
-						deletePending={bulkDeleteMutation.isPending}
-						onClear={clearSelection}
-						onDelete={() => detach(deleteSelected())}
-					/>
-				)}
+				<SubtitleSelectionBar
+					count={selectedIds.size}
+					deletePending={bulkDeleteMutation.isPending}
+					onClear={clearSelection}
+					onDelete={() => detach(deleteSelected())}
+				/>
 				<SubtitleListContent
 					error={error}
 					hasData={data !== undefined}

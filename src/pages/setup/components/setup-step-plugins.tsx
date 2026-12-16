@@ -31,6 +31,57 @@ function pluginStateBadge(plugin: PluginRuntimeStatus): { status: "success" | "e
 	return { status: "pending", label: plugin.state };
 }
 
+/** The installed plugins with their state badge, error and inline config panel. */
+function InstalledPluginsSection({
+	plugins,
+	configPluginId,
+	onToggleConfig,
+}: {
+	plugins: PluginRuntimeStatus[];
+	configPluginId: string | null;
+	onToggleConfig: (pluginId: string) => void;
+}) {
+	if (plugins.length === 0) return null;
+
+	return (
+		<div className="flex flex-col gap-3">
+			<div className="flex flex-col gap-1">
+				<h3 className="text-sm font-semibold">{m.setup_plugins_installed_title()}</h3>
+				<p className="text-muted-foreground text-xs">{m.setup_plugins_installed_desc()}</p>
+			</div>
+			<ul className="flex flex-col gap-2">
+				{plugins.map((plugin) => {
+					const badge = pluginStateBadge(plugin);
+
+					return (
+						<li key={plugin.id} className="border-border bg-muted/20 flex flex-col gap-2 rounded-lg border px-4 py-3">
+							<div className="flex items-center justify-between gap-3">
+								<div className="flex min-w-0 flex-col">
+									<span className="truncate text-sm font-medium">{plugin.name}</span>
+									<span className="text-muted-foreground font-mono text-xs">{m.common_version_badge({ version: plugin.version })}</span>
+								</div>
+								<div className="flex items-center gap-2">
+									<StatusBadge status={badge.status} label={badge.label} />
+									<Button type="button" variant="outline" size="sm" onClick={() => onToggleConfig(plugin.id)}>
+										<Settings className="size-3.5" />
+										{m.setup_plugins_configure()}
+									</Button>
+								</div>
+							</div>
+							{plugin.errorCode && (
+								<p className="bg-destructive/10 text-destructive rounded-md px-2 py-1 font-mono text-xs wrap-break-word">
+									{translateCode(plugin.errorCode, m.plugin_load_failed())}
+								</p>
+							)}
+							{configPluginId === plugin.id && <SetupPluginConfig pluginId={plugin.id} />}
+						</li>
+					);
+				})}
+			</ul>
+		</div>
+	);
+}
+
 /**
  * First-run step: pick plugins from the catalog (installing enables them
  * server-side) or upload a local archive. Reuses the admin catalog hook and
@@ -56,6 +107,9 @@ export function SetupStepPlugins() {
 
 	const available = catalog.filter((entry) => entry.status !== "installed");
 	const isBusy = isInstalling || isInstallingArchive;
+	// The catalog list and its empty state share one guard: loading or a
+	// failed first read owns the slot.
+	const showCatalog = !(catalogQuery.isLoading || (catalogQuery.isError && catalogQuery.data === undefined));
 
 	const toggleSelection = (entry: PluginCatalogEntry) => {
 		const key = entryKey(entry);
@@ -95,48 +149,11 @@ export function SetupStepPlugins() {
 				<p className="text-muted-foreground text-sm">{m.setup_plugins_desc()}</p>
 			</div>
 
-			{plugins.length > 0 && (
-				<div className="flex flex-col gap-3">
-					<div className="flex flex-col gap-1">
-						<h3 className="text-sm font-semibold">{m.setup_plugins_installed_title()}</h3>
-						<p className="text-muted-foreground text-xs">{m.setup_plugins_installed_desc()}</p>
-					</div>
-					<ul className="flex flex-col gap-2">
-						{plugins.map((plugin) => {
-							const badge = pluginStateBadge(plugin);
-
-							return (
-								<li key={plugin.id} className="border-border bg-muted/20 flex flex-col gap-2 rounded-lg border px-4 py-3">
-									<div className="flex items-center justify-between gap-3">
-										<div className="flex min-w-0 flex-col">
-											<span className="truncate text-sm font-medium">{plugin.name}</span>
-											<span className="text-muted-foreground font-mono text-xs">{m.common_version_badge({ version: plugin.version })}</span>
-										</div>
-										<div className="flex items-center gap-2">
-											<StatusBadge status={badge.status} label={badge.label} />
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() => setConfigPluginId((current) => (current === plugin.id ? null : plugin.id))}
-											>
-												<Settings className="size-3.5" />
-												{m.setup_plugins_configure()}
-											</Button>
-										</div>
-									</div>
-									{plugin.errorCode && (
-										<p className="bg-destructive/10 text-destructive rounded-md px-2 py-1 font-mono text-xs wrap-break-word">
-											{translateCode(plugin.errorCode, m.plugin_load_failed())}
-										</p>
-									)}
-									{configPluginId === plugin.id && <SetupPluginConfig pluginId={plugin.id} />}
-								</li>
-							);
-						})}
-					</ul>
-				</div>
-			)}
+			<InstalledPluginsSection
+				plugins={plugins}
+				configPluginId={configPluginId}
+				onToggleConfig={(pluginId) => setConfigPluginId((current) => (current === pluginId ? null : pluginId))}
+			/>
 
 			{catalogQuery.isLoading && <AppLoadingState label={m.setup_plugins_loading()} className="min-h-32" />}
 
@@ -144,11 +161,11 @@ export function SetupStepPlugins() {
 				<AppErrorState title={m.setup_plugins_failed_to_load()} error={catalogQuery.error} onRetry={() => detach(catalogQuery.refetch())} />
 			)}
 
-			{!(catalogQuery.isLoading || (catalogQuery.isError && catalogQuery.data === undefined)) && available.length === 0 && (
+			{showCatalog && available.length === 0 && (
 				<AppEmptyState title={m.setup_plugins_empty_title()} description={m.setup_plugins_empty_desc()} className="min-h-32" />
 			)}
 
-			{!(catalogQuery.isLoading || (catalogQuery.isError && catalogQuery.data === undefined)) && available.length > 0 && (
+			{showCatalog && available.length > 0 && (
 				<>
 					<ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pr-1">
 						{available.map((entry) => {

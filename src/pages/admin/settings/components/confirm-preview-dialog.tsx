@@ -1,6 +1,6 @@
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { MaintenancePlanRow, MaintenancePlanSummary } from "@/client/hooks/use-admin-maintenance";
 import { isConfirmationReady } from "@/client/hooks/use-admin-maintenance";
 import { AsyncButton } from "@/components/async-button";
@@ -203,13 +203,18 @@ export function ConfirmPreviewDialog({
 	// cannot be dismissed (Escape, backdrop, X) while an apply is running —
 	// the consumer would lose the preview the mutation is acting on.
 	const [applyPending, setApplyPending] = useState(false);
-	const handleApply = async (token: string) => {
+	const applyRequestRef = useRef(0);
+	const handleApply = (token: string) => {
+		const requestId = applyRequestRef.current + 1;
+		applyRequestRef.current = requestId;
 		setApplyPending(true);
-		try {
-			return await onApply(token);
-		} finally {
-			setApplyPending(false);
-		}
+
+		// Ownership-guarded settle: a slower, superseded apply never clears the
+		// pending state of the newer one. `finally` on the promise (not a
+		// try/finally statement) also keeps React Compiler able to compile this.
+		return onApply(token).finally(() => {
+			if (applyRequestRef.current === requestId) setApplyPending(false);
+		});
 	};
 	const handleOpenChange = (next: boolean) => {
 		if (next || !applyPending) onOpenChange(next);

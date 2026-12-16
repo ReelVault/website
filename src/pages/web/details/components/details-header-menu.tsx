@@ -1,4 +1,4 @@
-import type { ResourceActions } from "@reelvault/sdk";
+import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, Download, ImageDown, MoreVertical, Pencil, RefreshCw, RotateCcw, Search, Share2, Shield } from "lucide-react";
 import { useState } from "react";
@@ -83,6 +83,23 @@ interface DetailsHeaderMenuContentProps extends DetailsHeaderMenuProps {
 	onResetTitleRequest?: () => void;
 }
 
+/** Why the download item is disabled: the server refusal when policy denies
+ * it; when policy allows it but no playable file arrived, the suggestion
+ * state decides — a settled read has no file to download, a failed read is
+ * a connection problem, and a pending one settles before the menu closes. */
+function resolveDownloadReason(
+	download: ActionDecision | undefined,
+	playableMediaFileId: string | undefined,
+	suggestionState: DetailsSuggestionState | undefined,
+): string | undefined {
+	if (download && !download.allowed) return actionReason(download);
+	if (!download?.allowed || playableMediaFileId) return undefined;
+	if (suggestionState === "failed") return m.web_check_connection();
+	if (suggestionState !== "pending") return m.downloads_no_media_file();
+
+	return undefined;
+}
+
 /** The popup items, rendered from server actions only (also used by the action tests). */
 export function DetailsHeaderMenuContent({
 	metadataId,
@@ -108,18 +125,7 @@ export function DetailsHeaderMenuContent({
 	const showAdminTools = canEdit || canRefresh || canIdentify || isActionAllowed(actions, "manage");
 	const warmDownload = warmOfflineDownloadDialog;
 	const warmIdentify = warmIdentifyDialog;
-
-	// Why the download item is disabled: the server refusal when policy denies
-	// it; when policy allows it but no playable file arrived, the suggestion
-	// state decides — a settled read has no file to download, a failed read is
-	// a connection problem, and a pending one settles before the menu closes.
-	let downloadReason: string | undefined;
-	if (download && !download.allowed) {
-		downloadReason = actionReason(download);
-	} else if (download?.allowed && !playableMediaFileId) {
-		if (suggestionState === "failed") downloadReason = m.web_check_connection();
-		else if (suggestionState !== "pending") downloadReason = m.downloads_no_media_file();
-	}
+	const downloadReason = resolveDownloadReason(download, playableMediaFileId, suggestionState);
 
 	return (
 		<>

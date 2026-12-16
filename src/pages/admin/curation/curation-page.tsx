@@ -199,6 +199,11 @@ function CurationFindingsView({
 	);
 }
 
+/** Library ids a decode check may touch: the selected library, or all libraries when unfiltered. */
+function resolveDecodeLibraryIds(libraryId: string | undefined, libraries: Array<{ id: string }>): string[] {
+	return libraryId === undefined ? libraries.map((library) => library.id) : [libraryId];
+}
+
 /** The report is server-paged; selection is the only list state kept in the browser. */
 export default function CurationPage() {
 	const search = useSearch({ from: "/admin/curation" });
@@ -262,7 +267,7 @@ export default function CurationPage() {
 	const items = data?.data ?? [];
 	const totalPages = data?.totalPages ?? 1;
 	const { selectionLibraryId, mixedLibraries, selectionSource, canActOnSelection, canIgnoreSelection } = resolveSelectionInfo(selected);
-	const decodeCheckLibraryIds = search.libraryId === undefined ? libraries.map((library) => library.id) : [search.libraryId];
+	const decodeCheckLibraryIds = resolveDecodeLibraryIds(search.libraryId, libraries);
 
 	const updateFilters = (patch: Partial<CurationPageSearch>) => {
 		detach(navigate({ search: (prev) => ({ ...prev, ...patch, page: undefined }), replace: true }));

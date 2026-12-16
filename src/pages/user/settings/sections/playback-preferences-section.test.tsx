@@ -95,7 +95,10 @@ function TestProfilePreferenceFields({
 				data-testid="continue-watching"
 				type="number"
 				value={preferences.continueWatchingMinutes}
-				onChange={(event) => onChange({ continueWatchingMinutes: Number(event.currentTarget.value) })}
+				onChange={(event) => {
+					const minutes = event.currentTarget.valueAsNumber;
+					if (Number.isFinite(minutes)) onChange({ continueWatchingMinutes: minutes });
+				}}
 			/>
 		</div>
 	);

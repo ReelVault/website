@@ -97,7 +97,8 @@ await mock.module("@/pages/admin/collections/$id/sections/collection-sort-card",
 	CollectionSortCard: () => null,
 }));
 
-const { default: AdminCollectionEditorPage, fetchCollectionOrderItems } = await import("@/pages/admin/collections/$id/page");
+const { default: AdminCollectionEditorPage } = await import("@/pages/admin/collections/$id/page");
+const { fetchCollectionOrderItems } = await import("@/pages/admin/collections/$id/collection-order-items");
 
 afterEach(() => {
 	itemsFail = false;

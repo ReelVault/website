@@ -58,8 +58,7 @@ function MetadataSelectionBar({
 	itemCount,
 	selectedIds,
 	selectedTitles,
-	allOnPageSelected,
-	someOnPageSelected,
+	pageIds,
 	canEdit,
 	canDelete,
 	pending,
@@ -72,8 +71,8 @@ function MetadataSelectionBar({
 	selectedIds: ReadonlySet<string>;
 	/** Titles of the selected rows present on the current page, in page order. */
 	selectedTitles: readonly string[];
-	allOnPageSelected: boolean;
-	someOnPageSelected: boolean;
+	/** Ids rendered on the current page, for the select-all state. */
+	pageIds: readonly string[];
 	canEdit: boolean;
 	canDelete: boolean;
 	pending: { refreshArtwork: boolean; delete: boolean };
@@ -84,6 +83,8 @@ function MetadataSelectionBar({
 }) {
 	if (itemCount === 0 || !(canEdit || canDelete)) return null;
 
+	const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+	const someOnPageSelected = pageIds.some((id) => selectedIds.has(id));
 	const shownTitles = selectedTitles.slice(0, SELECTED_TITLES_SHOWN);
 	const beyondShown = selectedTitles.length - shownTitles.length;
 	const offPageCount = selectedIds.size - selectedTitles.length;
@@ -249,10 +250,9 @@ export default function AdminMetadataPage() {
 		detach(() => navigate({ search: (prev) => ({ ...prev, type: value, page: undefined }), replace: true }));
 	};
 
+	const listPending = isLoading || isPlaceholderData;
 	const bulkRefreshArtwork = useBulkRefreshMetadataImages();
 	const bulkDeleteMetadata = useBulkDeleteMetadata();
-	const allOnPageSelected = data.data.length > 0 && data.data.every((item) => selectedIds.has(item.id));
-	const someOnPageSelected = data.data.some((item) => selectedIds.has(item.id));
 
 	const refreshSelectedArtwork = async () => {
 		try {
@@ -302,7 +302,8 @@ export default function AdminMetadataPage() {
 						onRefreshAll={() => detach(refreshAllMetadata)}
 						onDeleteOrphans={() => detach(deleteOrphans)}
 						onRefetch={() => detach(refetch)}
-						onRefreshFlagged={isMissingTranslation ? () => detach(refreshMissingTranslations) : undefined}
+						showRefreshFlagged={isMissingTranslation}
+						onRefreshFlagged={() => detach(refreshMissingTranslations)}
 						isRefreshingFlagged={isRefreshingMissingTranslations}
 					/>
 				}
@@ -333,8 +334,7 @@ export default function AdminMetadataPage() {
 							itemCount={data.data.length}
 							selectedIds={selectedIds}
 							selectedTitles={data.data.filter((item) => selectedIds.has(item.id)).map((item) => item.title)}
-							allOnPageSelected={allOnPageSelected}
-							someOnPageSelected={someOnPageSelected}
+							pageIds={data.data.map((item) => item.id)}
 							canEdit={canEditMetadata}
 							canDelete={canDeleteMetadata}
 							pending={{ refreshArtwork: bulkRefreshArtwork.isPending, delete: bulkDeleteMetadata.isPending }}
@@ -348,7 +348,7 @@ export default function AdminMetadataPage() {
 						/>
 						<MetadataList
 							metadata={data.data}
-							isLoading={isLoading || isPlaceholderData}
+							isLoading={listPending}
 							deletingIds={deletingIds}
 							isOrphanView={mediaFilter === "without_media"}
 							onDelete={handleDelete}
@@ -364,7 +364,7 @@ export default function AdminMetadataPage() {
 							variant="admin"
 							currentPage={currentPage}
 							totalPages={data.totalPages}
-							isLoading={isLoading || isPlaceholderData}
+							isLoading={listPending}
 							onPageChange={handlePageChange}
 						/>
 					</div>

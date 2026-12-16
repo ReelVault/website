@@ -59,16 +59,12 @@ function NumberSettingInput({
 	const [draft, setDraft] = useState(initial);
 	const [isInvalid, setIsInvalid] = useState(false);
 	// `edited` marks an uncommitted keystroke burst; a focused-but-untouched
-	// field is still clean. Either blocks adopting a refreshed prop mid-edit.
+	// field is still clean. While either holds, the draft is shown; otherwise
+	// the latest prop renders directly, so a refreshed value needs no state sync.
 	const [edited, setEdited] = useState(false);
 	const [focused, setFocused] = useState(false);
-	const [prevInitial, setPrevInitial] = useState(initial);
 	const hasRange = min !== undefined && max !== undefined;
-
-	if (initial !== prevInitial) {
-		setPrevInitial(initial);
-		if (!(edited || focused)) setDraft(initial);
-	}
+	const shownValue = edited || focused ? draft : initial;
 
 	const commit = () => {
 		setFocused(false);
@@ -101,13 +97,16 @@ function NumberSettingInput({
 				type="number"
 				min={min}
 				max={max}
-				value={draft}
+				value={shownValue}
 				onChange={(event) => {
 					setDraft(event.target.value);
 					setEdited(true);
 					setIsInvalid(false);
 				}}
-				onFocus={() => setFocused(true)}
+				onFocus={() => {
+					setDraft(initial);
+					setFocused(true);
+				}}
 				onBlur={commit}
 				onKeyDown={(event) => {
 					// Blur commits; committing here as well saved the value twice.
@@ -198,23 +197,23 @@ function StringArraySettingControl({
 	const [draft, setDraft] = useState(initial);
 	const [edited, setEdited] = useState(false);
 	const [focused, setFocused] = useState(false);
-	const [prevInitial, setPrevInitial] = useState(initial);
-
-	if (initial !== prevInitial) {
-		setPrevInitial(initial);
-		if (!(edited || focused)) setDraft(initial);
-	}
+	// Same draft-vs-prop display as the number field: the latest prop renders
+	// unless a focused or edited draft must survive a refreshed value.
+	const shownValue = edited || focused ? draft : initial;
 
 	return (
 		<Input
 			id={fieldId}
 			type="text"
-			value={draft}
+			value={shownValue}
 			onChange={(event) => {
 				setDraft(event.target.value);
 				setEdited(true);
 			}}
-			onFocus={() => setFocused(true)}
+			onFocus={() => {
+				setDraft(initial);
+				setFocused(true);
+			}}
 			onBlur={() => {
 				setFocused(false);
 				if (!edited) {

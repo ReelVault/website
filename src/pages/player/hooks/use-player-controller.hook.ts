@@ -307,6 +307,11 @@ export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null
 	return { volume, isMuted, playbackRate, setVolume, setMuted, setPlaybackRate };
 }
 
+/** The start position: the server-decided resume point rewound by the viewer's preference, else the beginning. */
+function resolveInitialPosition(resumePositionSeconds: number | undefined, resumeRewindSeconds: number | undefined): number {
+	return resumePositionSeconds ? Math.max(0, resumePositionSeconds - (resumeRewindSeconds ?? 0)) : 0;
+}
+
 export function usePlayerController({
 	mediaFileId,
 	mediaFile,
@@ -650,7 +655,7 @@ export function usePlayerController({
 	// and the page hands over the server-decided resume point (its completion,
 	// near-end and compatible-version rules already applied there). The only
 	// local adjustment left is the viewer's own resume-rewind preference.
-	const initialPosition = resumePositionSeconds ? Math.max(0, resumePositionSeconds - (profilePreferences?.resumeRewindSeconds ?? 0)) : 0;
+	const initialPosition = resolveInitialPosition(resumePositionSeconds, profilePreferences?.resumeRewindSeconds);
 
 	const initialPositionRef = useRef(initialPosition);
 	useEffect(() => {

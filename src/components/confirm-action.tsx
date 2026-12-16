@@ -52,6 +52,9 @@ export function ConfirmAction(props: ConfirmActionProps) {
 		// transition it only commits once the action settles, so the
 		// spinner/disabled state would never render while it matters.
 		setIsPending(true);
+		// No try/finally: React Compiler cannot lower a finalizer clause. The
+		// reset runs after the try/catch instead, on both the success and the
+		// handled-failure path.
 		detach(
 			(async () => {
 				try {
@@ -59,10 +62,9 @@ export function ConfirmAction(props: ConfirmActionProps) {
 					setOpen(false);
 				} catch (error) {
 					onError?.(error);
-				} finally {
-					pendingRef.current = false;
-					setIsPending(false);
 				}
+				pendingRef.current = false;
+				setIsPending(false);
 			})(),
 		);
 	};

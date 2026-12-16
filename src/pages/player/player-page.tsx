@@ -240,6 +240,16 @@ function createSettingsActions({
 	};
 }
 
+/** URL resume wins over the saved per-file position; both are optional. */
+function resolveResumePosition(
+	urlResume: number | undefined,
+	progress: Parameters<typeof selectFileResumePositionSeconds>[0],
+	mediaFileId: string,
+	duration: number | null | undefined,
+): number | undefined {
+	return urlResume ?? selectFileResumePositionSeconds(progress, mediaFileId, duration) ?? undefined;
+}
+
 export default function PlayerByIdPage() {
 	const { id } = useParams({ from: "/player/$id" });
 	const { resume } = useSearch({ from: "/player/$id" });
@@ -339,7 +349,7 @@ export default function PlayerByIdPage() {
 			mediaFileId={id}
 			mediaFile={mediaFile}
 			session={sessionQuery.data}
-			resumePositionSeconds={urlResume ?? selectFileResumePositionSeconds(progressQuery.data, id, mediaFile.duration) ?? undefined}
+			resumePositionSeconds={resolveResumePosition(urlResume, progressQuery.data, id, mediaFile.duration)}
 			onSessionExpired={sessionQuery.reconnect}
 			settings={{ maxBitrate, audioStreamIndex }}
 			settingsActions={createSettingsActions({
