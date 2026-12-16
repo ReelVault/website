@@ -13,6 +13,9 @@ afterAll(() => {
 
 const getCalls: string[] = [];
 const listProfilesCalls: string[] = [];
+const mutationFailure = new Error("offline");
+let createRejects = false;
+let updateRejects = false;
 
 await mockClientResource({
 	admin: {
@@ -27,14 +30,30 @@ await mockClientResource({
 
 				return Promise.resolve([{ id: "profile-1", name: "Main" }]);
 			},
+			list: () => Promise.resolve({ data: [], total: 0, totalPages: 0, page: 1 }),
+			create: () => (createRejects ? Promise.reject(mutationFailure) : Promise.resolve({ id: "user-new", name: "New" })),
+			update: () => (updateRejects ? Promise.reject(mutationFailure) : Promise.resolve({ id: "user-1" })),
 		},
 	},
 });
 
+const toastErrors: Array<{ message: string; error: unknown }> = [];
+await mock.module("@/utils/toast-utils", () => ({
+	toastError: (message: string, error: unknown) => {
+		toastErrors.push({ message, error });
+	},
+}));
+
+const { m } = await import("@/paraglide/messages");
+const { overwriteGetLocale } = await import("@/paraglide/runtime");
+overwriteGetLocale(() => "en");
+
 const { adminKeys, profileKeys } = await import("@/client/utils/query-keys");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-const { renderHook, waitFor } = await import("@testing-library/react");
-const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch, useAdminUserFull } = await import("@/client/hooks/use-admin-users");
+const { act, renderHook, waitFor } = await import("@testing-library/react");
+const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch, useAdminUsers, useAdminUserFull } = await import(
+	"@/client/hooks/use-admin-users"
+);
 
 describe("admin users loader params", () => {
 	test("a filtered deep link builds the same key as the page's first query", () => {
@@ -87,5 +106,58 @@ describe("admin user composite", () => {
 		expect(listProfilesCalls).toEqual(["user-1"]);
 		expect(queryClient.getQueryData(adminKeys.user("user-1"))).toEqual({ id: "user-1" });
 		expect(queryClient.getQueryData(profileKeys.adminUserProfiles("user-1"))).toEqual([{ id: "profile-1", name: "Main" }]);
+	});
+});
+
+function renderUsers() {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+	function wrapper({ children }: { children: ReactNode }) {
+		return createElement(QueryClientProvider, { client: queryClient }, children);
+	}
+
+	return renderHook(() => useAdminUsers({ search: "" }), { wrapper });
+}
+
+describe("admin user mutations", () => {
+	test("a failed account creation reports the failure once", async () => {
+		toastErrors.length = 0;
+		createRejects = true;
+		const view = renderUsers();
+
+		await act(async () => {
+			await view.result.current.createUser({ name: "New", email: "new@example.com", password: "password123" }).catch(() => null);
+		});
+
+		expect(toastErrors).toHaveLength(1);
+		expect(toastErrors[0]?.message).toBe(m.admin_users_failed_to_create());
+		expect(toastErrors[0]?.error).toBe(mutationFailure);
+		createRejects = false;
+	});
+
+	test("a failed account update reports the caller-supplied failure message once", async () => {
+		toastErrors.length = 0;
+		updateRejects = true;
+		const view = renderUsers();
+
+		await act(async () => {
+			await view.result.current.updateUser("user-1", { banned: true, banReason: null }, m.admin_users_failed_to_block()).catch(() => null);
+		});
+
+		expect(toastErrors).toHaveLength(1);
+		expect(toastErrors[0]?.message).toBe(m.admin_users_failed_to_block());
+		expect(toastErrors[0]?.error).toBe(mutationFailure);
+		updateRejects = false;
+	});
+
+	test("a successful account creation reports no failure", async () => {
+		toastErrors.length = 0;
+		createRejects = false;
+		const view = renderUsers();
+
+		await act(async () => {
+			await view.result.current.createUser({ name: "New", email: "new@example.com", password: "password123" });
+		});
+
+		expect(toastErrors).toHaveLength(0);
 	});
 });

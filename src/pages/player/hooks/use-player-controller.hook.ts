@@ -609,7 +609,8 @@ export function usePlayerController({
 				},
 				onError: () => {
 					setDownloadingCandidateId(null);
-					toast.error(m.player_subtitles_download_failed(), { id: "download-subtitle" });
+					// The download hook reports the failure; only the loading toast is dismissed here.
+					toast.dismiss("download-subtitle");
 				},
 			},
 		);

@@ -8,7 +8,6 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { toastError } from "@/utils/toast-utils";
 import { UserPageHeader, UserSurface } from "../components/user-ui";
 import { TwoFactorBackupStep } from "../settings/components/two-factor-backup-step";
 import { TwoFactorPasswordStep } from "../settings/components/two-factor-password-step";
@@ -102,7 +101,6 @@ export default function TwoFactorPage() {
 			setStep("backup");
 		} catch (error) {
 			console.error(getSdkErrorMessage(error));
-			toastError(m.user_incorrect_password(), error);
 		}
 	};
 
@@ -113,7 +111,6 @@ export default function TwoFactorPage() {
 			setStep("backup");
 		} catch (error) {
 			console.error(getSdkErrorMessage(error));
-			toastError(m.user_invalid_verification_code(), error);
 		}
 	};
 

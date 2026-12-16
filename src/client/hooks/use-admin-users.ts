@@ -1,5 +1,7 @@
 import type { AdminCreateUser } from "@reelvault/sdk";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { m } from "@/paraglide/messages";
+import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { adminKeys, profileKeys } from "../utils/query-keys";
 import { useAdminDeleteUser } from "./use-admin-user";
@@ -42,14 +44,22 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 	const createMutation = useMutation({
 		mutationFn: (body: AdminCreateUser) => reelvault.admin.users.create(body),
 		onSuccess: invalidateUsers,
+		onError: (error) => toastError(m.admin_users_failed_to_create(), error),
 	});
 	const updateMutation = useMutation({
-		mutationFn: ({ id, body }: { id: string; body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null } }) =>
-			reelvault.admin.users.update(id, body),
-		// Callers name the failed action (block, unblock, role) in their own toast.
+		mutationFn: ({
+			id,
+			body,
+		}: {
+			id: string;
+			body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null };
+			failureMessage: string;
+		}) => reelvault.admin.users.update(id, body),
+		// Callers name the failed action (block, unblock, role) through `failureMessage`.
 		onSuccess: async (_, { id }) => {
 			await Promise.all([invalidateUsers(), queryClient.invalidateQueries({ queryKey: adminKeys.user(id) })]);
 		},
+		onError: (error, variables) => toastError(variables.failureMessage, error),
 	});
 	const deleteUserMutation = useAdminDeleteUser();
 
@@ -64,8 +74,8 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 		refetch: usersQuery.refetch,
 		createUser: createMutation.mutateAsync,
 		isCreating: createMutation.isPending,
-		updateUser: (id: string, body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }) =>
-			updateMutation.mutateAsync({ id, body }),
+		updateUser: (id: string, body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }, failureMessage: string) =>
+			updateMutation.mutateAsync({ id, body, failureMessage }),
 		deleteUser: deleteUserMutation.mutateAsync,
 		updatingId: updateMutation.isPending ? updateMutation.variables.id : undefined,
 	};

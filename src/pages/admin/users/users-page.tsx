@@ -112,7 +112,10 @@ export default function AdminUsersPage() {
 		detach(navigate({ search: (prev) => ({ ...prev, page: next > 1 ? next : undefined }), replace: true }));
 	};
 
-	const accountOf = (user: AdminUser) => ({ user, update: (body: Parameters<typeof updateUser>[1]) => updateUser(user.id, body) });
+	const accountOf = (user: AdminUser) => ({
+		user,
+		update: (body: Parameters<typeof updateUser>[1], failureMessage: string) => updateUser(user.id, body, failureMessage),
+	});
 
 	const toggleBan = async (user: AdminUser) => {
 		if (updatingId === user.id) return;

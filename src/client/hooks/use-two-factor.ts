@@ -1,5 +1,7 @@
 import type { TwoFactorEnrollment } from "@reelvault/sdk";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { m } from "@/paraglide/messages";
+import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
 import { useInvalidateSession } from "./use-auth";
@@ -15,12 +17,14 @@ export function useTwoFactor() {
 		mutationFn: async ({ password }: { password: string }): Promise<TwoFactorEnableResult> => {
 			return await reelvault.me.startTwoFactor(password);
 		},
+		onError: (error) => toastError(m.user_incorrect_password(), error),
 	});
 
 	const invalidateSession = useInvalidateSession();
 	const verifyMutation = useMutation({
 		mutationFn: async ({ code }: { code: string }) => await reelvault.me.confirmTwoFactor({ code }),
 		onSuccess: invalidateSession,
+		onError: (error) => toastError(m.user_invalid_verification_code(), error),
 	});
 
 	const disableMutation = useMutation({
@@ -30,6 +34,7 @@ export function useTwoFactor() {
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: authKeys.me() });
 		},
+		onError: (error) => toastError(m.user_failed_to_disable_2fa(), error),
 	});
 
 	const generateBackupCodesMutation = useMutation({
@@ -39,6 +44,7 @@ export function useTwoFactor() {
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: authKeys.backupCodesStatus() });
 		},
+		onError: (error) => toastError(m.user_incorrect_password(), error),
 	});
 
 	return {

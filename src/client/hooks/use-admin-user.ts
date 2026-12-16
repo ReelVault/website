@@ -14,12 +14,19 @@ export function useAdminUser(userId: string, options?: { enabled?: boolean }) {
 		staleTime: 300_000,
 	});
 	const updateMutation = useMutation({
-		mutationFn: ({ id, body }: { id: string; body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null } }) =>
-			reelvault.admin.users.update(id, body),
+		mutationFn: ({
+			id,
+			body,
+		}: {
+			id: string;
+			body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null };
+			failureMessage: string;
+		}) => reelvault.admin.users.update(id, body),
 		onSuccess: async (user) => {
 			queryClient.setQueryData(adminKeys.user(userId), user);
 			await queryClient.invalidateQueries({ queryKey: adminKeys.usersAll() });
 		},
+		onError: (error, variables) => toastError(variables.failureMessage, error),
 	});
 
 	return {
@@ -27,8 +34,8 @@ export function useAdminUser(userId: string, options?: { enabled?: boolean }) {
 		isLoading: query.isLoading,
 		error: query.error,
 		refetch: query.refetch,
-		updateUser: (body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }) =>
-			updateMutation.mutateAsync({ id: userId, body }),
+		updateUser: (body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }, failureMessage: string) =>
+			updateMutation.mutateAsync({ id: userId, body, failureMessage }),
 		isUpdating: updateMutation.isPending,
 	};
 }

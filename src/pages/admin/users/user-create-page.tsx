@@ -5,7 +5,6 @@ import { detach } from "@/lib/detach";
 import { AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { toastError } from "@/utils/toast-utils";
 import { CreateUserForm } from "./components/create-user-form";
 
 /** Full-page account creation; the list only links here. */
@@ -23,8 +22,8 @@ export default function UserCreatePage() {
 			goToList();
 
 			return true;
-		} catch (error) {
-			toastError(m.admin_users_failed_to_create(), error);
+		} catch {
+			// The create hook reports the failure.
 
 			return false;
 		}

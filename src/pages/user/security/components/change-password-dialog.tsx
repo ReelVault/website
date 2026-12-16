@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { toastError } from "@/utils/toast-utils";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -40,8 +39,8 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 			await changePassword.mutateAsync({ currentPassword, newPassword });
 			toast.success(m.user_password_changed());
 			handleOpenChange(false);
-		} catch (error) {
-			toastError(m.user_failed_to_change_password(), error);
+		} catch {
+			// The change-password hook reports the failure; the dialog stays open for a retry.
 		}
 	};
 

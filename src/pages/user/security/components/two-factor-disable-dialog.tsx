@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-import { toastError } from "@/utils/toast-utils";
 
 interface TwoFactorDisableDialogProps {
 	open: boolean;
@@ -34,7 +33,6 @@ export function TwoFactorDisableDialog({ open, onOpenChange }: TwoFactorDisableD
 			handleOpenChange(false);
 		} catch (error) {
 			console.error(getSdkErrorMessage(error));
-			toastError(m.user_failed_to_disable_2fa(), error);
 		}
 	};
 

@@ -1,8 +1,10 @@
 import { afterAll, afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { TranscodeProgressResponse } from "@reelvault/sdk";
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+import { mockClientResource } from "@/test-utils/test-harness";
 import { toast } from "@/utils/toast-facade";
 
 /**
@@ -13,10 +15,25 @@ import { toast } from "@/utils/toast-facade";
 // React reads the browser's event support when it loads, so the DOM is installed before Testing Library and the page.
 ensureDom();
 
-const { cleanup, render } = await import("@testing-library/react");
-const { TRANSCODE_POLL_INTERVAL_MS, transcodePollInterval, useTranscodeFinishedNotice } = await import(
-	"@/client/hooks/use-player-playback"
-);
+const subtitleFailure = new Error("offline");
+await mockClientResource({
+	subtitles: {
+		lookup: () => Promise.reject(subtitleFailure),
+		downloadFromProvider: () => Promise.reject(subtitleFailure),
+	},
+});
+
+const toastErrors: Array<{ message: string; error: unknown }> = [];
+await mock.module("@/utils/toast-utils", () => ({
+	toastError: (message: string, error: unknown) => {
+		toastErrors.push({ message, error });
+	},
+}));
+
+const { cleanup, render, renderHook, act } = await import("@testing-library/react");
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { TRANSCODE_POLL_INTERVAL_MS, transcodePollInterval, useSubtitleDownload, useSubtitleSearch, useTranscodeFinishedNotice } =
+	await import("@/client/hooks/use-player-playback");
 
 overwriteGetLocale(() => "en");
 
@@ -76,6 +93,7 @@ function watchNotices() {
 afterEach(() => {
 	cleanup();
 	mock.restore();
+	toastErrors.length = 0;
 });
 
 describe("transcode-finished-notice", () => {
@@ -133,6 +151,52 @@ describe("transcode-finished-notice", () => {
 
 			expect(notices).not.toHaveBeenCalled();
 		});
+	});
+});
+
+function makeClient() {
+	return new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+}
+
+describe("subtitle mutations", () => {
+	test("a failed subtitle search reports the failure once", async () => {
+		const queryClient = makeClient();
+		function wrapper({ children }: { children: ReactNode }) {
+			return createElement(QueryClientProvider, { client: queryClient }, children);
+		}
+		const view = renderHook(() => useSubtitleSearch("file-1", "en"), { wrapper });
+
+		await act(async () => {
+			await view.result.current.mutateAsync().catch(() => null);
+		});
+
+		expect(toastErrors).toHaveLength(1);
+		expect(toastErrors[0]?.message).toBe(m.player_subtitle_search_failed());
+		expect(toastErrors[0]?.error).toBe(subtitleFailure);
+	});
+
+	test("a failed subtitle download reports the failure once and does not select a subtitle", async () => {
+		const queryClient = makeClient();
+		function wrapper({ children }: { children: ReactNode }) {
+			return createElement(QueryClientProvider, { client: queryClient }, children);
+		}
+		let downloadedId: string | undefined;
+		const view = renderHook(
+			() =>
+				useSubtitleDownload("file-1", (subtitleId) => {
+					downloadedId = subtitleId;
+				}),
+			{ wrapper },
+		);
+
+		await act(async () => {
+			await view.result.current.mutateAsync({ providerId: "provider-1", subtitleId: "sub-1" }).catch(() => null);
+		});
+
+		expect(downloadedId).toBeUndefined();
+		expect(toastErrors).toHaveLength(1);
+		expect(toastErrors[0]?.message).toBe(m.player_subtitles_download_failed());
+		expect(toastErrors[0]?.error).toBe(subtitleFailure);
 	});
 });
 

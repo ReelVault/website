@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { playbackSessionKeys, subtitleKeys } from "../utils/query-keys";
 
@@ -99,7 +100,10 @@ export function useTranscodeProgress(sessionId: string | undefined, enabled: boo
 
 export function useSubtitleSearch(mediaFileId: string, language: string) {
 	// react-doctor-disable-next-line react-doctor/query-mutation-missing-invalidation -- on-demand provider search without cache invalidation
-	return useMutation({ mutationFn: () => reelvault.subtitles.lookup({ mediaFileId, language }) });
+	return useMutation({
+		mutationFn: () => reelvault.subtitles.lookup({ mediaFileId, language }),
+		onError: (error) => toastError(m.player_subtitle_search_failed(), error),
+	});
 }
 
 export function useSubtitleDownload(mediaFileId: string, onDownloaded: (subtitleId: string) => void) {
@@ -112,6 +116,7 @@ export function useSubtitleDownload(mediaFileId: string, onDownloaded: (subtitle
 			onDownloaded(subtitle.id);
 			await queryClient.invalidateQueries({ queryKey: subtitleKeys.byMediaFile(mediaFileId) });
 		},
+		onError: (error) => toastError(m.player_subtitles_download_failed(), error),
 	});
 }
 
