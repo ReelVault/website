@@ -56,6 +56,10 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 	useCurrentUser: () => ({ profile: { id: "profile-1" } }),
 }));
 
+await mock.module("@/client/hooks/use-viewer", () => ({
+	useIsAdmin: () => false,
+}));
+
 await mock.module("@/client/hooks/use-library-view-preferences", () => ({
 	useLibraryViewPreferences: () => ({ view: "grid", cardSize: "normal" }),
 }));
@@ -125,5 +129,9 @@ describe("library layout error gate", () => {
 
 		expect(view.getByText("grid with 1 items")).toBeTruthy();
 		expect(view.queryByText("Could not fetch the library contents.")).toBeNull();
+		expect(view.getByText("Could not refresh — showing the last loaded data.")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		expect(refetches).toBe(1);
 	});
 });

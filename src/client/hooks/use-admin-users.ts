@@ -73,6 +73,7 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 		error: usersQuery.error,
 		refetch: usersQuery.refetch,
 		createUser: createMutation.mutateAsync,
+		createError: createMutation.error,
 		isCreating: createMutation.isPending,
 		updateUser: (id: string, body: { role?: "admin" | "user"; banned?: boolean; banReason?: string | null }, failureMessage: string) =>
 			updateMutation.mutateAsync({ id, body, failureMessage }),

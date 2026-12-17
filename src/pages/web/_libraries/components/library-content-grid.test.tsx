@@ -35,7 +35,7 @@ Object.defineProperty(globalThis, "IntersectionObserver", { value: StubIntersect
 
 await mockRouter();
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { LibraryContentGrid } = await import("@/pages/web/_libraries/components/library-content-grid");
 
 type CardMetadata = MetadataCardMetadata;
@@ -117,5 +117,21 @@ describe("server group rendering", () => {
 		render(<LibraryContentGrid validMetadata={[card("a")]} view="list" hasNextPage hasError onLoadMore={onLoadMore} />);
 
 		expect(onLoadMore).not.toHaveBeenCalled();
+	});
+
+	test("an unfiltered empty library says it is empty instead of no search results", () => {
+		const view = render(<LibraryContentGrid validMetadata={[]} view="list" />);
+
+		expect(view.getByText("This library is empty")).toBeTruthy();
+		expect(view.queryByText("No results")).toBeNull();
+	});
+
+	test("a filtered empty result offers a clear-filters action", () => {
+		const onResetFilters = mock(() => undefined);
+		const view = render(<LibraryContentGrid validMetadata={[]} view="list" hasActiveFilters onResetFilters={onResetFilters} />);
+
+		expect(view.getByText("No results")).toBeTruthy();
+		fireEvent.click(view.getByRole("button", { name: "Clear all" }));
+		expect(onResetFilters).toHaveBeenCalledTimes(1);
 	});
 });

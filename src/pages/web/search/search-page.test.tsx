@@ -11,10 +11,12 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
 let searchError = false;
 let searchHasData = true;
+let pluginItems: Array<Record<string, unknown>> = [];
+let refetches = 0;
 
 await mock.module("@/pages/web/search/use-search-page", () => ({
 	useSearchPage: () => ({
@@ -28,14 +30,19 @@ await mock.module("@/pages/web/search/use-search-page", () => ({
 		isError: searchError,
 		hasData: searchHasData,
 		hasResults: false,
-		refetch: () => Promise.resolve(),
+		refetch: () => {
+			refetches += 1;
+
+			return Promise.resolve();
+		},
 		actions: { setQuery: () => undefined, setTypes: () => undefined, setPage: () => undefined },
 	}),
 }));
 await mock.module("@/client/hooks/use-plugin-ui", () => ({
-	usePluginSearchProvider: () => null,
+	usePluginSearchProvider: () =>
+		pluginItems.length > 0 ? { pluginId: "provider", endpoint: "search", requestEndpoint: "/v1/plugins/provider/request" } : null,
 	usePluginSearch: () => ({
-		items: [],
+		items: pluginItems,
 		request: () => undefined,
 		requestingItem: null,
 		isRequesting: false,
@@ -50,6 +57,8 @@ afterEach(() => {
 	cleanup();
 	searchError = false;
 	searchHasData = true;
+	pluginItems = [];
+	refetches = 0;
 });
 registerDomSuite(() => mock.restore());
 
@@ -69,5 +78,17 @@ describe("search page empty-cache gate", () => {
 
 		expect(view.getByText("Search failed")).toBeTruthy();
 		expect(view.queryByText("No results")).toBeNull();
+	});
+
+	test("a failed native search stays visible with a retry when plugin results exist", async () => {
+		searchError = true;
+		searchHasData = false;
+		pluginItems = [{ providerId: "provider", externalId: "ext-1", mediaType: "movie", title: "Plugin result", state: "none" }];
+		const view = render(<SearchPage />);
+
+		expect(view.getByText("Search failed")).toBeTruthy();
+		expect(view.getByText("Plugin result")).toBeTruthy();
+		fireEvent.click(view.getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(refetches).toBe(1));
 	});
 });

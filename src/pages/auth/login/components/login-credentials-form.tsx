@@ -1,14 +1,16 @@
 import { ArrowRight, Lock, QrCode as QrCodeIcon, User } from "lucide-react";
 import { useState } from "react";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
+import { FormFieldError } from "@/components/form-field-error";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { getFormValue } from "@/utils/form-utils";
+import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
 
 /** "credentials" step: email + password + switch to quick-connect. */
 export function LoginCredentialsForm({
@@ -27,6 +29,8 @@ export function LoginCredentialsForm({
 	// missing field) is the problem, so the hint names it.
 	const [hint, setHint] = useState<"none" | "required" | "email-format">("none");
 	const [showPassword, setShowPassword] = useState(false);
+	const fieldErrors = getSdkFieldErrors(error);
+	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -56,14 +60,14 @@ export function LoginCredentialsForm({
 			name="login"
 			autoComplete="on"
 		>
-			{error && <AppErrorState title={m.auth_authorization_error()} error={error} />}
+			{error && !hasFieldErrors && <AppErrorState title={m.auth_authorization_error()} error={error} />}
 			{hint !== "none" && (
 				<p role="alert" className="text-destructive text-sm">
 					{hint === "email-format" ? m.auth_login_email_format_hint() : m.auth_login_required_hint()}
 				</p>
 			)}
 			<FieldGroup>
-				<Field>
+				<Field data-invalid={Boolean(fieldErrors.email)}>
 					<Label htmlFor="login-email">{m.auth_email_address()}</Label>
 					<InputGroup>
 						<InputGroupAddon>
@@ -76,11 +80,13 @@ export function LoginCredentialsForm({
 							autoComplete="username"
 							required
 							placeholder={m.auth_email_address()}
+							{...fieldErrorProps(fieldErrors.email, "login-email-error")}
 							autoFocus
 						/>
 					</InputGroup>
+					<FormFieldError id="login-email-error" error={fieldErrors.email} />
 				</Field>
-				<Field>
+				<Field data-invalid={Boolean(fieldErrors.password)}>
 					<Label htmlFor="login-password">{m.app_password()}</Label>
 					<InputGroup>
 						<InputGroupAddon>
@@ -93,6 +99,7 @@ export function LoginCredentialsForm({
 							autoComplete="current-password"
 							required
 							placeholder={m.app_password()}
+							{...fieldErrorProps(fieldErrors.password, "login-password-error")}
 						/>
 						<InputGroupButton
 							type="button"
@@ -104,6 +111,7 @@ export function LoginCredentialsForm({
 							{showPassword ? m.auth_hide() : m.auth_show()}
 						</InputGroupButton>
 					</InputGroup>
+					<FormFieldError id="login-password-error" error={fieldErrors.password} />
 				</Field>
 			</FieldGroup>
 

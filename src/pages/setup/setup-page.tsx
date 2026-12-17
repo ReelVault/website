@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { Logo } from "@/components/logo";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -105,12 +106,18 @@ export default function SetupPage() {
 		// The account must exist before the optional library/plugin steps can call
 		// the admin API — create it on "confirm" and advance on success.
 		if (stepId === "confirm") {
-			await setupMutation.mutateAsync({
-				...form,
-				name: form.name.trim(),
-				email: form.email.trim(),
-				setupToken: form.setupToken.trim(),
-			});
+			try {
+				await setupMutation.mutateAsync({
+					...form,
+					name: form.name.trim(),
+					email: form.email.trim(),
+					setupToken: form.setupToken.trim(),
+				});
+			} catch (error) {
+				if (Object.keys(getSdkFieldErrors(error)).length > 0) advance(stepOrder.indexOf("account"));
+
+				return;
+			}
 			// The sign-up response set the admin session cookie; drop any stale
 			// "signed out" cache entry so the /dashboard auth guard refetches.
 			queryClient.removeQueries({ queryKey: authKeys.me() });
@@ -184,15 +191,20 @@ export default function SetupPage() {
 	const renderStep = () => {
 		if (isFinished) return <SetupStepSuccess />;
 
+		const setupServerErrors = getSdkFieldErrors(setupMutation.error);
+		const profileServerErrors = getSdkFieldErrors(profileMutation.error ?? updateProfileMutation.error);
+		const mergedFieldErrors = { ...setupServerErrors, ...profileServerErrors, ...fieldErrors };
+		const hasSetupFieldError = Object.keys(setupServerErrors).length > 0;
+
 		return (
 			<SetupStepView
 				stepId={stepId}
 				isInputStep={isInputStep}
 				form={form}
-				fieldErrors={fieldErrors}
-				setupIsError={setupMutation.isError}
+				fieldErrors={mergedFieldErrors}
+				setupIsError={setupMutation.isError && !hasSetupFieldError}
 				setupErrorDescription={mutationErrorDescription(setupMutation, tokenRequired)}
-				profileIsError={profileMutation.isError || updateProfileMutation.isError}
+				profileIsError={(profileMutation.isError || updateProfileMutation.isError) && !profileServerErrors.name}
 				profileError={profileMutation.error ?? updateProfileMutation.error}
 				tokenRequired={tokenRequired}
 				profileName={profileName}

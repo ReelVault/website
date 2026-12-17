@@ -2,8 +2,10 @@ import { KeyRound, ShieldCheck, User } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { useProfilePinStatus, useUpdateProfile, useUploadProfileAvatar } from "@/client/hooks/use-profiles";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
+import { FormFieldError } from "@/components/form-field-error";
 import { ProfilePolicySelect } from "@/components/profile-policy-select";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -11,7 +13,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { detach } from "@/lib/detach";
 import { AvatarPicker } from "@/pages/user/components/user-avatar";
 import { m } from "@/paraglide/messages";
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { fieldErrorProps, isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
 import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface ProfileInfoSectionProps {
@@ -30,6 +32,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 
 	const [name, setName] = useState(profile.name);
 	const [pin, setPin] = useState("");
+	const [fieldErrors, setFieldErrors] = useState<{ name?: string; pin?: string }>({});
 	const storedPolicyId = profile.policyId ?? null;
 	const [policyId, setPolicyId] = useState(storedPolicyId);
 
@@ -50,11 +53,17 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 	const hasPartialPin = pin.length > 0 && !isPinValid;
 
 	const submitProfile = async () => {
-		await updateProfile.mutateAsync({
-			id: profile.id,
-			data: { name: name.trim(), ...(isPinValid ? { pin } : {}), ...(policyChanged ? { policyId } : {}) },
-		});
-		setPin("");
+		setFieldErrors({});
+		try {
+			await updateProfile.mutateAsync({
+				id: profile.id,
+				data: { name: name.trim(), ...(isPinValid ? { pin } : {}), ...(policyChanged ? { policyId } : {}) },
+			});
+			setPin("");
+		} catch (error) {
+			const details = getSdkFieldErrors(error);
+			if (details.name || details.pin) setFieldErrors({ name: details.name, pin: details.pin });
+		}
 	};
 
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
@@ -97,7 +106,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 				</div>
 
 				<div className="grid gap-8 2xl:grid-cols-3">
-					<Field className="gap-3">
+					<Field className="gap-3" data-invalid={Boolean(fieldErrors.name)}>
 						<FieldLabel htmlFor="profile-name">{m.user_display_name()}</FieldLabel>
 						<InputGroup>
 							<InputGroupAddon>
@@ -109,9 +118,14 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 								type="text"
 								autoComplete="nickname"
 								value={name}
-								onChange={(event) => setName(event.target.value)}
+								{...fieldErrorProps(fieldErrors.name, "profile-name-error")}
+								onChange={(event) => {
+									setName(event.target.value);
+									setFieldErrors((current) => ({ ...current, name: undefined }));
+								}}
 							/>
 						</InputGroup>
+						<FormFieldError id="profile-name-error" error={fieldErrors.name} />
 					</Field>
 					<ProfilePolicySelect
 						id="profile-info-policy"
@@ -120,7 +134,7 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 						disabled={updateProfile.isPending}
 						className="max-w-none"
 					/>
-					<Field className="gap-3">
+					<Field className="gap-3" data-invalid={Boolean(fieldErrors.pin)}>
 						<FieldLabel htmlFor="profile-pin">{m.user_new_pin_optional()}</FieldLabel>
 						<InputGroup>
 							<InputGroupAddon>
@@ -134,11 +148,16 @@ export function ProfileInfoSection({ profile }: ProfileInfoSectionProps) {
 								autoComplete="new-password"
 								maxLength={PROFILE_PIN_MAX_LENGTH}
 								value={pin}
-								onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
+								{...fieldErrorProps(fieldErrors.pin, "profile-pin-error")}
+								onChange={(event) => {
+									setPin(event.target.value.replace(/\D/g, ""));
+									setFieldErrors((current) => ({ ...current, pin: undefined }));
+								}}
 								placeholder={m.admin_users_pin_keep_empty()}
 							/>
 						</InputGroup>
 						<FieldDescription>{m.auth_enter_pin_range()}</FieldDescription>
+						<FormFieldError id="profile-pin-error" error={fieldErrors.pin} />
 						{pinStatus.data?.hasPin && (
 							<ConfirmAction
 								trigger={

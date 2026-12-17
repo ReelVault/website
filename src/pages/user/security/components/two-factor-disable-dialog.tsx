@@ -4,6 +4,7 @@ import { useTwoFactor } from "@/client/hooks/use-two-factor";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -17,22 +18,25 @@ interface TwoFactorDisableDialogProps {
 export function TwoFactorDisableDialog({ open, onOpenChange }: TwoFactorDisableDialogProps) {
 	const { disableMutation } = useTwoFactor();
 	const [password, setPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
 
 	const handleOpenChange = (nextOpen: boolean) => {
 		if (!nextOpen) {
 			setPassword("");
+			setError(null);
 		}
 
 		onOpenChange(nextOpen);
 	};
 
 	const disableTwoFactor = async (passwordValue: string) => {
+		setError(null);
 		try {
 			await disableMutation.mutateAsync({ password: passwordValue });
 			toast.success(m.user_2fa_turned_off());
 			handleOpenChange(false);
-		} catch (error) {
-			console.error(getSdkErrorMessage(error));
+		} catch (disableError) {
+			setError(getSdkErrorMessage(disableError) ?? m.user_failed_to_disable_2fa());
 		}
 	};
 
@@ -63,8 +67,14 @@ export function TwoFactorDisableDialog({ open, onOpenChange }: TwoFactorDisableD
 							required
 							placeholder={m.user_your_password()}
 							value={password}
-							onChange={(e) => setPassword(e.target.value)}
+							aria-invalid={Boolean(error)}
+							aria-describedby={error ? "2fa-disable-password-error" : undefined}
+							onChange={(e) => {
+								setPassword(e.target.value);
+								setError(null);
+							}}
 						/>
+						{error && <FieldError id="2fa-disable-password-error">{error}</FieldError>}
 					</div>
 					<DialogFooter className="mt-4">
 						<Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>

@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { isValidProfileUnlockPin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
 
 export function PinVerificationModal({
 	profile,
@@ -49,8 +49,8 @@ export function PinVerificationModal({
 	}, [isOpen]);
 
 	const submitPin = async () => {
-		if (!(profile && isValidProfilePin(pin))) {
-			setError(m.auth_enter_pin_range());
+		if (!(profile && isValidProfileUnlockPin(pin))) {
+			setError(m.auth_enter_pin_unlock_range());
 
 			return;
 		}
@@ -131,14 +131,13 @@ export function PinVerificationModal({
 							id="profile-pin-verification"
 							name="profile-pin"
 							type="password"
-							inputMode="numeric"
 							autoComplete="one-time-code"
 							value={pin}
 							maxLength={PROFILE_PIN_MAX_LENGTH}
 							aria-invalid={Boolean(error)}
 							className="sr-only"
 							onChange={(event) => {
-								setPin(event.target.value.replace(/\D/g, ""));
+								setPin(event.target.value);
 								setError("");
 							}}
 						/>

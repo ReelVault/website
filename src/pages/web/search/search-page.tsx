@@ -5,6 +5,7 @@ import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-
 import { PageHeader } from "@/components/page-header";
 import { PageToolbar } from "@/components/page-toolbar";
 import { SearchInput } from "@/components/search-input";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -179,6 +180,16 @@ function resolveSearchContent({
 		// native results join above them once they settle.
 		return (
 			<div className="flex flex-col gap-14">
+				{isError && (
+					<div className="flex flex-wrap items-center gap-3">
+						<span className="text-destructive text-sm" role="status">
+							{hasData ? m.components_states_refresh_failed() : m.components_search_failed()}
+						</span>
+						<Button type="button" variant="outline" size="sm" onClick={onRetry}>
+							{m.common_try_again()}
+						</Button>
+					</div>
+				)}
 				{hasResults && (
 					<SearchResults results={results} page={page} totalPages={totalPages} isLoading={isNativeFetching} onPageChange={onPageChange} />
 				)}

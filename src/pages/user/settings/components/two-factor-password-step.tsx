@@ -2,16 +2,19 @@ import { Lock } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { m } from "@/paraglide/messages";
 
 interface TwoFactorPasswordStepProps {
 	isPending: boolean;
+	error?: string | null;
 	onSubmit: (password: string) => void;
 	onCancel: () => void;
+	onClearError?: () => void;
 }
 
-export function TwoFactorPasswordStep({ isPending, onSubmit, onCancel }: TwoFactorPasswordStepProps) {
+export function TwoFactorPasswordStep({ isPending, error, onSubmit, onCancel, onClearError }: TwoFactorPasswordStepProps) {
 	const [password, setPassword] = useState("");
 
 	const handleSubmit = (e: React.SubmitEvent) => {
@@ -35,10 +38,16 @@ export function TwoFactorPasswordStep({ isPending, onSubmit, onCancel }: TwoFact
 						required
 						placeholder={m.user_your_password()}
 						value={password}
-						onChange={(e) => setPassword(e.target.value)}
+						aria-invalid={Boolean(error)}
+						aria-describedby={error ? "2fa-setup-password-error" : undefined}
+						onChange={(e) => {
+							setPassword(e.target.value);
+							onClearError?.();
+						}}
 					/>
 					<Lock className="text-muted-foreground absolute top-3 right-3 size-4" />
 				</div>
+				{error && <FieldError id="2fa-setup-password-error">{error}</FieldError>}
 			</div>
 			<div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
 				<Button type="button" variant="ghost" onClick={onCancel}>

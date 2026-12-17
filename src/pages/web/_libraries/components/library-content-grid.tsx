@@ -1,5 +1,6 @@
 import type { CatalogGroup } from "@reelvault/sdk";
-import { RefreshCw, Search } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Film, RefreshCw, Search } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
@@ -82,6 +83,9 @@ export function LibraryContentGrid({
 	isLoadingMore,
 	hasNextPage,
 	hasError,
+	hasActiveFilters = false,
+	canManageLibraries = false,
+	onResetFilters,
 	onLoadMore,
 	groups,
 }: {
@@ -91,6 +95,9 @@ export function LibraryContentGrid({
 	isLoadingMore?: boolean;
 	hasNextPage?: boolean;
 	hasError?: boolean;
+	hasActiveFilters?: boolean;
+	canManageLibraries?: boolean;
+	onResetFilters?: () => void;
 	onLoadMore?: () => void;
 	/** Whole-result group counts from the server envelope, used only to segment the loaded rows. */
 	groups?: CatalogGroup[];
@@ -114,7 +121,33 @@ export function LibraryContentGrid({
 	if (validMetadata.length === 0) {
 		return (
 			<div className="cinema-canvas py-10 lg:py-16">
-				<AppEmptyState icon={Search} title={m.components_search_no_results()} description={m.web_change_search_hint()} />
+				{hasActiveFilters ? (
+					<AppEmptyState
+						icon={Search}
+						title={m.components_search_no_results()}
+						description={m.web_change_search_hint()}
+						action={
+							onResetFilters ? (
+								<Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+									{m.web_filters_clear_all()}
+								</Button>
+							) : undefined
+						}
+					/>
+				) : (
+					<AppEmptyState
+						icon={Film}
+						title={m.web_library_empty_title()}
+						description={m.web_library_empty_description()}
+						action={
+							canManageLibraries ? (
+								<Button nativeButton={false} variant="outline" size="sm" render={<Link to="/admin/libraries" />}>
+									{m.admin_nav_libraries()}
+								</Button>
+							) : undefined
+						}
+					/>
+				)}
 			</div>
 		);
 	}

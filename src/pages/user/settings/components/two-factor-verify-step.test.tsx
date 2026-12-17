@@ -28,4 +28,20 @@ describe("two-factor verify step", () => {
 		expect(secret.value).toBe("JBSWY3DPEHPK3PXP");
 		expect(secret.readOnly).toBe(true);
 	});
+
+	test("shows a failed verification next to the code field", () => {
+		const view = render(
+			<TwoFactorVerifyStep
+				totpUri="otpauth://totp/ReelVault?secret=JBSWY3DPEHPK3PXP&issuer=ReelVault"
+				isPending={false}
+				error="Invalid verification code."
+				onSubmit={() => undefined}
+				onCancel={() => undefined}
+			/>,
+		);
+
+		const code = view.getByLabelText("6-digit code from your app") as HTMLInputElement;
+		expect(code.getAttribute("aria-invalid")).toBe("true");
+		expect(view.getByRole("alert").textContent).toBe("Invalid verification code.");
+	});
 });

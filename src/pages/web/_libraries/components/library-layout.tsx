@@ -8,7 +8,9 @@ import {
 	useLibraryMetadataInfinite,
 } from "@/client/hooks/use-library-metadata";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
+import { useIsAdmin } from "@/client/hooks/use-viewer";
 import { AppErrorState } from "@/components/app-states";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -85,10 +87,16 @@ function LibraryInfiniteContent({
 	display,
 	view,
 	cardSize,
+	hasActiveFilters,
+	canManageLibraries,
+	onResetFilters,
 }: {
 	display: LibraryDisplay;
 	view: LibraryViewMode;
 	cardSize: LibraryCardSize;
+	hasActiveFilters: boolean;
+	canManageLibraries: boolean;
+	onResetFilters: () => void;
 }) {
 	const { queryResult, displayMetadata, groups } = display;
 
@@ -117,18 +125,40 @@ function LibraryInfiniteContent({
 
 	return (
 		<ViewTransition update={{ default: "none", filter: "auto" }}>
-			<LibraryContentGrid
-				validMetadata={displayMetadata}
-				view={view}
-				cardSize={cardSize}
-				isLoadingMore={queryResult.isFetchingNextPage}
-				hasNextPage={queryResult.hasNextPage}
-				hasError={queryResult.isError}
-				groups={groups}
-				onLoadMore={() => {
-					detach(queryResult.fetchNextPage());
-				}}
-			/>
+			<div className="flex flex-col gap-4">
+				{queryResult.isError && (
+					<div className="cinema-canvas flex flex-wrap items-center gap-3">
+						<span className="text-destructive text-sm" role="status">
+							{m.components_states_refresh_failed()}
+						</span>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => {
+								detach(queryResult.refetch());
+							}}
+						>
+							{m.common_try_again()}
+						</Button>
+					</div>
+				)}
+				<LibraryContentGrid
+					validMetadata={displayMetadata}
+					view={view}
+					cardSize={cardSize}
+					isLoadingMore={queryResult.isFetchingNextPage}
+					hasNextPage={queryResult.hasNextPage}
+					hasError={queryResult.isError}
+					hasActiveFilters={hasActiveFilters}
+					canManageLibraries={canManageLibraries}
+					groups={groups}
+					onResetFilters={onResetFilters}
+					onLoadMore={() => {
+						detach(queryResult.fetchNextPage());
+					}}
+				/>
+			</div>
 		</ViewTransition>
 	);
 }
@@ -168,6 +198,7 @@ export function LibraryLayout({
 	const metadataType: MetadataType = LIBRARY_METADATA_TYPES[currentLibrary.type];
 	const { state, actions, data, filters } = logic;
 	const { profile } = useCurrentUser();
+	const isAdmin = useIsAdmin();
 	const viewPreferences = useLibraryViewPreferences();
 	const display = useLibraryDisplay({ libraryId: currentLibrary.id, type: metadataType, filters });
 
@@ -242,7 +273,14 @@ export function LibraryLayout({
 			/>
 
 			<main id="main-content" tabIndex={-1}>
-				<LibraryInfiniteContent display={display} view={viewPreferences.view} cardSize={viewPreferences.cardSize} />
+				<LibraryInfiniteContent
+					display={display}
+					view={viewPreferences.view}
+					cardSize={viewPreferences.cardSize}
+					hasActiveFilters={state.hasActiveFilters}
+					canManageLibraries={isAdmin}
+					onResetFilters={() => runTransition("filter", actions.resetFilters)}
+				/>
 			</main>
 		</div>
 	);

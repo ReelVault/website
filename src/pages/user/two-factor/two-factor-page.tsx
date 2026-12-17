@@ -81,11 +81,13 @@ export default function TwoFactorPage() {
 	const [step, setStep] = useState<SetupStep>("password");
 	const [totpUri, setTotpUri] = useState<string | null>(null);
 	const [backupCodes, setBackupCodes] = useState<string[]>([]);
+	const [stepError, setStepError] = useState<string | null>(null);
 
 	// The codes are only held in this page's state. Leaving the page discards them, so the page keeps them on screen until "Finish".
 	const goToSettings = () => detach(navigate({ to: "/settings" }));
 
 	const handlePassword = async (password: string) => {
+		setStepError(null);
 		try {
 			if (isEnable) {
 				const res = await enableMutation.mutateAsync({ password });
@@ -100,17 +102,18 @@ export default function TwoFactorPage() {
 			setBackupCodes(res.backupCodes);
 			setStep("backup");
 		} catch (error) {
-			console.error(getSdkErrorMessage(error));
+			setStepError(getSdkErrorMessage(error) ?? m.user_incorrect_password());
 		}
 	};
 
 	const handleVerify = async (code: string) => {
+		setStepError(null);
 		try {
 			await verifyMutation.mutateAsync({ code });
 			toast.success(m.user_2fa_enabled_success());
 			setStep("backup");
 		} catch (error) {
-			console.error(getSdkErrorMessage(error));
+			setStepError(getSdkErrorMessage(error) ?? m.user_invalid_verification_code());
 		}
 	};
 
@@ -132,8 +135,10 @@ export default function TwoFactorPage() {
 				{step === "password" && (
 					<TwoFactorPasswordStep
 						isPending={isEnable ? enableMutation.isPending : generateBackupCodesMutation.isPending}
+						error={stepError}
 						onSubmit={(password) => detach(handlePassword(password))}
 						onCancel={goToSettings}
+						onClearError={() => setStepError(null)}
 					/>
 				)}
 
@@ -141,8 +146,10 @@ export default function TwoFactorPage() {
 					<TwoFactorVerifyStep
 						totpUri={totpUri}
 						isPending={verifyMutation.isPending}
+						error={stepError}
 						onSubmit={(code) => detach(handleVerify(code))}
 						onCancel={goToSettings}
+						onClearError={() => setStepError(null)}
 					/>
 				)}
 

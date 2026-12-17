@@ -2,9 +2,10 @@ import type { AdminSetUserPassword } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
+import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
-import { FieldLabel } from "@/components/ui/field";
+import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
@@ -28,11 +29,13 @@ export function ChangePasswordForm({
 	isPending: boolean;
 }) {
 	const [error, setError] = useState<string | undefined>();
+	const [fieldErrors, setFieldErrors] = useState<{ password?: string }>({});
 
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
 		onSubmit: async ({ value }) => {
 			setError(undefined);
+			setFieldErrors({});
 
 			if (value.password.length < 8) {
 				setError(m.app_password_min_length());
@@ -46,8 +49,18 @@ export function ChangePasswordForm({
 				return;
 			}
 
-			await onSubmit({ newPassword: value.password });
-			onCancel();
+			try {
+				await onSubmit({ newPassword: value.password });
+				onCancel();
+			} catch (submitError) {
+				const details = getSdkFieldErrors(submitError);
+				const passwordError = details.newPassword ?? details.password;
+				if (passwordError) {
+					setFieldErrors({ password: passwordError });
+				} else {
+					setError(getSdkErrorMessage(submitError) ?? m.toast_password_change_failed());
+				}
+			}
 		},
 	});
 
@@ -76,8 +89,12 @@ export function ChangePasswordForm({
 								onChange={(event) => {
 									field.handleChange(event.target.value);
 									setError(undefined);
+									setFieldErrors((current) => ({ ...current, password: undefined }));
 								}}
+								aria-invalid={Boolean(fieldErrors.password)}
+								aria-describedby={fieldErrors.password ? "new-password-error" : undefined}
 							/>
+							{fieldErrors.password && <FieldError id="new-password-error">{fieldErrors.password}</FieldError>}
 						</div>
 					)}
 				</form.Field>
@@ -97,6 +114,7 @@ export function ChangePasswordForm({
 									field.handleChange(event.target.value);
 									setError(undefined);
 								}}
+								aria-invalid={Boolean(error)}
 							/>
 						</div>
 					)}

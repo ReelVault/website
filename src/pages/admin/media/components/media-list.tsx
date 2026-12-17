@@ -21,6 +21,7 @@ export function MediaList({
 	selectedIds,
 	onToggleSelect,
 	onDelete,
+	hasSearch,
 	onResetSearch,
 }: {
 	mediaFiles: MediaListRow[];
@@ -29,6 +30,7 @@ export function MediaList({
 	selectedIds: ReadonlySet<string>;
 	onToggleSelect: (id: string) => void;
 	onDelete: (id: string, fileName: string) => Promise<unknown>;
+	hasSearch?: boolean;
 	onResetSearch?: () => void;
 }) {
 	if (isLoading) {
@@ -47,9 +49,9 @@ export function MediaList({
 			<AppEmptyState
 				icon={FileVideo}
 				title={m.admin_media_no_files()}
-				description={m.admin_media_no_files_match()}
+				description={hasSearch ? m.admin_media_no_files_match() : undefined}
 				action={
-					onResetSearch ? (
+					hasSearch && onResetSearch ? (
 						<Button variant="outline" size="sm" onClick={onResetSearch}>
 							{m.components_search_clear()}
 						</Button>

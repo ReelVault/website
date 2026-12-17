@@ -3,8 +3,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, IdCard, Lock, Mail } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useRegister } from "@/client/hooks/use-auth";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
+import { FormFieldError } from "@/components/form-field-error";
 import { Logo } from "@/components/logo";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
@@ -14,7 +16,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
-import { getFormValue } from "@/utils/form-utils";
+import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
 import { AuthCard, AuthPageShell } from "../components/auth-card";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -43,6 +45,8 @@ export default function RegisterPage() {
 	const navigate = useNavigate();
 	const registerMutation = useRegister();
 	const [showPassword, setShowPassword] = useState(false);
+	const fieldErrors = getSdkFieldErrors(registerMutation.error);
+	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
 	const submitRegistration = async (values: { username: string; email: string; password: string }) => {
 		try {
@@ -87,10 +91,12 @@ export default function RegisterPage() {
 					subtitle={m.auth_create_system_profile()}
 				>
 					<form onSubmit={handleRegister} className="mt-10 flex flex-col gap-6" name="register" autoComplete="on">
-						{registerMutation.isError && <AppErrorState title={m.auth_registration_error()} error={registerMutation.error} />}
+						{registerMutation.isError && !hasFieldErrors && (
+							<AppErrorState title={m.auth_registration_error()} error={registerMutation.error} />
+						)}
 						<FieldGroup>
 							<div className="grid gap-5 md:grid-cols-2">
-								<Field>
+								<Field data-invalid={Boolean(fieldErrors.username)}>
 									<Label htmlFor="register-username">{m.auth_username()}</Label>
 									<InputGroup>
 										<InputGroupAddon>
@@ -103,10 +109,12 @@ export default function RegisterPage() {
 											required
 											minLength={3}
 											placeholder={m.admin_users_user_word()}
+											{...fieldErrorProps(fieldErrors.username, "register-username-error")}
 										/>
 									</InputGroup>
+									<FormFieldError id="register-username-error" error={fieldErrors.username} />
 								</Field>
-								<Field>
+								<Field data-invalid={Boolean(fieldErrors.email)}>
 									<Label htmlFor="register-email">{m.auth_email_address()}</Label>
 									<InputGroup>
 										<InputGroupAddon>
@@ -119,11 +127,13 @@ export default function RegisterPage() {
 											autoComplete="email"
 											required
 											placeholder={m.auth_email_address()}
+											{...fieldErrorProps(fieldErrors.email, "register-email-error")}
 										/>
 									</InputGroup>
+									<FormFieldError id="register-email-error" error={fieldErrors.email} />
 								</Field>
 							</div>
-							<Field>
+							<Field data-invalid={Boolean(fieldErrors.password)}>
 								<Label htmlFor="register-password">{m.app_password()}</Label>
 								<InputGroup>
 									<InputGroupAddon>
@@ -136,7 +146,8 @@ export default function RegisterPage() {
 										autoComplete="new-password"
 										required
 										minLength={MIN_PASSWORD_LENGTH}
-										aria-describedby="register-password-description"
+										aria-describedby={fieldErrors.password ? "register-password-error" : "register-password-description"}
+										{...fieldErrorProps(fieldErrors.password, "register-password-error")}
 										placeholder={m.app_password()}
 									/>
 									<InputGroupButton
@@ -149,6 +160,7 @@ export default function RegisterPage() {
 										{showPassword ? m.auth_hide() : m.auth_show()}
 									</InputGroupButton>
 								</InputGroup>
+								<FormFieldError id="register-password-error" error={fieldErrors.password} />
 								<FieldDescription id="register-password-description">
 									{m.auth_min_password_length({ MIN_PASSWORD_LENGTH })}
 								</FieldDescription>

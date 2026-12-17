@@ -1,13 +1,16 @@
 import { ArrowLeft, ArrowRight, Key } from "lucide-react";
 import { useState } from "react";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
+import { FormFieldError } from "@/components/form-field-error";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { fieldErrorProps } from "@/utils/form-utils";
 
 type VerificationMethod = "totp" | "backup";
 
@@ -40,6 +43,9 @@ export function LoginVerificationForm({
 	const [code, setCode] = useState("");
 
 	const verifyMutation = method === "totp" ? totpMutation : backupMutation;
+	const fieldErrors = getSdkFieldErrors(verifyMutation.error);
+	const codeError = fieldErrors.code ?? fieldErrors.otp;
+	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
 
 	const handleMethodToggle = () => {
 		setMethod((current) => (current === "totp" ? "backup" : "totp"));
@@ -72,9 +78,11 @@ export function LoginVerificationForm({
 			    to autofill the stored TOTP code. Do not remove. */}
 			<input type="email" name="username" autoComplete="username" value={email} readOnly hidden aria-hidden="true" tabIndex={-1} />
 
-			{verifyMutation.isError && verifyMutation.error && <AppErrorState title={m.auth_invalid_code()} error={verifyMutation.error} />}
+			{verifyMutation.isError && verifyMutation.error && !hasFieldErrors && (
+				<AppErrorState title={m.auth_invalid_code()} error={verifyMutation.error} />
+			)}
 			<FieldGroup>
-				<Field>
+				<Field data-invalid={Boolean(codeError)}>
 					<Label htmlFor="login-2fa-code">{method === "totp" ? m.auth_method_totp_label() : m.auth_method_backup_code_label()}</Label>
 					<InputGroup>
 						<InputGroupAddon>
@@ -91,9 +99,11 @@ export function LoginVerificationForm({
 							onChange={(event) => setCode(sanitizeCode(event.target.value, method))}
 							placeholder={method === "totp" ? m.auth_digits_placeholder() : "xxxxxxxx-xxxxxxxx"}
 							aria-describedby="login-2fa-code-description"
+							{...fieldErrorProps(codeError, "login-2fa-code-error")}
 							autoFocus
 						/>
 					</InputGroup>
+					<FormFieldError id="login-2fa-code-error" error={codeError} />
 					<FieldDescription id="login-2fa-code-description">
 						{method === "totp" ? m.auth_enter_authenticator_code() : m.auth_use_one_backup_code()}
 					</FieldDescription>

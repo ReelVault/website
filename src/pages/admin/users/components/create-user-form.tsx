@@ -3,6 +3,7 @@ import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import { Check, CircleAlert, KeyRound, ShieldCheck, UserPlus, UserRound } from "lucide-react";
 import { useState } from "react";
+import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -74,14 +75,19 @@ export function CreateUserForm({
 	onCreate,
 	onCancel,
 	isCreating,
+	serverError,
 }: {
 	onCreate: (body: AdminCreateUser) => Promise<boolean>;
 	onCancel: () => void;
 	isCreating: boolean;
+	serverError?: unknown;
 }) {
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-	const [showValidation, setShowValidation] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+	const serverFieldErrors = getSdkFieldErrors(serverError);
+	const visibleFieldErrors: FieldErrors = { ...serverFieldErrors, ...fieldErrors };
+	const hasServerFieldError =
+		visibleFieldErrors.name !== undefined || visibleFieldErrors.email !== undefined || visibleFieldErrors.password !== undefined;
 
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
@@ -105,7 +111,6 @@ export function CreateUserForm({
 	// Blur validates the whole form live and a corrected field clears its own
 	// error at once, so the messages never freeze at submit-time values.
 	const validateOnBlur = () => {
-		setShowValidation(true);
 		setFieldErrors(validate(form.state.values));
 	};
 	const clearFieldError = (name: keyof CreateUserFormValues) =>
@@ -116,7 +121,6 @@ export function CreateUserForm({
 			className="flex min-w-0 flex-col gap-5"
 			onSubmit={(event) => {
 				event.preventDefault();
-				setShowValidation(true);
 				detach(form.handleSubmit());
 			}}
 		>
@@ -139,10 +143,10 @@ export function CreateUserForm({
 											field.handleChange(event.target.value);
 											clearFieldError("name");
 										}}
-										aria-invalid={showValidation && fieldErrors.name !== undefined}
-										aria-describedby={showValidation && fieldErrors.name ? "create-user-name-error" : undefined}
+										aria-invalid={visibleFieldErrors.name !== undefined}
+										aria-describedby={visibleFieldErrors.name ? "create-user-name-error" : undefined}
 									/>
-									{showValidation && fieldErrors.name && <FieldError id="create-user-name-error">{fieldErrors.name}</FieldError>}
+									{visibleFieldErrors.name && <FieldError id="create-user-name-error">{visibleFieldErrors.name}</FieldError>}
 								</div>
 							)}
 						</form.Field>
@@ -162,10 +166,10 @@ export function CreateUserForm({
 											field.handleChange(event.target.value);
 											clearFieldError("email");
 										}}
-										aria-invalid={showValidation && fieldErrors.email !== undefined}
-										aria-describedby={showValidation && fieldErrors.email ? "create-user-email-error" : undefined}
+										aria-invalid={visibleFieldErrors.email !== undefined}
+										aria-describedby={visibleFieldErrors.email ? "create-user-email-error" : undefined}
 									/>
-									{showValidation && fieldErrors.email && <FieldError id="create-user-email-error">{fieldErrors.email}</FieldError>}
+									{visibleFieldErrors.email && <FieldError id="create-user-email-error">{visibleFieldErrors.email}</FieldError>}
 								</div>
 							)}
 						</form.Field>
@@ -211,12 +215,10 @@ export function CreateUserForm({
 											field.handleChange(event.target.value);
 											clearFieldError("password");
 										}}
-										aria-invalid={showValidation && fieldErrors.password !== undefined}
-										aria-describedby={showValidation && fieldErrors.password ? "create-user-password-error" : undefined}
+										aria-invalid={visibleFieldErrors.password !== undefined}
+										aria-describedby={visibleFieldErrors.password ? "create-user-password-error" : undefined}
 									/>
-									{showValidation && fieldErrors.password && (
-										<FieldError id="create-user-password-error">{fieldErrors.password}</FieldError>
-									)}
+									{visibleFieldErrors.password && <FieldError id="create-user-password-error">{visibleFieldErrors.password}</FieldError>}
 								</div>
 							)}
 						</form.Field>
@@ -228,7 +230,7 @@ export function CreateUserForm({
 				</aside>
 			</div>
 
-			{submitError && (
+			{submitError && !hasServerFieldError && (
 				<Alert variant="destructive">
 					<CircleAlert />
 					<AlertDescription>{submitError}</AlertDescription>

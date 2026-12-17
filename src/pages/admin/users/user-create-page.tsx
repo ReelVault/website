@@ -10,7 +10,7 @@ import { CreateUserForm } from "./components/create-user-form";
 /** Full-page account creation; the list only links here. */
 export default function UserCreatePage() {
 	const navigate = useNavigate();
-	const { createUser, isCreating } = useAdminUsers({ search: "" });
+	const { createUser, createError, isCreating } = useAdminUsers({ search: "" });
 	usePageTitle(m.admin_users_create_account());
 
 	const goToList = () => detach(navigate({ to: "/admin/users" }));
@@ -31,7 +31,7 @@ export default function UserCreatePage() {
 
 	return (
 		<AdminEditorPage backTo="/admin/users" backLabel={m.admin_users_back_to_users()} title={m.admin_users_create_account()}>
-			<CreateUserForm onCreate={handleCreate} onCancel={goToList} isCreating={isCreating} />
+			<CreateUserForm onCreate={handleCreate} onCancel={goToList} isCreating={isCreating} serverError={createError} />
 		</AdminEditorPage>
 	);
 }

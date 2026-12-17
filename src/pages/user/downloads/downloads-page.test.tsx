@@ -642,6 +642,20 @@ describe("downloads manager", () => {
 		expect(view.getByText(EMPTY_LIST_HINT)).toBeTruthy();
 	});
 
+	test("a search with no matching downloads offers a clear-search action", async () => {
+		setSearch({ q: "nothing" });
+		const view = await renderPage();
+
+		expect(view.getByText("No downloads match this search.")).toBeTruthy();
+		const clearButtons = view.getAllByRole("button", { name: "Clear search" });
+		fireEvent.click(clearButtons[clearButtons.length - 1] as HTMLButtonElement);
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		expect(view.getByText("No prepared files")).toBeTruthy();
+	});
+
 	test("a failed list request renders the error state with a retry", async () => {
 		failedList = true;
 		listMissing = true;

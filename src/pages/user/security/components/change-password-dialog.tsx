@@ -1,8 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useChangePassword } from "@/client/hooks/use-change-password";
+import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -20,6 +22,8 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [newPassword, setNewPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
+	const [error, setError] = useState<string | null>(null);
+	const [fieldErrors, setFieldErrors] = useState<{ current?: string; next?: string }>({});
 
 	const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 	const canSubmit = currentPassword.length > 0 && newPassword.length >= MIN_PASSWORD_LENGTH && newPassword === confirmPassword;
@@ -29,18 +33,25 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 			setCurrentPassword("");
 			setNewPassword("");
 			setConfirmPassword("");
+			setError(null);
+			setFieldErrors({});
 		}
 
 		onOpenChange(nextOpen);
 	};
 
 	const submit = async () => {
+		setError(null);
+		setFieldErrors({});
 		try {
 			await changePassword.mutateAsync({ currentPassword, newPassword });
 			toast.success(m.user_password_changed());
 			handleOpenChange(false);
-		} catch {
-			// The change-password hook reports the failure; the dialog stays open for a retry.
+		} catch (submitError) {
+			const details = getSdkFieldErrors(submitError);
+			const mapped = { current: details.currentPassword, next: details.newPassword };
+			setFieldErrors(mapped);
+			if (!(mapped.current || mapped.next)) setError(getSdkErrorMessage(submitError) ?? m.user_failed_to_change_password());
 		}
 	};
 
@@ -70,8 +81,14 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 							autoComplete="current-password"
 							required
 							value={currentPassword}
-							onChange={(e) => setCurrentPassword(e.target.value)}
+							aria-invalid={Boolean(fieldErrors.current)}
+							aria-describedby={fieldErrors.current ? "change-password-current-error" : undefined}
+							onChange={(e) => {
+								setCurrentPassword(e.target.value);
+								setFieldErrors((current) => ({ ...current, current: undefined }));
+							}}
 						/>
+						{fieldErrors.current && <FieldError id="change-password-current-error">{fieldErrors.current}</FieldError>}
 					</div>
 					<div className="flex flex-col gap-2">
 						<label htmlFor="change-password-new" className="text-muted-foreground text-xs font-semibold">
@@ -84,8 +101,14 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 							required
 							minLength={MIN_PASSWORD_LENGTH}
 							value={newPassword}
-							onChange={(e) => setNewPassword(e.target.value)}
+							aria-invalid={Boolean(fieldErrors.next)}
+							aria-describedby={fieldErrors.next ? "change-password-new-error" : undefined}
+							onChange={(e) => {
+								setNewPassword(e.target.value);
+								setFieldErrors((current) => ({ ...current, next: undefined }));
+							}}
 						/>
+						{fieldErrors.next && <FieldError id="change-password-new-error">{fieldErrors.next}</FieldError>}
 						<p className="text-muted-foreground text-xs">{m.user_password_min_length()}</p>
 					</div>
 					<div className="flex flex-col gap-2">
@@ -103,6 +126,11 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 						/>
 						{mismatch && <p className="text-destructive text-xs">{m.user_passwords_do_not_match()}</p>}
 					</div>
+					{error && (
+						<p role="alert" className="text-destructive text-sm">
+							{error}
+						</p>
+					)}
 					<DialogFooter className="mt-4">
 						<Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
 							{m.common_cancel()}

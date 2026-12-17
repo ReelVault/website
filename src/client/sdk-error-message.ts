@@ -25,6 +25,70 @@ function messageForStatus(status: number): string {
 	return m.validation();
 }
 
+type SdkFieldErrors = Record<string, string>;
+
+interface ValidationDetail {
+	path: string;
+	message: string;
+}
+
+function readValidationDetails(data: unknown): ValidationDetail[] {
+	if (typeof data !== "object" || data === null) return [];
+
+	const details: unknown = Reflect.get(data, "details");
+	if (!Array.isArray(details)) return [];
+
+	const result: ValidationDetail[] = [];
+	for (const entry of details) {
+		if (typeof entry !== "object" || entry === null) continue;
+
+		const path: unknown = Reflect.get(entry, "path");
+		const message: unknown = Reflect.get(entry, "message");
+		if (typeof path === "string" && typeof message === "string" && message.trim() !== "") {
+			result.push({ path, message });
+		}
+	}
+
+	return result;
+}
+
+const ARRAY_INDEX_SEGMENT = /^\d+$/;
+
+/** Maps a server field path (`/email`, `/profile/pin`) to the form field name (`email`, `pin`). */
+function fieldNameFromPath(path: string): string {
+	const segments = path.split("/").filter((segment) => segment !== "" && !ARRAY_INDEX_SEGMENT.test(segment));
+
+	return segments.at(-1) ?? "";
+}
+
+function setFieldError(fields: SdkFieldErrors, path: string, message: string): void {
+	const name = fieldNameFromPath(path);
+	if (!name || message.trim() === "" || name in fields) return;
+
+	fields[name] = message;
+}
+
+/**
+ * Server and SDK validation failures carry per-field messages. This maps them
+ * to the form field names so they can be shown next to the offending control
+ * instead of collapsing into one generic "invalid data" banner.
+ */
+export function getSdkFieldErrors(error: unknown): SdkFieldErrors {
+	const fields: SdkFieldErrors = {};
+
+	if (error instanceof ReelVaultValidationError) {
+		for (const field of error.errors) setFieldError(fields, field.path, field.message);
+
+		return fields;
+	}
+
+	if (error instanceof ReelVaultError) {
+		for (const detail of readValidationDetails(error.data)) setFieldError(fields, detail.path, detail.message);
+	}
+
+	return fields;
+}
+
 /**
  * Resolves a user-facing message from an SDK error. The server sends a stable
  * `code` + `params` (no text), so the translation catalog owns the wording.

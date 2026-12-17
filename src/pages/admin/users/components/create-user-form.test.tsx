@@ -87,4 +87,20 @@ describe("admin create-user form", () => {
 		await waitFor(() => expect(view.getByText("Could not create the account.")).toBeTruthy());
 		expect((view.getByLabelText("Name") as HTMLInputElement).value).toBe("Ada Lovelace");
 	});
+
+	test("shows server field errors next to the offending field", async () => {
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		const serverError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/email", message: "Invalid email format" }] },
+			"/v1/admin/users",
+		);
+		const view = render(
+			<CreateUserForm onCreate={() => Promise.resolve(false)} onCancel={() => undefined} isCreating={false} serverError={serverError} />,
+		);
+
+		expect(view.getByText("Invalid email format")).toBeTruthy();
+		expect((view.getByLabelText("E-mail") as HTMLInputElement).getAttribute("aria-invalid")).toBe("true");
+	});
 });

@@ -49,7 +49,8 @@ function SubtitleListContent({
 	refetch,
 	isLoading,
 	subtitles,
-	searchQuery,
+	hasActiveFilters,
+	onResetFilters,
 	selectedIds,
 	onView,
 	onEdit,
@@ -61,7 +62,8 @@ function SubtitleListContent({
 	refetch: () => void;
 	isLoading: boolean;
 	subtitles: SubtitleRow[];
-	searchQuery: string;
+	hasActiveFilters: boolean;
+	onResetFilters: () => void;
 	selectedIds: ReadonlySet<string>;
 	onView: (id: string) => void;
 	onEdit: (id: string) => void;
@@ -77,7 +79,14 @@ function SubtitleListContent({
 			<AppEmptyState
 				icon={FileText}
 				title={m.admin_subtitles_none()}
-				description={searchQuery ? m.admin_subtitles_no_matches() : m.admin_subtitles_appear_automatically()}
+				description={hasActiveFilters ? m.admin_subtitles_no_matches() : m.admin_subtitles_appear_automatically()}
+				action={
+					hasActiveFilters ? (
+						<Button variant="outline" size="sm" onClick={onResetFilters}>
+							{m.web_filters_clear_all()}
+						</Button>
+					) : undefined
+				}
 			/>
 		);
 	}
@@ -412,7 +421,12 @@ export default function AdminSubtitlesPage() {
 					refetch={() => detach(refetch)}
 					isLoading={isLoading}
 					subtitles={subtitles}
-					searchQuery={searchQuery}
+					hasActiveFilters={searchQuery.trim() !== "" || type !== undefined || language !== undefined}
+					onResetFilters={() => {
+						setSearchQuery("");
+						clearSelection();
+						patchSearch({ q: undefined, type: undefined, language: undefined, page: undefined });
+					}}
 					selectedIds={selectedIds}
 					onView={openDetails}
 					onEdit={openEdit}

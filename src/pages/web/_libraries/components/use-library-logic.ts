@@ -462,9 +462,30 @@ export function useLibraryLogic(libraryId: string, type: MetadataType) {
 		setSortOrder(defaults.sortOrder);
 	};
 
+	const activeFilterValues = [
+		serverFilters.q,
+		serverFilters.startsWith,
+		serverFilters.yearFrom,
+		serverFilters.yearTo,
+		serverFilters.ratingFrom,
+		serverFilters.ratingTo,
+		serverFilters.genreIds,
+		serverFilters.minDurationMinutes,
+		serverFilters.maxDurationMinutes,
+		serverFilters.watchedStatus,
+		serverFilters.userRating,
+		serverFilters.decade,
+		serverFilters.resolution,
+		serverFilters.audioLanguage,
+		serverFilters.subtitleLanguage,
+		serverFilters.addedFrom,
+	];
+	const hasActiveFilters = activeFilterValues.some((value) => value !== undefined && value !== "");
+
 	return {
 		state: {
 			searchTerm,
+			hasActiveFilters,
 			range,
 			ratingRange,
 			selectedGenresForFilter,

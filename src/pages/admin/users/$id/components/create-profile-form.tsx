@@ -1,9 +1,11 @@
 import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
-import { UserPlus } from "lucide-react";
+import { CircleAlert, UserPlus } from "lucide-react";
 import { useState } from "react";
+import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePolicySelect } from "@/components/profile-policy-select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
 
 interface CreateProfileFormValues {
 	name: string;
@@ -33,18 +36,28 @@ export function CreateProfileForm({
 	// The required-name error appears only after the field was blurred or a
 	// save was attempted — never on the pristine form.
 	const [showValidation, setShowValidation] = useState(false);
+	const [serverErrors, setServerErrors] = useState<{ name?: string; pin?: string }>({});
+	const [submitError, setSubmitError] = useState<string | null>(null);
 	const form = useForm({
 		defaultValues: { ...EMPTY_VALUES },
 		onSubmit: async ({ value }) => {
-			if (!value.name.trim()) return;
+			if (!value.name.trim() || (value.pin !== "" && !isValidProfilePin(value.pin))) return;
 
 			const body: CreateProfile = {
 				name: value.name.trim(),
 				...(value.pin ? { pin: value.pin } : {}),
 				...(value.policyId ? { policyId: value.policyId } : {}),
 			};
-			await onCreate(body);
-			onCancel();
+			setSubmitError(null);
+			setServerErrors({});
+			try {
+				await onCreate(body);
+				onCancel();
+			} catch (error) {
+				const details = getSdkFieldErrors(error);
+				setServerErrors({ name: details.name, pin: details.pin });
+				if (!(details.name || details.pin)) setSubmitError(getSdkErrorMessage(error) ?? m.auth_failed_to_create_profile());
+			}
 		},
 	});
 
@@ -59,45 +72,63 @@ export function CreateProfileForm({
 		>
 			<AdminFormSection title={m.admin_users_profile_form_title()}>
 				<form.Field name="name">
-					{(field) => (
-						<div className="flex flex-col gap-1.5">
-							<Label htmlFor="create-profile-name">{m.admin_users_profile_name_label()}</Label>
-							<Input
-								id="create-profile-name"
-								name="profile-name"
-								autoComplete="nickname"
-								required
-								maxLength={100}
-								value={field.state.value}
-								onBlur={() => setShowValidation(true)}
-								onChange={(event) => field.handleChange(event.target.value)}
-								aria-invalid={showValidation && !field.state.value.trim()}
-								aria-describedby={showValidation && !field.state.value.trim() ? "create-profile-name-error" : undefined}
-							/>
-							{showValidation && !field.state.value.trim() && (
-								<FieldError id="create-profile-name-error">{m.admin_users_form_name_required()}</FieldError>
-							)}
-						</div>
-					)}
+					{(field) => {
+						const nameError =
+							serverErrors.name ?? (showValidation && !field.state.value.trim() ? m.admin_users_form_name_required() : undefined);
+
+						return (
+							<div className="flex flex-col gap-1.5">
+								<Label htmlFor="create-profile-name">{m.admin_users_profile_name_label()}</Label>
+								<Input
+									id="create-profile-name"
+									name="profile-name"
+									autoComplete="nickname"
+									required
+									maxLength={100}
+									value={field.state.value}
+									onBlur={() => setShowValidation(true)}
+									onChange={(event) => {
+										field.handleChange(event.target.value);
+										setServerErrors((current) => ({ ...current, name: undefined }));
+									}}
+									aria-invalid={Boolean(nameError)}
+									aria-describedby={nameError ? "create-profile-name-error" : undefined}
+								/>
+								{nameError && <FieldError id="create-profile-name-error">{nameError}</FieldError>}
+							</div>
+						);
+					}}
 				</form.Field>
 				<form.Field name="pin">
-					{(field) => (
-						<div className="flex flex-col gap-1.5">
-							<FieldLabel htmlFor="create-profile-pin">{m.admin_users_pin_optional_label()}</FieldLabel>
-							<Input
-								id="create-profile-pin"
-								name="profile-pin"
-								type="password"
-								inputMode="numeric"
-								autoComplete="new-password"
-								minLength={4}
-								maxLength={32}
-								placeholder={m.admin_users_pin_optional_hint()}
-								value={field.state.value}
-								onChange={(event) => field.handleChange(event.target.value)}
-							/>
-						</div>
-					)}
+					{(field) => {
+						const pinInvalid = field.state.value !== "" && !isValidProfilePin(field.state.value);
+						const pinError = serverErrors.pin ?? (showValidation && pinInvalid ? m.auth_enter_pin_range() : undefined);
+
+						return (
+							<div className="flex flex-col gap-1.5">
+								<FieldLabel htmlFor="create-profile-pin">{m.admin_users_pin_optional_label()}</FieldLabel>
+								<Input
+									id="create-profile-pin"
+									name="profile-pin"
+									type="password"
+									inputMode="numeric"
+									autoComplete="new-password"
+									minLength={4}
+									maxLength={PROFILE_PIN_MAX_LENGTH}
+									placeholder={m.admin_users_pin_optional_hint()}
+									value={field.state.value}
+									onBlur={() => setShowValidation(true)}
+									onChange={(event) => {
+										field.handleChange(event.target.value.replace(/\D/g, ""));
+										setServerErrors((current) => ({ ...current, pin: undefined }));
+									}}
+									aria-invalid={Boolean(pinError)}
+									aria-describedby={pinError ? "create-profile-pin-error" : undefined}
+								/>
+								{pinError && <FieldError id="create-profile-pin-error">{pinError}</FieldError>}
+							</div>
+						);
+					}}
 				</form.Field>
 				<form.Field name="policyId">
 					{(field) => (
@@ -111,11 +142,20 @@ export function CreateProfileForm({
 				</form.Field>
 			</AdminFormSection>
 
+			{submitError && (
+				<Alert variant="destructive">
+					<CircleAlert />
+					<AlertDescription>{submitError}</AlertDescription>
+				</Alert>
+			)}
+
 			<AdminStickyActions>
 				<Button type="button" variant="outline" onClick={onCancel}>
 					{m.common_cancel()}
 				</Button>
-				<form.Subscribe selector={(state) => !state.values.name.trim()}>
+				<form.Subscribe
+					selector={(state) => !state.values.name.trim() || (state.values.pin !== "" && !isValidProfilePin(state.values.pin))}
+				>
 					{(invalid) => (
 						<AsyncButton
 							type="submit"

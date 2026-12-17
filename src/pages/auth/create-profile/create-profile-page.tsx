@@ -2,7 +2,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useCreateProfile, useProfiles } from "@/client/hooks/use-profiles";
-import { getSdkErrorMessage } from "@/client/sdk-error-message";
+import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePolicySelect } from "@/components/profile-policy-select";
@@ -27,6 +27,7 @@ export default function CreateProfilePage() {
 	const [pin, setPin] = useState("");
 	const [policyId, setPolicyId] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [fieldErrors, setFieldErrors] = useState<{ name?: string; pin?: string }>({});
 
 	const createProfileMutation = useCreateProfile();
 	const { profiles } = useProfiles();
@@ -39,6 +40,7 @@ export default function CreateProfilePage() {
 
 	const submitProfile = async () => {
 		setError(null);
+		setFieldErrors({});
 
 		try {
 			await createProfileMutation.mutateAsync({
@@ -50,7 +52,10 @@ export default function CreateProfilePage() {
 			});
 			await navigate({ to: "/auth/profiles", search: profilesSearch });
 		} catch (submitError) {
-			setError(getSdkErrorMessage(submitError) ?? m.auth_failed_to_create_profile());
+			const serverErrors = getSdkFieldErrors(submitError);
+			const mapped = { name: serverErrors.name, pin: serverErrors.pin };
+			setFieldErrors(mapped);
+			if (!(mapped.name || mapped.pin)) setError(getSdkErrorMessage(submitError) ?? m.auth_failed_to_create_profile());
 		}
 	};
 
@@ -102,11 +107,17 @@ export default function CreateProfilePage() {
 						<ProfileFormInputs
 							name={name}
 							pin={pin}
+							errors={fieldErrors}
 							onNameChange={(val) => {
 								setName(val);
 								setError(null);
+								setFieldErrors((current) => ({ ...current, name: undefined }));
 							}}
-							onPinChange={setPin}
+							onPinChange={(value) => {
+								setPin(value);
+								setError(null);
+								setFieldErrors((current) => ({ ...current, pin: undefined }));
+							}}
 						/>
 						<ProfilePolicySelect
 							id="create-profile-policy"

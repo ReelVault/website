@@ -218,6 +218,27 @@ export default function DownloadsPage() {
 		}
 
 		if (downloads.length === 0) {
+			if ((search.q ?? "").trim() !== "") {
+				return (
+					<AppEmptyState
+						title={m.user_downloads_no_matches()}
+						description={m.web_change_search_hint()}
+						action={
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setSearchText("");
+									changeParams({ q: undefined });
+								}}
+							>
+								{m.components_search_clear()}
+							</Button>
+						}
+					/>
+				);
+			}
+
 			return <AppEmptyState title={m.user_no_prepared_files()} description={m.user_no_downloads_yet()} />;
 		}
 

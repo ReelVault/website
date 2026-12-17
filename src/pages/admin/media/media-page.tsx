@@ -296,6 +296,7 @@ export default function AdminMediaFilesPage() {
 						selectedIds={selectedIds}
 						onToggleSelect={toggleSelect}
 						onDelete={handleDelete}
+						hasSearch={searchQuery.trim() !== ""}
 						onResetSearch={() => handleSearchChange("")}
 					/>
 

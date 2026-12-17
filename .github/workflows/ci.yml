@@ -128,7 +128,7 @@ jobs:
           set -euo pipefail
           if [ -f test-timings.json ]; then cp test-timings.json shard-timings.json; else printf '{"version":1,"files":{}}\n' > shard-timings.json; fi
           start=$(date +%s)
-          bun test --parallel --shard="$SHARD/$SHARDS" --timings=shard-timings.json --update-timings
+          bun test --parallel --shard="$SHARD/$SHARDS" --timings=shard-timings.json --update-timings --path-ignore-patterns=src/paraglide/** --path-ignore-patterns=e2e/**
           elapsed=$(( $(date +%s) - start ))
           if [ "$elapsed" -gt 30 ]; then
             echo "::error::This test shard took ${elapsed}s, over the 30s budget. Split the slowest file or buy cores."
@@ -233,4 +233,4 @@ jobs:
         run: bun run generate-routes && bun run i18n
 
       - name: Run the suite in random order
-        run: bun test --parallel --randomize
+        run: bun test --parallel --randomize --path-ignore-patterns=src/paraglide/** --path-ignore-patterns=e2e/**

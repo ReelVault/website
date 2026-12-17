@@ -4,6 +4,7 @@ import { useState } from "react";
 import { QrSvg } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -12,11 +13,13 @@ import { copyToClipboard } from "@/utils/clipboard-utils";
 interface TwoFactorVerifyStepProps {
 	totpUri: string;
 	isPending: boolean;
+	error?: string | null;
 	onSubmit: (code: string) => void;
 	onCancel: () => void;
+	onClearError?: () => void;
 }
 
-export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: TwoFactorVerifyStepProps) {
+export function TwoFactorVerifyStep({ totpUri, isPending, error, onSubmit, onCancel, onClearError }: TwoFactorVerifyStepProps) {
 	const [code, setCode] = useState("");
 
 	const setupSecret = (() => {
@@ -91,10 +94,16 @@ export function TwoFactorVerifyStep({ totpUri, isPending, onSubmit, onCancel }: 
 					maxLength={6}
 					placeholder={m.auth_two_factor_code_placeholder()}
 					value={code}
-					onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+					aria-invalid={Boolean(error)}
+					aria-describedby={error ? "2fa-verify-code-error" : undefined}
+					onChange={(e) => {
+						setCode(e.target.value.replace(/\D/g, ""));
+						onClearError?.();
+					}}
 					font="mono"
 					className="text-center"
 				/>
+				{error && <FieldError id="2fa-verify-code-error">{error}</FieldError>}
 			</div>
 
 			<div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
