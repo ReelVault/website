@@ -45,7 +45,7 @@ export function LoginVerificationForm({
 	const verifyMutation = method === "totp" ? totpMutation : backupMutation;
 	const fieldErrors = getSdkFieldErrors(verifyMutation.error);
 	const codeError = fieldErrors.code ?? fieldErrors.otp;
-	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+	const hasFieldErrors = Boolean(codeError);
 
 	const handleMethodToggle = () => {
 		setMethod((current) => (current === "totp" ? "backup" : "totp"));

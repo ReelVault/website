@@ -46,7 +46,7 @@ export default function RegisterPage() {
 	const registerMutation = useRegister();
 	const [showPassword, setShowPassword] = useState(false);
 	const fieldErrors = getSdkFieldErrors(registerMutation.error);
-	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+	const hasFieldErrors = Boolean(fieldErrors.username ?? fieldErrors.email ?? fieldErrors.password);
 
 	const submitRegistration = async (values: { username: string; email: string; password: string }) => {
 		try {

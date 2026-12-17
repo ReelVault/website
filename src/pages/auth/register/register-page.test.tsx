@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
@@ -11,6 +12,7 @@ overwriteGetLocale(() => "en");
 await mockRouter({ useNavigate: () => mock(() => Promise.resolve()) });
 
 let registerPending = false;
+let registerError: Error | null = null;
 const registerMutateAsync = mock(() => {
 	registerPending = true;
 
@@ -22,9 +24,9 @@ const registerMutateAsync = mock(() => {
 await mock.module("@/client/hooks/use-auth", () => ({
 	useRegister: () => ({
 		mutateAsync: registerMutateAsync,
-		isError: false,
+		isError: registerError !== null,
 		isPending: registerPending,
-		error: null,
+		error: registerError,
 	}),
 }));
 
@@ -34,6 +36,7 @@ const { default: RegisterPage } = await import("@/pages/auth/register/register-p
 afterEach(() => {
 	cleanup();
 	registerPending = false;
+	registerError = null;
 	registerMutateAsync.mockClear();
 	document.title = "";
 });
@@ -64,5 +67,18 @@ describe("register page title", () => {
 		view.rerender(<RegisterPage />);
 		fireEvent.submit(form as HTMLFormElement);
 		expect(registerMutateAsync).toHaveBeenCalledTimes(1);
+	});
+
+	test("shows the generic error when a mapped field is not rendered on this form", () => {
+		registerError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/inviteToken", message: "Unknown field error" }] },
+			"/v1/auth/register",
+		);
+		const view = render(<RegisterPage />);
+
+		expect(view.getByText("Registration error")).toBeTruthy();
+		expect(view.queryByText("Unknown field error")).toBeNull();
 	});
 });

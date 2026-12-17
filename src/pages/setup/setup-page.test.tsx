@@ -14,6 +14,7 @@ const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/r
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({ ...router }));
 
+let tokenRequired = false;
 const setupStatusModule = await import("@/client/hooks/use-setup-status");
 await mock.module("@/client/hooks/use-setup-status", () => ({
 	...setupStatusModule,
@@ -21,7 +22,7 @@ await mock.module("@/client/hooks/use-setup-status", () => ({
 		isLoading: false,
 		isError: false,
 		isRequired: true,
-		tokenRequired: false,
+		tokenRequired,
 		lanAddresses: [],
 		discoveryEnabled: false,
 		refetch: () => undefined,
@@ -29,15 +30,28 @@ await mock.module("@/client/hooks/use-setup-status", () => ({
 }));
 
 const setupModule = await import("@/client/hooks/use-setup");
-const createAdmin = mock(() => Promise.resolve({ ok: true }));
+let setupError: Error | null = null;
+let createAdminError: Error | null = null;
+const createAdmin = mock(() => {
+	if (createAdminError) {
+		setupError = createAdminError;
+
+		return Promise.reject(createAdminError);
+	}
+	setupError = null;
+
+	return Promise.resolve({ ok: true });
+});
 await mock.module("@/client/hooks/use-setup", () => ({
 	...setupModule,
 	useCreateAdmin: () => ({
 		isPending: false,
 		isSuccess: false,
-		isError: false,
-		error: null,
-		reset: () => undefined,
+		isError: setupError !== null,
+		error: setupError,
+		reset: () => {
+			setupError = null;
+		},
 		mutateAsync: createAdmin,
 	}),
 }));
@@ -131,6 +145,9 @@ async function reachProfileStep(view: View): Promise<void> {
 afterEach(() => {
 	cleanup();
 	createAdmin.mockClear();
+	createAdminError = null;
+	setupError = null;
+	tokenRequired = false;
 	createProfile.mockClear();
 	updateProfile.mockClear();
 	createProfileCalls.length = 0;
@@ -196,5 +213,58 @@ describe("setup profile step", () => {
 		fireEvent.click(view.getByRole("button", { name: m.setup_profile_save() }));
 		await waitFor(() => expect(view.getByTestId("plugins")).toBeTruthy());
 		expect(updateProfileCalls).toHaveLength(1);
+	});
+});
+
+describe("setup server field errors", () => {
+	test("a setup-token field error lands on the token step with the inline message", async () => {
+		tokenRequired = true;
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		createAdminError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/setupToken", message: "Invalid setup token" }] },
+			"/v1/setup",
+		);
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_token_label()), { target: { value: "wrong" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_email_address())).toBeTruthy());
+
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByRole("button", { name: m.app_create_account() })).toBeTruthy());
+
+		fireEvent.click(view.getByRole("button", { name: m.app_create_account() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_token_label())).toBeTruthy());
+		expect(view.getByText("Invalid setup token")).toBeTruthy();
+		expect(view.queryByText(m.setup_failed_to_configure())).toBeNull();
+	});
+
+	test("an account field error lands on the account step with the inline message", async () => {
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		createAdminError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/email", message: "Invalid email format" }] },
+			"/v1/setup",
+		);
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByRole("button", { name: m.app_create_account() })).toBeTruthy());
+
+		fireEvent.click(view.getByRole("button", { name: m.app_create_account() }));
+		await waitFor(() => expect(view.getByText("Invalid email format")).toBeTruthy());
+		expect(view.getByLabelText(m.setup_email_address())).toBeTruthy();
+		expect(view.queryByText(m.setup_failed_to_configure())).toBeNull();
 	});
 });

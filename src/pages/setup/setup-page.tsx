@@ -1,3 +1,5 @@
+import { ReelVaultError } from "@reelvault/sdk/client";
+import { ERROR_CODES } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
 import type React from "react";
 import { useRef, useState } from "react";
@@ -22,6 +24,12 @@ import { SetupStepView } from "./setup-step-view";
 import { type SetupStepId, setupStepOrder } from "./setup-steps";
 
 const INITIAL_FORM: SetupForm = { setupToken: "", name: "", email: "", password: "", confirmPassword: "" };
+
+/** Server field paths rendered on each wizard step; only errors for these fields can replace the generic banner. */
+const SETUP_STEP_SERVER_FIELDS: Partial<Record<SetupStepId, readonly string[]>> = {
+	token: ["setupToken"],
+	account: ["name", "email", "password", "confirmPassword"],
+};
 
 const SETUP_STEP_LABELS: Record<SetupStepId, () => string> = {
 	account: m.setup_step_account,
@@ -114,7 +122,14 @@ export default function SetupPage() {
 					setupToken: form.setupToken.trim(),
 				});
 			} catch (error) {
-				if (Object.keys(getSdkFieldErrors(error)).length > 0) advance(stepOrder.indexOf("account"));
+				const serverErrors = getSdkFieldErrors(error);
+				const tokenStep = stepOrder.indexOf("token");
+				const tokenInvalid = error instanceof ReelVaultError && error.code === ERROR_CODES.authSetupTokenInvalid;
+				if ((serverErrors.setupToken || tokenInvalid) && tokenStep >= 0) {
+					advance(tokenStep);
+				} else if (serverErrors.name || serverErrors.email || serverErrors.password || serverErrors.confirmPassword) {
+					advance(stepOrder.indexOf("account"));
+				}
 
 				return;
 			}
@@ -194,7 +209,10 @@ export default function SetupPage() {
 		const setupServerErrors = getSdkFieldErrors(setupMutation.error);
 		const profileServerErrors = getSdkFieldErrors(profileMutation.error ?? updateProfileMutation.error);
 		const mergedFieldErrors = { ...setupServerErrors, ...profileServerErrors, ...fieldErrors };
-		const hasSetupFieldError = Object.keys(setupServerErrors).length > 0;
+		const setupErrorFields = Object.keys(setupServerErrors);
+		const displayedSetupFields = SETUP_STEP_SERVER_FIELDS[stepId] ?? [];
+		const hasOnlyDisplayedSetupErrors =
+			setupErrorFields.length > 0 && setupErrorFields.every((field) => displayedSetupFields.includes(field));
 
 		return (
 			<SetupStepView
@@ -202,7 +220,7 @@ export default function SetupPage() {
 				isInputStep={isInputStep}
 				form={form}
 				fieldErrors={mergedFieldErrors}
-				setupIsError={setupMutation.isError && !hasSetupFieldError}
+				setupIsError={setupMutation.isError && !hasOnlyDisplayedSetupErrors}
 				setupErrorDescription={mutationErrorDescription(setupMutation, tokenRequired)}
 				profileIsError={(profileMutation.isError || updateProfileMutation.isError) && !profileServerErrors.name}
 				profileError={profileMutation.error ?? updateProfileMutation.error}

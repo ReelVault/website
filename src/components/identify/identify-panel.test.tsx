@@ -80,6 +80,7 @@ describe("identify panel mode groups", () => {
 		);
 
 		expect(view.getByText("Provider search error")).toBeTruthy();
+		expect(view.getByRole("alert").textContent).toContain("Provider search error");
 		expect(
 			view.queryByText("No matching titles found. Try different spelling, drop the year, or search by ID at the selected provider."),
 		).toBeNull();

@@ -30,7 +30,7 @@ export function LoginCredentialsForm({
 	const [hint, setHint] = useState<"none" | "required" | "email-format">("none");
 	const [showPassword, setShowPassword] = useState(false);
 	const fieldErrors = getSdkFieldErrors(error);
-	const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+	const hasFieldErrors = Boolean(fieldErrors.email ?? fieldErrors.password);
 
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();

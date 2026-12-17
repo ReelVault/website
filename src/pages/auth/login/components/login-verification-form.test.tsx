@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { ReelVaultError } from "@reelvault/sdk/client";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -18,11 +19,11 @@ const { LoginVerificationForm } = await import("@/pages/auth/login/components/lo
 afterEach(() => cleanup());
 registerDomSuite(() => mock.restore());
 
-function makeMutation() {
+function makeMutation(error: Error | null = null) {
 	return {
-		isError: false,
+		isError: error !== null,
 		isPending: false,
-		error: null,
+		error,
 		mutateAsync: mock((_code: string) => Promise.resolve()),
 	};
 }
@@ -75,5 +76,32 @@ describe("login verification form", () => {
 		fireEvent.submit(form);
 		expect(backupMutation.mutateAsync).toHaveBeenCalledTimes(1);
 		expect(backupMutation.mutateAsync.mock.calls[0]?.[0]).toBe("abcd1234");
+	});
+
+	test("keeps the generic error when the mapped field is not rendered", () => {
+		const hiddenFieldError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/username", message: "Unknown field error" }] },
+			"/v1/auth",
+		);
+		const { view } = renderForm(makeMutation(hiddenFieldError));
+
+		expect(view.getByText("Invalid code")).toBeTruthy();
+		expect(view.queryByText("Unknown field error")).toBeNull();
+	});
+
+	test("shows a field error for the rendered code and hides the generic error", () => {
+		const codeFieldError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{ code: "validation.invalid_request", details: [{ path: "/code", message: "Code must be 6 digits" }] },
+			"/v1/auth",
+		);
+		const { view, input } = renderForm(makeMutation(codeFieldError));
+
+		expect(view.getByText("Code must be 6 digits")).toBeTruthy();
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(view.queryByText("Invalid code")).toBeNull();
 	});
 });
