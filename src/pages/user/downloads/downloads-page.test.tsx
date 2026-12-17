@@ -1,17 +1,20 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import type { DownloadsListItem } from "@reelvault/sdk/client";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
+import { cloneElement, type ReactElement, type ReactNode, useState, useSyncExternalStore } from "react";
 import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import type { DownloadBatchFailure } from "@/client/utils/download-batch";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
+import { type DownloadsPageSearch, downloadsPageSearchValidator } from "@/types/search-params";
 
 /** The server pages and describes the list; the page only renders it and forwards selections. */
 
 overwriteGetLocale(() => "en");
-beforeAll(() => ensureDom());
+ensureDom();
+
+// The testing library reads the document when it loads, so import it after ensureDom.
+const { act, cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
 function job(id: string, metadataId: string | null, status: DownloadsListItem["status"] = "completed"): DownloadsListItem {
 	let title = "Loose episode";
@@ -157,7 +160,35 @@ await mock.module("@/client/hooks/use-viewer", () => ({
 }));
 await mock.module("@/components/confirm-action", () => ({ ConfirmAction: MockConfirmAction }));
 
-await mockRouter();
+// The page keeps its view in the route search; this store plays the router:
+// navigate applies the search updater through the real validator and notifies
+// the subscribers, so an external change (Back/Forward) is just setSearch.
+let currentSearch: DownloadsPageSearch = {};
+const searchListeners = new Set<() => void>();
+function setSearch(next: DownloadsPageSearch) {
+	currentSearch = downloadsPageSearchValidator({ ...next });
+	for (const listener of searchListeners) listener();
+}
+const navigate = mock((options: { search: ((previous: DownloadsPageSearch) => DownloadsPageSearch) | DownloadsPageSearch }) => {
+	const next = typeof options.search === "function" ? options.search(currentSearch) : options.search;
+	setSearch(next);
+
+	return Promise.resolve();
+});
+function useSearchMock() {
+	return useSyncExternalStore(
+		(listener) => {
+			searchListeners.add(listener);
+
+			return () => {
+				searchListeners.delete(listener);
+			};
+		},
+		() => currentSearch,
+	);
+}
+
+await mockRouter({ useNavigate: () => navigate, useSearch: useSearchMock });
 
 const EMPTY_LIST_HINT = /No downloads queued yet/;
 const SERIES_A_NAME = /Series A/;
@@ -193,6 +224,9 @@ beforeEach(() => {
 	deleteGateResolve = undefined;
 	bulkGateResolve = undefined;
 	lastConfirmResult = undefined;
+	currentSearch = {};
+	searchListeners.clear();
+	navigate.mockClear();
 	localStorage.clear();
 });
 afterEach(() => cleanup());
@@ -483,9 +517,13 @@ describe("downloads manager", () => {
 
 		// While the action is pending the user moves to the next page and
 		// selects a job there; the stale completion must leave both alone.
+		// The page change is a navigation round-trip, so it settles first.
 		await act(async () => {
 			await Promise.resolve();
 			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
+		});
+		await act(async () => {
+			await Promise.resolve();
 			fireEvent.click(view.getByRole("checkbox", { name: "Select download: Series A" }));
 		});
 		expect(view.getByText("1 selected")).toBeTruthy();
@@ -536,7 +574,58 @@ describe("downloads manager", () => {
 			fireEvent.click(view.getByRole("button", { name: "Go to next page" }));
 		});
 
-		expect(listParams.at(-1)).toEqual({ page: 2, limit: 25, sortBy: "createdAt", sortOrder: "desc", q: undefined });
+		expect(listParams.at(-1)).toEqual({ page: 2, limit: 25, sortBy: "createdAt", sortOrder: "desc" });
+	});
+
+	test("a deep link reads its filters, sort and page into the list request", async () => {
+		currentSearch = { q: "pilot", status: "failed", type: "series", sortBy: "title", sortOrder: "asc", page: 3 };
+		jobs = [job("job-1", "series-a", "failed")];
+		await renderPage();
+
+		expect(listParams.at(-1)).toEqual({
+			q: "pilot",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: 3,
+			limit: 25,
+		});
+	});
+
+	test("typing writes the settled search to the URL and returns to the first page", async () => {
+		jobs = [job("job-1", "series-a")];
+		pageInfo = { page: 2, total: 90, totalPages: 4, hasMore: true };
+		currentSearch = { page: 2 };
+		const view = await renderPage();
+
+		act(() => {
+			fireEvent.change(view.getByRole("textbox", { name: "Search downloads" }), { target: { value: "pilot" } });
+		});
+
+		await waitFor(() => expect(currentSearch).toEqual({ q: "pilot" }));
+		expect(listParams.at(-1)?.q).toBe("pilot");
+		expect(listParams.at(-1)?.page).toBe(1);
+	});
+
+	test("an external URL change (Back/Forward) drops the selection too", async () => {
+		jobs = [job("job-1", "series-a"), job("job-2", null)];
+		const view = await renderPage();
+		const checkbox = view.getByRole("checkbox", { name: "Select download: Series A" }) as HTMLInputElement;
+
+		await act(async () => {
+			await Promise.resolve();
+			fireEvent.click(checkbox);
+		});
+		expect(checkbox.checked).toBe(true);
+
+		await act(async () => {
+			setSearch({ page: 2 });
+			await Promise.resolve();
+		});
+
+		expect(view.getByText("0 selected")).toBeTruthy();
+		expect((view.getByRole("checkbox", { name: "Select download: Series A" }) as HTMLInputElement).checked).toBe(false);
 	});
 
 	test("renders an accessible search field for the server's q parameter", async () => {

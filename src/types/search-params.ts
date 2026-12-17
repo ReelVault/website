@@ -2,6 +2,8 @@
 // top-level zod import here would put the whole zod/mini chunk into first
 // paint. These validators mirror the previous z.compile(z.object(...)) output —
 // string values pass through, anything else drops (the router then omits them).
+import type { DownloadsListQuery } from "@reelvault/sdk/client";
+import { DOWNLOAD_STATUSES } from "@reelvault/sdk/common";
 import { safeInternalPath } from "@/utils/safe-link";
 
 export interface RedirectSearch {
@@ -324,6 +326,93 @@ export function curationSearchValidator(search: Record<string, unknown>): Curati
 		...(reason === undefined ? {} : { reason }),
 		...(blocked === undefined ? {} : { blocked }),
 		...(page === undefined ? {} : { page }),
+	};
+}
+
+/** Downloads manager filters; `all` is the absence of the param and each list mirrors the SDK query union. */
+const DOWNLOADS_TYPES = ["movie", "series"] as const satisfies ReadonlyArray<NonNullable<DownloadsListQuery["type"]>>;
+const DOWNLOADS_SORT_FIELDS = ["createdAt", "title", "size", "status", "fileName"] as const satisfies ReadonlyArray<
+	NonNullable<DownloadsListQuery["sortBy"]>
+>;
+const DOWNLOADS_SORT_ORDERS = ["asc", "desc"] as const satisfies ReadonlyArray<NonNullable<DownloadsListQuery["sortOrder"]>>;
+
+/** The downloads manager's default view; the URL omits it. */
+export const DOWNLOADS_DEFAULT_SORT_BY = "createdAt" as const;
+export const DOWNLOADS_DEFAULT_SORT_ORDER = "desc" as const;
+
+/** Rows the downloads manager reads per page; `defaultDownloadsListParams.limit` uses it. */
+export const DOWNLOADS_PAGE_SIZE = 25;
+
+export interface DownloadsPageSearch {
+	q?: string;
+	status?: (typeof DOWNLOAD_STATUSES)[number];
+	type?: (typeof DOWNLOADS_TYPES)[number];
+	sortBy?: (typeof DOWNLOADS_SORT_FIELDS)[number];
+	sortOrder?: (typeof DOWNLOADS_SORT_ORDERS)[number];
+	page?: number;
+}
+
+/**
+ * Query-string state of the downloads manager. Unknown values fall back to the
+ * defaults (all statuses and types, newest first, first page), so a stale or
+ * hand-edited URL stays usable.
+ */
+export function downloadsPageSearchValidator(search: Record<string, unknown>): DownloadsPageSearch {
+	const status = pickCurationValue(search.status, DOWNLOAD_STATUSES);
+	const type = pickCurationValue(search.type, DOWNLOADS_TYPES);
+	const sortBy = pickCurationValue(search.sortBy, DOWNLOADS_SORT_FIELDS);
+	const sortOrder = pickCurationValue(search.sortOrder, DOWNLOADS_SORT_ORDERS);
+	const page = parsePageParam(search.page, { pageSize: DOWNLOADS_PAGE_SIZE });
+
+	return {
+		...(typeof search.q === "string" && search.q.trim() !== "" ? { q: search.q } : {}),
+		...(status === undefined ? {} : { status }),
+		...(type === undefined ? {} : { type }),
+		...(sortBy === undefined ? {} : { sortBy }),
+		...(sortOrder === undefined ? {} : { sortOrder }),
+		...(page === undefined ? {} : { page }),
+	};
+}
+
+/** The downloads list request a URL expresses; the route loader prefetches exactly what the page reads. */
+export function downloadsListParamsFromSearch(search: DownloadsPageSearch) {
+	return {
+		page: search.page ?? 1,
+		limit: DOWNLOADS_PAGE_SIZE,
+		...(search.status === undefined ? {} : { status: search.status }),
+		...(search.type === undefined ? {} : { type: search.type }),
+		sortBy: search.sortBy ?? DOWNLOADS_DEFAULT_SORT_BY,
+		sortOrder: search.sortOrder ?? DOWNLOADS_DEFAULT_SORT_ORDER,
+		...(search.q === undefined ? {} : { q: search.q }),
+	};
+}
+
+/** A list request as the controls hold it: concrete filters plus the `all` sentinels. */
+type DownloadsListParamsInput = Omit<DownloadsPageSearch, "status" | "type"> & {
+	status?: DownloadsPageSearch["status"] | "all";
+	type?: DownloadsPageSearch["type"] | "all";
+	page?: number;
+	limit?: number;
+};
+
+/**
+ * Canonical URL form of a downloads view: the `all` sentinels, the default sort
+ * and the first page stay out of the address. Unknown values drop like the
+ * validator drops them.
+ */
+export function downloadsSearchFromListParams(params: DownloadsListParamsInput): DownloadsPageSearch {
+	const status = pickCurationValue(params.status, DOWNLOAD_STATUSES);
+	const type = pickCurationValue(params.type, DOWNLOADS_TYPES);
+	const sortBy = pickCurationValue(params.sortBy, DOWNLOADS_SORT_FIELDS);
+	const sortOrder = pickCurationValue(params.sortOrder, DOWNLOADS_SORT_ORDERS);
+
+	return {
+		...(params.q !== undefined && params.q.trim() !== "" ? { q: params.q } : {}),
+		...(status === undefined ? {} : { status }),
+		...(type === undefined ? {} : { type }),
+		...(sortBy === undefined || sortBy === DOWNLOADS_DEFAULT_SORT_BY ? {} : { sortBy }),
+		...(sortOrder === undefined || sortOrder === DOWNLOADS_DEFAULT_SORT_ORDER ? {} : { sortOrder }),
+		...(params.page === undefined || params.page <= 1 ? {} : { page: params.page }),
 	};
 }
 

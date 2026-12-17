@@ -3,6 +3,7 @@ import type { DownloadItemResult, DownloadsListQuery, SmartDownloadBody } from "
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
+import { DOWNLOADS_DEFAULT_SORT_BY, DOWNLOADS_DEFAULT_SORT_ORDER, DOWNLOADS_PAGE_SIZE } from "@/types/search-params";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "../../utils/toast-utils";
 import { lazyTranslateCode } from "../../utils/translate-error-lazy";
@@ -23,12 +24,12 @@ export type DownloadsListParams = Omit<DownloadsListQuery, "status" | "type"> & 
 	type?: DownloadsListQuery["type"] | "all";
 };
 
-/** First-render list params of the user downloads page; loaders prefetch exactly this. */
+/** Default list params of the user downloads page; an empty URL search prefetches exactly this. */
 export const defaultDownloadsListParams: DownloadsListParams = {
 	page: 1,
-	limit: 25,
-	sortBy: "createdAt",
-	sortOrder: "desc",
+	limit: DOWNLOADS_PAGE_SIZE,
+	sortBy: DOWNLOADS_DEFAULT_SORT_BY,
+	sortOrder: DOWNLOADS_DEFAULT_SORT_ORDER,
 };
 
 export function downloadListQuery(params: DownloadsListParams): DownloadsListQuery {

@@ -1,15 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
+import { type DownloadsPageSearch, downloadsListParamsFromSearch, downloadsPageSearchValidator } from "@/types/search-params";
 
 const DownloadsPage = lazyRouteComponent(() => import("@/pages/user/downloads/downloads-page"));
 
 export const Route = createFileRoute("/_user/downloads")({
-	loader: ({ context: { queryClient } }) => {
+	validateSearch: downloadsPageSearchValidator,
+	loader: ({ context: { queryClient }, location }) => {
 		detach(async () => {
-			const { defaultDownloadsListParams, userDownloadsQueryOptions } = await import("@/client/hooks/use-downloads");
+			const { userDownloadsQueryOptions } = await import("@/client/hooks/use-downloads");
+			const search: DownloadsPageSearch = downloadsPageSearchValidator(location.search);
 
-			await queryClient.query(userDownloadsQueryOptions(defaultDownloadsListParams));
+			await queryClient.query(userDownloadsQueryOptions(downloadsListParamsFromSearch(search)));
 		});
 	},
 	component: DownloadsPage,

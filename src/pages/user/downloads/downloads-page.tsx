@@ -1,9 +1,9 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
-	defaultDownloadsListParams,
 	useDeleteDownload,
 	useDownloadBulkAction,
 	useRetryDownload,
@@ -18,9 +18,10 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { downloadsListParamsFromSearch, downloadsSearchFromListParams } from "@/types/search-params";
 import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
 import { translateCode } from "@/utils/translate-error";
@@ -66,15 +67,40 @@ function renderDownloadCard(
 }
 
 export default function DownloadsPage() {
-	const [params, setParams] = useState<DownloadsListParams>({ ...defaultDownloadsListParams });
+	const search = useSearch({ from: "/_user/downloads" });
+	const navigate = useNavigate({ from: "/downloads" });
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
-	const [searchText, setSearchText] = useState("");
 	const [bulkFailures, setBulkFailures] = useState<readonly DownloadBatchFailure[]>([]);
 	// Bumped on every view change, so a bulk action that finishes after the
 	// view moved on can tell its result no longer belongs to the visible page.
 	const viewGenerationRef = useRef(0);
-	const debouncedSearch = useDebounce({ value: searchText, delay: 300 });
-	const listParams = { ...params, q: debouncedSearch.trim() !== "" ? debouncedSearch : undefined };
+	// The URL owns the settled search; the draft owns in-flight keystrokes and
+	// writes back once it settles, so typing does not run a router transaction
+	// per keystroke.
+	const { inputValue: searchText, setInputValue: setSearchText } = useDebouncedSearchParam({
+		debouncedUrlWrite: true,
+		delay: 300,
+		onChange: (q) => {
+			detach(navigate({ search: (previous) => ({ ...previous, q, page: undefined }), replace: true, resetScroll: false }));
+		},
+		value: search.q ?? "",
+	});
+
+	// The address is the view: any change of it (page, filters, sort, search,
+	// Back/Forward) starts a new generation and drops the selection and the
+	// failure alert that described the previous view.
+	const viewKey = `${search.q ?? ""}\u0000${search.status ?? ""}\u0000${search.type ?? ""}\u0000${search.sortBy ?? ""}\u0000${search.sortOrder ?? ""}\u0000${search.page ?? ""}`;
+	const previousViewKey = useRef(viewKey);
+	useEffect(() => {
+		if (previousViewKey.current === viewKey) return;
+
+		previousViewKey.current = viewKey;
+		viewGenerationRef.current += 1;
+		setSelectedIds(new Set());
+		setBulkFailures([]);
+	}, [viewKey]);
+
+	const listParams = downloadsListParamsFromSearch(search);
 
 	const { data: downloadsData, isLoading, isError, error, refetch } = useUserDownloads(listParams);
 	const downloads = downloadsData ?? [];
@@ -164,20 +190,16 @@ export default function DownloadsPage() {
 	// Bulk actions only ever run on the visible page, so a view change (page,
 	// filters, sort, search) drops the selection instead of carrying hidden
 	// ids that would silently resurface on a later page. The failure alert
-	// describes that same view, so it drops with the selection.
-	const changeParams = (patch: Partial<DownloadsListParams>) => {
-		viewGenerationRef.current += 1;
-		setSelectedIds(new Set());
-		setBulkFailures([]);
-		setParams((previous) => ({ ...previous, ...patch }));
-	};
-
-	const changeSearch = (value: string) => {
-		viewGenerationRef.current += 1;
-		setSelectedIds(new Set());
-		setBulkFailures([]);
-		setSearchText(value);
-		setParams((previous) => ({ ...previous, page: 1 }));
+	// describes that same view, so it drops with the selection. The canonical
+	// URL form keeps the `all` sentinels and the defaults out of the address.
+	const changeParams = (patch: Partial<DownloadsListParams>, options?: { replace?: boolean }) => {
+		detach(
+			navigate({
+				search: (previous) => downloadsSearchFromListParams({ ...downloadsListParamsFromSearch(previous), ...patch }),
+				replace: options?.replace ?? true,
+				resetScroll: false,
+			}),
+		);
 	};
 
 	const renderDownloadLists = () => {
@@ -232,7 +254,7 @@ export default function DownloadsPage() {
 				<SimplePagination
 					currentPage={pageInfo?.page ?? 1}
 					totalPages={Math.max(pageInfo?.totalPages ?? 1, 1)}
-					onPageChange={(page) => changeParams({ page })}
+					onPageChange={(page) => changeParams({ page }, { replace: false })}
 				/>
 			</div>
 		);
@@ -274,7 +296,7 @@ export default function DownloadsPage() {
 				params={listParams}
 				onParamsChange={changeParams}
 				search={searchText}
-				onSearchChange={changeSearch}
+				onSearchChange={setSearchText}
 				selectedJobs={selectedJobs}
 				allOnPageSelected={allOnPageSelected}
 				onToggleAllOnPage={toggleAllOnPage}

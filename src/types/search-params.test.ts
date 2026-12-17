@@ -3,6 +3,9 @@ import { seededRandom } from "@/test-utils/property.helper";
 import {
 	coerceSearchBoolean,
 	curationSearchValidator,
+	downloadsListParamsFromSearch,
+	downloadsPageSearchValidator,
+	downloadsSearchFromListParams,
 	MEDIA_FILES_PAGE_SIZE,
 	mediaFilesPageSearchValidator,
 	parsePageParam,
@@ -190,5 +193,93 @@ describe("universal-search", () => {
 			expect(parsePageParam("2.5", { pageSize: 20 })).toBeUndefined();
 			expect(parsePageParam("", { pageSize: 20 })).toBeUndefined();
 		});
+	});
+});
+
+describe("downloads manager URL state", () => {
+	test("round-trips search, filters, sort and page through the query string", () => {
+		const url = stringifySearchParams({
+			q: "pilot, one",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: "3",
+		});
+
+		expect(url).toBe("?q=pilot%2C+one&status=failed&type=series&sortBy=title&sortOrder=asc&page=3");
+		expect(downloadsPageSearchValidator(parseSearchParams(url))).toEqual({
+			q: "pilot, one",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: 3,
+		});
+	});
+
+	test("drops unknown values and the default page instead of sending them", () => {
+		expect(
+			downloadsPageSearchValidator({
+				q: "  ",
+				status: "all",
+				type: "documentary",
+				sortBy: "popularity",
+				sortOrder: "sideways",
+				page: "1",
+			}),
+		).toEqual({});
+		expect(downloadsPageSearchValidator({ status: "completed", type: "movie", sortBy: "size", sortOrder: "desc", page: "2" })).toEqual({
+			status: "completed",
+			type: "movie",
+			sortBy: "size",
+			sortOrder: "desc",
+			page: 2,
+		});
+	});
+
+	test("caps the page at the server offset ceiling for the 25-row page size", () => {
+		expect(downloadsPageSearchValidator({ page: "401" })).toEqual({ page: 401 });
+		expect(downloadsPageSearchValidator({ page: "402" })).toEqual({});
+	});
+
+	test("maps the URL to the list request and back to its canonical form", () => {
+		expect(downloadsListParamsFromSearch(downloadsPageSearchValidator({}))).toEqual({
+			page: 1,
+			limit: 25,
+			sortBy: "createdAt",
+			sortOrder: "desc",
+		});
+
+		const params = downloadsListParamsFromSearch({
+			q: "pilot",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: 3,
+		});
+		expect(params).toEqual({
+			q: "pilot",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: 3,
+			limit: 25,
+		});
+		expect(downloadsSearchFromListParams(params)).toEqual({
+			q: "pilot",
+			status: "failed",
+			type: "series",
+			sortBy: "title",
+			sortOrder: "asc",
+			page: 3,
+		});
+
+		// The `all` sentinels, the default sort and the first page stay out of the address.
+		expect(
+			downloadsSearchFromListParams({ page: 1, limit: 25, status: "all", type: "all", sortBy: "createdAt", sortOrder: "desc" }),
+		).toEqual({});
 	});
 });

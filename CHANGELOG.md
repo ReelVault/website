@@ -13,6 +13,7 @@
 - **Account security uses the `/me` routes** — sessions, password change and two-factor setup call the new account routes, and the sign-in two-factor step sends one `verify` request with the chosen method.
 - **The shell reads the server's separate resources** — the viewer is composed from `/server`, `/setup`, `/announcement` and, for a signed-in caller, `/me`, `/me/permissions` and `/me/navigation`, with profile preferences loading lazily from their own route, instead of one `/bootstrap` payload. A signed-out visitor makes three public reads and no authenticated ones.
 - **Local videos in the navigation** — a "Local videos" entry sits in the top menu next to Movies and Series once the server has a local videos library. It opens the first library, its hover panel lists every local videos library with the same quick filters, and each library has its own page at `/local-videos/<id>` with the usual search, filters, sorting and library switcher. The entry stays hidden while there is no such library.
+- **The downloads manager keeps its view in the address** — search, status and type filters, sort and page live in the URL, so reloading, copying the link or using Back/Forward restores the same view; changing a filter returns to the first page and the page size stays fixed at 25.
 
 ### UI
 
