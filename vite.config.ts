@@ -7,9 +7,10 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
+import { noIndexArtifactProblems } from "./scripts/noindex-dist-guard.ts";
 import { isSameOriginAppAsset } from "./scripts/pwa-asset-url-pattern.ts";
 import { webVersionFileFor } from "./scripts/web-version-file.ts";
-import { devSecurityHeaders, NOINDEX_DIRECTIVES } from "./server-security";
+import { devSecurityHeaders } from "./server-security";
 
 /**
  * Writes the web client version into the build output. The server reads this
@@ -136,14 +137,11 @@ function deferServiceWorkerRegistration(): Plugin {
 	};
 }
 
-const ROBOTS_USER_AGENT_ALL = /^\s*User-agent:\s*\*\s*$/m;
-const ROBOTS_DISALLOW_ALL = /^\s*Disallow:\s*\/\s*$/m;
-
 /**
- * Fails the build when the no-index artifacts are missing from `dist/`: the
- * robots meta in index.html and public/robots.txt are what keep a self-hosted
- * UI out of search engines and AI crawlers, and their loss is invisible in the
- * running app.
+ * Fails the build when the no-index artifacts in `dist/` are missing or unsafe:
+ * the robots meta in index.html and public/robots.txt are what keep a
+ * self-hosted UI out of search engines and AI crawlers, and their loss is
+ * invisible in the running app.
  */
 function assertNoIndexArtifacts(): Plugin {
 	return {
@@ -151,14 +149,12 @@ function assertNoIndexArtifacts(): Plugin {
 		apply: "build",
 		closeBundle() {
 			const dist = new URL("./dist/", import.meta.url);
-			const html = readFileSync(new URL("index.html", dist), "utf8");
-			if (!html.includes(`<meta name="robots" content="${NOINDEX_DIRECTIVES}"`)) {
-				throw new Error("dist/index.html is missing the no-index robots meta tag");
-			}
-
-			const robots = readFileSync(new URL("robots.txt", dist), "utf8");
-			if (!(ROBOTS_USER_AGENT_ALL.test(robots) && ROBOTS_DISALLOW_ALL.test(robots))) {
-				throw new Error("dist/robots.txt must disallow every crawler (User-agent: * / Disallow: /)");
+			const problems = noIndexArtifactProblems({
+				html: readFileSync(new URL("index.html", dist), "utf8"),
+				robots: readFileSync(new URL("robots.txt", dist), "utf8"),
+			});
+			if (problems.length > 0) {
+				throw new Error(`no-index build guard failed:\n${problems.join("\n")}`);
 			}
 		},
 	};

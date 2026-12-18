@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { Server } from "bun";
 import { proxyToApi } from "./server-proxy";
 import { withNoIndexHeader, withSpaSecurityHeaders } from "./server-security";
 import { EVENTS_WS_PATH, eventsWebSocketHandlers, isWebSocketUpgrade, proxyWebSocketUpgrade, type WsProxySocket } from "./server-ws-proxy";
@@ -16,14 +17,6 @@ function envValue(name: string, fallback: string): string {
 const PORT = Number(envValue("PORT", "3000"));
 const HOST = envValue("HOST", "0.0.0.0");
 const DIST_DIR = path.resolve(import.meta.dirname, "./dist");
-
-const indexHtml = Bun.file(path.join(DIST_DIR, "index.html"));
-
-if (!(await indexHtml.exists())) {
-	console.error("❌ 'dist/index.html' not found. Please run 'bun run build' before starting the production server.");
-	process.exit(1);
-}
-
 const API_PROXY_TARGET = envValue("REELVAULT_API_URL", envValue("VITE_REELVAULT_API_URL", ""));
 
 const HTML_CONTENT_TYPE = "text/html; charset=utf-8";
@@ -59,7 +52,12 @@ interface IndexEntry {
 	etag: string;
 }
 
-let indexEntryCache: IndexEntry | undefined;
+/** One dist directory and its cached index entry (keyed by stat, see `getIndexEntry`). */
+interface SpaFiles {
+	distDir: string;
+	indexHtml: Bun.BunFile;
+	indexEntry?: IndexEntry;
+}
 
 /** Weak validator for one served representation (encoding variants differ). */
 function etagFor(stat: { mtimeMs: number; size: number }, encoding?: string): string {
@@ -89,27 +87,27 @@ function matchesIfNoneMatch(header: string | null, etag: string): boolean {
  * dist swap is picked up without a restart instead of serving the frozen
  * entry (and its deleted hashed chunks) forever.
  */
-async function getIndexEntry(): Promise<IndexEntry> {
+async function getIndexEntry(files: SpaFiles): Promise<IndexEntry> {
 	let key: string;
 	try {
-		const stat = await indexHtml.stat();
+		const stat = await files.indexHtml.stat();
 		key = `${Math.floor(stat.mtimeMs)}-${stat.size}`;
 	} catch {
-		if (indexEntryCache) return indexEntryCache;
+		if (files.indexEntry) return files.indexEntry;
 		throw new Error("dist/index.html is unreadable");
 	}
 
-	if (indexEntryCache?.key === key) return indexEntryCache;
+	if (files.indexEntry?.key === key) return files.indexEntry;
 
-	const raw = await indexHtml.text();
+	const raw = await files.indexHtml.text();
 	const headIndex = raw.indexOf(HEAD_TAG);
 	const body =
 		headIndex >= 0
 			? `${raw.slice(0, headIndex + HEAD_TAG.length)}${API_ORIGIN_META_TAG}${VIEWER_PRELOAD_TAGS}${raw.slice(headIndex + HEAD_TAG.length)}`
 			: raw;
-	indexEntryCache = { key, body, etag: `W/"${key}"` };
+	files.indexEntry = { key, body, etag: `W/"${key}"` };
 
-	return indexEntryCache;
+	return files.indexEntry;
 }
 
 function htmlResponse(req: Request, entry: IndexEntry): Response {
@@ -139,10 +137,10 @@ function acceptsEncoding(header: string, encoding: string): boolean {
 	});
 }
 
-/** Resolves a request pathname to a file inside DIST_DIR, or undefined if it escapes it. */
+/** Resolves a request pathname to a file inside `distDir`, or undefined if it escapes it. */
 // previously only leading `../` was stripped and the joined path was never
-// checked against DIST_DIR.
-function resolveDistPath(pathname: string): string | undefined {
+// checked against the dist directory.
+function resolveDistPath(distDir: string, pathname: string): string | undefined {
 	let decoded: string;
 	try {
 		decoded = decodeURIComponent(pathname);
@@ -152,9 +150,9 @@ function resolveDistPath(pathname: string): string | undefined {
 
 	if (decoded.includes("\0")) return undefined;
 
-	const resolved = path.resolve(DIST_DIR, `.${path.normalize(decoded)}`);
+	const resolved = path.resolve(distDir, `.${path.normalize(decoded)}`);
 
-	return resolved === DIST_DIR || resolved.startsWith(DIST_DIR + path.sep) ? resolved : undefined;
+	return resolved === distDir || resolved.startsWith(distDir + path.sep) ? resolved : undefined;
 }
 
 type CacheControl = "no-cache" | "public, max-age=31536000, immutable" | "public, max-age=3600";
@@ -171,10 +169,10 @@ function cacheControlFor(fileName: string, pathname: string): CacheControl {
 }
 
 /**
- * Serves a regular file from DIST_DIR. Resolves to undefined when the path is missing or is a directory.
+ * Serves a regular file from the dist directory. Resolves to undefined when the path is missing or is a directory.
  * The precompressed .br/.gz sibling is used when the client accepts it.
  */
-async function serveDistFile(req: Request, pathname: string, filePath: string): Promise<Response | undefined> {
+async function serveDistFile(files: SpaFiles, req: Request, pathname: string, filePath: string): Promise<Response | undefined> {
 	const file = Bun.file(filePath);
 	if (!(await file.exists())) return undefined;
 
@@ -184,7 +182,7 @@ async function serveDistFile(req: Request, pathname: string, filePath: string): 
 	const fileName = path.basename(filePath);
 	// Every HTML entry goes through the injected body so the marker is
 	// always present (the precompressed .br/.gz siblings lack it).
-	if (fileName === "index.html") return htmlResponse(req, await getIndexEntry());
+	if (fileName === "index.html") return htmlResponse(req, await getIndexEntry(files));
 
 	// Serve the precompressed sibling produced by vite-plugin-compression2
 	// (.br/.gz) when the client advertises support, first existing variant
@@ -220,13 +218,13 @@ async function serveDistFile(req: Request, pathname: string, filePath: string): 
 	return new Response(variantFile, { headers: { ...headers, "Content-Type": file.type } });
 }
 
-async function serveSpa(req: Request, url: URL): Promise<Response> {
-	const filePath = resolveDistPath(url.pathname);
+async function serveSpa(files: SpaFiles, req: Request, url: URL): Promise<Response> {
+	const filePath = resolveDistPath(files.distDir, url.pathname);
 	if (filePath === undefined) {
 		return new Response("Forbidden", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 	}
 
-	const served = await serveDistFile(req, url.pathname, filePath);
+	const served = await serveDistFile(files, req, url.pathname, filePath);
 	if (served) return served;
 
 	// A missing hashed asset must 404, not fall back to index.html — returning
@@ -235,14 +233,25 @@ async function serveSpa(req: Request, url: URL): Promise<Response> {
 		return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 	}
 
-	return htmlResponse(req, await getIndexEntry());
+	return htmlResponse(req, await getIndexEntry(files));
 }
 
-Bun.serve<WsProxySocket>({
-	port: PORT,
-	hostname: HOST,
-	websocket: eventsWebSocketHandlers,
-	async fetch(req, server) {
+export interface StandaloneHandlerOptions {
+	/** Directory with the built SPA (index.html, assets/). */
+	distDir: string;
+	/** Backend origin for `/api` and `/v1`; empty serves the SPA only. */
+	apiProxyTarget: string;
+}
+
+/**
+ * The standalone web server's request handler. Exported so the integration
+ * test drives the real request paths (page, asset, 304, 404, proxy, refused
+ * upgrade) instead of only the header helpers.
+ */
+export function createStandaloneHandler({ distDir, apiProxyTarget }: StandaloneHandlerOptions) {
+	const files: SpaFiles = { distDir, indexHtml: Bun.file(path.join(distDir, "index.html")) };
+
+	return async function handleRequest(req: Request, server: Server<WsProxySocket>): Promise<Response | undefined> {
 		let url: URL;
 		try {
 			url = new URL(req.url);
@@ -250,26 +259,74 @@ Bun.serve<WsProxySocket>({
 			return withNoIndexHeader(new Response("Bad Request", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
 		}
 
-		if (API_PROXY_TARGET && url.pathname === EVENTS_WS_PATH && isWebSocketUpgrade(req)) {
+		if (apiProxyTarget && url.pathname === EVENTS_WS_PATH && isWebSocketUpgrade(req)) {
 			// A fetch() cannot return the upstream's 101 Switching Protocols, so
 			// the realtime socket is upgraded here and bridged to the API socket
 			// (see server-ws-proxy.ts); everything else uses the HTTP proxy below.
-			const upgraded = proxyWebSocketUpgrade(req, server, API_PROXY_TARGET, server.requestIP(req)?.address);
+			const upgraded = proxyWebSocketUpgrade(req, server, apiProxyTarget, server.requestIP(req)?.address);
 
 			return upgraded
 				? undefined
 				: withNoIndexHeader(new Response("Bad Gateway", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
 		}
 
-		if (API_PROXY_TARGET && (url.pathname.startsWith("/api") || url.pathname.startsWith("/v1"))) {
-			return withNoIndexHeader(await proxyToApi(req, url, API_PROXY_TARGET, server.requestIP(req)?.address));
+		if (apiProxyTarget && (url.pathname.startsWith("/api") || url.pathname.startsWith("/v1"))) {
+			return withNoIndexHeader(await proxyToApi(req, url, apiProxyTarget, server.requestIP(req)?.address));
 		}
 
-		const response = await serveSpa(req, url);
+		const response = await serveSpa(files, req, url);
 		return withSpaSecurityHeaders(req, response, url.protocol.replace(":", ""));
-	},
-});
+	};
+}
 
-// Startup banner goes to stdout, matching what console.log used to print.
-// HOST/PORT come from our own env resolution, so they are always defined.
-process.stdout.write(`ReelVault Website running at http://${HOST}:${PORT}\n`);
+/**
+ * `Bun.serve` error handler: an uncaught exception in the request path still
+ * answers with the no-index header instead of Bun's bare default 500.
+ */
+export function handleServerError(error: Error): Response {
+	console.error("Unhandled web server error", error);
+
+	return withNoIndexHeader(
+		new Response("Internal Server Error", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } }),
+	);
+}
+
+export interface StandaloneServerOptions extends StandaloneHandlerOptions {
+	port?: number;
+	hostname?: string;
+}
+
+/**
+ * Starts the standalone web server with the production wiring: the SPA/proxy
+ * handler, the no-index error handler and the realtime WebSocket bridge. The
+ * integration test calls this too, so a dropped option fails there.
+ */
+export function serveStandalone({
+	port = 0,
+	hostname = "127.0.0.1",
+	distDir,
+	apiProxyTarget,
+}: StandaloneServerOptions): Server<WsProxySocket> {
+	return Bun.serve<WsProxySocket>({
+		port,
+		hostname,
+		websocket: eventsWebSocketHandlers,
+		fetch: createStandaloneHandler({ distDir, apiProxyTarget }),
+		error: handleServerError,
+	});
+}
+
+if (import.meta.main) {
+	const indexHtml = Bun.file(path.join(DIST_DIR, "index.html"));
+
+	if (!(await indexHtml.exists())) {
+		console.error("❌ 'dist/index.html' not found. Please run 'bun run build' before starting the production server.");
+		process.exit(1);
+	}
+
+	serveStandalone({ port: PORT, hostname: HOST, distDir: DIST_DIR, apiProxyTarget: API_PROXY_TARGET });
+
+	// Startup banner goes to stdout, matching what console.log used to print.
+	// HOST/PORT come from our own env resolution, so they are always defined.
+	process.stdout.write(`ReelVault Website running at http://${HOST}:${PORT}\n`);
+}
