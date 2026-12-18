@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import type React from "react";
 import { useState } from "react";
 import { useChangePassword } from "@/client/hooks/use-change-password";
@@ -9,8 +10,6 @@ import { Input } from "@/components/ui/input";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
-
-const MIN_PASSWORD_LENGTH = 8;
 
 interface ChangePasswordDialogProps {
 	open: boolean;
@@ -26,7 +25,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 	const [fieldErrors, setFieldErrors] = useState<{ current?: string; next?: string }>({});
 
 	const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
-	const canSubmit = currentPassword.length > 0 && newPassword.length >= MIN_PASSWORD_LENGTH && newPassword === confirmPassword;
+	const canSubmit = currentPassword.length > 0 && newPassword.length >= PASSWORD_MIN_LENGTH && newPassword === confirmPassword;
 
 	const handleOpenChange = (nextOpen: boolean) => {
 		if (!nextOpen) {
@@ -99,7 +98,7 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 							type="password"
 							autoComplete="new-password"
 							required
-							minLength={MIN_PASSWORD_LENGTH}
+							minLength={PASSWORD_MIN_LENGTH}
 							value={newPassword}
 							aria-invalid={Boolean(fieldErrors.next)}
 							aria-describedby={fieldErrors.next ? "change-password-new-error" : undefined}

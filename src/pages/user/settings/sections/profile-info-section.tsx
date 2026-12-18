@@ -1,3 +1,4 @@
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@reelvault/sdk/common";
 import { KeyRound, ShieldCheck, User } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { detach } from "@/lib/detach";
 import { AvatarPicker } from "@/pages/user/components/user-avatar";
 import { m } from "@/paraglide/messages";
-import { fieldErrorProps, isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { fieldErrorProps } from "@/utils/form-utils";
 import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface ProfileInfoSectionProps {

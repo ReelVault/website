@@ -54,6 +54,14 @@ describe("register page title", () => {
 		expect(document.title).toBe("Create account · ReelVault");
 	});
 
+	test("enforces the shared minimum password length and explains it beside the field", () => {
+		const view = render(<RegisterPage />);
+		const password = view.getByLabelText("Password") as HTMLInputElement;
+
+		expect(password.minLength).toBe(8);
+		expect(view.getByText("Minimum 8 characters.")).toBeTruthy();
+	});
+
 	test("a second submit while the first registration is pending does not register twice", () => {
 		const view = render(<RegisterPage />);
 		const form = view.container.querySelector("form");

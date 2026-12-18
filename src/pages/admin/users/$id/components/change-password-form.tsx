@@ -1,4 +1,5 @@
 import type { AdminSetUserPassword } from "@reelvault/sdk";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
@@ -37,7 +38,7 @@ export function ChangePasswordForm({
 			setError(undefined);
 			setFieldErrors({});
 
-			if (value.password.length < 8) {
+			if (value.password.length < PASSWORD_MIN_LENGTH) {
 				setError(m.app_password_min_length());
 
 				return;
@@ -83,8 +84,8 @@ export function ChangePasswordForm({
 								type="password"
 								autoComplete="new-password"
 								required
-								minLength={8}
-								maxLength={128}
+								minLength={PASSWORD_MIN_LENGTH}
+								maxLength={PASSWORD_MAX_LENGTH}
 								value={field.state.value}
 								onChange={(event) => {
 									field.handleChange(event.target.value);
@@ -108,7 +109,7 @@ export function ChangePasswordForm({
 								type="password"
 								autoComplete="new-password"
 								required
-								minLength={8}
+								minLength={PASSWORD_MIN_LENGTH}
 								value={field.state.value}
 								onChange={(event) => {
 									field.handleChange(event.target.value);

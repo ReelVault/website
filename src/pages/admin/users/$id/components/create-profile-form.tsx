@@ -1,4 +1,5 @@
 import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { CircleAlert, UserPlus } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
 
 interface CreateProfileFormValues {
 	name: string;
@@ -113,7 +113,7 @@ export function CreateProfileForm({
 									type="password"
 									inputMode="numeric"
 									autoComplete="new-password"
-									minLength={4}
+									minLength={PROFILE_PIN_MIN_LENGTH}
 									maxLength={PROFILE_PIN_MAX_LENGTH}
 									placeholder={m.admin_users_pin_optional_hint()}
 									value={field.state.value}

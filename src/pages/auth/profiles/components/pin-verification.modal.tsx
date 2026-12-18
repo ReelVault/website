@@ -1,4 +1,5 @@
 import type { Profile } from "@reelvault/sdk";
+import { isValidProfileUnlockPin, PROFILE_UNLOCK_PIN_MAX_LENGTH, PROFILE_UNLOCK_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
 import { cn } from "cn";
 import { Lock, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { isValidProfileUnlockPin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
 
 export function PinVerificationModal({
 	profile,
@@ -111,20 +111,23 @@ export function PinVerificationModal({
 							className="w-full justify-center sm:min-h-8"
 							onClick={() => inputRef.current?.focus()}
 						>
-							{Array.from({ length: Math.min(Math.max(pin.length, 4), 8) }, (_unused, slot) => (
-								<span
-									key={slot}
-									className={cn(
-										"flex size-8 items-center justify-center rounded-xl border-2 transition-[background-color,border-color,transform] duration-300 sm:size-14 sm:rounded-2xl",
-										{
-											"border-primary bg-primary/10 shadow-primary/20 shadow-lg": pin.length > slot,
-											"border-border": pin.length <= slot,
-										},
-									)}
-								>
-									{pin[slot] && <span className="bg-primary size-3 rounded-full" />}
-								</span>
-							))}
+							{Array.from(
+								{ length: Math.min(Math.max(pin.length, PROFILE_UNLOCK_PIN_MIN_LENGTH), PROFILE_UNLOCK_PIN_MAX_LENGTH) },
+								(_unused, slot) => (
+									<span
+										key={slot}
+										className={cn(
+											"flex size-8 items-center justify-center rounded-xl border-2 transition-[background-color,border-color,transform] duration-300 sm:size-14 sm:rounded-2xl",
+											{
+												"border-primary bg-primary/10 shadow-primary/20 shadow-lg": pin.length > slot,
+												"border-border": pin.length <= slot,
+											},
+										)}
+									>
+										{pin[slot] && <span className="bg-primary size-3 rounded-full" />}
+									</span>
+								),
+							)}
 						</Button>
 						<Input
 							ref={inputRef}
@@ -133,7 +136,7 @@ export function PinVerificationModal({
 							type="password"
 							autoComplete="one-time-code"
 							value={pin}
-							maxLength={PROFILE_PIN_MAX_LENGTH}
+							maxLength={PROFILE_UNLOCK_PIN_MAX_LENGTH}
 							aria-invalid={Boolean(error)}
 							className="sr-only"
 							onChange={(event) => {

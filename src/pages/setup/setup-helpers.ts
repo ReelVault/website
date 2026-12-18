@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import type { QueryClient } from "@tanstack/react-query";
 import type { useCreateProfile, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { profilesQueryOptions } from "@/client/hooks/use-profiles";
@@ -42,7 +43,7 @@ export function validateStep(
 
 		if (!form.email.trim()) errors.email = m.setup_email_required();
 
-		if (form.password.length < 8) errors.password = m.setup_password_min_length();
+		if (form.password.length < PASSWORD_MIN_LENGTH) errors.password = m.setup_password_min_length();
 
 		if (form.password !== form.confirmPassword) errors.confirmPassword = m.setup_passwords_must_match();
 	}

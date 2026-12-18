@@ -1,4 +1,5 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, IdCard, Lock, Mail } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -18,8 +19,6 @@ import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
 import { AuthCard, AuthPageShell } from "../components/auth-card";
-
-const MIN_PASSWORD_LENGTH = 8;
 
 type InlineMarkupRenderer = (props: { children?: ReactNode }) => ReactNode;
 
@@ -145,7 +144,7 @@ export default function RegisterPage() {
 										type={showPassword ? "text" : "password"}
 										autoComplete="new-password"
 										required
-										minLength={MIN_PASSWORD_LENGTH}
+										minLength={PASSWORD_MIN_LENGTH}
 										aria-describedby={fieldErrors.password ? "register-password-error" : "register-password-description"}
 										{...fieldErrorProps(fieldErrors.password, "register-password-error")}
 										placeholder={m.app_password()}
@@ -162,7 +161,7 @@ export default function RegisterPage() {
 								</InputGroup>
 								<FormFieldError id="register-password-error" error={fieldErrors.password} />
 								<FieldDescription id="register-password-description">
-									{m.auth_min_password_length({ MIN_PASSWORD_LENGTH })}
+									{m.auth_min_password_length({ MIN_PASSWORD_LENGTH: PASSWORD_MIN_LENGTH })}
 								</FieldDescription>
 							</Field>
 						</FieldGroup>

@@ -79,4 +79,18 @@ describe("profile unlock PIN", () => {
 		await waitFor(() => expect(view.getByText("Enter the profile PIN (4–8 characters).")).toBeTruthy());
 		expect(switchProfile).not.toHaveBeenCalled();
 	});
+
+	test("rejects a PIN longer than 8 characters before calling the server", async () => {
+		const view = render(<PinVerificationModal profile={PROFILE} isOpen onClose={() => undefined} onSuccess={() => undefined} />);
+		const input = view.getByLabelText("PIN code") as HTMLInputElement;
+
+		expect(input.maxLength).toBe(8);
+		// The input caps typing at 8 characters; drop the cap to exercise the validator with a longer PIN.
+		input.removeAttribute("maxlength");
+		fireEvent.change(input, { target: { value: "123456789" } });
+		fireEvent.click(view.getByRole("button", { name: "Unlock" }));
+
+		await waitFor(() => expect(view.getByText("Enter the profile PIN (4–8 characters).")).toBeTruthy());
+		expect(switchProfile).not.toHaveBeenCalled();
+	});
 });

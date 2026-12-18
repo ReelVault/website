@@ -1,21 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { isValidProfilePin, isValidProfileUnlockPin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
 
-/** Setting a PIN uses the server's digit rule; unlocking accepts legacy letter PINs. */
-describe("profile PIN rules", () => {
-	test("setting a PIN requires 4–8 digits", () => {
-		expect(isValidProfilePin("1234")).toBe(true);
-		expect(isValidProfilePin("12345678")).toBe(true);
-		expect(isValidProfilePin("123")).toBe(false);
-		expect(isValidProfilePin("123456789")).toBe(false);
-		expect(isValidProfilePin("ab12")).toBe(false);
+describe("form utils", () => {
+	test("getFormValue returns only string fields and treats missing or file values as empty", () => {
+		const data = new FormData();
+		data.set("name", "Ada");
+		data.set("file", new File(["x"], "avatar.png"));
+
+		expect(getFormValue(data, "name")).toBe("Ada");
+		expect(getFormValue(data, "file")).toBe("");
+		expect(getFormValue(data, "missing")).toBe("");
 	});
 
-	test("unlocking accepts legacy letter PINs of 4–8 characters", () => {
-		expect(isValidProfileUnlockPin("1234")).toBe(true);
-		expect(isValidProfileUnlockPin("ab12")).toBe(true);
-		expect(isValidProfileUnlockPin("abcd")).toBe(true);
-		expect(isValidProfileUnlockPin("abc")).toBe(false);
-		expect(isValidProfileUnlockPin("a".repeat(PROFILE_PIN_MAX_LENGTH + 1))).toBe(false);
+	test("fieldErrorProps marks an input invalid only when an error is present", () => {
+		expect(fieldErrorProps(undefined, "field-error")).toEqual({});
+		expect(fieldErrorProps("Required", "field-error")).toEqual({
+			"aria-invalid": true,
+			"aria-describedby": "field-error",
+		});
 	});
 });

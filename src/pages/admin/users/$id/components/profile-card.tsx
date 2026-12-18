@@ -1,4 +1,5 @@
 import type { AdminUpdateUserProfile, AdminUserProfile, UpdateProfile } from "@reelvault/sdk";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
 import { Key, Lock, Pencil, Trash2, Unlock } from "lucide-react";
 import { useState } from "react";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
@@ -16,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
-import { fieldErrorProps, isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@/utils/form-utils";
+import { fieldErrorProps } from "@/utils/form-utils";
 import { formatDateTime } from "@/utils/format-utils";
 import { ProfilePreferencesEditor } from "./profile-preferences-editor";
 
@@ -85,7 +86,7 @@ function ProfileCardFields({
 					type="password"
 					inputMode="numeric"
 					autoComplete="new-password"
-					minLength={4}
+					minLength={PROFILE_PIN_MIN_LENGTH}
 					maxLength={PROFILE_PIN_MAX_LENGTH}
 					placeholder={m.admin_users_pin_keep_empty()}
 					{...fieldErrorProps(pinError, `profile-pin-${profileId}-error`)}

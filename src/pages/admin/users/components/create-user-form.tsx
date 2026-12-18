@@ -1,4 +1,5 @@
 import type { AdminCreateUser } from "@reelvault/sdk";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import { Check, CircleAlert, KeyRound, ShieldCheck, UserPlus, UserRound } from "lucide-react";
@@ -30,7 +31,7 @@ function validate(values: CreateUserFormValues): FieldErrors {
 	const errors: FieldErrors = {};
 	if (!values.name.trim()) errors.name = m.admin_users_form_name_required();
 	if (!values.email.trim()) errors.email = m.admin_users_form_email_required();
-	if (values.password.length < 8) errors.password = m.admin_users_form_password_required();
+	if (values.password.length < PASSWORD_MIN_LENGTH) errors.password = m.admin_users_form_password_required();
 
 	return errors;
 }
@@ -40,7 +41,7 @@ function CreateUserSummary({ values }: { values: CreateUserFormValues }) {
 	const checks = [
 		{ label: m.admin_users_form_name_required(), ok: values.name.trim().length > 0 },
 		{ label: m.admin_users_form_email_required(), ok: values.email.trim().length > 0 },
-		{ label: m.admin_users_form_password_required(), ok: values.password.length >= 8 },
+		{ label: m.admin_users_form_password_required(), ok: values.password.length >= PASSWORD_MIN_LENGTH },
 	];
 
 	return (
@@ -207,8 +208,8 @@ export function CreateUserForm({
 										type="password"
 										autoComplete="new-password"
 										required
-										minLength={8}
-										maxLength={128}
+										minLength={PASSWORD_MIN_LENGTH}
+										maxLength={PASSWORD_MAX_LENGTH}
 										value={field.state.value}
 										onBlur={validateOnBlur}
 										onChange={(event) => {

@@ -82,6 +82,24 @@ describe("admin profile-create form", () => {
 		await waitFor(() => expect(onCreate).toHaveBeenCalledWith({ name: "Grace" }));
 	});
 
+	test("blocks a non-empty invalid PIN and explains the rule after blur, while an empty PIN stays valid", () => {
+		const onCreate = mock<(body: unknown) => Promise<unknown>>(() => Promise.resolve());
+		const view = render(<CreateProfileForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);
+		const pin = view.getByLabelText("PIN (optional)") as HTMLInputElement;
+		const submit = view.getByRole("button", { name: "Create profile" }) as HTMLButtonElement;
+
+		fireEvent.change(view.getByLabelText("Profile name"), { target: { value: "Ada" } });
+		expect(submit.disabled).toBe(false);
+
+		fireEvent.change(pin, { target: { value: "12" } });
+		expect(submit.disabled).toBe(true);
+		fireEvent.blur(pin);
+
+		expect(view.getByText("Enter a PIN code (4–8 digits).")).toBeTruthy();
+		expect(pin.getAttribute("aria-invalid")).toBe("true");
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
 	test("keeps the form open and shows a server field error next to the PIN", async () => {
 		const { ReelVaultError } = await import("@reelvault/sdk/client");
 		const onCreate = mock(() =>
