@@ -1,0 +1,171 @@
+/**
+ * `bun run coverage` - runs the suite with coverage (the same files as `bun run
+ * test`, through the memory guard) and fails when a test fails or the line
+ * coverage of `src/` drops below the floor, so CI runs the suite once. The floor
+ * is a ratchet against silent erosion, not a target: the number moves with the
+ * code.
+ *
+ * `bun run coverage --merge <dir> [--expect <n>]` skips the run: it merges the
+ * lcov files the CI shards wrote under <dir>, requires exactly <n> of them when
+ * given (a missing shard must fail, not shrink the denominator), and applies the
+ * same floor. Each test file runs in exactly one shard, so a line is covered
+ * when any shard hit it.
+ */
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** The share of production lines the suite has to cover. */
+export const LINE_COVERAGE_FLOOR = 70;
+/** Only the website sources count; nothing outside `src/` is the app. */
+const COVERED_PREFIX = "src/";
+/** Generated code and test support are not the app's production surface. */
+const EXCLUDED_PREFIXES = ["src/paraglide/", "src/test-utils/"];
+const EXCLUDED_FILES = new Set(["src/routeTree.gen.ts"]);
+
+export interface FileCoverage {
+	file: string;
+	/** Line number -> hit count. */
+	lines: Map<number, number>;
+}
+
+export function parseLcov(lcov: string): FileCoverage[] {
+	const files: FileCoverage[] = [];
+	let current: FileCoverage | undefined;
+
+	for (const line of lcov.split("\n")) {
+		if (line.startsWith("SF:")) {
+			current = { file: line.slice(3).trim(), lines: new Map() };
+		} else if (line.startsWith("DA:") && current) {
+			const [number, hits] = line.slice(3).split(",");
+			const lineNumber = Number(number);
+			if (Number.isFinite(lineNumber)) current.lines.set(lineNumber, Number(hits) || 0);
+		} else if (line === "end_of_record" && current) {
+			files.push(current);
+			current = undefined;
+		}
+	}
+
+	return files;
+}
+
+/** A source file can be imported by tests in several shards: a line is covered if any shard hit it. */
+export function mergeCoverage(files: readonly FileCoverage[]): FileCoverage[] {
+	const merged = new Map<string, Map<number, number>>();
+	for (const entry of files) {
+		const lines = merged.get(entry.file) ?? new Map<number, number>();
+		for (const [line, hits] of entry.lines) lines.set(line, Math.max(lines.get(line) ?? 0, hits));
+		merged.set(entry.file, lines);
+	}
+
+	return [...merged].map(([file, lines]) => ({ file, lines }));
+}
+
+export function productionFiles(files: readonly FileCoverage[]): FileCoverage[] {
+	return files.filter(
+		(entry) =>
+			entry.file.startsWith(COVERED_PREFIX) &&
+			!entry.file.includes(".test.") &&
+			!EXCLUDED_PREFIXES.some((prefix) => entry.file.startsWith(prefix)) &&
+			!EXCLUDED_FILES.has(entry.file),
+	);
+}
+
+export interface LineCoverage {
+	percentage: number;
+	covered: number;
+	lines: number;
+}
+
+export function lineCoverage(files: readonly FileCoverage[]): LineCoverage {
+	const lines = files.reduce((total, entry) => total + entry.lines.size, 0);
+	const covered = files.reduce((total, entry) => total + [...entry.lines.values()].filter((hits) => hits > 0).length, 0);
+
+	return { percentage: lines === 0 ? 100 : (covered / lines) * 100, covered, lines };
+}
+
+/** Prints the merged number and returns the exit code the floor earns. */
+export function checkFloor(files: readonly FileCoverage[]): 0 | 1 {
+	const { percentage, covered, lines } = lineCoverage(files);
+	const report = percentage.toFixed(2);
+
+	console.log(`Line coverage of ${COVERED_PREFIX}: ${report}% (${covered}/${lines} lines in ${files.length} files)`);
+	if (percentage < LINE_COVERAGE_FLOOR) {
+		console.error(`Coverage ${report}% is below the ${LINE_COVERAGE_FLOOR}% floor.`);
+		return 1;
+	}
+
+	return 0;
+}
+
+/** The same run as `bun run test` (each file isolated, generated and e2e paths ignored), with coverage on. */
+function runSuite(coverageDir: string): Promise<number> {
+	const proc = Bun.spawn({
+		cmd: [
+			process.execPath,
+			"scripts/test-memory-guard.ts",
+			"--isolate",
+			"--path-ignore-patterns=src/paraglide/**",
+			"--path-ignore-patterns=e2e/**",
+			"--coverage",
+			"--coverage-reporter=lcov",
+			`--coverage-dir=${coverageDir}`,
+		],
+		stdout: "ignore",
+		stderr: "inherit",
+	});
+
+	return proc.exited;
+}
+
+interface ShardLcov {
+	files: FileCoverage[];
+	/** One lcov file per shard: a missing shard would silently shrink the denominator. */
+	reports: number;
+}
+
+async function readShardLcov(directory: string): Promise<ShardLcov> {
+	const files: FileCoverage[] = [];
+	let reports = 0;
+	for await (const path of new Bun.Glob("**/lcov.info").scan({ cwd: directory })) {
+		reports += 1;
+		files.push(...parseLcov(await readFile(join(directory, path), "utf8")));
+	}
+
+	return { files, reports };
+}
+
+async function main(): Promise<void> {
+	const mergeIndex = process.argv.indexOf("--merge");
+	if (mergeIndex !== -1) {
+		const directory = process.argv[mergeIndex + 1];
+		if (!directory) {
+			console.error("--merge needs the directory that holds the shard lcov files");
+			process.exit(2);
+		}
+		const expectedIndex = process.argv.indexOf("--expect");
+		const expected = expectedIndex === -1 ? undefined : Number(process.argv[expectedIndex + 1]);
+		const shards = await readShardLcov(directory);
+		if (expected !== undefined && shards.reports !== expected) {
+			console.error(`Expected ${expected} shard lcov reports but found ${shards.reports} under ${directory}`);
+			process.exit(1);
+		}
+		process.exit(checkFloor(productionFiles(mergeCoverage(shards.files))));
+	}
+
+	const coverageDir = await mkdtemp(join(tmpdir(), "reelvault-website-coverage-"));
+
+	try {
+		const code = await runSuite(coverageDir);
+		if (code !== 0) {
+			console.error("The test suite failed - coverage was not measured.");
+			process.exitCode = code;
+			return;
+		}
+		process.exitCode = checkFloor(productionFiles(parseLcov(await readFile(join(coverageDir, "lcov.info"), "utf8"))));
+	} finally {
+		await rm(coverageDir, { recursive: true, force: true });
+	}
+}
+
+if (import.meta.main) await main();
