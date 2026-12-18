@@ -4570,7 +4570,7 @@
 	"user_avatar_alt": "Avatar użytkownika",
 	"user_avatar_delete_failed": "Nie udało się usunąć avatara",
 	"user_avatar_formats_hint": "Akceptujemy tylko pliki JPG, PNG lub WEBP",
-	"user_avatar_formats_limits": "JPG, PNG, WEBP lub SVG (maks. 2 MB)",
+	"user_avatar_formats_limits": "JPG, PNG lub WEBP (maks. 2 MB)",
 	"user_avatar_from_gallery": "Z galerii",
 	"user_avatar_removing": "Usuwam…",
 	"user_avatar_save_failed": "Nie udało się zapisać avatara.",
