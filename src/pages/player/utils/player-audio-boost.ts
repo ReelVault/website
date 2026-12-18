@@ -347,14 +347,14 @@ export function isAudioPipelineActive(video: HTMLVideoElement): boolean {
  * Ensures an AudioContext and processing graph are attached to the video element,
  * applying equalizer filter gains, compressor routing, and volume gain.
  */
-export function applyAudioPipeline(video: HTMLVideoElement, volume: number, eqConfig?: EqualizerConfig): void {
+export function applyAudioPipeline(video: HTMLVideoElement, volume: number, eqConfig?: EqualizerConfig, force = false): void {
 	if (typeof window === "undefined") return;
 
 	const config = eqConfig ?? getStoredEqualizerConfig();
 	const eqActive = isEqualizerActive(config);
 	let nodes = boostMap.get(video);
 
-	if (!nodes && volume <= 1 && !eqActive) {
+	if (!nodes && volume <= 1 && !eqActive && !force) {
 		return;
 	}
 
@@ -429,6 +429,20 @@ export function disposeAudioBoost(video: HTMLVideoElement): void {
 	}
 }
 
+/** Native video.volume is ignored on iOS Safari; when assigning it does not
+ * stick, the Web Audio gain becomes the loudness control instead. */
+function applyRequestedVolume(video: HTMLVideoElement, requested: number, eqConfig: EqualizerConfig): void {
+	const nativeTarget = Math.min(1, requested);
+	video.volume = nativeTarget;
+	const volumeReadOnly = Math.abs(video.volume - nativeTarget) > 0.01;
+	const pipelineActive = isAudioPipelineActive(video) || requested > 1 || isEqualizerActive(eqConfig) || volumeReadOnly;
+
+	if (pipelineActive) {
+		video.volume = 1;
+		applyAudioPipeline(video, requested, eqConfig, volumeReadOnly);
+	}
+}
+
 /** Pushes stored volume/muted/rate onto the native element. While the Web
  * Audio pipeline is active it owns loudness, so native volume stays pinned at
  * 1 — otherwise the two would multiply together. */
@@ -437,29 +451,16 @@ export function syncMediaElementSettings(
 	settings: { volume: number; isMuted: boolean; playbackRate: number },
 ): void {
 	const eqConfig = getStoredEqualizerConfig();
-	const pipelineActive = isAudioPipelineActive(video) || settings.volume > 1 || isEqualizerActive(eqConfig);
 
-	video.volume = pipelineActive ? 1 : Math.min(1, settings.volume);
 	video.muted = settings.isMuted;
 	video.playbackRate = settings.playbackRate;
-
-	if (pipelineActive) {
-		applyAudioPipeline(video, settings.volume, eqConfig);
-	}
+	applyRequestedVolume(video, settings.volume, eqConfig);
 }
 
 /** Settles native volume for a requested value: the Web Audio pipeline pins
  * native volume at 1 while it owns loudness, or the raw (clamped) value applies. */
 export function applyVolumeToElement(video: HTMLVideoElement, requested: number): void {
-	const eqConfig = getStoredEqualizerConfig();
-	const pipelineActive = isAudioPipelineActive(video) || requested > 1 || isEqualizerActive(eqConfig);
-
-	if (pipelineActive) {
-		video.volume = 1;
-		applyAudioPipeline(video, requested, eqConfig);
-	} else {
-		video.volume = requested;
-	}
+	applyRequestedVolume(video, requested, getStoredEqualizerConfig());
 }
 
 /** Applies the muted flag straight onto the native element (module-scope so

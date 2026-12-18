@@ -1,17 +1,13 @@
 import type { HistoryExport, HistoryExportQuery } from "@reelvault/sdk/client";
 import { useMutation } from "@tanstack/react-query";
 import { m } from "@/paraglide/messages";
+import { saveBlobAsDownload } from "@/utils/download-response";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 
 /** The server owns the export: its bytes, content type and filename go straight to the browser. */
 function downloadExport({ data, contentType, filename }: HistoryExport): void {
-	const url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: contentType }));
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	link.click();
-	URL.revokeObjectURL(url);
+	saveBlobAsDownload(new Blob([new Uint8Array(data)], { type: contentType }), filename);
 }
 
 export function useExportHistory() {

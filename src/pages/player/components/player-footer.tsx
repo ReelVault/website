@@ -21,7 +21,7 @@ import { m } from "@/paraglide/messages";
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerCast, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
-import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
+import { supportsPictureInPicture, toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
 import { PlayerChapterControls } from "./player-chapter-controls";
 import { PlayerControlButton } from "./player-control-button";
 import { PlayerProgressBar } from "./player-progress-bar";
@@ -167,6 +167,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 	);
 
 	const isBoosted = volume > 1 && !isMuted;
+	const isPiPSupported = supportsPictureInPicture();
 	const volumeDescription = resolveVolumeDescription(isMuted, isBoosted, volume);
 
 	const handleFullscreen = () => toggleFullscreen(actions.videoRef.current);
@@ -282,15 +283,17 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 					<PlayerCastButton />
 
-					{/* Picture-in-picture — unsupported in mobile browsers */}
-					<div className="hidden sm:block">
-						<PlayerControlButton
-							description={m.player_picture_in_picture()}
-							render={<button type="button" onClick={handlePip} aria-label={m.player_pip()} aria-pressed={isPiP} />}
-						>
-							<PictureInPicture2 className="size-5" />
-						</PlayerControlButton>
-					</div>
+					{/* Picture-in-picture — only when the browser exposes the standard API */}
+					{isPiPSupported && (
+						<div className="hidden sm:block">
+							<PlayerControlButton
+								description={m.player_picture_in_picture()}
+								render={<button type="button" onClick={handlePip} aria-label={m.player_pip()} aria-pressed={isPiP} />}
+							>
+								<PictureInPicture2 className="size-5" />
+							</PlayerControlButton>
+						</div>
+					)}
 
 					<PlayerControlButton
 						description={m.admin_logs_fullscreen()}

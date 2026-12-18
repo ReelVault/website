@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -98,6 +98,23 @@ const { act, cleanup, fireEvent, render, within } = await import("@testing-libra
 const { PlayerFooter } = await import("@/pages/player/components/player-footer");
 const { PlayerProgressBar } = await import("@/pages/player/components/player-progress-bar");
 
+function setPictureInPictureSupport(enabled: boolean): void {
+	Object.defineProperty(document, "pictureInPictureEnabled", { configurable: true, value: enabled });
+	if (enabled) {
+		Object.defineProperty(HTMLVideoElement.prototype, "requestPictureInPicture", {
+			configurable: true,
+			writable: true,
+			value: () => Promise.resolve({}),
+		});
+	} else {
+		Reflect.deleteProperty(HTMLVideoElement.prototype, "requestPictureInPicture");
+	}
+}
+
+beforeEach(() => {
+	setPictureInPictureSupport(true);
+});
+
 afterEach(() => {
 	cleanup();
 	playerState.isPaused = false;
@@ -125,6 +142,13 @@ describe("player control labels and states", () => {
 		for (const button of buttons.getAllByRole("button")) {
 			expect(button.getAttribute("aria-label") ?? button.textContent.trim()).toBeTruthy();
 		}
+	});
+
+	test("hides the picture-in-picture control when the browser cannot offer it", () => {
+		setPictureInPictureSupport(false);
+		const view = render(<PlayerFooter>{null}</PlayerFooter>);
+
+		expect(within(view.container).queryByRole("button", { name: "Picture in picture" })).toBeNull();
 	});
 
 	test("sliders expose their numeric and human-readable values", () => {
@@ -172,5 +196,7 @@ describe("stable keyboard focus", () => {
 });
 
 afterAll(() => {
+	Reflect.deleteProperty(document, "pictureInPictureEnabled");
+	Reflect.deleteProperty(HTMLVideoElement.prototype, "requestPictureInPicture");
 	unregisterDom();
 });

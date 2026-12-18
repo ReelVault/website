@@ -12,7 +12,7 @@ import { frameStepTarget } from "../utils/player-fps";
 import type { SeekStep, TvSeekMode } from "../utils/player-preferences.storage";
 import { resolveSeekTarget, resolveTvSeekTarget } from "../utils/player-seek-step";
 import { nextPlaybackRate } from "../utils/player-speed";
-import { toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
+import { supportsPictureInPicture, toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
 
 interface UsePlayerShortcutsProps {
 	revealControls?: () => void;
@@ -400,6 +400,7 @@ function dispatchPlayerShortcut(
 		// Picture-in-Picture
 		case "p":
 		case "P":
+			if (!supportsPictureInPicture()) break;
 			e.preventDefault();
 			togglePiP(video);
 			break;

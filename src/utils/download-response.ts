@@ -23,16 +23,23 @@ function filenameFromContentDisposition(header: string | null): string | undefin
 	return filename?.length ? filename : undefined;
 }
 
-/** Hands the server's bytes to the browser as a download and revokes the object URL after the click. */
-function saveBlobAsDownload(blob: Blob, filename: string): void {
+/**
+ * Hands bytes to the browser as a download. The anchor must be in the document
+ * while clicked (Firefox ignores detached anchors) and the object URL stays
+ * alive until the next task so the browser can start the download first.
+ */
+export function saveBlobAsDownload(blob: Blob, filename: string): void {
 	const url = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	link.style.display = "none";
+	document.body.append(link);
 	try {
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = filename;
 		link.click();
 	} finally {
-		URL.revokeObjectURL(url);
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 0);
 	}
 }
 

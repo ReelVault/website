@@ -1,6 +1,7 @@
 import type { ImportSystemSettings, MaintenancePreviewResponse, ResetSystemSettings } from "@reelvault/sdk";
 import type { ChangeEvent } from "react";
 import { m } from "@/paraglide/messages";
+import { saveBlobAsDownload } from "@/utils/download-response";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 
@@ -22,12 +23,7 @@ function isSettingsExport(value: unknown): value is ImportSystemSettings {
 export async function downloadSettingsExport(exportSettings: () => Promise<unknown>): Promise<void> {
 	try {
 		const exported = await exportSettings();
-		const url = URL.createObjectURL(new Blob([`${JSON.stringify(exported, null, 2)}\n`], { type: "application/json" }));
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = "reelvault-settings.json";
-		link.click();
-		URL.revokeObjectURL(url);
+		saveBlobAsDownload(new Blob([`${JSON.stringify(exported, null, 2)}\n`], { type: "application/json" }), "reelvault-settings.json");
 	} catch (exportError) {
 		toastError(m.toast_settings_export_error(), exportError);
 	}

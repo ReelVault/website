@@ -120,6 +120,6 @@ export function useSubtitleDownload(mediaFileId: string, onDownloaded: (subtitle
 	});
 }
 
-export function seekPlaybackSession(sessionId: string, position: number) {
-	return reelvault.playbackSessions.seek(sessionId, position);
+export function seekPlaybackSession(sessionId: string, position: number, signal?: AbortSignal) {
+	return reelvault.playbackSessions.seek(sessionId, position, { signal });
 }

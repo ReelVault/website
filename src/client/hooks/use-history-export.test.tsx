@@ -63,6 +63,7 @@ const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObje
 let createdBlobs: Blob[] = [];
 let revokedUrls: string[] = [];
 let clickedLinks: Array<{ href: string; download: string }> = [];
+let connectedAtClick: boolean[] = [];
 let clickSpy: { mockRestore: () => void } | undefined;
 
 beforeAll(() => ensureDom());
@@ -73,6 +74,7 @@ beforeEach(() => {
 	createdBlobs = [];
 	revokedUrls = [];
 	clickedLinks = [];
+	connectedAtClick = [];
 	exportResult = () => Promise.resolve(csvExport);
 
 	Object.defineProperty(URL, "createObjectURL", {
@@ -93,9 +95,13 @@ beforeEach(() => {
 	});
 	clickSpy = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
 		clickedLinks.push({ href: this.href, download: this.download });
+		connectedAtClick.push(this.isConnected);
 	});
 });
-afterEach(() => {
+afterEach(async () => {
+	await new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 	clickSpy?.mockRestore();
 	cleanup();
 });
@@ -122,7 +128,8 @@ describe("watch history export", () => {
 		expect(createdBlobs).toHaveLength(1);
 		expect(createdBlobs[0]?.type).toBe(csvExport.contentType);
 		expect(await bytesOf(createdBlobs[0] as Blob)).toEqual([...csvBytes]);
-		expect(revokedUrls).toEqual(["blob:history-export"]);
+		expect(connectedAtClick).toEqual([true]);
+		await waitFor(() => expect(revokedUrls).toEqual(["blob:history-export"]));
 	});
 
 	test("requests JSON instead of generating it in the browser", async () => {

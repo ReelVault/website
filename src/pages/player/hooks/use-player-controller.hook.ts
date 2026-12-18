@@ -1093,7 +1093,7 @@ export function usePlayerController({
 			}
 
 			try {
-				const response = await seekPlaybackSession(sessionId, targetPosition);
+				const response = await seekPlaybackSession(sessionId, targetPosition, controller.signal);
 				if (isStaleSeekRequest(controller.signal.aborted, requestId, seekRequestIdRef.current)) return;
 
 				streamStartTimeRef.current = response.startTime;

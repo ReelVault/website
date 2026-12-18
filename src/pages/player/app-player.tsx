@@ -258,7 +258,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					ref={setVideoNode}
 					className={cn("absolute inset-0 size-full", aspectModeClass(aspectMode))}
 					playsInline
-					crossOrigin="anonymous"
+					crossOrigin="use-credentials"
 					onClick={surface.onClick}
 					onDoubleClick={surface.onDoubleClick}
 					onPointerDown={touchGestures.onPointerDown}

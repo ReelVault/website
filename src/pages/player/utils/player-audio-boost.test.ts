@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	applyAudioPipeline,
+	applyVolumeToElement,
 	disposeAudioBoost,
 	EQUALIZER_BANDS,
 	getStoredEqualizerConfig,
@@ -8,6 +9,7 @@ import {
 	isEqualizerActive,
 	MAX_PLAYER_VOLUME,
 	saveStoredEqualizerConfig,
+	syncMediaElementSettings,
 } from "@/pages/player/utils/player-audio-boost";
 
 // Deliberate no-op stub shared by the DOM mocks below; none of these
@@ -28,6 +30,106 @@ function recordListener(map: Map<string, Set<unknown>>) {
 function unrecordListener(map: Map<string, Set<unknown>>) {
 	return (type: string, listener: unknown) => {
 		map.get(type)?.delete(listener);
+	};
+}
+
+/** Minimal Web Audio graph that records the gain node's value for volume assertions. */
+function installMockAudioContext() {
+	let gainValue = 1;
+
+	class MockGainNode {
+		gain = {
+			value: 1,
+			setValueAtTime: (val: number) => {
+				gainValue = val;
+				this.gain.value = val;
+			},
+		};
+		connect() {
+			// Graph wiring is not asserted here.
+		}
+		disconnect() {
+			// Graph wiring is not asserted here.
+		}
+	}
+
+	class MockBiquadFilterNode {
+		type = "peaking";
+		frequency = { value: 1000 };
+		Q = { value: 1 };
+		gain = {
+			value: 0,
+			setValueAtTime: (val: number) => {
+				this.gain.value = val;
+			},
+		};
+		connect() {
+			// Graph wiring is not asserted here.
+		}
+		disconnect() {
+			// Graph wiring is not asserted here.
+		}
+	}
+
+	class MockDynamicsCompressorNode {
+		threshold = { value: 0 };
+		knee = { value: 0 };
+		ratio = { value: 0 };
+		attack = { value: 0 };
+		release = { value: 0 };
+		connect() {
+			// Graph wiring is not asserted here.
+		}
+		disconnect() {
+			// Graph wiring is not asserted here.
+		}
+	}
+
+	class MockSourceNode {
+		connect() {
+			// Graph wiring is not asserted here.
+		}
+		disconnect() {
+			// Graph wiring is not asserted here.
+		}
+	}
+
+	class MockAudioContext {
+		currentTime = 0;
+		state = "running";
+		destination = { maxChannelCount: 2, channelCount: 2, channelInterpretation: "speakers" };
+		createMediaElementSource() {
+			return new MockSourceNode();
+		}
+		createGain() {
+			return new MockGainNode();
+		}
+		createBiquadFilter() {
+			return new MockBiquadFilterNode();
+		}
+		createDynamicsCompressor() {
+			return new MockDynamicsCompressorNode();
+		}
+		resume = () => Promise.resolve();
+	}
+
+	const originalWindow = globalThis.window;
+	const originalAudioContext = globalThis.AudioContext;
+
+	globalThis.window = {
+		AudioContext: MockAudioContext as unknown as typeof AudioContext,
+		addEventListener: noop,
+		removeEventListener: noop,
+		localStorage: { getItem: () => null, setItem: noop },
+	} as unknown as Window & typeof globalThis;
+	globalThis.AudioContext = MockAudioContext as unknown as typeof AudioContext;
+
+	return {
+		gainValue: () => gainValue,
+		restore: () => {
+			globalThis.window = originalWindow;
+			globalThis.AudioContext = originalAudioContext;
+		},
 	};
 }
 
@@ -449,6 +551,81 @@ describe("player audio boost & equalizer", () => {
 		} finally {
 			globalThis.window = originalWindow;
 			globalThis.AudioContext = originalAudioContext;
+		}
+	});
+
+	test("falls back to the Web Audio gain when the native video volume setter is ignored", () => {
+		const mockAudio = installMockAudioContext();
+
+		try {
+			const readOnlyVideo = {
+				get volume() {
+					return 1;
+				},
+				set volume(_value: number) {
+					// iOS Safari ignores video.volume assignments.
+				},
+				muted: false,
+				playbackRate: 1,
+				addEventListener: noop,
+				removeEventListener: noop,
+			} as unknown as HTMLVideoElement;
+
+			applyVolumeToElement(readOnlyVideo, 0.5);
+
+			expect(isAudioPipelineActive(readOnlyVideo)).toBe(true);
+			expect(mockAudio.gainValue()).toBe(0.5);
+		} finally {
+			mockAudio.restore();
+		}
+	});
+
+	test("applies stored volume through the Web Audio gain when the native setter is read-only", () => {
+		const mockAudio = installMockAudioContext();
+
+		try {
+			const readOnlyVideo = {
+				get volume() {
+					return 1;
+				},
+				set volume(_value: number) {
+					// iOS Safari ignores video.volume assignments.
+				},
+				muted: false,
+				playbackRate: 1,
+				addEventListener: noop,
+				removeEventListener: noop,
+			} as unknown as HTMLVideoElement;
+
+			syncMediaElementSettings(readOnlyVideo, { volume: 0.4, isMuted: false, playbackRate: 1.25 });
+
+			expect(isAudioPipelineActive(readOnlyVideo)).toBe(true);
+			expect(mockAudio.gainValue()).toBe(0.4);
+			expect(readOnlyVideo.playbackRate).toBe(1.25);
+		} finally {
+			mockAudio.restore();
+		}
+	});
+
+	test("keeps native video.volume when the setter works and no boost or equalizer is active", () => {
+		const mockAudio = installMockAudioContext();
+
+		try {
+			const video = {
+				volume: 1,
+				muted: false,
+				playbackRate: 1,
+				addEventListener: noop,
+				removeEventListener: noop,
+			} as unknown as HTMLVideoElement;
+
+			applyVolumeToElement(video, 0.4);
+
+			expect(isAudioPipelineActive(video)).toBe(false);
+			expect(video.volume).toBe(0.4);
+			expect(mockAudio.gainValue()).toBe(1);
+		} finally {
+			mockAudio.restore();
 		}
 	});
 });

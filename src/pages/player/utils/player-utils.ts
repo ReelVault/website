@@ -80,11 +80,21 @@ export function toggleFullscreen(video?: HTMLVideoElement | null): void {
 	detach(() => document.documentElement.requestFullscreen());
 }
 
-/** Toggle picture-in-picture on a video element. */
+/** Whether the browser exposes the standard Picture-in-Picture API. */
+export function supportsPictureInPicture(): boolean {
+	return (
+		typeof document !== "undefined" &&
+		typeof HTMLVideoElement !== "undefined" &&
+		document.pictureInPictureEnabled &&
+		typeof HTMLVideoElement.prototype.requestPictureInPicture === "function"
+	);
+}
+
+/** Toggle picture-in-picture on a video element when the browser supports it. */
 export function togglePiP(video: HTMLVideoElement): void {
 	if (document.pictureInPictureElement) {
 		detach(() => document.exitPictureInPicture());
-	} else {
+	} else if (supportsPictureInPicture() && typeof video.requestPictureInPicture === "function") {
 		detach(() => video.requestPictureInPicture());
 	}
 }

@@ -27,6 +27,10 @@ interface StallSettings {
 	onQualityChange: (bitrate?: number) => void;
 }
 
+// A stream that stops delivering progress while the player waits cannot spin
+// forever: after this long without timeupdate/progress, surface the error overlay.
+const BUFFERING_WATCHDOG_MS = 30_000;
+
 /**
  * hls.js is large and only HLS playback needs it, so it loads on first player mount. The light build
  * drops alternate audio, subtitle tracks, EME, CMCD and interstitials: the server streams single-variant
@@ -281,7 +285,40 @@ export function useNativeVideoEvents({
 		const video = actionsRef.current.videoRef.current;
 		if (!video) return noopCleanup;
 
+		let bufferingWatchdogActive = false;
+		let bufferingWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
+		const clearBufferingWatchdog = () => {
+			bufferingWatchdogActive = false;
+			if (bufferingWatchdogTimer === null) return;
+
+			clearTimeout(bufferingWatchdogTimer);
+			bufferingWatchdogTimer = null;
+		};
+		const armBufferingWatchdog = () => {
+			if (!bufferingWatchdogActive) return;
+
+			if (bufferingWatchdogTimer !== null) {
+				clearTimeout(bufferingWatchdogTimer);
+				bufferingWatchdogTimer = null;
+			}
+			if (video.paused) return;
+
+			bufferingWatchdogTimer = setTimeout(() => {
+				bufferingWatchdogTimer = null;
+				bufferingWatchdogActive = false;
+				if (video.paused) return;
+
+				actionsRef.current.setIsBuffering(false);
+				actionsRef.current.setPlayerError(true);
+			}, BUFFERING_WATCHDOG_MS);
+		};
+		const startBufferingWatchdog = () => {
+			bufferingWatchdogActive = true;
+			armBufferingWatchdog();
+		};
+
 		const onCanPlay = () => {
+			clearBufferingWatchdog();
 			actionsRef.current.restorePlaybackPosition();
 			// Saved position still pending — keep the loading overlay up and let the
 			// controller's initial resume seek place us at the right spot first,
@@ -322,22 +359,34 @@ export function useNativeVideoEvents({
 		};
 
 		const onPlaying = () => {
+			clearBufferingWatchdog();
 			actionsRef.current.setIsBuffering(false);
 			actionsRef.current.setIsPaused(false);
 		};
 
-		const onWaiting = () => actionsRef.current.setIsBuffering(true);
-		const onStalled = () => actionsRef.current.setIsBuffering(true);
+		const onWaiting = () => {
+			startBufferingWatchdog();
+			actionsRef.current.setIsBuffering(true);
+		};
+		const onStalled = () => {
+			startBufferingWatchdog();
+			actionsRef.current.setIsBuffering(true);
+		};
 		const onPause = () => {
+			clearBufferingWatchdog();
 			actionsRef.current.setIsPaused(true);
 			detach(() => actionsRef.current.syncPlaybackProgress(true));
 		};
-		const onPlay = () => actionsRef.current.setIsPaused(false);
+		const onPlay = () => {
+			armBufferingWatchdog();
+			actionsRef.current.setIsPaused(false);
+		};
 		const onSeeked = () => {
 			detach(() => actionsRef.current.syncPlaybackProgress(true));
 		};
 
 		const onTimeUpdate = () => {
+			armBufferingWatchdog();
 			const position = video.currentTime;
 			// Counters reset only after real progress past the error anchor —
 			// a bare timeupdate between repeated errors must not forgive them.
@@ -351,9 +400,13 @@ export function useNativeVideoEvents({
 		};
 
 		// "progress" fires as the browser downloads more data — ideal for buffer bar
-		const onProgress = () => actionsRef.current.refreshBufferedRanges();
+		const onProgress = () => {
+			armBufferingWatchdog();
+			actionsRef.current.refreshBufferedRanges();
+		};
 
 		const onError = () => {
+			clearBufferingWatchdog();
 			// Native HLS (Safari) has no hls.js recovery layer — retry the playlist
 			// source a bounded number of times, preserving position and play intent;
 			// a persistently bad session escalates like a fatal hls.js error.
@@ -378,7 +431,10 @@ export function useNativeVideoEvents({
 
 			detach(() => actionsRef.current.reconnectAfterSessionExpiry());
 		};
-		const onEnded = () => actionsRef.current.onMediaEnd();
+		const onEnded = () => {
+			clearBufferingWatchdog();
+			actionsRef.current.onMediaEnd();
+		};
 
 		const onVolumeChange = () => {
 			if (video.volume === 1 && (statusRef.current.volume > 1 || isAudioPipelineActive(video))) {
@@ -408,6 +464,7 @@ export function useNativeVideoEvents({
 		video.addEventListener("ratechange", onRateChange);
 
 		return () => {
+			clearBufferingWatchdog();
 			video.removeEventListener("canplay", onCanPlay);
 			video.removeEventListener("playing", onPlaying);
 			video.removeEventListener("waiting", onWaiting);

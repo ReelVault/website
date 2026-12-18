@@ -21,6 +21,7 @@ import { AdminPageHeader, AdminSection, EditorMessage } from "@/pages/admin/admi
 import { m } from "@/paraglide/messages";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { actionReason } from "@/utils/action-utils";
+import { saveBlobAsDownload } from "@/utils/download-response";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { PluginContributionsPanel } from "../components/plugin-contributions-panel";
@@ -149,12 +150,7 @@ export default function AdminPluginSettingsPage() {
 	const handleExport = async () => {
 		try {
 			const exported = await exportConfig();
-			const url = URL.createObjectURL(new Blob([`${JSON.stringify(exported, null, 2)}\n`], { type: "application/json" }));
-			const link = document.createElement("a");
-			link.href = url;
-			link.download = `${pluginId}-config.json`;
-			link.click();
-			URL.revokeObjectURL(url);
+			saveBlobAsDownload(new Blob([`${JSON.stringify(exported, null, 2)}\n`], { type: "application/json" }), `${pluginId}-config.json`);
 		} catch (exportError) {
 			toastError(m.admin_plugins_config_export_failed(), exportError);
 		}

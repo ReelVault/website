@@ -27,7 +27,13 @@ const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, "revokeObje
 let createdBlobs: Blob[] = [];
 let revokedUrls: string[] = [];
 let clickedLinks: Array<{ href: string; download: string }> = [];
+let clickObservations: Array<{ connected: boolean; revokedBeforeClick: number }> = [];
 let clickSpy: { mockRestore: () => void } | undefined;
+
+const nextTask = () =>
+	new Promise<void>((resolve) => {
+		setTimeout(resolve, 0);
+	});
 
 function responseWith(body: string, headers: Record<string, string> = {}, status = 200): Response {
 	return new Response(body, { status, headers });
@@ -40,6 +46,7 @@ beforeEach(() => {
 	createdBlobs = [];
 	revokedUrls = [];
 	clickedLinks = [];
+	clickObservations = [];
 
 	Object.defineProperty(URL, "createObjectURL", {
 		configurable: true,
@@ -59,9 +66,11 @@ beforeEach(() => {
 	});
 	clickSpy = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
 		clickedLinks.push({ href: this.href, download: this.download });
+		clickObservations.push({ connected: this.isConnected, revokedBeforeClick: revokedUrls.length });
 	});
 });
-afterEach(() => {
+afterEach(async () => {
+	await nextTask();
 	clickSpy?.mockRestore();
 });
 registerDomSuite(() => {
@@ -90,6 +99,9 @@ describe("downloadResponse", () => {
 		expect(createdBlobs).toHaveLength(1);
 		expect(createdBlobs[0]?.type).toBe("text/csv; charset=utf-8");
 		expect(await createdBlobs[0]?.text()).toBe("a,b\n1,2\n");
+		expect(clickObservations).toEqual([{ connected: true, revokedBeforeClick: 0 }]);
+		expect(revokedUrls).toEqual([]);
+		await nextTask();
 		expect(revokedUrls).toEqual(["blob:download"]);
 		expect(toastErrors).toEqual([]);
 	});

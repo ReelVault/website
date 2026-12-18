@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type Hls from "hls.js";
 import type { RefObject } from "react";
-import { useControlsVisibility, useHlsMediaInitialization } from "@/pages/player/hooks/use-app-player-sections.hook";
+import { useControlsVisibility, useHlsMediaInitialization, useNativeVideoEvents } from "@/pages/player/hooks/use-app-player-sections.hook";
 import type { PlayerActionsValue } from "@/pages/player/player-context";
 import { createHlsRecoveryState } from "@/pages/player/utils/hls-recovery-policy";
 import { ensureDom } from "@/test-utils/register-dom";
@@ -190,5 +190,105 @@ describe("hls media initialization lifecycle", () => {
 
 		expect(FakeHls.instances[1]?.destroyed).toBe(true);
 		expect(hlsRef.current).toBeNull();
+	});
+});
+
+function createNativeVideoHarness() {
+	const listeners = new Map<string, Set<() => void>>();
+	const video = {
+		paused: false,
+		currentTime: 0,
+		volume: 1,
+		muted: false,
+		playbackRate: 1,
+		addEventListener: (type: string, listener: () => void) => {
+			const registered = listeners.get(type) ?? new Set<() => void>();
+			registered.add(listener);
+			listeners.set(type, registered);
+		},
+		removeEventListener: (type: string, listener: () => void) => {
+			listeners.get(type)?.delete(listener);
+		},
+	};
+	const dispatch = (type: string) => {
+		for (const listener of listeners.get(type) ?? []) listener();
+	};
+	const actions = {
+		videoRef: { current: video as unknown as HTMLVideoElement },
+		hlsRef: { current: null },
+		setCanPlay: mock((_canPlay: boolean) => undefined),
+		restorePlaybackPosition: mock(() => undefined),
+		isPlaybackHeld: () => false,
+		setIsBuffering: mock((_isBuffering: boolean) => undefined),
+		setIsPaused: mock((_isPaused: boolean) => undefined),
+		setPlayerError: mock((_error: boolean) => undefined),
+		updatePlaybackTime: mock((_time: number) => undefined),
+		refreshBufferedRanges: mock(() => undefined),
+		syncPlaybackProgress: mock(() => Promise.resolve()),
+		onMediaEnd: mock(() => undefined),
+		setVolume: mock((_volume: number) => undefined),
+		setMuted: mock((_muted: boolean) => undefined),
+		setPlaybackRate: mock((_rate: number) => undefined),
+		handleSessionTerminated: mock(() => undefined),
+		reconnectAfterSessionExpiry: mock(() => Promise.resolve()),
+	} as unknown as PlayerActionsValue;
+	const actionsRef: RefObject<PlayerActionsValue> = { current: actions };
+	const statusRef: RefObject<{ volume: number }> = { current: { volume: 1 } };
+	const hlsRecoveryStateRef = { current: createHlsRecoveryState() };
+	const wasPlayingBeforeReloadRef = { current: false };
+
+	renderHook(() => useNativeVideoEvents({ actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef }));
+
+	return { actions, dispatch };
+}
+
+const WATCHDOG_MS = 30_000;
+
+describe("player buffering watchdog", () => {
+	test("a stalled stream that makes no progress surfaces the playback error and stops buffering", () => {
+		const { actions, dispatch } = createNativeVideoHarness();
+
+		act(() => dispatch("waiting"));
+		expect(actions.setIsBuffering).toHaveBeenLastCalledWith(true);
+		const watchdog = timers.find((timer) => timer.ms === WATCHDOG_MS);
+		if (!watchdog) throw new Error("no buffering watchdog armed");
+
+		act(() => watchdog.fn());
+
+		expect(actions.setPlayerError).toHaveBeenCalledWith(true);
+		expect(actions.setIsBuffering).toHaveBeenLastCalledWith(false);
+	});
+
+	test("download or playhead progress postpones the watchdog while the stream is still buffering", () => {
+		const { actions, dispatch } = createNativeVideoHarness();
+
+		act(() => dispatch("waiting"));
+		const firstTimer = timers.find((timer) => timer.ms === WATCHDOG_MS);
+		if (!firstTimer) throw new Error("no buffering watchdog armed");
+
+		act(() => dispatch("progress"));
+		const timersAfterProgress = timers.filter((timer) => timer.ms === WATCHDOG_MS);
+		expect(timersAfterProgress).toHaveLength(1);
+		expect(timersAfterProgress[0]).not.toBe(firstTimer);
+		expect(actions.setPlayerError).not.toHaveBeenCalled();
+
+		act(() => dispatch("timeupdate"));
+		const resetTimer = timers.find((timer) => timer.ms === WATCHDOG_MS);
+		if (!resetTimer) throw new Error("no buffering watchdog armed");
+
+		act(() => resetTimer.fn());
+		expect(actions.setPlayerError).toHaveBeenCalledWith(true);
+	});
+
+	test("playback resuming clears the watchdog so normal playback never errors", () => {
+		const { actions, dispatch } = createNativeVideoHarness();
+
+		act(() => dispatch("waiting"));
+		expect(timers.some((timer) => timer.ms === WATCHDOG_MS)).toBe(true);
+
+		act(() => dispatch("playing"));
+
+		expect(timers.some((timer) => timer.ms === WATCHDOG_MS)).toBe(false);
+		expect(actions.setPlayerError).not.toHaveBeenCalled();
 	});
 });
