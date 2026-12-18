@@ -22,7 +22,7 @@ concurrency:
 
 permissions:
   contents: read
-  checks: read
+  actions: read
 
 env:
   LEFTHOOK: "0" # skip git hooks installed by the `prepare` script
@@ -44,12 +44,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          check_name="Code quality and tests"
           deadline=$(( $(date +%s) + 1800 ))
           while true; do
+            # Only the push run of the CI Pipeline workflow on this exact commit counts.
+            # Scheduled nightly runs share the commit and must not block the release.
             runs="$(gh api --paginate \
-              "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
-              --jq ".check_runs[] | select(.name == \"$check_name\") | [.status, (.conclusion // \"\")] | @tsv")"
+              "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=100" \
+              --jq '.workflow_runs[] | [.status, (.conclusion // "")] | @tsv')"
             if [ -z "$runs" ]; then
               echo "No CI result for this commit — running the checks as a fallback."
               echo "decision=missing" >> "$GITHUB_OUTPUT"
@@ -123,6 +124,11 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: ${{ runner.os }}-bun-
 
+      # The alignment script imports the API contract, which imports the SDK, so the
+      # dependencies must be installed before it runs.
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
       # The input, else the tag, else package.json — and whichever it is must be semver and match package.json.
       - name: Resolve release version
         id: version
@@ -151,9 +157,6 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: bun scripts/check-release-alignment.ts "$VERSION"
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
 
       - name: Build release artifacts
         env:
