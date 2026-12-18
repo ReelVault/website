@@ -48,6 +48,24 @@ describe("admin create-user form", () => {
 		});
 	});
 
+	test("trims a padded e-mail at the form boundary before validating and submitting", async () => {
+		const onCreate = mock<(body: unknown) => Promise<boolean>>(() => Promise.resolve(true));
+		const view = render(<CreateUserForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);
+
+		fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });
+		fireEvent.change(view.getByLabelText("E-mail"), { target: { value: "  ada@example.com  " } });
+		fireEvent.change(view.getByLabelText("Password"), { target: { value: "correct-horse" } });
+		fireEvent.click(view.getByRole("button", { name: "Create account" }));
+
+		await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+		expect(onCreate).toHaveBeenCalledWith({
+			name: "Ada Lovelace",
+			email: "ada@example.com",
+			password: "correct-horse",
+			role: "user",
+		});
+	});
+
 	test("blocks an empty submit and shows inline validation", async () => {
 		const onCreate = mock<(body: unknown) => Promise<boolean>>(() => Promise.resolve(true));
 		const view = render(<CreateUserForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);
@@ -69,6 +87,22 @@ describe("admin create-user form", () => {
 
 		fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });
 		fireEvent.change(email, { target: { value: "not-an-email" } });
+		fireEvent.change(view.getByLabelText("Password"), { target: { value: "correct-horse" } });
+		fireEvent.blur(email);
+
+		expect(email.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("create-user-email-error")?.textContent).toBe("Enter a valid e-mail address.");
+		expect((view.getByRole("button", { name: "Create account" }) as HTMLButtonElement).disabled).toBe(true);
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
+	test("rejects an e-mail format the server contract refuses, such as a single-label domain", () => {
+		const onCreate = mock<(body: unknown) => Promise<boolean>>(() => Promise.resolve(true));
+		const view = render(<CreateUserForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);
+		const email = view.getByLabelText("E-mail") as HTMLInputElement;
+
+		fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });
+		fireEvent.change(email, { target: { value: "ada@localhost" } });
 		fireEvent.change(view.getByLabelText("Password"), { target: { value: "correct-horse" } });
 		fireEvent.blur(email);
 

@@ -1,5 +1,5 @@
 import type { AdminCreateUser } from "@reelvault/sdk";
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
+import { isValidEmail, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
 import { useForm } from "@tanstack/react-form";
 import { cn } from "cn";
 import { Check, CircleAlert, KeyRound, ShieldCheck, UserPlus, UserRound } from "lucide-react";
@@ -17,7 +17,6 @@ import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { isValidEmailAddress } from "@/utils/form-utils";
 
 interface CreateUserFormValues {
 	name: string;
@@ -32,9 +31,12 @@ const EMPTY_VALUES: CreateUserFormValues = { name: "", email: "", password: "", 
 
 function validate(values: CreateUserFormValues): FieldErrors {
 	const errors: FieldErrors = {};
+	// The server's e-mail contract does not trim, so the form trims at its boundary
+	// before validating and submitting the address.
+	const email = values.email.trim();
 	if (!values.name.trim()) errors.name = m.admin_users_form_name_required();
-	if (!values.email.trim()) errors.email = m.admin_users_form_email_required();
-	else if (!isValidEmailAddress(values.email)) errors.email = m.form_validation_email();
+	if (!email) errors.email = m.admin_users_form_email_required();
+	else if (!isValidEmail(email)) errors.email = m.form_validation_email();
 	if (values.password.length < PASSWORD_MIN_LENGTH) errors.password = m.admin_users_form_password_required();
 
 	return errors;
@@ -44,7 +46,7 @@ function CreateUserSummary({ values }: { values: CreateUserFormValues }) {
 	const ready = Object.keys(validate(values)).length === 0;
 	const checks = [
 		{ label: m.admin_users_form_name_required(), ok: values.name.trim().length > 0 },
-		{ label: m.admin_users_form_email_required(), ok: isValidEmailAddress(values.email) },
+		{ label: m.admin_users_form_email_required(), ok: isValidEmail(values.email.trim()) },
 		{ label: m.admin_users_form_password_required(), ok: values.password.length >= PASSWORD_MIN_LENGTH },
 	];
 
