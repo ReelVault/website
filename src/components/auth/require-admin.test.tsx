@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
-import type { MePermissions, Permission } from "@reelvault/sdk";
+import type { AccountRole, MePermissions, Permission } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Viewer } from "@/client/hooks/use-viewer";
@@ -46,7 +46,7 @@ await mock.module("@/components/loading-screen", () => ({
 
 const { RequireAdmin } = await import("@/components/auth/require-admin");
 
-function viewerFor(role: string, permissions: Permission[]): Viewer {
+function viewerFor(role: AccountRole, permissions: Permission[]): Viewer {
 	return {
 		server: {
 			version: "1.4.0",

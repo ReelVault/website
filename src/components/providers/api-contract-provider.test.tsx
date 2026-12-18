@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { AdminUpdateInstallResponse, MaintenancePreviewResponse } from "@reelvault/sdk";
+import type { AccountRole, AdminUpdateInstallResponse, MaintenancePreviewResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -38,7 +38,7 @@ const WEB_PREVIEW: MaintenancePreviewResponse = {
 const WEB_INSTALL: AdminUpdateInstallResponse = { started: true, target: "web", version: "1.5.0" };
 
 /** A viewer whose server speaks `apiContractVersion` and refuses pages older than `minWebVersion`. */
-function viewerWith(apiContractVersion: string, minWebVersion = "1.6.0", role = "user"): Viewer {
+function viewerWith(apiContractVersion: string, minWebVersion = "1.6.0", role: AccountRole = "user"): Viewer {
 	const base = viewerFixture();
 
 	return {

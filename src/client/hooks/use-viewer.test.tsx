@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import type { Permission, ServerCapabilities } from "@reelvault/sdk";
+import type { AccountRole, Permission, ServerCapabilities } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -32,7 +32,7 @@ const {
 } = await import("@/client/hooks/use-viewer");
 const { authKeys, viewerKeys } = await import("@/client/utils/query-keys");
 
-function viewerFor(role: string, permissions: Permission[], capabilities: ServerCapabilities = DISABLED_CAPABILITIES): Viewer {
+function viewerFor(role: AccountRole, permissions: Permission[], capabilities: ServerCapabilities = DISABLED_CAPABILITIES): Viewer {
 	return {
 		server: {
 			version: "1.4.0",
