@@ -9,6 +9,12 @@
 const CAST_SENDER_SCRIPT_SOURCE = "https://www.gstatic.com";
 const HSTS_MAX_AGE_SECONDS = 31_536_000;
 const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
+/**
+ * Search engines and AI crawlers must not index the self-hosted UI: it is
+ * reachable by its exact address only. index.html carries the same directives
+ * in its robots meta tag and public/robots.txt disallows every crawler.
+ */
+export const NOINDEX_DIRECTIVES = "noindex, nofollow, noarchive, nosnippet, noimageindex";
 
 const WEB_UI_CSP = [
 	"default-src 'self'",
@@ -76,7 +82,19 @@ export function devSecurityHeaders(apiOrigin: string): Record<string, string> {
 		"X-Frame-Options": "DENY",
 		"Referrer-Policy": "no-referrer",
 		"Permissions-Policy": PERMISSIONS_POLICY,
+		"X-Robots-Tag": NOINDEX_DIRECTIVES,
 	};
+}
+
+/**
+ * Adds the no-index header to a response that does not go through the SPA
+ * headers: proxied API replies and the server's own error responses.
+ */
+export function withNoIndexHeader(response: Response): Response {
+	const headers = new Headers(response.headers);
+	headers.set("X-Robots-Tag", NOINDEX_DIRECTIVES);
+
+	return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 /** Adds the SPA security headers to a response served by `server.ts`. */
@@ -87,6 +105,7 @@ export function withSpaSecurityHeaders(request: Request, response: Response, own
 	headers.set("X-Frame-Options", "DENY");
 	headers.set("Referrer-Policy", "no-referrer");
 	headers.set("Permissions-Policy", PERMISSIONS_POLICY);
+	headers.set("X-Robots-Tag", NOINDEX_DIRECTIVES);
 	if (isHttpsRequest(request, ownProtocol)) {
 		headers.set("Strict-Transport-Security", `max-age=${HSTS_MAX_AGE_SECONDS}`);
 	}

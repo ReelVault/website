@@ -1,6 +1,6 @@
 import path from "node:path";
 import { proxyToApi } from "./server-proxy";
-import { withSpaSecurityHeaders } from "./server-security";
+import { withNoIndexHeader, withSpaSecurityHeaders } from "./server-security";
 import { EVENTS_WS_PATH, eventsWebSocketHandlers, isWebSocketUpgrade, proxyWebSocketUpgrade, type WsProxySocket } from "./server-ws-proxy";
 
 /** Reads an env var, treating unset and empty the same, with a fallback. */
@@ -247,7 +247,7 @@ Bun.serve<WsProxySocket>({
 		try {
 			url = new URL(req.url);
 		} catch {
-			return new Response("Bad Request", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+			return withNoIndexHeader(new Response("Bad Request", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
 		}
 
 		if (API_PROXY_TARGET && url.pathname === EVENTS_WS_PATH && isWebSocketUpgrade(req)) {
@@ -256,11 +256,13 @@ Bun.serve<WsProxySocket>({
 			// (see server-ws-proxy.ts); everything else uses the HTTP proxy below.
 			const upgraded = proxyWebSocketUpgrade(req, server, API_PROXY_TARGET, server.requestIP(req)?.address);
 
-			return upgraded ? undefined : new Response("Bad Gateway", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+			return upgraded
+				? undefined
+				: withNoIndexHeader(new Response("Bad Gateway", { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
 		}
 
 		if (API_PROXY_TARGET && (url.pathname.startsWith("/api") || url.pathname.startsWith("/v1"))) {
-			return proxyToApi(req, url, API_PROXY_TARGET, server.requestIP(req)?.address);
+			return withNoIndexHeader(await proxyToApi(req, url, API_PROXY_TARGET, server.requestIP(req)?.address));
 		}
 
 		const response = await serveSpa(req, url);
