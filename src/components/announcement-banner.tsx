@@ -16,9 +16,9 @@ const LEVEL_LABEL: Record<AnnouncementLevel, () => string> = {
 };
 
 const LEVEL_CLASS: Record<AnnouncementLevel, string> = {
-	info: "border-info/30 bg-info/10 text-info-foreground",
-	warning: "border-warning/40 bg-warning/15 text-warning-foreground",
-	critical: "border-destructive/50 bg-destructive/15 text-destructive-foreground",
+	info: "border-info/30 bg-info/10 text-foreground",
+	warning: "border-warning/40 bg-warning/15 text-foreground",
+	critical: "border-destructive/50 bg-destructive/15 text-foreground",
 };
 
 /**

@@ -7,6 +7,11 @@ export default defineConfig({
 	reporter: [["list"], ["html", { open: "never" }]],
 	use: {
 		baseURL: "http://localhost:3000",
+		// The dev server sends a strict CSP that blocks the eval-based schema
+		// compilation some dependencies do when Vite serves them unbundled.
+		// CSP has its own unit tests (server-security.test.ts); the browser suite
+		// is here for app behavior, so it bypasses the policy.
+		bypassCSP: true,
 		trace: "on-first-retry",
 		screenshot: "only-on-failure",
 	},

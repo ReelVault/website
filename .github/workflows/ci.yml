@@ -77,6 +77,60 @@ jobs:
       - name: Production build
         run: bun run build
 
+  # The Playwright browser suite (e2e/): the app against a mocked /v1 API.
+  # Part of quality-gate, so a broken core flow blocks the release gate.
+  e2e:
+    name: E2E (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Cache node_modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-${{ runner.arch }}-node_modules-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-node_modules-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate route tree and i18n runtime
+        run: bun run generate-routes && bun run i18n
+
+      - name: Install Playwright Chromium
+        run: bunx playwright install --with-deps chromium
+
+      # The player spec generates its HLS clip with ffmpeg (VP9 + Opus, the
+      # codecs Chromium decodes without the proprietary H.264 build).
+      - name: Install the HLS fixture encoder
+        run: |
+          if command -v ffmpeg >/dev/null; then exit 0; fi
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Run the browser suite
+        run: bun run test:e2e
+
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
   # Eight shards, filled by the per-file times main records on every full run. The
   # whole suite takes 19s on a 16-core machine; a 4-core runner is 4x slower, so
   # fewer shards would push one shard over the 30s budget (real runs: 13s p50 at
@@ -133,6 +187,7 @@ jobs:
           set -euo pipefail
           if [ -f test-timings.json ]; then cp test-timings.json shard-timings.json; else printf '{"version":1,"files":{}}\n' > shard-timings.json; fi
           start=$(date +%s)
+          # e2e/** belongs to Playwright (`test:e2e`, run by the e2e job): bun would execute the spec with the wrong runner.
           bun test --parallel --shard="$SHARD/$SHARDS" --timings=shard-timings.json --update-timings --path-ignore-patterns=src/paraglide/** --path-ignore-patterns=e2e/**
           elapsed=$(( $(date +%s) - start ))
           if [ "$elapsed" -gt 30 ]; then
@@ -189,7 +244,7 @@ jobs:
   # passed, so branch protection rules referencing it keep working.
   quality-gate:
     name: Code quality and tests
-    needs: [checks, tests, test-timings]
+    needs: [checks, e2e, tests, test-timings]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -197,11 +252,13 @@ jobs:
       - name: Verify all quality checks passed
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
           TESTS_RESULT: ${{ needs.tests.result }}
           TIMINGS_RESULT: ${{ needs.test-timings.result }}
         run: |
           set -euo pipefail
           test "$CHECKS_RESULT" = "success"
+          test "$E2E_RESULT" = "success"
           test "$TESTS_RESULT" = "success"
           test "$TIMINGS_RESULT" = "success"
 
@@ -238,4 +295,5 @@ jobs:
         run: bun run generate-routes && bun run i18n
 
       - name: Run the suite in random order
+        # e2e/** belongs to Playwright (`test:e2e`, run by the e2e job): bun would execute the spec with the wrong runner.
         run: bun test --parallel --randomize --path-ignore-patterns=src/paraglide/** --path-ignore-patterns=e2e/**
