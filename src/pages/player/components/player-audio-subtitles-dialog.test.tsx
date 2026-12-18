@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -120,5 +121,13 @@ describe("player audio/subtitles dialog track selection", () => {
 		const view = render(<PlayerAudioSubtitlesDialog open onOpenChange={mock()} />);
 
 		await waitFor(() => expect(view.getByText("Loading…")).toBeTruthy());
+	});
+
+	test("styling section headings sit at h3 under the dialog title, not h4", async () => {
+		const view = render(<PlayerAudioSubtitlesDialog open onOpenChange={mock()} />);
+
+		fireEvent.click(await view.findByRole("tab", { name: m.player_style_position_tab() }));
+		await waitFor(() => expect(view.getByRole("heading", { level: 3, name: m.player_size() })).toBeTruthy());
+		expect(view.queryByRole("heading", { level: 4 })).toBeNull();
 	});
 });

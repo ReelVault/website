@@ -111,8 +111,39 @@ describe("chapter list opening", () => {
 			]);
 			// currentTime 20 puts chapter 1 active: exactly that row is scrolled into view, once.
 			expect(scrolledTo.filter((label) => label.startsWith("Jump to chapter"))).toEqual(["Jump to chapter 1: One, 00:00 – 01:30"]);
+			expect(document.querySelector('[data-slot="drawer-popup"]')?.className).toContain("env(safe-area-inset-left)");
 			view.unmount();
 		} finally {
+			if (originalScrollIntoView) Element.prototype.scrollIntoView = originalScrollIntoView;
+		}
+	});
+
+	test("scrolls instantly when the user prefers reduced motion", async () => {
+		const originalMatchMedia = window.matchMedia;
+		const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView")?.value as
+			| typeof Element.prototype.scrollIntoView
+			| undefined;
+		const behaviors: Array<ScrollBehavior | undefined> = [];
+		window.matchMedia = (query: string) => {
+			const list = originalMatchMedia.call(window, query);
+			Object.defineProperty(list, "matches", {
+				configurable: true,
+				value: query === "(prefers-reduced-motion: reduce)",
+			});
+
+			return list;
+		};
+		Element.prototype.scrollIntoView = (arg?: boolean | ScrollIntoViewOptions) => {
+			if (typeof arg === "object") behaviors.push(arg.behavior);
+		};
+		try {
+			const view = await openChapters();
+
+			expect(behaviors).toContain("auto");
+			expect(behaviors).not.toContain("smooth");
+			view.unmount();
+		} finally {
+			window.matchMedia = originalMatchMedia;
 			if (originalScrollIntoView) Element.prototype.scrollIntoView = originalScrollIntoView;
 		}
 	});

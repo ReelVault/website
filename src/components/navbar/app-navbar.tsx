@@ -51,7 +51,7 @@ export function AppNavbar() {
 									to={href}
 									preloadDelay={250}
 									className="flex min-h-12 max-w-24 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
-									activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
+									activeProps={{ className: NAVBAR_ACTIVE_CLASS, "aria-current": "page" }}
 									inactiveProps={{ className: "text-foreground/80 hover:bg-muted/40 hover:text-foreground" }}
 									activeOptions={{ includeSearch: false }}
 								>

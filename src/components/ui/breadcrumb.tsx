@@ -39,17 +39,8 @@ function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProp
 	});
 }
 
-function BreadcrumbPage({ className, ...props }: React.ComponentProps<"a">) {
-	return (
-		<a
-			data-slot="breadcrumb-page"
-			role="link"
-			aria-disabled="true"
-			aria-current="page"
-			className={cn("text-foreground font-normal", className)}
-			{...props}
-		/>
-	);
+function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
+	return <span data-slot="breadcrumb-page" aria-current="page" className={cn("text-foreground font-normal", className)} {...props} />;
 }
 
 function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">) {

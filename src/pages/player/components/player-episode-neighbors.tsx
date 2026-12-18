@@ -41,7 +41,7 @@ export function PlayerEpisodeNeighbors() {
 
 	return (
 		<div className="border-border/60 flex flex-col gap-2 border-t pt-2">
-			<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_play_from_here()}</span>
+			<span className="text-primary text-[0.625rem] font-black tracking-wider uppercase">{m.player_play_from_here()}</span>
 			<div className="flex items-center gap-2">
 				<Button
 					type="button"

@@ -109,4 +109,17 @@ describe("dashboard hero warm failure", () => {
 		expect(view.getByTestId("hero-empty")).toBeTruthy();
 		expect(view.getByRole("status").textContent).toBe(m.components_states_refresh_failed());
 	});
+
+	test("a cold error still exposes the dashboard h1", () => {
+		heroQuery = {
+			data: undefined,
+			isPending: false,
+			isError: true,
+			error: new Error("offline"),
+			refetch: () => Promise.resolve(),
+		};
+		const view = render(<DashboardHero />);
+
+		expect(view.getByRole("heading", { level: 1, name: m.navbar_dashboard() })).toBeTruthy();
+	});
 });

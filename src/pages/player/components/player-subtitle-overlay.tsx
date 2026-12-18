@@ -138,12 +138,7 @@ export function PlayerSubtitleOverlay({ controlsVisible }: { controlsVisible: bo
 	if (activeCues.length === 0) return null;
 
 	return (
-		<div
-			className="pointer-events-none absolute inset-0 z-15 select-none"
-			style={subtitleOverlayStyle(subtitleScale)}
-			aria-live="polite"
-			aria-atomic="true"
-		>
+		<div className="pointer-events-none absolute inset-0 z-15 select-none" style={subtitleOverlayStyle(subtitleScale)}>
 			{buckets.top.length > 0 && (
 				<div className="absolute inset-x-0 top-16 flex flex-col items-center gap-1.5 px-8 transition-opacity duration-200">
 					{buckets.top.map((cue) => (

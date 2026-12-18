@@ -78,11 +78,15 @@ export function Top10Row() {
 				// Each item is the numeral room plus a poster (cell = 1.48 poster widths, see top10-rank), so the
 				// posters come out close to the size of a poster-shelf card at each breakpoint.
 				<PosterCarousel>
-					{top10Query.data.items.map(({ rank, plays, metadata }) => {
+					{top10Query.data.items.map(({ rank, plays, metadata }, index) => {
 						const playLabel = m.web_top10_plays({ count: plays });
 
 						return (
-							<CarouselItem key={metadata.id} className={TOP10_ITEM_CLASS}>
+							<CarouselItem
+								key={metadata.id}
+								aria-label={m.common_slide_position({ current: index + 1, total: top10Query.data.items.length })}
+								className={TOP10_ITEM_CLASS}
+							>
 								<div className="group/rank @container relative">
 									<Top10Rank rank={rank} />
 									{/* The numeral room is 48 of the cell's 148 units (32.43%); the poster takes the other 100. */}

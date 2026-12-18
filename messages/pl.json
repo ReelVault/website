@@ -6445,5 +6445,8 @@
 	"admin_settings_label_discovery_port": "Port wykrywania",
 	"admin_settings_discovery_port_description": "Port UDP wykrywania w sieci LAN. Działa po ponownym uruchomieniu.",
 	"admin_settings_label_push_enabled": "Powiadomienia push",
-	"admin_settings_push_enabled_description": "Pozwól aplikacjom na telefonach zarejestrować się do powiadomień push."
+	"admin_settings_push_enabled_description": "Pozwól aplikacjom na telefonach zarejestrować się do powiadomień push.",
+	"common_carousel": "Karuzela",
+	"common_slide_position": "Slajd {current} z {total}",
+	"player_video_player_label": "Odtwarzacz wideo: {title}"
 }

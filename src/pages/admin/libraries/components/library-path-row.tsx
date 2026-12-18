@@ -29,7 +29,7 @@ export function LibraryPathRow({ libraryId, path, isPathScanning, health, onPath
 		<div className="border-border/70 bg-muted/20 hover:bg-muted/40 flex flex-col gap-2 rounded-lg border p-3 transition-colors sm:flex-row sm:items-center sm:justify-between">
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-2">
-					<p className="text-foreground truncate font-mono text-xs font-medium sm:text-[13px]" title={path.path}>
+					<p className="text-foreground truncate font-mono text-xs font-medium sm:text-[0.8125rem]" title={path.path}>
 						{path.path}
 					</p>
 					<button

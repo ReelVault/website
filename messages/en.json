@@ -6383,5 +6383,8 @@
 	"admin_settings_label_discovery_port": "Discovery port",
 	"admin_settings_discovery_port_description": "UDP port for LAN discovery. Applies after a restart.",
 	"admin_settings_label_push_enabled": "Push notifications",
-	"admin_settings_push_enabled_description": "Allow phone apps to register for push notifications."
+	"admin_settings_push_enabled_description": "Allow phone apps to register for push notifications.",
+	"common_carousel": "Carousel",
+	"common_slide_position": "Slide {current} of {total}",
+	"player_video_player_label": "Video player: {title}"
 }

@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowLeft, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -24,11 +24,13 @@ export function PreferenceSelect({
 	ariaLabel?: string;
 	descriptionId?: string;
 }) {
+	const triggerId = useId();
+
 	return (
 		<Field className="min-w-0 gap-2">
-			<FieldLabel>{label}</FieldLabel>
+			<FieldLabel htmlFor={triggerId}>{label}</FieldLabel>
 			<Select value={value} onValueChange={(nextValue) => nextValue !== null && onChange(nextValue)}>
-				<SelectTrigger aria-label={ariaLabel} aria-describedby={descriptionId} className="max-w-full">
+				<SelectTrigger id={triggerId} aria-label={ariaLabel} aria-describedby={descriptionId} className="max-w-full">
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>

@@ -41,11 +41,15 @@ export function DiscoverRow({ title, description, items, isLoading, captions, re
 		<section aria-labelledby={headingId} className="flex flex-col gap-7">
 			<SectionHeading id={headingId} title={title} description={description} />
 			<PosterCarousel>
-				{items.map((item) => {
+				{items.map((item, index) => {
 					const reason = reasons?.get(item.id);
 
 					return (
-						<CarouselItem key={item.id} className={ROW_ITEM_CLASS}>
+						<CarouselItem
+							key={item.id}
+							aria-label={m.common_slide_position({ current: index + 1, total: items.length })}
+							className={ROW_ITEM_CLASS}
+						>
 							<LazyRender minHeight={320} rootMargin="350px 0px">
 								{() => (
 									<div className="flex min-w-0 flex-col gap-1">

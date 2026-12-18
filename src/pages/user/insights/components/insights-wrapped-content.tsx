@@ -137,7 +137,7 @@ export function InsightsWrappedContent({ year }: { year: number }) {
 	};
 
 	return (
-		<DialogContent size="4xl" mobile="panel" className="flex h-[88vh] max-h-205 w-[95vw] flex-col overflow-hidden p-0 lg:max-w-5xl">
+		<DialogContent size="4xl" mobile="panel" className="flex h-[88dvh] max-h-205 w-[95vw] flex-col overflow-hidden p-0 lg:max-w-5xl">
 			<WrappedProgressBar slideIndex={slideIndex} onSelectSlide={setSlideIndex} />
 
 			<DialogHeader className="relative z-20 flex flex-row items-center justify-between">

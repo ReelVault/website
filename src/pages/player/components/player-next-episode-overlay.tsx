@@ -109,7 +109,7 @@ export function PlayerNextEpisodeOverlay() {
 		>
 			<div className="border-border/80 bg-background/90 flex flex-col gap-3 rounded-2xl border p-4 shadow-2xl">
 				<div className="flex items-center justify-between gap-2">
-					<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_next_episode()}</span>
+					<span className="text-primary text-[0.625rem] font-black tracking-wider uppercase">{m.player_next_episode()}</span>
 					<button
 						type="button"
 						onClick={() => setIsNextEpisodeDismissed(true)}
@@ -137,7 +137,7 @@ export function PlayerNextEpisodeOverlay() {
 
 				{shouldShowUpNextQueue(upNextQuery, upNext) && (
 					<div className="border-border/60 flex flex-col gap-1 border-t pt-2">
-						<span className="text-primary text-[10px] font-black tracking-wider uppercase">{m.player_up_next_queue()}</span>
+						<span className="text-primary text-[0.625rem] font-black tracking-wider uppercase">{m.player_up_next_queue()}</span>
 						{upNext.length === 0 ? (
 							<p className="text-muted-foreground text-xs" data-testid="up-next-empty">
 								{m.player_up_next_empty()}
@@ -157,7 +157,7 @@ export function PlayerNextEpisodeOverlay() {
 										aria-label={`${label} — ${episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}`}
 									>
 										<span className="text-foreground line-clamp-1 text-xs font-medium">{label}</span>
-										<span className="text-muted-foreground shrink-0 text-[10px] uppercase">
+										<span className="text-muted-foreground shrink-0 text-[0.625rem] uppercase">
 											{episode.available ? upNextReasonLabel(episode.reason) : m.player_up_next_unavailable()}
 										</span>
 									</button>

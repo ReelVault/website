@@ -27,9 +27,10 @@ function TableRow({ className, ...props }: ComponentProps<"tr">) {
 	);
 }
 
-function TableHead({ className, ...props }: ComponentProps<"th">) {
+function TableHead({ className, scope = "col", ...props }: ComponentProps<"th">) {
 	return (
 		<th
+			scope={scope}
 			data-slot="table-head"
 			className={cn(
 				"text-muted-foreground h-10 px-2 text-left align-middle text-xs font-medium whitespace-nowrap has-[[role=checkbox]]:pr-0",

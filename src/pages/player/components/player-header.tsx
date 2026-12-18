@@ -59,9 +59,9 @@ export function PlayerHeader() {
 			</div>
 
 			<div className="flex flex-col items-center text-center">
-				<span className="text-primary/80 text-[10px] font-black tracking-[0.3em] uppercase">{topLabel}</span>
+				<span className="text-primary/80 text-[0.625rem] font-black tracking-[0.3em] uppercase">{topLabel}</span>
 				{info.queue && (
-					<span data-testid="player-queue-position" aria-live="polite" className="text-muted-foreground text-[10px] font-medium">
+					<span data-testid="player-queue-position" aria-live="polite" className="text-muted-foreground text-[0.625rem] font-medium">
 						{m.player_queue_position({ position: info.queue.position, total: info.queue.total })}
 					</span>
 				)}

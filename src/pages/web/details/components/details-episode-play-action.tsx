@@ -90,7 +90,7 @@ export function DetailsEpisodePlayAction({
 						>
 							<ChevronDown className="size-4" aria-hidden="true" />
 						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" side="bottom" className="w-72 sm:w-80">
+						<DropdownMenuContent align="end" side="bottom" className="w-[min(18rem,calc(100vw-2rem))] sm:w-80">
 							<DropdownMenuGroup>
 								<DropdownMenuLabel className="flex items-center">
 									<Layers className="text-primary size-3.5" aria-hidden="true" />

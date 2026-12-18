@@ -273,7 +273,7 @@ function splitByCompatibility<T>(items: T[], isCompatible: (item: T) => boolean)
 }
 
 function Kbd({ children }: { children: string }) {
-	return <kbd className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold">{children}</kbd>;
+	return <kbd className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold">{children}</kbd>;
 }
 
 function CompatibilityToggleButton({
@@ -339,7 +339,7 @@ function DialogTabsList({ subtitleOffset }: { subtitleOffset: number }) {
 			<TabsTrigger value="sync">
 				{m.player_sync_heading()}
 				{subtitleOffset !== 0 && (
-					<span className="bg-primary/20 py-0.2 text-primary ml-1.5 rounded px-1 font-mono text-[10px]">
+					<span className="bg-primary/20 py-0.2 text-primary ml-1.5 rounded px-1 font-mono text-[0.625rem]">
 						{subtitleOffset > 0 ? `+${subtitleOffset.toFixed(1)}s` : `${subtitleOffset.toFixed(1)}s`}
 					</span>
 				)}
@@ -611,7 +611,7 @@ function SubtitlePreview({
 			className="border-border/50 relative mt-5 flex h-28 w-full items-center justify-center rounded-xl border bg-black/90 p-4 shadow-inner"
 			style={subtitleOverlayStyle(subtitleScale)}
 		>
-			<span className="text-muted-foreground/60 absolute top-2.5 left-3 font-mono text-[10px] tracking-wider uppercase">
+			<span className="text-muted-foreground/60 absolute top-2.5 left-3 font-mono text-[0.625rem] tracking-wider uppercase">
 				{m.player_live_preview()}
 			</span>
 			<span
@@ -658,7 +658,7 @@ function StylingTab({
 		<TabsContent value="styling" className="mt-0 space-y-5 py-1">
 			<div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_size()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_size()}</h3>
 					<OptionButtonGroup
 						options={SUBTITLE_SIZES}
 						value={subtitleSize}
@@ -667,7 +667,7 @@ function StylingTab({
 				</div>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_position_heading()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_position_heading()}</h3>
 					<OptionButtonGroup
 						options={SUBTITLE_POSITIONS}
 						value={subtitlePosition}
@@ -676,7 +676,7 @@ function StylingTab({
 				</div>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_text_color()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_text_color()}</h3>
 					<OptionButtonGroup
 						options={SUBTITLE_COLORS}
 						value={subtitleColor}
@@ -685,7 +685,7 @@ function StylingTab({
 				</div>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.user_background_style()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.user_background_style()}</h3>
 					<OptionButtonGroup
 						options={SUBTITLE_BACKGROUNDS}
 						value={subtitleBackground}
@@ -696,17 +696,17 @@ function StylingTab({
 
 			<div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_font_family()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_font_family()}</h3>
 					<OptionButtonGroup options={SUBTITLE_FONT_OPTIONS} value={subtitleFont} onSelect={storeSubtitleFont} />
 				</div>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_outline_heading()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_outline_heading()}</h3>
 					<OptionButtonGroup options={SUBTITLE_OUTLINE_OPTIONS} value={subtitleOutline} onSelect={storeSubtitleOutline} />
 				</div>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_scale_heading()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_subtitle_scale_heading()}</h3>
 					<p className="text-primary font-mono text-sm font-semibold">{m.player_subtitle_scale_value({ percent: subtitleScale })}</p>
 					<input
 						type="range"
@@ -759,7 +759,7 @@ function SyncTab({
 				</Card>
 
 				<div className="space-y-2">
-					<h4 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_quick_fix()}</h4>
+					<h3 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_quick_fix()}</h3>
 					<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
 						<Button
 							type="button"

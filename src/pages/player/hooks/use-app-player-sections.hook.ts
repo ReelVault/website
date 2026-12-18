@@ -650,7 +650,7 @@ export function useSurfaceGestures({
 
 /** Portal target for Base UI: the state setter doubles as a stable callback ref. */
 export function usePortalContainer() {
-	const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
+	const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
 
 	return [portalContainer, setPortalContainer] as const;
 }

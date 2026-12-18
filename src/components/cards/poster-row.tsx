@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { LazyRender } from "@/components/lazy-render";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { m } from "@/paraglide/messages";
 import { MetadataCard } from "./metadata-card";
 import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 
@@ -27,8 +28,12 @@ export function PosterCarousel({ children }: { children: ReactNode }) {
 export function PosterRow({ items }: { items: PosterRowItem[] }) {
 	return (
 		<PosterCarousel>
-			{items.map((item) => (
-				<CarouselItem key={item.id} className={ROW_ITEM_CLASS}>
+			{items.map((item, index) => (
+				<CarouselItem
+					key={item.id}
+					aria-label={m.common_slide_position({ current: index + 1, total: items.length })}
+					className={ROW_ITEM_CLASS}
+				>
 					<LazyRender minHeight={320}>{() => <MetadataCard metadata={item} fluid />}</LazyRender>
 				</CarouselItem>
 			))}

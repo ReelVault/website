@@ -370,7 +370,7 @@ function PlaybackTab({
 									label={
 										<>
 											{label}
-											{file.isDefault && <span className="text-primary text-[10px]">{m.web_default()}</span>}
+											{file.isDefault && <span className="text-primary text-[0.625rem]">{m.web_default()}</span>}
 										</>
 									}
 									detail={meta || undefined}

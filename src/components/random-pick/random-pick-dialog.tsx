@@ -111,7 +111,7 @@ export function RandomPickDialog({ request, onClose }: { request: RandomPickRequ
 				if (!next) onClose();
 			}}
 		>
-			<DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
+			<DialogContent size="lg" className="max-h-[90svh] overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>{m.web_random_dialog_title()}</DialogTitle>
 					<DialogDescription>{m.web_random_dialog_description()}</DialogDescription>

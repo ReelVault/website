@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { getScrollBehavior } from "@/utils/scroll-behavior";
 import { useChapterThumbnailInterval } from "../hooks/use-player-local-preferences";
 import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerTime } from "../player-context";
@@ -64,7 +65,7 @@ function ChapterList({ chapters, onJump }: { chapters: MediaFileChapter[]; onJum
 	// The list mounts only after the drawer opens — scroll once to the active
 	// chapter, like the episodes drawer, not on every playhead move.
 	useEffect(() => {
-		activeRowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+		activeRowRef.current?.scrollIntoView({ block: "center", behavior: getScrollBehavior() });
 	}, []);
 
 	return (

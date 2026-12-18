@@ -212,7 +212,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 			<PlayerProgressBar />
 
 			<div className="flex w-full flex-wrap items-center justify-between gap-y-2">
-				<div className="flex items-center gap-2 sm:gap-3">
+				<div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
 					<PlayerControlButton
 						description={isPaused ? m.player_play_action() : m.player_pause_action()}
 						variant="primary"
@@ -278,7 +278,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 					/>
 				</div>
 
-				<div className="flex items-center gap-2 sm:gap-3">
+				<div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
 					{children}
 
 					<PlayerCastButton />

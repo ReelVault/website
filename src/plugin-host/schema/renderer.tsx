@@ -1,5 +1,5 @@
 import type { PluginSchemaNode, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
-import { createElement } from "react";
+import { createContext, createElement, useContext } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,15 @@ const ROW_JUSTIFY: Record<string, string> = {
 	between: "justify-between",
 };
 const EXACT_EXPRESSION = /^\{\{\s*([^}]+?)\s*\}\}$/;
+
+/** Heading level available to section content; nested sections advance it by one. */
+const SectionHeadingLevel = createContext(2);
+
+const HEADING_TAGS = ["h2", "h3", "h4", "h5", "h6"] as const;
+
+function headingTag(level: number): (typeof HEADING_TAGS)[number] {
+	return HEADING_TAGS[Math.min(Math.max(level, 2), 6) - 2] ?? "h2";
+}
 
 type SchemaNodeOf<T extends PluginSchemaNode["type"]> = Extract<PluginSchemaNode, { type: T }>;
 type LayoutNodeType = "stack" | "row" | "grid" | "card" | "section" | "tabs";
@@ -307,11 +316,16 @@ function SchemaCardNode({ node, scope, runtime }: SchemaNodeProps<"card">) {
 }
 
 function SchemaSectionNode({ node, scope, runtime }: SchemaNodeProps<"section">) {
+	const level = useContext(SectionHeadingLevel);
+	const nextLevel = Math.min(level + 1, 6);
+
 	return (
 		<section className="flex flex-col gap-3">
-			{node.title ? <h2 className="text-lg font-semibold">{resolveLabel(node.title, scope)}</h2> : null}
+			{node.title ? createElement(headingTag(level), { className: "text-lg font-semibold" }, resolveLabel(node.title, scope)) : null}
 			{node.description ? <p className="text-muted-foreground text-sm">{resolveLabel(node.description, scope)}</p> : null}
-			<SchemaNodes nodes={node.children} scope={scope} runtime={runtime} />
+			<SectionHeadingLevel.Provider value={nextLevel}>
+				<SchemaNodes nodes={node.children} scope={scope} runtime={runtime} />
+			</SectionHeadingLevel.Provider>
 		</section>
 	);
 }
@@ -338,10 +352,13 @@ function SchemaTabsNode({ node, scope, runtime }: SchemaNodeProps<"tabs">) {
 }
 
 function SchemaHeadingNode({ node, scope }: SchemaNodeProps<"heading">) {
-	return node.level === 3 ? (
-		<h3 className="text-base font-semibold">{resolveLabel(node.text, scope)}</h3>
-	) : (
-		<h2 className="text-lg font-semibold">{resolveLabel(node.text, scope)}</h2>
+	const sectionLevel = useContext(SectionHeadingLevel);
+	const baseLevel = node.level === 3 ? 3 : 2;
+
+	return createElement(
+		headingTag(Math.max(baseLevel, sectionLevel)),
+		{ className: node.level === 3 ? "text-base font-semibold" : "text-lg font-semibold" },
+		resolveLabel(node.text, scope),
 	);
 }
 

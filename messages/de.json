@@ -6383,5 +6383,8 @@
 	"wrapped_personality_sci_fi_explorer_title": "Kosmischer Entdecker",
 	"wrapped_title_year": "Wrapped {year}",
 	"wrapped_titles_and_sessions": "{titles} Titel • {sessions} Sitzungen",
-	"year_mismatch": "Jahresabweichung: Die Datei nennt {recognizedYear}, die Metadaten nennen {assignedYear} ({diff} Jahre Unterschied)."
+	"year_mismatch": "Jahresabweichung: Die Datei nennt {recognizedYear}, die Metadaten nennen {assignedYear} ({diff} Jahre Unterschied).",
+	"common_carousel": "Karussell",
+	"common_slide_position": "Folie {current} von {total}",
+	"player_video_player_label": "Videoplayer: {title}"
 }

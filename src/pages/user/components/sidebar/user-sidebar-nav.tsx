@@ -30,7 +30,7 @@ function UserSidebarNavItem({ label, href, icon: Icon }: { label: string; href: 
 			preloadDelay={250}
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"group text-muted-foreground hover:bg-muted/60 hover:text-foreground relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2.5 transition-colors lg:justify-start",
+				"group text-muted-foreground hover:bg-muted/60 hover:text-foreground relative flex min-h-10 items-center justify-center gap-3 rounded-xl px-3 py-2.5 transition-colors max-lg:shrink-0 lg:justify-start",
 				active && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
 			)}
 		>
@@ -50,7 +50,7 @@ export function UserSidebarNav() {
 
 	return (
 		<nav
-			className="flex flex-1 items-center justify-around gap-1 lg:flex-col lg:items-stretch lg:justify-start"
+			className="flex min-w-0 flex-1 items-center justify-around gap-1 max-lg:overflow-x-auto lg:flex-col lg:items-stretch lg:justify-start"
 			aria-label={m.user_panel_heading()}
 		>
 			<p className="text-muted-foreground mb-2 hidden px-3 text-xs font-semibold lg:block">{m.user_your_space()}</p>

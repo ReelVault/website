@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
+import { getScrollBehavior } from "@/utils/scroll-behavior";
 import { HeroSlideIndicator } from "../components/hero-slide-indicator";
 import { useHeroPlaybackPrefetch } from "../hooks/use-hero-playback-prefetch";
 import { useHeroRotator } from "../hooks/use-hero-rotator";
@@ -52,6 +53,7 @@ export default function DashboardHero() {
 	if (discoverQuery.isError && discoverQuery.data === undefined) {
 		return (
 			<section className="relative h-[82svh] min-h-120 overflow-hidden lg:h-screen lg:min-h-150">
+				<h1 className="sr-only">{m.navbar_dashboard()}</h1>
 				<div className="flex h-full items-center justify-center p-6">
 					<AppErrorState
 						title={m.web_recommendations_fetch_failed_short()}
@@ -173,7 +175,7 @@ export default function DashboardHero() {
 			<SimpleAnimation delay={1000} className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 lg:block">
 				<button
 					type="button"
-					onClick={() => window.scrollTo({ top: window.innerHeight, behavior: "smooth" })}
+					onClick={() => window.scrollTo({ top: window.innerHeight, behavior: getScrollBehavior() })}
 					className="cursor-pointer rounded-md px-3 py-2"
 				>
 					<div className="flex flex-col items-center gap-2">

@@ -120,6 +120,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
 									closeButton
 									toastOptions={{ closeButtonAriaLabel: m.common_close() }}
 									position="bottom-right"
+									mobileOffset={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
 								/>
 							</Suspense>
 						</DecorationsProvider>

@@ -123,8 +123,8 @@
 	/* Per-profile interface scale, written on <html> by the viewer-backed flag. */
 	--ui-scale: 1;
 	/* Fixed top navbar: h-14 + 1px border, xl: h-11 + py-2 + 1px border (components/navbar/app-navbar.tsx). */
-	--navbar-height: 57px;
-	/* The header banner is one 40px row plus its border; :has() raises this while it is visible. */
+	--navbar-height: calc(3.5rem + 1px);
+	/* The header banner is one h-10 row plus its border; :has() raises this while it is visible. */
 	--announcement-height: 0px;
 	/* Sticky controls start below the announcement banner and the fixed navbar. */
 	--sticky-top: calc(var(--navbar-height) + var(--announcement-height));
@@ -201,7 +201,7 @@
 	--cinema-shadow: 0 10px 24px oklch(0.21 0 0 / 0.08);
 }
 html:has([data-announcement-banner]) {
-	--announcement-height: 41px;
+	--announcement-height: calc(2.5rem + 1px);
 }
 
 .dark {
@@ -288,7 +288,7 @@ html[data-accent="rose"] {
 
 @media (width >= 80rem) {
 	:root {
-		--navbar-height: 61px;
+		--navbar-height: calc(3.75rem + 1px);
 	}
 }
 

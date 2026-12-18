@@ -67,8 +67,6 @@ function Carousel({
 	}, [api]);
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.target !== event.currentTarget) return;
-
 		if (event.key === "ArrowLeft") {
 			event.preventDefault();
 			scrollPrev();
@@ -128,9 +126,8 @@ function Carousel({
 			<section
 				onKeyDown={handleKeyDown}
 				className={cn("relative", className)}
-				// react-doctor-disable-next-line react-doctor/no-redundant-roles
-				role="region"
 				aria-roledescription="carousel"
+				aria-label={m.common_carousel()}
 				data-slot="carousel"
 				{...props}
 			>

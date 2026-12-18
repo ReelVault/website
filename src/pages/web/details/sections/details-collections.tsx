@@ -67,7 +67,7 @@ export function DetailsCollections({
 										<div
 											className={cn(
 												"relative p-4 transition-[opacity,transform] duration-300",
-												isCurrent ? "z-10 scale-105" : "opacity-80 hover:opacity-100",
+												isCurrent ? "z-10 scale-105" : "opacity-80 hover:opacity-100 pointer-coarse:opacity-100",
 											)}
 										>
 											<div className="mb-6 max-w-125">

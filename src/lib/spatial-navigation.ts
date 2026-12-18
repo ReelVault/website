@@ -11,6 +11,8 @@
  * - Smooth scroll that keeps the target visible under the fixed top navbar
  */
 
+import { getScrollBehavior } from "@/utils/scroll-behavior";
+
 export type SpatialDirection = "up" | "down" | "left" | "right";
 
 const INTERACTIVE_SELECTOR =
@@ -273,7 +275,7 @@ export function scrollIntoViewWithClearance(element: HTMLElement): void {
 
 		if (rect.top < navHeight + clearance && rect.top >= 0) {
 			const delta = navHeight + clearance - rect.top;
-			window.scrollBy({ top: -delta, behavior: "smooth" });
+			window.scrollBy({ top: -delta, behavior: getScrollBehavior() });
 		}
 	});
 }

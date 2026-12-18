@@ -79,7 +79,7 @@ function CardPreview({ item }: { item: ContinueWatchingItem }) {
 
 			<div className="from-background via-background/40 pointer-events-none absolute inset-0 z-10 bg-linear-to-t to-transparent" />
 
-			<div className="bg-background/20 pointer-events-none absolute inset-0 z-20 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
+			<div className="bg-background/20 pointer-events-none absolute inset-0 z-20 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
 				<Link
 					to="/player/$id"
 					params={{ id: item.mediaFileId }}

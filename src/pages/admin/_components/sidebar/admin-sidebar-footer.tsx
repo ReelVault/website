@@ -24,7 +24,7 @@ export function AdminSidebarFooter() {
 					{m.admin_sidebar_user_initials()}
 				</div>
 				<div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-					<span className="text-foreground text-[12px] font-bold">{m.admin_users_role_admin()}</span>
+					<span className="text-foreground text-[0.75rem] font-bold">{m.admin_users_role_admin()}</span>
 					<span className="text-muted-foreground truncate text-xs font-medium">{m.admin_sidebar_system_role()}</span>
 				</div>
 			</div>

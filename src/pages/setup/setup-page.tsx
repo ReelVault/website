@@ -2,13 +2,14 @@ import { ReelVaultError } from "@reelvault/sdk/client";
 import { ERROR_CODES } from "@reelvault/sdk/common";
 import { useQueryClient } from "@tanstack/react-query";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
 import { Logo } from "@/components/logo";
+import { SkipLink } from "@/components/skip-link";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -79,6 +80,16 @@ export default function SetupPage() {
 	const label = primaryActionLabel(stepId, isLastStep, Boolean(profiles[0]));
 
 	const isInputStep = isInputStepFor(stepId);
+	const wizardRef = useRef<HTMLElement | null>(null);
+	const previousStepKeyRef = useRef(`${stepId}:${isFinished}`);
+
+	useEffect(() => {
+		const stepKey = `${stepId}:${isFinished}`;
+		if (previousStepKeyRef.current === stepKey) return;
+
+		previousStepKeyRef.current = stepKey;
+		wizardRef.current?.querySelector<HTMLElement>("[data-setup-step-heading]")?.focus();
+	}, [stepId, isFinished]);
 
 	const update = (field: keyof SetupForm, value: string) => {
 		if (setupMutation.isError) setupMutation.reset();
@@ -238,6 +249,8 @@ export default function SetupPage() {
 		);
 	};
 
+	const hasVisibleStepHeading = isFinished || stepId === "profile" || stepId === "libraries" || stepId === "plugins";
+
 	return (
 		<SetupGate
 			statusLoading={statusLoading}
@@ -249,7 +262,8 @@ export default function SetupPage() {
 				detach(refetch());
 			}}
 		>
-			<div className="bg-background min-h-svh px-4 py-8 sm:py-12">
+			<SkipLink />
+			<main id="main-content" tabIndex={-1} ref={wizardRef} className="bg-background min-h-svh px-4 py-8 sm:py-12">
 				<div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
 					<div className="flex justify-center">
 						<Logo className="w-48" />
@@ -265,10 +279,15 @@ export default function SetupPage() {
 
 						<SetupProgress labels={stepOrder.map((id) => SETUP_STEP_LABELS[id]())} current={stepIndex} isSuccess={isFinished} />
 
+						{!hasVisibleStepHeading && (
+							<h2 data-setup-step-heading tabIndex={-1} className="sr-only">
+								{SETUP_STEP_LABELS[stepId]()}
+							</h2>
+						)}
 						{renderStep()}
 					</section>
 				</div>
-			</div>
+			</main>
 		</SetupGate>
 	);
 }

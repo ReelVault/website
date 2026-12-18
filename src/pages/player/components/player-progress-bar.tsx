@@ -195,7 +195,7 @@ function TimeLabelsHeader({
 			<div className="flex items-center gap-2">
 				{endLabel && (
 					<div className="bg-muted flex items-center gap-2 rounded-full px-3 py-1">
-						<span className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
+						<span className="text-muted-foreground text-[0.625rem] font-bold tracking-widest uppercase">{m.player_finishing_at()}</span>
 						<span className="text-primary font-mono text-sm font-bold">
 							<span className="sr-only">{accessibleLabel(endLabel)}</span>
 							<span aria-hidden="true">{endLabel.text}</span>
@@ -220,10 +220,10 @@ function TooltipCaption({
 }) {
 	return (
 		<>
-			{captionLabel && <span className="max-w-36 truncate text-[10px] leading-tight font-medium text-white/70">{captionLabel}</span>}
+			{captionLabel && <span className="max-w-36 truncate text-[0.625rem] leading-tight font-medium text-white/70">{captionLabel}</span>}
 			<span className="font-mono text-xs leading-tight font-bold tracking-tight text-white">{formatTime(time, duration)}</span>
 			{preparedPercent !== null && (
-				<span className="text-[10px] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
+				<span className="text-[0.625rem] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
 			)}
 		</>
 	);
@@ -281,10 +281,10 @@ function PlainTooltip({
 }) {
 	return (
 		<div className="flex flex-col items-center gap-0.5 rounded-md bg-black/90 px-2.5 py-1 text-white shadow-xl ring-1 ring-white/10">
-			{captionLabel && <span className="max-w-50 truncate text-[10px] leading-tight font-medium text-white/70">{captionLabel}</span>}
+			{captionLabel && <span className="max-w-50 truncate text-[0.625rem] leading-tight font-medium text-white/70">{captionLabel}</span>}
 			<span className="font-mono text-xs leading-tight font-semibold tracking-tight">{formatTime(time, duration)}</span>
 			{preparedPercent !== null && (
-				<span className="text-[10px] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
+				<span className="text-[0.625rem] leading-tight text-white/60">{m.player_transcode_prepared({ percent: preparedPercent })}</span>
 			)}
 		</div>
 	);

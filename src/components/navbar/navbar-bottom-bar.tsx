@@ -14,22 +14,22 @@ export function NavbarBottomBar({ links }: { links: NavbarEntry[] }) {
 						key={href}
 						to={href}
 						preloadDelay={250}
-						className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
-						activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
+						className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
+						activeProps={{ className: NAVBAR_ACTIVE_CLASS, "aria-current": "page" }}
 						inactiveProps={{ className: "text-foreground/80 hover:bg-muted/40 hover:text-foreground" }}
 						activeOptions={{ includeSearch: false }}
 					>
 						<Icon className="size-5" aria-hidden="true" />
-						<span>{label}</span>
+						<span className="max-w-full truncate">{label}</span>
 					</Link>
 				))}
 				<button
 					type="button"
-					className="text-foreground/80 hover:bg-muted/40 hover:text-foreground flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
+					className="text-foreground/80 hover:bg-muted/40 hover:text-foreground flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
 					onClick={() => setNavbarMobileMenuOpen(true)}
 				>
 					<Ellipsis className="size-5" aria-hidden="true" />
-					<span>{m.components_app_navbar_more()}</span>
+					<span className="max-w-full truncate">{m.components_app_navbar_more()}</span>
 				</button>
 			</div>
 		</div>

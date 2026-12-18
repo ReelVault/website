@@ -5,7 +5,7 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
 
-let variant: "manifest-error" | "missing" = "manifest-error";
+let variant: "manifest-error" | "missing" | "page" = "manifest-error";
 let retries = 0;
 
 await mock.module("@/client/hooks/use-plugins", () => ({
@@ -25,7 +25,16 @@ await mock.module("@/client/hooks/use-plugins", () => ({
 await mock.module("@/client/hooks/use-plugin-ui", () => ({
 	resolvePluginText: (text: string) => text,
 	usePluginUiManifest: () => ({
-		data: variant === "manifest-error" ? undefined : { plugins: { "plugin-1": { pages: [] } } },
+		data:
+			variant === "manifest-error"
+				? undefined
+				: {
+						plugins: {
+							"plugin-1": {
+								pages: variant === "page" ? [{ id: "home", path: "home", name: "Home page", schema: { body: [] } }] : [],
+							},
+						},
+					},
 		isLoading: false,
 		isError: variant === "manifest-error",
 		error: variant === "manifest-error" ? new Error("manifest read failed") : null,
@@ -71,5 +80,13 @@ describe("plugin page host", () => {
 
 		expect(view.getByText("Plugin unavailable or page does not exist.")).toBeTruthy();
 		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
+	});
+
+	test("a plugin page exposes its title as the h1 and a main landmark", () => {
+		variant = "page";
+		const view = render(<PluginPageHost pluginId="plugin-1" pagePath="home" />);
+
+		expect(view.getByRole("heading", { level: 1, name: "Home page" })).toBeTruthy();
+		expect(view.container.querySelector("main#main-content")).not.toBeNull();
 	});
 });

@@ -21,7 +21,9 @@ export function SetupStepLibraries() {
 	return (
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-col gap-1">
-				<h2 className="text-lg font-semibold tracking-tight">{m.setup_libraries_title()}</h2>
+				<h2 data-setup-step-heading tabIndex={-1} className="text-lg font-semibold tracking-tight">
+					{m.setup_libraries_title()}
+				</h2>
 				<p className="text-muted-foreground text-sm">{m.setup_libraries_desc()}</p>
 			</div>
 

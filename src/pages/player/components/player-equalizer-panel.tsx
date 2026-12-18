@@ -122,7 +122,7 @@ export function PlayerEqualizerPanel() {
 									<span className={cn(isSelected && "text-primary font-semibold")}>{p.label}</span>
 									{isSelected && <Check className="text-primary size-3.5 shrink-0" aria-hidden="true" />}
 								</div>
-								<span className="text-muted-foreground mt-1 line-clamp-2 text-[11px] leading-tight">{p.description}</span>
+								<span className="text-muted-foreground mt-1 line-clamp-2 text-[0.6875rem] leading-tight">{p.description}</span>
 							</button>
 						);
 					})}
@@ -153,7 +153,9 @@ export function PlayerEqualizerPanel() {
 				<div className="flex items-center justify-between">
 					<span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">{m.player_eq_bands_label()}</span>
 
-					{config.preset === "custom" && <span className="text-muted-foreground font-mono text-[11px]">{m.player_manual_profile()}</span>}
+					{config.preset === "custom" && (
+						<span className="text-muted-foreground font-mono text-[0.6875rem]">{m.player_manual_profile()}</span>
+					)}
 				</div>
 
 				<div className="border-border/40 bg-muted/10 grid grid-cols-1 gap-3 rounded-lg border p-4 sm:grid-cols-5 sm:gap-4">
@@ -169,7 +171,7 @@ export function PlayerEqualizerPanel() {
 							>
 								<div className="text-center">
 									<span className="text-foreground font-mono text-xs font-semibold">{band.label}</span>
-									<p className="text-muted-foreground text-[10px]">{desc}</p>
+									<p className="text-muted-foreground text-[0.625rem]">{desc}</p>
 								</div>
 
 								<div className={cn("flex w-full items-center justify-center", isMobile ? "h-10" : "my-3 h-32 sm:h-36")}>
@@ -190,7 +192,7 @@ export function PlayerEqualizerPanel() {
 
 								<span
 									className={cn(
-										"rounded-sm px-1.5 py-0.5 font-mono text-[11px]",
+										"rounded-sm px-1.5 py-0.5 font-mono text-[0.6875rem]",
 										gain > 0 ? "bg-primary/20 text-primary font-semibold" : "bg-muted text-muted-foreground",
 									)}
 								>

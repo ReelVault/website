@@ -89,7 +89,7 @@ export function FilterPopover({ label, count, wide, children }: { label: string;
 				{count > 0 && <Badge size="count">{count}</Badge>}
 				<ChevronDown data-icon="inline-end" aria-hidden="true" />
 			</PopoverTrigger>
-			<PopoverContent align="start" className={wide ? "w-80 p-4" : "w-72 p-4"}>
+			<PopoverContent align="start" className={wide ? "w-[min(20rem,calc(100vw-2rem))] p-4" : "w-[min(18rem,calc(100vw-2rem))] p-4"}>
 				{children}
 			</PopoverContent>
 		</Popover>

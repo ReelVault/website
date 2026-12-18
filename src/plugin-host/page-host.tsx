@@ -15,7 +15,7 @@ interface PluginPageHostProps {
 }
 
 /** Clears the fixed app navbar; the surface supplies its own content rhythm. */
-const SHELL_CLASS = "min-h-screen bg-background pt-16 pb-16 lg:pt-20";
+const SHELL_CLASS = "min-h-screen bg-background pt-16 pb-28 md:pb-16 lg:pt-20";
 
 /** Generic full-page renderer driven entirely by a plugin's ui.json `pages`. */
 export function PluginPageHost({ pluginId, pagePath, params }: PluginPageHostProps) {
@@ -36,21 +36,22 @@ export function PluginPageHost({ pluginId, pagePath, params }: PluginPageHostPro
 	} = usePluginUiManifest();
 	const pluginManifest = manifest?.plugins[pluginId];
 	const page = pluginManifest?.pages?.find((candidate) => candidate.path === pagePath);
-	usePageTitle(page ? resolvePluginText(page.name, pluginManifest?.defaultLocale) : undefined);
+	const pageTitle = page ? resolvePluginText(page.name, pluginManifest?.defaultLocale) : undefined;
+	usePageTitle(pageTitle);
 
 	if (pluginsLoading || manifestLoading) {
 		return (
-			<div className={SHELL_CLASS}>
+			<main id="main-content" tabIndex={-1} className={SHELL_CLASS}>
 				<div className="flex min-h-[50vh] items-center justify-center">
 					<Spinner size="xl" />
 				</div>
-			</div>
+			</main>
 		);
 	}
 
 	if ((pluginsFailed && pluginsData === undefined) || (manifestFailed && manifest === undefined)) {
 		return (
-			<div className={SHELL_CLASS}>
+			<main id="main-content" tabIndex={-1} className={SHELL_CLASS}>
 				<div className="flex min-h-[50vh] items-center justify-center p-4">
 					<AppErrorState
 						error={pluginsFailed ? pluginsError : manifestError}
@@ -60,22 +61,23 @@ export function PluginPageHost({ pluginId, pagePath, params }: PluginPageHostPro
 						}}
 					/>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
 	if (!(isPluginActive(pluginId) && page)) {
 		return (
-			<div className={SHELL_CLASS}>
+			<main id="main-content" tabIndex={-1} className={SHELL_CLASS}>
 				<div className="flex min-h-[50vh] items-center justify-center">
 					<p className="text-muted-foreground">{m.components_plugin_unavailable()}</p>
 				</div>
-			</div>
+			</main>
 		);
 	}
 
 	return (
-		<div className={SHELL_CLASS}>
+		<main id="main-content" tabIndex={-1} className={SHELL_CLASS}>
+			<h1 className="sr-only">{pageTitle}</h1>
 			<PluginSurface
 				key={`${pluginId}:${page.id}`}
 				pluginId={pluginId}
@@ -85,6 +87,6 @@ export function PluginPageHost({ pluginId, pagePath, params }: PluginPageHostPro
 				params={params}
 				className="w-full"
 			/>
-		</div>
+		</main>
 	);
 }

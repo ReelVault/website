@@ -162,6 +162,27 @@ afterAll(() => {
 });
 
 describe("setup profile step", () => {
+	test("renders the wizard inside the main landmark with a skip link", () => {
+		const view = render(<SetupPage />, { wrapper });
+
+		expect(view.getByRole("link", { name: m.common_skip_to_main_content() }).getAttribute("href")).toBe("#main-content");
+		expect(view.container.querySelector("main#main-content")).not.toBeNull();
+	});
+
+	test("changing step moves focus to the new step heading", async () => {
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+
+		await waitFor(() => expect(view.getByText(m.setup_administrator_label())).toBeTruthy());
+		const heading = view.getByRole("heading", { level: 2, name: m.setup_step_confirm() });
+		expect(document.activeElement).toBe(heading);
+	});
+
 	test("the step appears right after admin creation and sends the create payload", async () => {
 		const view = render(<SetupPage />, { wrapper });
 		await reachProfileStep(view);

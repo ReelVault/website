@@ -94,6 +94,7 @@ await mock.module("@/pages/player/player-context", () => ({
 		duration: 120,
 		episodeId: null,
 		metadataId: "meta-1",
+		title: "Test Film",
 	}),
 	usePlayerNextEpisode: () => ({ nextEpisode: null, playNextEpisode: () => undefined }),
 	usePlayerSettings: () => ({ maxBitrate: undefined, onQualityChange: () => undefined, onAudioStreamChange: () => undefined }),
@@ -139,5 +140,28 @@ describe("player media element", () => {
 		const video = view.container.querySelector("video");
 		expect(video).not.toBeNull();
 		expect(video?.getAttribute("crossorigin")).toBe("use-credentials");
+	});
+
+	test("names the video and caption track, and renders inside the main landmark", () => {
+		const view = render(
+			<AppPlayer
+				mediaFileId="file-1"
+				mediaFile={{ metadataId: "meta-1", duration: 120, episodeId: null, audioStreams: [], videoStreams: [] }}
+				session={{ sessionId: "session-1" } as unknown as SessionQueueResponse}
+				onSessionExpired={() => Promise.resolve()}
+				settings={{}}
+				settingsActions={{ onQualityChange: () => undefined, onAudioStreamChange: () => undefined }}
+				pendingChange={null}
+				title="Test Film"
+				profileId="profile-1"
+				profilePreferences={undefined}
+			/>,
+		);
+
+		const video = view.container.querySelector("video");
+		expect(video?.getAttribute("aria-label")).toBe("Video player: Test Film");
+		expect(video?.querySelector("track")?.getAttribute("label")).toBe("Subtitles");
+		expect(view.container.querySelector("main#main-content")).not.toBeNull();
+		expect(view.container.querySelector("main")?.className).toContain("h-dvh");
 	});
 });

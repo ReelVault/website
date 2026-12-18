@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
+import { m } from "@/paraglide/messages";
 import { usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { PlayerCastOverlay } from "./components/player-cast-overlay";
@@ -245,10 +246,12 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	return (
 		<PortalContainerProvider container={portalContainer}>
-			<div
+			<main
+				id="main-content"
+				tabIndex={-1}
 				ref={setPortalContainer}
 				className={cn(
-					"group/player bg-background relative h-screen w-full overflow-hidden select-none",
+					"group/player bg-background relative h-dvh w-full overflow-hidden select-none",
 					!effectiveControlsVisible && "cursor-none",
 				)}
 				onMouseMove={handleSurfaceMouseMove}
@@ -256,6 +259,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 			>
 				<video
 					ref={setVideoNode}
+					aria-label={m.player_video_player_label({ title: info.title })}
 					className={cn("absolute inset-0 size-full", aspectModeClass(aspectMode))}
 					playsInline
 					crossOrigin="use-credentials"
@@ -266,7 +270,12 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					onPointerUp={surface.onPointerUp}
 					onPointerCancel={touchGestures.onPointerCancel}
 				>
-					<track ref={captionTrackRef} kind="captions" srcLang={subtitles.selectedSubtitle?.language} />
+					<track
+						ref={captionTrackRef}
+						kind="captions"
+						label={subtitles.selectedSubtitle?.label ?? subtitles.selectedSubtitle?.language ?? m.player_subtitles_word()}
+						srcLang={subtitles.selectedSubtitle?.language}
+					/>
 				</video>
 
 				{/* Player-only slot: mounted in the shell, so it can never leak onto other routes. */}
@@ -286,7 +295,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 				/>
 
 				{cast.phase !== "idle" && <PlayerCastOverlay />}
-			</div>
+			</main>
 		</PortalContainerProvider>
 	);
 }

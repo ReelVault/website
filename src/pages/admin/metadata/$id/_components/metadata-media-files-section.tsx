@@ -135,7 +135,7 @@ function MediaFileRow({ file }: { file: MediaFileListItem }) {
 				</p>
 			</div>
 
-			<div className="flex shrink-0 items-center gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+			<div className="flex shrink-0 items-center gap-1 opacity-70 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
 				<Button
 					variant="ghost"
 					size="icon"

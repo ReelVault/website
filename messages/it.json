@@ -6414,5 +6414,8 @@
 	"wrapped_personality_sci_fi_explorer_title": "Esploratore cosmico",
 	"wrapped_title_year": "Wrapped {year}",
 	"wrapped_titles_and_sessions": "{titles} titoli • {sessions} sessioni",
-	"year_mismatch": "Anno non corrispondente: il file indica {recognizedYear}, i metadati indicano {assignedYear} ({diff} anni di differenza)."
+	"year_mismatch": "Anno non corrispondente: il file indica {recognizedYear}, i metadati indicano {assignedYear} ({diff} anni di differenza).",
+	"common_carousel": "Carosello",
+	"common_slide_position": "Diapositiva {current} di {total}",
+	"player_video_player_label": "Lettore video: {title}"
 }

@@ -24,7 +24,7 @@ export function CollectionListCard({ collection }: { collection: CollectionListI
 				<AspectRatio ratio={16 / 9}>
 					<CollectionPosterCollage posterImages={posterImages} className="transition-transform duration-300 group-hover:scale-[1.03]" />
 					<div className="from-background/85 via-background/10 absolute inset-0 bg-linear-to-t to-transparent" />
-					<div className="bg-background/40 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100">
+					<div className="bg-background/40 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
 						<span aria-hidden="true" className={cn(buttonVariants({ shape: "pill", size: "icon-xl" }))}>
 							<Play className="size-6 fill-current pl-0.5" />
 						</span>

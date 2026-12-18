@@ -81,7 +81,7 @@ export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 										to={href}
 										preloadDelay={250}
 										className={SHEET_ROW_CLASS}
-										activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
+										activeProps={{ className: NAVBAR_ACTIVE_CLASS, "aria-current": "page" }}
 										inactiveProps={{ className: SHEET_ROW_IDLE_CLASS }}
 										activeOptions={{ includeSearch: false }}
 									/>

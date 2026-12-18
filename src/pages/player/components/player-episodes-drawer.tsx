@@ -20,6 +20,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
+import { getScrollBehavior } from "@/utils/scroll-behavior";
 import { usePlayerActions, usePlayerEpisodes, usePlayerInfo, usePlayerNextEpisode } from "../player-context";
 import { PlayerControlButton } from "./player-control-button";
 
@@ -483,7 +484,7 @@ export function PlayerEpisodesDrawer({
 		if (!isOpen || episodesQuery.isPending || hasScrolledToCurrentRef.current) return;
 
 		hasScrolledToCurrentRef.current = true;
-		currentRowRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+		currentRowRef.current?.scrollIntoView({ block: "center", behavior: getScrollBehavior() });
 	}, [episodesQuery.isPending, isOpen]);
 
 	// If it is a movie and we are not in collection mode, do not render the button
@@ -638,7 +639,7 @@ function DrawerItemRow({
 				<div
 					className={cn(
 						"absolute inset-0 flex items-center justify-center bg-black/40 transition-opacity duration-300",
-						isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+						isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100",
 					)}
 				>
 					<div className="bg-primary/90 text-primary-foreground flex size-9 items-center justify-center rounded-full shadow-lg transition-transform group-hover:scale-110 sm:size-10">
@@ -647,7 +648,7 @@ function DrawerItemRow({
 				</div>
 
 				{durationLabel && (
-					<span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-medium text-white/90">
+					<span className="absolute right-1.5 bottom-1.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[0.625rem] font-medium text-white/90">
 						{durationLabel}
 					</span>
 				)}
@@ -661,7 +662,7 @@ function DrawerItemRow({
 						</Badge>
 					)}
 					{isWatched && (
-						<span className="text-success flex items-center gap-1 text-[11px] font-medium">
+						<span className="text-success flex items-center gap-1 text-[0.6875rem] font-medium">
 							<Check className="size-3.5" /> {m.player_watched_word()}
 						</span>
 					)}
@@ -681,7 +682,7 @@ function DrawerItemRow({
 				{progressPercent > 0 && progressPercent < 100 && (
 					<div className="flex items-center gap-2 pt-1">
 						<Progress value={progressPercent} size="sm" className="flex-1" />
-						<span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
+						<span className="text-muted-foreground shrink-0 text-[0.6875rem] tabular-nums">
 							{m.common_percent_value({ value: progressPercent })}
 						</span>
 					</div>

@@ -165,7 +165,9 @@ export function PlayerShortcutsDialog({
 							className="border-border/50 bg-background/50 flex items-center justify-between gap-4 rounded-lg border px-3 py-2 text-sm"
 						>
 							<span className="text-muted-foreground">{description}</span>
-							<kbd className="border-border bg-card text-foreground rounded-md border px-2 py-1 font-mono text-[11px] shadow-xs">{key}</kbd>
+							<kbd className="border-border bg-card text-foreground rounded-md border px-2 py-1 font-mono text-[0.6875rem] shadow-xs">
+								{key}
+							</kbd>
 						</div>
 					))}
 

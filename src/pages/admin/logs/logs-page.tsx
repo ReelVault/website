@@ -104,7 +104,7 @@ export default function AdminLogsPage() {
 					className={cn(
 						"flex flex-col gap-4 lg:col-span-8",
 						c.isFullscreen &&
-							"bg-background fixed inset-4 z-(--z-modal) flex h-[calc(100vh-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl",
+							"bg-background fixed inset-4 z-(--z-modal) flex h-[calc(100dvh-2rem)] flex-col gap-3 rounded-2xl border p-4 shadow-2xl",
 					)}
 				>
 					<LogViewerControls

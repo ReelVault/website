@@ -31,8 +31,12 @@ export function DetailsCarousel({
 			className="w-full"
 		>
 			<CarouselContent className="-ml-4">
-				{items.map((item) => (
-					<CarouselItem key={item.key} className="basis-auto pl-4">
+				{items.map((item, index) => (
+					<CarouselItem
+						key={item.key}
+						aria-label={m.common_slide_position({ current: index + 1, total: items.length })}
+						className="basis-auto pl-4"
+					>
 						{item.children}
 					</CarouselItem>
 				))}
