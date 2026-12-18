@@ -5476,7 +5476,7 @@
 	"user_auto_skip_intro_label": "Passer automatiquement l'intro",
 	"user_avatar_alt": "Avatar de l'utilisateur",
 	"user_avatar_delete_failed": "Impossible de supprimer l'avatar",
-	"user_avatar_formats_hint": "Seuls les fichiers JPG, PNG, WEBP ou SVG sont acceptés",
+	"user_avatar_formats_hint": "Seuls les fichiers JPG, PNG ou WEBP sont acceptés",
 	"user_avatar_formats_limits": "JPG, PNG, WEBP ou SVG (2 Mo max.)",
 	"user_avatar_from_gallery": "Depuis la galerie",
 	"user_avatar_removing": "Suppression…",

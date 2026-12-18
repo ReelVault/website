@@ -15,8 +15,8 @@ import {
 	Volume2,
 	VolumeX,
 } from "lucide-react";
-import { type ReactNode, useSyncExternalStore } from "react";
-import { detach } from "@/lib/detach";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerCast, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
@@ -81,11 +81,28 @@ function VolumeControl({
 	VolumeIcon: LucideIcon;
 	description: string;
 	onToggleMute: () => void;
-	onWheel: (event: React.WheelEvent) => void;
+	onWheel: (event: WheelEvent) => void;
 	onChange: (value: number) => void;
 }) {
+	const containerRef = useRef<HTMLDivElement>(null);
+	const handleWheel = useEffectEvent((event: WheelEvent) => {
+		onWheel(event);
+	});
+	useEffect(() => {
+		const container = containerRef.current;
+		if (!container) return noopCleanup;
+
+		// React registers wheel listeners passively on the root, where
+		// preventDefault() is ignored and the page scrolls while volume changes.
+		container.addEventListener("wheel", handleWheel, { passive: false });
+
+		return () => {
+			container.removeEventListener("wheel", handleWheel);
+		};
+	}, []);
+
 	return (
-		<div className="group/volume hidden items-center gap-3 sm:flex" onWheel={onWheel}>
+		<div ref={containerRef} className="group/volume hidden items-center gap-3 sm:flex">
 			<PlayerControlButton
 				description={description}
 				render={<button type="button" onClick={onToggleMute} aria-label={description} aria-pressed={isMuted} />}
@@ -189,7 +206,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 		detach(() => actions.seek(actions.getAbsoluteTime(video.currentTime) + delta));
 	};
 
-	const handleVolumeWheel = (event: React.WheelEvent) => {
+	const handleVolumeWheel = (event: WheelEvent) => {
 		event.preventDefault();
 		const next = nextVolumeFromWheel(volume, event.deltaY);
 		if (next === 0) {

@@ -1,4 +1,5 @@
 import path from "node:path";
+import { forwardedProtoFor, withSpaSecurityHeaders } from "./server-security";
 import { EVENTS_WS_PATH, eventsWebSocketHandlers, isWebSocketUpgrade, proxyWebSocketUpgrade, type WsProxySocket } from "./server-ws-proxy";
 
 /** Reads an env var, treating unset and empty the same, with a fallback. */
@@ -185,7 +186,7 @@ function proxyToApi(req: Request, url: URL, clientIp: string | undefined): Promi
 	proxyHeaders.delete("host");
 	if (originalHost) proxyHeaders.set("x-forwarded-host", originalHost);
 
-	proxyHeaders.set("x-forwarded-proto", url.protocol.replace(":", ""));
+	proxyHeaders.set("x-forwarded-proto", forwardedProtoFor(req, url.protocol.replace(":", "")));
 
 	if (clientIp) {
 		const previous = proxyHeaders.get("x-forwarded-for");
@@ -253,6 +254,24 @@ async function serveDistFile(req: Request, pathname: string, filePath: string): 
 	return new Response(variantFile, { headers: { ...headers, "Content-Type": file.type } });
 }
 
+async function serveSpa(req: Request, url: URL): Promise<Response> {
+	const filePath = resolveDistPath(url.pathname);
+	if (filePath === undefined) {
+		return new Response("Forbidden", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+	}
+
+	const served = await serveDistFile(req, url.pathname, filePath);
+	if (served) return served;
+
+	// A missing hashed asset must 404, not fall back to index.html — returning
+	// HTML for a .js/.css request breaks caching and hides deploy mistakes.
+	if (url.pathname.startsWith("/assets/")) {
+		return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+	}
+
+	return htmlResponse(req, await getIndexEntry());
+}
+
 Bun.serve<WsProxySocket>({
 	port: PORT,
 	hostname: HOST,
@@ -273,21 +292,8 @@ Bun.serve<WsProxySocket>({
 			return proxyToApi(req, url, server.requestIP(req)?.address);
 		}
 
-		const filePath = resolveDistPath(url.pathname);
-		if (filePath === undefined) {
-			return new Response("Forbidden", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-		}
-
-		const served = await serveDistFile(req, url.pathname, filePath);
-		if (served) return served;
-
-		// A missing hashed asset must 404, not fall back to index.html — returning
-		// HTML for a .js/.css request breaks caching and hides deploy mistakes.
-		if (url.pathname.startsWith("/assets/")) {
-			return new Response("Not Found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-		}
-
-		return htmlResponse(req, await getIndexEntry());
+		const response = await serveSpa(req, url);
+		return withSpaSecurityHeaders(req, response, url.protocol.replace(":", ""));
 	},
 });
 

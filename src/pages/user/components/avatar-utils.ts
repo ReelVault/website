@@ -87,7 +87,7 @@ for (const avatar of SYSTEM_AVATARS) {
 	}
 }
 
-const VALID_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/svg+xml"]);
+const VALID_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
 
 export function validateAvatarFile(file: File): AvatarValidationResult {

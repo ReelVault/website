@@ -1,7 +1,10 @@
 const BROWSER_TOKENS: ReadonlyArray<readonly [token: string, name: string]> = [
 	["Edg/", "Edge"],
+	["EdgiOS/", "Edge"],
 	["OPR/", "Opera"],
+	["FxiOS/", "Firefox"],
 	["Firefox/", "Firefox"],
+	["CriOS/", "Chrome"],
 	["Chrome/", "Chrome"],
 	["Safari/", "Safari"],
 ];

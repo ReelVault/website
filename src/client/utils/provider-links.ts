@@ -51,16 +51,17 @@ export function getProviderUrl(name: string, externalId: string, type: "movie" |
 	if (!externalId) return null;
 
 	const key = matchProviderKey(name);
+	const encodedId = encodeURIComponent(externalId);
 	if (key === "tmdb") {
-		return `https://www.themoviedb.org/${type === "tv_show" ? "tv" : "movie"}/${externalId}`;
+		return `https://www.themoviedb.org/${type === "tv_show" ? "tv" : "movie"}/${encodedId}`;
 	}
 
 	if (key === "imdb" || externalId.startsWith("tt")) {
-		return `https://www.imdb.com/title/${externalId}`;
+		return `https://www.imdb.com/title/${encodedId}`;
 	}
 
 	if (key === "tvdb") {
-		return `https://thetvdb.com/dereferrer/${type === "tv_show" ? "series" : "movie"}/${externalId}`;
+		return `https://thetvdb.com/dereferrer/${type === "tv_show" ? "series" : "movie"}/${encodedId}`;
 	}
 
 	if (key === "trakt") {

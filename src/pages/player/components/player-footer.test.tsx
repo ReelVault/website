@@ -14,6 +14,7 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const VOLUME_NAME = /volume/i;
+const setVolume = mock((_volume: number) => undefined);
 const playerState = {
 	isPaused: false,
 	isMuted: false,
@@ -68,7 +69,7 @@ await mock.module("@/pages/player/player-context", () => ({
 		getAbsoluteTime: (time: number) => time,
 		setUserPlayIntent: mock(),
 		setMuted: mock(),
-		setVolume: mock(),
+		setVolume,
 		setPlaybackRate: mock(),
 	}),
 	usePlayerNextEpisode: () => ({ nextEpisode: null, playNextEpisode: mock() }),
@@ -120,6 +121,7 @@ afterEach(() => {
 	playerState.isPaused = false;
 	playerState.isMuted = false;
 	playerState.volume = 0.5;
+	setVolume.mockClear();
 });
 
 describe("player control labels and states", () => {
@@ -167,6 +169,17 @@ describe("player control labels and states", () => {
 		expect(seek.getAttribute("aria-valuenow")).toBe("30");
 		expect(seek.getAttribute("aria-valuemax")).toBe("120");
 		expect(seek.getAttribute("aria-valuetext")).toBe("00:30 of 02:00");
+	});
+
+	test("volume wheel changes volume and prevents the page from scrolling", () => {
+		const footer = render(<PlayerFooter>{null}</PlayerFooter>);
+		const slider = within(footer.container).getByRole("slider", { name: VOLUME_NAME });
+		const wheel = new WheelEvent("wheel", { deltaY: -100, cancelable: true, bubbles: true });
+
+		slider.dispatchEvent(wheel);
+
+		expect(wheel.defaultPrevented).toBe(true);
+		expect(setVolume).toHaveBeenCalledWith(0.55);
 	});
 
 	test("control buttons advertise a keyboard focus indicator", () => {

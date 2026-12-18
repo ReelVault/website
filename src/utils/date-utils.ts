@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+import { getLocaleTag } from "@/utils/format-utils";
 import { getAppLocale } from "@/utils/locale";
 
 export function getYearFromDate(date: string | null | undefined): string | number {
@@ -22,7 +23,7 @@ export function formatMonthName(monthIndex: number): string {
 	const locale = getAppLocale();
 	let formatter = monthFormatters.get(locale);
 	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(locale, { month: "long" });
+		formatter = new Intl.DateTimeFormat(getLocaleTag(locale), { month: "long" });
 		monthFormatters.set(locale, formatter);
 	}
 
@@ -34,7 +35,7 @@ export function formatWeekdayName(dayOfWeek: number): string {
 	const locale = getAppLocale();
 	let formatter = weekdayFormatters.get(locale);
 	if (!formatter) {
-		formatter = new Intl.DateTimeFormat(locale, { weekday: "long" });
+		formatter = new Intl.DateTimeFormat(getLocaleTag(locale), { weekday: "long" });
 		weekdayFormatters.set(locale, formatter);
 	}
 

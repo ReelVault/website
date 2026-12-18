@@ -13,6 +13,7 @@ import {
 	formatTimeAgo,
 	formatTimestamp,
 	formatWeekday,
+	getRelativeTimeFormatter,
 	shortDateFormatter,
 	shortTimeFormatter,
 } from "@/utils/format-utils";
@@ -93,6 +94,10 @@ describe("locale-aware formatters", () => {
 	it("formatDate and formatDateTime handle null gracefully", () => {
 		expect(formatDate(null)).toBe("—");
 		expect(formatDateTime(null)).toBe("—");
+	});
+
+	it("relative-time formatters use the region-qualified locale tag", () => {
+		expect(getRelativeTimeFormatter(undefined, "pt").resolvedOptions().locale).toBe("pt-BR");
 	});
 
 	it("formatTimeAgo formats recent thresholds in English", () => {

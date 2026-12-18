@@ -14,7 +14,21 @@ const SRC = join(import.meta.dir, "..", "..", "src");
 /** Files allowed to set raw HTML, each reviewed. Empty: subtitle cues render as React nodes, never as HTML. */
 const RAW_HTML_ALLOWLIST = new Set<string>();
 
-const RAW_HTML_SINK = /dangerouslySetInnerHTML|\.innerHTML\s*=|insertAdjacentHTML\(/;
+const RAW_HTML_SINK =
+	/dangerouslySetInnerHTML|\.innerHTML\s*=|\.outerHTML\s*=|insertAdjacentHTML\(|srcDoc\s*=|srcdoc\s*=|document\.write\s*\(|createContextualFragment\(|setHTMLUnsafe\(|parseHTMLUnsafe\(/;
+const INLINE_SCRIPT_TAG = /<script(?![^>]*\bsrc=)[^>]*>/i;
+const RAW_HTML_SINK_SAMPLES = [
+	"<div dangerouslySetInnerHTML={{ __html: value }} />",
+	"element.innerHTML = value",
+	"element.outerHTML = value",
+	'element.insertAdjacentHTML("beforeend", value)',
+	"<iframe srcDoc={value} />",
+	"<iframe srcdoc={value} />",
+	"document.write(value)",
+	"range.createContextualFragment(value)",
+	"element.setHTMLUnsafe(value)",
+	"Document.parseHTMLUnsafe(value)",
+];
 const DYNAMIC_CODE = /(^|[^\w.])eval\s*\(|new Function\s*\(|setTimeout\(\s*["'`]/;
 const SAFE_REL = /noopener|noreferrer/;
 const SOURCE_FILE = /\.(ts|tsx)$/;
@@ -119,6 +133,19 @@ describe("source guards", () => {
 			.filter((file) => !RAW_HTML_ALLOWLIST.has(file));
 
 		expect(offenders).toEqual([]);
+	});
+
+	test("the raw HTML sink guard recognises every reviewed sink form", () => {
+		for (const sample of RAW_HTML_SINK_SAMPLES) expect(RAW_HTML_SINK.test(sample)).toBe(true);
+		expect(RAW_HTML_SINK.test("<div>{value}</div>")).toBe(false);
+	});
+
+	test("index.html loads no inline script, so the strict script-src 'self' CSP allows the theme boot", () => {
+		const html = read(join(import.meta.dir, "..", "..", "index.html"));
+
+		expect(html).not.toMatch(INLINE_SCRIPT_TAG);
+		expect(html).toContain('src="/theme-init.js"');
+		expect(readFileSync(join(import.meta.dir, "..", "..", "public", "theme-init.js"), "utf8")).toContain("localStorage.getItem");
 	});
 
 	test("no dynamic code evaluation", () => {

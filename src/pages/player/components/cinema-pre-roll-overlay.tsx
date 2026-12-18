@@ -28,7 +28,7 @@ export function CinemaPreRollOverlay({ entries, featureTitle, onDone }: CinemaPr
 	const [isMuted, setIsMuted] = useState(true);
 	const current = entries[index];
 	const currentSrc = current
-		? `https://www.youtube-nocookie.com/embed/${current.key}?autoplay=1&${isMuted ? "mute=1&" : ""}rel=0&modestbranding=1`
+		? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(current.key)}?autoplay=1&${isMuted ? "mute=1&" : ""}rel=0&modestbranding=1`
 		: "";
 
 	// Auto-advance when the embed ends silently (no YouTube API in the page) —

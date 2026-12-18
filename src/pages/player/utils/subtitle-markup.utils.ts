@@ -23,14 +23,17 @@ function escapeHtml(value: string): string {
 
 /** Allows only the fixed set of tags this function itself generates; everything else is escaped. */
 export function sanitizeSubtitleMarkup(converted: string): string {
-	const preserved: string[] = [];
-	const tokenized = converted.replace(ALLOWED_SUBTITLE_TAG_REGEX, (match) => {
-		preserved.push(match);
+	const parts: string[] = [];
+	let lastIndex = 0;
+	for (const match of converted.matchAll(ALLOWED_SUBTITLE_TAG_REGEX)) {
+		const start = match.index;
+		if (start > lastIndex) parts.push(escapeHtml(converted.slice(lastIndex, start)));
+		parts.push(match[0]);
+		lastIndex = start + match[0].length;
+	}
+	if (lastIndex < converted.length) parts.push(escapeHtml(converted.slice(lastIndex)));
 
-		return `${preserved.length - 1}`;
-	});
-
-	return escapeHtml(tokenized).replace(/(\d+)/g, (_, index: string) => preserved[Number(index)] ?? "");
+	return parts.join("");
 }
 
 export interface SubtitleTextRun {

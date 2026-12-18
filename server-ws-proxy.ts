@@ -1,4 +1,5 @@
 import type { ServerWebSocket } from "bun";
+import { forwardedProtoFor } from "./server-security";
 
 /**
  * WebSocket proxying for the standalone server (`server.ts`).
@@ -64,9 +65,17 @@ function upstreamHeaders(req: Request, url: URL, clientIp: string | undefined): 
 	const cookie = req.headers.get("cookie");
 	if (cookie) headers.cookie = cookie;
 
+	// The API's WebSocket origin guard treats an absent Origin as a native client
+	// and lets the handshake in, so both browser origin signals must cross the
+	// proxy for the guard to apply.
+	const origin = req.headers.get("origin");
+	if (origin) headers.origin = origin;
+	const secFetchSite = req.headers.get("sec-fetch-site");
+	if (secFetchSite) headers["sec-fetch-site"] = secFetchSite;
+
 	const originalHost = req.headers.get("host");
 	if (originalHost) headers["x-forwarded-host"] = originalHost;
-	headers["x-forwarded-proto"] = url.protocol.replace(":", "");
+	headers["x-forwarded-proto"] = forwardedProtoFor(req, url.protocol.replace(":", ""));
 
 	if (clientIp) {
 		const previous = req.headers.get("x-forwarded-for");

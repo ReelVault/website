@@ -7,7 +7,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
+import { isSameOriginAppAsset } from "./scripts/pwa-asset-url-pattern.ts";
 import { webVersionFileFor } from "./scripts/web-version-file.ts";
+import { devSecurityHeaders } from "./server-security";
 
 /**
  * Writes the web client version into the build output. The server reads this
@@ -41,9 +43,6 @@ const INDEX_HTML_ASSET = /index\.html$/;
 
 // Style modules must stay in files of their own: Vite's CSS plugin emits a module's CSS from every chunk that lists it.
 const STYLE_MODULE = /\.(css|scss)(\?|$)/;
-
-// Service-worker routing patterns (top-level so Biome's useTopLevelRegex is happy).
-const PWA_ASSET_URL_PATTERN = /\/assets\//;
 
 // Rolldown-native chunking (Vite 8): stable vendor groups, everything else
 // follows automatic chunking. First match wins — `ui-button` keeps the eager
@@ -210,12 +209,14 @@ export default defineConfig(({ mode }) => {
 							},
 						},
 						{
-							urlPattern: PWA_ASSET_URL_PATTERN,
+							// Only this app's own content-hashed chunks: plugin UI bundles
+							// also live under an /assets/ path and must not be pinned.
+							urlPattern: isSameOriginAppAsset,
 							handler: "CacheFirst",
 							options: {
 								cacheName: "reelvault-assets",
 								expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 365 },
-								cacheableResponse: { statuses: [0, 200] },
+								cacheableResponse: { statuses: [200] },
 							},
 						},
 					],
@@ -262,6 +263,7 @@ export default defineConfig(({ mode }) => {
 		},
 		server: {
 			port: 3000,
+			headers: devSecurityHeaders(new URL(apiUrl).origin),
 			proxy: {
 				"/api": {
 					target: apiUrl,

@@ -98,7 +98,7 @@ export function getRelativeTimeFormatter(
 	const key = `${locale}:${JSON.stringify(options ?? {})}`;
 	let formatter = relativeTimeFormatters.get(key);
 	if (!formatter) {
-		formatter = new Intl.RelativeTimeFormat(locale, options);
+		formatter = new Intl.RelativeTimeFormat(getLocaleTag(locale), options);
 		relativeTimeFormatters.set(key, formatter);
 	}
 

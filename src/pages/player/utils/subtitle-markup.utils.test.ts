@@ -60,6 +60,18 @@ describe("subtitle markup sanitizer", () => {
 		expect(sanitizeSubtitleMarkup(`Tom & "Jerry" 'x'`)).toBe("Tom &amp; &quot;Jerry&quot; &#39;x&#39;");
 	});
 
+	test("cue text cannot spoof the sanitizer's private-use markers as an allowed tag", () => {
+		const source = "\uE0000\uE001 <b>bold</b>";
+		const html = sanitizeSubtitleMarkup(source);
+
+		expect(html).toBe("\uE0000\uE001 <b>bold</b>");
+		expect(
+			textRuns(html)
+				.map((run) => run.text)
+				.join(""),
+		).toBe("\uE0000\uE001 bold");
+	});
+
 	test("random inputs never yield a tag outside the allowed set", () => {
 		const alphabet = [
 			"<",

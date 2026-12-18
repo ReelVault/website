@@ -17,6 +17,8 @@ import {
 
 interface StubSeen {
 	cookie: string | null;
+	origin: string | null;
+	secFetchSite: string | null;
 	xForwardedFor: string | null;
 	xForwardedHost: string | null;
 	xForwardedProto: string | null;
@@ -27,6 +29,8 @@ interface StubSeen {
 function createStubUpstream(options: { closeOnOpen?: boolean } = {}) {
 	const seen: StubSeen = {
 		cookie: null,
+		origin: null,
+		secFetchSite: null,
 		xForwardedFor: null,
 		xForwardedHost: null,
 		xForwardedProto: null,
@@ -39,6 +43,8 @@ function createStubUpstream(options: { closeOnOpen?: boolean } = {}) {
 			const url = new URL(req.url);
 			if (url.pathname !== EVENTS_WS_PATH) return new Response("no", { status: 404 });
 			seen.cookie = req.headers.get("cookie");
+			seen.origin = req.headers.get("origin");
+			seen.secFetchSite = req.headers.get("sec-fetch-site");
 			seen.xForwardedFor = req.headers.get("x-forwarded-for");
 			seen.xForwardedHost = req.headers.get("x-forwarded-host");
 			seen.xForwardedProto = req.headers.get("x-forwarded-proto");
@@ -145,6 +151,33 @@ describe("standalone realtime socket bridge", () => {
 		// Closing the client closes the upstream socket (no leaked pair).
 		client.close();
 		await waitFor(() => upstream?.seen.upstreamClosed === true);
+	});
+
+	test("forwards the browser Origin and Sec-Fetch-Site so the API can apply its WebSocket origin guard", async () => {
+		upstream = createStubUpstream();
+		proxy = createProxyServer(portOf(upstream.server));
+
+		client = openWebSocketWithHeaders(`ws://127.0.0.1:${String(proxy.port)}${EVENTS_WS_PATH}`, {
+			Cookie: "session=test-cookie",
+			Origin: "https://evil.lan",
+			"Sec-Fetch-Site": "cross-site",
+		});
+		await waitFor(() => upstream?.seen.upstreamOpened === true);
+
+		expect(upstream.seen.origin).toBe("https://evil.lan");
+		expect(upstream.seen.secFetchSite).toBe("cross-site");
+	});
+
+	test("keeps an outer proxy's X-Forwarded-Proto instead of overwriting it with http", async () => {
+		upstream = createStubUpstream();
+		proxy = createProxyServer(portOf(upstream.server));
+
+		client = openWebSocketWithHeaders(`ws://127.0.0.1:${String(proxy.port)}${EVENTS_WS_PATH}`, {
+			"X-Forwarded-Proto": "https",
+		});
+		await waitFor(() => upstream?.seen.upstreamOpened === true);
+
+		expect(upstream.seen.xForwardedProto).toBe("https");
 	});
 
 	test("an upstream that closes on open closes the client instead of leaving it peerless", async () => {
