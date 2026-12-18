@@ -149,6 +149,26 @@ describe("schema runtime submit validation", () => {
 		expect(result.current.dataErrors.validation).toContain("Count");
 	});
 
+	test("an optional number outside min/max is blocked with a per-field error that clears once fixed", () => {
+		const schema: PluginUiSchemaSurface = {
+			body: [{ type: "field", name: "volume", input: "number", label: "Volume", min: 0, max: 100 }],
+		};
+		const { result } = renderRuntime(schema);
+
+		act(() => result.current.setField("volume", 150));
+		act(() => {
+			fireAction(result.current, submitAction, result.current.scope);
+		});
+
+		expect(callMock).not.toHaveBeenCalled();
+		expect(result.current.fieldErrors.volume).toContain("100");
+		expect(result.current.dataErrors.validation).toContain("Volume");
+
+		act(() => result.current.setField("volume", 50));
+		expect(result.current.fieldErrors.volume).toBeUndefined();
+		expect(result.current.dataErrors.validation).toBeUndefined();
+	});
+
 	test("sends the submit once required fields are valid; a switch always has a value", async () => {
 		const { result } = renderRuntime(VALIDATION_SCHEMA);
 

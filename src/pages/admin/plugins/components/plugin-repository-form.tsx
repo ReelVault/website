@@ -1,12 +1,24 @@
 import { Plus, Save } from "lucide-react";
 import { type SyntheticEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
 import { detach } from "@/lib/detach";
 import { AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
+/** Catalog manifests are fetched over HTTP(S); anything else is not a usable repository URL. */
+function isValidRepositoryUrl(value: string): boolean {
+	try {
+		const parsed = new URL(value);
+
+		return (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.hostname.length > 0;
+	} catch {
+		return false;
+	}
+}
 
 export interface PluginRepositoryValues {
 	name: string;
@@ -43,7 +55,9 @@ export function PluginRepositoryForm({ initial, onSubmit, onCancel, isBusy }: Pl
 	const [token, setToken] = useState("");
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const canSubmit = name.trim().length > 0 && url.trim().length > 8 && !isBusy && !isSubmitting;
+	const trimmedUrl = url.trim();
+	const urlInvalid = trimmedUrl.length > 0 && !isValidRepositoryUrl(trimmedUrl);
+	const canSubmit = name.trim().length > 0 && isValidRepositoryUrl(trimmedUrl) && !isBusy && !isSubmitting;
 	const SubmitIcon = initial ? Save : Plus;
 
 	const handleSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
@@ -88,7 +102,10 @@ export function PluginRepositoryForm({ initial, onSubmit, onCancel, isBusy }: Pl
 					onChange={(event) => setUrl(event.target.value)}
 					placeholder="https://example.com/reelvault-catalog.json"
 					font="mono"
+					aria-invalid={urlInvalid}
+					aria-describedby={urlInvalid ? "plugin-repo-url-error" : undefined}
 				/>
+				{urlInvalid && <FieldError id="plugin-repo-url-error">{m.admin_plugins_repositories_url_invalid()}</FieldError>}
 			</div>
 			<div className="flex flex-col gap-2">
 				<Label htmlFor="plugin-repo-token">{m.admin_plugins_repositories_token_label()}</Label>

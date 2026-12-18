@@ -49,6 +49,7 @@ function cardProps(overrides: Partial<CardProps>): CardProps {
 		isLoading: false,
 		error: null,
 		hasData: true,
+		hasActiveFilters: false,
 		logs: [LOG_ROW],
 		page: 1,
 		totalPages: 1,

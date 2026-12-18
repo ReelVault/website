@@ -16,6 +16,8 @@ const listProfilesCalls: string[] = [];
 const mutationFailure = new Error("offline");
 let createRejects = false;
 let updateRejects = false;
+let deletePending = false;
+let deleteResolve: (() => void) | undefined;
 
 await mockClientResource({
 	admin: {
@@ -33,6 +35,12 @@ await mockClientResource({
 			list: () => Promise.resolve({ data: [], total: 0, totalPages: 0, page: 1 }),
 			create: () => (createRejects ? Promise.reject(mutationFailure) : Promise.resolve({ id: "user-new", name: "New" })),
 			update: () => (updateRejects ? Promise.reject(mutationFailure) : Promise.resolve({ id: "user-1" })),
+			delete: () =>
+				deletePending
+					? new Promise<void>((resolve) => {
+							deleteResolve = resolve;
+						})
+					: Promise.resolve(),
 		},
 	},
 });
@@ -159,5 +167,21 @@ describe("admin user mutations", () => {
 		});
 
 		expect(toastErrors).toHaveLength(0);
+	});
+
+	test("exposes the user being deleted while the delete mutation is in flight", async () => {
+		const view = renderUsers();
+		deletePending = true;
+		const pending = view.result.current.deleteUser("user-1");
+
+		await waitFor(() => expect(view.result.current.deletingId).toBe("user-1"));
+		expect(view.result.current.updatingId).toBeUndefined();
+
+		await act(async () => {
+			deleteResolve?.();
+			await pending;
+		});
+		deletePending = false;
+		await waitFor(() => expect(view.result.current.deletingId).toBeUndefined());
 	});
 });

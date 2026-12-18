@@ -208,12 +208,14 @@ function AuditEntries({
 	error,
 	hasData,
 	entries,
+	hasActiveFilters,
 	onRetry,
 }: {
 	isLoading: boolean;
 	error: Error | null;
 	hasData: boolean;
 	entries: AuditEntry[];
+	hasActiveFilters: boolean;
 	onRetry: () => void;
 }) {
 	let auditContent: ReactNode;
@@ -228,7 +230,13 @@ function AuditEntries({
 	} else if (error && !hasData) {
 		auditContent = <AppErrorState title={m.admin_audit_failed_to_fetch()} error={error} onRetry={onRetry} />;
 	} else if (entries.length === 0) {
-		auditContent = <AppEmptyState icon={History} title={m.admin_audit_no_entries()} description={m.admin_audit_no_changes_for_filters()} />;
+		auditContent = (
+			<AppEmptyState
+				icon={History}
+				title={m.admin_audit_no_entries()}
+				description={hasActiveFilters ? m.admin_audit_no_changes_for_filters() : m.admin_audit_no_entries_desc()}
+			/>
+		);
 	} else {
 		auditContent = (
 			<div className="divide-border divide-y">
@@ -240,6 +248,28 @@ function AuditEntries({
 	}
 
 	return auditContent;
+}
+
+function hasActiveAuditFilters(filters: {
+	action: string;
+	resourceType: string;
+	actorUserId: string;
+	ipAddress: string;
+	requestId: string;
+	query: string;
+	from: string;
+	to: string;
+}): boolean {
+	return (
+		filters.action !== "all" ||
+		filters.resourceType !== "" ||
+		filters.actorUserId !== "" ||
+		filters.ipAddress !== "" ||
+		filters.requestId !== "" ||
+		filters.query !== "" ||
+		filters.from !== "" ||
+		filters.to !== ""
+	);
 }
 
 function AdminAuditContent() {
@@ -335,6 +365,17 @@ function AdminAuditContent() {
 		detach(refetch());
 	};
 
+	const hasActiveFilters = hasActiveAuditFilters({
+		action,
+		resourceType,
+		actorUserId,
+		ipAddress: urlIpAddress,
+		requestId: urlRequestId,
+		query: urlQuery,
+		from,
+		to,
+	});
+
 	return (
 		<div className="flex flex-col gap-6">
 			<AdminPageHeader
@@ -381,7 +422,14 @@ function AdminAuditContent() {
 				}
 				contentClassName="p-0"
 			>
-				<AuditEntries isLoading={isLoading} error={error} hasData={hasData} entries={entries} onRetry={handleRefetch} />
+				<AuditEntries
+					isLoading={isLoading}
+					error={error}
+					hasData={hasData}
+					entries={entries}
+					hasActiveFilters={hasActiveFilters}
+					onRetry={handleRefetch}
+				/>
 				<div className="border-border border-t p-3">
 					<SimplePagination variant="admin" currentPage={page} totalPages={totalPages} isLoading={isLoading} onPageChange={setPage} />
 				</div>

@@ -15,3 +15,12 @@ export const QUICK_CONNECT_INPUT_MAX_LENGTH = QUICK_CONNECT_CODE_LENGTH + 1;
 export function fieldErrorProps(error: string | undefined, errorId: string) {
 	return error ? { "aria-invalid": true, "aria-describedby": errorId } : {};
 }
+
+/** Mirrors the server's `email` format constraint (`sdk/common/schema-t.ts`). */
+const EMAIL_ADDRESS_PATTERN =
+	/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+
+/** True when the trimmed address matches the server's e-mail format contract. */
+export function isValidEmailAddress(value: string): boolean {
+	return EMAIL_ADDRESS_PATTERN.test(value.trim());
+}

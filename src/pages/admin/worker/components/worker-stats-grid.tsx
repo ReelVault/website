@@ -5,6 +5,7 @@ import { AppEmptyState } from "@/components/app-states";
 import { FilterChips } from "@/components/filter-chips";
 import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SkeletonGrid } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -31,6 +32,7 @@ export function WorkerStatsGrid({ workerStats, isLoading, isError }: WorkerStats
 	const categories = [...categorySet];
 
 	const query = searchQuery.trim().toLowerCase();
+	const hasActiveFilters = query !== "" || categoryFilter !== "all";
 
 	const filteredStats = workerStats.filter((ws) => {
 		const meta = getWorkerMeta(ws.id);
@@ -85,8 +87,23 @@ export function WorkerStatsGrid({ workerStats, isLoading, isError }: WorkerStats
 				{!(isLoading || isError) && filteredStats.length === 0 && (
 					<AppEmptyState
 						icon={Cog}
-						title={m.admin_worker_no_workers()}
-						description={m.admin_worker_change_search_hint()}
+						title={hasActiveFilters ? m.admin_worker_no_matching_workers() : m.admin_worker_no_workers()}
+						description={hasActiveFilters ? m.admin_worker_change_search_hint() : undefined}
+						action={
+							hasActiveFilters ? (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => {
+										setSearchQuery("");
+										setCategoryFilter("all");
+									}}
+								>
+									{m.admin_worker_clear_filters()}
+								</Button>
+							) : undefined
+						}
 						variant="inline"
 						className="p-8"
 					/>

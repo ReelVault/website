@@ -15,6 +15,13 @@ import { useLogsPageController } from "./hooks/use-logs-page-controller";
 
 export default function AdminLogsPage() {
 	const c = useLogsPageController();
+	const hasActiveFilters =
+		c.searchQuery.trim() !== "" ||
+		c.selectedLevel !== "all" ||
+		c.moduleFilter.trim() !== "" ||
+		c.excludeQuery.trim() !== "" ||
+		c.fromDate !== "" ||
+		c.toDate !== "";
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -153,6 +160,7 @@ export default function AdminLogsPage() {
 						isLoading={c.isLoading}
 						error={c.error}
 						hasData={c.hasData}
+						hasActiveFilters={hasActiveFilters}
 						logs={c.logs}
 						page={c.page}
 						totalPages={c.totalPages}

@@ -6,15 +6,18 @@ import { Check, CircleAlert, KeyRound, ShieldCheck, UserPlus, UserRound } from "
 import { useState } from "react";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { isValidEmailAddress } from "@/utils/form-utils";
 
 interface CreateUserFormValues {
 	name: string;
@@ -31,6 +34,7 @@ function validate(values: CreateUserFormValues): FieldErrors {
 	const errors: FieldErrors = {};
 	if (!values.name.trim()) errors.name = m.admin_users_form_name_required();
 	if (!values.email.trim()) errors.email = m.admin_users_form_email_required();
+	else if (!isValidEmailAddress(values.email)) errors.email = m.form_validation_email();
 	if (values.password.length < PASSWORD_MIN_LENGTH) errors.password = m.admin_users_form_password_required();
 
 	return errors;
@@ -40,7 +44,7 @@ function CreateUserSummary({ values }: { values: CreateUserFormValues }) {
 	const ready = Object.keys(validate(values)).length === 0;
 	const checks = [
 		{ label: m.admin_users_form_name_required(), ok: values.name.trim().length > 0 },
-		{ label: m.admin_users_form_email_required(), ok: values.email.trim().length > 0 },
+		{ label: m.admin_users_form_email_required(), ok: isValidEmailAddress(values.email) },
 		{ label: m.admin_users_form_password_required(), ok: values.password.length >= PASSWORD_MIN_LENGTH },
 	];
 
@@ -83,6 +87,7 @@ export function CreateUserForm({
 	isCreating: boolean;
 	serverError?: unknown;
 }) {
+	const { hint, formProps } = useNativeValidationHint();
 	const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const serverFieldErrors = getSdkFieldErrors(serverError);
@@ -124,7 +129,9 @@ export function CreateUserForm({
 				event.preventDefault();
 				detach(form.handleSubmit());
 			}}
+			{...formProps}
 		>
+			<FormValidationHint hint={hint} />
 			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
 				<div className="flex min-w-0 flex-col gap-5">
 					<AdminFormSection title={m.admin_users_form_identity_title()} icon={UserRound}>

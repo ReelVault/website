@@ -25,6 +25,7 @@ interface LogViewerCardProps {
 	isLoading: boolean;
 	error: LogsResult["error"];
 	hasData: boolean;
+	hasActiveFilters: boolean;
 	logs: LogsResult["logs"];
 	page: number;
 	totalPages: number;
@@ -46,6 +47,7 @@ export function LogViewerCard({
 	isLoading,
 	error,
 	hasData,
+	hasActiveFilters,
 	logs,
 	page,
 	totalPages,
@@ -65,7 +67,13 @@ export function LogViewerCard({
 	} else if (error && !hasData) {
 		cardContent = <AppErrorState title={m.admin_logs_fetch_error()} error={error} onRetry={onRefetchLogs} />;
 	} else if (logs.length === 0) {
-		cardContent = <AppEmptyState icon={Server} title={m.admin_logs_no_entries()} description={m.admin_logs_no_matching_lines()} />;
+		cardContent = (
+			<AppEmptyState
+				icon={Server}
+				title={m.admin_logs_no_entries()}
+				description={hasActiveFilters ? m.admin_logs_no_matching_lines() : m.admin_logs_no_entries_desc()}
+			/>
+		);
 	} else if (viewMode === "raw") {
 		cardContent = <LogRawViewer logs={logs} page={page} />;
 	} else {

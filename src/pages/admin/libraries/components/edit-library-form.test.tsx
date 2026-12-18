@@ -95,7 +95,7 @@ describe("library editor actions", () => {
 		expect(view.getByText("Metadata & sidecars")).toBeTruthy();
 		expect(view.getByText("Danger zone")).toBeTruthy();
 		expect(view.getByText("1 invalid")).toBeTruthy();
-		expect(view.getByRole("button", { name: "Save changes" })).toBeTruthy();
+		expect((view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement).disabled).toBe(true);
 		expect(view.getByRole("button", { name: "Cancel" })).toBeTruthy();
 	});
 

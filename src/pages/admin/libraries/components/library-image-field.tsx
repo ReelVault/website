@@ -1,10 +1,12 @@
 import { Trash2, Upload } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AsyncButton } from "@/components/async-button";
 import { LibraryImage } from "@/components/library-image";
+import { FieldError } from "@/components/ui/field";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { libraryImageFileError } from "./library-image-file";
 import { readAsDataUrl } from "./read-as-data-url";
 
 /** A picked image that waits in the create form until the library exists. */
@@ -38,6 +40,7 @@ function LibraryImagePicker({
 	onRemove,
 }: LibraryImagePickerProps) {
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const [fileError, setFileError] = useState<"type" | "size" | null>(null);
 	const hasImage = previewUrl !== undefined || Boolean(imageId);
 
 	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,7 +48,9 @@ function LibraryImagePicker({
 		event.target.value = "";
 		if (!file) return;
 
-		onPickFile(file);
+		const error = libraryImageFileError(file);
+		setFileError(error);
+		if (error === null) onPickFile(file);
 	};
 
 	return (
@@ -91,6 +96,9 @@ function LibraryImagePicker({
 				</div>
 
 				<p className="text-muted-foreground text-xs">{m.admin_libraries_image_hint()}</p>
+				{fileError && (
+					<FieldError>{fileError === "type" ? m.admin_libraries_image_error_type() : m.admin_libraries_image_error_size()}</FieldError>
+				)}
 			</div>
 		</div>
 	);

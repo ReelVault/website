@@ -4,7 +4,7 @@ import { registerSettingTranslations, type SettingTranslation } from "./settings
 /** Network setting labels/descriptions. Importing this slice registers it, so only the active tab's messages ship with that tab. */
 export const NETWORK_TRANSLATIONS: Record<string, SettingTranslation> = {
 	"network.allowedOrigins": {
-		label: () => m.admin_settings_allowed_urls_description(),
+		label: () => m.admin_settings_allowed_origins_label(),
 		description: () => m.admin_settings_allowed_urls_description(),
 	},
 	"network.allowedHosts": {

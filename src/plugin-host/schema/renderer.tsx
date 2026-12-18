@@ -294,7 +294,13 @@ function SchemaDataNode({ node, scope, runtime }: SchemaNodeProps<DataNodeType>)
 function SchemaFieldNode({ node, scope, runtime }: SchemaNodeProps<"field">) {
 	return (
 		<div className={node.colspan ? COLSPAN_CLASS[node.colspan] : undefined}>
-			<SchemaField node={node} scope={scope} value={scope.form[node.name]} onChange={(value) => runtime.setField(node.name, value)} />
+			<SchemaField
+				node={node}
+				scope={scope}
+				value={scope.form[node.name]}
+				error={runtime.fieldErrors[node.name]}
+				onChange={(value) => runtime.setField(node.name, value)}
+			/>
 		</div>
 	);
 }

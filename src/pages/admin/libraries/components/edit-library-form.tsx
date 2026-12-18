@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { detach } from "@/lib/detach";
 import { AdminDangerZone, AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+import { toSorted } from "@/utils/compat";
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";
@@ -27,6 +28,73 @@ import { SidecarFlavorSelector } from "./sidecar-flavor-selector";
 import { SubtitleStorageSelector } from "./subtitle-storage-selector";
 import { TrickplayAutoSelector } from "./trickplay-auto-selector";
 import { TrickplayStorageSelector } from "./trickplay-storage-selector";
+
+function pathSnapshot(list: readonly PathField[]) {
+	return JSON.stringify(
+		list.flatMap((path) =>
+			path.value.trim() === ""
+				? []
+				: [
+						{
+							path: path.value,
+							metadataStorageMode: path.metadataStorageMode ?? null,
+							trickplayStorageMode: path.trickplayStorageMode ?? null,
+							trickplayAutoOnRefresh: path.trickplayAutoOnRefresh ?? null,
+							subtitleStorageMode: path.subtitleStorageMode ?? null,
+						},
+					],
+		),
+	);
+}
+
+function prioritySnapshot(list: readonly LibraryProviderPriority[]) {
+	return JSON.stringify(
+		toSorted(
+			list.map((item) => ({ providerId: item.providerId, priority: item.priority, enabled: item.enabled })),
+			(left, right) => left.providerId.localeCompare(right.providerId),
+		),
+	);
+}
+
+function libraryFormHasChanges(input: {
+	library: LibraryWithRelations;
+	name: string;
+	type: LibraryWithRelations["type"];
+	icon: string | null;
+	sidecarFlavor: SidecarFlavor;
+	metadataLanguage: string | null;
+	trickplayStorageMode: TrickplayStorageMode | null;
+	trickplayAutoOnRefresh: boolean | null;
+	subtitleStorageMode: TrickplayStorageMode | null;
+	paths: readonly PathField[];
+	providerPriorities: readonly LibraryProviderPriority[];
+}): boolean {
+	const configuration = input.library.configuration;
+
+	return (
+		input.name.trim() !== input.library.name ||
+		input.type !== input.library.type ||
+		input.icon !== input.library.icon ||
+		input.sidecarFlavor !== (configuration?.sidecarFlavor ?? "reelvault") ||
+		input.metadataLanguage !== (configuration?.metadataLanguage ?? null) ||
+		input.trickplayStorageMode !== (configuration?.trickplayStorageMode ?? null) ||
+		input.trickplayAutoOnRefresh !== (configuration?.trickplayAutoOnRefresh ?? null) ||
+		input.subtitleStorageMode !== (configuration?.subtitleStorageMode ?? null) ||
+		pathSnapshot(input.paths) !==
+			pathSnapshot(
+				input.library.paths.map((p) =>
+					createPathField(
+						p.path,
+						p.metadataStorageMode ?? undefined,
+						p.trickplayStorageMode ?? undefined,
+						p.trickplayAutoOnRefresh ?? undefined,
+						p.subtitleStorageMode ?? undefined,
+					),
+				),
+			) ||
+		prioritySnapshot(input.providerPriorities) !== prioritySnapshot(input.library.providerPriorities ?? [])
+	);
+}
 
 interface EditLibraryFormProps {
 	library: LibraryWithRelations;
@@ -81,6 +149,20 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 
 	const hasName = name.trim().length > 0;
 	const hasPaths = paths.some((path) => path.value.trim().length > 0);
+
+	const hasChanges = libraryFormHasChanges({
+		library,
+		name,
+		type,
+		icon,
+		sidecarFlavor,
+		metadataLanguage,
+		trickplayStorageMode,
+		trickplayAutoOnRefresh,
+		subtitleStorageMode,
+		paths,
+		providerPriorities,
+	});
 
 	const submitChanges = () => {
 		const validPaths = paths.flatMap(
@@ -279,7 +361,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 					size="default"
 					isPending={isSubmitting}
 					pendingLabel={m.common_saving_changes()}
-					disabled={!(hasName && hasPaths)}
+					disabled={!(hasName && hasPaths && hasChanges)}
 					className="gap-2 font-medium"
 				>
 					<Save className="size-4" />

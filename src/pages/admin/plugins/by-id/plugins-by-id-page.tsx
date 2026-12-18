@@ -342,7 +342,7 @@ export default function AdminPluginSettingsPage() {
 									size="sm"
 									isPending={isUpdating}
 									pendingLabel={m.common_saving_dots()}
-									disabled={!actionAllowed(edit)}
+									disabled={!(actionAllowed(edit) && hasChanges)}
 									title={actionReason(edit)}
 									className="gap-1.5 text-xs"
 								>

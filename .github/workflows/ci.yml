@@ -72,6 +72,11 @@ jobs:
           done
           exit "$status"
 
+      # A PR that breaks bundling, Tailwind, PWA/workbox or the eager import
+      # graph must fail here, not at release tagging.
+      - name: Production build
+        run: bun run build
+
   # Eight shards, filled by the per-file times main records on every full run. The
   # whole suite takes 19s on a 16-core machine; a 4-core runner is 4x slower, so
   # fewer shards would push one shard over the 30s budget (real runs: 13s p50 at

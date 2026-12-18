@@ -138,8 +138,26 @@ describe("marker full pages", () => {
 		fireEvent.change(view.getByLabelText("End (seconds)"), { target: { value: "10" } });
 		fireEvent.submit(view.container.querySelector("form") as HTMLFormElement);
 
-		expect(view.getByRole("alert").textContent).toContain("The end time must be greater than the start time.");
+		expect(view.getByRole("alert").textContent).toContain("The end time cannot be before the start time.");
 		expect(saved).toEqual([]);
+	});
+
+	test("create accepts a zero-length marker where end equals start, matching the server", async () => {
+		const view = render(<MarkerCreatePage />);
+		fireEvent.change(view.getByLabelText("Media file ID (MediaFileId)"), { target: { value: "file-2" } });
+		fireEvent.change(view.getByLabelText("Start (seconds)"), { target: { value: "30" } });
+		fireEvent.change(view.getByLabelText("End (seconds)"), { target: { value: "30" } });
+		await act(async () => {
+			fireEvent.submit(view.container.querySelector("form") as HTMLFormElement);
+			await Promise.resolve();
+		});
+
+		expect(saved).toEqual([
+			{
+				mediaFileId: "file-2",
+				updatedMarkers: [{ type: "intro", startSeconds: 30, endSeconds: 30, label: undefined, source: "manual" }],
+			},
+		]);
 	});
 
 	test("edit replaces only the selected marker and keeps plugin metadata", async () => {

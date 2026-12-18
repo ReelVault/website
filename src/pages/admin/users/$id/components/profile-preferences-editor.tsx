@@ -24,13 +24,14 @@ export function ProfilePreferencesEditor({ userId, profileId }: { userId: string
 	};
 
 	const isBusy = isSaving || isResetting;
+	const hasChanges = preferences !== undefined && Object.keys(diffPreferences(state, preferences)).length > 0;
 
 	// Delta-only save: values the profile did not override keep inheriting the
 	// admin-configured defaults. While either write is in flight the other
 	// action is refused here too — disabling the buttons alone would not stop
 	// a form submit from the keyboard.
 	const handleSubmit = async () => {
-		if (!preferences || isBusy) return;
+		if (!preferences || isBusy || !hasChanges) return;
 
 		await updatePreferences(diffPreferences(state, preferences));
 	};
@@ -63,7 +64,7 @@ export function ProfilePreferencesEditor({ userId, profileId }: { userId: string
 				<AsyncButton
 					type="submit"
 					isPending={isSaving}
-					disabled={isResetting}
+					disabled={isResetting || !hasChanges}
 					pendingLabel={m.user_saving_prefs()}
 					className="min-h-10 w-fit gap-2"
 				>

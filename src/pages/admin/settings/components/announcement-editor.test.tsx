@@ -191,6 +191,8 @@ describe("AnnouncementEditor", () => {
 		await waitForEditor(view);
 		const title = view.getByLabelText("Title") as HTMLInputElement;
 
+		// Make the form dirty so Save is enabled, while the title stays empty.
+		fireEvent.change(view.getByLabelText("Message"), { target: { value: "Body" } });
 		fireEvent.click(view.getByRole("button", { name: "Save announcement" }));
 		await waitFor(() => expect(view.getByText("Enter a title.")).toBeTruthy());
 		expect(title.getAttribute("aria-invalid")).toBe("true");

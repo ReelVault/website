@@ -323,7 +323,7 @@ function AnnouncementForm({ controller }: { controller: Controller }) {
 			)}
 
 			<div className="flex flex-wrap items-center gap-2">
-				<Button type="submit" disabled={isSaving}>
+				<Button type="submit" disabled={isSaving || !hasChanges}>
 					{m.admin_announcement_save()}
 				</Button>
 				{announcement && (

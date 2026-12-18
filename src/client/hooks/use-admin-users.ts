@@ -79,6 +79,7 @@ export function useAdminUsers(filters: AdminUsersFilters, page = 1, limit = ADMI
 			updateMutation.mutateAsync({ id, body, failureMessage }),
 		deleteUser: deleteUserMutation.mutateAsync,
 		updatingId: updateMutation.isPending ? updateMutation.variables.id : undefined,
+		deletingId: deleteUserMutation.isPending ? deleteUserMutation.variables : undefined,
 	};
 }
 

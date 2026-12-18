@@ -250,12 +250,17 @@ describe("installed plugin list filters", () => {
 		expect(installedNames(view)).toEqual(["Metadata Pro"]);
 	});
 
-	test("the search text and the category filter narrow the list together", () => {
+	test("the search text and the category filter narrow the list together and offer a clear-filters action", () => {
 		const view = renderPage({ view: "installed", category: "metadata" });
 
 		fireEvent.click(view.getByRole("button", { name: "search subtitle" }));
 
 		expect(installedNames(view)).toEqual([]);
+		expect(view.getByText("No plugins match the current filters")).toBeTruthy();
+		expect(view.queryByText("No plugins installed")).toBeNull();
+
+		fireEvent.click(view.getByRole("button", { name: "Clear filters" }));
+		expect(installedNames(view)).toEqual(["Metadata Pro"]);
 	});
 
 	test("changing the search clears the bulk selection for good", () => {

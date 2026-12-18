@@ -74,7 +74,7 @@ export default function AdminUsersPage() {
 			setSelectedIds(new Set());
 		}
 	}, [selectionViewKey]);
-	const { users, totalPages, hasData, isLoading, error, refetch, updateUser, deleteUser, updatingId } = useAdminUsers(
+	const { users, totalPages, hasData, isLoading, error, refetch, updateUser, deleteUser, updatingId, deletingId } = useAdminUsers(
 		{ search: debouncedSearch, role, status },
 		page,
 	);
@@ -144,7 +144,7 @@ export default function AdminUsersPage() {
 
 	const confirmDelete = async () => {
 		const target = deleteTarget;
-		if (!target || updatingId === target.id) return;
+		if (!target || updatingId === target.id || deletingId === target.id) return;
 
 		// The delete hook reports success and failure itself; a failure keeps the dialog open.
 		await deleteUser(target.id).then(
@@ -228,7 +228,7 @@ export default function AdminUsersPage() {
 
 			<DeleteUserDialog
 				userName={deleteTarget?.name ?? null}
-				isPending={updatingId === deleteTarget?.id}
+				isPending={updatingId === deleteTarget?.id || deletingId === deleteTarget?.id}
 				onOpenChange={(open) => {
 					if (!open) setDeleteTarget(null);
 				}}

@@ -35,7 +35,7 @@ describe("PluginSlotBoundary resetKey", () => {
 				<Bomb explode />
 			</PluginSlotBoundary>,
 		);
-		expect(view.container.textContent).toBe("");
+		expect(view.getByRole("status").textContent).toBe("This plugin element could not be displayed.");
 
 		// Same identity: the failure is sticky even though the child would now render.
 		view.rerender(
@@ -43,7 +43,7 @@ describe("PluginSlotBoundary resetKey", () => {
 				<Bomb explode={false} />
 			</PluginSlotBoundary>,
 		);
-		expect(view.container.textContent).toBe("");
+		expect(view.getByRole("status").textContent).toBe("This plugin element could not be displayed.");
 
 		// New identity (new params/entry): the boundary recovers.
 		view.rerender(

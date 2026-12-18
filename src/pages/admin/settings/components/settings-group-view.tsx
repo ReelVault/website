@@ -79,6 +79,21 @@ export function SettingsGroupView({
 		return () => subscription.unsubscribe();
 	}, [form, items]);
 
+	// A number field with an invalid draft never commits it to the form, so
+	// without this the Save button would report success while dropping the edit.
+	const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(() => new Set());
+	const setSettingValidity = (key: string, invalid: boolean) => {
+		setInvalidFields((previous) => {
+			if (previous.has(key) === invalid) return previous;
+			const next = new Set(previous);
+			if (invalid) next.add(key);
+			else next.delete(key);
+
+			return next;
+		});
+	};
+	const hasInvalidSetting = items.some((item) => invalidFields.has(item.key));
+
 	// Unsaved edits: closing the tab asks the browser, leaving the page asks in the dialog below.
 	const { leaveRequested, answerLeave } = useUnsavedChangesGuard(hasChanges);
 
@@ -119,6 +134,7 @@ export function SettingsGroupView({
 										currentValue={resolveFieldValue(field.state.value, item.value)}
 										onChange={(val) => field.handleChange(val)}
 										onResetSingle={() => handleResetSingle(item)}
+										onValidityChange={(invalid) => setSettingValidity(item.key, invalid)}
 										disabled={disabled}
 									/>
 								)}
@@ -147,7 +163,12 @@ export function SettingsGroupView({
 
 				<div className="flex items-center gap-2">
 					{hasChanges && <span className="text-muted-foreground text-xs">{m.admin_settings_unsaved_changes()}</span>}
-					<Button type="button" size="sm" onClick={() => detach(form.handleSubmit())} disabled={!hasChanges || disabled}>
+					<Button
+						type="button"
+						size="sm"
+						onClick={() => detach(form.handleSubmit())}
+						disabled={!hasChanges || hasInvalidSetting || disabled}
+					>
 						{isSaving ? <Save className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
 						{m.common_save_changes()}
 					</Button>

@@ -6,14 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
-
-const ACCEPTED_EXTENSIONS = [".zip", ".tar", ".tgz", ".gz"] as const;
-
-function isAcceptedArchive(file: File): boolean {
-	const name = file.name.toLowerCase();
-
-	return ACCEPTED_EXTENSIONS.some((extension) => name.endsWith(extension));
-}
+import { PLUGIN_ARCHIVE_EXTENSIONS, PLUGIN_ARCHIVE_MAX_BYTES, pluginArchiveFileError } from "./plugin-upload-file";
 
 interface PluginUploadFormProps {
 	/** Starts the upload queue for the picked/dropped files. */
@@ -30,26 +23,29 @@ interface PluginUploadFormProps {
  */
 export function PluginUploadForm({ onInstall, isBusy, onCancel }: PluginUploadFormProps) {
 	const [selectedFiles, setSelectedFiles] = useState<Array<{ id: string; file: File }>>([]);
-	const [skippedCount, setSkippedCount] = useState(0);
+	const [skipped, setSkipped] = useState({ type: 0, size: 0 });
 	const [isDragging, setIsDragging] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const addFiles = (incoming: FileList | File[]) => {
 		const accepted: Array<{ id: string; file: File }> = [];
-		let skipped = 0;
+		let skippedType = 0;
+		let skippedSize = 0;
 		for (const file of incoming) {
-			if (isAcceptedArchive(file)) accepted.push({ id: `${file.name}-${file.size}-${Date.now()}-${accepted.length}`, file });
-			else skipped += 1;
+			const error = pluginArchiveFileError(file);
+			if (error === null) accepted.push({ id: `${file.name}-${file.size}-${Date.now()}-${accepted.length}`, file });
+			else if (error === "size") skippedSize += 1;
+			else skippedType += 1;
 		}
 
 		if (accepted.length > 0) setSelectedFiles((previous) => [...previous, ...accepted]);
 
-		setSkippedCount((previous) => previous + skipped);
+		setSkipped((previous) => ({ type: previous.type + skippedType, size: previous.size + skippedSize }));
 	};
 
 	const reset = () => {
 		setSelectedFiles([]);
-		setSkippedCount(0);
+		setSkipped({ type: 0, size: 0 });
 		setIsDragging(false);
 	};
 
@@ -108,7 +104,7 @@ export function PluginUploadForm({ onInstall, isBusy, onCancel }: PluginUploadFo
 					ref={inputRef}
 					type="file"
 					multiple
-					accept=".zip,.tar,.tgz,.gz"
+					accept={PLUGIN_ARCHIVE_EXTENSIONS.join(",")}
 					className="hidden"
 					onChange={(event) => {
 						// Copy the live FileList before the reset clears it in place.
@@ -119,8 +115,15 @@ export function PluginUploadForm({ onInstall, isBusy, onCancel }: PluginUploadFo
 				/>
 			</div>
 
-			{skippedCount > 0 && (
-				<p className="text-destructive text-xs">{m.admin_plugins_upload_unsupported_skipped({ count: skippedCount })}</p>
+			{skipped.type > 0 && (
+				<p role="alert" className="text-destructive text-xs">
+					{m.admin_plugins_upload_unsupported_skipped({ count: skipped.type })}
+				</p>
+			)}
+			{skipped.size > 0 && (
+				<p role="alert" className="text-destructive text-xs">
+					{m.admin_plugins_upload_too_large_skipped({ count: skipped.size, max: PLUGIN_ARCHIVE_MAX_BYTES / (1024 * 1024) })}
+				</p>
 			)}
 
 			{selectedFiles.length > 0 && (

@@ -1,5 +1,6 @@
 import type { PluginSchemaFieldNode } from "@reelvault/sdk/plugin";
 import { type ReactNode, useId, useState } from "react";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -7,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 import { evaluateCondition, resolveLabel, type SchemaScope } from "./binding";
+import { rangeFieldMessage } from "./schema-validation";
 
 const INPUT_TYPE: Partial<Record<PluginSchemaFieldNode["input"], string>> = {
 	number: "number",
@@ -18,6 +20,8 @@ interface SchemaFieldProps {
 	node: PluginSchemaFieldNode;
 	scope: SchemaScope;
 	value: unknown;
+	/** Validation message shown under the control after a blocked submit. */
+	error?: string | undefined;
 	onChange: (value: unknown) => void;
 }
 
@@ -88,13 +92,22 @@ function SelectField({
 	placeholder,
 	value,
 	scope,
+	error,
 	onChange,
-}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "scope" | "onChange"> & { placeholder?: string | undefined }) {
+}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "scope" | "error" | "onChange"> & { placeholder?: string | undefined }) {
+	const errorId = htmlFor ? `${htmlFor}-error` : undefined;
+
 	return (
 		<div>
 			<FieldHeading label={label} description={description} requiredMark={requiredMark} htmlFor={htmlFor} />
 			<Select value={asText(value)} onValueChange={(next) => onChange(next)}>
-				<SelectTrigger id={htmlFor} aria-required={required ? true : undefined} className="mt-1.5 w-full">
+				<SelectTrigger
+					id={htmlFor}
+					aria-required={required ? true : undefined}
+					aria-invalid={error ? true : undefined}
+					aria-describedby={error ? errorId : undefined}
+					className="mt-1.5 w-full"
+				>
 					<SelectValue placeholder={placeholder ?? "—"} />
 				</SelectTrigger>
 				<SelectContent>
@@ -105,6 +118,11 @@ function SelectField({
 					))}
 				</SelectContent>
 			</Select>
+			{error && (
+				<FieldError id={errorId} className="mt-1">
+					{error}
+				</FieldError>
+			)}
 		</div>
 	);
 }
@@ -118,9 +136,15 @@ function StandardField({
 	required,
 	placeholder,
 	value,
+	error,
 	onChange,
-}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "onChange"> & { placeholder?: string | undefined }) {
+}: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "error" | "onChange"> & { placeholder?: string | undefined }) {
 	const type = INPUT_TYPE[node.input] ?? "text";
+	const errorId = htmlFor ? `${htmlFor}-error` : undefined;
+	const invalidProps = {
+		"aria-invalid": error ? true : undefined,
+		"aria-describedby": error ? errorId : undefined,
+	};
 
 	let inputControl: ReactNode;
 	if (node.input === "textarea") {
@@ -128,6 +152,7 @@ function StandardField({
 			<Textarea
 				id={htmlFor}
 				aria-required={required ? true : undefined}
+				{...invalidProps}
 				className="mt-1.5"
 				value={asText(value)}
 				placeholder={placeholder}
@@ -145,6 +170,7 @@ function StandardField({
 				min={node.min}
 				max={node.max}
 				step={node.step}
+				error={error}
 				onChange={onChange}
 			/>
 		);
@@ -153,6 +179,7 @@ function StandardField({
 			<Input
 				id={htmlFor}
 				aria-required={required ? true : undefined}
+				{...invalidProps}
 				className="mt-1.5"
 				type={type}
 				value={asText(value)}
@@ -166,12 +193,17 @@ function StandardField({
 		<div>
 			<FieldHeading label={label} description={description} requiredMark={requiredMark} htmlFor={htmlFor} />
 			{inputControl}
+			{node.input !== "number" && error && (
+				<FieldError id={errorId} className="mt-1">
+					{error}
+				</FieldError>
+			)}
 		</div>
 	);
 }
 
 /** Renders one form field with the host's input components. */
-export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) {
+export function SchemaField({ node, scope, value, error, onChange }: SchemaFieldProps) {
 	const controlId = useId();
 
 	if (node.hiddenIf && evaluateCondition(node.hiddenIf, scope)) return null;
@@ -208,6 +240,7 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 				node={node}
 				scope={scope}
 				value={value}
+				error={error}
 				onChange={onChange}
 				label={label}
 				description={description}
@@ -223,6 +256,7 @@ export function SchemaField({ node, scope, value, onChange }: SchemaFieldProps) 
 		<StandardField
 			node={node}
 			value={value}
+			error={error}
 			onChange={onChange}
 			label={label}
 			description={description}
@@ -246,6 +280,7 @@ function NumberFieldInput({
 	min,
 	max,
 	step,
+	error,
 	onChange,
 }: {
 	id?: string | undefined;
@@ -255,6 +290,7 @@ function NumberFieldInput({
 	min?: number | undefined;
 	max?: number | undefined;
 	step?: number | undefined;
+	error?: string | undefined;
 	onChange: (value: unknown) => void;
 }) {
 	const initial = typeof value === "number" ? String(value) : "";
@@ -264,14 +300,29 @@ function NumberFieldInput({
 	// the latest prop renders directly, so a refreshed value needs no state sync.
 	const [edited, setEdited] = useState(false);
 	const [focused, setFocused] = useState(false);
+	const [commitError, setCommitError] = useState<string | undefined>();
 	const shownValue = edited || focused ? draft : initial;
+	const displayError = error ?? commitError;
+	const errorId = id ? `${id}-error` : undefined;
 
 	const commit = () => {
 		setFocused(false);
 		const trimmed = draft.trim();
-		if (trimmed === "" || !Number.isFinite(Number(trimmed))) {
+		const numeric = Number(trimmed);
+		if (trimmed === "" || !Number.isFinite(numeric)) {
 			setDraft(initial);
 			setEdited(false);
+			setCommitError(undefined);
+
+			return;
+		}
+
+		if ((min !== undefined && numeric < min) || (max !== undefined && numeric > max)) {
+			// Out-of-range input never reaches the form state; keep the last
+			// valid value and explain why the draft was reverted.
+			setDraft(initial);
+			setEdited(false);
+			setCommitError(rangeFieldMessage(min, max));
 
 			return;
 		}
@@ -279,40 +330,53 @@ function NumberFieldInput({
 		if (!edited) {
 			// Clean blur: adopt the latest prop instead of recommitting a stale draft.
 			setDraft(initial);
+			setCommitError(undefined);
 
 			return;
 		}
 
 		setEdited(false);
-		onChange(Number(trimmed));
+		setCommitError(undefined);
+		onChange(numeric);
 	};
 
 	return (
-		<Input
-			id={id}
-			aria-required={required ? true : undefined}
-			className="mt-1.5"
-			type="number"
-			value={shownValue}
-			placeholder={placeholder}
-			min={min}
-			max={max}
-			step={step}
-			onChange={(event) => {
-				setDraft(event.target.value);
-				setEdited(true);
-			}}
-			onFocus={() => {
-				setDraft(initial);
-				setFocused(true);
-			}}
-			onBlur={commit}
-			onKeyDown={(event) => {
-				if (event.key === "Enter") {
-					commit();
-					event.currentTarget.blur();
-				}
-			}}
-		/>
+		<>
+			<Input
+				id={id}
+				aria-required={required ? true : undefined}
+				aria-invalid={displayError ? true : undefined}
+				aria-describedby={displayError ? errorId : undefined}
+				className="mt-1.5"
+				type="number"
+				value={shownValue}
+				placeholder={placeholder}
+				min={min}
+				max={max}
+				step={step}
+				onChange={(event) => {
+					setDraft(event.target.value);
+					setEdited(true);
+					setCommitError(undefined);
+				}}
+				onFocus={() => {
+					setDraft(initial);
+					setFocused(true);
+					setCommitError(undefined);
+				}}
+				onBlur={commit}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") {
+						commit();
+						event.currentTarget.blur();
+					}
+				}}
+			/>
+			{displayError && (
+				<FieldError id={errorId} className="mt-1">
+					{displayError}
+				</FieldError>
+			)}
+		</>
 	);
 }

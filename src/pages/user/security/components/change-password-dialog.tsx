@@ -3,10 +3,12 @@ import type React from "react";
 import { useState } from "react";
 import { useChangePassword } from "@/client/hooks/use-change-password";
 import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
@@ -18,6 +20,7 @@ interface ChangePasswordDialogProps {
 
 export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialogProps) {
 	const changePassword = useChangePassword();
+	const { hint, formProps } = useNativeValidationHint();
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [newPassword, setNewPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
@@ -69,7 +72,8 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
 					<DialogDescription>{m.user_change_password_description()}</DialogDescription>
 				</DialogHeader>
 
-				<form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
+				<form onSubmit={handleSubmit} {...formProps} className="flex flex-col gap-4 py-2">
+					<FormValidationHint hint={hint} />
 					<div className="flex flex-col gap-2">
 						<label htmlFor="change-password-current" className="text-muted-foreground text-xs font-semibold">
 							{m.user_current_password()}

@@ -45,6 +45,7 @@ function NumberSettingInput({
 	id,
 	initial,
 	onCommit,
+	onValidityChange,
 	disabled,
 	min,
 	max,
@@ -52,6 +53,7 @@ function NumberSettingInput({
 	id: string;
 	initial: string;
 	onCommit: (val: unknown) => void;
+	onValidityChange?: (invalid: boolean) => void;
 	disabled?: boolean | undefined;
 	min?: number | undefined;
 	max?: number | undefined;
@@ -66,13 +68,19 @@ function NumberSettingInput({
 	const hasRange = min !== undefined && max !== undefined;
 	const shownValue = edited || focused ? draft : initial;
 
+	const setInvalid = (invalid: boolean) => {
+		if (invalid === isInvalid) return;
+		setIsInvalid(invalid);
+		onValidityChange?.(invalid);
+	};
+
 	const commit = () => {
 		setFocused(false);
 		const trimmed = draft.trim();
 		const outOfRange = hasRange && (Number(trimmed) < min || Number(trimmed) > max);
 		if (trimmed === "" || !Number.isFinite(Number(trimmed)) || outOfRange) {
 			setDraft(initial);
-			setIsInvalid(true);
+			setInvalid(true);
 			setEdited(false);
 
 			return;
@@ -81,11 +89,12 @@ function NumberSettingInput({
 		if (!edited) {
 			// Clean blur: adopt the latest prop instead of recommitting a stale draft.
 			setDraft(initial);
+			setInvalid(false);
 
 			return;
 		}
 
-		setIsInvalid(false);
+		setInvalid(false);
 		setEdited(false);
 		onCommit(Number(trimmed));
 	};
@@ -101,7 +110,7 @@ function NumberSettingInput({
 				onChange={(event) => {
 					setDraft(event.target.value);
 					setEdited(true);
-					setIsInvalid(false);
+					setInvalid(false);
 				}}
 				onFocus={() => {
 					setDraft(initial);
@@ -158,12 +167,14 @@ function NumberSettingControl({
 	item,
 	currentValue,
 	onChange,
+	onValidityChange,
 	fieldId,
 	disabled,
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
+	onValidityChange?: ((invalid: boolean) => void) | undefined;
 	fieldId: string;
 	disabled?: boolean;
 }) {
@@ -172,6 +183,7 @@ function NumberSettingControl({
 			id={fieldId}
 			initial={currentValue !== undefined && currentValue !== null ? settingValueToText(currentValue) : ""}
 			onCommit={onChange}
+			onValidityChange={onValidityChange}
 			disabled={disabled}
 			min={item.min}
 			max={item.max}
@@ -266,6 +278,7 @@ function SettingControl({
 	item,
 	currentValue,
 	onChange,
+	onValidityChange,
 	fieldId,
 	label,
 	disabled,
@@ -273,6 +286,7 @@ function SettingControl({
 	item: SystemSettingItemView;
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
+	onValidityChange?: ((invalid: boolean) => void) | undefined;
 	fieldId: string;
 	label: string;
 	disabled?: boolean;
@@ -283,7 +297,16 @@ function SettingControl({
 	} else if (item.type === "enum" && item.options) {
 		control = <EnumSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else if (item.type === "number") {
-		control = <NumberSettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
+		control = (
+			<NumberSettingControl
+				item={item}
+				currentValue={currentValue}
+				onChange={onChange}
+				onValidityChange={onValidityChange}
+				fieldId={fieldId}
+				disabled={disabled}
+			/>
+		);
 	} else if (item.type === "string_array") {
 		control = <StringArraySettingControl currentValue={currentValue} onChange={onChange} fieldId={fieldId} disabled={disabled} />;
 	} else {
@@ -336,12 +359,14 @@ export function SettingField({
 	currentValue,
 	onChange,
 	onResetSingle,
+	onValidityChange,
 	disabled,
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
 	onChange: (val: unknown) => void;
 	onResetSingle: () => void;
+	onValidityChange?: ((invalid: boolean) => void) | undefined;
 	disabled?: boolean;
 }) {
 	const isUnsaved = isSettingUnsaved(currentValue, item.value);
@@ -354,7 +379,15 @@ export function SettingField({
 		<div className="border-border/60 bg-card/50 hover:border-border flex h-full flex-col justify-between gap-3 rounded-lg border p-4 transition-[border-color,background-color,color,box-shadow] sm:flex-row sm:items-center">
 			<SettingFieldDetails item={item} label={label} description={description} isUnsaved={isUnsaved} fieldId={fieldId} />
 
-			<SettingControl item={item} currentValue={currentValue} onChange={onChange} fieldId={fieldId} label={label} disabled={disabled} />
+			<SettingControl
+				item={item}
+				currentValue={currentValue}
+				onChange={onChange}
+				onValidityChange={onValidityChange}
+				fieldId={fieldId}
+				label={label}
+				disabled={disabled}
+			/>
 
 			{canReset && (
 				<Button

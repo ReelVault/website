@@ -62,6 +62,22 @@ describe("admin create-user form", () => {
 		expect(onCreate).not.toHaveBeenCalled();
 	});
 
+	test("an invalid e-mail format is rejected inline before the server is called", () => {
+		const onCreate = mock<(body: unknown) => Promise<boolean>>(() => Promise.resolve(true));
+		const view = render(<CreateUserForm onCreate={onCreate} onCancel={() => undefined} isCreating={false} />);
+		const email = view.getByLabelText("E-mail") as HTMLInputElement;
+
+		fireEvent.change(view.getByLabelText("Name"), { target: { value: "Ada Lovelace" } });
+		fireEvent.change(email, { target: { value: "not-an-email" } });
+		fireEvent.change(view.getByLabelText("Password"), { target: { value: "correct-horse" } });
+		fireEvent.blur(email);
+
+		expect(email.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById("create-user-email-error")?.textContent).toBe("Enter a valid e-mail address.");
+		expect((view.getByRole("button", { name: "Create account" }) as HTMLButtonElement).disabled).toBe(true);
+		expect(onCreate).not.toHaveBeenCalled();
+	});
+
 	test("blur on an empty field shows its error live, and typing clears it", () => {
 		const view = render(<CreateUserForm onCreate={() => Promise.resolve(true)} onCancel={() => undefined} isCreating={false} />);
 		const name = view.getByLabelText("Name") as HTMLInputElement;

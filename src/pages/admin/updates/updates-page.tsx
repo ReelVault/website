@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
@@ -545,11 +546,33 @@ function UpdateHistorySection() {
 }
 
 export default function AdminUpdatesPage() {
-	const { status, checkNow, isChecking } = useAdminUpdate();
+	const { status, checkNow, isChecking, statusQuery } = useAdminUpdate();
 	const installAll = useAdminInstallAll();
 
 	const renderContent = () => {
+		if (statusQuery.isLoading) {
+			return (
+				<div className="flex flex-col gap-4">
+					<div className="grid gap-4 lg:grid-cols-2">
+						<Skeleton className="h-24 w-full" />
+						<Skeleton className="h-24 w-full" />
+					</div>
+					<Skeleton className="h-32 w-full" />
+				</div>
+			);
+		}
+
 		if (!status) {
+			if (statusQuery.isError) {
+				return (
+					<AppErrorState
+						title={m.admin_updates_status_unavailable()}
+						error={statusQuery.error}
+						onRetry={() => detach(statusQuery.refetch())}
+					/>
+				);
+			}
+
 			return <p className="text-muted-foreground text-sm">{m.admin_updates_status_unavailable()}</p>;
 		}
 

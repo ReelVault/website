@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { m } from "@/paraglide/messages";
 
 interface PluginSlotBoundaryProps {
 	pluginId: string;
@@ -40,7 +41,13 @@ export class PluginSlotBoundary extends Component<PluginSlotBoundaryProps, Plugi
 	}
 
 	override render(): ReactNode {
-		if (this.state.failed) return null;
+		if (this.state.failed) {
+			return (
+				<p role="status" className="text-muted-foreground text-xs">
+					{m.plugin_slot_error()}
+				</p>
+			);
+		}
 
 		return this.props.children;
 	}

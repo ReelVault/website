@@ -6,11 +6,13 @@ import { useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -38,6 +40,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 	const isSubmitting = isCreating || isUploadingLibraryImage || isUploadingLibraryIcon;
 	const [submitError, setSubmitError] = useState<string>();
 	const [showValidation, setShowValidation] = useState(false);
+	const { hint, formProps } = useNativeValidationHint();
 
 	const form = useForm({
 		defaultValues: {
@@ -122,8 +125,10 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 				setShowValidation(true);
 				detach(form.handleSubmit());
 			}}
+			{...formProps}
 			className="flex min-w-0 flex-col gap-5"
 		>
+			<FormValidationHint hint={hint} />
 			<div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
 				<div className="flex min-w-0 flex-col gap-5">
 					<AdminFormSection title={m.admin_libraries_form_identity_title()} icon={Layers}>

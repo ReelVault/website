@@ -43,7 +43,7 @@ function categoriesWithCounts(view: CatalogView, category: CategoryFilter, plugi
 		label: pluginCatalogCategoryLabel(value),
 		count:
 			view === "installed"
-				? plugins.filter((plugin) => catalog.find((entry) => entry.id === plugin.id)?.category === value).length
+				? plugins.filter((plugin) => (catalog.find((entry) => entry.id === plugin.id)?.category ?? "other") === value).length
 				: catalog.filter((entry) => entry.category === value).length,
 	})).filter((entry) => entry.count > 0 || entry.value === category);
 }
@@ -76,7 +76,7 @@ function filterInstalledPlugins(
 	query: string,
 ): PluginAdminStatus[] {
 	return plugins.filter((plugin) => {
-		if (category !== "all" && catalog.find((entry) => entry.id === plugin.id)?.category !== category) return false;
+		if (category !== "all" && (catalog.find((entry) => entry.id === plugin.id)?.category ?? "other") !== category) return false;
 
 		return query.length === 0 || `${plugin.name} ${plugin.description ?? ""} ${plugin.id}`.toLowerCase().includes(query);
 	});
@@ -93,9 +93,20 @@ interface InstalledPluginStatesProps {
 	onRetry: () => void;
 	pluginCount: number;
 	installedCount: number;
+	hasActiveFilters: boolean;
+	onClearFilters: () => void;
 }
 
-function InstalledPluginStates({ isLoading, isError, error, onRetry, pluginCount, installedCount }: InstalledPluginStatesProps) {
+function InstalledPluginStates({
+	isLoading,
+	isError,
+	error,
+	onRetry,
+	pluginCount,
+	installedCount,
+	hasActiveFilters,
+	onClearFilters,
+}: InstalledPluginStatesProps) {
 	return (
 		<>
 			{isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
@@ -106,7 +117,17 @@ function InstalledPluginStates({ isLoading, isError, error, onRetry, pluginCount
 			)}
 
 			{!(isLoading || isError) && pluginCount > 0 && installedCount === 0 && (
-				<AppEmptyState title={m.admin_plugins_none_installed()} description={m.admin_plugins_catalog_empty_filter()} />
+				<AppEmptyState
+					title={hasActiveFilters ? m.admin_plugins_no_matching() : m.admin_plugins_none_installed()}
+					description={hasActiveFilters ? m.admin_plugins_catalog_empty_filter() : m.admin_plugins_install_hint()}
+					action={
+						hasActiveFilters ? (
+							<Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+								{m.admin_plugins_clear_filters()}
+							</Button>
+						) : undefined
+					}
+				/>
 			)}
 		</>
 	);
@@ -204,6 +225,8 @@ interface CatalogPluginStatesProps {
 	unavailableRepositories: Array<{ repositoryName: string }>;
 	repositoryCount: number;
 	entryCount: number;
+	hasActiveFilters: boolean;
+	onClearFilters: () => void;
 }
 
 function CatalogPluginStates({
@@ -214,7 +237,13 @@ function CatalogPluginStates({
 	unavailableRepositories,
 	repositoryCount,
 	entryCount,
+	hasActiveFilters,
+	onClearFilters,
 }: CatalogPluginStatesProps) {
+	let emptyDescription: string | undefined;
+	if (hasActiveFilters) emptyDescription = m.admin_plugins_catalog_empty_filter();
+	else if (repositoryCount === 0) emptyDescription = m.admin_plugins_catalog_empty_add_repository();
+
 	return (
 		<>
 			{isLoading && <AppLoadingState label={m.admin_plugins_loading()} className="min-h-40" />}
@@ -229,8 +258,15 @@ function CatalogPluginStates({
 
 			{!(isLoading || isError) && entryCount === 0 && (
 				<AppEmptyState
-					title={m.admin_plugins_catalog_empty()}
-					description={repositoryCount === 0 ? m.admin_plugins_catalog_empty_add_repository() : m.admin_plugins_catalog_empty_filter()}
+					title={hasActiveFilters ? m.admin_plugins_no_matching() : m.admin_plugins_catalog_empty()}
+					description={emptyDescription}
+					action={
+						hasActiveFilters ? (
+							<Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+								{m.admin_plugins_clear_filters()}
+							</Button>
+						) : undefined
+					}
 				/>
 			)}
 		</>
@@ -355,6 +391,15 @@ export default function AdminPluginsPage() {
 		setSearchQuery(value);
 	};
 
+	const clearFilters = () => {
+		setSelectedIds(new Set());
+		setSearchQuery("");
+		if (category !== "all") {
+			detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, category: undefined }) }));
+		}
+	};
+	const hasActiveFilters = query.length > 0 || category !== "all";
+
 	// A plugin's details are a page of their own; the list keeps its filters in the address.
 	const openCatalogDetails = (entry: PluginCatalogEntry) => {
 		detach(navigate({ to: "/admin/plugins/catalog/$id", params: { id: entry.id } }));
@@ -445,6 +490,8 @@ export default function AdminPluginsPage() {
 						onRetry={() => detach(pluginsQuery.refetch())}
 						pluginCount={plugins.length}
 						installedCount={installedPlugins.length}
+						hasActiveFilters={hasActiveFilters}
+						onClearFilters={clearFilters}
 					/>
 
 					{!pluginsQuery.isLoading && installedPlugins.length > 0 && (
@@ -485,6 +532,8 @@ export default function AdminPluginsPage() {
 						unavailableRepositories={unavailableRepositories}
 						repositoryCount={repositories.length}
 						entryCount={filteredCatalog.length}
+						hasActiveFilters={hasActiveFilters}
+						onClearFilters={clearFilters}
 					/>
 
 					{!catalogQuery.isLoading && filteredCatalog.length > 0 && (

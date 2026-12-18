@@ -40,7 +40,7 @@ export function MarkerForm({ editingMarker, isPending, onSubmit, onCancel }: Mar
 	const [showErrors, setShowErrors] = useState(false);
 
 	const effectiveEnd = formData.type === "highlight" ? formData.startSeconds : formData.endSeconds;
-	const hasRangeError = formData.type !== "highlight" && effectiveEnd <= formData.startSeconds;
+	const hasRangeError = formData.type !== "highlight" && effectiveEnd < formData.startSeconds;
 
 	const handleSubmit = () => {
 		if (!formData.mediaFileId.trim()) {

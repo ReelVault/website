@@ -3,12 +3,14 @@ import { useForm } from "@tanstack/react-form";
 import { KeyRound, Save } from "lucide-react";
 import type { ReactNode } from "react";
 import { AsyncButton } from "@/components/async-button";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
@@ -49,6 +51,7 @@ export function CreateApiKeyForm({
 	onCancel: () => void;
 	isPending: boolean;
 }) {
+	const { hint, formProps } = useNativeValidationHint();
 	const form = useForm({
 		defaultValues: { ...CREATE_DEFAULTS },
 		onSubmit: async ({ value }) => {
@@ -69,7 +72,9 @@ export function CreateApiKeyForm({
 				event.preventDefault();
 				detach(form.handleSubmit());
 			}}
+			{...formProps}
 		>
+			<FormValidationHint hint={hint} />
 			<DetailsFields>
 				<form.Field name="name">
 					{(field) => (
@@ -152,6 +157,7 @@ export function EditApiKeyForm({
 	onCancel: () => void;
 	isPending: boolean;
 }) {
+	const { hint, formProps } = useNativeValidationHint();
 	const defaults: EditValues = { name: apiKey.name, neverExpires: apiKey.expiresAt === null, expiresInDays: "" };
 	const form = useForm({
 		defaultValues: defaults,
@@ -173,7 +179,9 @@ export function EditApiKeyForm({
 				event.preventDefault();
 				detach(form.handleSubmit());
 			}}
+			{...formProps}
 		>
+			<FormValidationHint hint={hint} />
 			<DetailsFields>
 				<form.Field name="name">
 					{(field) => (

@@ -80,7 +80,35 @@ function BackupsContent({
 	return backupsContent;
 }
 
-function IntegrityResult({ data }: { data: IntegrityData }) {
+function IntegrityResult({
+	data,
+	isPending,
+	isError,
+	error,
+	onRetry,
+}: {
+	data: IntegrityData;
+	isPending: boolean;
+	isError: boolean;
+	error: Error | null;
+	onRetry: () => void;
+}) {
+	if (isPending) {
+		return (
+			<AdminSection title={m.admin_database_integrity_title()}>
+				<Skeleton className="h-4 w-56" />
+			</AdminSection>
+		);
+	}
+
+	if (isError) {
+		return (
+			<AdminSection title={m.admin_database_integrity_title()}>
+				<AppErrorState title={m.admin_database_integrity_failed()} error={error} onRetry={onRetry} />
+			</AdminSection>
+		);
+	}
+
 	if (!data) return null;
 
 	return (
@@ -178,6 +206,9 @@ export default function AdminDatabasePage() {
 	const uploadInputRef = useRef<HTMLInputElement>(null);
 	const [previewFile, setPreviewFile] = useState<string | null>(null);
 	const uploadEnabled = hasBackupUploadEnabled(settings);
+	let backupsStatus: "loading" | "error" | "ready" = "ready";
+	if (backupsQuery.isLoading) backupsStatus = "loading";
+	else if (backupsQuery.isError && backupsQuery.data === undefined) backupsStatus = "error";
 
 	const handleRefetch = () => {
 		detach(backupsQuery.refetch());
@@ -250,9 +281,15 @@ export default function AdminDatabasePage() {
 
 			{!uploadEnabled && <p className="text-muted-foreground text-xs">{m.admin_database_upload_disabled_hint()}</p>}
 
-			<DatabaseStatsGrid backups={backups} />
+			<DatabaseStatsGrid backups={backups} status={backupsStatus} />
 
-			<IntegrityResult data={integrityMutation.data} />
+			<IntegrityResult
+				data={integrityMutation.data}
+				isPending={integrityMutation.isPending}
+				isError={integrityMutation.isError}
+				error={integrityMutation.error}
+				onRetry={() => detach(integrityMutation.mutateAsync())}
+			/>
 
 			<DatabaseMigrationsSection />
 

@@ -4,10 +4,12 @@ import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { FormFieldError } from "@/components/form-field-error";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
@@ -25,9 +27,8 @@ export function LoginCredentialsForm({
 	onQuickConnect: () => void;
 }) {
 	// Native validation blocks submit silently; surface a localized hint instead
-	// of the browser's own bubble. A typeMismatch means the email format (not a
-	// missing field) is the problem, so the hint names it.
-	const [hint, setHint] = useState<"none" | "required" | "email-format">("none");
+	// of the browser's own bubble.
+	const { hint, formProps } = useNativeValidationHint();
 	const [showPassword, setShowPassword] = useState(false);
 	const fieldErrors = getSdkFieldErrors(error);
 	const hasFieldErrors = Boolean(fieldErrors.email ?? fieldErrors.password);
@@ -47,25 +48,9 @@ export function LoginCredentialsForm({
 	};
 
 	return (
-		<form
-			onSubmit={handleSubmit}
-			onInvalid={(event) => {
-				event.preventDefault();
-				const target = event.target;
-				const isEmailFormat = target instanceof HTMLInputElement && target.validity.typeMismatch;
-				setHint(isEmailFormat ? "email-format" : "required");
-			}}
-			onInput={() => setHint("none")}
-			className="mt-10 flex flex-col gap-6"
-			name="login"
-			autoComplete="on"
-		>
+		<form onSubmit={handleSubmit} {...formProps} className="mt-10 flex flex-col gap-6" name="login" autoComplete="on">
 			{error && !hasFieldErrors && <AppErrorState title={m.auth_authorization_error()} error={error} />}
-			{hint !== "none" && (
-				<p role="alert" className="text-destructive text-sm">
-					{hint === "email-format" ? m.auth_login_email_format_hint() : m.auth_login_required_hint()}
-				</p>
-			)}
+			<FormValidationHint hint={hint} />
 			<FieldGroup>
 				<Field data-invalid={Boolean(fieldErrors.email)}>
 					<Label htmlFor="login-email">{m.auth_email_address()}</Label>

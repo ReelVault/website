@@ -303,7 +303,7 @@ export function NotificationSettingsForm({
 						return onResetKeys(notificationSettingKeys(items));
 					}}
 				/>
-				<Button type="submit" size="sm" disabled={disabled}>
+				<Button type="submit" size="sm" disabled={disabled || !hasChanges}>
 					<Check className="size-3.5" />
 					{m.common_save_changes()}
 				</Button>

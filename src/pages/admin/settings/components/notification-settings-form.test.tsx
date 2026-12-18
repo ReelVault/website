@@ -84,6 +84,18 @@ function renderForm(onSave: (updates: Record<string, unknown>) => Promise<unknow
 }
 
 describe("notification settings form UI", () => {
+	test("Save stays disabled until a setting actually changes", () => {
+		const view = renderForm(
+			() => Promise.resolve(),
+			() => Promise.resolve(),
+		);
+		const save = () => view.getByRole("button", { name: m.common_save_changes() }) as HTMLButtonElement;
+
+		expect(save().disabled).toBe(true);
+		fireEvent.change(view.getByLabelText(m.admin_notifications_digest_window()), { target: { value: "30" } });
+		expect(save().disabled).toBe(false);
+	});
+
 	test("saves the edited delivery settings", async () => {
 		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
 		const onResetKeys = mock((_keys: string[]) => Promise.resolve());

@@ -1,11 +1,14 @@
-import { useParams } from "@tanstack/react-router";
-import { useLayoutEffect } from "react";
+import { Link, useParams } from "@tanstack/react-router";
+import { Film } from "lucide-react";
+import { type ReactNode, useLayoutEffect } from "react";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { Button } from "@/components/ui/button";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+import { resourceErrorKind } from "@/utils/resource-error-kind";
 import { DetailsPageSkeleton } from "./components/details-page-skeleton";
 import { DetailsSections } from "./details-sections";
 import DetailsHeader from "./sections/details-header";
@@ -31,16 +34,37 @@ function DetailsContent({ id }: { id: string }) {
 	if (detailsQuery.isLoading) return <DetailsPageSkeleton />;
 
 	if (!detailsQuery.data) {
+		const errorKind = resourceErrorKind(detailsQuery.error);
+		let content: ReactNode;
+
+		if (errorKind === "not-found" || errorKind === "denied") {
+			content = (
+				<AppEmptyState
+					icon={Film}
+					title={errorKind === "not-found" ? m.web_details_not_found() : m.auth_no_access_title()}
+					description={errorKind === "not-found" ? m.web_details_not_found_desc() : m.auth_no_access_desc()}
+					action={
+						<Button variant="outline" nativeButton={false} render={<Link to="/" />}>
+							{m.common_home_page()}
+						</Button>
+					}
+					className="max-w-xl"
+				/>
+			);
+		} else {
+			content = (
+				<AppErrorState
+					title={m.web_details_fetch_failed()}
+					description={m.web_check_connection()}
+					error={detailsQuery.error}
+					onRetry={() => detach(detailsQuery.refetch())}
+				/>
+			);
+		}
+
 		return (
 			<main id="main-content" tabIndex={-1} className="cinema-page">
-				<div className="cinema-shell">
-					<AppErrorState
-						title={m.web_details_fetch_failed()}
-						description={m.web_check_connection()}
-						error={detailsQuery.error}
-						onRetry={() => detach(detailsQuery.refetch())}
-					/>
-				</div>
+				<div className="cinema-shell">{content}</div>
 			</main>
 		);
 	}

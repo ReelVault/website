@@ -8,11 +8,13 @@ import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { FormFieldError } from "@/components/form-field-error";
+import { FormValidationHint } from "@/components/form-validation-hint";
 import { Logo } from "@/components/logo";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
@@ -43,6 +45,7 @@ export default function RegisterPage() {
 	useSpatialNavigation();
 	const navigate = useNavigate();
 	const registerMutation = useRegister();
+	const { hint, formProps } = useNativeValidationHint();
 	const [showPassword, setShowPassword] = useState(false);
 	const fieldErrors = getSdkFieldErrors(registerMutation.error);
 	const hasFieldErrors = Boolean(fieldErrors.username ?? fieldErrors.email ?? fieldErrors.password);
@@ -89,10 +92,11 @@ export default function RegisterPage() {
 					title={<ParaglideMessage message={m.auth_join_brand} markup={joinBrandMarkup} />}
 					subtitle={m.auth_create_system_profile()}
 				>
-					<form onSubmit={handleRegister} className="mt-10 flex flex-col gap-6" name="register" autoComplete="on">
+					<form onSubmit={handleRegister} {...formProps} className="mt-10 flex flex-col gap-6" name="register" autoComplete="on">
 						{registerMutation.isError && !hasFieldErrors && (
 							<AppErrorState title={m.auth_registration_error()} error={registerMutation.error} />
 						)}
+						<FormValidationHint hint={hint} />
 						<FieldGroup>
 							<div className="grid gap-5 md:grid-cols-2">
 								<Field data-invalid={Boolean(fieldErrors.username)}>

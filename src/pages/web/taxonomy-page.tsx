@@ -9,9 +9,11 @@ import { PageHeader } from "@/components/page-header";
 import { SectionHeading } from "@/components/section-heading";
 import { SimplePagination } from "@/components/simple-pagination";
 import { ApiImage } from "@/components/ui/api-image";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
+import { resourceErrorKind } from "@/utils/resource-error-kind";
 
 const TITLE_SKELETONS = ["one", "two", "three", "four", "five", "six"] as const;
 
@@ -20,6 +22,7 @@ type MetadataCardItem = React.ComponentProps<typeof MetadataCard>["metadata"];
 interface TaxonomyQuery {
 	isLoading: boolean;
 	isError: boolean;
+	error?: unknown;
 	data?: { name: string } | null;
 }
 
@@ -76,6 +79,7 @@ export function TaxonomyPage({
 	metadataErrorMessage,
 }: TaxonomyPageProps) {
 	const item = taxonomyQuery.data;
+	const notFound = !(taxonomyQuery.isLoading || item) && resourceErrorKind(taxonomyQuery.error) === "not-found";
 	usePageTitle(item?.name);
 	// The titles section follows the metadata query alone (its own loading /
 	// error / empty states below); a settled entity failure without data hides
@@ -106,8 +110,27 @@ export function TaxonomyPage({
 						</div>
 					</div>
 				)}
-				{!(taxonomyQuery.isLoading || item) && (
-					<AppErrorState title={errorMessage} description={m.web_check_connection()} onRetry={onTaxonomyRetry} className="mt-8 max-w-xl" />
+				{notFound ? (
+					<AppEmptyState
+						icon={Icon}
+						title={m.web_taxonomy_not_found()}
+						description={m.web_taxonomy_not_found_desc()}
+						action={
+							<Button variant="outline" nativeButton={false} render={<Link to={backTo} />}>
+								{backLabel}
+							</Button>
+						}
+						className="mt-8 max-w-xl"
+					/>
+				) : (
+					!(taxonomyQuery.isLoading || item) && (
+						<AppErrorState
+							title={errorMessage}
+							description={m.web_check_connection()}
+							onRetry={onTaxonomyRetry}
+							className="mt-8 max-w-xl"
+						/>
+					)
 				)}
 				{item && (
 					<PageHeader

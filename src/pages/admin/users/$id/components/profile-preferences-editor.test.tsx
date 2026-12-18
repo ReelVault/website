@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+import { EMPTY_PREFERENCES } from "@/types/profile-preferences";
 
 beforeAll(() => ensureDom());
 overwriteGetLocale(() => "en");
@@ -11,7 +12,13 @@ let saving = false;
 let resetting = false;
 let updates = 0;
 let resets = 0;
-const PREFERENCES = {};
+const PREFERENCES = {
+	...EMPTY_PREFERENCES,
+	profileId: "profile-1",
+	audioLanguage: null,
+	subtitleLanguage: null,
+	subtitleFallbackLanguages: null,
+};
 
 await mock.module("@/client/hooks/use-admin-user-profiles", () => ({
 	useAdminUserProfilePreferences: () => ({
@@ -82,6 +89,7 @@ describe("profile preferences editor", () => {
 
 		expect(view.getByTestId("preferences-fields")).toBeTruthy();
 		expect(view.getByRole("button", { name: "Save preferences" })).toBeTruthy();
+		expect((view.getByRole("button", { name: "Save preferences" }) as HTMLButtonElement).disabled).toBe(true);
 	});
 
 	test("while a save is pending, Reset is disabled and a submit sends nothing", () => {

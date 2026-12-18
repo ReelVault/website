@@ -24,6 +24,7 @@ await mock.module("./use-schema-runtime", () => ({
 		},
 		dataLoading: false,
 		dataErrors: {},
+		fieldErrors: {},
 		actionPending: false,
 		setField: () => undefined,
 		runAction: () => undefined,

@@ -123,3 +123,38 @@ describe("number field draft vs refreshed prop", () => {
 		expect(commits).toEqual([]);
 	});
 });
+
+describe("number field range validation", () => {
+	const RANGED_NODE: PluginSchemaFieldNode = { type: "field", name: "count", input: "number", label: "Count", min: 1, max: 10 };
+
+	test("an out-of-range draft is reverted on blur, never committed, and explained inline", () => {
+		const commits: unknown[] = [];
+		const view = render(<SchemaField node={RANGED_NODE} scope={SCOPE} value={5} onChange={(next) => commits.push(next)} />);
+		const input = () => view.getByLabelText("Count") as HTMLInputElement;
+
+		fireEvent.focus(input());
+		fireEvent.change(input(), { target: { value: "99" } });
+		fireEvent.blur(input());
+
+		expect(commits).toEqual([]);
+		expect(input().value).toBe("5");
+		expect(input().getAttribute("aria-invalid")).toBe("true");
+		expect(view.getByRole("alert").textContent).toContain("1");
+		expect(view.getByRole("alert").textContent).toContain("10");
+	});
+
+	test("a submit error from the host marks the control and is cleared when the prop is removed", () => {
+		const view = render(
+			<SchemaField node={NUMBER_NODE} scope={SCOPE} value={1} error="This field is required." onChange={() => undefined} />,
+		);
+		const input = view.getByLabelText("Count");
+
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(input.getAttribute("aria-describedby")).toBe(`${input.id}-error`);
+		expect(view.getByRole("alert").textContent).toBe("This field is required.");
+
+		view.rerender(<SchemaField node={NUMBER_NODE} scope={SCOPE} value={1} onChange={() => undefined} />);
+		expect(input.getAttribute("aria-invalid")).toBeNull();
+		expect(view.queryByRole("alert")).toBeNull();
+	});
+});

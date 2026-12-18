@@ -1,5 +1,6 @@
 import path from "node:path";
-import { forwardedProtoFor, withSpaSecurityHeaders } from "./server-security";
+import { proxyToApi } from "./server-proxy";
+import { withSpaSecurityHeaders } from "./server-security";
 import { EVENTS_WS_PATH, eventsWebSocketHandlers, isWebSocketUpgrade, proxyWebSocketUpgrade, type WsProxySocket } from "./server-ws-proxy";
 
 /** Reads an env var, treating unset and empty the same, with a fallback. */
@@ -169,41 +170,6 @@ function cacheControlFor(fileName: string, pathname: string): CacheControl {
 	return "public, max-age=3600";
 }
 
-/** Forwards an API request to the backend, passing the original host and client address along. */
-function proxyToApi(req: Request, url: URL, clientIp: string | undefined): Promise<Response> {
-	const targetUrl = new URL(url.pathname + url.search, API_PROXY_TARGET);
-	// Ask the backend for an uncompressed body: Bun's fetch already decodes
-	// the upstream encoding, so forwarding the original `content-encoding`
-	// made the browser try to decode an already-decoded body
-	// (ERR_CONTENT_DECODING_FAILED).
-	const proxyHeaders = new Headers(req.headers);
-	proxyHeaders.set("accept-encoding", "identity");
-
-	// let the backend see the original client instead of this server.
-	// `host` is dropped so fetch sets it for the target; the original goes
-	// into x-forwarded-host.
-	const originalHost = proxyHeaders.get("host");
-	proxyHeaders.delete("host");
-	if (originalHost) proxyHeaders.set("x-forwarded-host", originalHost);
-
-	proxyHeaders.set("x-forwarded-proto", forwardedProtoFor(req, url.protocol.replace(":", "")));
-
-	if (clientIp) {
-		const previous = proxyHeaders.get("x-forwarded-for");
-		proxyHeaders.set("x-forwarded-for", previous ? `${previous}, ${clientIp}` : clientIp);
-	}
-
-	return fetch(targetUrl.toString(), {
-		method: req.method,
-		headers: proxyHeaders,
-		body: req.body,
-		redirect: "manual",
-		// Abort the upstream request when the browser disconnects; without this
-		// an abandoned media/API request kept running against the backend.
-		signal: req.signal,
-	});
-}
-
 /**
  * Serves a regular file from DIST_DIR. Resolves to undefined when the path is missing or is a directory.
  * The precompressed .br/.gz sibling is used when the client accepts it.
@@ -277,7 +243,12 @@ Bun.serve<WsProxySocket>({
 	hostname: HOST,
 	websocket: eventsWebSocketHandlers,
 	async fetch(req, server) {
-		const url = new URL(req.url);
+		let url: URL;
+		try {
+			url = new URL(req.url);
+		} catch {
+			return new Response("Bad Request", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+		}
 
 		if (API_PROXY_TARGET && url.pathname === EVENTS_WS_PATH && isWebSocketUpgrade(req)) {
 			// A fetch() cannot return the upstream's 101 Switching Protocols, so
@@ -289,7 +260,7 @@ Bun.serve<WsProxySocket>({
 		}
 
 		if (API_PROXY_TARGET && (url.pathname.startsWith("/api") || url.pathname.startsWith("/v1"))) {
-			return proxyToApi(req, url, server.requestIP(req)?.address);
+			return proxyToApi(req, url, API_PROXY_TARGET, server.requestIP(req)?.address);
 		}
 
 		const response = await serveSpa(req, url);

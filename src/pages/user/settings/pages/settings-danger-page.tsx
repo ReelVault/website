@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDeleteProfile } from "@/client/hooks/use-profiles";
-import { writeDocumentCookie } from "@/lib/document-cookie";
 import { DangerZoneSection } from "../sections/danger-zone-section";
 
 export default function SettingsDangerPage() {
@@ -13,10 +12,8 @@ export default function SettingsDangerPage() {
 
 	const handleDeleteProfile = async () => {
 		await deleteProfile.mutateAsync(profile.id);
-		if (typeof document !== "undefined") {
-			writeDocumentCookie("current_profile_id=; Max-Age=0; path=/;");
-		}
-
+		// `current_profile_id` is HttpOnly; the server invalidates it when the
+		// deleted profile is no longer a valid selection.
 		await navigate({ to: "/auth/profiles" });
 	};
 

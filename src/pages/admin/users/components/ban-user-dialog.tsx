@@ -4,6 +4,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { m } from "@/paraglide/messages";
 
+/** Matches `AdminUpdateUserSchema`'s `banReason` maxLength. */
+const BAN_REASON_MAX_LENGTH = 500;
+
 interface BanUserDialogProps {
 	/** Name of the user being blocked; `null` closes the dialog. */
 	userName: string | null;
@@ -14,7 +17,7 @@ interface BanUserDialogProps {
 
 /**
  * Optional-reason input for blocking an account. The server stores the reason
- * verbatim and shows it to the user, so an empty value is sent as `null`.
+ * verbatim for administrators, so an empty value is sent as `null`.
  */
 export function BanUserDialog({ userName, isPending, onOpenChange, onConfirm }: BanUserDialogProps) {
 	const [reason, setReason] = useState("");
@@ -44,6 +47,7 @@ export function BanUserDialog({ userName, isPending, onOpenChange, onConfirm }: 
 				</DialogHeader>
 				<Input
 					value={reason}
+					maxLength={BAN_REASON_MAX_LENGTH}
 					onChange={(event) => setReason(event.target.value)}
 					placeholder={m.admin_users_ban_reason_placeholder()}
 					aria-label={m.admin_users_ban_reason_placeholder()}

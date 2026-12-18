@@ -102,4 +102,26 @@ describe("SettingsGroupView server re-seed", () => {
 		await waitFor(() => expect(greeting().value).toBe("changed elsewhere"));
 		expect(view.getByRole("switch", { name: "Enabled" }).getAttribute("aria-checked")).toBe("false");
 	});
+
+	test("an out-of-range number draft blocks saving the section until it is fixed", () => {
+		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
+		const view = renderGroup(items);
+		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+
+		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "draft" } });
+		expect(save().disabled).toBe(false);
+
+		fireEvent.focus(limit);
+		fireEvent.change(limit, { target: { value: "150" } });
+		fireEvent.blur(limit);
+		expect(view.getByRole("alert").textContent).toContain("100");
+		expect(save().disabled).toBe(true);
+
+		fireEvent.focus(limit);
+		fireEvent.change(limit, { target: { value: "50" } });
+		fireEvent.blur(limit);
+		expect(view.queryByRole("alert")).toBeNull();
+		expect(save().disabled).toBe(false);
+	});
 });

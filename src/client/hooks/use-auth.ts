@@ -1,20 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { writeDocumentCookie } from "@/lib/document-cookie";
 import { m } from "@/paraglide/messages";
 import { toastError } from "@/utils/toast-utils";
 import { reelvault } from "../client";
 import { authKeys, pluginKeys, viewerKeys } from "../utils/query-keys";
 import { resetWatchlistBatch } from "./use-watchlist";
-
-/** Module-scope so the compiler never sees DOM writes inside the mutation. */
-function clearSessionCookies(): void {
-	if (typeof document === "undefined") return;
-
-	writeDocumentCookie("better-auth.session_token=; Max-Age=0; path=/;");
-	writeDocumentCookie("__Secure-better-auth.session_token=; Max-Age=0; path=/;");
-	writeDocumentCookie("current_profile_id=; Max-Age=0; path=/;");
-	writeDocumentCookie("profile_unlock=; Max-Age=0; path=/;");
-}
 
 /** Session state, the viewer bootstrap and the session-gated plugin UI manifest are the caches an auth change must refresh. */
 export function useInvalidateSession() {
@@ -69,8 +58,8 @@ export function useLogout() {
 	return useMutation({
 		mutationFn: () => reelvault.auth.logout(),
 		onSuccess: () => {
-			clearSessionCookies();
-
+			// The server owns the HttpOnly session and profile cookies and clears
+			// them in its logout response; browser JS cannot remove them.
 			queryClient.clear();
 			resetWatchlistBatch();
 		},

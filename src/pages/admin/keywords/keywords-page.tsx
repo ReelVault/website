@@ -56,7 +56,7 @@ export default function AdminKeywordsPage() {
 								<div className="w-full">
 									<AppEmptyState
 										icon={Hash}
-										title={m.components_search_no_results()}
+										title={searchQuery ? m.components_search_no_results() : m.admin_keywords_no_keywords()}
 										description={searchQuery ? m.admin_keywords_no_matches() : m.admin_keywords_appear_automatically()}
 									/>
 								</div>
