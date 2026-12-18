@@ -134,4 +134,16 @@ describe("server group rendering", () => {
 		fireEvent.click(view.getByRole("button", { name: "Clear all" }));
 		expect(onResetFilters).toHaveBeenCalledTimes(1);
 	});
+
+	test("an administrator gets a link to manage libraries when the library is empty", () => {
+		const view = render(<LibraryContentGrid validMetadata={[]} view="list" canManageLibraries />);
+
+		expect(view.getByRole("link", { name: "Libraries" }).getAttribute("href")).toBe("/admin/libraries");
+	});
+
+	test("a regular viewer gets no library-management link when the library is empty", () => {
+		const view = render(<LibraryContentGrid validMetadata={[]} view="list" />);
+
+		expect(view.queryByRole("link", { name: "Libraries" })).toBeNull();
+	});
 });
