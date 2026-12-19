@@ -1,18 +1,21 @@
+import { FormFieldError } from "@/components/form-field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
+import { fieldErrorProps } from "@/utils/form-utils";
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import type { MetadataBasicFields, MetadataFormState } from "./types";
 
 interface MetadataTitlesFieldsProps {
 	basic: MetadataBasicFields;
 	isLocked: (field: string) => boolean;
+	titleError?: string | undefined;
 	onChange: (field: keyof MetadataFormState, value: string) => void;
 	onToggleLock: (field: string) => void;
 }
 
-export function MetadataTitlesFields({ basic, isLocked, onChange, onToggleLock }: MetadataTitlesFieldsProps) {
+export function MetadataTitlesFields({ basic, isLocked, titleError, onChange, onToggleLock }: MetadataTitlesFieldsProps) {
 	return (
 		<>
 			<div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -28,7 +31,9 @@ export function MetadataTitlesFields({ basic, isLocked, onChange, onToggleLock }
 					value={basic.title}
 					onChange={(e) => onChange("title", e.target.value)}
 					placeholder={m.admin_metadata_title_in_polish()}
+					{...fieldErrorProps(titleError, "metadata-title-error")}
 				/>
+				<FormFieldError id="metadata-title-error" error={titleError} />
 			</div>
 
 			<div className="flex flex-col gap-1.5 sm:col-span-2">

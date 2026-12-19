@@ -124,7 +124,7 @@ export function WatchlistSection() {
 			errorTitle={m.my_hub_watchlist_error()}
 			skeleton={<PosterRowSkeleton />}
 		>
-			<PosterRow items={items} />
+			<PosterRow items={items} label={m.components_navbar_watchlist_link()} />
 		</MyHubSection>
 	);
 }
@@ -145,7 +145,7 @@ export function WatchAgainSection() {
 			errorTitle={m.my_hub_watch_again_error()}
 			skeleton={<PosterRowSkeleton />}
 		>
-			<PosterRow items={items} />
+			<PosterRow items={items} label={m.my_hub_watch_again_title()} />
 		</MyHubSection>
 	);
 }

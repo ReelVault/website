@@ -22,7 +22,7 @@ bunx oxlint --type-aware <files>     # scoped oxlint
 bun run check-types    # generate-routes + i18n + bun check (REGENERATES src/paraglide + route tree — see tiers)
 bun run deadcode       # knip-bun
 bun run test           # full suite via memory guard (--isolate); accepts a file: bun run test tests/<file>.test.ts
-bunx react-doctor@latest --scope changed --blocking warning   # changed React files only
+bunx react-doctor@0.9.23 --scope changed --blocking warning   # changed React files only
 ```
 
 ## Verification — proportional to the diff
@@ -68,18 +68,18 @@ Run it **only when the diff contains `.tsx` components or hooks** (`.hook.ts`,
 hooks under `src/client/hooks/`), scoped to the change:
 
 ```sh
-bunx react-doctor@latest --scope changed --blocking warning                        # vs HEAD
-bunx react-doctor@latest --scope changed --blocking warning --include-untracked    # new files not yet committed
-bunx react-doctor@latest <changed .tsx/.hook.ts files> --verbose                   # explicit files
+bunx react-doctor@0.9.23 --scope changed --blocking warning                        # vs HEAD
+bunx react-doctor@0.9.23 --scope changed --blocking warning --include-untracked    # new files not yet committed
+bunx react-doctor@0.9.23 <changed .tsx/.hook.ts files> --verbose                   # explicit files
 ```
 
 - Changed React code must introduce **no new findings**. Fix at the root cause.
-  Debug: `bunx react-doctor@latest why <file:line>`, `bunx react-doctor@latest rules explain <rule>`.
-- The full 100/100 score (`bunx react-doctor@latest . --score`) is a Tier 3 /
+  Debug: `bunx react-doctor@0.9.23 why <file:line>`, `bunx react-doctor@0.9.23 rules explain <rule>`.
+- The full 100/100 score (`bunx react-doctor@0.9.23 . --score`) is a Tier 3 /
   release gate. A lower full score is never committed silently: if a Tier 3 run
   surfaces pre-existing findings, report them with counts; fixing them is a
   separate, explicitly-approved task.
-- lefthook pre-commit already runs `react-doctor --staged --blocking warning` on
+- lefthook pre-commit already runs `react-doctor@0.9.23 --staged --blocking warning` on
   `.tsx`; don't duplicate it with a full scan.
 
 ## Changelog (MANDATORY for behavior changes)

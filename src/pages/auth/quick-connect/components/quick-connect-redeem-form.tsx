@@ -45,7 +45,7 @@ export function QuickConnectRedeemForm({
 
 	const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault();
-		if (!code.trim() || isPending) return;
+		if (!isCompleteQuickConnectCode(code) || isPending) return;
 
 		const result = onRedeem(code.trim());
 		if (result instanceof Promise) detach(result);

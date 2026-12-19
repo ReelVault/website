@@ -122,4 +122,23 @@ describe("dashboard hero warm failure", () => {
 
 		expect(view.getByRole("heading", { level: 1, name: m.navbar_dashboard() })).toBeTruthy();
 	});
+
+	test("a rotating slideshow exposes a pause control that toggles to resume", () => {
+		const secondItem = { ...ITEM, id: "meta-2", title: "Second slide" };
+		heroQuery = {
+			data: [ITEM, secondItem],
+			isPending: false,
+			isError: false,
+			error: null,
+			refetch: () => Promise.resolve(),
+		};
+		const view = render(<DashboardHero />);
+
+		const pause = view.getByRole("button", { name: m.web_hero_pause_rotation() });
+		expect(pause.getAttribute("aria-pressed")).toBe("false");
+		fireEvent.click(pause);
+
+		const resume = view.getByRole("button", { name: m.web_hero_resume_rotation() });
+		expect(resume.getAttribute("aria-pressed")).toBe("true");
+	});
 });

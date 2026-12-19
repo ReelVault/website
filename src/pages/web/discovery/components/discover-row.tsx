@@ -40,7 +40,7 @@ export function DiscoverRow({ title, description, items, isLoading, captions, re
 	return (
 		<section aria-labelledby={headingId} className="flex flex-col gap-7">
 			<SectionHeading id={headingId} title={title} description={description} />
-			<PosterCarousel>
+			<PosterCarousel label={title}>
 				{items.map((item, index) => {
 					const reason = reasons?.get(item.id);
 

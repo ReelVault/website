@@ -1109,6 +1109,7 @@ export function usePlayerController({
 
 				pendingSeekPositionRef.current = null;
 				setIsBuffering(false);
+				toastError(m.player_seek_failed(), error);
 				throw error;
 			}
 		},
@@ -1330,7 +1331,6 @@ export function usePlayerController({
 		seriesTitle: metadataQuery.data?.title,
 		year: releaseYearOf(metadataQuery.data?.releaseDate),
 	});
-	const isNextEpisodeLoading = Boolean(mediaFile.episodeId) && neighborsQuery.isPending;
 
 	// Stable identity: the ref-sync effect below must not re-fire on unrelated renders.
 	const nextEpisode = useMemo(
@@ -1651,7 +1651,6 @@ export function usePlayerController({
 	const nextEpisodeValue = {
 		currentEpisode,
 		nextEpisode,
-		isNextEpisodeLoading,
 		playNextEpisode,
 		isNextEpisodeDismissed,
 		setIsNextEpisodeDismissed,

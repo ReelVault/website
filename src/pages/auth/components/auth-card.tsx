@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { SkipLink } from "@/components/skip-link";
 import { Card } from "@/components/ui/card";
 
 /** Full-height auth page frame: centered column, optional backdrop and top slot. */
@@ -25,9 +26,12 @@ export function AuthPageShell({
 				className,
 			)}
 		>
+			<SkipLink />
 			{backdrop}
 			{topSlot}
-			<main className={cn("relative z-10 w-full", widthClass)}>{children}</main>
+			<main id="main-content" tabIndex={-1} className={cn("relative z-10 w-full", widthClass)}>
+				{children}
+			</main>
 		</div>
 	);
 }

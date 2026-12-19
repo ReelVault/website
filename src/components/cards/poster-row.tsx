@@ -12,10 +12,10 @@ type PosterRowItem = ComponentProps<typeof MetadataCard>["metadata"];
 export const ROW_ITEM_CLASS = "basis-1/2 sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6 2xl:basis-1/8";
 
 /** The scrolling frame every poster row shares: arrows, drag and snap. Children are `CarouselItem`s. */
-export function PosterCarousel({ children }: { children: ReactNode }) {
+export function PosterCarousel({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<MetadataCardActionsProvider>
-			<Carousel opts={{ align: "start", dragFree: true, containScroll: "trimSnaps" }} className="w-full">
+			<Carousel ariaLabel={label} opts={{ align: "start", dragFree: true, containScroll: "trimSnaps" }} className="w-full">
 				<CarouselContent>{children}</CarouselContent>
 				<CarouselPrevious size="icon-lg" className="-left-5 hidden sm:flex" />
 				<CarouselNext size="icon-lg" className="-right-5 hidden sm:flex" />
@@ -25,9 +25,9 @@ export function PosterCarousel({ children }: { children: ReactNode }) {
 }
 
 /** A horizontally scrolling row of title cards (dashboard shelves, details "more like this"). */
-export function PosterRow({ items }: { items: PosterRowItem[] }) {
+export function PosterRow({ items, label }: { items: PosterRowItem[]; label: string }) {
 	return (
-		<PosterCarousel>
+		<PosterCarousel label={label}>
 			{items.map((item, index) => (
 				<CarouselItem
 					key={item.id}

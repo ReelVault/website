@@ -77,7 +77,7 @@ export function Top10Row() {
 			{top10Query.data !== undefined && top10Query.data.items.length > 0 && (
 				// Each item is the numeral room plus a poster (cell = 1.48 poster widths, see top10-rank), so the
 				// posters come out close to the size of a poster-shelf card at each breakpoint.
-				<PosterCarousel>
+				<PosterCarousel label={m.web_top10_title()}>
 					{top10Query.data.items.map(({ rank, plays, metadata }, index) => {
 						const playLabel = m.web_top10_plays({ count: plays });
 

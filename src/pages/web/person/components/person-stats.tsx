@@ -1,6 +1,7 @@
 import { Calendar, Clapperboard, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
+import { getYearValue } from "@/utils/date-utils";
 import { formatRating } from "@/utils/format-utils";
 import type { PersonMetadataItem } from "./person-filmography-list";
 
@@ -8,9 +9,9 @@ export function PersonStats({ metadata }: { metadata: PersonMetadataItem[] }) {
 	const rated = metadata.filter((item) => item.rating !== undefined);
 	const averageRating = rated.length > 0 ? rated.reduce((sum, item) => sum + (item.rating?.avgScore ?? 0), 0) / rated.length : null;
 	const debutYear = metadata.reduce<number | null>((year, item) => {
-		const currentYear = item.releaseDate ? new Date(item.releaseDate).getFullYear() : null;
+		const itemYear = getYearValue(item.releaseDate);
 
-		return currentYear && (year === null || currentYear < year) ? currentYear : year;
+		return itemYear !== null && (year === null || itemYear < year) ? itemYear : year;
 	}, null);
 
 	return (

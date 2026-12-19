@@ -89,7 +89,7 @@ export function AnalyticsUserLeaderboard({ leaderboard }: AnalyticsUserLeaderboa
 					getKey={({ user }) => user.profileId}
 					renderTable={(items) => (
 						<div className="overflow-x-auto">
-							<Table>
+							<Table caption={m.admin_analytics_viewer_activity_ranking()}>
 								<TableHeader>
 									<TableRow>
 										<TableHead className="w-10 text-center">{m.common_hash_symbol()}</TableHead>

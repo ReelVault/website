@@ -105,6 +105,7 @@ function VolumeControl({
 		<div ref={containerRef} className="group/volume hidden items-center gap-3 sm:flex">
 			<PlayerControlButton
 				description={description}
+				ariaLabel={description}
 				render={<button type="button" onClick={onToggleMute} aria-label={description} aria-pressed={isMuted} />}
 			>
 				<VolumeIcon className={cn("size-5", isBoosted && "text-warning")} />
@@ -145,6 +146,7 @@ function PlayerCastButton() {
 	return (
 		<PlayerControlButton
 			description={m.player_cast_button()}
+			ariaLabel={m.player_cast_button()}
 			render={<button type="button" onClick={() => cast.requestCast()} aria-label={m.player_cast_button()} />}
 		>
 			<Cast className="size-5" />
@@ -232,6 +234,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 				<div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
 					<PlayerControlButton
 						description={isPaused ? m.player_play_action() : m.player_pause_action()}
+						ariaLabel={isPaused ? m.player_play_action() : m.player_pause_action()}
 						variant="primary"
 						render={
 							<button
@@ -249,6 +252,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 					<PlayerControlButton
 						description={m.player_seek_back_seconds({ seconds: seekStep })}
+						ariaLabel={m.player_seek_back_seconds({ seconds: seekStep })}
 						render={
 							<button
 								type="button"
@@ -262,6 +266,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 					<PlayerControlButton
 						description={m.player_seek_forward_seconds({ seconds: seekStep })}
+						ariaLabel={m.player_seek_forward_seconds({ seconds: seekStep })}
 						render={
 							<button
 								type="button"
@@ -276,6 +281,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 					{nextEpisode && (
 						<PlayerControlButton
 							description={nextEpisodeDescription(nextEpisode)}
+							ariaLabel={m.player_next_episode()}
 							className="flex"
 							render={<button type="button" onClick={playNextEpisode} aria-label={m.player_next_episode()} />}
 						>
@@ -305,6 +311,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 						<div className="hidden sm:block">
 							<PlayerControlButton
 								description={m.player_picture_in_picture()}
+								ariaLabel={m.player_pip()}
 								render={<button type="button" onClick={handlePip} aria-label={m.player_pip()} aria-pressed={isPiP} />}
 							>
 								<PictureInPicture2 className="size-5" />
@@ -314,6 +321,7 @@ export function PlayerFooter({ children }: { children: ReactNode }) {
 
 					<PlayerControlButton
 						description={m.admin_logs_fullscreen()}
+						ariaLabel={m.admin_logs_fullscreen()}
 						render={<button type="button" onClick={handleFullscreen} aria-label={m.admin_logs_fullscreen()} aria-pressed={isFullscreen} />}
 					>
 						{isFullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}

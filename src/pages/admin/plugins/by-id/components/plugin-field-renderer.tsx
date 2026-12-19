@@ -17,12 +17,14 @@ interface PluginFieldRendererProps {
 	showSecret: boolean;
 	onToggleSecret: () => void;
 	onChange: (val: unknown) => void;
+	error?: string | undefined;
 }
 
 interface FieldRendererProps {
 	field: PluginConfigDetails["fields"][number];
 	value: unknown;
 	onChange: (val: unknown) => void;
+	error?: string | undefined;
 }
 
 /** Renders a plugin default value as text; objects are JSON-stringified. */
@@ -82,7 +84,7 @@ function FieldHeading({
 }
 
 /** Boolean fields render as a switch row. */
-function BooleanFieldRenderer({ field, value, onChange }: FieldRendererProps) {
+function BooleanFieldRenderer({ field, value, onChange, error }: FieldRendererProps) {
 	const fallbackDefault = field.default === true;
 	const isChecked = typeof value === "boolean" ? value : fallbackDefault;
 	const labelId = `${useId()}-label`;
@@ -108,6 +110,7 @@ function BooleanFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 					onCheckedChange={onChange}
 					aria-labelledby={labelId}
 					aria-required={field.required ? true : undefined}
+					aria-invalid={error ? true : undefined}
 				/>
 			</CardContent>
 		</Card>
@@ -115,7 +118,7 @@ function BooleanFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 }
 
 /** Number fields render a numeric input with the default shown beside the label. */
-function NumberFieldRenderer({ field, value, onChange }: FieldRendererProps) {
+function NumberFieldRenderer({ field, value, onChange, error }: FieldRendererProps) {
 	const numericDefault = typeof field.default === "number" ? field.default : 0;
 	const numValue = typeof value === "number" ? value : numericDefault;
 	// The box keeps its own text, so it can be cleared and retyped; only a finite
@@ -130,6 +133,7 @@ function NumberFieldRenderer({ field, value, onChange }: FieldRendererProps) {
 				<Input
 					id={controlId}
 					aria-required={field.required ? true : undefined}
+					aria-invalid={error ? true : undefined}
 					type="number"
 					value={draft}
 					min={field.min}
@@ -155,7 +159,7 @@ interface SelectFieldRendererProps extends FieldRendererProps {
 }
 
 /** Select fields render a dropdown over the declared options. */
-function SelectFieldRenderer({ field, options, value, onChange }: SelectFieldRendererProps) {
+function SelectFieldRenderer({ field, options, value, onChange, error }: SelectFieldRendererProps) {
 	const stringDefault = typeof field.default === "string" ? field.default : "";
 	const strValue = typeof value === "string" ? value : stringDefault;
 	const controlId = useId();
@@ -165,7 +169,12 @@ function SelectFieldRenderer({ field, options, value, onChange }: SelectFieldRen
 			<CardContent className="flex flex-col gap-3">
 				<FieldHeading field={field} htmlFor={controlId} />
 				<Select value={strValue} onValueChange={(val) => onChange(val)}>
-					<SelectTrigger id={controlId} aria-required={field.required ? true : undefined} className="max-w-xs">
+					<SelectTrigger
+						id={controlId}
+						aria-required={field.required ? true : undefined}
+						aria-invalid={error ? true : undefined}
+						className="max-w-xs"
+					>
 						<SelectValue placeholder={m.admin_settings_select_option()} />
 					</SelectTrigger>
 					<SelectContent>
@@ -225,7 +234,7 @@ function SecretFieldHeading({ field, htmlFor }: { field: FieldType; htmlFor: str
 }
 
 /** String and secret fields render a text input; secrets are masked and get a reveal toggle. */
-function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange }: TextFieldRendererProps) {
+function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange, error }: TextFieldRendererProps) {
 	const stringDefault = typeof field.default === "string" ? field.default : "";
 	const strValue = typeof value === "string" ? value : stringDefault;
 	const isSecret = field.type === "secret";
@@ -241,6 +250,7 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 					<Input
 						id={controlId}
 						aria-required={field.required ? true : undefined}
+						aria-invalid={error ? true : undefined}
 						type={isSecret && !showSecret ? "password" : "text"}
 						value={strValue}
 						onChange={(e) => onChange(e.target.value)}
@@ -256,14 +266,23 @@ function TextFieldRenderer({ field, value, showSecret, onToggleSecret, onChange 
 }
 
 /** Picks the renderer for one plugin config field; a select without options falls back to the text input. */
-export function PluginFieldRenderer({ field, value, showSecret, onToggleSecret, onChange }: PluginFieldRendererProps) {
-	if (field.type === "boolean") return <BooleanFieldRenderer field={field} value={value} onChange={onChange} />;
+export function PluginFieldRenderer({ field, value, showSecret, onToggleSecret, onChange, error }: PluginFieldRendererProps) {
+	if (field.type === "boolean") return <BooleanFieldRenderer field={field} value={value} error={error} onChange={onChange} />;
 
-	if (field.type === "number") return <NumberFieldRenderer field={field} value={value} onChange={onChange} />;
+	if (field.type === "number") return <NumberFieldRenderer field={field} value={value} error={error} onChange={onChange} />;
 
 	if (field.type === "select" && field.options) {
-		return <SelectFieldRenderer field={field} options={field.options} value={value} onChange={onChange} />;
+		return <SelectFieldRenderer field={field} options={field.options} value={value} error={error} onChange={onChange} />;
 	}
 
-	return <TextFieldRenderer field={field} value={value} showSecret={showSecret} onToggleSecret={onToggleSecret} onChange={onChange} />;
+	return (
+		<TextFieldRenderer
+			field={field}
+			value={value}
+			showSecret={showSecret}
+			error={error}
+			onToggleSecret={onToggleSecret}
+			onChange={onChange}
+		/>
+	);
 }

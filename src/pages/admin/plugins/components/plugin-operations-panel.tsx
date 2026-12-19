@@ -68,7 +68,7 @@ export function PluginOperationsPanel({ pluginId }: { pluginId: string }) {
 								className="min-h-32"
 							/>
 						) : (
-							<Table>
+							<Table caption={m.admin_plugins_operations_title()}>
 								<TableHeader>
 									<TableRow>
 										<TableHead>{m.admin_plugins_operations_column_operation()}</TableHead>

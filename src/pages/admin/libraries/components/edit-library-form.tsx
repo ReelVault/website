@@ -1,12 +1,14 @@
 import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor, TrickplayStorageMode } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
-import { Database, FolderTree, Image as ImageIcon, Layers, Save, ServerCog, Trash2 } from "lucide-react";
+import { Database, FolderTree, Image as ImageIcon, Layers, Save, ServerCog, Trash2, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
+import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { iconUpdate } from "@/components/library-icon-catalog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -131,6 +133,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 	);
 	const [providerPriorities, setProviderPriorities] = useState<LibraryProviderPriority[]>(() => library.providerPriorities ?? []);
 	const [showValidation, setShowValidation] = useState(false);
+	const [submitError, setSubmitError] = useState<string>();
 	const { data: metadataProviders = [] } = useAdminMetadataProviders();
 	const providers = metadataProviders.map((provider) => ({
 		id: provider.id,
@@ -187,6 +190,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 		);
 		if (!name.trim() || validPaths.length === 0) return;
 
+		setSubmitError(undefined);
 		detach(async () => {
 			try {
 				await updateLibrary({
@@ -206,7 +210,9 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 				});
 				onClose();
 			} catch (error) {
-				console.error("Failed to update library", error);
+				// The mutation already toasts; the form must show the reason
+				// inline (e.g. 409 path_conflict) or it looks frozen on failure.
+				setSubmitError(getSdkErrorMessage(error) ?? m.admin_libraries_update_failed());
 			}
 		});
 	};
@@ -351,6 +357,13 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 					<LibraryFormSummary name={name} type={type} paths={paths} invalidPathCount={invalidPathCount} />
 				</aside>
 			</div>
+
+			{submitError && (
+				<Alert variant="destructive">
+					<TriangleAlert />
+					<AlertDescription>{submitError}</AlertDescription>
+				</Alert>
+			)}
 
 			<AdminStickyActions>
 				<Button type="button" variant="outline" size="default" onClick={onClose}>

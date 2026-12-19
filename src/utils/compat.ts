@@ -43,3 +43,25 @@ export function hasOwn(value: object, key: PropertyKey): boolean {
 
 	return Object.getOwnPropertyDescriptor(value, key) !== undefined;
 }
+
+/**
+ * Installs the ES2023 `URL.canParse` on runtimes that ship without it
+ * (older WebViews/Safari at the declared minimums). Uses the URL constructor
+ * internally, so a malformed URL always returns false instead of throwing.
+ */
+export function ensureUrlCanParse(): void {
+	if (typeof URL.canParse === "function") return;
+	Object.defineProperty(URL, "canParse", {
+		configurable: true,
+		writable: true,
+		value(url: string | URL, base?: string | URL): boolean {
+			try {
+				const parsed = new URL(url, base);
+
+				return parsed.href !== "";
+			} catch {
+				return false;
+			}
+		},
+	});
+}

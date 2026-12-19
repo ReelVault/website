@@ -65,7 +65,7 @@ export function EndedSessionsList() {
 				items={sessions}
 				getKey={(session) => session.sessionId}
 				renderTable={(items) => (
-					<Table>
+					<Table caption={m.admin_live_ended_title()}>
 						<TableHeader>
 							<TableRow>
 								<TableHead>{m.admin_live_ended_col_title()}</TableHead>

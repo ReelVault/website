@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import type React from "react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -10,6 +11,12 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 ensureDom();
 overwriteGetLocale(() => "en");
+
+const router = await import("@tanstack/react-router");
+function TestLink({ to, children }: { to: string; children?: React.ReactNode }) {
+	return <a href={to}>{children}</a>;
+}
+await mock.module("@tanstack/react-router", () => ({ ...router, Link: TestLink }));
 
 const { cleanup, render } = await import("@testing-library/react");
 const { SetupGate } = await import("@/pages/setup/setup-gate");
@@ -28,6 +35,20 @@ describe("setup gate", () => {
 		);
 
 		expect(view.getByText("Could not check the server configuration")).toBeTruthy();
+		expect(view.queryByText("wizard step")).toBeNull();
+	});
+
+	test("an already completed setup uses the shared empty state with a login action", () => {
+		window.sessionStorage.clear();
+		const view = render(
+			<SetupGate statusLoading={false} statusError={false} statusHasData isRequired={false} setupSuccess={false} onRetry={() => undefined}>
+				<div>wizard step</div>
+			</SetupGate>,
+		);
+
+		expect(view.container.querySelector('[data-slot="empty"]')).not.toBeNull();
+		expect(view.getByText("Setup is already complete")).toBeTruthy();
+		expect(view.getByRole("link", { name: "Go to login" }).getAttribute("href")).toBe("/auth/login");
 		expect(view.queryByText("wizard step")).toBeNull();
 	});
 

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "b
 import { readFileSync } from "node:fs";
 import type { Announcement } from "@reelvault/sdk";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+import { compositeOver, contrastRatio, cssRuleBlock, type Oklch, oklchToSrgb, parseOklchTokens } from "@/test-utils/contrast";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
 
@@ -158,37 +159,14 @@ describe("AnnouncementBanner", () => {
  * stylesheet so a token edit cannot silently regress it.
  */
 
-type Oklch = [number, number, number];
-type Rgb = [number, number, number];
-
 const GLOBALS_CSS = readFileSync(new URL("../styles/globals.css", import.meta.url), "utf8");
-
-function cssBlock(selector: string): string {
-	const match = new RegExp(`^${selector.replaceAll(".", "\\.")}\\s*\\{([^}]*)\\}`, "m").exec(GLOBALS_CSS);
-	if (!match?.[1]) throw new Error(`missing ${selector} block in globals.css`);
-
-	return match[1];
-}
-
-const OKLCH_TOKEN_PATTERN = /--([\w-]+):\s*oklch\(([^)]+)\)/g;
 const BACKGROUND_CLASS_PATTERN = /bg-([a-z-]+)\/(\d+)/;
 const TEXT_CLASS_PATTERN = /text-([a-z-]+)/;
-const WHITESPACE_PATTERN = /\s+/;
-
-function parseOklchTokens(block: string): Map<string, Oklch> {
-	const tokens = new Map<string, Oklch>();
-	for (const match of block.matchAll(OKLCH_TOKEN_PATTERN)) {
-		const [lightness, chroma, hue] = (match[2] ?? "").trim().split(WHITESPACE_PATTERN).map(Number);
-		if (lightness !== undefined && chroma !== undefined && hue !== undefined) tokens.set(match[1] ?? "", [lightness, chroma, hue]);
-	}
-
-	return tokens;
-}
 
 /** Light tokens with the `.dark` overrides applied on top. */
 const THEMES: Record<"light" | "dark", Map<string, Oklch>> = {
-	light: parseOklchTokens(cssBlock(":root")),
-	dark: new Map([...parseOklchTokens(cssBlock(":root")), ...parseOklchTokens(cssBlock(".dark"))]),
+	light: parseOklchTokens(cssRuleBlock(GLOBALS_CSS, ":root")),
+	dark: new Map([...parseOklchTokens(cssRuleBlock(GLOBALS_CSS, ":root")), ...parseOklchTokens(cssRuleBlock(GLOBALS_CSS, ".dark"))]),
 };
 
 function token(tokens: Map<string, Oklch>, name: string): Oklch {
@@ -196,44 +174,6 @@ function token(tokens: Map<string, Oklch>, name: string): Oklch {
 	if (!value) throw new Error(`missing --${name}`);
 
 	return value;
-}
-
-const clampChannel = (channel: number) => Math.min(1, Math.max(0, channel));
-const linearizeChannel = (channel: number) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
-
-function oklchToSrgb([lightness, chroma, hue]: Oklch): Rgb {
-	const radians = (hue * Math.PI) / 180;
-	const a = chroma * Math.cos(radians);
-	const b = chroma * Math.sin(radians);
-	const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-	const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-	const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
-
-	return [
-		clampChannel(4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short),
-		clampChannel(-1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short),
-		clampChannel(-0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short),
-	];
-}
-
-function relativeLuminance([red, green, blue]: Rgb): number {
-	return 0.2126 * linearizeChannel(red) + 0.7152 * linearizeChannel(green) + 0.0722 * linearizeChannel(blue);
-}
-
-function contrastRatio(first: Rgb, second: Rgb): number {
-	const high = Math.max(relativeLuminance(first), relativeLuminance(second));
-	const low = Math.min(relativeLuminance(first), relativeLuminance(second));
-
-	return (high + 0.05) / (low + 0.05);
-}
-
-/** Alpha compositing in sRGB, the way the browser paints the translucent tint. */
-function compositeOver(foreground: Rgb, background: Rgb, alpha: number): Rgb {
-	return [
-		foreground[0] * alpha + background[0] * (1 - alpha),
-		foreground[1] * alpha + background[1] * (1 - alpha),
-		foreground[2] * alpha + background[2] * (1 - alpha),
-	];
 }
 
 function levelClasses(level: Announcement["level"]) {

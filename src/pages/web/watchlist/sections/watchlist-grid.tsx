@@ -23,6 +23,14 @@ function emptyTitleFor(filterValue: WatchlistTypeFilter): string {
 	return m.web_no_series_on_watchlist();
 }
 
+function emptyDescriptionFor(filterValue: WatchlistTypeFilter, search: string): string {
+	if (search) return m.web_watchlist_no_matches_description();
+	if (filterValue === "movie") return m.web_watchlist_no_movies_description();
+	if (filterValue === "tv_show") return m.web_watchlist_no_series_description();
+
+	return m.web_add_catalog_titles_hint();
+}
+
 export function WatchlistGrid({
 	metadata,
 	total,
@@ -100,7 +108,7 @@ export function WatchlistGrid({
 				{metadata.length === 0 ? (
 					<AppEmptyState
 						title={search ? m.web_watchlist_no_matches() : emptyTitleFor(filter)}
-						description={search ? m.web_watchlist_no_matches_description() : m.web_add_catalog_titles_hint()}
+						description={emptyDescriptionFor(filter, search)}
 						action={
 							<Button nativeButton={false} render={<Link to="/movies" />}>
 								{m.components_navbar_search_catalog()}

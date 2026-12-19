@@ -89,3 +89,30 @@ test("a refreshed slide list starts again from the first slide", () => {
 
 	expect(result.current.current).toBe(0);
 });
+
+test("pausing stops rotation until the user resumes it", () => {
+	jest.useFakeTimers();
+	const { result } = rotator(3);
+
+	act(() => {
+		result.current.togglePause();
+	});
+	expect(result.current.isPaused).toBe(true);
+	expect(result.current.autoRotate).toBe(false);
+
+	act(() => {
+		jest.advanceTimersByTime(5000);
+	});
+	expect(result.current.current).toBe(0);
+
+	act(() => {
+		result.current.togglePause();
+	});
+	expect(result.current.isPaused).toBe(false);
+	expect(result.current.autoRotate).toBe(true);
+
+	act(() => {
+		jest.advanceTimersByTime(1000);
+	});
+	expect(result.current.current).toBe(1);
+});

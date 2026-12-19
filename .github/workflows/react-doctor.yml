@@ -37,10 +37,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: millionco/react-doctor@v2
         with:
           directory: "."
+          # Pin the CLI version instead of relying on the action's latest default.
+          version: "0.9.23"
         # Advisory by default: React Doctor reports findings on every PR — a
         # sticky summary comment, inline review comments, and a commit status
         # with the health score — but never fails the check, so it won't red-X

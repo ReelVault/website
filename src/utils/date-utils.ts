@@ -1,13 +1,21 @@
 import { m } from "@/paraglide/messages";
-import { getLocaleTag } from "@/utils/format-utils";
+import { getLocaleTag, parseDateOnly } from "@/utils/format-utils";
 import { getAppLocale } from "@/utils/locale";
 
-export function getYearFromDate(date: string | null | undefined): string | number {
-	if (!date) return m.common_not_available();
+/** Numeric year from a date string; date-only (`YYYY-MM-DD`) values are read in UTC. */
+export function getYearValue(date: string | null | undefined): number | null {
+	if (!date) return null;
+
+	const dateOnly = parseDateOnly(date);
+	if (dateOnly) return dateOnly.getUTCFullYear();
 
 	const parsed = new Date(date);
 
-	return Number.isNaN(parsed.getTime()) ? m.common_not_available() : parsed.getFullYear();
+	return Number.isNaN(parsed.getTime()) ? null : parsed.getFullYear();
+}
+
+export function getYearFromDate(date: string | null | undefined): string | number {
+	return getYearValue(date) ?? m.common_not_available();
 }
 
 /** Wrapped so calling it during render stays opaque to the React purity lint. */

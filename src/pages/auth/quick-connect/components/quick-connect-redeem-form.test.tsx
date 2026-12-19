@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, test } from "bun:test";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -11,18 +11,18 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 ensureDom();
 registerDomSuite();
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render } = await import("@testing-library/react");
 const { QuickConnectRedeemForm } = await import("@/pages/auth/quick-connect/components/quick-connect-redeem-form");
 
 overwriteGetLocale(() => "en");
 
 const SIGN_IN_BUTTON = "Sign in with code";
 
-function renderRedeemForm(initialCode: string) {
+function renderRedeemForm(initialCode: string, onRedeem: (code: string) => Promise<void> | void = () => undefined) {
 	return render(
 		<QuickConnectRedeemForm
 			initialCode={initialCode}
-			onRedeem={() => undefined}
+			onRedeem={onRedeem}
 			isPending={false}
 			error={null}
 			errorTitle="Login error"
@@ -64,5 +64,21 @@ describe("redeem form pre-filled from a voucher link", () => {
 
 		expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("ABC2-D9Z");
 		expect(view.getByRole("button", { name: SIGN_IN_BUTTON }).hasAttribute("disabled")).toBe(true);
+	});
+
+	test("submitting with Enter does nothing until the code is complete", () => {
+		const onRedeem = mock((_code: string) => undefined);
+		const view = renderRedeemForm("AB2C-9FG", onRedeem);
+		const input = view.getByRole("textbox");
+		const form = input.closest("form");
+		expect(form).not.toBeNull();
+
+		fireEvent.submit(form as HTMLFormElement);
+		expect(onRedeem).not.toHaveBeenCalled();
+
+		fireEvent.change(input, { target: { value: "AB2C-9FGH" } });
+		fireEvent.submit(form as HTMLFormElement);
+		expect(onRedeem).toHaveBeenCalledTimes(1);
+		expect(onRedeem).toHaveBeenCalledWith("AB2C-9FGH");
 	});
 });

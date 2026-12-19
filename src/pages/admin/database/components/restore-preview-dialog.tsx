@@ -183,6 +183,10 @@ export function RestorePreviewDialog({
 				</DialogHeader>
 
 				<div className="flex flex-col gap-4">
+					<p className="text-warning flex items-start gap-2 text-xs" role="status">
+						<AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+						<span>{m.admin_database_restore_warning()}</span>
+					</p>
 					{previewMutation.isPending && (
 						<div className="flex flex-col gap-2" aria-busy="true">
 							<Skeleton className="h-8" />

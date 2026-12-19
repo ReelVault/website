@@ -15,7 +15,7 @@ export function NavbarBottomBar({ links }: { links: NavbarEntry[] }) {
 						to={href}
 						preloadDelay={250}
 						className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-xs transition-colors"
-						activeProps={{ className: NAVBAR_ACTIVE_CLASS, "aria-current": "page" }}
+						activeProps={{ className: NAVBAR_ACTIVE_CLASS }}
 						inactiveProps={{ className: "text-foreground/80 hover:bg-muted/40 hover:text-foreground" }}
 						activeOptions={{ includeSearch: false }}
 					>

@@ -75,8 +75,12 @@ function isPlaybackDataLoading(
 	return profileLoading || preferencesLoading || mediaFilePending || metadataPending || progressPending;
 }
 
-function hasStartBlockingError(queries: ReadonlyArray<{ isError: boolean; data: unknown }>): boolean {
-	return queries.some((query) => query.isError && query.data === undefined);
+function firstStartBlockingError(queries: ReadonlyArray<{ isError: boolean; data: unknown; error: unknown }>): { error: unknown } | null {
+	for (const query of queries) {
+		if (query.isError && query.data === undefined) return { error: query.error };
+	}
+
+	return null;
 }
 
 function isPlayerStartDataLoading(input: {
@@ -152,10 +156,10 @@ function retryStartBlockingReads({
 }
 
 function isPreRollBlocking(
-	preRoll: { isEnabled: boolean; isPending: boolean; entries: readonly unknown[] },
+	preRoll: { isEnabled: boolean; isPending: boolean; entries: readonly unknown[]; isLoadingManifest: boolean },
 	hasFinished: boolean,
 ): boolean {
-	return preRoll.isEnabled && !hasFinished && (preRoll.isPending || preRoll.entries.length > 0);
+	return !hasFinished && (preRoll.isLoadingManifest || (preRoll.isEnabled && (preRoll.isPending || preRoll.entries.length > 0)));
 }
 
 function shouldShowPreRoll(isBlocking: boolean, entryCount: number): boolean {
@@ -167,7 +171,7 @@ function hasQueryError(hasPreferencesError: boolean, hasPreferencesData: boolean
 	return hasPreferencesError && !hasPreferencesData;
 }
 
-function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean } {
+function errorSurface(error: unknown): { title: string; description: string; canRetry: boolean; diagnosticError?: Error | null } {
 	if (error instanceof ReelVaultError && error.code === ERROR_CODES.streamSessionTerminated) {
 		return {
 			title: m.player_stopped_by_admin(),
@@ -176,21 +180,36 @@ function errorSurface(error: unknown): { title: string; description: string; can
 		};
 	}
 
-	return { title: m.player_playback_start_failed(), description: m.user_check_server_connection(), canRetry: true };
+	return {
+		title: m.player_playback_start_failed(),
+		description: m.user_check_server_connection(),
+		canRetry: true,
+		diagnosticError: error instanceof Error ? error : null,
+	};
 }
 
 function resolvePendingChange(isFetching: boolean, changeKind: PendingChange): PendingChange | null {
 	return isFetching ? changeKind : null;
 }
 
-function PlaybackErrorView({ title, description, onRetry }: { title: string; description: string; onRetry?: () => void }) {
+function PlaybackErrorView({
+	title,
+	description,
+	error,
+	onRetry,
+}: {
+	title: string;
+	description: string;
+	error?: Error | null | undefined;
+	onRetry?: () => void;
+}) {
 	// A direct player link opened fresh has no in-app page to go back to; offer the
 	// dashboard instead of a Back button that would leave the app or do nothing.
 	const canGoBack = window.history.length > 1;
 
 	return (
 		<main className="bg-background flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
-			<AppErrorState title={title} description={description} onRetry={onRetry} />
+			<AppErrorState title={title} description={description} error={error} onRetry={onRetry} />
 			<div className="flex flex-wrap justify-center gap-3">
 				{canGoBack ? (
 					<Button type="button" variant="outline" onClick={() => window.history.back()}>
@@ -210,7 +229,12 @@ function renderPlaybackError(error: unknown, retryPlayback: () => void) {
 	const surface = errorSurface(error);
 
 	return (
-		<PlaybackErrorView title={surface.title} description={surface.description} onRetry={surface.canRetry ? retryPlayback : undefined} />
+		<PlaybackErrorView
+			title={surface.title}
+			description={surface.description}
+			error={surface.diagnosticError}
+			onRetry={surface.canRetry ? retryPlayback : undefined}
+		/>
 	);
 }
 
@@ -325,8 +349,9 @@ export default function PlayerByIdPage() {
 	// A failed first read of a start-blocking resource must surface as an error
 	// with a retry, not as endless "preparing playback": without data the loading
 	// gate below would stay true forever and the error state would never be reached.
-	if (hasStartBlockingError([mediaFileQuery, metadataQuery, progressQuery])) {
-		return renderPlaybackError(sessionQuery.error, retryPlayback);
+	const startBlockingFailure = firstStartBlockingError([mediaFileQuery, metadataQuery, progressQuery]);
+	if (startBlockingFailure) {
+		return renderPlaybackError(startBlockingFailure.error, retryPlayback);
 	}
 
 	if (isInitialDataLoading || sessionQuery.isPending || !isStartDataReady || !isDefined(mediaFileQuery.data) || !id) {
@@ -339,7 +364,7 @@ export default function PlayerByIdPage() {
 		!(isDefined(profile) && isDefined(sessionQuery.data)) ||
 		hasQueryError(Boolean(profilePreferencesQuery.error), isDefined(profilePreferencesQuery.preferences))
 	) {
-		return renderPlaybackError(sessionQuery.error, retryPlayback);
+		return renderPlaybackError(sessionQuery.error ?? profilePreferencesQuery.error, retryPlayback);
 	}
 
 	const mediaFile = mediaFileQuery.data;

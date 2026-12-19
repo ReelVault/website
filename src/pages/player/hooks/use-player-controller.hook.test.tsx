@@ -11,6 +11,10 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const { act, cleanup, renderHook } = await import("@testing-library/react");
+const { m } = await import("@/paraglide/messages");
+const toastUtils = await import("@/utils/toast-utils");
+const toastError = mock((_message: string, _error?: unknown) => undefined);
+await mock.module("@/utils/toast-utils", () => ({ ...toastUtils, toastError }));
 
 interface SeekRequestOptions {
 	signal?: AbortSignal;
@@ -176,6 +180,7 @@ afterEach(() => {
 	seekCalls.length = 0;
 	pendingSeeks.length = 0;
 	seek.mockClear();
+	toastError.mockClear();
 	cleanup();
 });
 
@@ -210,5 +215,24 @@ describe("player seek requests", () => {
 
 		expect(result.current.playlistRevision).toBe(1);
 		expect(result.current.status.isBuffering).toBe(true);
+	});
+
+	test("a failed seek reports an error to the user instead of only logging it", async () => {
+		const { result } = renderController();
+
+		let seekError: unknown;
+		await act(async () => {
+			const seekRequest = result.current.actions.seek(30);
+			pendingSeeks[0]?.reject(new Error("seek failed"));
+			try {
+				await seekRequest;
+			} catch (error) {
+				seekError = error;
+			}
+		});
+
+		expect(seekError).toBeInstanceOf(Error);
+		expect(toastError).toHaveBeenCalledWith(m.player_seek_failed(), expect.any(Error));
+		expect(result.current.status.isBuffering).toBe(false);
 	});
 });

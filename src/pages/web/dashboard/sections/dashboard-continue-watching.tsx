@@ -1,6 +1,6 @@
 import { ChevronRight, Play } from "lucide-react";
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
-import { AppErrorState } from "@/components/app-states";
+import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
 import { PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +63,26 @@ export default function DashboardContinueWatching() {
 	}
 
 	const refreshFailed = query.isError;
-	if (items.length === 0 && pausedItems.length === 0 && !refreshFailed) return null;
+	if (items.length === 0 && pausedItems.length === 0) {
+		return (
+			<section className="flex flex-col gap-6">
+				{heading}
+				{refreshFailed && (
+					<div className="flex flex-wrap items-center gap-3">
+						<span className="text-destructive text-sm" role="status">
+							{m.components_states_refresh_failed()}
+						</span>
+						<Button type="button" variant="outline" size="sm" onClick={() => detach(query.refetch())}>
+							{m.common_try_again()}
+						</Button>
+					</div>
+				)}
+				{!refreshFailed && (
+					<AppEmptyState title={m.my_hub_continue_watching_empty_title()} description={m.my_hub_continue_watching_empty_desc()} />
+				)}
+			</section>
+		);
+	}
 	const sortControl = (
 		<div className="flex items-center gap-2">
 			<Select

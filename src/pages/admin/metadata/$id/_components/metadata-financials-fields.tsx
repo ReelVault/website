@@ -1,19 +1,31 @@
 import { DollarSign } from "lucide-react";
+import { FormFieldError } from "@/components/form-field-error";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
+import { fieldErrorProps } from "@/utils/form-utils";
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import type { MetadataFormState } from "./types";
 
 interface MetadataFinancialsFieldsProps {
 	budget: string;
 	revenue: string;
+	budgetError?: string | undefined;
+	revenueError?: string | undefined;
 	isLocked: (field: string) => boolean;
 	onChange: (field: keyof MetadataFormState, value: string) => void;
 	onToggleLock: (field: string) => void;
 }
 
-export function MetadataFinancialsFields({ budget, revenue, isLocked, onChange, onToggleLock }: MetadataFinancialsFieldsProps) {
+export function MetadataFinancialsFields({
+	budget,
+	revenue,
+	budgetError,
+	revenueError,
+	isLocked,
+	onChange,
+	onToggleLock,
+}: MetadataFinancialsFieldsProps) {
 	return (
 		<>
 			<div className="flex flex-col gap-1.5">
@@ -33,8 +45,10 @@ export function MetadataFinancialsFields({ budget, revenue, isLocked, onChange, 
 						value={budget}
 						onChange={(e) => onChange("budget", e.target.value)}
 						placeholder="0"
+						{...fieldErrorProps(budgetError, "metadata-budget-error")}
 					/>
 				</InputGroup>
+				<FormFieldError id="metadata-budget-error" error={budgetError} />
 			</div>
 
 			<div className="flex flex-col gap-1.5">
@@ -54,8 +68,10 @@ export function MetadataFinancialsFields({ budget, revenue, isLocked, onChange, 
 						value={revenue}
 						onChange={(e) => onChange("revenue", e.target.value)}
 						placeholder="0"
+						{...fieldErrorProps(revenueError, "metadata-revenue-error")}
 					/>
 				</InputGroup>
+				<FormFieldError id="metadata-revenue-error" error={revenueError} />
 			</div>
 		</>
 	);

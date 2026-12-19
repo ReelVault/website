@@ -1,14 +1,17 @@
 import type { LibraryType } from "@reelvault/sdk";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
+import { useIsAdmin } from "@/client/hooks/use-viewer";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
+import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_DETAIL_ROUTES } from "@/utils/library-kind";
 
 export function RedirectToFirstLibrary({ libraryType }: { libraryType: LibraryType }) {
 	const navigate = useNavigate();
+	const isAdmin = useIsAdmin();
 
 	const { data, isLoading, isError, error, refetch } = useLibrariesQuery(libraryType);
 
@@ -23,7 +26,7 @@ export function RedirectToFirstLibrary({ libraryType }: { libraryType: LibraryTy
 		return <AppLoadingState label={m.web_loading_library()} className="min-h-screen" />;
 	}
 
-	if (isError || (data?.data && data.data.length === 0)) {
+	if (isError || data === undefined || data.data.length === 0) {
 		return (
 			<div className="cinema-canvas flex min-h-screen items-center justify-center py-16">
 				{isError ? (
@@ -36,7 +39,17 @@ export function RedirectToFirstLibrary({ libraryType }: { libraryType: LibraryTy
 						}}
 					/>
 				) : (
-					<AppEmptyState title={m.web_no_libraries()} description={m.web_add_library_first()} />
+					<AppEmptyState
+						title={m.web_no_libraries()}
+						description={isAdmin ? m.admin_libraries_empty_desc() : m.web_add_library_first()}
+						action={
+							isAdmin ? (
+								<Button nativeButton={false} render={<Link to="/admin/libraries" />}>
+									{m.admin_libraries_add_first_library()}
+								</Button>
+							) : undefined
+						}
+					/>
 				)}
 			</div>
 		);

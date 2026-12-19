@@ -161,12 +161,41 @@ function toValidDate(value: Date | string | number): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE_ONLY_OPTIONS: Intl.DateTimeFormatOptions = internFormatterOptions({ dateStyle: "medium", timeZone: "UTC" });
+
+/** Parses a `YYYY-MM-DD` calendar day as UTC midnight; null for malformed or impossible days. */
+export function parseDateOnly(value: string): Date | null {
+	const match = DATE_ONLY_PATTERN.exec(value);
+	if (!match) return null;
+
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const date = new Date(Date.UTC(year, month - 1, day));
+
+	return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : null;
+}
+
 export function formatDate(value: Date | string | number | null | undefined): string {
 	if (value == null) return "—";
 
 	const date = toValidDate(value);
 
 	return date ? getDateTimeFormatter(SHORT_DATE_OPTIONS).format(date) : "—";
+}
+
+/** Formats a calendar day (`YYYY-MM-DD`) in UTC so a negative offset cannot show the previous day. */
+export function formatDateOnly(value: string | null | undefined): string {
+	if (value == null) return "—";
+
+	if (DATE_ONLY_PATTERN.test(value)) {
+		const dateOnly = parseDateOnly(value);
+
+		return dateOnly ? getDateTimeFormatter(DATE_ONLY_OPTIONS).format(dateOnly) : "—";
+	}
+
+	return formatDate(value);
 }
 
 export function formatDateTime(value: Date | string | number | null | undefined): string {

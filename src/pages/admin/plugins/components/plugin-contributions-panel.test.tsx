@@ -126,6 +126,17 @@ describe("plugin contributions panel", () => {
 		expect(within(routesRow).getAllByText("1")).toHaveLength(2);
 	});
 
+	test("shows declared route, provider and operation details plus CPU and memory quotas", async () => {
+		const rendered = renderPanel();
+
+		await waitFor(() => expect(rendered.getByText("GET /search · user")).toBeTruthy());
+		expect(rendered.getByText("example · metadata")).toBeTruthy();
+		expect(rendered.getByText("example-subtitles · subtitles")).toBeTruthy();
+		expect(rendered.getByText("search.query · around")).toBeTruthy();
+		expect(rendered.getByText("CPU & memory per call")).toBeTruthy();
+		expect(rendered.getByText("200 ms · 1 MB")).toBeTruthy();
+	});
+
 	test("shows the registered runtime names of runtime-only contributions", async () => {
 		const rendered = renderPanel();
 

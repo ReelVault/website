@@ -31,3 +31,23 @@ describe("table header scope", () => {
 		expect(row?.getAttribute("scope")).toBe("row");
 	});
 });
+
+describe("table caption", () => {
+	test("renders an accessible caption when given and omits the element otherwise", () => {
+		const withCaption = render(
+			<Table caption="Users">
+				<tbody />
+			</Table>,
+		);
+		expect(withCaption.container.querySelector("caption")?.textContent).toBe("Users");
+		expect(withCaption.container.querySelector("caption")?.className).toContain("sr-only");
+		withCaption.unmount();
+
+		const withoutCaption = render(
+			<Table>
+				<tbody />
+			</Table>,
+		);
+		expect(withoutCaption.container.querySelector("caption")).toBeNull();
+	});
+});

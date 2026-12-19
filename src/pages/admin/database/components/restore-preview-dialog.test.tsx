@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { AdminDatabaseRestorePreview } from "@reelvault/sdk/common";
-import { render } from "@testing-library/react";
-import { RestorePreviewDetails } from "@/pages/admin/database/components/restore-preview-dialog";
+import { render, waitFor, within } from "@testing-library/react";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -11,6 +10,8 @@ ensureDom();
 overwriteGetLocale(() => "en");
 
 const STREAM_WARNING = /2 active stream/;
+const RESTART_WARNING = /restarts the server/i;
+const LOST_DATA_WARNING = /lost/i;
 
 afterAll(() => {
 	unregisterDom();
@@ -40,7 +41,33 @@ const preview: AdminDatabaseRestorePreview = {
 };
 
 describe("database restore preview", () => {
-	test("renders migration direction, counts, disk, stream block and the remap plan", () => {
+	test("the restore dialog warns about the server restart and data newer than the backup", async () => {
+		const { RestorePreviewDialog } = await import("@/pages/admin/database/components/restore-preview-dialog");
+		const mutation = {
+			data: { ...preview, confirmToken: "confirm-1", expiresAt: "2026-12-19T12:00:00.000Z", operationId: "op-1" },
+			isPending: false,
+			mutate: () => undefined,
+			reset: () => undefined,
+		};
+		const view = render(
+			<RestorePreviewDialog
+				open
+				onOpenChange={() => undefined}
+				fileName="backup.sqlite"
+				previewMutation={mutation as never}
+				onRestore={() => Promise.resolve()}
+				restorePending={false}
+			/>,
+		);
+
+		await waitFor(() => expect(within(view.baseElement).getByRole("dialog")).toBeTruthy());
+		const dialog = within(view.baseElement).getByRole("dialog");
+		expect(within(dialog).getByText(RESTART_WARNING)).toBeTruthy();
+		expect(within(dialog).getByText(LOST_DATA_WARNING)).toBeTruthy();
+	});
+
+	test("renders migration direction, counts, disk, stream block and the remap plan", async () => {
+		const { RestorePreviewDetails } = await import("@/pages/admin/database/components/restore-preview-dialog");
 		const view = render(<RestorePreviewDetails preview={preview} />);
 
 		expect(view.getByText("Upgrade after restore")).not.toBeNull();

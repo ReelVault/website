@@ -10,6 +10,8 @@ type RailQuery = Pick<UseQueryResult, "isPending" | "isError" | "error" | "refet
 
 interface DashboardCarouselProps {
 	items: ComponentProps<typeof PosterRow>["items"];
+	/** Accessible name of this shelf's carousel region. */
+	label: string;
 	/** Drives the skeleton while loading and the error state; the items come from the same query. */
 	query: RailQuery;
 	errorTitle: string;
@@ -19,14 +21,23 @@ interface DashboardCarouselProps {
 }
 
 /** A horizontal row of title cards with the loading, error and empty states of its query. */
-export function DashboardCarousel({ items, query, errorTitle, errorDescription, emptyTitle, emptyDescription }: DashboardCarouselProps) {
+export function DashboardCarousel({
+	items,
+	label,
+	query,
+	errorTitle,
+	errorDescription,
+	emptyTitle,
+	emptyDescription,
+}: DashboardCarouselProps) {
 	if (query.isPending) return <PosterRowSkeleton />;
 
 	if (query.isError && query.data === undefined) {
 		return <AppErrorState title={errorTitle} description={errorDescription} error={query.error} onRetry={() => detach(query.refetch())} />;
 	}
 
-	const content = items.length === 0 ? <AppEmptyState title={emptyTitle} description={emptyDescription} /> : <PosterRow items={items} />;
+	const content =
+		items.length === 0 ? <AppEmptyState title={emptyTitle} description={emptyDescription} /> : <PosterRow items={items} label={label} />;
 	if (!(query.isError && query.data !== undefined)) return content;
 
 	return (

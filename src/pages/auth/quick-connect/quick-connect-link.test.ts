@@ -166,6 +166,27 @@ describe("Quick Connect links shared with the SDK and the app", () => {
 	}
 });
 
+describe("Quick Connect link URL parsing without URL.canParse", () => {
+	it("still reads and validates links when URL.canParse is unavailable", () => {
+		const original = Object.getOwnPropertyDescriptor(URL, "canParse");
+		Object.defineProperty(URL, "canParse", { configurable: true, writable: true, value: undefined });
+		try {
+			expect(buildQuickConnectUrl({ origin: ORIGIN, kind: "pair", code: SERVER_CODE })).toBe(
+				"https://media.example.com/quick-connect#code=AB2C-9FGH",
+			);
+			expect(readQuickConnectLink({ href: "/quick-connect#code=AB2C-9FGH", origin: ORIGIN })).toEqual({
+				pair: "AB2C-9FGH",
+				voucher: undefined,
+			});
+			expect(readQuickConnectLink({ href: "http://[::1", origin: ORIGIN })).toEqual({ pair: undefined, voucher: undefined });
+			expect(hasQuickConnectParams({ href: "/quick-connect?code=AB2C-9FGH", origin: ORIGIN })).toBe(true);
+			expect(hasQuickConnectParams({ href: "http://[::1", origin: ORIGIN })).toBe(false);
+		} finally {
+			if (original) Object.defineProperty(URL, "canParse", original);
+		}
+	});
+});
+
 describe("Quick Connect parameters in the page address", () => {
 	it("reports a Quick Connect parameter in either form, so the page can clear it", () => {
 		expect(hasQuickConnectParams({ href: "/quick-connect#redeem=AB2C-9FGH", origin: ORIGIN })).toBe(true);

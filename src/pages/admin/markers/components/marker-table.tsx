@@ -18,7 +18,7 @@ export function MarkerTable({ markers, onOpenEdit, onDelete, onCopy }: MarkerTab
 			items={markers}
 			getKey={(marker) => marker.id}
 			renderTable={(items) => (
-				<Table>
+				<Table caption={m.admin_markers_heading()}>
 					<TableHeader>
 						<TableRow>
 							<TableHead>{m.plugins_markers_segment_type()}</TableHead>

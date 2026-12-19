@@ -52,6 +52,7 @@ export function PlayerHeader() {
 			<div className="flex items-center justify-start">
 				<PlayerControlButton
 					description={m.player_back_to_previous_page()}
+					ariaLabel={m.player_back_to_previous_page()}
 					render={<button type="button" onClick={() => detach(handleBack)} aria-label={m.player_back_to_previous_page()} />}
 				>
 					<ArrowLeft className="size-5" aria-hidden="true" />
@@ -71,6 +72,7 @@ export function PlayerHeader() {
 			<div className="flex items-center justify-end">
 				<PlayerControlButton
 					description={m.player_show_playback_stats()}
+					ariaLabel={m.player_show_playback_stats()}
 					render={
 						<button
 							type="button"

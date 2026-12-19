@@ -164,8 +164,14 @@ await mock.module("@/client/hooks/use-playback-session", () => {
 	};
 });
 
+let preRollState: { isEnabled: boolean; isPending: boolean; entries: unknown[]; isLoadingManifest: boolean } = {
+	isEnabled: false,
+	isPending: false,
+	entries: [],
+	isLoadingManifest: false,
+};
 await mock.module("@/client/hooks/use-plugin-ui", () => ({
-	usePlaybackPreRoll: () => ({ isEnabled: false, isPending: false, entries: [] }),
+	usePlaybackPreRoll: () => preRollState,
 }));
 
 await mock.module("./hooks/use-client-capabilities", () => ({
@@ -221,6 +227,7 @@ function resetState() {
 	sessionError = null;
 	sessionEnabled = false;
 	searchResume = undefined;
+	preRollState = { isEnabled: false, isPending: false, entries: [], isLoadingManifest: false };
 }
 
 resetState();
@@ -250,6 +257,24 @@ describe("player page gates", () => {
 		fireEvent.click(view.getByRole("button", { name: "Try again" }));
 		await waitFor(() => expect(mediaCalls).toBeGreaterThan(callsBefore));
 		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+	});
+
+	test("a failed media read shows its own translated error instead of the unrelated session error", async () => {
+		mediaImpl = () =>
+			Promise.reject(
+				new ReelVaultError(
+					404,
+					"Not Found",
+					{ code: "media.file_missing", detail: "The file does not exist on disk." },
+					"/v1/media-files/file-1",
+				),
+			);
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByText("Could not start playback")).toBeTruthy());
+		await waitFor(() => expect(view.getByText("The file does not exist on disk.")).toBeTruthy());
+		expect(view.queryByText("Check the server connection and try again.")).toBeNull();
 	});
 
 	test("a failed title read surfaces the retryable error instead of endless preparing", async () => {
@@ -362,6 +387,23 @@ describe("player page gates", () => {
 			expect(view.getByTestId("player").getAttribute("data-resume-position")).toBe("45");
 			view.unmount();
 		}
+	});
+
+	test("waits for the pre-roll manifest before creating the playback session", async () => {
+		preRollState = { isEnabled: false, isPending: false, entries: [], isLoadingManifest: true };
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const view = renderPlayer(client);
+
+		await waitFor(() => expect(view.getByTestId("player")).toBeTruthy());
+		expect(sessionEnabled).toBe(false);
+
+		preRollState = { isEnabled: false, isPending: false, entries: [], isLoadingManifest: false };
+		view.rerender(
+			<QueryClientProvider client={client}>
+				<PlayerByIdPage />
+			</QueryClientProvider>,
+		);
+		await waitFor(() => expect(sessionEnabled).toBe(true));
 	});
 
 	test("a failed refetch of the media file and preferences keeps the mounted player", async () => {

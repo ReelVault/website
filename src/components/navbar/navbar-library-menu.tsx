@@ -116,6 +116,13 @@ function LibraryMenuPanel({ type }: { type: LibraryType }) {
 				</Button>
 			</div>
 		);
+	} else if (libraries.length === 0) {
+		librariesList = (
+			<div className="flex flex-col gap-1 px-2 py-1">
+				<p className="text-muted-foreground text-sm">{m.web_no_libraries()}</p>
+				<p className="text-muted-foreground/80 text-xs">{m.web_add_library_first()}</p>
+			</div>
+		);
 	} else {
 		librariesList = (
 			<ul className="flex flex-col gap-0.5">

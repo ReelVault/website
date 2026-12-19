@@ -75,7 +75,7 @@ export function AnalyticsRecentStreams({ recentPlays }: AnalyticsRecentStreamsPr
 							getKey={(play) => play.id}
 							renderTable={(items) => (
 								<div className="overflow-x-auto">
-									<Table>
+									<Table caption={m.admin_analytics_recent_streams_section()}>
 										<TableHeader>
 											<TableRow>
 												<TableHead>{m.admin_analytics_title_column()}</TableHead>

@@ -916,7 +916,11 @@ export function PlayerAudioSubtitlesDialog({
 	return (
 		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			{!isControlled && (
-				<PlayerControlButton description={m.player_audio_subtitles()} render={<DialogTrigger aria-label={m.player_audio_subtitles()} />}>
+				<PlayerControlButton
+					description={m.player_audio_subtitles()}
+					ariaLabel={m.player_audio_subtitles()}
+					render={<DialogTrigger aria-label={m.player_audio_subtitles()} />}
+				>
 					<Subtitles className="size-5" aria-hidden="true" />
 				</PlayerControlButton>
 			)}

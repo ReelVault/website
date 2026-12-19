@@ -1,6 +1,6 @@
 import type { AdminDatabaseRestoreRequest, LibraryPathMapping, MaintenanceConfirmBody } from "@reelvault/sdk/common";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { activeStreamsBlocking } from "@/utils/stream-block";
 import { toast } from "@/utils/toast-facade";
@@ -19,9 +19,14 @@ export interface RestoreStreamBlock {
 /** A restore must carry the token from its own reviewed preview. */
 export type ConfirmedRestoreRequest = AdminDatabaseRestoreRequest & Partial<MaintenanceConfirmBody>;
 
+/** Backup files can be large over LAN/WAN, so upload gets a longer budget than a normal request. */
+export const BACKUP_UPLOAD_TIMEOUT_MS = 5 * 60_000;
+
 export function useAdminBackups() {
 	const queryClient = useQueryClient();
 	const [restoreBlock, setRestoreBlock] = useState<RestoreStreamBlock | null>(null);
+	const uploadAbortRef = useRef<AbortController | null>(null);
+	const uploadCancelledRef = useRef(false);
 
 	const backupsQuery = useQuery({
 		queryKey: adminKeys.backups(),
@@ -38,13 +43,38 @@ export function useAdminBackups() {
 	});
 
 	const uploadBackupMutation = useMutation({
-		mutationFn: (file: File) => reelvault.admin.database.uploadBackup(file),
+		mutationFn: (file: File) => {
+			uploadAbortRef.current?.abort();
+			const controller = new AbortController();
+			uploadAbortRef.current = controller;
+			uploadCancelledRef.current = false;
+			return reelvault.admin.database
+				.uploadBackup(file, {
+					timeoutMs: BACKUP_UPLOAD_TIMEOUT_MS,
+					signal: controller.signal,
+				})
+				.finally(() => {
+					if (uploadAbortRef.current === controller) uploadAbortRef.current = null;
+				});
+		},
 		onSuccess: async (backup) => {
 			await queryClient.invalidateQueries({ queryKey: adminKeys.backups() });
 			toast.success(m.admin_database_backup_uploaded({ fileName: backup.fileName }));
 		},
-		onError: (error) => toastError(m.admin_database_failed_to_upload(), error),
+		onError: (error) => {
+			if (uploadCancelledRef.current) {
+				uploadCancelledRef.current = false;
+
+				return;
+			}
+			toastError(m.admin_database_failed_to_upload(), error);
+		},
 	});
+
+	const cancelBackupUpload = () => {
+		uploadCancelledRef.current = true;
+		uploadAbortRef.current?.abort();
+	};
 
 	const deleteBackupMutation = useMutation({
 		mutationFn: (fileName: string) => reelvault.admin.database.deleteBackup(fileName),
@@ -120,6 +150,7 @@ export function useAdminBackups() {
 		createBackupMutation,
 		deleteBackupMutation,
 		uploadBackupMutation,
+		cancelBackupUpload,
 		restoreMutation,
 		restorePreviewMutation,
 		restoreBlock,

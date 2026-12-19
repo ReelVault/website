@@ -111,7 +111,7 @@ export function LogFilesSidebar({
 
 	return (
 		<div className={cn("hidden flex-col gap-4 lg:col-span-4 lg:flex", isFullscreen && "lg:hidden")}>
-			<Card className="flex h-[calc(100vh-16rem)] min-h-125 flex-col">
+			<Card className="flex h-[calc(100dvh-16rem)] min-h-125 flex-col">
 				<CardHeader className="flex flex-col gap-3">
 					<div className="flex items-center justify-between">
 						<CardTitle>{m.admin_logs_journal_files_count({ filtered: filteredFiles.length, total: files.length })}</CardTitle>

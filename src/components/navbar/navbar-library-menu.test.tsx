@@ -99,11 +99,13 @@ describe("navbar library menu panel", () => {
 		expect(refetches).toBe(1);
 	});
 
-	test("a successful empty read shows no error", () => {
+	test("a successful empty read shows an empty-state message instead of a blank panel", () => {
 		variant = "empty";
 		const view = render(<NavbarLibraryMenu entries={ENTRIES} />);
 
 		expect(view.getByText("Movie libraries")).toBeTruthy();
+		expect(view.getByText("No libraries found.")).toBeTruthy();
+		expect(view.getByText("Ask the server administrator to add a library. Titles will show up here once it is set up.")).toBeTruthy();
 		expect(view.queryByText("Could not load libraries")).toBeNull();
 		expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
 	});

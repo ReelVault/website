@@ -710,7 +710,11 @@ export function PlayerSettingsMenu({
 				}}
 			>
 				{!isControlled && (
-					<PlayerControlButton description={m.player_settings_word()} render={<DialogTrigger aria-label={m.player_settings_heading()} />}>
+					<PlayerControlButton
+						description={m.player_settings_word()}
+						ariaLabel={m.player_settings_heading()}
+						render={<DialogTrigger aria-label={m.player_settings_heading()} />}
+					>
 						<Settings className="size-5" aria-hidden="true" />
 					</PlayerControlButton>
 				)}

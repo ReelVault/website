@@ -18,7 +18,7 @@ import { m } from "@/paraglide/messages";
 import { PluginDialogProvider } from "@/plugin-host/plugin-dialogs";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { applyUiScale } from "@/utils/interface-scale";
-import { getAppLocale } from "@/utils/locale";
+import { getAppDirection, getAppLocale } from "@/utils/locale";
 import { applyProfileAccent } from "@/utils/profile-accent";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { isTvDevice } from "@/utils/tv-device";
@@ -40,7 +40,9 @@ function TvModeFlag() {
 
 function DocumentLocaleFlag() {
 	useEffect(() => {
-		document.documentElement.lang = getAppLocale();
+		const locale = getAppLocale();
+		document.documentElement.lang = locale;
+		document.documentElement.dir = getAppDirection(locale);
 	}, []);
 
 	return null;

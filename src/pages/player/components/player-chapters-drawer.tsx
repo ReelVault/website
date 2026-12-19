@@ -35,7 +35,11 @@ export function PlayerChaptersDrawer({
 	return (
 		<Drawer open={open} onOpenChange={setOpen}>
 			{!isControlled && (
-				<PlayerControlButton description={m.player_chapters()} render={<DrawerTrigger aria-label={m.player_chapters()} />}>
+				<PlayerControlButton
+					description={m.player_chapters()}
+					ariaLabel={m.player_chapters()}
+					render={<DrawerTrigger aria-label={m.player_chapters()} />}
+				>
 					<ListVideo className="size-5" aria-hidden="true" />
 				</PlayerControlButton>
 			)}

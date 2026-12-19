@@ -295,7 +295,6 @@ export function usePlayerSettings(): PlayerSettingsValue {
 interface PlayerNextEpisodeValue {
 	currentEpisode: CurrentEpisodeInfo | null;
 	nextEpisode: SmartPlaySuggestion | null;
-	isNextEpisodeLoading: boolean;
 	playNextEpisode: () => void;
 	isNextEpisodeDismissed: boolean;
 	setIsNextEpisodeDismissed: (dismissed: boolean) => void;

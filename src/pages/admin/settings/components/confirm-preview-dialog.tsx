@@ -131,7 +131,7 @@ function PlanTable({ rows }: { rows: MaintenancePlanRow[] }) {
 
 	return (
 		<div className="border-border/60 overflow-x-auto rounded-lg border">
-			<Table>
+			<Table caption={m.maintenance_preview_plan_caption()}>
 				<TableHeader>
 					<TableRow>
 						<TableHead>{m.maintenance_preview_column_setting()}</TableHead>

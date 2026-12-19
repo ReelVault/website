@@ -4,6 +4,7 @@ import {
 	isCompleteQuickConnectCode,
 	parseQuickConnectPayload,
 } from "@reelvault/sdk/common";
+import { ensureUrlCanParse } from "@/utils/compat";
 
 /** `pair`: a signed-out screen's code, approved on a signed-in device. `redeem`: a login for a second device (the voucher). */
 type QuickConnectLinkKind = "pair" | "redeem";
@@ -23,6 +24,7 @@ const PENDING_PAIR_CODE_MAX_AGE_MS = 10 * 60 * 1000;
  * which browsers never send to a server. Empty unless the code is a complete server code, so no QR is drawn.
  */
 export function buildQuickConnectUrl({ origin, kind, code }: { origin: string; kind: QuickConnectLinkKind; code: string }): string {
+	ensureUrlCanParse();
 	if (!isCompleteQuickConnectCode(code)) return "";
 
 	return buildSdkQuickConnectUrl(origin, { kind, code });
@@ -41,8 +43,19 @@ interface QuickConnectLink {
  * https, on the quick-connect path.
  * `href` is the router's address, relative to `origin`.
  */
+/** Parses with the URL constructor (works on every supported browser; `URL.canParse` is not required). */
+function resolveLinkUrl(href: string, origin: string): URL | null {
+	try {
+		return new URL(href, origin);
+	} catch {
+		return null;
+	}
+}
+
 export function readQuickConnectLink({ href, origin }: { href: string; origin: string }): QuickConnectLink {
-	const payload = URL.canParse(href, origin) ? parseQuickConnectPayload(new URL(href, origin).href) : null;
+	ensureUrlCanParse();
+	const url = resolveLinkUrl(href, origin);
+	const payload = url ? parseQuickConnectPayload(url.href) : null;
 	if (payload === null) return { pair: undefined, voucher: undefined };
 
 	return payload.kind === "pair" ? { pair: payload.code, voucher: undefined } : { pair: undefined, voucher: payload.code };
@@ -50,9 +63,9 @@ export function readQuickConnectLink({ href, origin }: { href: string; origin: s
 
 /** True when the address carries a Quick Connect parameter in either form, so the page clears it after reading. */
 export function hasQuickConnectParams({ href, origin }: { href: string; origin: string }): boolean {
-	if (!URL.canParse(href, origin)) return false;
+	const url = resolveLinkUrl(href, origin);
+	if (!url) return false;
 
-	const url = new URL(href, origin);
 	const fragment = new URLSearchParams(url.hash.slice(1));
 
 	return CODE_PARAMS.some((name) => fragment.has(name) || url.searchParams.has(name));

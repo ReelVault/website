@@ -64,6 +64,8 @@ export function UpdatePreviewDialog({
 	const currentVersion = isServer ? status.serverVersion : status.webVersion;
 	const previewFacts: PreviewFact[] = pending ? previewFactsFor(pending, facts, currentVersion) : [];
 	const activeStreamWarning = activeStreamWarningFor(pending, facts);
+	const rollbackDatabaseWarning =
+		pending?.action === "rollback" && pending.target === "server" ? m.admin_updates_rollback_database_warning() : null;
 
 	return (
 		<ConfirmPreviewDialog
@@ -73,11 +75,21 @@ export function UpdatePreviewDialog({
 			description={previewDescription(pending, isServer)}
 			facts={previewFacts}
 			notice={
-				activeStreamWarning ? (
-					<p className="text-warning flex items-center gap-2 text-xs" role="status">
-						<Info className="size-3.5" aria-hidden="true" />
-						{activeStreamWarning}
-					</p>
+				rollbackDatabaseWarning || activeStreamWarning ? (
+					<div className="flex flex-col gap-1">
+						{rollbackDatabaseWarning && (
+							<p className="text-warning flex items-start gap-2 text-xs" role="status">
+								<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+								{rollbackDatabaseWarning}
+							</p>
+						)}
+						{activeStreamWarning && (
+							<p className="text-warning flex items-center gap-2 text-xs" role="status">
+								<Info className="size-3.5" aria-hidden="true" />
+								{activeStreamWarning}
+							</p>
+						)}
+					</div>
 				) : null
 			}
 			confirmToken={pending?.preview.confirmToken}

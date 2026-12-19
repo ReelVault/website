@@ -3,15 +3,15 @@ import { Cake, Clapperboard, Film, Quote } from "lucide-react";
 import { ApiImage } from "@/components/ui/api-image";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
-import { currentYear, getYearFromDate } from "@/utils/date-utils";
+import { currentYear, getYearValue } from "@/utils/date-utils";
 
 export function PersonSidebar({
 	personData,
 }: {
 	personData: RequireFields<PersonWithRelations, "id,name,imageId,biography,birthday,knownCredits"> & { updatedAt?: Date | string };
 }) {
-	const birthdayYear = personData.birthday ? getYearFromDate(personData.birthday) : null;
-	const age = personData.birthday ? Math.max(0, currentYear() - new Date(personData.birthday).getFullYear()) : null;
+	const birthdayYear = personData.birthday ? getYearValue(personData.birthday) : null;
+	const age = birthdayYear !== null ? Math.max(0, currentYear() - birthdayYear) : null;
 
 	return (
 		<div className="flex h-fit shrink-0 flex-col gap-6 xl:sticky xl:top-[calc(var(--sticky-top)+1.5rem)] xl:w-80">

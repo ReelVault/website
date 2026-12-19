@@ -266,6 +266,62 @@ describe("setup server field errors", () => {
 		expect(view.queryByText(m.setup_failed_to_configure())).toBeNull();
 	});
 
+	test("the real auth.setup_token_invalid refusal returns to the token step with a translated message", async () => {
+		tokenRequired = true;
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		createAdminError = new ReelVaultError(403, "Forbidden", { code: "auth.setup_token_invalid" }, "/v1/setup");
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_token_label()), { target: { value: "wrong" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_email_address())).toBeTruthy());
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByRole("button", { name: m.app_create_account() })).toBeTruthy());
+		fireEvent.click(view.getByRole("button", { name: m.app_create_account() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_token_label())).toBeTruthy());
+
+		await waitFor(() => expect(view.getByText(m.auth_setup_token_invalid())).toBeTruthy());
+		expect(view.queryByText(m.forbidden())).toBeNull();
+		expect(view.getByText(m.setup_failed_to_configure())).toBeTruthy();
+	});
+
+	test("a mapped setup field that is not rendered on the current step keeps the generic banner", async () => {
+		tokenRequired = true;
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		createAdminError = new ReelVaultError(
+			400,
+			"Bad Request",
+			{
+				code: "validation.invalid_request",
+				details: [
+					{ path: "/setupToken", message: "Invalid setup token" },
+					{ path: "/email", message: "Invalid email format" },
+				],
+			},
+			"/v1/setup",
+		);
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_token_label()), { target: { value: "wrong" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_email_address())).toBeTruthy());
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByRole("button", { name: m.app_create_account() })).toBeTruthy());
+		fireEvent.click(view.getByRole("button", { name: m.app_create_account() }));
+		await waitFor(() => expect(view.getByLabelText(m.setup_token_label())).toBeTruthy());
+
+		// Both errors are mapped fields, but /email is not rendered on the token step.
+		expect(view.getByText(m.setup_failed_to_configure())).toBeTruthy();
+	});
+
 	test("an account field error lands on the account step with the inline message", async () => {
 		const { ReelVaultError } = await import("@reelvault/sdk/client");
 		createAdminError = new ReelVaultError(
@@ -287,5 +343,39 @@ describe("setup server field errors", () => {
 		await waitFor(() => expect(view.getByText("Invalid email format")).toBeTruthy());
 		expect(view.getByLabelText(m.setup_email_address())).toBeTruthy();
 		expect(view.queryByText(m.setup_failed_to_configure())).toBeNull();
+	});
+
+	test("a malformed email is rejected on the account step before submitting", async () => {
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+
+		expect(await view.findByText(m.form_validation_email())).toBeTruthy();
+		expect(view.queryByText(m.setup_administrator_label())).toBeNull();
+	});
+
+	test("a remote setup refusal explains the loopback/token rule instead of a generic Forbidden", async () => {
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		createAdminError = new ReelVaultError(403, "Forbidden", { code: "setup.remote_not_allowed" }, "/v1/setup");
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.change(view.getByLabelText(m.setup_admin_name_label()), { target: { value: "Admin" } });
+		fireEvent.change(view.getByLabelText(m.setup_email_address()), { target: { value: "admin@example.com" } });
+		fireEvent.change(view.getByLabelText(m.setup_password_label()), { target: { value: "password123" } });
+		fireEvent.change(view.getByLabelText(m.setup_repeat_password()), { target: { value: "password123" } });
+		fireEvent.click(view.getByRole("button", { name: m.common_next() }));
+		await waitFor(() => expect(view.getByRole("button", { name: m.app_create_account() })).toBeTruthy());
+
+		fireEvent.click(view.getByRole("button", { name: m.app_create_account() }));
+		await waitFor(() => expect(createAdmin).toHaveBeenCalledTimes(1));
+		// React Query re-renders the page when the mutation settles; the mocked
+		// hook is a plain object, so force one render to observe the same state.
+		view.rerender(<SetupPage />);
+		await waitFor(() => expect(view.getByText(m.setup_remote_not_allowed())).toBeTruthy());
+		expect(view.queryByText(m.forbidden())).toBeNull();
 	});
 });

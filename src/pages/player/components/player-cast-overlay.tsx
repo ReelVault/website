@@ -43,6 +43,7 @@ export function PlayerCastOverlay() {
 			<div className="flex w-full items-center justify-start">
 				<PlayerControlButton
 					description={m.player_back_to_previous_page()}
+					ariaLabel={m.player_back_to_previous_page()}
 					render={<button type="button" onClick={() => detach(leavePlayer)} aria-label={m.player_back_to_previous_page()} />}
 				>
 					<ArrowLeft className="size-5" aria-hidden="true" />
@@ -61,6 +62,7 @@ export function PlayerCastOverlay() {
 
 				<PlayerControlButton
 					description={playPauseLabel}
+					ariaLabel={playPauseLabel}
 					variant="primary"
 					render={
 						<button type="button" onClick={cast.togglePlayback} disabled={starting} aria-label={playPauseLabel} aria-pressed={!isPaused} />

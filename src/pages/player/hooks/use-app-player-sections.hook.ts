@@ -28,8 +28,9 @@ interface StallSettings {
 }
 
 // A stream that stops delivering progress while the player waits cannot spin
-// forever: after this long without timeupdate/progress, surface the error overlay.
-const BUFFERING_WATCHDOG_MS = 30_000;
+// forever. The window is generous because a long server seek or slow first
+// transcode can legitimately wait; only then surface the error overlay.
+const BUFFERING_WATCHDOG_MS = 90_000;
 
 /**
  * hls.js is large and only HLS playback needs it, so it loads on first player mount. The light build

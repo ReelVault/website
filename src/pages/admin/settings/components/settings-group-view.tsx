@@ -60,6 +60,12 @@ export function SettingsGroupView({
 	// fields with unsaved edits keep them (another admin's save must not discard
 	// work still waiting for this form's Save).
 	const revision = settingsRevision(items);
+	// A monotonic generation gives each re-seed/reset a fresh token even when the
+	// server values later return to an earlier revision.
+	const [syncGeneration, setSyncGeneration] = useState({ revision, generation: 0 });
+	if (syncGeneration.revision !== revision) {
+		setSyncGeneration({ revision, generation: syncGeneration.generation + 1 });
+	}
 	const lastRevision = useRef(revision);
 	const lastItems = useRef(items);
 	useEffect(() => {
@@ -70,6 +76,8 @@ export function SettingsGroupView({
 		form.reset(mergeSettingValues(previousItems, form.state.values, items));
 	}, [revision, form, items]);
 
+	const [resetVersion, setResetVersion] = useState(0);
+	const resetToken = `${syncGeneration.generation}:${resetVersion}`;
 	const [hasChanges, setHasChanges] = useState(false);
 	useEffect(() => {
 		const syncHasChanges = () => setHasChanges(hasModifiedItems(form.state.values, items));
@@ -81,23 +89,32 @@ export function SettingsGroupView({
 
 	// A number field with an invalid draft never commits it to the form, so
 	// without this the Save button would report success while dropping the edit.
-	const [invalidFields, setInvalidFields] = useState<ReadonlySet<string>>(() => new Set());
+	// Entries carry the reset token they were raised under; a re-seed or reset
+	// invalidates stale entries without needing an extra state-clearing effect.
+	const [invalidFields, setInvalidFields] = useState<ReadonlyMap<string, string>>(() => new Map());
 	const setSettingValidity = (key: string, invalid: boolean) => {
 		setInvalidFields((previous) => {
-			if (previous.has(key) === invalid) return previous;
-			const next = new Set(previous);
-			if (invalid) next.add(key);
-			else next.delete(key);
+			if (invalid) {
+				if (previous.get(key) === resetToken) return previous;
+				const next = new Map(previous);
+				next.set(key, resetToken);
+
+				return next;
+			}
+			if (!previous.has(key)) return previous;
+			const next = new Map(previous);
+			next.delete(key);
 
 			return next;
 		});
 	};
-	const hasInvalidSetting = items.some((item) => invalidFields.has(item.key));
+	const hasInvalidSetting = items.some((item) => invalidFields.get(item.key) === resetToken);
 
 	// Unsaved edits: closing the tab asks the browser, leaving the page asks in the dialog below.
 	const { leaveRequested, answerLeave } = useUnsavedChangesGuard(hasChanges);
 
 	const handleResetSingle = (item: SystemSettingItemView) => {
+		setResetVersion((version) => version + 1);
 		if (item.isCustom) {
 			detach(onResetKeys([item.key]));
 		} else {
@@ -107,6 +124,7 @@ export function SettingsGroupView({
 
 	const handleResetAllSection = async () => {
 		const allKeys = items.map((i) => i.key);
+		setResetVersion((version) => version + 1);
 		await onResetKeys(allKeys);
 	};
 
@@ -132,6 +150,7 @@ export function SettingsGroupView({
 									<SettingField
 										item={item}
 										currentValue={resolveFieldValue(field.state.value, item.value)}
+										resetKey={resetToken}
 										onChange={(val) => field.handleChange(val)}
 										onResetSingle={() => handleResetSingle(item)}
 										onValidityChange={(invalid) => setSettingValidity(item.key, invalid)}

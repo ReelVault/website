@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { LoadingScreen } from "./components/loading-screen";
 import { NotFoundScreen } from "./components/router/not-found-screen";
+import { RootErrorBoundary } from "./components/router/root-error-boundary";
 import { RouteErrorScreen } from "./components/router/route-error-screen";
 import { detach } from "./lib/detach";
 import { installLocalErrorReporting } from "./lib/local-error-reporting";
@@ -94,9 +95,11 @@ if (rootElement && !rootElement.innerHTML) {
 	});
 	root.render(
 		<StrictMode>
-			<QueryClientProvider client={queryClient}>
-				<RouterProvider router={router} />
-			</QueryClientProvider>
+			<RootErrorBoundary>
+				<QueryClientProvider client={queryClient}>
+					<RouterProvider router={router} />
+				</QueryClientProvider>
+			</RootErrorBoundary>
 		</StrictMode>,
 	);
 }

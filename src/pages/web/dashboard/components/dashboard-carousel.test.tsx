@@ -51,7 +51,14 @@ function railState(overrides: Partial<RailQuery> = {}): RailQuery {
 
 function renderCarousel(query: RailQuery) {
 	return render(
-		<DashboardCarousel items={ITEMS} query={query} errorTitle="Shelf failed" emptyTitle="Nothing here" emptyDescription="Empty shelf" />,
+		<DashboardCarousel
+			items={ITEMS}
+			label="Shelf"
+			query={query}
+			errorTitle="Shelf failed"
+			emptyTitle="Nothing here"
+			emptyDescription="Empty shelf"
+		/>,
 	);
 }
 

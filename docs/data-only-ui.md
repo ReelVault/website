@@ -91,7 +91,7 @@ Verification is proportional to the diff (tiers in `../AGENTS.md`): scoped
 `bunx biome check --write <changed files>` and `bunx oxlint --type-aware <changed files>` plus the
 affected tests for the touched area; `bun run check-types` when shared types, query keys, route
 search params or i18n keys changed; `bun run deadcode` only when exports or files were added,
-removed or renamed; `bunx react-doctor@latest --scope changed --blocking warning` (no new
+removed or renamed; `bunx react-doctor@0.9.23 --scope changed --blocking warning` (no new
 findings) for changed components/hooks. The full gate — `bun run lint:ci`, `bun run check-types`,
 `bun run deadcode`, `bun run test`, `bun run build` and the full React Doctor score (100/100) —
 is Tier 3 / release only. Never run a whole-repo `bun run format` / `bun run lint` on a dirty

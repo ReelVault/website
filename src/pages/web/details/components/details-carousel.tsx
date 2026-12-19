@@ -12,7 +12,7 @@ export function DetailsCarousel({
 		children: ReactNode;
 	}>;
 	initialIndex?: number;
-	label?: string;
+	label: string;
 }) {
 	const setApi = (api: CarouselApi) => {
 		if (api && initialIndex !== undefined) api.scrollTo(initialIndex, true);
@@ -21,6 +21,7 @@ export function DetailsCarousel({
 
 	return (
 		<Carousel
+			ariaLabel={label}
 			opts={{
 				align: hasInitialIndex ? "center" : "start",
 				containScroll: hasInitialIndex ? false : "trimSnaps",

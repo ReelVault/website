@@ -4,7 +4,7 @@ import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
-import { shortDateFormatter } from "@/utils/format-utils";
+import { formatDateOnly } from "@/utils/format-utils";
 import { getProgressPercent } from "./details-episode-utils";
 
 type EpisodeItem = EpisodeDetailsItem;
@@ -62,7 +62,7 @@ export function DetailsEpisodeInfo({ episode, filesLength, defaultFile, isWatche
 					{episode.airDate && (
 						<div className="flex items-center gap-1.5">
 							<Calendar className="size-3.5" aria-hidden="true" />
-							<span>{shortDateFormatter.format(new Date(episode.airDate))}</span>
+							<span>{formatDateOnly(episode.airDate)}</span>
 						</div>
 					)}
 					<div className="flex items-center gap-1.5">

@@ -26,4 +26,24 @@ describe("setup account validation", () => {
 		const mismatch = validateStep("account", { ...ACCOUNT_FORM, password: "12345678", confirmPassword: "12345679" }, "", false, []);
 		expect(mismatch.confirmPassword).toBe(m.setup_passwords_must_match());
 	});
+
+	test("rejects a malformed email before the server sees it", () => {
+		const malformed = validateStep(
+			"account",
+			{ ...ACCOUNT_FORM, email: "not-an-email", password: "12345678", confirmPassword: "12345678" },
+			"",
+			false,
+			[],
+		);
+		expect(malformed.email).toBe(m.form_validation_email());
+
+		const spaced = validateStep(
+			"account",
+			{ ...ACCOUNT_FORM, email: "  admin@example.com  ", password: "12345678", confirmPassword: "12345678" },
+			"",
+			false,
+			[],
+		);
+		expect(spaced.email).toBeUndefined();
+	});
 });

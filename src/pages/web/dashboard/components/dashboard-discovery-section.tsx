@@ -42,7 +42,7 @@ export function DashboardDiscoverySection({
 					{action.label}
 				</Button>
 			</DashboardSectionTitle>
-			<DashboardCarousel items={items} query={query} {...copy} />
+			<DashboardCarousel items={items} label={title} query={query} {...copy} />
 		</section>
 	);
 }

@@ -23,6 +23,7 @@ export function PlayerChapterControls() {
 		<>
 			<PlayerControlButton
 				description={m.player_previous_chapter()}
+				ariaLabel={m.player_previous_chapter()}
 				render={
 					<button type="button" disabled={previous === null} onClick={() => jump(previous)} aria-label={m.player_previous_chapter()} />
 				}
@@ -31,6 +32,7 @@ export function PlayerChapterControls() {
 			</PlayerControlButton>
 			<PlayerControlButton
 				description={m.player_next_chapter()}
+				ariaLabel={m.player_next_chapter()}
 				render={<button type="button" disabled={next === null} onClick={() => jump(next)} aria-label={m.player_next_chapter()} />}
 			>
 				<SkipForward className="size-5" />

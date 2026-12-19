@@ -27,6 +27,7 @@ import { toastError } from "@/utils/toast-utils";
 import { PluginContributionsPanel } from "../components/plugin-contributions-panel";
 import { PluginGrantPanel } from "../components/plugin-grant-panel";
 import { PluginOperationsPanel } from "../components/plugin-operations-panel";
+import { validatePluginConfigFields } from "./components/plugin-config-validation";
 import { PluginEmptyConfig } from "./components/plugin-empty-config";
 import { PluginFieldRenderer } from "./components/plugin-field-renderer";
 import { PluginUiSwitches } from "./components/plugin-ui-switches";
@@ -176,6 +177,12 @@ export default function AdminPluginSettingsPage() {
 	};
 
 	const handleSubmit = async () => {
+		const validationErrors = configDetails ? validatePluginConfigFields(configDetails.fields, formValues) : {};
+		if (Object.keys(validationErrors).length > 0) {
+			setFieldErrors(validationErrors);
+
+			return;
+		}
 		try {
 			setFieldErrors({});
 			await updateConfig(formValues);
@@ -291,6 +298,7 @@ export default function AdminPluginSettingsPage() {
 										showSecret={Boolean(showSecrets[field.name])}
 										onToggleSecret={() => toggleSecretVisibility(field.name)}
 										onChange={(val) => handleValueChange(field.name, val)}
+										error={fieldErrors[field.name]}
 									/>
 									{fieldErrors[field.name] && <p className="text-destructive text-xs">{fieldErrors[field.name]}</p>}
 									{canRestoreField(field, formValues[field.name]) && (

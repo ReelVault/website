@@ -107,7 +107,7 @@ export function UserTable({
 			items={users}
 			getKey={(user) => user.id}
 			renderTable={(items) => (
-				<Table>
+				<Table caption={m.admin_users_list()}>
 					<TableHeader>
 						<TableRow>
 							<TableHead className="w-8">

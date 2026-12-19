@@ -32,7 +32,7 @@
 		"test:e2e:ui": "playwright test --ui",
 		"----MISC": "",
 		"prepare": "lefthook install",
-		"doctor": "bunx react-doctor@latest"
+		"doctor": "bunx react-doctor@0.9.23"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",

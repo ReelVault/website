@@ -9,6 +9,8 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
+const seenActiveProps: Array<{ className?: string }> = [];
+
 function RouterLinkStub({
 	to,
 	activeProps,
@@ -16,12 +18,14 @@ function RouterLinkStub({
 	className,
 }: {
 	to?: string;
-	activeProps?: { className?: string; "aria-current"?: "page" };
+	activeProps?: { className?: string };
 	children?: ReactNode;
 	className?: string;
 }) {
+	if (activeProps) seenActiveProps.push(activeProps);
+
 	return (
-		<a href={to} className={[className, activeProps?.className].filter(Boolean).join(" ")} aria-current={activeProps?.["aria-current"]}>
+		<a href={to} className={[className, activeProps?.className].filter(Boolean).join(" ")}>
 			{children}
 		</a>
 	);
@@ -41,11 +45,14 @@ afterAll(() => {
 });
 
 describe("navbar bottom bar", () => {
-	test("active links carry aria-current and labels truncate", () => {
+	test("active links get the active class without duplicating the router's aria-current, and labels truncate", () => {
+		seenActiveProps.length = 0;
 		const view = render(<NavbarBottomBar links={[{ label: "Local videos", href: "/local-videos", Icon: Film }]} />);
 
 		const link = view.getByRole("link", { name: "Local videos" });
-		expect(link.getAttribute("aria-current")).toBe("page");
+		// TanStack Router's Link sets aria-current="page" itself; activeProps must not duplicate it.
+		expect(seenActiveProps[0]).not.toHaveProperty("aria-current");
+		expect(seenActiveProps[0]?.className).toContain("bg-primary");
 		expect(link.className).toContain("min-w-0");
 		expect(view.getByText("Local videos").className).toContain("truncate");
 	});

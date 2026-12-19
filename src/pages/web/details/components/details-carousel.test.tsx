@@ -36,9 +36,10 @@ describe("details carousel scroll button names", () => {
 		expect(view.queryByRole("button", { name: "Next slide" })).toBeNull();
 	});
 
-	test("without a section label the generic slide names remain", () => {
+	test("names the carousel region by its section label", () => {
 		const view = render(
 			<DetailsCarousel
+				label="More titles"
 				items={[
 					{ key: "one", children: <span>One</span> },
 					{ key: "two", children: <span>Two</span> },
@@ -46,7 +47,23 @@ describe("details carousel scroll button names", () => {
 			/>,
 		);
 
-		expect(view.getByRole("button", { name: "Previous slide" })).toBeTruthy();
-		expect(view.getByRole("button", { name: "Next slide" })).toBeTruthy();
+		expect(view.getByRole("region", { name: "More titles" })).toBeTruthy();
+	});
+});
+
+describe("details carousel region label", () => {
+	test("uses the required section label for its scroll buttons", () => {
+		const view = render(
+			<DetailsCarousel
+				label="More titles"
+				items={[
+					{ key: "one", children: <span>One</span> },
+					{ key: "two", children: <span>Two</span> },
+				]}
+			/>,
+		);
+
+		expect(view.getByRole("button", { name: "Previous slide in More titles" })).toBeTruthy();
+		expect(view.getByRole("button", { name: "Next slide in More titles" })).toBeTruthy();
 	});
 });

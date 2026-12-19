@@ -31,7 +31,7 @@ function RecentlyAddedRow({ type, title, actionHref, ...copy }: RecentlyAddedRow
 					{m.web_row_see_all()}
 				</Button>
 			</div>
-			<DashboardCarousel items={query.data?.data ?? []} query={query} {...copy} />
+			<DashboardCarousel items={query.data?.data ?? []} label={title} query={query} {...copy} />
 		</div>
 	);
 }

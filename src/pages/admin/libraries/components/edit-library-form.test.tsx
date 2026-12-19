@@ -139,6 +139,47 @@ describe("library editor actions", () => {
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 	});
 
+	test("a failed save shows the server's reason inline and keeps the form open", async () => {
+		const { ReelVaultError } = await import("@reelvault/sdk/client");
+		updateLibrary.mockRejectedValue(new ReelVaultError(409, "Conflict", { code: "library.name_conflict" }, "/v1/libraries/lib-1"));
+		const onClose = mock(() => undefined);
+		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
+
+		fireEvent.change(view.getByLabelText("Library name"), { target: { value: "Renamed films" } });
+		fireEvent.click(view.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() => expect(view.getByText("A library with this name already exists")).toBeTruthy());
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	test("a failed save without a translated message falls back to a generic inline error", async () => {
+		updateLibrary.mockRejectedValue(undefined);
+		const onClose = mock(() => undefined);
+		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
+
+		fireEvent.change(view.getByLabelText("Library name"), { target: { value: "Renamed films" } });
+		fireEvent.click(view.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() => expect(view.getByText("Could not update the library.")).toBeTruthy());
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	test("a blank extra path row is ignored by validation while the filled path still saves", async () => {
+		updateLibrary.mockResolvedValue(undefined);
+		const onClose = mock();
+		const view = render(<EditLibraryForm library={library()} onClose={onClose} />);
+
+		fireEvent.change(view.getByLabelText("Library name"), { target: { value: "Renamed films" } });
+		fireEvent.click(view.getByRole("button", { name: "Add directory" }));
+		fireEvent.click(view.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() => expect(updateLibrary).toHaveBeenCalledTimes(1));
+		expect(updateLibrary.mock.calls[0]?.[0]).toMatchObject({
+			data: { name: "Renamed films", paths: [{ path: "/media/films" }] },
+		});
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+	});
+
 	test("a path entered with surrounding whitespace is sent trimmed", async () => {
 		updateLibrary.mockResolvedValue(undefined);
 		const view = render(<EditLibraryForm library={library()} onClose={() => undefined} />);

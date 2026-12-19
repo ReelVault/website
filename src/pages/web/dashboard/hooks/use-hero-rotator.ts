@@ -25,8 +25,10 @@ export function useHeroRotator({
 	const [lastItemsKey, setLastItemsKey] = useState(itemsKey);
 	const [lastLength, setLastLength] = useState(length);
 	const [pageVisible, setPageVisible] = useState(() => (typeof document === "undefined" ? true : !document.hidden));
+	const [paused, setPaused] = useState(false);
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-	const autoRotate = !reducedMotion && length > 1;
+	const canAutoRotate = !reducedMotion && length > 1;
+	const autoRotate = canAutoRotate && !paused;
 
 	// A refreshed slide list can be shorter or point at different titles. Reset
 	// during render (the derived-state pattern) so no frame renders stale data.
@@ -81,5 +83,14 @@ export function useHeroRotator({
 		return () => window.clearTimeout(timer);
 	}, [autoRotate, pageVisible, delay, length, current, revision]);
 
-	return { current, goTo, revision, autoRotate, durationMs: delay };
+	return {
+		current,
+		goTo,
+		revision,
+		autoRotate,
+		canAutoRotate,
+		isPaused: paused,
+		togglePause: () => setPaused((value) => !value),
+		durationMs: delay,
+	};
 }

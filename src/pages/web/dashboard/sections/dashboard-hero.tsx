@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Pause, Play } from "lucide-react";
 import { useDiscoveryHero } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { DecorAnchor } from "@/components/decor/decor-anchor";
@@ -15,6 +15,26 @@ import { DashboardHeroBackdrop } from "./dashboard-hero-backdrop";
 import { DashboardHeroEmpty } from "./dashboard-hero-empty";
 import { DashboardHeroInfo } from "./dashboard-hero-info";
 import { DashboardHeroSkeleton } from "./dashboard-hero-skeleton";
+
+function HeroRotationToggle({ isPaused, onToggle }: { isPaused: boolean; onToggle: () => void }) {
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			size="icon"
+			onClick={onToggle}
+			aria-label={isPaused ? m.web_hero_resume_rotation() : m.web_hero_pause_rotation()}
+			aria-pressed={isPaused}
+			className="bg-background/70 absolute right-4 bottom-5 z-50 backdrop-blur lg:right-8 lg:bottom-6"
+		>
+			{isPaused ? (
+				<Play className="size-4 fill-current" aria-hidden="true" />
+			) : (
+				<Pause className="size-4 fill-current" aria-hidden="true" />
+			)}
+		</Button>
+	);
+}
 
 function HeroRefreshFailedNote({ onRetry }: { onRetry: () => void }) {
 	return (
@@ -33,7 +53,10 @@ export default function DashboardHero() {
 	const discoverQuery = useDiscoveryHero();
 	const items = discoverQuery.data ?? [];
 	const itemsKey = items.map((item) => item.id).join(",");
-	const { current, goTo, revision, autoRotate, durationMs } = useHeroRotator({ length: items.length, itemsKey });
+	const { current, goTo, revision, autoRotate, durationMs, canAutoRotate, isPaused, togglePause } = useHeroRotator({
+		length: items.length,
+		itemsKey,
+	});
 
 	const nextIndex = items.length > 1 ? (current + 1) % items.length : current;
 
@@ -169,6 +192,8 @@ export default function DashboardHero() {
 					))}
 				</div>
 			)}
+
+			{canAutoRotate && <HeroRotationToggle isPaused={isPaused} onToggle={togglePause} />}
 
 			<DecorAnchor name="hero" />
 

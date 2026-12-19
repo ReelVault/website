@@ -1,6 +1,6 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { RotateCcw } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ function parseArrayValues(raw: string): string[] {
 function NumberSettingInput({
 	id,
 	initial,
+	resetKey,
 	onCommit,
 	onValidityChange,
 	disabled,
@@ -52,6 +53,8 @@ function NumberSettingInput({
 }: {
 	id: string;
 	initial: string;
+	/** Changes on server re-seed or section reset; clears a clean invalid draft. */
+	resetKey?: string | undefined;
 	onCommit: (val: unknown) => void;
 	onValidityChange?: (invalid: boolean) => void;
 	disabled?: boolean | undefined;
@@ -59,7 +62,10 @@ function NumberSettingInput({
 	max?: number | undefined;
 }) {
 	const [draft, setDraft] = useState(initial);
-	const [isInvalid, setIsInvalid] = useState(false);
+	// The invalid flag remembers the prop values it was raised for, so a server
+	// re-seed or section reset hides the error without an effect adjusting state.
+	const [invalidFor, setInvalidFor] = useState<{ initial: string; resetKey: string | undefined } | null>(null);
+	const isInvalid = invalidFor?.initial === initial && invalidFor.resetKey === resetKey;
 	// `edited` marks an uncommitted keystroke burst; a focused-but-untouched
 	// field is still clean. While either holds, the draft is shown; otherwise
 	// the latest prop renders directly, so a refreshed value needs no state sync.
@@ -67,11 +73,29 @@ function NumberSettingInput({
 	const [focused, setFocused] = useState(false);
 	const hasRange = min !== undefined && max !== undefined;
 	const shownValue = edited || focused ? draft : initial;
+	const validityRef = useRef(onValidityChange);
+
+	useEffect(() => {
+		validityRef.current = onValidityChange;
+	});
+
+	useEffect(
+		() => () => {
+			validityRef.current?.(false);
+		},
+		[],
+	);
 
 	const setInvalid = (invalid: boolean) => {
-		if (invalid === isInvalid) return;
-		setIsInvalid(invalid);
-		onValidityChange?.(invalid);
+		if (invalid) {
+			if (isInvalid) return;
+			setInvalidFor({ initial, resetKey });
+			onValidityChange?.(true);
+
+			return;
+		}
+		setInvalidFor(null);
+		if (isInvalid) onValidityChange?.(false);
 	};
 
 	const commit = () => {
@@ -166,6 +190,7 @@ function EnumSettingControl({
 function NumberSettingControl({
 	item,
 	currentValue,
+	resetKey,
 	onChange,
 	onValidityChange,
 	fieldId,
@@ -173,6 +198,7 @@ function NumberSettingControl({
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
+	resetKey?: string | undefined;
 	onChange: (val: unknown) => void;
 	onValidityChange?: ((invalid: boolean) => void) | undefined;
 	fieldId: string;
@@ -182,6 +208,7 @@ function NumberSettingControl({
 		<NumberSettingInput
 			id={fieldId}
 			initial={currentValue !== undefined && currentValue !== null ? settingValueToText(currentValue) : ""}
+			resetKey={resetKey}
 			onCommit={onChange}
 			onValidityChange={onValidityChange}
 			disabled={disabled}
@@ -277,6 +304,7 @@ function TextSettingControl({
 function SettingControl({
 	item,
 	currentValue,
+	resetKey,
 	onChange,
 	onValidityChange,
 	fieldId,
@@ -285,6 +313,7 @@ function SettingControl({
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
+	resetKey?: string | undefined;
 	onChange: (val: unknown) => void;
 	onValidityChange?: ((invalid: boolean) => void) | undefined;
 	fieldId: string;
@@ -301,6 +330,7 @@ function SettingControl({
 			<NumberSettingControl
 				item={item}
 				currentValue={currentValue}
+				resetKey={resetKey}
 				onChange={onChange}
 				onValidityChange={onValidityChange}
 				fieldId={fieldId}
@@ -357,6 +387,7 @@ function SettingFieldDetails({
 export function SettingField({
 	item,
 	currentValue,
+	resetKey,
 	onChange,
 	onResetSingle,
 	onValidityChange,
@@ -364,6 +395,7 @@ export function SettingField({
 }: {
 	item: SystemSettingItemView;
 	currentValue: unknown;
+	resetKey?: string | undefined;
 	onChange: (val: unknown) => void;
 	onResetSingle: () => void;
 	onValidityChange?: ((invalid: boolean) => void) | undefined;
@@ -382,6 +414,7 @@ export function SettingField({
 			<SettingControl
 				item={item}
 				currentValue={currentValue}
+				resetKey={resetKey}
 				onChange={onChange}
 				onValidityChange={onValidityChange}
 				fieldId={fieldId}

@@ -32,6 +32,7 @@ interface OperationItemsTableProps {
 
 function OperationItemsTable({
 	items,
+	caption,
 	workerTimeouts,
 	expandedItemIds,
 	onToggleExpand,
@@ -41,11 +42,11 @@ function OperationItemsTable({
 	currentPage,
 	onPageChange,
 	isLoading,
-}: OperationItemsTableProps) {
+}: OperationItemsTableProps & { caption: string }) {
 	return (
 		<div className="flex flex-col gap-3 overflow-x-auto">
 			<div className="border-border/60 bg-card/40 overflow-hidden rounded-xl border">
-				<Table>
+				<Table caption={caption}>
 					<TableHeader>
 						<TableRow className="border-b">
 							<TableHead className="w-8" />
@@ -223,6 +224,7 @@ export function WorkerOperationPanel({ operation, workerTimeouts, isOpen = true,
 			{!isLoading && items.length > 0 && (
 				<OperationItemsTable
 					items={items}
+					caption={meta.title}
 					workerTimeouts={workerTimeouts}
 					expandedItemIds={expandedItemIds}
 					onToggleExpand={toggleExpand}

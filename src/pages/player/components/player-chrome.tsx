@@ -354,6 +354,7 @@ function PlayerDialogTrigger({
 	return (
 		<PlayerControlButton
 			description={description}
+			ariaLabel={ariaLabel ?? description}
 			className={className}
 			render={
 				<button

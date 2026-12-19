@@ -5,12 +5,16 @@ import { controlButtonVariants } from "./player-control-button.variants";
 
 export function PlayerControlButton({
 	description,
+	ariaLabel,
 	variant = "icon",
 	render,
 	children,
 	className,
 }: {
+	/** Tooltip text. */
 	description: string;
+	/** Required accessible name of the control, separate from the hover tooltip. */
+	ariaLabel: string;
 	variant?: keyof typeof controlButtonVariants;
 	render: ReactElement;
 	children: ReactNode;
@@ -18,7 +22,7 @@ export function PlayerControlButton({
 }) {
 	return (
 		<Tooltip>
-			<TooltipTrigger render={render} className={cn(controlButtonVariants[variant], className)}>
+			<TooltipTrigger render={render} aria-label={ariaLabel} className={cn(controlButtonVariants[variant], className)}>
 				{children}
 			</TooltipTrigger>
 			<TooltipContent>{description}</TooltipContent>

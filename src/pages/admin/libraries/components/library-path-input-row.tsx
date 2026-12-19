@@ -73,7 +73,6 @@ export function LibraryPathInputRow({
 					autoComplete="off"
 					aria-invalid={isEmpty}
 					aria-label={m.admin_libraries_directory_path_label({ index: index + 1 })}
-					required
 					value={path.value}
 					onChange={(e) => onUpdate(index, { value: e.target.value })}
 					placeholder={m.admin_libraries_path_placeholder()}

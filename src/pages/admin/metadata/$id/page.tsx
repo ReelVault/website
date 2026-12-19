@@ -84,10 +84,8 @@ function MetadataEditorContent({
 	const { updateMutation, deleteMutation, refreshMutation, refreshImagesMutation, deleteImageMutation } = editor;
 	const generatePreviews = useRegenerateTrickplay();
 
-	const { basic, overview, lockedFields, setField, toggleFieldLock, handleLockAll, handleUnlockAll, handleSave } = useMetadataForm(
-		metadata,
-		updateMutation,
-	);
+	const { basic, overview, lockedFields, fieldErrors, setField, toggleFieldLock, handleLockAll, handleUnlockAll, handleSave } =
+		useMetadataForm(metadata, updateMutation);
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -117,7 +115,13 @@ function MetadataEditorContent({
 
 			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 				<div className="flex flex-col gap-6 lg:col-span-2">
-					<MetadataBasicInfoSection basic={basic} lockedFields={lockedFields} onChange={setField} onToggleLock={toggleFieldLock} />
+					<MetadataBasicInfoSection
+						basic={basic}
+						lockedFields={lockedFields}
+						errors={fieldErrors}
+						onChange={setField}
+						onToggleLock={toggleFieldLock}
+					/>
 					<MetadataOverviewSection
 						overview={overview}
 						onChange={(v) => setField("overview", v)}

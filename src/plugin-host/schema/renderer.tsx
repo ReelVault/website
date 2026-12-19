@@ -455,7 +455,7 @@ function SchemaTableNode({ node, scope, runtime }: SchemaNodeProps<"table">) {
 	const rows = keyed(list, "row", (row) => keyForValue(row));
 
 	return (
-		<Table>
+		<Table caption={m.plugins_schema_table_caption()}>
 			<TableHeader>
 				<TableRow>
 					{columns.map(({ value: column, key }) => (

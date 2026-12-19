@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { AppErrorState } from "@/components/app-states";
 import { ShieldOffIcon } from "@/components/eager-icons";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
@@ -41,21 +41,23 @@ export function ServerUnreachableState({ error, onRetry, nested }: { error?: Err
 	);
 }
 
-/** Shared no-access screen for a settled server refusal (403 / denied code). */
+/** Shared no-access screen for a settled server refusal (403 / denied code). Distinct from a plain empty state. */
 export function AccessDeniedState({ onBack, nested }: { onBack: () => void } & AuthStateScreenProps) {
 	return (
 		<AuthStateShell nested={nested}>
-			<AppEmptyState
-				icon={ShieldOffIcon}
-				title={m.auth_no_access_title()}
-				description={m.auth_no_access_desc()}
-				action={
-					<Button type="button" onClick={onBack}>
-						{m.common_back()}
-					</Button>
-				}
-				className="max-w-md"
-			/>
+			<div
+				data-slot="access-denied"
+				className="border-destructive/30 bg-card flex max-w-md flex-col items-center gap-4 rounded-xl border p-6 text-center"
+			>
+				<div className="bg-destructive/10 text-destructive flex size-12 items-center justify-center rounded-full" aria-hidden="true">
+					<ShieldOffIcon className="size-6" />
+				</div>
+				<h1 className="text-xl font-semibold">{m.auth_no_access_title()}</h1>
+				<p className="text-muted-foreground text-sm">{m.auth_no_access_desc()}</p>
+				<Button type="button" onClick={onBack}>
+					{m.common_back()}
+				</Button>
+			</div>
 		</AuthStateShell>
 	);
 }

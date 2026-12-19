@@ -10,6 +10,8 @@ import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 overwriteGetLocale(() => "en");
 
+const DIRECTORY_PATH_LABEL = /Directory path/;
+
 beforeAll(() => ensureDom());
 afterEach(cleanup);
 registerDomSuite();
@@ -41,6 +43,16 @@ describe("library source paths section", () => {
 		const view = render(<LibraryPathsSection paths={[createPathField("/media/only")]} onChange={() => undefined} idPrefix="test" />);
 
 		expect((view.getByRole("button", { name: "Sort A–Z" }) as HTMLButtonElement).disabled).toBe(true);
+	});
+
+	test("path rows stay optional to native validation because at least one path in the list is required", () => {
+		const view = render(
+			<LibraryPathsSection paths={[createPathField("/media/films"), createPathField("")]} onChange={() => undefined} idPrefix="test" />,
+		);
+
+		const [first, second] = view.getAllByLabelText(DIRECTORY_PATH_LABEL) as HTMLInputElement[];
+		expect(first?.hasAttribute("required")).toBe(false);
+		expect(second?.hasAttribute("required")).toBe(false);
 	});
 
 	test("empty paths show validation after interaction", () => {

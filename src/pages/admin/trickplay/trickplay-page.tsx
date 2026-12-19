@@ -61,7 +61,7 @@ export default function AdminTrickplayPage() {
 		artifactContent = <AppEmptyState title={m.admin_trickplay_artifacts_none()} variant="inline" className="p-0" />;
 	} else {
 		artifactContent = (
-			<Table>
+			<Table caption={m.admin_trickplay_artifacts_section()}>
 				<TableHeader>
 					<TableRow>
 						<TableHead>{m.admin_trickplay_owner()}</TableHead>

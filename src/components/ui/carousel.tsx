@@ -11,20 +11,22 @@ type CarouselOptions = UseCarouselParameters[0];
 type CarouselPlugin = UseCarouselParameters[1];
 
 interface CarouselProps {
+	/** Accessible name of this carousel region (describe the shelf/section). */
+	ariaLabel: string;
 	opts?: CarouselOptions;
 	plugins?: CarouselPlugin;
 	orientation?: "horizontal" | "vertical";
 	setApi?: (api: CarouselApi) => void;
 }
 
-type CarouselContextProps = {
+type CarouselContextProps = Omit<CarouselProps, "ariaLabel"> & {
 	carouselRef: ReturnType<typeof useEmblaCarousel>[0];
 	api: ReturnType<typeof useEmblaCarousel>[1];
 	scrollPrev: () => void;
 	scrollNext: () => void;
 	canScrollPrev: boolean;
 	canScrollNext: boolean;
-} & CarouselProps;
+};
 
 const CarouselContext = createContext<CarouselContextProps | null>(null);
 
@@ -45,8 +47,9 @@ function Carousel({
 	plugins,
 	className,
 	children,
+	ariaLabel,
 	...props
-}: ComponentProps<"div"> & CarouselProps) {
+}: Omit<ComponentProps<"div">, "aria-label"> & CarouselProps) {
 	const [carouselRef, api] = useEmblaCarousel(
 		{
 			watchFocus: true,
@@ -67,6 +70,16 @@ function Carousel({
 	}, [api]);
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		// Arrow keys inside form controls belong to the control, not the carousel.
+		const target = event.target;
+		if (
+			target instanceof Element &&
+			target.closest(
+				"input, textarea, select, [contenteditable='true'], [role='textbox'], [role='combobox'], [role='slider'], [role='spinbutton'], [role='listbox']",
+			)
+		) {
+			return;
+		}
 		if (event.key === "ArrowLeft") {
 			event.preventDefault();
 			scrollPrev();
@@ -127,7 +140,7 @@ function Carousel({
 				onKeyDown={handleKeyDown}
 				className={cn("relative", className)}
 				aria-roledescription="carousel"
-				aria-label={m.common_carousel()}
+				aria-label={ariaLabel}
 				data-slot="carousel"
 				{...props}
 			>

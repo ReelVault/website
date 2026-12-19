@@ -65,6 +65,60 @@ describe("curation scan reasons", () => {
 	}
 });
 
+describe("admin error codes", () => {
+	const ADMIN_CODES = [
+		"admin.audit.export_too_large",
+		"admin.backup_not_found",
+		"admin.curation.decode_errors",
+		"admin.curation.no_metadata_match",
+		"admin.curation.recognition_failed",
+		"admin.curation.suspect_match",
+		"admin.curation.type_mismatch",
+		"admin.diagnostics.build_failed",
+		"admin.invalid_backup_name",
+		"admin.last_admin_protected",
+		"admin.log_path_invalid",
+		"admin.metadata.orphan_purge_in_progress",
+		"admin.metadata.refresh_batch_too_large",
+		"admin.metadata.refresh_empty",
+		"admin.metadata.refresh_in_progress",
+		"admin.metadata.refresh_not_created",
+		"admin.plugin.uninstall_confirmation_required",
+		"admin.plugin.update_empty",
+		"admin.self_delete_forbidden",
+		"admin.self_demotion_forbidden",
+		"admin.session_idle_invalid",
+		"admin.session_lifetime_invalid",
+		"admin.session_revoke.failed",
+		"admin.session_revoke.no_targets",
+		"admin.session_revoke.self_excluded",
+		"admin.session_revoke.too_many_targets",
+		"admin.session_revoke.user_not_found",
+		"admin.user_email_conflict",
+	] as const;
+
+	for (const code of ADMIN_CODES) {
+		test(`${code} has a translated message`, () => {
+			expect(translateByKey(code)).not.toBe(code);
+			expect(translateByKey(code).trim()).not.toBe("");
+		});
+	}
+
+	test("confirmation and restore codes explain what to do instead of a raw code", () => {
+		expect(translateByKey("maintenance.confirmation_required")).toContain("confirmation");
+		expect(translateByKey("maintenance.invalid_token")).toContain("confirmation");
+		expect(translateByKey("maintenance.token_expired")).toContain("expired");
+		expect(translateByKey("maintenance.token_state_changed")).toContain("plan");
+		expect(translateByKey("maintenance.token_wrong_actor")).toContain("administrator");
+		expect(translateByKey("database.restore_remap_conflict")).toContain("mappings");
+		expect(translateByKey("database.restore_remap_failed")).toContain("mappings");
+		expect(translateByKey("auth.setup_token_invalid")).toContain("SETUP_TOKEN");
+		expect(translateByKey("database.schema_newer", { unknownTags: "m001, m002" })).toContain("m001, m002");
+		expect(translateByKey("plugin.config_invalid", { field: "apiKey" })).toContain("apiKey");
+		expect(translateByKey("plugin.config_invalid")).toBe("This value is required or invalid.");
+	});
+});
+
 describe("server-owned action reasons", () => {
 	const REASONS = [
 		"permission.denied",

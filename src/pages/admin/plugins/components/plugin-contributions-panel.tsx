@@ -82,6 +82,50 @@ function httpQuotaText(quotas: PluginContributionsView["quotas"]): string {
 	return m.admin_plugins_contributions_quota_http_used({ used, declared: formatNumber(declared) });
 }
 
+function resourceQuotaText(quotas: PluginContributionsView["quotas"]): string | undefined {
+	const declared = quotas.declared;
+	const parts: string[] = [];
+	if (declared?.cpuMsPerCall !== undefined) parts.push(`${formatNumber(declared.cpuMsPerCall)} ms`);
+	if (declared?.memoryBytes !== undefined) parts.push(formatFileSize(declared.memoryBytes));
+
+	return parts.length > 0 ? parts.join(" · ") : undefined;
+}
+
+/** The declared details of contributions whose summary counts do not say what the plugin will register. */
+function DeclaredContributionDetails({ declared }: { declared: PluginContributionSummary }) {
+	const routes = declared.routes.map((route) => `${route.method} ${route.path} · ${route.access}`);
+	const providers = declared.providers.map((provider) => `${provider.id} · ${provider.kind}`);
+	const operations = declared.operations.map((operation) => `${operation.id} · ${operation.phase}`);
+	if (routes.length === 0 && providers.length === 0 && operations.length === 0) return null;
+
+	return (
+		<div className="flex flex-col gap-3">
+			<DeclaredBadgeList title={m.admin_plugins_contributions_routes()} names={routes} />
+			<DeclaredBadgeList title={m.admin_plugins_contributions_providers()} names={providers} />
+			<DeclaredBadgeList title={m.admin_plugins_contributions_operations()} names={operations} />
+		</div>
+	);
+}
+
+function DeclaredBadgeList({ title, names }: { title: string; names: string[] }) {
+	if (names.length === 0) return null;
+
+	return (
+		<div className="flex flex-col gap-2">
+			<h4 className="text-sm font-medium">{title}</h4>
+			<ul className="flex flex-wrap gap-1.5">
+				{names.map((name) => (
+					<li key={name}>
+						<Badge variant="outline" font="mono">
+							{name}
+						</Badge>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 /** The registered names of one runtime-only contribution kind; nothing renders for an empty list. */
 function RuntimeNameList({ title, names }: { title: string; names: string[] }) {
 	if (names.length === 0) return null;
@@ -105,6 +149,7 @@ function RuntimeNameList({ title, names }: { title: string; names: string[] }) {
 /** Read-only view of what one installed plugin declared and registered, with its quota use. */
 export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 	const { contributionsQuery, view } = useAdminPluginContributions(pluginId);
+	const resourceQuota = view ? resourceQuotaText(view.quotas) : undefined;
 
 	return (
 		<AdminSection title={m.admin_plugins_contributions_title()}>
@@ -137,6 +182,12 @@ export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 									)}
 								</dd>
 							</div>
+							{resourceQuota && (
+								<div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg px-3 py-2">
+									<dt className="text-muted-foreground text-xs">{m.admin_plugins_contributions_quota_resources()}</dt>
+									<dd className="font-medium tabular-nums">{resourceQuota}</dd>
+								</div>
+							)}
 						</dl>
 
 						{contributionTotal(view.declared) + contributionTotal(view.runtime) === 0 ? (
@@ -147,7 +198,7 @@ export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 								className="min-h-32"
 							/>
 						) : (
-							<Table>
+							<Table caption={m.admin_plugins_contributions_title()}>
 								<TableHeader>
 									<TableRow>
 										<TableHead>{m.admin_plugins_contributions_column_contribution()}</TableHead>
@@ -167,6 +218,7 @@ export function PluginContributionsPanel({ pluginId }: { pluginId: string }) {
 							</Table>
 						)}
 
+						<DeclaredContributionDetails declared={view.declared} />
 						<RuntimeNameList title={m.admin_plugins_contributions_registered_hooks()} names={view.runtime.hooks} />
 						<RuntimeNameList title={m.admin_plugins_contributions_access_policies()} names={view.runtime.accessPolicies} />
 					</>

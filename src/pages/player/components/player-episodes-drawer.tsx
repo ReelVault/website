@@ -99,7 +99,7 @@ function DrawerTriggerButton({ isCollectionMode }: { isCollectionMode: boolean }
 	const label = isCollectionMode ? m.web_movie_collection() : m.player_seasons_and_episodes();
 
 	return (
-		<PlayerControlButton description={label} render={<DrawerTrigger aria-label={label} />}>
+		<PlayerControlButton description={label} ariaLabel={label} render={<DrawerTrigger aria-label={label} />}>
 			{isCollectionMode ? <Layers className="size-5" aria-hidden="true" /> : <SquareStack className="size-5" aria-hidden="true" />}
 		</PlayerControlButton>
 	);

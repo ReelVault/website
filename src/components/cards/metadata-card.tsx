@@ -93,7 +93,7 @@ function MetadataCardBody({
 								event.currentTarget.click();
 							}
 						}}
-						className="group flex flex-col gap-3"
+						className="group flex flex-col gap-3 [-webkit-touch-callout:none]"
 					>
 						<MetadataCardPoster
 							metadata={metadata}

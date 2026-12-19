@@ -6,6 +6,7 @@ import {
 	formatBitrate,
 	formatCountdown,
 	formatDate,
+	formatDateOnly,
 	formatDateTime,
 	formatFullDateTime,
 	formatNumber,
@@ -38,6 +39,20 @@ describe("invalid date handling", () => {
 	it("the shared short formatters also survive an invalid date", () => {
 		expect(shortDateFormatter.format(new Date("not-a-date"))).toBe("—");
 		expect(shortTimeFormatter.format(new Date("not-a-date"))).toBe("—");
+	});
+
+	it("formatDateOnly keeps a calendar day in a negative UTC offset and rejects impossible days", () => {
+		const previous = process.env.TZ;
+		process.env.TZ = "America/Los_Angeles";
+		try {
+			expect(formatDateOnly("2024-01-01")).toBe("Jan 1, 2024");
+			expect(formatDateOnly("2024-02-29")).toBe("Feb 29, 2024");
+			expect(formatDateOnly("2024-02-30")).toBe("—");
+			expect(formatDateOnly(null)).toBe("—");
+		} finally {
+			if (previous === undefined) delete process.env.TZ;
+			else process.env.TZ = previous;
+		}
 	});
 });
 

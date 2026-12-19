@@ -82,7 +82,7 @@ export function LogViewerCard({
 
 	return (
 		<Card
-			className={cn("flex flex-col", isFullscreen ? "flex-1 overflow-hidden" : "h-[70svh] min-h-0 lg:h-[calc(100vh-16rem)] lg:min-h-125")}
+			className={cn("flex flex-col", isFullscreen ? "flex-1 overflow-hidden" : "h-[70svh] min-h-0 lg:h-[calc(100dvh-16rem)] lg:min-h-125")}
 		>
 			<LogViewerHeader
 				activeFile={activeFile}

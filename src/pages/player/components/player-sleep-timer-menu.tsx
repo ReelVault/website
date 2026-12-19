@@ -55,6 +55,7 @@ export function PlayerSleepTimerMenu({
 			{!isControlled && (
 				<PlayerControlButton
 					description={m.player_sleep_timer()}
+					ariaLabel={m.player_sleep_timer()}
 					render={<DropdownMenuTrigger aria-label={m.player_sleep_timer()} />}
 					className={value === "off" ? undefined : "text-primary"}
 				>

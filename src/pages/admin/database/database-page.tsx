@@ -6,6 +6,7 @@ import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
@@ -140,6 +141,7 @@ function DatabaseHeaderActions({
 	onOptimize,
 	onUploadChange,
 	onUploadClick,
+	onCancelUpload,
 	onCreateBackup,
 }: {
 	uploadEnabled: boolean;
@@ -154,6 +156,7 @@ function DatabaseHeaderActions({
 	onOptimize: () => void;
 	onUploadChange: (event: ChangeEvent<HTMLInputElement>) => void;
 	onUploadClick: () => void;
+	onCancelUpload: () => void;
 	onCreateBackup: () => void;
 }) {
 	return (
@@ -179,6 +182,14 @@ function DatabaseHeaderActions({
 					</Button>
 				</>
 			)}
+			{uploadPending && (
+				<div className="flex min-w-36 items-center gap-2" role="status">
+					<Progress value={null} aria-label={m.admin_database_uploading_backup()} className="min-w-20 flex-1" />
+					<Button type="button" variant="ghost" size="sm" onClick={onCancelUpload}>
+						{m.admin_database_cancel_upload()}
+					</Button>
+				</div>
+			)}
 			<Button size="sm" onClick={onCreateBackup} disabled={createPending}>
 				{createPending ? <RefreshCw className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
 				{m.admin_database_create_backup()}
@@ -194,6 +205,7 @@ export default function AdminDatabasePage() {
 		createBackupMutation,
 		deleteBackupMutation,
 		uploadBackupMutation,
+		cancelBackupUpload,
 		restoreMutation,
 		restorePreviewMutation,
 		restoreBlock,
@@ -274,6 +286,7 @@ export default function AdminDatabasePage() {
 						onOptimize={() => detach(optimizeMutation.mutateAsync())}
 						onUploadChange={handleUploadSelected}
 						onUploadClick={() => uploadInputRef.current?.click()}
+						onCancelUpload={cancelBackupUpload}
 						onCreateBackup={() => detach(handleCreateBackup())}
 					/>
 				}

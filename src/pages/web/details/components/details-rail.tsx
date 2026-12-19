@@ -42,7 +42,7 @@ export function DetailsRail({ title, items, isLoading, isError, hasData, onRetry
 
 	return (
 		<DetailsSection title={title}>
-			<PosterRow items={items} />
+			<PosterRow items={items} label={title} />
 		</DetailsSection>
 	);
 }

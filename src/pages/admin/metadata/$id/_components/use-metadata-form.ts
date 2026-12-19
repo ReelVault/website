@@ -1,9 +1,16 @@
 import { useForm, useSelector } from "@tanstack/react-form";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import type { MetadataBasicFields, MetadataFormState } from "./types";
+
+export interface MetadataFieldErrors {
+	title?: string;
+	releaseDate?: string;
+	budget?: string;
+	revenue?: string;
+}
 
 export const ALL_LOCKABLE_FIELDS = [
 	"title",
@@ -104,8 +111,15 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 	const basic = useSelector(form.store, (state) => state.values.basic);
 	const overview = useSelector(form.store, (state) => state.values.overview);
 	const lockedFields = useSelector(form.store, (state) => state.values.lockedFields);
+	const [fieldErrors, setFieldErrors] = useState<MetadataFieldErrors>({});
+
+	const clearFieldError = (field: string) => {
+		if (!(field in fieldErrors)) return;
+		setFieldErrors((current) => ({ ...current, [field]: undefined }));
+	};
 
 	const setField = (field: keyof MetadataFormState, value: string) => {
+		if (field !== "lockedFields") clearFieldError(field);
 		if (field === "overview") {
 			form.setFieldValue("overview", value);
 
@@ -138,7 +152,21 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 		// An empty date is only an error when the user created it — a record that
 		// never had one stays savable (the server accepts an empty string).
 		const releaseDateUnchanged = basic.releaseDate === normalizeReleaseDateSeed(metadata.releaseDate);
-		if (!(basic.title.trim() && (basic.releaseDate || releaseDateUnchanged))) {
+		const titleMissing = !basic.title.trim();
+		const releaseDateMissing = !(basic.releaseDate || releaseDateUnchanged);
+		const budget = basic.budget ? Number(basic.budget) : null;
+		const revenue = basic.revenue ? Number(basic.revenue) : null;
+		const invalidBudget = budget !== null && (!Number.isFinite(budget) || budget < 0);
+		const invalidRevenue = revenue !== null && (!Number.isFinite(revenue) || revenue < 0);
+		const errors: MetadataFieldErrors = {
+			...(titleMissing ? { title: m.admin_metadata_title_missing() } : {}),
+			...(releaseDateMissing ? { releaseDate: m.admin_metadata_release_date_missing() } : {}),
+			...(invalidBudget ? { budget: m.admin_metadata_amounts_non_negative() } : {}),
+			...(invalidRevenue ? { revenue: m.admin_metadata_amounts_non_negative() } : {}),
+		};
+
+		if (titleMissing || releaseDateMissing) {
+			setFieldErrors(errors);
 			toast.error(m.admin_metadata_title_date_required());
 
 			return;
@@ -147,13 +175,13 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 		// The editor is not a <form>, so native number constraints never run:
 		// reject negative or non-finite amounts here instead of letting the
 		// server refuse them with a generic failure toast.
-		const budget = basic.budget ? Number(basic.budget) : null;
-		const revenue = basic.revenue ? Number(basic.revenue) : null;
-		if ((budget !== null && (!Number.isFinite(budget) || budget < 0)) || (revenue !== null && (!Number.isFinite(revenue) || revenue < 0))) {
+		if (invalidBudget || invalidRevenue) {
+			setFieldErrors(errors);
 			toast.error(m.admin_metadata_amounts_non_negative());
 
 			return;
 		}
+		setFieldErrors({});
 
 		await updateMutation.mutateAsync({
 			title: basic.title.trim(),
@@ -180,6 +208,7 @@ export function useMetadataForm(metadata: MetadataQueryData, updateMutation: Upd
 		basic,
 		overview,
 		lockedFields,
+		fieldErrors,
 		setField,
 		toggleFieldLock,
 		handleLockAll,

@@ -192,10 +192,19 @@ describe("continue watching paused section", () => {
 		await waitFor(() => expect(view.queryByText(m.components_states_refresh_failed())).toBeNull());
 	});
 
+	test("an empty list shows the shared empty state instead of hiding the row", async () => {
+		rows = [];
+		const view = renderDashboard();
+
+		await waitFor(() => expect(view.getByText(m.my_hub_continue_watching_empty_title())).toBeTruthy());
+		expect(view.getByText(m.my_hub_continue_watching_empty_desc())).toBeTruthy();
+		expect(view.container.querySelector('[data-slot="empty"]')).not.toBeNull();
+	});
+
 	test("a warm refetch failure with an empty cached list still shows the refresh-failed note and retry", async () => {
 		rows = [];
 		const view = renderDashboard();
-		await waitFor(() => expect(view.container.innerHTML).toBe(""));
+		await waitFor(() => expect(view.getByText(m.my_hub_continue_watching_empty_title())).toBeTruthy());
 
 		listBehavior = "reject";
 		await view.client.invalidateQueries().catch(() => {

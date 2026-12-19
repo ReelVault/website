@@ -116,6 +116,7 @@ describe("metadata card link", () => {
 		expect(cardLink.getAttribute("data-spatial")).toBe("true");
 		expect(cardLink.getAttribute("aria-hidden")).toBeNull();
 		expect(cardLink.tabIndex).toBe(0);
+		expect(cardLink.className).toContain("-webkit-touch-callout:none");
 		expect(cardLink.querySelector("a, button")).toBeNull();
 
 		const playLink = view.getByRole("link", { name: m.components_metadata_card_play_title({ title: TITLE }) });

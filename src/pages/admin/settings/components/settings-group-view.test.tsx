@@ -124,4 +124,71 @@ describe("SettingsGroupView server re-seed", () => {
 		expect(view.queryByRole("alert")).toBeNull();
 		expect(save().disabled).toBe(false);
 	});
+
+	test("a server re-seed clears a stale invalid number draft once the field is clean", () => {
+		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
+		const view = renderGroup(items);
+		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+
+		fireEvent.focus(limit);
+		fireEvent.change(limit, { target: { value: "150" } });
+		fireEvent.blur(limit);
+		expect(view.getByRole("alert")).toBeTruthy();
+		expect(save().disabled).toBe(true);
+
+		rerenderGroup(view, [
+			item("fixture.greeting", "hello", { type: "string" }),
+			item("custom.limit", 7, { type: "number", min: 0, max: 100 }),
+		]);
+
+		expect(view.queryByRole("alert")).toBeNull();
+		expect(limit.value).toBe("7");
+	});
+
+	test("resetting a section clears a stale invalid number field", () => {
+		const items = [item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
+		const view = renderGroup(items);
+		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+
+		fireEvent.focus(limit);
+		fireEvent.change(limit, { target: { value: "150" } });
+		fireEvent.blur(limit);
+		expect(view.getByRole("alert")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: "Restore this section's defaults" }));
+		fireEvent.click(view.getByRole("button", { name: "Restore defaults" }));
+
+		expect(view.queryByRole("alert")).toBeNull();
+	});
+
+	test("an invalid field unmounting clears its entry from the invalid set", async () => {
+		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
+		const view = renderGroup(items);
+		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+
+		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "draft" } });
+		fireEvent.focus(limit);
+		fireEvent.change(limit, { target: { value: "150" } });
+		fireEvent.blur(limit);
+		expect(save().disabled).toBe(true);
+
+		// Remove the invalid field, then add it back; no stale invalid entry may block Save.
+		view.rerender(
+			<SettingsGroupView
+				items={[item("fixture.greeting", "hello", { type: "string" })]}
+				onSave={() => Promise.resolve()}
+				onResetKeys={() => Promise.resolve()}
+				isSaving={false}
+				isResetting={false}
+			/>,
+		);
+		rerenderGroup(view, [
+			item("fixture.greeting", "hello", { type: "string" }),
+			item("custom.limit", 5, { type: "number", min: 0, max: 100 }),
+		]);
+		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "after" } });
+		await waitFor(() => expect(save().disabled).toBe(false));
+	});
 });

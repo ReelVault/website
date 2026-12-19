@@ -242,9 +242,18 @@ function createNativeVideoHarness() {
 	return { actions, dispatch };
 }
 
-const WATCHDOG_MS = 30_000;
+const WATCHDOG_MS = 90_000;
 
 describe("player buffering watchdog", () => {
+	test("the watchdog window stays long enough for a long seek", () => {
+		const { dispatch } = createNativeVideoHarness();
+
+		act(() => dispatch("waiting"));
+
+		expect(timers.some((timer) => timer.ms === 30_000)).toBe(false);
+		expect(timers.some((timer) => timer.ms === WATCHDOG_MS)).toBe(true);
+	});
+
 	test("a stalled stream that makes no progress surfaces the playback error and stops buffering", () => {
 		const { actions, dispatch } = createNativeVideoHarness();
 

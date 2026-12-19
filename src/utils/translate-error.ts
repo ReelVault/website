@@ -34,6 +34,35 @@ const dynamicMessages = {
 	// Announcement validation codes returned by POST/PUT /admin/announcement.
 	announcement_invalid_link: () => m.announcement_invalid_link(),
 	announcement_invalid_level: () => m.announcement_invalid_level(),
+	// Admin domain codes returned by audit, user, log, backup, metadata and plugin management.
+	admin_audit_export_too_large: () => m.admin_audit_export_too_large(),
+	admin_backup_not_found: () => m.admin_backup_not_found(),
+	admin_diagnostics_build_failed: () => m.admin_diagnostics_build_failed(),
+	admin_invalid_backup_name: () => m.admin_invalid_backup_name(),
+	admin_last_admin_protected: () => m.admin_last_admin_protected(),
+	admin_log_path_invalid: () => m.admin_log_path_invalid(),
+	admin_metadata_orphan_purge_in_progress: () => m.admin_metadata_orphan_purge_in_progress(),
+	admin_metadata_refresh_batch_too_large: () => m.admin_metadata_refresh_batch_too_large(),
+	admin_metadata_refresh_empty: () => m.admin_metadata_refresh_empty(),
+	admin_metadata_refresh_in_progress: () => m.admin_metadata_refresh_in_progress(),
+	admin_metadata_refresh_not_created: () => m.admin_metadata_refresh_not_created(),
+	admin_plugin_uninstall_confirmation_required: () => m.admin_plugin_uninstall_confirmation_required(),
+	admin_plugin_update_empty: () => m.admin_plugin_update_empty(),
+	admin_self_delete_forbidden: () => m.admin_self_delete_forbidden(),
+	admin_self_demotion_forbidden: () => m.admin_self_demotion_forbidden(),
+	admin_session_idle_invalid: () => m.admin_session_idle_invalid(),
+	admin_session_lifetime_invalid: () => m.admin_session_lifetime_invalid(),
+	admin_session_revoke_failed: () => m.admin_session_revoke_failed(),
+	admin_session_revoke_no_targets: () => m.admin_session_revoke_no_targets(),
+	admin_session_revoke_self_excluded: () => m.admin_session_revoke_self_excluded(),
+	admin_session_revoke_too_many_targets: () => m.admin_session_revoke_too_many_targets(),
+	admin_session_revoke_user_not_found: () => m.admin_session_revoke_user_not_found(),
+	admin_user_email_conflict: () => m.admin_user_email_conflict(),
+	admin_curation_decode_errors: () => m.admin_curation_decode_errors(),
+	admin_curation_no_metadata_match: () => m.admin_curation_no_metadata_match(),
+	admin_curation_recognition_failed: () => m.admin_curation_recognition_failed(),
+	admin_curation_suspect_match: () => m.admin_curation_suspect_match(),
+	admin_curation_type_mismatch: () => m.admin_curation_type_mismatch(),
 	// Curator per-item codes and the stable failures of bulk match / import.
 	admin_curation_duplicate_path: () => m.admin_curation_duplicate_path(),
 	admin_curation_finding_not_found: () => m.admin_curation_finding_not_found(),
@@ -62,6 +91,7 @@ const dynamicMessages = {
 			: null,
 	admin_settings_unknown_key: (inputs) => (hasParams(inputs, ["key"]) ? m.admin_settings_unknown_key({ key: String(inputs.key) }) : null),
 	auth_email_registered: () => m.auth_email_registered(),
+	auth_setup_token_invalid: () => m.auth_setup_token_invalid(),
 	// Stable failures of the saved subtitle-delay endpoints.
 	playback_subtitle_delay_out_of_range: (inputs) =>
 		hasParams(inputs, ["min", "max"]) ? m.playback_subtitle_delay_out_of_range({ min: String(inputs.min), max: String(inputs.max) }) : null,
@@ -85,6 +115,8 @@ const dynamicMessages = {
 	database_restore_invalid_manifest: () => m.database_restore_invalid_manifest(),
 	database_restore_newer_schema: (inputs) =>
 		hasParams(inputs, ["unknownTags"]) ? m.database_restore_newer_schema({ unknownTags: String(inputs.unknownTags) }) : null,
+	database_schema_newer: (inputs) =>
+		hasParams(inputs, ["unknownTags"]) ? m.database_schema_newer({ unknownTags: String(inputs.unknownTags) }) : null,
 	database_restore_insufficient_disk_space: () => m.database_restore_insufficient_disk_space(),
 	database_restore_invalid_path_mapping: (inputs) =>
 		hasParams(inputs, ["reason", "path"])
@@ -96,6 +128,14 @@ const dynamicMessages = {
 	progress_transfer_foreign_series: (inputs) =>
 		hasParams(inputs, ["metadataId"]) ? m.progress_transfer_foreign_series({ metadataId: String(inputs.metadataId) }) : null,
 	progress_transfer_no_progress: () => m.progress_transfer_no_progress(),
+	maintenance_confirmation_required: () => m.maintenance_confirmation_required(),
+	maintenance_invalid_token: () => m.maintenance_invalid_token(),
+	maintenance_token_expired: () => m.maintenance_token_expired(),
+	maintenance_token_state_changed: () => m.maintenance_token_state_changed(),
+	maintenance_token_wrong_actor: () => m.maintenance_token_wrong_actor(),
+	maintenance_status_not_found: () => m.maintenance_status_not_found(),
+	database_restore_remap_conflict: () => m.database_restore_remap_conflict(),
+	database_restore_remap_failed: () => m.database_restore_remap_failed(),
 	backup_targets_invalid: () => m.backup_targets_invalid(),
 	backup_target_invalid: () => m.backup_target_invalid(),
 	backup_target_unsupported: () => m.backup_target_unsupported(),
@@ -334,6 +374,8 @@ const dynamicMessages = {
 			: null,
 	plugin_csp_too_many_sources: (inputs) => (hasParams(inputs, ["max"]) ? m.plugin_csp_too_many_sources({ max: String(inputs.max) }) : null),
 	plugin_config_not_object: () => m.plugin_config_not_object(),
+	plugin_config_invalid: (inputs) =>
+		hasParams(inputs, ["field"]) ? m.plugin_config_invalid({ field: String(inputs.field) }) : m.admin_plugins_config_field_error(),
 	plugin_manifest_missing: () => m.plugin_manifest_missing(),
 	plugin_ui_manifest_not_object: () => m.plugin_ui_manifest_not_object(),
 	plugin_ui_field_not_object: (inputs) =>
@@ -570,6 +612,7 @@ const dynamicMessages = {
 	logs_read_failed: () => m.logs_read_failed(),
 	logs_delete_failed: () => m.logs_delete_failed(),
 	auth_setup_user_missing: () => m.auth_setup_user_missing(),
+	setup_remote_not_allowed: () => m.setup_remote_not_allowed(),
 	metadata_provider_not_found: () => m.metadata_provider_not_found(),
 	metadata_provider_not_linked: () => m.metadata_provider_not_linked(),
 	metadata_create_failed: () => m.metadata_create_failed(),
