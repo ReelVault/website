@@ -26,26 +26,11 @@ export function ResourceAlertsSection({ alerts }: { alerts: ResourceAlert[] }) {
 						<AlertTriangle className={cn("mt-0.5 size-4 shrink-0", alert.severity === "critical" ? "text-destructive" : "text-warning")} />
 						<div className="flex-1">
 							<p className="text-foreground font-medium">{translateCode(alert.code, m.admin_resources_alert_unknown(), alert.params)}</p>
-							<p className="text-muted-foreground mt-1 text-xs">
-								{formatFullDateTime(alert.timestamp)}
-								{alert.workerId && (
-									<>
-										{" "}
-										{m.admin_resources_alert_worker_label()} <span className="font-mono">{alert.workerId}</span>
-									</>
-								)}
-							</p>
+							<p className="text-muted-foreground mt-1 text-xs">{formatFullDateTime(alert.timestamp)}</p>
 						</div>
-						<div className="flex shrink-0 flex-col items-end gap-1.5">
-							{alert.metric !== undefined && alert.threshold !== undefined && (
-								<span className="text-foreground font-mono text-xs tabular-nums">
-									{m.admin_resources_alert_value_threshold({ metric: alert.metric.toFixed(1), threshold: alert.threshold })}
-								</span>
-							)}
-							<Badge variant={alert.severity === "critical" ? "destructive" : "warning"}>
-								{alert.severity === "critical" ? m.admin_resources_critical_word() : m.components_status_warning()}
-							</Badge>
-						</div>
+						<Badge className="shrink-0" variant={alert.severity === "critical" ? "destructive" : "warning"}>
+							{alert.severity === "critical" ? m.admin_resources_critical_word() : m.components_status_warning()}
+						</Badge>
 					</div>
 				))}
 			</div>

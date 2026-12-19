@@ -27,6 +27,9 @@ const PUBLIC_NOTIFICATION_EXTRA_KEYS: ReadonlySet<string> = new Set([
 	"notifications.pushEnabled",
 ]);
 
+export const NOTIFICATION_WEBHOOK_URL_KEY = "notifications.webhookUrl";
+const REDACTED_URL_MARKER = "[REDACTED]";
+
 export interface NotificationFormValues {
 	notifications: {
 		disabledCategories: string[];
@@ -66,8 +69,38 @@ export function buildNotificationFormValues(items: readonly SystemSettingItemVie
 	};
 }
 
+/** The webhook URL is write-only: its server value is a masked origin, so the editable draft starts empty. */
+function initialNotificationExtraValue(item: SystemSettingItemView): unknown {
+	return item.key === NOTIFICATION_WEBHOOK_URL_KEY ? "" : item.value;
+}
+
+export function isNotificationExtraModified(item: SystemSettingItemView, value: unknown): boolean {
+	if (item.key === NOTIFICATION_WEBHOOK_URL_KEY) {
+		const draft = typeof value === "string" ? value.trim() : "";
+
+		return draft.length > 0 && draft !== item.value;
+	}
+
+	return isItemModified(item, value);
+}
+
+/** Empty keeps the current URL; a replacement must be a real https URL, never a server-redacted marker. */
+export function isValidNotificationWebhookUrl(value: unknown): boolean {
+	const draft = typeof value === "string" ? value.trim() : "";
+	if (draft === "") return true;
+	if (draft.includes(REDACTED_URL_MARKER)) return false;
+
+	try {
+		return new URL(draft).protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+
 export function buildNotificationExtraValues(items: readonly SystemSettingItemView[]): NotificationExtraValues {
-	return Object.fromEntries(items.filter((item) => isEditableNotificationExtra(item)).map((item) => [item.key, item.value]));
+	return Object.fromEntries(
+		items.filter((item) => isEditableNotificationExtra(item)).map((item) => [item.key, initialNotificationExtraValue(item)]),
+	);
 }
 
 /** Per-field resync for the generic notification keys: edited drafts survive, clean ones adopt the new server value. */
@@ -81,7 +114,14 @@ export function mergeNotificationExtraValues(
 	for (const item of nextItems.filter((entry) => isEditableNotificationExtra(entry))) {
 		const current = currentValues[item.key];
 		const previous = previousByKey.get(item.key);
-		merged[item.key] = previous && current !== undefined && isItemModified(previous, current) ? current : item.value;
+		// A confirmed reset returns the webhook item to its default; drop the
+		// replacement draft then, while keeping it across unrelated re-seeds.
+		const wasResetToDefault =
+			item.key === NOTIFICATION_WEBHOOK_URL_KEY && previous !== undefined && previous.value !== item.value && item.value === item.default;
+		merged[item.key] =
+			!wasResetToDefault && previous && current !== undefined && isNotificationExtraModified(previous, current)
+				? current
+				: initialNotificationExtraValue(item);
 	}
 
 	return merged;
@@ -93,7 +133,7 @@ export function hasNotificationExtraChanges(currentValues: NotificationExtraValu
 		.some((item) => {
 			const current = currentValues[item.key];
 
-			return current !== undefined && isItemModified(item, current);
+			return current !== undefined && isNotificationExtraModified(item, current);
 		});
 }
 
@@ -208,7 +248,9 @@ export function buildNotificationSettingsPayload(
 
 	for (const item of items.filter((entry) => isEditableNotificationExtra(entry))) {
 		const value = extraValues[item.key];
-		if (value !== undefined && isItemModified(item, value)) payload[item.key] = value;
+		if (value !== undefined && isNotificationExtraModified(item, value)) {
+			payload[item.key] = item.key === NOTIFICATION_WEBHOOK_URL_KEY && typeof value === "string" ? value.trim() : value;
+		}
 	}
 
 	return payload;

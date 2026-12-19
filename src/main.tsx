@@ -31,6 +31,9 @@ const router = createRouter({
 	defaultNotFoundComponent: NotFoundScreen,
 	defaultErrorComponent: RouteErrorScreen,
 	defaultPendingComponent: LoadingScreen,
+	// Owner decision (V-117 31-F-13): keep the full-screen pending screen off
+	// fast navigations (250 ms) and avoid a blink when it does show (500 ms min);
+	// lazy route layouts render RouteLayoutSkeleton through Suspense meanwhile.
 	defaultPendingMs: 250,
 	defaultPendingMinMs: 500,
 	parseSearch: parseSearchParams,

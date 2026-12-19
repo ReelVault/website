@@ -26,7 +26,7 @@ export function DetailsEpisodes({
 	};
 }) {
 	const navigate = useNavigate();
-	// Touch devices get the page's own scroll instead of a nested custom scroll area.
+	// Touch devices get a bounded native scroll container instead of the nested custom ScrollArea (V-117 29-F-13).
 	const isCoarsePointer = useMediaQuery("(pointer: coarse)");
 	// The files of one episode open on their own page; the episode id and its label travel in the URL.
 	const openEpisodeFiles = (episode: { id: string; number: number; title?: string | null }) => {

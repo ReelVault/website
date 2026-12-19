@@ -20,9 +20,10 @@ const components: Components = {
 			</a>
 		);
 	},
-	// Release notes may embed remote images; loading them would leak the
-	// viewer's address to an arbitrary host (tracking pixels). Keep only
-	// same-origin app paths and otherwise show the alt text as plain text.
+	// Owner decision (V-117 07-F-13): release notes may embed remote images whose
+	// loading would leak the viewer's address to an arbitrary host (tracking
+	// pixels). There is no external host allowlist: keep only same-origin app
+	// paths and otherwise show the alt text as plain text.
 	img: ({ src, alt }) => {
 		const rawSrc = typeof src === "string" ? src.trim() : "";
 		if (isInternalPath(rawSrc)) {

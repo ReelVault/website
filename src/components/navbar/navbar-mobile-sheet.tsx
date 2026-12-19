@@ -9,6 +9,7 @@ import { Separator } from "../ui/separator";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../ui/sheet";
 import { NavbarSheetLibraries } from "./navbar-library-menu";
 import { NAVBAR_ACTIVE_CLASS } from "./navbar-links";
+import { NavbarMobileLocaleSwitcher } from "./navbar-locale-switcher";
 import { setNavbarMobileMenuOpen, useNavbarMobileMenu } from "./navbar-mobile-menu-store";
 import { NavbarProfilePolicyHint } from "./navbar-profile-policy-hint";
 import type { NavbarEntry } from "./use-navbar-entries";
@@ -97,7 +98,7 @@ export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 
 				<Separator className="mx-4 my-2 w-auto" />
 
-				<div className="flex flex-col gap-1 px-4 pb-6">
+				<div className="flex flex-col gap-1 px-4 pb-2">
 					<PluginSlotHost name="navbar-profile-menu" variant="list-items" buttonClassName={cn(SHEET_ROW_CLASS, SHEET_ROW_IDLE_CLASS)} />
 					{links.map(({ to, label, Icon }) => (
 						<SheetClose
@@ -109,6 +110,11 @@ export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 							{label}
 						</SheetClose>
 					))}
+				</div>
+
+				<NavbarMobileLocaleSwitcher />
+
+				<div className="flex flex-col gap-1 px-4 pt-2 pb-6">
 					<button
 						type="button"
 						disabled={isLoggingOut}

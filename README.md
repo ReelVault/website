@@ -121,14 +121,17 @@ After an API change, rebuild the SDK and refresh the copy. [AGENTS.md](AGENTS.md
 
 The build targets ES2022.
 
-| Browser             | Minimum |
-| ------------------- | ------- |
-| Chrome / Edge       | 120     |
-| Firefox             | 128     |
-| Safari / iOS Safari | 17      |
-| Android TV WebView  | 120     |
+| Browser                                           | Minimum                         |
+| ------------------------------------------------- | ------------------------------- |
+| Chrome / Edge                                     | 120                             |
+| Firefox                                           | 128                             |
+| Safari / iOS Safari                               | 17                              |
+| Android TV WebView                                | 120                             |
+| Samsung Tizen / LG webOS / Amazon Fire TV / HbbTV | Best-effort TV mode, no minimum |
 
 Firefox 128 is the Tailwind CSS v4 baseline (`@property` rules). Newer built-ins go through the fallbacks in `src/utils/compat.ts`. Mobile, touch and TV behaviour is described in [docs/mobile-and-tv.md](docs/mobile-and-tv.md).
+
+The page sets `translate="no"` on `<html>` so browser auto-translation does not rewrite interface labels, server keys and technical values; the UI ships built-in English, Polish, Spanish, German, French, Italian and Brazilian Portuguese catalogues instead.
 
 </details>
 

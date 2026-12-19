@@ -83,6 +83,10 @@ function installCastFramework(): void {
 }
 
 describe("ensureCastSender", () => {
+	test("loads only the fixed CSP-scoped gstatic sender URL", () => {
+		expect(CAST_SENDER_SCRIPT_URL).toBe("https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1");
+	});
+
 	test("retries after a failed framework load instead of caching the failure forever", async () => {
 		const first = ensureCastSender();
 		expect(appendedScripts.map((script) => script.src)).toEqual([CAST_SENDER_SCRIPT_URL]);

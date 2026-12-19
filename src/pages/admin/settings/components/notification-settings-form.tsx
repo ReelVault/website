@@ -19,8 +19,10 @@ import {
 	buildNotificationSettingsPayload,
 	hasNotificationChanges,
 	hasNotificationExtraChanges,
+	isValidNotificationWebhookUrl,
 	mergeNotificationExtraValues,
 	mergeNotificationFormValues,
+	NOTIFICATION_WEBHOOK_URL_KEY,
 	type NotificationExtraValues,
 	type NotificationSettingErrors,
 	notificationExtraItems,
@@ -206,7 +208,6 @@ export function NotificationSettingsForm({
 			return next;
 		});
 	};
-	const hasInvalidExtra = extraItems.some((item) => invalidExtraFields.get(item.key) === resetToken);
 	const [extraSync, setExtraSync] = useState<{
 		revision: string;
 		values: NotificationExtraValues;
@@ -220,6 +221,9 @@ export function NotificationSettingsForm({
 		setExtraSync({ revision, values: mergeNotificationExtraValues(extraSync.items, extraSync.values, items), items });
 	}
 	const extraValues = extraSync.values;
+	const hasInvalidExtra =
+		extraItems.some((item) => invalidExtraFields.get(item.key) === resetToken) ||
+		!isValidNotificationWebhookUrl(extraValues[NOTIFICATION_WEBHOOK_URL_KEY]);
 	const setExtraValue = (key: string, value: unknown) =>
 		setExtraSync((current) => ({ ...current, values: { ...current.values, [key]: value } }));
 	const lastItems = useRef(items);
@@ -232,7 +236,12 @@ export function NotificationSettingsForm({
 			if (hasInvalidExtra) return;
 
 			const payload = buildNotificationSettingsPayload(items, value, extraValues);
-			if (Object.keys(payload).length > 0) await onSave(payload);
+			if (Object.keys(payload).length === 0) return;
+
+			await onSave(payload);
+			// The server only echoes a masked webhook URL, so a saved replacement
+			// would keep looking dirty; clear the write-only draft on success.
+			if (NOTIFICATION_WEBHOOK_URL_KEY in payload) setExtraValue(NOTIFICATION_WEBHOOK_URL_KEY, "");
 		},
 	});
 	// Reset on a real server change only; a parent re-render with a fresh array keeps the drafts.

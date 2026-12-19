@@ -2,10 +2,14 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { cloneElement, type ReactElement, useState } from "react";
 import {
+	buildNotificationExtraValues,
 	buildNotificationFormValues,
 	buildNotificationSettingsPayload,
 	hasNotificationChanges,
+	hasNotificationExtraChanges,
+	isValidNotificationWebhookUrl,
 	NOTIFICATION_SETTING_KEYS,
+	NOTIFICATION_WEBHOOK_URL_KEY,
 	notificationSettingKeys,
 	validateNotificationSettings,
 } from "@/pages/admin/settings/components/notification-settings-form.utils";
@@ -263,12 +267,12 @@ describe("notification settings form UI", () => {
 			<NotificationSettingsForm items={items} onSave={onSave} onResetKeys={() => Promise.resolve()} isSaving={false} isResetting={false} />,
 		);
 
-		expect(view.getByLabelText(m.admin_settings_label_notifications_webhook_url())).toBeTruthy();
+		expect(view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url())).toBeTruthy();
 		expect(view.getByRole("switch", { name: m.admin_settings_label_push_enabled() })).toBeTruthy();
 		expect(view.queryByLabelText(m.admin_settings_label_notifications_webhook_secret_encrypted())).toBeNull();
 		expect(view.queryByDisplayValue("hidden-value")).toBeNull();
 
-		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_url()), {
+		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()), {
 			target: { value: "https://hooks.example/reelvault" },
 		});
 		fireEvent.click(view.getByRole("switch", { name: m.admin_settings_label_push_enabled() }));
@@ -306,13 +310,161 @@ describe("notification settings form UI", () => {
 		fireEvent.click(view.getByRole("button", { name: m.admin_settings_restore_default() }));
 		await waitFor(() => expect(onResetKeys).toHaveBeenCalled());
 
-		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_url()), {
+		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()), {
 			target: { value: "https://hooks.example/after-reset" },
 		});
 		await waitFor(() => expect(save().disabled).toBe(false));
 		fireEvent.click(save());
 
 		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "notifications.webhookUrl": "https://hooks.example/after-reset" }));
+	});
+
+	test("shows a redacted webhook URL read-only and never sends the masked value back", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const masked = "https://hooks.example.com/[REDACTED]";
+		const items = [
+			...notificationItems(),
+			item("notifications.webhookUrl", masked, { type: "string", default: "" }),
+			item("notifications.pushEnabled", false, { type: "boolean", default: false }),
+		];
+		const view = render(
+			<NotificationSettingsForm items={items} onSave={onSave} onResetKeys={() => Promise.resolve()} isSaving={false} isResetting={false} />,
+		);
+		const save = () => view.getByRole("button", { name: m.common_save_changes() }) as HTMLButtonElement;
+		const newUrl = view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement;
+
+		expect(view.getByText(masked)).toBeTruthy();
+		expect(view.queryByDisplayValue(masked)).toBeNull();
+		expect(newUrl.value).toBe("");
+		expect(save().disabled).toBe(true);
+
+		fireEvent.click(view.getByRole("switch", { name: m.admin_settings_label_push_enabled() }));
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "notifications.pushEnabled": true }));
+	});
+
+	test("refuses a redacted or non-https replacement and saves a valid new https URL trimmed", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const items = [
+			...notificationItems(),
+			item("notifications.webhookUrl", "https://hooks.example.com/[REDACTED]", { type: "string", default: "" }),
+		];
+		const view = render(
+			<NotificationSettingsForm items={items} onSave={onSave} onResetKeys={() => Promise.resolve()} isSaving={false} isResetting={false} />,
+		);
+		const save = () => view.getByRole("button", { name: m.common_save_changes() }) as HTMLButtonElement;
+		const newUrl = view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement;
+
+		fireEvent.change(newUrl, { target: { value: "https://other.example.com/[REDACTED]" } });
+		expect(view.getByText(m.admin_settings_notifications_webhook_url_invalid())).toBeTruthy();
+		expect(newUrl.getAttribute("aria-invalid")).toBe("true");
+		expect(save().disabled).toBe(true);
+
+		fireEvent.change(newUrl, { target: { value: "http://hooks.example.com/notify" } });
+		expect(view.getByText(m.admin_settings_notifications_webhook_url_invalid())).toBeTruthy();
+		expect(save().disabled).toBe(true);
+		expect(onSave).not.toHaveBeenCalled();
+
+		fireEvent.change(newUrl, { target: { value: "  https://hooks.example.com/new  " } });
+		expect(view.queryByText(m.admin_settings_notifications_webhook_url_invalid())).toBeNull();
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "notifications.webhookUrl": "https://hooks.example.com/new" }));
+	});
+
+	test("clears a saved webhook draft even though the server echoes a masked URL", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const masked = "https://hooks.example.com/[REDACTED]";
+		const renderFormWith = (value: string) =>
+			render(
+				<NotificationSettingsForm
+					items={[...notificationItems(), item("notifications.webhookUrl", value, { type: "string", default: "", isCustom: true })]}
+					onSave={onSave}
+					onResetKeys={() => Promise.resolve()}
+					isSaving={false}
+					isResetting={false}
+				/>,
+			);
+		const view = renderFormWith(masked);
+		const save = () => view.getByRole("button", { name: m.common_save_changes() }) as HTMLButtonElement;
+		const newUrl = view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement;
+
+		fireEvent.change(newUrl, { target: { value: "https://hooks.example.com/new" } });
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "notifications.webhookUrl": "https://hooks.example.com/new" }));
+		await waitFor(() => expect(newUrl.value).toBe(""));
+		expect(save().disabled).toBe(true);
+
+		const updatedMasked = "https://other.example.com/[REDACTED]";
+		view.rerender(
+			<NotificationSettingsForm
+				items={[...notificationItems(), item("notifications.webhookUrl", updatedMasked, { type: "string", default: "", isCustom: true })]}
+				onSave={onSave}
+				onResetKeys={() => Promise.resolve()}
+				isSaving={false}
+				isResetting={false}
+			/>,
+		);
+		await waitFor(() => expect(view.getByText(updatedMasked)).toBeTruthy());
+		expect(view.queryByDisplayValue("https://hooks.example.com/new")).toBeNull();
+		expect((view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement).value).toBe("");
+		expect(save().disabled).toBe(true);
+	});
+
+	test("keeps a typed webhook replacement across a cancelled reset preview and clears it after the server reset", async () => {
+		const onResetKeys = mock((_keys: string[]) => Promise.resolve());
+		const masked = "https://hooks.example.com/[REDACTED]";
+		const items = [...notificationItems(), item("notifications.webhookUrl", masked, { type: "string", default: "", isCustom: true })];
+		const view = render(
+			<NotificationSettingsForm
+				items={items}
+				onSave={() => Promise.resolve()}
+				onResetKeys={onResetKeys}
+				isSaving={false}
+				isResetting={false}
+			/>,
+		);
+		const newUrl = view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement;
+		const reset = view.getByRole("button", {
+			name: m.admin_settings_restore_default_for({ label: m.admin_settings_label_notifications_webhook_url() }),
+		});
+
+		fireEvent.change(newUrl, { target: { value: "https://hooks.example.com/new" } });
+		fireEvent.click(reset);
+		await waitFor(() => expect(onResetKeys).toHaveBeenCalledWith(["notifications.webhookUrl"]));
+
+		// Cancelling the reset preview leaves the server item and the draft untouched.
+		view.rerender(
+			<NotificationSettingsForm
+				items={items}
+				onSave={() => Promise.resolve()}
+				onResetKeys={onResetKeys}
+				isSaving={false}
+				isResetting={false}
+			/>,
+		);
+		expect(newUrl.value).toBe("https://hooks.example.com/new");
+
+		// Confirming returns the item to its default; the replacement draft clears.
+		view.rerender(
+			<NotificationSettingsForm
+				items={[...notificationItems(), item("notifications.webhookUrl", "", { type: "string", default: "" })]}
+				onSave={() => Promise.resolve()}
+				onResetKeys={onResetKeys}
+				isSaving={false}
+				isResetting={false}
+			/>,
+		);
+		await waitFor(() =>
+			expect((view.getByLabelText(m.admin_settings_label_notifications_webhook_new_url()) as HTMLInputElement).value).toBe(""),
+		);
+		expect(view.queryByText(masked)).toBeNull();
+		expect(view.getByRole("button", { name: m.common_save_changes() }).hasAttribute("disabled")).toBe(true);
 	});
 });
 
@@ -396,6 +548,30 @@ describe("notification-settings-form", () => {
 			const items = [...notificationItems(), item("ffmpeg.crf", 23)];
 
 			expect(notificationSettingKeys(items)).toEqual([...NOTIFICATION_SETTING_KEYS]);
+		});
+
+		test("webhook URL values start blank, ignore the masked value and validate replacements", () => {
+			const masked = "https://hooks.example.com/[REDACTED]";
+			const webhook = item(NOTIFICATION_WEBHOOK_URL_KEY, masked, { type: "string", default: "" });
+			const values = buildNotificationExtraValues([webhook]);
+
+			expect(values).toEqual({ [NOTIFICATION_WEBHOOK_URL_KEY]: "" });
+			expect(hasNotificationExtraChanges(values, [webhook])).toBe(false);
+			expect(buildNotificationSettingsPayload([webhook], buildNotificationFormValues(notificationItems()), values)).toEqual({});
+
+			values[NOTIFICATION_WEBHOOK_URL_KEY] = masked;
+			expect(hasNotificationExtraChanges(values, [webhook])).toBe(false);
+
+			values[NOTIFICATION_WEBHOOK_URL_KEY] = " https://hooks.example.com/new ";
+			expect(hasNotificationExtraChanges(values, [webhook])).toBe(true);
+			expect(buildNotificationSettingsPayload([webhook], buildNotificationFormValues(notificationItems()), values)).toEqual({
+				[NOTIFICATION_WEBHOOK_URL_KEY]: "https://hooks.example.com/new",
+			});
+
+			expect(isValidNotificationWebhookUrl("")).toBe(true);
+			expect(isValidNotificationWebhookUrl("https://hooks.example.com/new")).toBe(true);
+			expect(isValidNotificationWebhookUrl("http://hooks.example.com/new")).toBe(false);
+			expect(isValidNotificationWebhookUrl("https://other.example.com/[REDACTED]")).toBe(false);
 		});
 	});
 });

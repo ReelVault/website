@@ -6,6 +6,9 @@
  * cast setting, so images and frames allow any https origin (plugin artwork
  * and video embeds) and the Cast sender script host is allowed.
  */
+// Owner decision (V-117 07-F-07): Google's Cast sender script is a fixed gstatic
+// URL whose contents change server-side, so SRI cannot be pinned. Accept the host
+// in CSP only; the app never loads any other third-party script.
 const CAST_SENDER_SCRIPT_SOURCE = "https://www.gstatic.com";
 const HSTS_MAX_AGE_SECONDS = 31_536_000;
 const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";

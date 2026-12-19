@@ -32,4 +32,21 @@ describe("resource alerts section", () => {
 		expect(view.getByText("Unknown server alert")).toBeTruthy();
 		expect(view.queryByText("resource.brand_new_alert")).toBeNull();
 	});
+
+	test("a known alert renders its translated code with params and severity badge", () => {
+		const knownAlert: Alerts = [
+			{
+				type: "memory",
+				code: "system.memory_high",
+				params: { percent: 87 },
+				severity: "warning",
+				timestamp: "2026-11-01T10:00:00.000Z",
+			},
+		];
+		const view = render(<ResourceAlertsSection alerts={knownAlert} />);
+
+		expect(view.getByText("Memory usage is high (87%)")).toBeTruthy();
+		expect(view.getByText("Warning")).toBeTruthy();
+		expect(view.queryByText("Memory usage is high ({percent}%)")).toBeNull();
+	});
 });

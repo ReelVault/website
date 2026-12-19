@@ -68,3 +68,11 @@ notification/settings tabs, library filter results and watchlist type changes
 use React's `<ViewTransition>` with an explicit transition type. Do not add
 mount fades to headers, shelves or every card; they delay reading and make
 navigation feel slower.
+
+## Pending states
+
+Route pending keeps the full-screen `LoadingScreen` off fast navigations
+(`defaultPendingMs: 250`) and avoids a blink when it does appear
+(`defaultPendingMinMs: 500`) in `src/main.tsx`. Lazy route layouts render
+`RouteLayoutSkeleton` through `Suspense` while their chunk loads; content-level
+skeletons stay inside the page.

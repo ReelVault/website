@@ -73,7 +73,7 @@ export function AppNavbar() {
 
 						<NavbarNotifications />
 
-						<NavbarLocaleSwitcher />
+						{isXl && <NavbarLocaleSwitcher />}
 
 						<div className="hidden xl:block">
 							<NavbarProfile />

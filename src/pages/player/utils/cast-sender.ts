@@ -3,9 +3,12 @@ import type { CastLoadSpec } from "./player-cast";
 
 /**
  * Google Cast sender, loaded on first use from gstatic (the server CSP allows it
- * while casting is on). The SDK attaches itself to `window` (`window.cast`,
- * `window.chrome.cast`) only after the script has run, so it is read through
- * `window` at call time and never at import time.
+ * while casting is on). The URL is a fixed Google pointer whose contents change
+ * server-side, so SRI cannot be pinned; it is accepted as a CSP-scoped fixed URL
+ * (owner decision V-117 07-F-07) and loaded only when the viewer casts. The SDK
+ * attaches itself to `window` (`window.cast`, `window.chrome.cast`) only after
+ * the script has run, so it is read through `window` at call time and never at
+ * import time.
  */
 
 export const CAST_SENDER_SCRIPT_URL = "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";

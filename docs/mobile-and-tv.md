@@ -10,14 +10,18 @@ D-pad navigation.
   at least 44 px on coarse pointers (`pointer-coarse:` variants) while dense
   mouse layouts keep their smaller sizes.
 - Touch controls are visible without hover (`pointer-coarse:opacity-100`), and
-  nested custom scroll areas give way to plain page scroll on coarse pointers
-  (for example the details episode list).
+  nested custom scroll areas give way to a native fixed-height scroll container
+  on coarse pointers (for example the details episode list keeps its bounded
+  season viewport without the custom `ScrollArea`).
 - Long-press helpers and the touch player gestures are touch-only; vibration is
   guarded where unsupported.
 - File pickers use the `sr-only` pattern instead of `display: none` so iOS
   Safari can open the native picker from a button.
 - Offline shell/PWA installation needs a secure context: `https://` or
   `localhost` (see README).
+- The offline banner mirrors `navigator.onLine` only as a hint (browser
+  interface state, not server reachability); failed API reads show their own
+  retryable error screens.
 
 ## TV
 
@@ -27,5 +31,7 @@ D-pad navigation.
   `/admin`, `/setup` and the auth screens. It is a no-op on non-TV devices and
   lazy-loads the engine only on TV. The player keeps its own arrow-key
   shortcuts.
-- TV browsers are best-effort: the supported browser matrix and its minimums
-  live in the README.
+- TV browsers are best-effort: Samsung Tizen, LG webOS, Amazon Fire TV and
+  HbbTV stacks are detected for TV mode (`utils/tv-device.ts`) but are not in
+  the release browser matrix and carry no minimum-version guarantee; the
+  supported browser matrix and its minimums live in the README.
