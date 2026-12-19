@@ -20,7 +20,7 @@ const VIDEO_EMBED_HOSTS: ReadonlySet<string> = new Set([
 	"player.vimeo.com",
 ]);
 
-const BASE_SANDBOX = "allow-scripts allow-presentation allow-popups allow-popups-to-escape-sandbox allow-forms";
+const BASE_SANDBOX = "allow-scripts allow-presentation allow-popups allow-forms";
 
 /** Fixed base so the helper stays pure; relative `src`s resolve to it and never match the allowlist. */
 const URL_BASE = "https://embed.invalid";

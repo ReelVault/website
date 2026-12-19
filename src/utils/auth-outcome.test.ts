@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { SetupState } from "@reelvault/sdk";
 import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/client";
+import { TimeoutError as GuardTimeoutError } from "@/lib/with-timeout";
 import { SESSION } from "@/test-utils/viewer-fixture";
 import { resolveAuthOutcome } from "@/utils/auth-outcome";
 
@@ -74,6 +75,7 @@ describe("resolveAuthOutcome", () => {
 		expect(resolveAuthOutcome({ error: new Error("offline") }).kind).toBe("network");
 		expect(resolveAuthOutcome({ error: new NetworkError("offline", "/v1/me") }).kind).toBe("network");
 		expect(resolveAuthOutcome({ error: new TimeoutError("/v1/me", 10_000) }).kind).toBe("network");
+		expect(resolveAuthOutcome({ error: new GuardTimeoutError("auth guard setup", 10_000) }).kind).toBe("network");
 		expect(resolveAuthOutcome({ error: unavailable }).kind).toBe("network");
 	});
 

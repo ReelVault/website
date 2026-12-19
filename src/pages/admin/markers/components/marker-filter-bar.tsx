@@ -69,7 +69,8 @@ export function MarkerFilterBar({
 				ref={importInputRef}
 				type="file"
 				accept=".ndjson,.jsonl,application/x-ndjson,text/plain"
-				className="hidden"
+				aria-label={m.admin_markers_import()}
+				className="sr-only"
 				onChange={(event) => {
 					const file = event.target.files?.[0];
 					event.target.value = "";

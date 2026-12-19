@@ -61,6 +61,8 @@ describe("profile unlock PIN", () => {
 		const view = render(<PinVerificationModal profile={PROFILE} isOpen onClose={() => undefined} onSuccess={onSuccess} />);
 		const input = view.getByLabelText("PIN code") as HTMLInputElement;
 
+		expect(input.getAttribute("inputmode")).toBe("numeric");
+		expect(input.getAttribute("enterkeyhint")).toBe("done");
 		fireEvent.change(input, { target: { value: "ab12" } });
 		expect(input.value).toBe("ab12");
 		fireEvent.click(view.getByRole("button", { name: "Unlock" }));

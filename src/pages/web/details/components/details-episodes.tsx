@@ -5,6 +5,7 @@ import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
@@ -25,6 +26,8 @@ export function DetailsEpisodes({
 	};
 }) {
 	const navigate = useNavigate();
+	// Touch devices get the page's own scroll instead of a nested custom scroll area.
+	const isCoarsePointer = useMediaQuery("(pointer: coarse)");
 	// The files of one episode open on their own page; the episode id and its label travel in the URL.
 	const openEpisodeFiles = (episode: { id: string; number: number; title?: string | null }) => {
 		detach(
@@ -79,6 +82,35 @@ export function DetailsEpisodes({
 		}
 	};
 
+	const episodeList = (
+		<div className="grid gap-4 pr-4">
+			{episodes.map((episode) => {
+				const files = episode.mediaFiles;
+				const defaultFile = preferredEpisodeMediaFile(files, episode.preferredMediaFileId);
+				const mediaFileId = defaultFile?.id;
+				const episodePlayback = playback?.episodes?.[episode.id];
+
+				return (
+					<DetailsEpisodeCard
+						key={episode.id}
+						episode={episode}
+						episodePlayback={episodePlayback}
+						isEpisodeMarking={isMarkingWatched && markingMediaFileId === mediaFileId}
+						isEpisodeUnmarking={isUnmarkingWatched && unmarkingMediaFileId === mediaFileId}
+						isEpisodeResetting={isResetting && resettingMediaFileId === mediaFileId}
+						onToggleWatched={handleToggleWatched}
+						onResetProgress={(fileId) => {
+							detach(resetProgress(fileId, "file"));
+						}}
+						onSelectForFiles={openEpisodeFiles}
+						onRefreshEpisode={(id) => refreshEpisodeMutation.mutate(id)}
+						onRefreshImage={(id) => refreshEpisodeImageMutation.mutate(id)}
+					/>
+				);
+			})}
+		</div>
+	);
+
 	return (
 		<div className="relative">
 			<div className="mb-3 flex flex-wrap gap-2">
@@ -101,34 +133,13 @@ export function DetailsEpisodes({
 					{m.web_mark_season_unwatched()}
 				</Button>
 			</div>
-			<ScrollArea className="h-[80svh] w-full lg:h-[65vh]">
-				<div className="grid gap-4 pr-4">
-					{episodes.map((episode) => {
-						const files = episode.mediaFiles;
-						const defaultFile = preferredEpisodeMediaFile(files, episode.preferredMediaFileId);
-						const mediaFileId = defaultFile?.id;
-						const episodePlayback = playback?.episodes?.[episode.id];
-
-						return (
-							<DetailsEpisodeCard
-								key={episode.id}
-								episode={episode}
-								episodePlayback={episodePlayback}
-								isEpisodeMarking={isMarkingWatched && markingMediaFileId === mediaFileId}
-								isEpisodeUnmarking={isUnmarkingWatched && unmarkingMediaFileId === mediaFileId}
-								isEpisodeResetting={isResetting && resettingMediaFileId === mediaFileId}
-								onToggleWatched={handleToggleWatched}
-								onResetProgress={(fileId) => {
-									detach(resetProgress(fileId, "file"));
-								}}
-								onSelectForFiles={openEpisodeFiles}
-								onRefreshEpisode={(id) => refreshEpisodeMutation.mutate(id)}
-								onRefreshImage={(id) => refreshEpisodeImageMutation.mutate(id)}
-							/>
-						);
-					})}
+			{isCoarsePointer ? (
+				<div className="custom-scrollbar h-[80svh] w-full overflow-y-auto lg:h-[65vh]" data-testid="episodes-plain-scroll">
+					{episodeList}
 				</div>
-			</ScrollArea>
+			) : (
+				<ScrollArea className="h-[80svh] w-full lg:h-[65vh]">{episodeList}</ScrollArea>
+			)}
 		</div>
 	);
 }

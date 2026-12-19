@@ -1,6 +1,8 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { RouteLayoutSkeleton } from "@/components/router/route-layout-skeleton";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
+import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { ensureAuthenticated } from "./-auth-guard";
 
 const AdminLayout = lazyRouteComponent(() => import("@/pages/admin/admin-layout"));
@@ -16,8 +18,11 @@ export const Route = createFileRoute("/admin")({
 });
 
 function Layout() {
+	// TV remotes also drive the admin panel (D-pad); desktop/mobile no-op.
+	useSpatialNavigation();
+
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<RouteLayoutSkeleton />}>
 			<AdminLayout>
 				<Outlet />
 			</AdminLayout>

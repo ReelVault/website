@@ -7,11 +7,13 @@ import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-prefe
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useHiddenPages } from "@/client/hooks/use-profiles";
 import { useViewer } from "@/client/hooks/use-viewer";
+import { AppEmptyState } from "@/components/app-states";
 import { useVisibleNavbarLinks } from "@/components/navbar/use-navbar-entries";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { Spinner } from "@/components/ui/spinner";
 import { detach } from "@/lib/detach";
 import { USER_NAV_ITEMS } from "@/pages/user/components/sidebar/user-sidebar-items";
 import { m } from "@/paraglide/messages";
@@ -195,18 +197,20 @@ function buildPaletteCommands({
 function PaletteResults({
 	results,
 	activeIndex,
+	librariesLoading,
 	onSelect,
 	onActivate,
 }: {
 	results: PaletteCommand[];
 	activeIndex: number;
+	librariesLoading: boolean;
 	onSelect: (index: number) => void;
 	onActivate: (command: PaletteCommand) => void;
 }) {
 	return (
 		<div id="command-palette-results" role="listbox" aria-label={m.settings_command_title()} className="max-h-[55svh] overflow-y-auto p-2">
 			{results.length === 0 ? (
-				<p className="text-muted-foreground px-3 py-10 text-center text-sm">{m.settings_command_empty()}</p>
+				<AppEmptyState variant="inline" title={m.settings_command_empty()} />
 			) : (
 				groupPaletteCommands(results).map(({ group, commands: groupCommands }) => (
 					<div key={group} className="mb-2">
@@ -236,6 +240,15 @@ function PaletteResults({
 					</div>
 				))
 			)}
+			{librariesLoading && (
+				<div className="mb-2" role="status" aria-busy="true">
+					<p className="text-muted-foreground px-3 py-1 text-xs font-semibold">{GROUP_LABELS.libraries()}</p>
+					<div className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-sm">
+						<Spinner aria-hidden="true" />
+						<span>{m.components_states_loading()}</span>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -249,8 +262,11 @@ export default function CommandPalette({ open }: { open: boolean }) {
 	const { navigation } = useViewer();
 	const hiddenPages = useHiddenPages();
 	const navbarLinks = useVisibleNavbarLinks();
-	const movieLibraries = useLibrariesQuery("movies").data?.data ?? [];
-	const seriesLibraries = useLibrariesQuery("tv_shows").data?.data ?? [];
+	const movieLibrariesQuery = useLibrariesQuery("movies");
+	const seriesLibrariesQuery = useLibrariesQuery("tv_shows");
+	const movieLibraries = movieLibrariesQuery.data?.data ?? [];
+	const seriesLibraries = seriesLibrariesQuery.data?.data ?? [];
+	const librariesLoading = movieLibrariesQuery.isPending || seriesLibrariesQuery.isPending;
 	const { ids: libraryIds } = useLibraryOrder();
 	const defaultType = useLibraryViewPreferences().defaultFilters.type;
 	const playerCommands = useSyncExternalStore(subscribePlayerPaletteCommands, getPlayerPaletteCommands, () => null);
@@ -332,7 +348,13 @@ export default function CommandPalette({ open }: { open: boolean }) {
 					/>
 					<Kbd>{m.settings_command_escape()}</Kbd>
 				</div>
-				<PaletteResults results={results} activeIndex={activeIndex} onSelect={setSelected} onActivate={(command) => command.run()} />
+				<PaletteResults
+					results={results}
+					activeIndex={activeIndex}
+					librariesLoading={librariesLoading && query.trim() === ""}
+					onSelect={setSelected}
+					onActivate={(command) => command.run()}
+				/>
 			</DialogContent>
 		</Dialog>
 	);

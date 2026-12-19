@@ -7,6 +7,7 @@ import { mockApi, TEST_SERVER } from "./fixtures";
 // older server does not block a newer page. Signed-in flows live in auth.spec.ts.
 
 const SERVER_ERROR = { code: "server_error", message: "Internal server error" };
+const CSP_VIOLATION = /content security policy|unsafe-eval|refused to evaluate/i;
 
 test("shows the login screen for a signed-out bootstrap", async ({ page }) => {
 	await mockApi(page);
@@ -44,4 +45,27 @@ test("shows the server-unreachable state when bootstrap fails", async ({ page })
 	await expect(page.getByText("Server unreachable", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { exact: true, name: "Try again" })).toBeVisible();
 	await expect(page.getByLabel("Email address")).toHaveCount(0);
+});
+
+test.describe("strict CSP boot", () => {
+	// Override the behavior-suite default: the app must boot without eval under the server's script-src policy.
+	test.use({ bypassCSP: false });
+
+	test("the SPA boots under the strict CSP with no CSP violation", async ({ page }) => {
+		const cspErrors: string[] = [];
+		page.on("console", (message) => {
+			if (message.type() === "error") cspErrors.push(message.text());
+		});
+		page.on("pageerror", (error) => cspErrors.push(error.message));
+		await mockApi(page);
+
+		const response = await page.goto("/");
+		const policy = response?.headers()["content-security-policy"] ?? "";
+		expect(policy).toContain("script-src");
+		expect(policy).not.toContain("unsafe-eval");
+
+		await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
+		await expect(page.getByRole("heading", { exact: true, name: "Welcome." })).toBeVisible();
+		expect(cspErrors.filter((text) => CSP_VIOLATION.test(text))).toEqual([]);
+	});
 });

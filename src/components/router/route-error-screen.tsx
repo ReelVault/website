@@ -80,7 +80,7 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
 
 				<h1 className="mt-5 text-2xl font-black tracking-tight sm:text-3xl">{m.components_route_error_heading()}</h1>
 				<p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-					<Suspense fallback={null}>
+					<Suspense fallback={m.components_route_error_description()}>
 						<ErrorDescription error={error} />
 					</Suspense>
 				</p>

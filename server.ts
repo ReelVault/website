@@ -71,6 +71,7 @@ interface IndexEntry {
 interface SpaFiles {
 	distDir: string;
 	indexHtml: Bun.BunFile;
+	proxyApi: boolean;
 	indexEntry?: IndexEntry;
 }
 
@@ -97,7 +98,9 @@ function matchesIfNoneMatch(header: string | null, etag: string): boolean {
 }
 
 /**
- * index.html with the same-origin marker and viewer preloads injected.
+ * index.html with the same-origin marker and viewer preloads injected when
+ * this server proxies `/v1` and `/api`. Without a proxy those tags would point
+ * the client at a same-origin API that does not exist.
  * Keyed by stat (mtime+size), mirroring the integrated server: an in-place
  * dist swap is picked up without a restart instead of serving the frozen
  * entry (and its deleted hashed chunks) forever.
@@ -117,7 +120,7 @@ async function getIndexEntry(files: SpaFiles): Promise<IndexEntry> {
 	const raw = await files.indexHtml.text();
 	const headIndex = raw.indexOf(HEAD_TAG);
 	const body =
-		headIndex >= 0
+		files.proxyApi && headIndex >= 0
 			? `${raw.slice(0, headIndex + HEAD_TAG.length)}${API_ORIGIN_META_TAG}${VIEWER_PRELOAD_TAGS}${raw.slice(headIndex + HEAD_TAG.length)}`
 			: raw;
 	files.indexEntry = { key, body, etag: `W/"${key}"` };
@@ -264,7 +267,11 @@ export interface StandaloneHandlerOptions {
  * upgrade) instead of only the header helpers.
  */
 export function createStandaloneHandler({ distDir, apiProxyTarget }: StandaloneHandlerOptions) {
-	const files: SpaFiles = { distDir, indexHtml: Bun.file(path.join(distDir, "index.html")) };
+	const files: SpaFiles = {
+		distDir,
+		indexHtml: Bun.file(path.join(distDir, "index.html")),
+		proxyApi: apiProxyTarget !== "",
+	};
 
 	return async function handleRequest(req: Request, server: Server<WsProxySocket>): Promise<Response | undefined> {
 		let url: URL;

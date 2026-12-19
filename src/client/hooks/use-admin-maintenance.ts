@@ -216,11 +216,21 @@ export function settingsPlanSummary(plan: unknown): MaintenancePlanSummary {
 	};
 }
 
+/** Mirrors the SDK's `IncompatibleRollbackPlugin` (missing from the locked 1.6.1 registry package). */
+export interface IncompatibleRollbackPluginFact {
+	id: string;
+	minServerVersion: string;
+}
+
 export interface UpdatePlanFacts {
 	version: string | null;
 	fromVersion: string | null;
 	checksum: string | null;
 	activeStreams: number | null;
+	backupFileName: string | null;
+	previousApiContractVersion: string | null;
+	previousSchemaVersion: string | null;
+	incompatiblePlugins: IncompatibleRollbackPluginFact[];
 }
 
 function stringFact(plan: Record<string, unknown>, keys: readonly string[]): string | null {
@@ -232,9 +242,32 @@ function stringFact(plan: Record<string, unknown>, keys: readonly string[]): str
 	return null;
 }
 
+function incompatiblePluginsFact(plan: Record<string, unknown>): IncompatibleRollbackPluginFact[] {
+	const entries = plan.incompatiblePlugins;
+	if (!Array.isArray(entries)) return [];
+
+	return entries.flatMap((entry) => {
+		if (!isRecord(entry) || typeof entry.id !== "string" || entry.id === "") return [];
+		if (typeof entry.minServerVersion !== "string" || entry.minServerVersion === "") return [];
+
+		return [{ id: entry.id, minServerVersion: entry.minServerVersion }];
+	});
+}
+
 /** Reads only facts the server published in the update preview plan. */
 export function updatePlanFacts(plan: unknown): UpdatePlanFacts {
-	if (!isRecord(plan)) return { version: null, fromVersion: null, checksum: null, activeStreams: null };
+	if (!isRecord(plan)) {
+		return {
+			version: null,
+			fromVersion: null,
+			checksum: null,
+			activeStreams: null,
+			backupFileName: null,
+			previousApiContractVersion: null,
+			previousSchemaVersion: null,
+			incompatiblePlugins: [],
+		};
+	}
 
 	const streams = plan.activeStreams;
 
@@ -243,5 +276,9 @@ export function updatePlanFacts(plan: unknown): UpdatePlanFacts {
 		fromVersion: stringFact(plan, ["fromVersion", "currentVersion"]),
 		checksum: stringFact(plan, ["checksum", "sha256"]),
 		activeStreams: typeof streams === "number" ? streams : null,
+		backupFileName: stringFact(plan, ["backupFileName"]),
+		previousApiContractVersion: stringFact(plan, ["previousApiContractVersion"]),
+		previousSchemaVersion: stringFact(plan, ["previousSchemaVersion"]),
+		incompatiblePlugins: incompatiblePluginsFact(plan),
 	};
 }

@@ -79,6 +79,20 @@ describe("standalone server request paths", () => {
 		expect(await response.text()).toContain('<head><meta name="reelvault-api-origin" content="same-origin">');
 	});
 
+	test("SPA HTML omits the same-origin API marker when no API proxy is configured", async () => {
+		const staticOnly = serveStandalone({ distDir, apiProxyTarget: "" });
+		try {
+			const response = await fetch(`${originFor(staticOnly)}/`);
+
+			expect(response.status).toBe(200);
+			const html = await response.text();
+			expect(html).not.toContain("reelvault-api-origin");
+			expect(html).not.toContain('rel="preload" as="fetch"');
+		} finally {
+			await staticOnly.stop(true);
+		}
+	});
+
 	test("HTML 304 responses carry the no-index header", async () => {
 		const etag = (await fetch(`${baseUrl}/`)).headers.get("ETag");
 		expect(etag).not.toBeNull();

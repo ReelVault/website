@@ -7,13 +7,14 @@ overwriteGetLocale(() => "en");
 
 let variant: "error" | "empty" = "error";
 let emptyCached = false;
+let loading = false;
 let refetches = 0;
 
 await mock.module("@/client/hooks/use-profiles", () => ({
 	useProfilePolicies: () => ({
 		policies: [],
 		hasData: variant === "error" ? emptyCached : true,
-		isLoading: false,
+		isLoading: loading,
 		isError: variant === "error",
 		error: variant === "error" ? new Error("policies read failed") : null,
 		refetch: () => {
@@ -30,12 +31,23 @@ afterEach(() => {
 	cleanup();
 	variant = "error";
 	emptyCached = false;
+	loading = false;
 	refetches = 0;
 });
 afterAll(() => mock.restore());
 registerDomSuite();
 
 describe("profile policy select", () => {
+	test("keeps a disabled control in place while the policies are loading", () => {
+		loading = true;
+		const view = render(<ProfilePolicySelect id="policy" value={null} onChange={() => undefined} />);
+
+		expect(view.getByText("Profile policy")).toBeTruthy();
+		const trigger = view.getByRole("combobox");
+		expect(trigger.getAttribute("aria-busy")).toBe("true");
+		expect((trigger as HTMLButtonElement).disabled).toBe(true);
+	});
+
 	test("a failed read with no policy shows a retryable error instead of vanishing", () => {
 		const view = render(<ProfilePolicySelect id="policy" value={null} onChange={() => undefined} />);
 

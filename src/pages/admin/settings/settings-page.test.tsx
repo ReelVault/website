@@ -153,7 +153,7 @@ describe("admin settings search UI", () => {
 	test("keeps an unsaved edit while searching and re-seeds after a save", async () => {
 		currentValue = "from-server";
 		const view = render(<AdminSettingsPage />);
-		const field = () => view.getByLabelText("Test Setting") as HTMLInputElement;
+		const field = () => view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.testSetting" })) as HTMLInputElement;
 
 		await waitFor(() => expect(field()).toBeTruthy());
 		fireEvent.change(field(), { target: { value: "my edit" } });
@@ -179,7 +179,7 @@ describe("admin settings search UI", () => {
 	test("a failed refetch with cached settings keeps the unsaved edit under a retry banner", async () => {
 		currentValue = "from-server";
 		const view = render(<AdminSettingsPage />);
-		const field = () => view.getByLabelText("Test Setting") as HTMLInputElement;
+		const field = () => view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.testSetting" })) as HTMLInputElement;
 
 		await waitFor(() => expect(field()).toBeTruthy());
 		fireEvent.change(field(), { target: { value: "my edit" } });
@@ -201,7 +201,7 @@ describe("admin settings search UI", () => {
 		const view = render(<AdminSettingsPage />);
 
 		await waitFor(() => expect(view.getByText(m.components_states_failed_to_load())).toBeTruthy());
-		expect(view.queryByLabelText("Test Setting")).toBeNull();
+		expect(view.queryByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.testSetting" }))).toBeNull();
 	});
 
 	// A failed slice chunk must not spin forever: the error state offers a
@@ -211,11 +211,11 @@ describe("admin settings search UI", () => {
 		const view = render(<AdminSettingsPage />);
 
 		await waitFor(() => expect(view.getByText(m.components_states_failed_to_load())).toBeTruthy());
-		expect(view.queryByLabelText("Worker Setting")).toBeNull();
+		expect(view.queryByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.workerSetting" }))).toBeNull();
 
 		fireEvent.click(view.getByRole("button", { name: m.common_try_again() }));
 
-		await waitFor(() => expect(view.getByLabelText("Worker Setting")).toBeTruthy());
+		await waitFor(() => expect(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.workerSetting" }))).toBeTruthy());
 		expect(view.queryByText(m.components_states_failed_to_load())).toBeNull();
 	});
 });

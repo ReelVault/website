@@ -249,6 +249,71 @@ describe("notification settings form UI", () => {
 			]),
 		);
 	});
+
+	test("renders the other translated notification keys and saves their changes", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const items = [
+			...notificationItems(),
+			item("notifications.webhookUrl", "", { type: "string", default: "" }),
+			item("notifications.pushEnabled", false, { type: "boolean", default: false }),
+			item("notifications.webhookSecretEncrypted", "[REDACTED]", { type: "string", default: "" }),
+			item("notifications.futureSecret", "hidden-value", { type: "string", default: "" }),
+		];
+		const view = render(
+			<NotificationSettingsForm items={items} onSave={onSave} onResetKeys={() => Promise.resolve()} isSaving={false} isResetting={false} />,
+		);
+
+		expect(view.getByLabelText(m.admin_settings_label_notifications_webhook_url())).toBeTruthy();
+		expect(view.getByRole("switch", { name: m.admin_settings_label_push_enabled() })).toBeTruthy();
+		expect(view.queryByLabelText(m.admin_settings_label_notifications_webhook_secret_encrypted())).toBeNull();
+		expect(view.queryByDisplayValue("hidden-value")).toBeNull();
+
+		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_url()), {
+			target: { value: "https://hooks.example/reelvault" },
+		});
+		fireEvent.click(view.getByRole("switch", { name: m.admin_settings_label_push_enabled() }));
+		fireEvent.click(view.getByRole("button", { name: m.common_save_changes() }));
+
+		await waitFor(() =>
+			expect(onSave).toHaveBeenCalledWith({
+				"notifications.webhookUrl": "https://hooks.example/reelvault",
+				"notifications.pushEnabled": true,
+			}),
+		);
+	});
+
+	test("a section reset clears a stale invalid extra number field so the next edit can save", async () => {
+		const onSave = mock((_updates: Record<string, unknown>) => Promise.resolve());
+		const onResetKeys = mock((_keys: string[]) => Promise.resolve());
+		const items = [
+			...notificationItems(),
+			item("notifications.webhookUrl", "", { type: "string", default: "" }),
+			item("notifications.coalesceQuietWindowMs", 300000, { type: "number", default: 300000, min: 30000, max: 3600000 }),
+		];
+		const view = render(
+			<NotificationSettingsForm items={items} onSave={onSave} onResetKeys={onResetKeys} isSaving={false} isResetting={false} />,
+		);
+		const save = () => view.getByRole("button", { name: m.common_save_changes() }) as HTMLButtonElement;
+		const coalesce = view.getByLabelText(m.admin_settings_label_notifications_coalesce_quiet_window_ms()) as HTMLInputElement;
+
+		fireEvent.focus(coalesce);
+		fireEvent.change(coalesce, { target: { value: "1" } });
+		fireEvent.blur(coalesce);
+		expect(view.getByRole("alert")).toBeTruthy();
+		expect(save().disabled).toBe(true);
+
+		fireEvent.click(view.getByRole("button", { name: m.admin_settings_restore_section() }));
+		fireEvent.click(view.getByRole("button", { name: m.admin_settings_restore_default() }));
+		await waitFor(() => expect(onResetKeys).toHaveBeenCalled());
+
+		fireEvent.change(view.getByLabelText(m.admin_settings_label_notifications_webhook_url()), {
+			target: { value: "https://hooks.example/after-reset" },
+		});
+		await waitFor(() => expect(save().disabled).toBe(false));
+		fireEvent.click(save());
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith({ "notifications.webhookUrl": "https://hooks.example/after-reset" }));
+	});
 });
 
 describe("notification-settings-form", () => {

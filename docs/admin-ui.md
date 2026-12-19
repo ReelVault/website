@@ -52,7 +52,7 @@ A dialog must not contain a whole create/edit form, a gallery, a picker with sea
 - Section headings are real headings, not styled paragraphs.
 - Confirmation dialogs have a title and description.
 - Validation errors sit next to their field and are announced with `aria-invalid`/`role="alert"`.
-- Touch targets are at least 40 px in the admin area.
+- Touch targets are at least 44 px on coarse pointers in the admin area.
 
 ## Migration checklist
 

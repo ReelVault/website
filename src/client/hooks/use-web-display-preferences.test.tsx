@@ -33,7 +33,7 @@ const { useBackdropBlur } = await import("@/client/hooks/use-web-display-prefere
 function BlurredImage() {
 	const blurred = useBackdropBlur();
 
-	return <ApiImage fileId="file-1" width={600} blurred={blurred} />;
+	return <ApiImage fileId="file-1" alt="" width={600} blurred={blurred} />;
 }
 
 function Harness({ children }: { children: ReactNode }) {

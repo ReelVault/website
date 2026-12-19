@@ -42,7 +42,7 @@ afterAll(() => {
 describe("web image preferences", () => {
 	test("DPR-scaled image width is capped by the stored quality limit", () => {
 		setImageWidthLimit(1000);
-		const view = render(<ApiImage fileId="file-1" width={600} />);
+		const view = render(<ApiImage fileId="file-1" alt="" width={600} />);
 		const img = view.container.querySelector("img") as HTMLImageElement;
 		const requested = new URL(img.src).searchParams.get("width");
 
@@ -50,7 +50,7 @@ describe("web image preferences", () => {
 	});
 
 	test("fill srcset reaches the 1920 px backdrop once per width, at display quality", () => {
-		const view = render(<ApiImage fileId="file-1" fill />);
+		const view = render(<ApiImage fileId="file-1" alt="" fill />);
 		const img = view.container.querySelector("img") as HTMLImageElement;
 		const candidates = (img.getAttribute("srcset") ?? "").split(", ").map((candidate) => {
 			const [url, descriptor] = candidate.split(" ");
@@ -65,7 +65,7 @@ describe("web image preferences", () => {
 	test("fill srcset at 1x offers the full ladder up to the 1920 px backdrop", () => {
 		Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
 		try {
-			const view = render(<ApiImage fileId="file-1" fill />);
+			const view = render(<ApiImage fileId="file-1" alt="" fill />);
 			const img = view.container.querySelector("img") as HTMLImageElement;
 			const descriptors = (img.getAttribute("srcset") ?? "").split(", ").map((candidate) => candidate.split(" ")[1]);
 

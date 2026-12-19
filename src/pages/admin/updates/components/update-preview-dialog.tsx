@@ -25,6 +25,8 @@ interface PreviewFact {
 }
 
 function previewFactsFor(pending: PendingUpdatePreview, facts: UpdatePlanFacts, currentVersion: string | null | undefined): PreviewFact[] {
+	const rollback = pending.action === "rollback";
+
 	return [
 		{
 			label: m.admin_updates_preview_component(),
@@ -37,6 +39,13 @@ function previewFactsFor(pending: PendingUpdatePreview, facts: UpdatePlanFacts, 
 		...(facts.activeStreams === null
 			? []
 			: [{ label: m.admin_updates_preview_active_streams(), value: formatNumber(facts.activeStreams) }]),
+		...(rollback && facts.backupFileName ? [{ label: m.admin_updates_preview_backup_file(), value: facts.backupFileName }] : []),
+		...(rollback && facts.previousApiContractVersion
+			? [{ label: m.admin_updates_preview_api_contract(), value: facts.previousApiContractVersion }]
+			: []),
+		...(rollback && facts.previousSchemaVersion
+			? [{ label: m.admin_updates_preview_schema_version(), value: facts.previousSchemaVersion }]
+			: []),
 	];
 }
 
@@ -66,6 +75,7 @@ export function UpdatePreviewDialog({
 	const activeStreamWarning = activeStreamWarningFor(pending, facts);
 	const rollbackDatabaseWarning =
 		pending?.action === "rollback" && pending.target === "server" ? m.admin_updates_rollback_database_warning() : null;
+	const incompatiblePlugins = pending?.action === "rollback" ? facts.incompatiblePlugins : [];
 
 	return (
 		<ConfirmPreviewDialog
@@ -75,13 +85,31 @@ export function UpdatePreviewDialog({
 			description={previewDescription(pending, isServer)}
 			facts={previewFacts}
 			notice={
-				rollbackDatabaseWarning || activeStreamWarning ? (
+				rollbackDatabaseWarning || activeStreamWarning || incompatiblePlugins.length > 0 ? (
 					<div className="flex flex-col gap-1">
 						{rollbackDatabaseWarning && (
 							<p className="text-warning flex items-start gap-2 text-xs" role="status">
 								<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
 								{rollbackDatabaseWarning}
 							</p>
+						)}
+						{incompatiblePlugins.length > 0 && (
+							<div className="text-warning flex flex-col gap-1 text-xs" role="alert">
+								<p className="flex items-start gap-2">
+									<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+									{m.admin_updates_preview_incompatible_plugins()}
+								</p>
+								<ul className="list-disc pl-8">
+									{incompatiblePlugins.map((plugin) => (
+										<li key={plugin.id}>
+											{m.admin_updates_preview_incompatible_plugin_item({
+												plugin: plugin.id,
+												version: plugin.minServerVersion,
+											})}
+										</li>
+									))}
+								</ul>
+							</div>
 						)}
 						{activeStreamWarning && (
 							<p className="text-warning flex items-center gap-2 text-xs" role="status">

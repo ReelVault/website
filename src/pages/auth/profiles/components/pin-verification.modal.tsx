@@ -135,6 +135,8 @@ export function PinVerificationModal({
 							name="profile-pin"
 							type="password"
 							autoComplete="one-time-code"
+							inputMode="numeric"
+							enterKeyHint="done"
 							value={pin}
 							maxLength={PROFILE_UNLOCK_PIN_MAX_LENGTH}
 							aria-invalid={Boolean(error)}

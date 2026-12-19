@@ -113,7 +113,7 @@ export function Image({
 	src,
 	fallbackSrc = DEFAULT_FALLBACK_SRC,
 	placeholderSrc,
-	alt = "",
+	alt,
 	fill,
 	size,
 	width,
@@ -133,8 +133,10 @@ export function Image({
 	style,
 	unoptimized,
 	...props
-}: Omit<ComponentProps<"img">, "src"> & {
+}: Omit<ComponentProps<"img">, "src" | "alt"> & {
 	src?: string | { src: string } | null;
+	/** Every image names its content or uses `alt=""` when it is purely decorative. */
+	alt: string;
 	zoom?: boolean;
 	fallbackSrc?: string;
 	placeholderSrc?: string | null;

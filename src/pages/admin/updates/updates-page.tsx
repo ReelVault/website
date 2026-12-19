@@ -488,9 +488,17 @@ function HistoryStatusBadge({ status }: { status: AdminUpdateHistoryEntry["statu
 	);
 }
 
+/** The server adds the linked pre-update backup to history rows until the SDK contract types it. */
+function historyBackupFileName(entry: AdminUpdateHistoryEntry): string | null {
+	if (!("backupFileName" in entry) || typeof entry.backupFileName !== "string") return null;
+
+	return entry.backupFileName === "" ? null : entry.backupFileName;
+}
+
 function HistoryRow({ entry }: { entry: AdminUpdateHistoryEntry }) {
 	const actionLabel = entry.action === "install" ? m.admin_updates_history_action_install() : m.admin_updates_history_action_rollback();
 	const targetLabel = entry.target === "server" ? m.admin_updates_server_component() : m.admin_updates_web_component();
+	const backupFileName = historyBackupFileName(entry);
 
 	return (
 		<li className="flex flex-col gap-1.5 p-4">
@@ -505,6 +513,9 @@ function HistoryRow({ entry }: { entry: AdminUpdateHistoryEntry }) {
 				{" · "}
 				{m.admin_updates_history_started({ date: formatDateTime(entry.startedAt) })}
 			</p>
+			{backupFileName ? (
+				<p className="text-muted-foreground text-xs break-all">{m.admin_updates_history_backup({ file: backupFileName })}</p>
+			) : null}
 			{entry.errorMessage ? <p className="text-destructive text-xs">{historyErrorMessage(entry.errorMessage)}</p> : null}
 		</li>
 	);

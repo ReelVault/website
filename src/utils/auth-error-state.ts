@@ -1,5 +1,6 @@
 import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/client";
 import { ERROR_CODES } from "@reelvault/sdk/common";
+import { TimeoutError as GuardTimeoutError } from "@/lib/with-timeout";
 
 export type AuthErrorKind = "network" | "expired" | "denied" | "other";
 
@@ -36,7 +37,7 @@ export function authErrorKind(error: unknown): AuthErrorKind {
 		return "other";
 	}
 
-	if (error instanceof NetworkError || error instanceof TimeoutError) return "network";
+	if (error instanceof NetworkError || error instanceof TimeoutError || error instanceof GuardTimeoutError) return "network";
 
 	return "other";
 }

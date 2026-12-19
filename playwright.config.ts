@@ -16,16 +16,18 @@ export default defineConfig({
 		// Pinned so English text selectors and date rendering do not depend on the runner's locale.
 		locale: "en-US",
 		timezoneId: "UTC",
-		// The dev server sends a strict CSP that blocks the eval-based schema
-		// compilation some dependencies do when Vite serves them unbundled.
-		// CSP has its own unit tests (server-security.test.ts); the browser suite
-		// is here for app behavior, so it bypasses the policy.
+		// Most specs exercise app behavior against a mocked API and bypass the
+		// production CSP. The strict-CSP boot test in e2e/smoke.spec.ts overrides
+		// this with `bypassCSP: false`; header contents have their own unit tests
+		// in server-security.test.ts.
 		bypassCSP: true,
 		trace: "on-first-retry",
 		screenshot: "only-on-failure",
 	},
 	webServer: {
 		command: productionServer ? "bun run build && bun run start" : "bun run dev",
+		// The standalone server only injects the same-origin API marker (and proxies) when a target is configured.
+		env: { REELVAULT_API_URL: "http://127.0.0.1:3030" },
 		url: "http://localhost:3000",
 		reuseExistingServer: !process.env.CI,
 		// Production mode includes the Vite build; a slow 4-core CI runner needs more than the old 120 s.

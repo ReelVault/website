@@ -1,6 +1,7 @@
 import type { PluginSlotName, PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 import { lazy, Suspense } from "react";
 import { usePluginSlots } from "@/client/hooks/use-plugin-ui";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Lazy facade over the slot host: the real renderer pulls dropdown-menu and
@@ -31,7 +32,7 @@ export function PluginSlotHost(props: {
 	if (contributions.length === 0) return null;
 
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<Skeleton className="h-10 w-full" aria-hidden="true" />}>
 			<LazyPluginSlotHost {...props} />
 		</Suspense>
 	);

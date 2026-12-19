@@ -47,7 +47,7 @@ const LazyRemoteAccessCard = lazy(async () => {
 
 // Each generic tab's labels/descriptions live in that tab's settings-i18n slice;
 // importing the slice registers it (see settings-i18n-registry). The notifications
-// form reads its own labels, so its slice is intentionally not loaded here.
+// form registers its own slice when its chunk loads.
 const SETTINGS_SLICE_LOADERS: Partial<Record<SettingsTabDescriptor["value"], () => Promise<unknown>>> = {
 	resources: () => import("./components/settings-i18n-resources"),
 	workers: () => import("./components/settings-i18n-workers"),
@@ -257,7 +257,14 @@ export function SettingsHeaderActions({
 				<Download className="size-4" />
 				{m.admin_settings_export()}
 			</Button>
-			<input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />
+			<input
+				ref={importInputRef}
+				type="file"
+				accept="application/json,.json"
+				aria-label={m.admin_settings_import()}
+				className="sr-only"
+				onChange={onImportFile}
+			/>
 			<ConfirmAction
 				trigger={
 					<Button variant="destructive-outline" size="sm" disabled={isResetting || isUpdating || isPreviewingReset}>

@@ -12,6 +12,7 @@ import { Logo } from "@/components/logo";
 import { SkipLink } from "@/components/skip-link";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
+import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { SetupLanAccess } from "./components/setup-lan-access";
 import { SetupProgress } from "./components/setup-progress";
@@ -43,6 +44,8 @@ const SETUP_STEP_LABELS: Record<SetupStepId, () => string> = {
 
 export default function SetupPage() {
 	usePageTitle(m.setup_configure_reelvault());
+	// Setup is reachable on a TV browser too (D-pad); desktop/mobile no-op.
+	useSpatialNavigation();
 	const [currentStep, setCurrentStep] = useState(() => readResumableStep());
 	const [isFinished, setIsFinished] = useState(false);
 	const [form, setForm] = useState<SetupForm>(INITIAL_FORM);

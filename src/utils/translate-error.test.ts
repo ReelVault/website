@@ -6,6 +6,8 @@ import { translateByKey, translateCode, translateError } from "@/utils/translate
 // chain, which under a DOM-shimmed test run touches window.localStorage.
 overwriteGetLocale(() => "en");
 
+const PASSWORD_LENGTH_PATTERN = /8|128/;
+
 /** Codes the v1.3.0 changelog says show their own message; each must translate instead of falling back to the raw code. */
 const V13_CODES = [
 	"auth.email_registered",
@@ -162,6 +164,32 @@ describe("translateByKey", () => {
 	test("translates bare category fallback codes", () => {
 		expect(translateByKey("not_found")).not.toBe("not_found");
 		expect(translateByKey("validation")).not.toBe("validation");
+	});
+
+	test("weak_password names the common-password refusal instead of the length limit", () => {
+		const common = translateByKey("auth.weak_password", { reason: "common" });
+		const length = translateByKey("auth.weak_password");
+		expect(common).toBe("This password is too common or has been breached. Choose a different password.");
+		expect(common).not.toMatch(PASSWORD_LENGTH_PATTERN);
+		expect(length).toContain("8");
+		expect(translateByKey("auth.weak_password", { reason: "future_reason" })).toBe(length);
+	});
+
+	test("translates path-mapping and backup-target reasons instead of printing the server code", () => {
+		expect(translateByKey("database.restore_invalid_path_mapping", { reason: "not_absolute", path: "/movies" })).toBe(
+			"Invalid path mapping at /movies: the path must be absolute.",
+		);
+		expect(translateByKey("database.restore_invalid_path_mapping", { reason: "traversal", path: "/old/../movies" })).toContain(
+			"parent-directory",
+		);
+		expect(translateByKey("database.restore_invalid_path_mapping", { reason: "collision", path: "/new" })).toBe(
+			"Invalid path mapping: two entries point to /new.",
+		);
+		expect(translateByKey("database.restore_invalid_path_mapping", { reason: "overlap", path: "/old/movies" })).toContain("overlap");
+		expect(translateByKey("backup.target_invalid", { reason: "plain_http_endpoint", endpoint: "http://s3.example" })).toBe(
+			"S3 backup endpoint http://s3.example uses plain HTTP on a public host. Use HTTPS or a local-network address.",
+		);
+		expect(translateByKey("backup.target_invalid", { reason: "other" })).toBe("The backup target configuration is invalid.");
 	});
 
 	test("translates media audit reason codes with the values the server sends", () => {

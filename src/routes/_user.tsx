@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
+import { RouteLayoutSkeleton } from "@/components/router/route-layout-skeleton";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { ensureAuthenticated } from "./-auth-guard";
@@ -16,7 +17,7 @@ function Layout() {
 	useSpatialNavigation();
 
 	return (
-		<Suspense fallback={null}>
+		<Suspense fallback={<RouteLayoutSkeleton />}>
 			<UserLayout>
 				<Outlet />
 			</UserLayout>

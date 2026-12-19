@@ -1,3 +1,5 @@
+import { m } from "@/paraglide/messages";
+
 /** Lazy message thunks: evaluated on first accessor use, then frozen — importing a slice runs no `m.*` calls. */
 export interface SettingTranslation {
 	label: string | (() => string);
@@ -18,7 +20,7 @@ const CAMEL_CASE_BOUNDARY = /([a-z0-9])([A-Z])/g;
 const SEPARATORS = /[_-]+/g;
 const FIRST_CHARACTER = /^./;
 
-/** Last-resort label for a new server setting: `completionThreshold` → "Completion threshold". */
+/** Last-resort label for an unknown option value: `completionThreshold` → "Completion threshold". */
 function humanizeKey(key: string): string {
 	const leaf = key.split(".").at(-1) ?? key;
 
@@ -46,7 +48,7 @@ function resolveMessage(value: string | (() => string)): string {
 export function getSettingLabel(key: string): string {
 	const label = registeredTranslations.get(key)?.label;
 
-	return label === undefined ? humanizeKey(key) : resolveMessage(label);
+	return label === undefined ? m.admin_settings_unknown_setting_label({ key }) : resolveMessage(label);
 }
 
 export function getSettingDescription(key: string): string {

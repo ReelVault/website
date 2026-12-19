@@ -1,6 +1,6 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { MUTABLE_NOTIFICATION_CATEGORIES } from "@/utils/notification-preferences";
-import { buildInitial, readItemValue } from "./settings-group-form-utils";
+import { buildInitial, isItemModified, readItemValue } from "./settings-group-form-utils";
 
 export const NOTIFICATION_SETTING_KEYS = [
 	"notifications.disabledCategories",
@@ -12,6 +12,21 @@ export const NOTIFICATION_SETTING_KEYS = [
 
 type NotificationSettingKey = (typeof NOTIFICATION_SETTING_KEYS)[number];
 
+/**
+ * Public notification keys rendered as generic rows. This is an allowlist because
+ * the server item view carries no secret/read-only flag: ciphertext fields such as
+ * `notifications.webhookSecretEncrypted` or a future unknown key must never become
+ * editable text inputs. Add a translated key here when a new public setting ships.
+ */
+const PUBLIC_NOTIFICATION_EXTRA_KEYS: ReadonlySet<string> = new Set([
+	"notifications.coalesceQuietWindowMs",
+	"notifications.adminFailureDedupMs",
+	"notifications.channelDeliveryTimeoutMs",
+	"notifications.webhookUrl",
+	"notifications.webhookTypes",
+	"notifications.pushEnabled",
+]);
+
 export interface NotificationFormValues {
 	notifications: {
 		disabledCategories: string[];
@@ -21,6 +36,8 @@ export interface NotificationFormValues {
 		channelLimitPerHour: string;
 	};
 }
+
+export type NotificationExtraValues = Record<string, unknown>;
 
 type NotificationField = keyof NotificationFormValues["notifications"];
 export type NotificationSettingErrors = Partial<Record<NotificationField | "quietHoursPair", true>>;
@@ -47,6 +64,37 @@ export function buildNotificationFormValues(items: readonly SystemSettingItemVie
 			channelLimitPerHour: asString(read("channelLimitPerHour")),
 		},
 	};
+}
+
+export function buildNotificationExtraValues(items: readonly SystemSettingItemView[]): NotificationExtraValues {
+	return Object.fromEntries(items.filter((item) => isEditableNotificationExtra(item)).map((item) => [item.key, item.value]));
+}
+
+/** Per-field resync for the generic notification keys: edited drafts survive, clean ones adopt the new server value. */
+export function mergeNotificationExtraValues(
+	previousItems: readonly SystemSettingItemView[],
+	currentValues: NotificationExtraValues,
+	nextItems: readonly SystemSettingItemView[],
+): NotificationExtraValues {
+	const previousByKey = new Map(previousItems.map((item) => [item.key, item]));
+	const merged: NotificationExtraValues = {};
+	for (const item of nextItems.filter((entry) => isEditableNotificationExtra(entry))) {
+		const current = currentValues[item.key];
+		const previous = previousByKey.get(item.key);
+		merged[item.key] = previous && current !== undefined && isItemModified(previous, current) ? current : item.value;
+	}
+
+	return merged;
+}
+
+export function hasNotificationExtraChanges(currentValues: NotificationExtraValues, items: readonly SystemSettingItemView[]): boolean {
+	return items
+		.filter((item) => isEditableNotificationExtra(item))
+		.some((item) => {
+			const current = currentValues[item.key];
+
+			return current !== undefined && isItemModified(item, current);
+		});
 }
 
 /**
@@ -135,6 +183,7 @@ export function validateNotificationSettings(
 export function buildNotificationSettingsPayload(
 	items: readonly SystemSettingItemView[],
 	values: NotificationFormValues,
+	extraValues: NotificationExtraValues = {},
 ): Record<string, unknown> {
 	const original = buildNotificationFormValues(items).notifications;
 	const current = values.notifications;
@@ -157,6 +206,11 @@ export function buildNotificationSettingsPayload(
 		}
 	}
 
+	for (const item of items.filter((entry) => isEditableNotificationExtra(entry))) {
+		const value = extraValues[item.key];
+		if (value !== undefined && isItemModified(item, value)) payload[item.key] = value;
+	}
+
 	return payload;
 }
 
@@ -166,6 +220,14 @@ function isNotificationSettingKey(key: string): key is NotificationSettingKey {
 	return NOTIFICATION_SETTING_KEY_SET.has(key);
 }
 
+function isEditableNotificationExtra(item: SystemSettingItemView): boolean {
+	return PUBLIC_NOTIFICATION_EXTRA_KEYS.has(item.key);
+}
+
+export function notificationExtraItems(items: readonly SystemSettingItemView[]): SystemSettingItemView[] {
+	return items.filter((item) => isEditableNotificationExtra(item));
+}
+
 export function notificationSettingKeys(items: readonly SystemSettingItemView[]): string[] {
-	return items.map((item) => item.key).filter((key) => isNotificationSettingKey(key));
+	return items.filter((item) => isNotificationSettingKey(item.key) || isEditableNotificationExtra(item)).map((item) => item.key);
 }

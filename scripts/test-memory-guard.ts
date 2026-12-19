@@ -5,10 +5,11 @@
  * the machine's RAM and swap. Falls back to a plain run when user systemd is
  * unavailable (CI containers, macOS, Windows).
  *
- * Default cap: 8G. Override with TEST_MEMORY_MAX (systemd size syntax, e.g. 12G).
+ * Default cap: 12G (the parallel suite peaks above 8G). Override with
+ * TEST_MEMORY_MAX (systemd size syntax, e.g. 10G or 16G).
  */
 
-const DEFAULT_MEMORY_MAX = "8G";
+const DEFAULT_MEMORY_MAX = "12G";
 const memoryMax = process.env.TEST_MEMORY_MAX ?? DEFAULT_MEMORY_MAX;
 const testCommand = ["bun", "test", ...process.argv.slice(2)];
 

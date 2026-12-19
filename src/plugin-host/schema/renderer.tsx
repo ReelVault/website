@@ -1,11 +1,12 @@
 import type { PluginSchemaNode, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
-import { createContext, createElement, useContext } from "react";
+import { createContext, createElement, useContext, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -545,20 +546,25 @@ function SchemaEmptyNode({ node, scope }: SchemaNodeProps<"empty">) {
 
 function SchemaEmbedNode({ node, scope }: SchemaNodeProps<"embed">) {
 	const src = interpolate(node.src, scope);
+	const [isLoaded, setIsLoaded] = useState(false);
 
 	return (
-		// The sandbox policy (opaque origin for arbitrary pages, real origin for
-		// known video players) lives in `embed-policy` so the cinemamode pre-roll
-		// overlay stays in sync.
-		<iframe
-			src={src}
-			title={resolveLabel(node.title ?? m.plugins_schema_embedded_content(), scope)}
-			className={node.aspect === "square" ? "aspect-square w-full rounded-lg border-0" : "aspect-video w-full rounded-lg border-0"}
-			sandbox={embedSandbox(src)}
-			referrerPolicy={embedReferrerPolicy(src)}
-			loading="lazy"
-			allow={EMBED_ALLOW}
-		/>
+		<div className={node.aspect === "square" ? "relative aspect-square w-full" : "relative aspect-video w-full"}>
+			{!isLoaded && <Skeleton className="absolute inset-0 size-full" aria-hidden="true" />}
+			{/* The sandbox policy (opaque origin for arbitrary pages, real origin for
+			known video players) lives in `embed-policy` so the cinemamode pre-roll
+			overlay stays in sync. */}
+			<iframe
+				src={src}
+				title={resolveLabel(node.title ?? m.plugins_schema_embedded_content(), scope)}
+				className="size-full rounded-lg border-0"
+				sandbox={embedSandbox(src)}
+				referrerPolicy={embedReferrerPolicy(src)}
+				loading="lazy"
+				allow={EMBED_ALLOW}
+				onLoad={() => setIsLoaded(true)}
+			/>
+		</div>
 	);
 }
 

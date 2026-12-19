@@ -3,6 +3,7 @@ import { getReelVaultApiUrl } from "@/client/client";
 
 const ENV_KEY = "VITE_REELVAULT_API_URL";
 const ABSOLUTE_URL_ERROR = /VITE_REELVAULT_API_URL must be an absolute URL/;
+const MIXED_CONTENT_ERROR = /mixed content/i;
 const originalEnv: string | undefined = Reflect.get(import.meta.env, ENV_KEY);
 const originalWindow = globalThis.window;
 const originalDocument = globalThis.document;
@@ -101,6 +102,29 @@ describe("getReelVaultApiUrl memoization", () => {
 		expect(querySelectorCalls).toBe(3);
 		expect(getReelVaultApiUrl()).toBe("https://rv.example");
 		expect(sameOriginCalls).toBe(1);
+	});
+
+	test("refuses a non-loopback http API base from an https page as mixed content", () => {
+		setApiEnv("http://tv.example/api");
+		stubWindow({ protocol: "https:", hostname: "rv.example", origin: "https://rv.example" });
+		stubDocument({ querySelector: () => null });
+
+		expect(() => getReelVaultApiUrl()).toThrow(MIXED_CONTENT_ERROR);
+		expect(() => getReelVaultApiUrl()).toThrow(MIXED_CONTENT_ERROR);
+
+		// A localhost env base on an https page is upgraded to the api.* origin instead of throwing.
+		setApiEnv("http://localhost:3030");
+		expect(getReelVaultApiUrl()).toBe("https://api.rv.example");
+	});
+
+	test("allows a loopback http API base on an https loopback page (potentially trustworthy origin)", () => {
+		stubWindow({ protocol: "https:", hostname: "localhost", origin: "https://localhost:5173" });
+		stubDocument({ querySelector: () => null });
+
+		for (const loopback of ["http://localhost:3030", "http://127.0.0.1:3030", "http://[::1]:3030"]) {
+			setApiEnv(loopback);
+			expect(getReelVaultApiUrl()).toBe(loopback);
+		}
 	});
 
 	test("a throwing computation is never cached and does not poison later resolutions", () => {

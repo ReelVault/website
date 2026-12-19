@@ -260,7 +260,8 @@ export default function AdminPluginSettingsPage() {
 							ref={importInput}
 							type="file"
 							accept="application/json,.json"
-							className="hidden"
+							aria-label={m.admin_plugins_config_import()}
+							className="sr-only"
 							onChange={(event) => detach(handleImportFile(event))}
 						/>
 						<Button

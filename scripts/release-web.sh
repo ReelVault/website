@@ -103,7 +103,8 @@ echo "    min server: ${MIN_SERVER_VERSION}"
 
 echo "==> Building web client"
 ( cd "$ROOT" && bun install --frozen-lockfile --no-progress )
-( cd "$ROOT" && bun run build )
+# Ignore local .env files so a contributor's VITE_* values never ship in a release.
+( cd "$ROOT" && REELVAULT_RELEASE_BUILD=1 bun run build )
 [ -d "$ROOT/dist" ] || die "website build produced no dist/ directory"
 
 # Guard against a stale build: version.json is generated from package.json by

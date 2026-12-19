@@ -28,7 +28,22 @@ export function ProfilePolicySelect({
 	className?: string;
 }) {
 	const { policies, isLoading, isError, hasData, refetch } = useProfilePolicies();
-	if (isLoading) return null;
+	if (isLoading) {
+		return (
+			<Field className={cn("max-w-xl gap-3", className)}>
+				<FieldLabel htmlFor={id}>{m.profile_policy_select_label()}</FieldLabel>
+				<Select value={value ?? NO_POLICY} disabled>
+					<SelectTrigger id={id} className="w-full" aria-label={m.profile_policy_select_label()} aria-busy="true">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value={NO_POLICY}>{m.profile_policy_select_none()}</SelectItem>
+					</SelectContent>
+				</Select>
+				<FieldDescription>{m.profile_policy_select_description()}</FieldDescription>
+			</Field>
+		);
+	}
 
 	if (isError && !hasData) {
 		return (

@@ -41,11 +41,11 @@ export const buttonVariants = cva(
 				xl: "h-12 gap-2 px-6 text-base font-semibold has-data-[icon=inline-end]:pr-6 has-data-[icon=inline-start]:pl-6",
 				lg: "h-11 gap-2 px-4 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 sm:h-9 sm:gap-1.5 sm:px-3 sm:has-data-[icon=inline-end]:pr-3 sm:has-data-[icon=inline-start]:pl-3",
 				"sm-comfortable": "h-10 gap-1.5 px-2.5 text-xs sm:h-8",
-				icon: "size-10 sm:size-8",
+				icon: "size-10 sm:size-8 pointer-coarse:size-11",
 				"icon-xs":
-					"size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg pointer-coarse:size-10 [&_svg:not([class*='size-'])]:size-3",
-				"icon-sm": "size-10 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg sm:size-7",
-				"icon-lg": "size-11 sm:size-9",
+					"size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-3",
+				"icon-sm": "size-10 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg sm:size-7 pointer-coarse:size-11",
+				"icon-lg": "size-11 sm:size-9 pointer-coarse:size-11",
 				"icon-xl": "size-14 [&_svg:not([class*='size-'])]:size-6",
 				// Text-like control (title, link-style action): no height or padding of its own.
 				inline: "h-auto gap-1 p-0 has-[>svg]:p-0 sm:h-auto",

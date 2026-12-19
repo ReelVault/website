@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { cloneElement, type ReactElement, useState } from "react";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -81,8 +82,8 @@ registerDomSuite(() => mock.restore());
 describe("SettingsGroupView server re-seed", () => {
 	test("keeps an unsaved edit while untouched fields adopt the new server values", async () => {
 		const view = renderGroup(groupItems("hello", true));
-		const greeting = () => view.getByLabelText("Greeting") as HTMLInputElement;
-		const enabled = () => view.getByRole("switch", { name: "Enabled" });
+		const greeting = () => view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "fixture.greeting" })) as HTMLInputElement;
+		const enabled = () => view.getByRole("switch", { name: m.admin_settings_unknown_setting_label({ key: "fixture.enabled" }) });
 
 		fireEvent.change(greeting(), { target: { value: "my draft" } });
 		expect(greeting().value).toBe("my draft");
@@ -95,21 +96,25 @@ describe("SettingsGroupView server re-seed", () => {
 
 	test("adopts every new server value while the form is clean", async () => {
 		const view = renderGroup(groupItems("hello", true));
-		const greeting = () => view.getByLabelText("Greeting") as HTMLInputElement;
+		const greeting = () => view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "fixture.greeting" })) as HTMLInputElement;
 
 		rerenderGroup(view, groupItems("changed elsewhere", false));
 
 		await waitFor(() => expect(greeting().value).toBe("changed elsewhere"));
-		expect(view.getByRole("switch", { name: "Enabled" }).getAttribute("aria-checked")).toBe("false");
+		expect(
+			view.getByRole("switch", { name: m.admin_settings_unknown_setting_label({ key: "fixture.enabled" }) }).getAttribute("aria-checked"),
+		).toBe("false");
 	});
 
 	test("an out-of-range number draft blocks saving the section until it is fixed", () => {
 		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
 		const view = renderGroup(items);
 		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
-		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+		const limit = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.limit" })) as HTMLInputElement;
 
-		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "draft" } });
+		fireEvent.change(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "fixture.greeting" })), {
+			target: { value: "draft" },
+		});
 		expect(save().disabled).toBe(false);
 
 		fireEvent.focus(limit);
@@ -129,7 +134,7 @@ describe("SettingsGroupView server re-seed", () => {
 		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
 		const view = renderGroup(items);
 		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
-		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+		const limit = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.limit" })) as HTMLInputElement;
 
 		fireEvent.focus(limit);
 		fireEvent.change(limit, { target: { value: "150" } });
@@ -149,7 +154,7 @@ describe("SettingsGroupView server re-seed", () => {
 	test("resetting a section clears a stale invalid number field", () => {
 		const items = [item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
 		const view = renderGroup(items);
-		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+		const limit = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.limit" })) as HTMLInputElement;
 
 		fireEvent.focus(limit);
 		fireEvent.change(limit, { target: { value: "150" } });
@@ -165,10 +170,12 @@ describe("SettingsGroupView server re-seed", () => {
 	test("an invalid field unmounting clears its entry from the invalid set", async () => {
 		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
 		const view = renderGroup(items);
-		const limit = view.getByLabelText("Limit") as HTMLInputElement;
+		const limit = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.limit" })) as HTMLInputElement;
 		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
 
-		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "draft" } });
+		fireEvent.change(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "fixture.greeting" })), {
+			target: { value: "draft" },
+		});
 		fireEvent.focus(limit);
 		fireEvent.change(limit, { target: { value: "150" } });
 		fireEvent.blur(limit);
@@ -188,7 +195,9 @@ describe("SettingsGroupView server re-seed", () => {
 			item("fixture.greeting", "hello", { type: "string" }),
 			item("custom.limit", 5, { type: "number", min: 0, max: 100 }),
 		]);
-		fireEvent.change(view.getByLabelText("Greeting"), { target: { value: "after" } });
+		fireEvent.change(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "fixture.greeting" })), {
+			target: { value: "after" },
+		});
 		await waitFor(() => expect(save().disabled).toBe(false));
 	});
 });

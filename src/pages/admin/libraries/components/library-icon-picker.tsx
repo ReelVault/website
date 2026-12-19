@@ -95,7 +95,14 @@ export function LibraryIconPanel({ selected, onSelect, onPickFile, onReset, canR
 
 			<div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-3">
 				<div className="flex min-w-0 flex-col gap-1">
-					<input ref={fileInputRef} type="file" accept={LIBRARY_ICON_ACCEPT} className="hidden" onChange={handleFileChange} />
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept={LIBRARY_ICON_ACCEPT}
+						aria-label={m.admin_libraries_icon_upload()}
+						className="sr-only"
+						onChange={handleFileChange}
+					/>
 					<AsyncButton
 						type="button"
 						variant="outline"

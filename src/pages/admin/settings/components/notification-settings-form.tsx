@@ -12,17 +12,24 @@ import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { MUTABLE_NOTIFICATION_CATEGORIES, type MutableNotificationCategory } from "@/utils/notification-preferences";
+import { NotificationExtraFields } from "./notification-extra-fields";
 import {
+	buildNotificationExtraValues,
 	buildNotificationFormValues,
 	buildNotificationSettingsPayload,
 	hasNotificationChanges,
+	hasNotificationExtraChanges,
+	mergeNotificationExtraValues,
 	mergeNotificationFormValues,
+	type NotificationExtraValues,
 	type NotificationSettingErrors,
+	notificationExtraItems,
 	notificationSettingBounds,
 	notificationSettingKeys,
 	validateNotificationSettings,
 } from "./notification-settings-form.utils";
-import { settingsRevision } from "./settings-group-form-utils";
+import { resolveFieldValue, settingsRevision } from "./settings-group-form-utils";
+import { NOTIFICATIONS_TRANSLATIONS } from "./settings-i18n-notifications";
 
 function categoryLabel(category: MutableNotificationCategory): string {
 	if (category === "library") return m.admin_notifications_category_library();
@@ -30,6 +37,132 @@ function categoryLabel(category: MutableNotificationCategory): string {
 	if (category === "system") return m.admin_notifications_category_system();
 
 	return m.admin_notifications_category_plugins();
+}
+
+function NotificationCategoryField({
+	value,
+	onChange,
+	disabled,
+	hidden,
+}: {
+	value: string[];
+	onChange: (next: string[]) => void;
+	disabled: boolean;
+	hidden: boolean;
+}) {
+	return (
+		<fieldset className="flex flex-col gap-2" hidden={hidden}>
+			<legend className="text-sm font-medium">{m.admin_notifications_categories()}</legend>
+			<p className="text-muted-foreground text-xs">{m.admin_notifications_categories_hint()}</p>
+			{MUTABLE_NOTIFICATION_CATEGORIES.map((category) => {
+				const label = categoryLabel(category);
+				const enabled = !value.includes(category);
+
+				return (
+					<div key={category} className="flex min-h-10 items-center gap-2 text-sm">
+						<Switch
+							id={`notification-category-${category}`}
+							checked={enabled}
+							disabled={disabled}
+							aria-label={label}
+							onCheckedChange={(checked) => onChange(checked ? value.filter((entry) => entry !== category) : [...value, category])}
+						/>
+						<Label htmlFor={`notification-category-${category}`}>{label}</Label>
+					</div>
+				);
+			})}
+			<div className="flex min-h-10 items-center gap-2 text-sm">
+				<Switch id="notification-category-security" checked disabled aria-label={m.admin_notifications_category_security()} />
+				<Label htmlFor="notification-category-security">{m.admin_notifications_category_security()}</Label>
+			</div>
+			<p className="text-muted-foreground text-xs">{m.admin_notifications_security_always_on()}</p>
+		</fieldset>
+	);
+}
+
+function NotificationNumberField({
+	id,
+	label,
+	hint,
+	value,
+	min,
+	max,
+	invalid,
+	errorId,
+	errorText,
+	disabled,
+	hidden,
+	onChange,
+}: {
+	id: string;
+	label: string;
+	hint: string;
+	value: string;
+	min: number;
+	max: number;
+	invalid: boolean;
+	errorId: string;
+	errorText: string;
+	disabled: boolean;
+	hidden: boolean;
+	onChange: (value: string) => void;
+}) {
+	return (
+		<div className="flex flex-col gap-1.5" hidden={hidden}>
+			<Label htmlFor={id}>{label}</Label>
+			<p className="text-muted-foreground text-xs">{hint}</p>
+			<Input
+				id={id}
+				type="number"
+				min={min}
+				max={max}
+				value={value}
+				disabled={disabled}
+				aria-invalid={invalid}
+				aria-describedby={invalid ? errorId : undefined}
+				onChange={(event) => onChange(event.target.value)}
+				className="sm:w-48"
+			/>
+			{invalid && (
+				<p id={errorId} role="alert" className="text-destructive text-xs">
+					{errorText}
+				</p>
+			)}
+		</div>
+	);
+}
+
+function NotificationFormActions({
+	disabled,
+	hasInvalidExtra,
+	hasChanges,
+	onReset,
+}: {
+	disabled: boolean;
+	hasInvalidExtra: boolean;
+	hasChanges: boolean;
+	onReset: () => Promise<unknown>;
+}) {
+	return (
+		<div className="border-border/80 mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+			<ConfirmAction
+				trigger={
+					<Button type="button" variant="destructive-outline" size="sm" disabled={disabled}>
+						<RotateCcw className="size-3.5" />
+						{m.admin_settings_restore_section()}
+					</Button>
+				}
+				title={m.admin_settings_restore_section_confirm()}
+				description={m.admin_settings_reset_section_notice()}
+				confirmLabel={m.admin_settings_restore_default()}
+				onConfirm={onReset}
+			/>
+			<Button type="submit" size="sm" disabled={disabled || !hasChanges || hasInvalidExtra}>
+				<Check className="size-3.5" />
+				{m.common_save_changes()}
+			</Button>
+		</div>
+	);
 }
 
 /** Admin form for the server-owned notification delivery settings. */
@@ -49,23 +182,63 @@ export function NotificationSettingsForm({
 	searchQuery?: string;
 }) {
 	const [errors, setErrors] = useState<NotificationSettingErrors>({});
+	const [resetVersion, setResetVersion] = useState(0);
+	const revision = settingsRevision(items);
+	const resetToken = `${revision}:${resetVersion}`;
+	// Invalid rows carry the reset token they were raised under, like SettingsGroupView:
+	// a server re-seed or a restore clears stale entries that would otherwise block Save.
+	const [invalidExtraFields, setInvalidExtraFields] = useState<ReadonlyMap<string, string>>(() => new Map());
+	// The slice self-registers on import; require a translated label before rendering a public row.
+	const extraItems = notificationExtraItems(items).filter((item) => item.key in NOTIFICATIONS_TRANSLATIONS);
+	const setExtraValidity = (key: string, invalid: boolean) => {
+		setInvalidExtraFields((previous) => {
+			if (invalid) {
+				if (previous.get(key) === resetToken) return previous;
+				const next = new Map(previous);
+				next.set(key, resetToken);
+
+				return next;
+			}
+			if (!previous.has(key)) return previous;
+			const next = new Map(previous);
+			next.delete(key);
+
+			return next;
+		});
+	};
+	const hasInvalidExtra = extraItems.some((item) => invalidExtraFields.get(item.key) === resetToken);
+	const [extraSync, setExtraSync] = useState<{
+		revision: string;
+		values: NotificationExtraValues;
+		items: SystemSettingItemView[];
+	}>(() => ({
+		revision,
+		values: buildNotificationExtraValues(items),
+		items,
+	}));
+	if (extraSync.revision !== revision) {
+		setExtraSync({ revision, values: mergeNotificationExtraValues(extraSync.items, extraSync.values, items), items });
+	}
+	const extraValues = extraSync.values;
+	const setExtraValue = (key: string, value: unknown) =>
+		setExtraSync((current) => ({ ...current, values: { ...current.values, [key]: value } }));
+	const lastItems = useRef(items);
 	const form = useForm({
 		defaultValues: buildNotificationFormValues(items),
 		onSubmit: async ({ value }) => {
 			const nextErrors = validateNotificationSettings(value, items);
 			setErrors(nextErrors);
 			if (Object.keys(nextErrors).length > 0) return;
+			if (hasInvalidExtra) return;
 
-			const payload = buildNotificationSettingsPayload(items, value);
+			const payload = buildNotificationSettingsPayload(items, value, extraValues);
 			if (Object.keys(payload).length > 0) await onSave(payload);
 		},
 	});
 	// Reset on a real server change only; a parent re-render with a fresh array keeps the drafts.
 	// The reset merges per field: untouched fields adopt the new server value,
 	// edited fields keep their unsaved draft.
-	const revision = settingsRevision(items);
 	const lastRevision = useRef(revision);
-	const lastItems = useRef(items);
 	useEffect(() => {
 		if (lastRevision.current === revision) return;
 		lastRevision.current = revision;
@@ -76,12 +249,13 @@ export function NotificationSettingsForm({
 
 	const [hasChanges, setHasChanges] = useState(false);
 	useEffect(() => {
-		const syncHasChanges = () => setHasChanges(hasNotificationChanges(form.state.values, items));
+		const syncHasChanges = () =>
+			setHasChanges(hasNotificationChanges(form.state.values, items) || hasNotificationExtraChanges(extraValues, items));
 		syncHasChanges();
 		const subscription = form.store.subscribe(syncHasChanges);
 
 		return () => subscription.unsubscribe();
-	}, [form, items]);
+	}, [extraValues, form, items]);
 
 	// Unsaved edits: closing the tab asks the browser, leaving the page asks in the dialog below.
 	const { leaveRequested, answerLeave } = useUnsavedChangesGuard(hasChanges);
@@ -111,69 +285,38 @@ export function NotificationSettingsForm({
 				detach(form.handleSubmit());
 			}}
 		>
-			<fieldset className="flex flex-col gap-2" hidden={!isVisible(m.admin_notifications_categories())}>
-				<legend className="text-sm font-medium">{m.admin_notifications_categories()}</legend>
-				<p className="text-muted-foreground text-xs">{m.admin_notifications_categories_hint()}</p>
-				<form.Field name="notifications.disabledCategories">
-					{(field) =>
-						MUTABLE_NOTIFICATION_CATEGORIES.map((category) => {
-							const label = categoryLabel(category);
-							const enabled = !field.state.value.includes(category);
-
-							return (
-								<div key={category} className="flex min-h-10 items-center gap-2 text-sm">
-									<Switch
-										id={`notification-category-${category}`}
-										checked={enabled}
-										disabled={disabled}
-										aria-label={label}
-										onCheckedChange={(checked) =>
-											field.handleChange(
-												checked ? field.state.value.filter((value) => value !== category) : [...field.state.value, category],
-											)
-										}
-									/>
-									<Label htmlFor={`notification-category-${category}`}>{label}</Label>
-								</div>
-							);
-						})
-					}
-				</form.Field>
-				<div className="flex min-h-10 items-center gap-2 text-sm">
-					<Switch id="notification-category-security" checked disabled aria-label={m.admin_notifications_category_security()} />
-					<Label htmlFor="notification-category-security">{m.admin_notifications_category_security()}</Label>
-				</div>
-				<p className="text-muted-foreground text-xs">{m.admin_notifications_security_always_on()}</p>
-			</fieldset>
-
-			<div className="flex flex-col gap-1.5" hidden={!isVisible(m.admin_notifications_digest_window())}>
-				<Label htmlFor="notifications-digest-window">{m.admin_notifications_digest_window()}</Label>
-				<p className="text-muted-foreground text-xs">{m.admin_notifications_digest_hint()}</p>
-				<form.Field name="notifications.digestWindowMinutes">
-					{(field) => (
-						<Input
-							id="notifications-digest-window"
-							type="number"
-							min={digestBounds.min}
-							max={digestBounds.max}
-							value={field.state.value}
-							disabled={disabled}
-							aria-invalid={errors.digestWindowMinutes === true}
-							aria-describedby={errors.digestWindowMinutes === true ? "notifications-digest-window-error" : undefined}
-							onChange={(event) => {
-								field.handleChange(event.target.value);
-								clearErrors("digestWindowMinutes");
-							}}
-							className="sm:w-48"
-						/>
-					)}
-				</form.Field>
-				{errors.digestWindowMinutes === true && (
-					<p id="notifications-digest-window-error" role="alert" className="text-destructive text-xs">
-						{m.admin_settings_number_range({ min: digestBounds.min, max: digestBounds.max })}
-					</p>
+			<form.Field name="notifications.disabledCategories">
+				{(field) => (
+					<NotificationCategoryField
+						value={field.state.value}
+						onChange={(next) => field.handleChange(next)}
+						disabled={disabled}
+						hidden={!isVisible(m.admin_notifications_categories())}
+					/>
 				)}
-			</div>
+			</form.Field>
+
+			<form.Field name="notifications.digestWindowMinutes">
+				{(field) => (
+					<NotificationNumberField
+						id="notifications-digest-window"
+						label={m.admin_notifications_digest_window()}
+						hint={m.admin_notifications_digest_hint()}
+						value={field.state.value}
+						min={digestBounds.min}
+						max={digestBounds.max}
+						invalid={errors.digestWindowMinutes === true}
+						errorId="notifications-digest-window-error"
+						errorText={m.admin_settings_number_range({ min: digestBounds.min, max: digestBounds.max })}
+						disabled={disabled}
+						hidden={!isVisible(m.admin_notifications_digest_window())}
+						onChange={(value) => {
+							field.handleChange(value);
+							clearErrors("digestWindowMinutes");
+						}}
+					/>
+				)}
+			</form.Field>
 
 			<fieldset className="flex flex-col gap-2" hidden={!isVisible(m.admin_notifications_quiet_hours())}>
 				<legend className="text-sm font-medium">{m.admin_notifications_quiet_hours()}</legend>
@@ -257,57 +400,57 @@ export function NotificationSettingsForm({
 				)}
 			</fieldset>
 
-			<div className="flex flex-col gap-1.5" hidden={!isVisible(m.admin_notifications_channel_limit())}>
-				<Label htmlFor="notifications-channel-limit">{m.admin_notifications_channel_limit()}</Label>
-				<p className="text-muted-foreground text-xs">{m.admin_notifications_channel_limit_hint()}</p>
-				<form.Field name="notifications.channelLimitPerHour">
-					{(field) => (
-						<Input
-							id="notifications-channel-limit"
-							type="number"
-							min={limitBounds.min}
-							max={limitBounds.max}
-							value={field.state.value}
-							disabled={disabled}
-							aria-invalid={errors.channelLimitPerHour === true}
-							aria-describedby={errors.channelLimitPerHour === true ? "notifications-channel-limit-error" : undefined}
-							onChange={(event) => {
-								field.handleChange(event.target.value);
-								clearErrors("channelLimitPerHour");
-							}}
-							className="sm:w-48"
-						/>
-					)}
-				</form.Field>
-				{errors.channelLimitPerHour === true && (
-					<p id="notifications-channel-limit-error" role="alert" className="text-destructive text-xs">
-						{m.admin_settings_number_range({ min: limitBounds.min, max: limitBounds.max })}
-					</p>
+			<form.Field name="notifications.channelLimitPerHour">
+				{(field) => (
+					<NotificationNumberField
+						id="notifications-channel-limit"
+						label={m.admin_notifications_channel_limit()}
+						hint={m.admin_notifications_channel_limit_hint()}
+						value={field.state.value}
+						min={limitBounds.min}
+						max={limitBounds.max}
+						invalid={errors.channelLimitPerHour === true}
+						errorId="notifications-channel-limit-error"
+						errorText={m.admin_settings_number_range({ min: limitBounds.min, max: limitBounds.max })}
+						disabled={disabled}
+						hidden={!isVisible(m.admin_notifications_channel_limit())}
+						onChange={(value) => {
+							field.handleChange(value);
+							clearErrors("channelLimitPerHour");
+						}}
+					/>
 				)}
-			</div>
+			</form.Field>
 
-			<div className="border-border/80 mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-				<ConfirmAction
-					trigger={
-						<Button type="button" variant="destructive-outline" size="sm" disabled={disabled}>
-							<RotateCcw className="size-3.5" />
-							{m.admin_settings_restore_section()}
-						</Button>
+			<NotificationExtraFields
+				items={extraItems}
+				values={extraValues}
+				revision={resetToken}
+				normalizedQuery={normalizedQuery}
+				disabled={disabled}
+				onChange={setExtraValue}
+				onResetSingle={(item) => {
+					setResetVersion((version) => version + 1);
+					if (item.isCustom) {
+						detach(onResetKeys([item.key]));
+					} else {
+						setExtraValue(item.key, resolveFieldValue(undefined, item.default));
 					}
-					title={m.admin_settings_restore_section_confirm()}
-					description={m.admin_settings_reset_section_notice()}
-					confirmLabel={m.admin_settings_restore_default()}
-					onConfirm={() => {
-						setErrors({});
+				}}
+				onValidityChange={setExtraValidity}
+			/>
 
-						return onResetKeys(notificationSettingKeys(items));
-					}}
-				/>
-				<Button type="submit" size="sm" disabled={disabled || !hasChanges}>
-					<Check className="size-3.5" />
-					{m.common_save_changes()}
-				</Button>
-			</div>
+			<NotificationFormActions
+				disabled={disabled}
+				hasInvalidExtra={hasInvalidExtra}
+				hasChanges={hasChanges}
+				onReset={() => {
+					setErrors({});
+					setResetVersion((version) => version + 1);
+
+					return onResetKeys(notificationSettingKeys(items));
+				}}
+			/>
 			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
 		</form>
 	);

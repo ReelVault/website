@@ -122,20 +122,60 @@ describe("explicit confirmation gate", () => {
 });
 
 describe("update preview facts", () => {
+	const EMPTY_FACTS = {
+		version: null,
+		fromVersion: null,
+		checksum: null,
+		activeStreams: null,
+		backupFileName: null,
+		previousApiContractVersion: null,
+		previousSchemaVersion: null,
+		incompatiblePlugins: [],
+	};
+
 	test("reads only facts the server published", () => {
 		expect(
 			updatePlanFacts({
 				target: "server",
-				version: "1.4.1",
+				targetVersion: "1.4.1",
 				fromVersion: "1.4.0",
 				checksum: "abc123",
 				activeStreams: 2,
 			}),
-		).toEqual({ version: "1.4.1", fromVersion: "1.4.0", checksum: "abc123", activeStreams: 2 });
+		).toEqual({ ...EMPTY_FACTS, version: "1.4.1", fromVersion: "1.4.0", checksum: "abc123", activeStreams: 2 });
+	});
+
+	test("reads rollback backup, contract, schema and incompatible plugins", () => {
+		expect(
+			updatePlanFacts({
+				target: "server",
+				targetVersion: "1.3.0",
+				fromVersion: "1.4.0",
+				activeStreams: 0,
+				backupFileName: "reelvault_pre_update.sqlite",
+				previousApiContractVersion: "1.3.0",
+				previousSchemaVersion: "20260101000000_1.3.0_release",
+				incompatiblePlugins: [
+					{ id: "org.example.a", minServerVersion: "1.5.0" },
+					{ id: "org.example.b", minServerVersion: "1.4.0" },
+					{ id: "malformed" },
+				],
+			}),
+		).toMatchObject({
+			version: "1.3.0",
+			fromVersion: "1.4.0",
+			backupFileName: "reelvault_pre_update.sqlite",
+			previousApiContractVersion: "1.3.0",
+			previousSchemaVersion: "20260101000000_1.3.0_release",
+			incompatiblePlugins: [
+				{ id: "org.example.a", minServerVersion: "1.5.0" },
+				{ id: "org.example.b", minServerVersion: "1.4.0" },
+			],
+		});
 	});
 
 	test("a missing plan reports no facts", () => {
-		expect(updatePlanFacts(undefined)).toEqual({ version: null, fromVersion: null, checksum: null, activeStreams: null });
+		expect(updatePlanFacts(undefined)).toEqual(EMPTY_FACTS);
 	});
 });
 

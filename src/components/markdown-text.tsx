@@ -2,7 +2,7 @@ import { cn } from "cn";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { remarkAlert } from "remark-github-blockquote-alert";
-import { safeExternalHref } from "@/utils/safe-link";
+import { isInternalPath, safeExternalHref } from "@/utils/safe-link";
 
 const remarkPlugins = [remarkGfm, remarkAlert];
 
@@ -19,6 +19,17 @@ const components: Components = {
 				{children}
 			</a>
 		);
+	},
+	// Release notes may embed remote images; loading them would leak the
+	// viewer's address to an arbitrary host (tracking pixels). Keep only
+	// same-origin app paths and otherwise show the alt text as plain text.
+	img: ({ src, alt }) => {
+		const rawSrc = typeof src === "string" ? src.trim() : "";
+		if (isInternalPath(rawSrc)) {
+			return <img src={rawSrc} alt={alt ?? ""} loading="lazy" referrerPolicy="no-referrer" />;
+		}
+
+		return alt ?? null;
 	},
 };
 

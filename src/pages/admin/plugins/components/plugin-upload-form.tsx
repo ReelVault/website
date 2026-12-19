@@ -105,7 +105,8 @@ export function PluginUploadForm({ onInstall, isBusy, onCancel }: PluginUploadFo
 					type="file"
 					multiple
 					accept={PLUGIN_ARCHIVE_EXTENSIONS.join(",")}
-					className="hidden"
+					aria-label={m.admin_plugins_upload_dropzone()}
+					className="sr-only"
 					onChange={(event) => {
 						// Copy the live FileList before the reset clears it in place.
 						const selected = event.target.files ? [...event.target.files] : [];

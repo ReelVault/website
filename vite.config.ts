@@ -21,9 +21,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }
 
-function webVersionPlugin(): Plugin {
+function packageVersion(): string {
 	const parsed: unknown = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
-	const version = isRecord(parsed) && typeof parsed.version === "string" ? parsed.version : "0.0.0";
+
+	return isRecord(parsed) && typeof parsed.version === "string" ? parsed.version : "0.0.0";
+}
+
+/** Release builds must not inherit a contributor's local `.env` values (see release-web.sh). */
+const RELEASE_BUILD_ENV = "REELVAULT_RELEASE_BUILD";
+
+function webVersionPlugin(): Plugin {
+	const version = packageVersion();
 
 	return {
 		name: "reelvault-web-version",
@@ -161,11 +169,21 @@ function assertNoIndexArtifacts(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-	const env = loadEnv(mode, process.cwd(), "");
+	const releaseBuild = process.env[RELEASE_BUILD_ENV] === "1";
+	// Release builds ignore local .env files; only the CI environment supplies public values.
+	const env = loadEnv(mode, releaseBuild ? false : process.cwd(), "");
 	const rawApiUrl = env.VITE_REELVAULT_API_URL;
 	const apiUrl = rawApiUrl === undefined || rawApiUrl === "" ? "http://localhost:3030" : rawApiUrl;
+	const version = packageVersion();
+	const configuredBuildId = env.VITE_FRONTEND_BUILD_ID;
+	const frontendBuildId =
+		configuredBuildId === undefined || configuredBuildId === "" ? `${version}-${Date.now().toString(36)}` : configuredBuildId;
 
 	return {
+		envDir: releaseBuild ? false : undefined,
+		define: {
+			"import.meta.env.VITE_FRONTEND_BUILD_ID": JSON.stringify(frontendBuildId),
+		},
 		plugins: [
 			react({
 				compiler: true,

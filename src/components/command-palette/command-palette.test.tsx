@@ -51,10 +51,11 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 	}),
 }));
 
+let librariesPending = false;
 const librariesHooks = await import("@/client/hooks/use-libraries");
 await mock.module("@/client/hooks/use-libraries", () => ({
 	...librariesHooks,
-	useLibrariesQuery: () => ({ data: { data: [] }, isPending: false }),
+	useLibrariesQuery: () => ({ data: librariesPending ? undefined : { data: [] }, isPending: librariesPending }),
 }));
 
 const profileHooks = await import("@/client/hooks/use-profiles");
@@ -121,6 +122,7 @@ afterEach(() => {
 	palettePathname = "/dashboard";
 	paletteSuggestionFileId = null;
 	paletteNavigation = null;
+	librariesPending = false;
 });
 
 afterAll(() => {
@@ -244,6 +246,15 @@ describe("command palette interaction", () => {
 			fireEvent.change(hiddenInput, { target: { value: "downloads" } });
 		});
 		expect(screen.queryByRole("option", { name: DOWNLOADS_OPTION })).toBeNull();
+	});
+
+	test("shows a loading row in the libraries group while library queries are pending", async () => {
+		librariesPending = true;
+		render(<CommandPalette open />, { wrapper });
+		await screen.findByRole("combobox");
+
+		expect(screen.getByText("Loading…")).toBeDefined();
+		expect(screen.getByRole("status").textContent).toContain("Loading…");
 	});
 
 	test("options stay out of the tab order while the combobox owns navigation", async () => {

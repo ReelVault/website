@@ -63,7 +63,14 @@ function LibraryImagePicker({
 
 			<div className="flex min-w-0 flex-col gap-2">
 				<div className="flex flex-wrap gap-2">
-					<input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+					<input
+						ref={fileInputRef}
+						type="file"
+						accept="image/*"
+						aria-label={hasImage ? m.admin_libraries_image_replace() : m.admin_libraries_image_upload()}
+						className="sr-only"
+						onChange={handleFileChange}
+					/>
 					<AsyncButton
 						type="button"
 						variant="outline"

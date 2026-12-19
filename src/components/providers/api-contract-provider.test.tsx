@@ -29,7 +29,7 @@ const NEWER_CONTRACT = "2.0.0";
 const CONTRACT_LINE_PATTERN = /^\d+\.\d+\.0$/;
 
 const WEB_PREVIEW: MaintenancePreviewResponse = {
-	plan: {},
+	plan: { kind: "reset", items: [], changed: 0, invalid: 0, restartRequired: false },
 	confirmToken: "web-token",
 	expiresAt: "2026-01-01T00:02:00.000Z",
 	operationId: "op-web",

@@ -19,7 +19,7 @@ const audioStreams = [
 	{ index: 0, language: "en", title: "Main", codecName: "aac", channels: 2, channelLayout: "stereo" },
 	{ index: 1, language: "pl", title: "Lektor", codecName: "ac3", channels: 6, channelLayout: "5.1" },
 ];
-const subtitles = [
+let subtitles = [
 	{ id: "sub-srt", language: "en", format: "srt", type: "embedded" },
 	{ id: "sub-pgs", language: "pl", format: "hdmv_pgs_subtitle", type: "embedded" },
 ];
@@ -74,11 +74,17 @@ const POLISH_PGS_NAME = /Polish \(PGS \/ Graphics\)/;
 const { PlayerAudioSubtitlesDialog } = await import("@/pages/player/components/player-audio-subtitles-dialog");
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
+const DEFAULT_SUBTITLES = [
+	{ id: "sub-srt", language: "en", format: "srt", type: "embedded" },
+	{ id: "sub-pgs", language: "pl", format: "hdmv_pgs_subtitle", type: "embedded" },
+];
+
 afterEach(() => {
 	cleanup();
 	onAudioStreamChange.mockClear();
 	setSelectedSubtitleId.mockClear();
 	subtitlesLoading = false;
+	subtitles = DEFAULT_SUBTITLES;
 });
 registerDomSuite();
 
@@ -121,6 +127,14 @@ describe("player audio/subtitles dialog track selection", () => {
 		const view = render(<PlayerAudioSubtitlesDialog open onOpenChange={mock()} />);
 
 		await waitFor(() => expect(view.getByText("Loading…")).toBeTruthy());
+	});
+
+	test("says there are no subtitles available when the file has none", async () => {
+		subtitles = [];
+		const view = render(<PlayerAudioSubtitlesDialog open onOpenChange={mock()} />);
+
+		await waitFor(() => expect(view.getByText(m.player_no_subtitles_available())).toBeTruthy());
+		expect(view.getByRole("button", { name: m.common_disabled() })).toBeTruthy();
 	});
 
 	test("styling section headings sit at h3 under the dialog title, not h4", async () => {

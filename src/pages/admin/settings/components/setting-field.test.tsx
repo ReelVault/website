@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { SystemSettingItemView } from "@reelvault/sdk";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { SettingField } from "./setting-field";
@@ -38,11 +39,12 @@ function rerenderField(
 
 describe("SettingField number draft", () => {
 	const numberItem = item("custom.limit", 5, { type: "number", min: 0, max: 100 });
+	const limitLabel = m.admin_settings_unknown_setting_label({ key: "custom.limit" });
 
 	test("an uncommitted draft survives a refreshed value and commits on blur", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(numberItem, 5, onChange);
-		const input = view.getByLabelText("Limit") as HTMLInputElement;
+		const input = view.getByLabelText(limitLabel) as HTMLInputElement;
 
 		fireEvent.change(input, { target: { value: "12" } });
 		rerenderField(view, numberItem, 20, onChange);
@@ -56,7 +58,7 @@ describe("SettingField number draft", () => {
 	test("a clean field adopts the refreshed value and its blur commits nothing", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(numberItem, 5, onChange);
-		const input = view.getByLabelText("Limit") as HTMLInputElement;
+		const input = view.getByLabelText(limitLabel) as HTMLInputElement;
 
 		rerenderField(view, numberItem, 20, onChange);
 		expect(input.value).toBe("20");
@@ -68,7 +70,7 @@ describe("SettingField number draft", () => {
 	test("a focused but untouched field adopts the refreshed value on blur without committing", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(numberItem, 5, onChange);
-		const input = view.getByLabelText("Limit") as HTMLInputElement;
+		const input = view.getByLabelText(limitLabel) as HTMLInputElement;
 
 		fireEvent.focus(input);
 		rerenderField(view, numberItem, 20, onChange);
@@ -87,7 +89,7 @@ describe("SettingField string-array draft", () => {
 	test("an uncommitted draft survives a refreshed value and commits parsed on blur", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(arrayItem, ["a"], onChange);
-		const input = view.getByLabelText("Extensions") as HTMLInputElement;
+		const input = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.extensions" })) as HTMLInputElement;
 
 		fireEvent.change(input, { target: { value: "a, b" } });
 		rerenderField(view, arrayItem, ["x", "y"], onChange);
@@ -101,7 +103,7 @@ describe("SettingField string-array draft", () => {
 	test("a clean field adopts the refreshed value and its blur commits nothing", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(arrayItem, ["a"], onChange);
-		const input = view.getByLabelText("Extensions") as HTMLInputElement;
+		const input = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.extensions" })) as HTMLInputElement;
 
 		rerenderField(view, arrayItem, ["x", "y"], onChange);
 		expect(input.value).toBe("x, y");
@@ -113,7 +115,7 @@ describe("SettingField string-array draft", () => {
 	test("a focused but untouched field adopts the refreshed value on blur without recommitting", () => {
 		const onChange = mock((_value: unknown) => undefined);
 		const view = renderField(arrayItem, ["a"], onChange);
-		const input = view.getByLabelText("Extensions") as HTMLInputElement;
+		const input = view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.extensions" })) as HTMLInputElement;
 
 		fireEvent.focus(input);
 		rerenderField(view, arrayItem, ["x"], onChange);
@@ -131,8 +133,8 @@ describe("SettingField boolean", () => {
 		const view = renderField(item("custom.enabled", false), false, onChange);
 		// The switch button carries the name; Base UI puts the given id on its
 		// hidden input, which is the element the label's htmlFor resolves to.
-		expect(view.getByRole("switch", { name: "Enabled" })).toBeTruthy();
-		const label = view.getByText("Enabled") as HTMLLabelElement;
+		expect(view.getByRole("switch", { name: m.admin_settings_unknown_setting_label({ key: "custom.enabled" }) })).toBeTruthy();
+		const label = view.getByText(m.admin_settings_unknown_setting_label({ key: "custom.enabled" })) as HTMLLabelElement;
 		const labelledControl = label.htmlFor ? view.container.ownerDocument.getElementById(label.htmlFor) : null;
 
 		expect(labelledControl).toBeTruthy();

@@ -103,7 +103,8 @@ const dynamicMessages = {
 	auth_two_factor_required: () => m.auth_two_factor_required(),
 	auth_two_factor_requires_admin: () => m.auth_two_factor_requires_admin(),
 	auth_user_banned: () => m.auth_user_banned(),
-	auth_weak_password: () => m.auth_weak_password(),
+	auth_weak_password: (inputs) =>
+		hasParams(inputs, ["reason"]) && inputs.reason === "common" ? m.auth_weak_password_common() : m.auth_weak_password(),
 	conflict: () => m.conflict(),
 	database_restore_blocked_active_streams: (inputs) =>
 		hasParams(inputs, ["activeStreams"])
@@ -118,10 +119,17 @@ const dynamicMessages = {
 	database_schema_newer: (inputs) =>
 		hasParams(inputs, ["unknownTags"]) ? m.database_schema_newer({ unknownTags: String(inputs.unknownTags) }) : null,
 	database_restore_insufficient_disk_space: () => m.database_restore_insufficient_disk_space(),
-	database_restore_invalid_path_mapping: (inputs) =>
-		hasParams(inputs, ["reason", "path"])
-			? m.database_restore_invalid_path_mapping({ reason: String(inputs.reason), path: String(inputs.path) })
-			: null,
+	database_restore_invalid_path_mapping: (inputs) => {
+		if (!hasParams(inputs, ["reason", "path"])) return null;
+		const reason = String(inputs.reason);
+		const path = String(inputs.path);
+		if (reason === "not_absolute") return m.database_restore_invalid_path_mapping_not_absolute({ path });
+		if (reason === "traversal") return m.database_restore_invalid_path_mapping_traversal({ path });
+		if (reason === "collision") return m.database_restore_invalid_path_mapping_collision({ path });
+		if (reason === "overlap") return m.database_restore_invalid_path_mapping_overlap({ path });
+
+		return m.database_restore_invalid_path_mapping({ reason, path });
+	},
 	progress_transfer_same_profile: () => m.progress_transfer_same_profile(),
 	progress_transfer_foreign_profile: (inputs) =>
 		hasParams(inputs, ["profileId"]) ? m.progress_transfer_foreign_profile({ profileId: String(inputs.profileId) }) : null,
@@ -137,7 +145,10 @@ const dynamicMessages = {
 	database_restore_remap_conflict: () => m.database_restore_remap_conflict(),
 	database_restore_remap_failed: () => m.database_restore_remap_failed(),
 	backup_targets_invalid: () => m.backup_targets_invalid(),
-	backup_target_invalid: () => m.backup_target_invalid(),
+	backup_target_invalid: (inputs) =>
+		hasParams(inputs, ["endpoint", "reason"]) && inputs.reason === "plain_http_endpoint"
+			? m.backup_target_invalid_plain_http_endpoint({ endpoint: String(inputs.endpoint) })
+			: m.backup_target_invalid(),
 	backup_target_unsupported: () => m.backup_target_unsupported(),
 	database_backup_upload_disabled: () => m.database_backup_upload_disabled(),
 	subtitle_invalid_upload: () => m.subtitle_invalid_upload(),

@@ -25,7 +25,11 @@ interface RestorePreviewDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	fileName: string;
-	previewMutation: UseMutationResult<AdminDatabaseRestorePreview & MaintenancePreviewResponse, Error, AdminDatabaseRestoreRequest>;
+	previewMutation: UseMutationResult<
+		AdminDatabaseRestorePreview & Pick<MaintenancePreviewResponse, "confirmToken" | "expiresAt" | "operationId">,
+		Error,
+		AdminDatabaseRestoreRequest
+	>;
 	onRestore: (fileName: string, pathRemap: LibraryPathMapping[], confirmToken: string) => Promise<unknown>;
 	restorePending: boolean;
 }

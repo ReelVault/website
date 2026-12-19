@@ -1,9 +1,13 @@
 import type { AuthProfile, AuthUser, Permission, SetupState } from "@reelvault/sdk";
 import { isRedirect, redirect } from "@tanstack/react-router";
 import { createViewerLoader, type ViewerScope } from "@/client/hooks/use-viewer";
+import { withTimeout } from "@/lib/with-timeout";
 import { type AuthOutcome, resolveAuthOutcome } from "@/utils/auth-outcome";
 import { safeInternalPath } from "@/utils/safe-link";
 import type { RouterContext } from "./__root";
+
+/** Upper bound for each viewer read in the route guard, so a stuck request ends in the retryable error screen. */
+const AUTH_GUARD_READ_TIMEOUT_MS = 10_000;
 
 export interface EnsureAuthenticatedOptions {
 	requireProfile?: boolean;
@@ -88,17 +92,17 @@ export async function ensureAuthenticated(
 	const loader = createViewerLoader(context.queryClient, { scope });
 
 	try {
-		setup = await loader.loadSetup();
+		setup = await withTimeout(loader.loadSetup(), AUTH_GUARD_READ_TIMEOUT_MS, "auth guard setup");
 
 		const setupOutcome = resolveAuthOutcome({ setup, requireProfile, requireAdmin });
 		if (setupOutcome.kind === "login") applyOutcome(setupOutcome, redirectTarget);
 
-		me = (await loader.loadIdentity()) ?? undefined;
+		me = (await withTimeout(loader.loadIdentity(), AUTH_GUARD_READ_TIMEOUT_MS, "auth guard identity")) ?? undefined;
 
 		const identityOutcome = resolveAuthOutcome({ setup, me, requireProfile, requireAdmin });
 		if (identityOutcome.kind !== "ok") applyOutcome(identityOutcome, redirectTarget);
 
-		const access = await loader.loadAccess();
+		const access = await withTimeout(loader.loadAccess(), AUTH_GUARD_READ_TIMEOUT_MS, "auth guard access");
 		permissions = access?.permissions.permissions;
 
 		const outcome = resolveAuthOutcome({ setup, me, permissions, requireProfile, requireAdmin });

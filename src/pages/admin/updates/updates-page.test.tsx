@@ -30,6 +30,7 @@ let updateStatusFixture: AdminUpdateStatus;
 let AdminUpdatesPageComponent: typeof AdminUpdatesPageType;
 
 const VERSION_161_TEXT = /1\.6\.1/;
+const BACKUP_NULL_TEXT = /Pre-update backup: null/;
 
 let historyError: Error | null = null;
 let historyData: { data: unknown[]; totalPages: number } | undefined = { data: [], totalPages: 0 };
@@ -228,5 +229,39 @@ describe("update actions", () => {
 		expect(view.getAllByText("The update failed.")).toHaveLength(1);
 		expect(view.queryByText("update.future_reason")).toBeNull();
 		expect(view.getByText("Interrupted before it finished")).toBeTruthy();
+	});
+
+	test("history shows the linked pre-update backup file when the server sends one", () => {
+		historyData = {
+			data: [
+				{
+					id: "hist-rollback",
+					action: "rollback",
+					target: "server",
+					status: "succeeded",
+					fromVersion: "1.6.1",
+					toVersion: "1.6.0",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: null,
+					backupFileName: "reelvault_pre_update_161.sqlite",
+				},
+				{
+					id: "hist-install",
+					action: "install",
+					target: "server",
+					status: "succeeded",
+					fromVersion: "1.5.0",
+					toVersion: "1.6.0",
+					startedAt: "2026-01-01T00:00:00.000Z",
+					errorMessage: null,
+					backupFileName: null,
+				},
+			],
+			totalPages: 1,
+		};
+		const view = render(<AdminUpdatesPageComponent />);
+
+		expect(view.getByText("Pre-update backup: reelvault_pre_update_161.sqlite")).toBeTruthy();
+		expect(view.queryByText(BACKUP_NULL_TEXT)).toBeNull();
 	});
 });

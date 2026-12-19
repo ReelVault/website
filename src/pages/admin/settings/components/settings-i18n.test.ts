@@ -43,3 +43,10 @@ describe("labels for the host allow-list, plugin role claims and local network t
 		expect(getSettingDescription("network.trustLocalNetworks")).toStartWith("Off by default.");
 	});
 });
+
+describe("unknown setting keys", () => {
+	test("use a translated generic label that names the raw server key", () => {
+		expect(getSettingLabel("future.featureThreshold")).toBe("Unrecognised setting (future.featureThreshold)");
+		expect(getSettingDescription("future.featureThreshold")).toBe("");
+	});
+});

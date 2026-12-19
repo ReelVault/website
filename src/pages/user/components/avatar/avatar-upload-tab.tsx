@@ -12,7 +12,14 @@ export function AvatarUploadTab({ fileInputRef, previewImage, onFileChange }: Av
 	return (
 		<div className="mt-6">
 			<label className="group/upload border-border bg-muted/20 hover:border-primary/40 hover:bg-primary/5 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 transition-[background-color,border-color]">
-				<input ref={fileInputRef} type="file" className="hidden" onChange={onFileChange} accept="image/jpeg,image/png,image/webp" />
+				<input
+					ref={fileInputRef}
+					type="file"
+					aria-label={m.user_upload_own_photo()}
+					className="sr-only"
+					onChange={onFileChange}
+					accept="image/jpeg,image/png,image/webp"
+				/>
 
 				{previewImage ? (
 					<div className="flex flex-col gap-4">

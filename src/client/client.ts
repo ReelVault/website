@@ -130,6 +130,32 @@ let cachedApiUrl:
 	  }
 	| undefined;
 
+function isLoopbackHostname(hostname: string): boolean {
+	return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+}
+
+/**
+ * Refuses a non-loopback http API base on an https page: browsers block that
+ * mixed content. Loopback (localhost/127.0.0.1/::1) is a potentially trustworthy
+ * origin, so a local HTTPS page may still target the local API over http.
+ */
+function assertCompatibleApiProtocol(apiUrl: string, pageProtocol: string | undefined): void {
+	if (pageProtocol !== "https:") return;
+
+	let parsed: URL;
+	try {
+		parsed = new URL(apiUrl);
+	} catch {
+		return;
+	}
+
+	if (parsed.protocol === "http:" && !isLoopbackHostname(parsed.hostname)) {
+		throw new Error(
+			`VITE_REELVAULT_API_URL uses http:// on an https page; mixed content is blocked by the browser. Use an https:// address.`,
+		);
+	}
+}
+
 /**
  * Memoized on a fingerprint of every cheap input the computation reads (env
  * value, window/document identity, location fields, and the `querySelector`
@@ -164,6 +190,7 @@ export function getReelVaultApiUrl(): string {
 	}
 
 	const value = computeReelVaultApiUrl(envUrl);
+	assertCompatibleApiProtocol(value, protocol);
 
 	cachedApiUrl = { envUrl, window: windowObject, document: documentObject, protocol, hostname, origin, querySelector, value };
 

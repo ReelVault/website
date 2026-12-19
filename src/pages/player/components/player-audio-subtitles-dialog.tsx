@@ -491,6 +491,7 @@ function SubtitleTrackRow({ subtitle, selected, onSelect }: { subtitle: Subtitle
 
 function SubtitlesColumn({
 	visibleSubtitles,
+	hasSubtitles,
 	isLoading,
 	selectedSubtitleId,
 	hiddenCount,
@@ -504,6 +505,7 @@ function SubtitlesColumn({
 	onSearch,
 }: {
 	visibleSubtitles: SubtitleOption[];
+	hasSubtitles: boolean;
 	isLoading: boolean;
 	selectedSubtitleId: string | undefined;
 	hiddenCount: number;
@@ -516,6 +518,8 @@ function SubtitlesColumn({
 	onStyling: () => void;
 	onSearch: () => void;
 }) {
+	const showNoSubtitles = !(isLoading || hasSubtitles);
+
 	return (
 		<div className="flex flex-col">
 			<div className="flex items-center justify-between gap-2">
@@ -565,6 +569,12 @@ function SubtitlesColumn({
 						<Spinner aria-hidden="true" />
 						<span>{m.components_states_loading()}</span>
 					</div>
+				)}
+
+				{showNoSubtitles && (
+					<p className="text-muted-foreground px-3 py-3 text-sm" role="status">
+						{m.player_no_subtitles_available()}
+					</p>
 				)}
 
 				{visibleSubtitles.map((subtitle) => (
@@ -955,6 +965,7 @@ export function PlayerAudioSubtitlesDialog({
 							/>
 							<SubtitlesColumn
 								visibleSubtitles={visibleSubtitles}
+								hasSubtitles={subtitles.length > 0}
 								isLoading={isSubtitlesLoading}
 								selectedSubtitleId={selectedSubtitleId}
 								hiddenCount={subtitleSplit.hiddenCount}

@@ -175,7 +175,14 @@ function DatabaseHeaderActions({
 			</Button>
 			{uploadEnabled && (
 				<>
-					<input ref={uploadInputRef} type="file" accept=".sqlite,application/vnd.sqlite3" className="hidden" onChange={onUploadChange} />
+					<input
+						ref={uploadInputRef}
+						type="file"
+						accept=".sqlite,application/vnd.sqlite3"
+						aria-label={m.admin_database_upload_backup()}
+						className="sr-only"
+						onChange={onUploadChange}
+					/>
 					<Button variant="outline" size="sm" disabled={uploadPending} onClick={onUploadClick}>
 						<Upload className="size-3.5" />
 						{m.admin_database_upload_backup()}

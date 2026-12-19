@@ -57,20 +57,20 @@ Opening the dev server from another device on the LAN (`bun run dev -- --host`) 
 <details>
 <summary><b>Commands</b></summary>
 
-| Command               | What it does                                            |
-| --------------------- | ------------------------------------------------------- |
-| `bun run dev`         | Dev server with hot reload                              |
-| `bun run build`       | Build into `dist/`, with Brotli and gzip copies         |
-| `bun run start`       | Serve the built app                                     |
-| `bun run check-types` | Regenerate route and translation types, then type-check |
-| `bun run lint`        | Biome and oxlint                                        |
-| `bun run format`      | Format with Biome                                       |
-| `bun run deadcode`    | Find unused files, exports and dependencies             |
-| `bun run test`        | Unit tests                                              |
-| `bun run test:e2e`    | Browser E2E (Playwright, Chromium)                       |
-| `bun run test:e2e:install` | Install the Chromium the E2E suite needs            |
-| `bun run doctor`      | Scan React components for common mistakes               |
-| `bun run i18n:unused` | List unused translation keys                            |
+| Command                    | What it does                                            |
+| -------------------------- | ------------------------------------------------------- |
+| `bun run dev`              | Dev server with hot reload                              |
+| `bun run build`            | Build into `dist/`, with Brotli and gzip copies         |
+| `bun run start`            | Serve the built app                                     |
+| `bun run check-types`      | Regenerate route and translation types, then type-check |
+| `bun run lint`             | Biome and oxlint                                        |
+| `bun run format`           | Format with Biome                                       |
+| `bun run deadcode`         | Find unused files, exports and dependencies             |
+| `bun run test`             | Unit tests                                              |
+| `bun run test:e2e`         | Browser E2E (Playwright, Chromium)                      |
+| `bun run test:e2e:install` | Install the Chromium the E2E suite needs                |
+| `bun run doctor`           | Scan React components for common mistakes               |
+| `bun run i18n:unused`      | List unused translation keys                            |
 
 </details>
 
@@ -82,6 +82,9 @@ Copy `.env.example` to `.env`.
 - `VITE_REELVAULT_API_URL`: the server address. It must be a full URL; a path prefix is kept (`https://tv.lan/reelvault` serves `https://tv.lan/reelvault/v1/...`). Relative values such as `/api` are rejected. You can usually leave it empty: in development Vite forwards `/v1` and `/api`, and on your network the browser finds the server on the same machine.
 - `REELVAULT_API_URL`: used only by `server.ts`, the production proxy.
 - `PORT` and `HOST`: where `server.ts` listens - default `3000` and `0.0.0.0`. `PORT` must be an integer between 1 and 65535; an invalid value stops the server with a clear error instead of crashing inside `Bun.serve`. `0.0.0.0` is deliberate (TVs and phones open this UI over the LAN); bind `127.0.0.1` when a reverse proxy is the only entry point.
+- `VITE_FRONTEND_BUILD_ID`: set automatically by the build (generated per build unless provided); used to remember a one-time contract reload per bundle.
+
+**Offline/PWA note:** service workers and "Add to Home Screen" require a secure context. Use `https://` (for example behind a TLS reverse proxy) or open the UI on `localhost`. Plain `http://<lan-ip>:3030` works online, but the browser does not register the offline shell there.
 
 </details>
 
@@ -121,11 +124,11 @@ The build targets ES2022.
 | Browser             | Minimum |
 | ------------------- | ------- |
 | Chrome / Edge       | 120     |
-| Firefox             | 121     |
+| Firefox             | 128     |
 | Safari / iOS Safari | 17      |
 | Android TV WebView  | 120     |
 
-Newer built-ins go through the fallbacks in `src/utils/compat.ts`.
+Firefox 128 is the Tailwind CSS v4 baseline (`@property` rules). Newer built-ins go through the fallbacks in `src/utils/compat.ts`. Mobile, touch and TV behaviour is described in [docs/mobile-and-tv.md](docs/mobile-and-tv.md).
 
 </details>
 
