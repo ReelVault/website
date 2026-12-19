@@ -28,7 +28,8 @@ export default defineConfig({
 		command: productionServer ? "bun run build && bun run start" : "bun run dev",
 		url: "http://localhost:3000",
 		reuseExistingServer: !process.env.CI,
-		timeout: 180_000,
+		// Production mode includes the Vite build; a slow 4-core CI runner needs more than the old 120 s.
+		timeout: 300_000,
 	},
 	projects: [
 		{

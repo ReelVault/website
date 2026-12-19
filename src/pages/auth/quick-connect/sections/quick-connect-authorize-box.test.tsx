@@ -110,6 +110,19 @@ describe("quick-connect authorize confirmation", () => {
 		expect(authorize).not.toHaveBeenCalled();
 	});
 
+	test("the confirmation explains that this device's session trust carries to the TV", async () => {
+		spyOn(reelvault.auth, "getQuickConnectRequest").mockResolvedValue(requestResponse());
+		const view = renderBox();
+
+		// Only the confirmation step explains the trust transfer; the code entry does not.
+		expect(view.queryByText(m.auth_quick_connect_trust_transfer_note())).toBeNull();
+
+		submitCode(view, "AB2C9FGH");
+
+		await view.findByText(CONFIRM_LABEL);
+		expect(view.getByText(m.auth_quick_connect_trust_transfer_note())).toBeTruthy();
+	});
+
 	test("a code the server does not know shows the invalid code message and authorizes nothing", async () => {
 		spyOn(reelvault.auth, "getQuickConnectRequest").mockRejectedValue(
 			new ReelVaultError(404, "Not Found", { code: "quick_connect.code_invalid" }, REQUEST_URL),

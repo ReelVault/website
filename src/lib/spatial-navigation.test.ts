@@ -116,9 +116,11 @@ const stubComputedStyle = (opacity: string) => {
 
 describe("isElementVisible", () => {
 	const originalWindow = globalThis.window;
+	const originalDocument = globalThis.document;
 
 	afterEach(() => {
 		globalThis.window = originalWindow;
+		globalThis.document = originalDocument;
 	});
 
 	it("rejects an opacity-0 element when the engine ignores checkVisibility options", () => {
@@ -138,6 +140,36 @@ describe("isElementVisible", () => {
 		stubComputedStyle("1");
 
 		expect(isElementVisible(makeVisibleElement(() => false))).toBe(false);
+	});
+
+	it("trusts checkVisibility without reading the computed style when the engine honours the options", () => {
+		const probe = {
+			style: {},
+			checkVisibility: (options?: { checkOpacity?: boolean }) => options?.checkOpacity !== true,
+			remove: () => undefined,
+		};
+		globalThis.document = { createElement: () => probe, body: { append: () => undefined } } as unknown as Document;
+		let styleReads = 0;
+		globalThis.window = {
+			getComputedStyle: () => {
+				styleReads += 1;
+
+				return { display: "block", visibility: "visible", opacity: "1" };
+			},
+		} as unknown as Window & typeof globalThis;
+
+		expect(isElementVisible(makeVisibleElement(() => true))).toBe(true);
+		expect(styleReads).toBe(0);
+	});
+
+	it("falls back to the computed style when the engine ignores the options", () => {
+		const probe = { style: {}, checkVisibility: () => true, remove: () => undefined };
+		globalThis.document = { createElement: () => probe, body: { append: () => undefined } } as unknown as Document;
+		globalThis.window = {
+			getComputedStyle: () => ({ display: "block", visibility: "visible", opacity: "0" }),
+		} as unknown as Window & typeof globalThis;
+
+		expect(isElementVisible(makeVisibleElement(() => true))).toBe(false);
 	});
 });
 

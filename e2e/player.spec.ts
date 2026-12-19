@@ -8,7 +8,7 @@ import type {
 	UpNextResponse,
 } from "@reelvault/sdk";
 import { EMPTY_PAGE, type MockRoute, mockApi, signedInSession, TEST_PREFERENCES, testAuthProfile, testPermissions } from "./fixtures";
-import { createHlsFixture, hlsContentType } from "./hls-fixture";
+import { createHlsFixture, HLS_FIXTURE_MIME, hlsContentType } from "./hls-fixture";
 
 // One end-to-end playback: the player page under the router, a real hls.js
 // loading a generated HLS stream, and a real <video> decoding it. The API is
@@ -146,7 +146,15 @@ const MEDIA_FILE_PREFERENCES: MediaFilePreferences = {
 
 const NO_UP_NEXT: UpNextResponse = { data: [] };
 
-test("plays a generated HLS stream through hls.js", async ({ page }) => {
+test("plays a generated HLS stream through hls.js", async ({ page, browserName }) => {
+	// The fixture is VP9+Opus in fMP4. Without this gate an undecodable codec fails
+	// deep in hls.js with a generic media error; skip with the reason instead.
+	const canDecode = await page.evaluate(
+		(mime) => typeof MediaSource !== "undefined" && MediaSource.isTypeSupported(mime),
+		HLS_FIXTURE_MIME,
+	);
+	test.skip(!canDecode, `${browserName} cannot decode the VP9+Opus HLS fixture (${HLS_FIXTURE_MIME})`);
+
 	const hls = createHlsFixture();
 
 	const routes: Record<string, MockRoute> = {

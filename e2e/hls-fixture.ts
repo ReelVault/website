@@ -9,6 +9,13 @@ export interface HlsFixture {
 	playlist: string;
 }
 
+/**
+ * The MSE type of the generated stream (VP9 profile 0 + Opus in fMP4). Specs
+ * check `MediaSource.isTypeSupported` with it first: a browser that cannot
+ * decode the fixture should skip with this reason, not fail deep inside hls.js.
+ */
+export const HLS_FIXTURE_MIME = 'video/mp4; codecs="vp09.00.10.08,opus"';
+
 const CONTENT_TYPES: Record<string, string> = {
 	m3u8: "application/vnd.apple.mpegurl",
 	m4s: "video/iso.segment",

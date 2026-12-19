@@ -3009,6 +3009,7 @@
 	"auth_quick_connect_status_error": "Could not reach the server",
 	"auth_quick_connect_confirm_heading": "Is this your device?",
 	"auth_quick_connect_confirm_hint": "Check who is asking before you connect. Confirm only if you just started this sign-in on the device shown here.",
+	"auth_quick_connect_trust_transfer_note": "You are signed in here, so any second factor was already checked on this device. The TV or app gets this session's trust and is not asked for a code - approve only a sign-in you started yourself.",
 	"auth_quick_connect_confirm_button": "Yes, it's my device — sign in",
 	"auth_quick_connect_request_device": "Device",
 	"auth_quick_connect_request_address": "Address",

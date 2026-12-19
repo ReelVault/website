@@ -3407,6 +3407,7 @@
 	"auth_quick_connect_confirm_button": "Sí, es mi dispositivo: iniciar sesión",
 	"auth_quick_connect_confirm_heading": "¿Es este tu dispositivo?",
 	"auth_quick_connect_confirm_hint": "Comprueba quién lo solicita antes de conectar. Confirma solo si acabas de iniciar este inicio de sesión en el dispositivo que se muestra aquí.",
+	"auth_quick_connect_trust_transfer_note": "Has iniciado sesión aquí, así que cualquier segundo factor ya se comprobó en este dispositivo. El televisor o la aplicación recibe la confianza de esta sesión y no se le pide un código: aprueba solo un inicio de sesión que hayas comenzado tú.",
 	"auth_quick_connect_connect_button": "Conectar",
 	"auth_quick_connect_enter_screen_code": "Introduce el código de la pantalla",
 	"auth_quick_connect_redeem_confirm": "Este es un código de inicio de sesión. Iniciar sesión con él reemplaza la sesión de {account} en este dispositivo.",

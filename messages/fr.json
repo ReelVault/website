@@ -3407,6 +3407,7 @@
 	"auth_quick_connect_confirm_button": "Oui, c'est mon appareil — me connecter",
 	"auth_quick_connect_confirm_heading": "Est-ce votre appareil ?",
 	"auth_quick_connect_confirm_hint": "Vérifiez qui fait la demande avant de vous connecter. Ne confirmez que si vous venez de lancer cette connexion sur l'appareil affiché ici.",
+	"auth_quick_connect_trust_transfer_note": "Vous êtes connecté ici, donc tout second facteur a déjà été vérifié sur cet appareil. Le téléviseur ou l'application hérite de la confiance de cette session et aucun code ne lui est demandé - n'approuvez qu'une connexion que vous avez vous-même lancée.",
 	"auth_quick_connect_connect_button": "Connecter",
 	"auth_quick_connect_enter_screen_code": "Saisir le code affiché à l'écran",
 	"auth_quick_connect_redeem_confirm": "Ceci est un code de connexion. Se connecter avec ce code remplace la session de {account} sur cet appareil.",

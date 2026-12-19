@@ -48,21 +48,61 @@ export function isFormElement(element: HTMLElement): boolean {
 }
 
 /**
+ * Whether `checkVisibility` honours its options object, per document. Older
+ * engines expose the function but ignore `checkOpacity`/`checkVisibilityCSS`,
+ * so a `true` result would not prove the element visible. The probe runs once
+ * on a throwaway node and is cached: the D-pad path evaluates this for every
+ * candidate on every keypress.
+ */
+const checkVisibilityHonorsOptions = new WeakMap<Document, boolean>();
+
+function engineHonorsCheckVisibilityOptions(): boolean {
+	if (typeof document === "undefined") return false;
+	const cached = checkVisibilityHonorsOptions.get(document);
+	if (cached !== undefined) return cached;
+
+	const probe = document.createElement("div");
+	probe.style.opacity = "0";
+	probe.style.position = "absolute";
+	document.body.append(probe);
+	let honors: boolean;
+	try {
+		// The caller only probes when the engine exposes checkVisibility; a zero-opacity
+		// probe must report hidden when the options are honoured.
+		honors = !probe.checkVisibility({ checkOpacity: true });
+	} finally {
+		probe.remove();
+	}
+
+	checkVisibilityHonorsOptions.set(document, honors);
+
+	return honors;
+}
+
+/** True when the element's own computed style hides it; the fallback for engines that ignore checkVisibility options. */
+function hiddenByComputedStyle(element: HTMLElement): boolean {
+	if (typeof window === "undefined") return false;
+	const style = window.getComputedStyle(element);
+
+	return style.display === "none" || style.visibility === "hidden" || style.opacity === "0";
+}
+
+/**
  * Verifies that an element is actually visible and clickable in the DOM.
  * Supports position: fixed elements (AppNavbar) and excludes inert and aria-hidden containers.
  */
 export function isElementVisible(element: HTMLElement): boolean {
-	// Older engines expose checkVisibility but ignore the options object, so
-	// opacity/visibility are checked in the computed style instead of trusted.
-	const style = typeof window === "undefined" ? undefined : window.getComputedStyle(element);
-	if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) {
-		return false;
-	}
-
 	if (typeof element.checkVisibility === "function") {
 		if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
 			return false;
 		}
+
+		// Old engines ignore the options, so a true result does not prove opacity/visibility.
+		if (!engineHonorsCheckVisibilityOptions() && hiddenByComputedStyle(element)) {
+			return false;
+		}
+	} else if (hiddenByComputedStyle(element)) {
+		return false;
 	}
 
 	if (element.closest("[inert]") || element.closest("[aria-hidden='true']")) {

@@ -3398,6 +3398,7 @@
 	"auth_quick_connect_confirm_button": "Ja, das ist mein Gerät – anmelden",
 	"auth_quick_connect_confirm_heading": "Ist das dein Gerät?",
 	"auth_quick_connect_confirm_hint": "Prüfe, wer die Anfrage stellt, bevor du dich verbindest. Bestätige nur, wenn du diese Anmeldung gerade auf dem hier angezeigten Gerät gestartet hast.",
+	"auth_quick_connect_trust_transfer_note": "Du bist hier angemeldet, daher wurde ein zweiter Faktor bereits auf diesem Gerät geprüft. Der Fernseher oder die App übernimmt das Vertrauen dieser Sitzung und wird nicht nach einem Code gefragt - bestätige nur eine Anmeldung, die du selbst gestartet hast.",
 	"auth_quick_connect_connect_button": "Verbinden",
 	"auth_quick_connect_enter_screen_code": "Code vom Bildschirm eingeben",
 	"auth_quick_connect_redeem_confirm": "Dies ist ein Anmeldecode. Die Anmeldung damit ersetzt die Sitzung von {account} auf diesem Gerät.",

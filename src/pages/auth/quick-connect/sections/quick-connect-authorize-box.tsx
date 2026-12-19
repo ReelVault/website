@@ -174,6 +174,8 @@ export function QuickConnectAuthorizeBox({ initialCode, user, onRedeem }: QuickC
 
 					<QuickConnectRequestDetails initiator={pending.initiator} />
 
+					<p className="text-muted-foreground text-xs">{m.auth_quick_connect_trust_transfer_note()}</p>
+
 					<AsyncButton
 						type="button"
 						size="xl"

@@ -3021,6 +3021,7 @@
 	"auth_quick_connect_status_error": "Nie udało się połączyć z serwerem",
 	"auth_quick_connect_confirm_heading": "Czy to Twoje urządzenie?",
 	"auth_quick_connect_confirm_hint": "Sprawdź, kto prosi o połączenie, zanim je potwierdzisz. Potwierdź tylko wtedy, gdy właśnie rozpocząłeś logowanie na pokazanym tu urządzeniu.",
+	"auth_quick_connect_trust_transfer_note": "Jesteś tu zalogowany, więc drugi składnik został już sprawdzony na tym urządzeniu. Telewizor lub aplikacja przejmie zaufanie tej sesji i nie zostanie poproszony o kod — zatwierdź tylko logowanie, które sam rozpocząłeś.",
 	"auth_quick_connect_confirm_button": "Tak, to moje urządzenie — zaloguj",
 	"auth_quick_connect_request_device": "Urządzenie",
 	"auth_quick_connect_request_address": "Adres",
