@@ -43,7 +43,7 @@ Built with React 19, Vite, TanStack Router and Query, Tailwind CSS and shadcn/ui
 <details>
 <summary><b>Run it locally</b></summary>
 
-You need [Bun](https://bun.sh) 1.4.5 or newer and a running [ReelVault server](https://github.com/ReelVault/reelvault).
+You need [Bun](https://bun.sh) 1.5.0 or newer and a running [ReelVault server](https://github.com/ReelVault/reelvault).
 
 ```bash
 bun install

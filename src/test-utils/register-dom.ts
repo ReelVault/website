@@ -12,6 +12,7 @@ import { Window } from "happy-dom";
 const globals = globalThis as unknown as Record<string, unknown>;
 let installed: Array<{ key: string; descriptor: PropertyDescriptor | undefined }> = [];
 let refs = 0;
+let teardownToken = 0;
 
 export function ensureDom(): void {
 	// `details-seasons.test.tsx` calls `ensureDom()` twice but unregisters once; the DOM then stays
@@ -19,7 +20,18 @@ export function ensureDom(): void {
 	// another file still uses.
 	if (refs++ > 0) return;
 
+	// The previous owner's teardown is still pending (see unregisterDom): cancel it and reuse the
+	// DOM that is already installed instead of layering a second Window over the same globals.
+	teardownToken++;
+	if (installed.length > 0) return;
+
 	const window = new Window({ url: "http://localhost/" });
+	// Bun 1.5 fake timers patch only the runtime globals, not happy-dom's bound timers.
+	// In a browser window === globalThis, so expose the live global timer functions
+	// on the test window instead of the stale native copies.
+	for (const key of ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] as const) {
+		Object.defineProperty(window, key, { get: () => globals[key], configurable: true });
+	}
 	const source = window as unknown as Record<string, unknown>;
 	const install = (key: string) => {
 		// Some root-level tests restore `globalThis.window`/`localStorage` to `undefined`,
@@ -59,9 +71,18 @@ export function unregisterDom(): void {
 	refs = Math.max(0, refs - 1);
 	if (refs > 0) return;
 
-	for (const { key, descriptor } of installed) {
-		Reflect.deleteProperty(globals, key);
-		if (descriptor) Object.defineProperty(globals, key, descriptor);
-	}
-	installed = [];
+	// React and TanStack Query can leave a 0 ms notification queued when the last test ends.
+	// Bun 1.5 no longer fakes `node:timers`, so that timer really runs - removing the
+	// browser-like globals first would make it read `window` after teardown. Give the event
+	// loop one turn, then remove; a new `ensureDom` in the meantime cancels the removal.
+	const token = ++teardownToken;
+	setTimeout(() => {
+		if (token !== teardownToken || refs > 0) return;
+
+		for (const { key, descriptor } of installed) {
+			Reflect.deleteProperty(globals, key);
+			if (descriptor) Object.defineProperty(globals, key, descriptor);
+		}
+		installed = [];
+	}, 0);
 }
