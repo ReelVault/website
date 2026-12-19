@@ -36,7 +36,7 @@ function pathSnapshot(list: readonly PathField[]) {
 				? []
 				: [
 						{
-							path: path.value,
+							path: path.value.trim(),
 							metadataStorageMode: path.metadataStorageMode ?? null,
 							trickplayStorageMode: path.trickplayStorageMode ?? null,
 							trickplayAutoOnRefresh: path.trickplayAutoOnRefresh ?? null,
@@ -176,7 +176,7 @@ export function EditLibraryForm({ library, onClose, pathHealthById, invalidPathC
 				value.trim() !== ""
 					? [
 							{
-								path: value,
+								path: value.trim(),
 								...(metadataStorageMode !== undefined && { metadataStorageMode }),
 								...(pathTrickplayMode !== undefined && { trickplayStorageMode: pathTrickplayMode }),
 								...(pathAuto !== undefined && { trickplayAutoOnRefresh: pathAuto }),

@@ -62,7 +62,7 @@ export function CreateLibraryForm({ onClose }: CreateLibraryFormProps) {
 					pathValue.trim() !== ""
 						? [
 								{
-									path: pathValue,
+									path: pathValue.trim(),
 									...(metadataStorageMode !== undefined && { metadataStorageMode }),
 									...(trickplayStorageMode !== undefined && { trickplayStorageMode }),
 									...(trickplayAutoOnRefresh !== undefined && { trickplayAutoOnRefresh }),

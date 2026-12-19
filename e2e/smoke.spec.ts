@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { mockApi } from "./fixtures";
+import { mockApi, TEST_SERVER } from "./fixtures";
 
-// The two bootstrap states the shell must render before anything else: a
+// The bootstrap states the shell must render before anything else: a
 // signed-out visitor reaches the login screen, a failing server reaches the
-// retryable unreachable screen instead of a blank page or a login form.
-// Signed-in flows live in auth.spec.ts.
+// retryable unreachable screen instead of a blank page or a login form, and an
+// older server does not block a newer page. Signed-in flows live in auth.spec.ts.
 
 const SERVER_ERROR = { code: "server_error", message: "Internal server error" };
 
@@ -19,6 +19,16 @@ test("shows the login screen for a signed-out bootstrap", async ({ page }) => {
 	await expect(page.getByLabel("Email address", { exact: true })).toBeVisible();
 	await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { exact: true, name: "Sign in" })).toBeVisible();
+});
+
+test("an older server speaks an older contract without blocking the page", async ({ page }) => {
+	// A web UI newer than the server must stay usable; only a server that is newer (or unordered) blocks.
+	await mockApi(page, { server: { ...TEST_SERVER, version: "1.6.1", apiContractVersion: "1.6.0" } });
+
+	await page.goto("/");
+
+	await expect(page).toHaveURL((url) => url.pathname === "/auth/login");
+	await expect(page.getByRole("heading", { exact: true, name: "Welcome." })).toBeVisible();
 });
 
 test("shows the server-unreachable state when bootstrap fails", async ({ page }) => {

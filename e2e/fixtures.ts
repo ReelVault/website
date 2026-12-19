@@ -13,6 +13,7 @@ import type {
 	SessionResponse,
 	SetupState,
 } from "@reelvault/sdk";
+import { API_CONTRACT_VERSION } from "@reelvault/sdk/common/contract/version";
 
 /**
  * One mocked `/v1` API for every spec. The defaults are the real bootstrap the
@@ -100,8 +101,9 @@ export function signedInSession(profile: AuthProfile | null = testAuthProfile(),
 }
 
 export const TEST_SERVER: ServerInfo = {
-	version: "1.6.1",
-	apiContractVersion: "1.6.0",
+	version: "1.7.0",
+	// The current contract comes from the SDK constant, so the fixture cannot drift when the contract moves.
+	apiContractVersion: API_CONTRACT_VERSION,
 	minWebVersion: "1.6.0",
 	status: "ok",
 };
@@ -233,7 +235,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
 		}
 
 		log.unhandled.push(`${request.method()} ${pathname}`);
-		await route.abort("failed");
+		// An explicit 501 with the path stays visible in the UI/screenshot; an aborted
+		// request could silently pass for a test that never needed the route.
+		await route.fulfill({
+			status: 501,
+			contentType: "application/json",
+			body: JSON.stringify({ code: "mock.unhandled", message: `No mock for ${request.method()} ${pathname}` }),
+		});
 	});
 
 	return log;

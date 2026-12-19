@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "bun";
-import { serveStandalone } from "./server";
+import { parsePort, serveStandalone } from "./server";
 import type { WsProxySocket } from "./server-ws-proxy";
 
 /**
@@ -23,6 +23,23 @@ function originFor(server: { port: number | undefined }): string {
 
 	return `http://127.0.0.1:${port}`;
 }
+
+const INVALID_PORT_MESSAGE = /Invalid PORT/;
+
+describe("parsePort", () => {
+	test("accepts a plain integer in range", () => {
+		expect(parsePort("3000")).toBe(3000);
+		expect(parsePort(" 8080 ")).toBe(8080);
+		expect(parsePort("1")).toBe(1);
+		expect(parsePort("65535")).toBe(65535);
+	});
+
+	test("rejects values that Bun.serve would turn into NaN or a nonsense port", () => {
+		for (const value of ["", "abc", "3030.9", "1e2", "0x10", "0", "65536", "-1"]) {
+			expect(() => parsePort(value)).toThrow(INVALID_PORT_MESSAGE);
+		}
+	});
+});
 
 describe("standalone server request paths", () => {
 	let distDir: string;

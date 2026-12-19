@@ -138,4 +138,28 @@ describe("library editor actions", () => {
 		);
 		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 	});
+
+	test("a path entered with surrounding whitespace is sent trimmed", async () => {
+		updateLibrary.mockResolvedValue(undefined);
+		const view = render(<EditLibraryForm library={library()} onClose={() => undefined} />);
+
+		fireEvent.change(view.getByDisplayValue("/media/films"), { target: { value: "  /media/movies  " } });
+		fireEvent.click(view.getByRole("button", { name: "Save changes" }));
+
+		await waitFor(() =>
+			expect(updateLibrary).toHaveBeenCalledWith({
+				id: "lib-1",
+				data: {
+					name: "Films",
+					type: "movies",
+					sidecarFlavor: "reelvault",
+					metadataLanguage: null,
+					trickplayStorageMode: null,
+					trickplayAutoOnRefresh: null,
+					subtitleStorageMode: null,
+					paths: [{ path: "/media/movies" }],
+				},
+			}),
+		);
+	});
 });

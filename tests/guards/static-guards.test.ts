@@ -49,6 +49,15 @@ const CREDENTIAL_PATTERNS = [
 	/AKIA[0-9A-Z]{16}/,
 	/-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/,
 ];
+/**
+ * Public-prefixed env names are inlined into the browser bundle, so a secret
+ * behind `VITE_*` would ship to every visitor. The allowlist is the reviewed set
+ * of public values (docs: README + .env.example); a new name must be added here
+ * on purpose, and nothing secret-shaped may ever be.
+ */
+const PUBLIC_ENV_ALLOWLIST = new Set(["VITE_REELVAULT_API_URL", "VITE_FRONTEND_BUILD_ID"]);
+const SECRET_SHAPED_ENV = /SECRET|TOKEN|PASSWORD|PRIVATE|KEY/;
+const PUBLIC_ENV_REFERENCE = /\bVITE_[A-Z0-9_]+\b/g;
 
 /**
  * Files evaluated before the first paint. The code→message catalog
@@ -172,6 +181,19 @@ describe("source guards", () => {
 		const offenders = FILES.filter((file) => CREDENTIAL_PATTERNS.some((pattern) => pattern.test(read(file)))).map((file) => rel(file));
 
 		expect(offenders).toEqual([]);
+	});
+
+	test("every VITE_* env name is allowlisted and none is secret-shaped", () => {
+		// The root files inline env into the build too (vite.config.ts) or read it at runtime (server.ts).
+		const files = [...FILES, join(SRC, "..", "vite.config.ts"), join(SRC, "..", "server.ts")];
+		const referenced = new Set<string>();
+		for (const file of files) {
+			for (const match of read(file).matchAll(PUBLIC_ENV_REFERENCE)) referenced.add(match[0]);
+		}
+
+		const notAllowlisted = [...referenced].filter((name) => !PUBLIC_ENV_ALLOWLIST.has(name));
+		const secretShaped = [...referenced].filter((name) => SECRET_SHAPED_ENV.test(name));
+		expect({ notAllowlisted, secretShaped }).toEqual({ notAllowlisted: [], secretShaped: [] });
 	});
 
 	test("no bare queryClient.invalidateQueries() invalidates every cache entry", () => {

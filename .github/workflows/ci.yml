@@ -119,6 +119,20 @@ jobs:
           sudo apt-get install -y ffmpeg
 
       - name: Run the browser suite
+        env:
+          # Exercise the production artifact (build + server.ts) in CI, not just the dev server.
+          E2E_PRODUCTION: "1"
+        run: bun run test:e2e
+
+      - name: Install the nightly browser matrix
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: bunx playwright install --with-deps firefox webkit
+
+      - name: Run the nightly browser matrix (Firefox, WebKit, mobile Chrome)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          E2E_BROWSER_MATRIX: "1"
+          E2E_PRODUCTION: "1"
         run: bun run test:e2e
 
       - name: Upload the Playwright report

@@ -14,7 +14,22 @@ function envValue(name: string, fallback: string): string {
 	return value;
 }
 
-const PORT = Number(envValue("PORT", "3000"));
+const PORT_PATTERN = /^\d+$/;
+
+/**
+ * Parses `PORT`: a plain integer in 1..65535. Invalid input fails with a clear
+ * message here instead of reaching `Bun.serve` as `NaN` and crashing obscurely.
+ */
+export function parsePort(value: string): number {
+	const port = Number(value);
+	if (!(PORT_PATTERN.test(value.trim()) && Number.isInteger(port)) || port < 1 || port > 65535) {
+		throw new Error(`Invalid PORT "${value}": expected an integer between 1 and 65535.`);
+	}
+
+	return port;
+}
+
+const PORT = parsePort(envValue("PORT", "3000"));
 const HOST = envValue("HOST", "0.0.0.0");
 const DIST_DIR = path.resolve(import.meta.dirname, "./dist");
 const API_PROXY_TARGET = envValue("REELVAULT_API_URL", envValue("VITE_REELVAULT_API_URL", ""));

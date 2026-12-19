@@ -50,6 +50,8 @@ bun install
 bun run dev        # http://localhost:3000, forwards /v1 and /api to port 3030
 ```
 
+Opening the dev server from another device on the LAN (`bun run dev -- --host`) only works when the server trusts that device: enable `network.trustLocalNetworks` in ReelVault settings or add the device origin to the allowed origins, otherwise the API rejects the cross-origin requests. Playwright reuses an already running dev server locally (`reuseExistingServer`); stop it first if it serves stale code.
+
 </details>
 
 <details>
@@ -65,6 +67,8 @@ bun run dev        # http://localhost:3000, forwards /v1 and /api to port 3030
 | `bun run format`      | Format with Biome                                       |
 | `bun run deadcode`    | Find unused files, exports and dependencies             |
 | `bun run test`        | Unit tests                                              |
+| `bun run test:e2e`    | Browser E2E (Playwright, Chromium)                       |
+| `bun run test:e2e:install` | Install the Chromium the E2E suite needs            |
 | `bun run doctor`      | Scan React components for common mistakes               |
 | `bun run i18n:unused` | List unused translation keys                            |
 
@@ -77,6 +81,7 @@ Copy `.env.example` to `.env`.
 
 - `VITE_REELVAULT_API_URL`: the server address. It must be a full URL; a path prefix is kept (`https://tv.lan/reelvault` serves `https://tv.lan/reelvault/v1/...`). Relative values such as `/api` are rejected. You can usually leave it empty: in development Vite forwards `/v1` and `/api`, and on your network the browser finds the server on the same machine.
 - `REELVAULT_API_URL`: used only by `server.ts`, the production proxy.
+- `PORT` and `HOST`: where `server.ts` listens - default `3000` and `0.0.0.0`. `PORT` must be an integer between 1 and 65535; an invalid value stops the server with a clear error instead of crashing inside `Bun.serve`. `0.0.0.0` is deliberate (TVs and phones open this UI over the LAN); bind `127.0.0.1` when a reverse proxy is the only entry point.
 
 </details>
 

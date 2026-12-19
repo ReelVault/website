@@ -52,13 +52,15 @@ export function isFormElement(element: HTMLElement): boolean {
  * Supports position: fixed elements (AppNavbar) and excludes inert and aria-hidden containers.
  */
 export function isElementVisible(element: HTMLElement): boolean {
+	// Older engines expose checkVisibility but ignore the options object, so
+	// opacity/visibility are checked in the computed style instead of trusted.
+	const style = typeof window === "undefined" ? undefined : window.getComputedStyle(element);
+	if (style && (style.display === "none" || style.visibility === "hidden" || style.opacity === "0")) {
+		return false;
+	}
+
 	if (typeof element.checkVisibility === "function") {
 		if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
-			return false;
-		}
-	} else if (typeof window !== "undefined") {
-		const style = window.getComputedStyle(element);
-		if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
 			return false;
 		}
 	}

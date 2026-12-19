@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { calculateSpatialScore, findInitialCandidate, isFormElement } from "@/lib/spatial-navigation";
+import { calculateSpatialScore, findInitialCandidate, isElementVisible, isFormElement } from "@/lib/spatial-navigation";
 
 function makeRect(x: number, y: number, width: number, height: number): DOMRect {
 	return {
@@ -98,6 +98,46 @@ describe("isFormElement", () => {
 		expect(isFormElement(btn)).toBe(false);
 		expect(isFormElement(submitInput)).toBe(false);
 		expect(isFormElement(checkbox)).toBe(false);
+	});
+});
+
+const makeVisibleElement = (checkVisibility: (options?: CheckVisibilityOptions) => boolean): HTMLElement =>
+	({
+		checkVisibility,
+		closest: () => null,
+		getBoundingClientRect: () => makeRect(0, 0, 10, 10),
+	}) as unknown as HTMLElement;
+
+const stubComputedStyle = (opacity: string) => {
+	globalThis.window = {
+		getComputedStyle: () => ({ display: "block", visibility: "visible", opacity }),
+	} as unknown as Window & typeof globalThis;
+};
+
+describe("isElementVisible", () => {
+	const originalWindow = globalThis.window;
+
+	afterEach(() => {
+		globalThis.window = originalWindow;
+	});
+
+	it("rejects an opacity-0 element when the engine ignores checkVisibility options", () => {
+		// Old Chromium accepts the options object but ignores checkOpacity/checkVisibilityCSS.
+		stubComputedStyle("0");
+
+		expect(isElementVisible(makeVisibleElement(() => true))).toBe(false);
+	});
+
+	it("keeps an element visible when the engine and the computed style agree", () => {
+		stubComputedStyle("1");
+
+		expect(isElementVisible(makeVisibleElement(() => true))).toBe(true);
+	});
+
+	it("rejects an element the engine itself reports hidden", () => {
+		stubComputedStyle("1");
+
+		expect(isElementVisible(makeVisibleElement(() => false))).toBe(false);
 	});
 });
 
