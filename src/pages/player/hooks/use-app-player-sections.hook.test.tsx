@@ -216,6 +216,7 @@ function createNativeVideoHarness() {
 	const actions = {
 		videoRef: { current: video as unknown as HTMLVideoElement },
 		hlsRef: { current: null },
+		volumeStateRef: { current: { volume: 1, isMuted: false, playbackRate: 1 } },
 		setCanPlay: mock((_canPlay: boolean) => undefined),
 		restorePlaybackPosition: mock(() => undefined),
 		isPlaybackHeld: () => false,
@@ -233,11 +234,10 @@ function createNativeVideoHarness() {
 		reconnectAfterSessionExpiry: mock(() => Promise.resolve()),
 	} as unknown as PlayerActionsValue;
 	const actionsRef: RefObject<PlayerActionsValue> = { current: actions };
-	const statusRef: RefObject<{ volume: number }> = { current: { volume: 1 } };
 	const hlsRecoveryStateRef = { current: createHlsRecoveryState() };
 	const wasPlayingBeforeReloadRef = { current: false };
 
-	renderHook(() => useNativeVideoEvents({ actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef }));
+	renderHook(() => useNativeVideoEvents({ actionsRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef }));
 
 	return { actions, dispatch };
 }

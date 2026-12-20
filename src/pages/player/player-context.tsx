@@ -98,7 +98,7 @@ interface PlayerStatusValue {
 // other controller state (and vice versa). The provider owns the state.
 // ---------------------------------------------------------------------------
 
-interface PlayerVolumeValue {
+export interface PlayerVolumeValue {
 	volume: number;
 	isMuted: boolean;
 	playbackRate: number;
@@ -114,6 +114,16 @@ const PlayerStatusContext = createPlayerContext<PlayerStatusValue>("usePlayerSta
 
 export function usePlayerStatus(): PlayerStatusValue {
 	return useRequiredPlayerContext(PlayerStatusContext, "usePlayerStatus");
+}
+
+const PlayerPausedContext = createPlayerContext<boolean>("usePlayerPaused");
+
+/** Only the paused flag, for components that manage controls visibility without following buffering/error state. */
+export function usePlayerPaused(): boolean {
+	const value = useContext(PlayerPausedContext);
+	if (value === null) throw new Error("usePlayerPaused must be used within a PlayerProvider");
+
+	return value;
 }
 
 // ---------------------------------------------------------------------------
@@ -144,6 +154,8 @@ export interface PlayerActionsValue {
 	hlsRef: RefObject<Hls | null>;
 	/** Last explicit user play/pause decision — delayed/auto play paths must respect it. */
 	userPlayIntentRef: RefObject<boolean>;
+	/** Latest volume slice, readable from event handlers without subscribing to volume context. */
+	volumeStateRef: RefObject<PlayerVolumeValue>;
 	setUserPlayIntent: (playing: boolean) => void;
 	seek: (position: number) => Promise<void>;
 	restorePlaybackPosition: () => void;
@@ -528,23 +540,25 @@ export function PlayerProvider({
 			<PlayerSettingsContext.Provider value={settingsValue}>
 				<PlayerActionsContext.Provider value={controller.actions}>
 					<PlayerStatusContext.Provider value={statusValue}>
-						<PlayerVolumeContext.Provider value={volumeValue}>
-							<PlayerProgressRangesContext.Provider value={progressRangesValue}>
-								<PlayerTimeStoreContext.Provider value={timeStore}>
-									<PlayerSubtitlesContext.Provider value={controller.subtitles}>
-										<PlayerNextEpisodeContext.Provider value={controller.nextEpisode}>
-											<PlayerMarkersContext.Provider value={controller.markers}>
-												<PlayerEpisodesContext.Provider value={episodesValue}>
-													<PlayerDiagnosticsContext.Provider value={diagnosticsValue}>
-														<PlayerCastContext.Provider value={cast}>{children}</PlayerCastContext.Provider>
-													</PlayerDiagnosticsContext.Provider>
-												</PlayerEpisodesContext.Provider>
-											</PlayerMarkersContext.Provider>
-										</PlayerNextEpisodeContext.Provider>
-									</PlayerSubtitlesContext.Provider>
-								</PlayerTimeStoreContext.Provider>
-							</PlayerProgressRangesContext.Provider>
-						</PlayerVolumeContext.Provider>
+						<PlayerPausedContext.Provider value={statusValue.isPaused}>
+							<PlayerVolumeContext.Provider value={volumeValue}>
+								<PlayerProgressRangesContext.Provider value={progressRangesValue}>
+									<PlayerTimeStoreContext.Provider value={timeStore}>
+										<PlayerSubtitlesContext.Provider value={controller.subtitles}>
+											<PlayerNextEpisodeContext.Provider value={controller.nextEpisode}>
+												<PlayerMarkersContext.Provider value={controller.markers}>
+													<PlayerEpisodesContext.Provider value={episodesValue}>
+														<PlayerDiagnosticsContext.Provider value={diagnosticsValue}>
+															<PlayerCastContext.Provider value={cast}>{children}</PlayerCastContext.Provider>
+														</PlayerDiagnosticsContext.Provider>
+													</PlayerEpisodesContext.Provider>
+												</PlayerMarkersContext.Provider>
+											</PlayerNextEpisodeContext.Provider>
+										</PlayerSubtitlesContext.Provider>
+									</PlayerTimeStoreContext.Provider>
+								</PlayerProgressRangesContext.Provider>
+							</PlayerVolumeContext.Provider>
+						</PlayerPausedContext.Provider>
 					</PlayerStatusContext.Provider>
 				</PlayerActionsContext.Provider>
 			</PlayerSettingsContext.Provider>

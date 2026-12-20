@@ -2,7 +2,7 @@ import type { ProfilePreferences } from "@reelvault/sdk";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
 import { m } from "@/paraglide/messages";
@@ -32,8 +32,8 @@ import {
 	usePlayerDiagnosticsToggle,
 	usePlayerInfo,
 	usePlayerNextEpisode,
+	usePlayerPaused,
 	usePlayerSettings,
-	usePlayerStatus,
 	usePlayerSubtitles,
 	usePlayerVolume,
 } from "./player-context";
@@ -118,23 +118,106 @@ function PlayerOverlayPlugins() {
 	return <PluginSlotHost name="player-overlay" playerContext={player} />;
 }
 
-function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
+/** Page-caption track attributes for assistive tech: isolated so subtitle changes never re-render the shell. */
+function PlayerCaptionTrack({ trackRef }: { trackRef: RefObject<HTMLTrackElement | null> }) {
+	const subtitles = usePlayerSubtitles();
+	useCaptionTrack(trackRef, subtitles.subtitleContent);
+	useEffect(() => {
+		const track = trackRef.current;
+		if (!track) return;
+
+		const language = subtitles.selectedSubtitle?.language;
+		track.label = subtitles.selectedSubtitle?.label ?? language ?? m.player_subtitles_word();
+		if (language) track.srclang = language;
+		else track.removeAttribute("srclang");
+	}, [subtitles.selectedSubtitle, trackRef]);
+
+	return null;
+}
+
+/** Applies the audio-delay graph in a headless leaf so delay changes do not re-render the shell. */
+function PlayerAudioDelayBridge() {
+	const actions = usePlayerActions();
+	const audioDelay = useAudioDelay();
+	useAudioDelayApplication(actions.videoRef, audioDelay);
+
+	return null;
+}
+
+/** Keyboard shortcuts and the command palette bridge in a headless leaf: they follow live context, the shell does not. */
+function PlayerInputBridge({
+	mediaFps,
+	shortcutsDisabled,
+	revealControls,
+	onOpenShortcuts,
+}: {
+	mediaFps?: number;
+	shortcutsDisabled: boolean;
+	revealControls: () => void;
+	onOpenShortcuts: () => void;
+}) {
 	const info = usePlayerInfo();
+	const actions = usePlayerActions();
+	const subtitles = usePlayerSubtitles();
+	const nextEpisode = usePlayerNextEpisode();
+	const diagnosticsToggle = usePlayerDiagnosticsToggle();
+	const cast = usePlayerCast();
+	const volumeState = usePlayerVolume();
 	const seekStep = useSeekStep();
 	const tvSeekMode = useTvSeekMode();
+
+	usePlayerCommandBridge(
+		{ videoRef: actions.videoRef, userPlayIntentRef: actions.userPlayIntentRef },
+		{
+			subtitles: subtitles.subtitles,
+			selectedSubtitleId: subtitles.selectedSubtitleId,
+			setSelectedSubtitleId: subtitles.setSelectedSubtitleId,
+		},
+		!shortcutsDisabled,
+	);
+
+	usePlayerShortcuts({
+		actions,
+		revealControls,
+		duration: info.duration,
+		volume: volumeState.volume,
+		isMuted: volumeState.isMuted,
+		subtitles: subtitles.subtitles,
+		selectedSubtitleId: subtitles.selectedSubtitleId,
+		setSelectedSubtitleId: subtitles.setSelectedSubtitleId,
+		subtitleOffset: subtitles.subtitleOffset,
+		adjustSubtitleOffset: subtitles.adjustSubtitleOffset,
+		setSubtitleOffset: subtitles.setSubtitleOffset,
+		seekStep,
+		tvSeekMode,
+		chapters: info.chapters ?? [],
+		mediaFps,
+		toggleDiagnostics: diagnosticsToggle.toggle,
+		hasNextEpisode: Boolean(nextEpisode.nextEpisode),
+		playNextEpisode: nextEpisode.playNextEpisode,
+		onOpenShortcuts,
+		onUserActivity: revealControls,
+		// While casting, keys would move the local video, which the TV does not follow.
+		isDisabled: shortcutsDisabled || cast.phase !== "idle",
+	});
+
+	return null;
+}
+
+/** Casting overlay gate in a leaf: cast phase changes never re-render the shell. */
+function PlayerCastOverlaySlot() {
+	const cast = usePlayerCast();
+
+	return cast.phase !== "idle" ? <PlayerCastOverlay /> : null;
+}
+
+function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
+	const info = usePlayerInfo();
 	const aspectMode = useAspectMode();
 	const actions = usePlayerActions();
 	const actionsRef = useRef(actions);
-	const audioDelay = useAudioDelay();
-	useAudioDelayApplication(actions.videoRef, audioDelay);
-	const subtitles = usePlayerSubtitles();
-	const captionTrackRef = useRef<HTMLTrackElement | null>(null);
-	useCaptionTrack(captionTrackRef, subtitles.subtitleContent);
-	const nextEpisode = usePlayerNextEpisode();
-	const status = usePlayerStatus();
-	const volumeState = usePlayerVolume();
+	const paused = usePlayerPaused();
 	const diagnosticsToggle = usePlayerDiagnosticsToggle();
-	const cast = usePlayerCast();
 	// The episodes trigger lives in the chrome shell, which has no route context of
 	// its own in tests; the surface (always under the router) resolves the target here.
 	const playerSearch = useSearch({ from: "/player/$id" });
@@ -143,6 +226,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [shortcutsDisabled, setShortcutsDisabled] = useState(getShortcutsDisabledCookie);
+	const captionTrackRef = useRef<HTMLTrackElement | null>(null);
 	const hlsModule = useHlsModuleLoader(actionsRef);
 
 	const handleToggleShortcutsDisabled = (disabled: boolean) => {
@@ -154,12 +238,10 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 
 	const infoRef = useRef(info);
 	const playerSettingsRef = useRef(playerSettings);
-	const statusRef = useRef({ ...status, ...volumeState });
 	useEffect(() => {
 		actionsRef.current = actions;
 		infoRef.current = info;
 		playerSettingsRef.current = playerSettings;
-		statusRef.current = { ...status, ...volumeState };
 	});
 
 	// Commit-phase callback ref: the shared <video> ref lives in the provider
@@ -188,57 +270,18 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 		wasPlayingBeforeReloadRef,
 	});
 
-	useNativeVideoEvents({ actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef });
+	useNativeVideoEvents({ actionsRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef });
 
 	const { forceHide, effectiveControlsVisible, showControls, hideControls, keepControlsVisible, handleSurfaceMouseMove } =
-		useControlsVisibility(status.isPaused, shortcutsOpen, diagnosticsToggle.isOpen);
+		useControlsVisibility(paused, shortcutsOpen, diagnosticsToggle.isOpen);
 
 	// -------------------------------------------------------------------------
-	// Shortcuts and command bridge — unchanged wiring, unchanged effect order.
+	// Shortcuts and command bridge live in PlayerInputBridge (headless leaf).
 	// -------------------------------------------------------------------------
-
-	usePlayerCommandBridge(
-		{ videoRef: actions.videoRef, userPlayIntentRef: actions.userPlayIntentRef },
-		{
-			subtitles: subtitles.subtitles,
-			selectedSubtitleId: subtitles.selectedSubtitleId,
-			setSelectedSubtitleId: subtitles.setSelectedSubtitleId,
-		},
-		!shortcutsDisabled,
-	);
-
-	usePlayerShortcuts({
-		actions,
-		revealControls: showControls,
-		duration: info.duration,
-		volume: volumeState.volume,
-		isMuted: volumeState.isMuted,
-		subtitles: subtitles.subtitles,
-		selectedSubtitleId: subtitles.selectedSubtitleId,
-		setSelectedSubtitleId: subtitles.setSelectedSubtitleId,
-		subtitleOffset: subtitles.subtitleOffset,
-		adjustSubtitleOffset: subtitles.adjustSubtitleOffset,
-		setSubtitleOffset: subtitles.setSubtitleOffset,
-		seekStep,
-		tvSeekMode,
-		chapters: info.chapters ?? [],
-		mediaFps,
-		toggleDiagnostics: diagnosticsToggle.toggle,
-		hasNextEpisode: Boolean(nextEpisode.nextEpisode),
-		playNextEpisode: nextEpisode.playNextEpisode,
-		onOpenShortcuts: () => setShortcutsOpen(true),
-		onUserActivity: () => showControls(),
-		// While casting, keys would move the local video, which the TV does not follow.
-		isDisabled: shortcutsDisabled || cast.phase !== "idle",
-	});
-
-	// Media Session API — see PlayerMediaSessionBridge below. It subscribes to
-	// the playhead directly so this component does not re-render per tick.
 	useForceHideControls(forceHide);
 
 	const { surface, touchGestures } = useSurfaceGestures({
 		actionsRef,
-		volume: volumeState.volume,
 		effectiveControlsVisible,
 		showControls,
 		hideControls,
@@ -270,13 +313,17 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					onPointerUp={surface.onPointerUp}
 					onPointerCancel={touchGestures.onPointerCancel}
 				>
-					<track
-						ref={captionTrackRef}
-						kind="captions"
-						label={subtitles.selectedSubtitle?.label ?? subtitles.selectedSubtitle?.language ?? m.player_subtitles_word()}
-						srcLang={subtitles.selectedSubtitle?.language}
-					/>
+					<track ref={captionTrackRef} kind="captions" />
 				</video>
+
+				<PlayerCaptionTrack trackRef={captionTrackRef} />
+				<PlayerAudioDelayBridge />
+				<PlayerInputBridge
+					mediaFps={mediaFps}
+					shortcutsDisabled={shortcutsDisabled}
+					revealControls={showControls}
+					onOpenShortcuts={() => setShortcutsOpen(true)}
+				/>
 
 				{/* Player-only slot: mounted in the shell, so it can never leak onto other routes. */}
 				<PlayerOverlayPlugins />
@@ -294,7 +341,7 @@ function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {
 					episodesTrigger={episodesTrigger}
 				/>
 
-				{cast.phase !== "idle" && <PlayerCastOverlay />}
+				<PlayerCastOverlaySlot />
 			</main>
 		</PortalContainerProvider>
 	);

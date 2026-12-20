@@ -6,6 +6,7 @@ import { LoadingScreen } from "./components/loading-screen";
 import { NotFoundScreen } from "./components/router/not-found-screen";
 import { RootErrorBoundary } from "./components/router/root-error-boundary";
 import { RouteErrorScreen } from "./components/router/route-error-screen";
+import { registerOverlayHistory } from "./hooks/use-overlay-history";
 import { detach } from "./lib/detach";
 import { installLocalErrorReporting } from "./lib/local-error-reporting";
 import { queryClient } from "./lib/query-client";
@@ -39,6 +40,7 @@ const router = createRouter({
 	parseSearch: parseSearchParams,
 	stringifySearch: stringifySearchParams,
 });
+registerOverlayHistory(router.history);
 
 declare module "@tanstack/react-router" {
 	interface Register {

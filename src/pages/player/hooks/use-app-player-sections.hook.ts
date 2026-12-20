@@ -267,12 +267,10 @@ export function useHlsMediaInitialization<S extends StallSettings>({
 /** Native <video> DOM event wiring for the shared media element. */
 export function useNativeVideoEvents({
 	actionsRef,
-	statusRef,
 	hlsRecoveryStateRef,
 	wasPlayingBeforeReloadRef,
 }: {
 	actionsRef: RefObject<PlayerActionsValue>;
-	statusRef: RefObject<{ volume: number }>;
 	hlsRecoveryStateRef: RefObject<HlsRecoveryState>;
 	wasPlayingBeforeReloadRef: RefObject<boolean>;
 }) {
@@ -438,7 +436,7 @@ export function useNativeVideoEvents({
 		};
 
 		const onVolumeChange = () => {
-			if (video.volume === 1 && (statusRef.current.volume > 1 || isAudioPipelineActive(video))) {
+			if (video.volume === 1 && (actionsRef.current.volumeStateRef.current.volume > 1 || isAudioPipelineActive(video))) {
 				// Native video.volume is pegged at 1.0 while the Web Audio pipeline owns
 				// loudness (boost above 100% or an active equalizer), so it is not user input.
 			} else {
@@ -480,10 +478,40 @@ export function useNativeVideoEvents({
 			video.removeEventListener("volumechange", onVolumeChange);
 			video.removeEventListener("ratechange", onRateChange);
 		};
-	}, [actionsRef, statusRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef]);
+	}, [actionsRef, hlsRecoveryStateRef, wasPlayingBeforeReloadRef]);
 }
 
 const CONTROLS_HIDE_DELAY_MS = 3000;
+
+type VisibilityTimerRef = RefObject<ReturnType<typeof setTimeout> | null>;
+
+function clearVisibilityTimer(timerRef: VisibilityTimerRef): void {
+	const timer = timerRef.current;
+	if (timer === null) return;
+
+	timerRef.current = null;
+	clearTimeout(timer);
+}
+
+function armVisibilityTimer(
+	timerRef: VisibilityTimerRef,
+	controlsVisibleRef: RefObject<boolean>,
+	holdOpenRef: RefObject<boolean>,
+	pinnedRef: RefObject<boolean>,
+	setControlsVisible: (visible: boolean) => void,
+	delay: number,
+): void {
+	clearVisibilityTimer(timerRef);
+	if (holdOpenRef.current || pinnedRef.current || !controlsVisibleRef.current) return;
+
+	timerRef.current = setTimeout(() => {
+		timerRef.current = null;
+		if (pinnedRef.current) return;
+
+		controlsVisibleRef.current = false;
+		setControlsVisible(false);
+	}, delay);
+}
 
 /**
  * Controls auto-hide. The hide timer is derived from state, not armed by the handlers:
@@ -492,10 +520,12 @@ const CONTROLS_HIDE_DELAY_MS = 3000;
  */
 export function useControlsVisibility(isPaused: boolean, shortcutsOpen: boolean, diagnosticsOpen: boolean) {
 	const [controlsVisible, setControlsVisible] = useState(false);
-	const [pinned, setPinned] = useState(false);
-	// When the controls should hide; null means "one cooldown from when the timer is armed".
-	const [hideAt, setHideAt] = useState<number | null>(null);
 	const [wasPaused, setWasPaused] = useState(isPaused);
+	const controlsVisibleRef = useRef(controlsVisible);
+	const pinnedRef = useRef(false);
+	const holdOpenRef = useRef(false);
+	const hideAtRef = useRef<number | null>(null);
+	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const lastControlsActivityAtRef = useRef(0);
 
 	// Playback starting or resuming shows the controls for one cooldown, then they hide on their own.
@@ -503,37 +533,63 @@ export function useControlsVisibility(isPaused: boolean, shortcutsOpen: boolean,
 		setWasPaused(isPaused);
 		if (!isPaused) {
 			setControlsVisible(true);
-			setPinned(false);
-			setHideAt(null);
 		}
 	}
 
-	const holdOpen = isPaused || shortcutsOpen || diagnosticsOpen || pinned;
+	const holdOpen = isPaused || shortcutsOpen || diagnosticsOpen;
 
 	useEffect(() => {
-		if (!controlsVisible || holdOpen) return noopCleanup;
+		controlsVisibleRef.current = controlsVisible;
+	}, [controlsVisible]);
 
-		const delay = hideAt === null ? CONTROLS_HIDE_DELAY_MS : Math.max(0, hideAt - Date.now());
-		const timer = setTimeout(() => setControlsVisible(false), delay);
+	useEffect(() => {
+		if (!isPaused) {
+			pinnedRef.current = false;
+			hideAtRef.current = null;
+		}
+	}, [isPaused]);
 
-		return () => clearTimeout(timer);
-	}, [controlsVisible, holdOpen, hideAt]);
+	useEffect(() => {
+		holdOpenRef.current = holdOpen;
+		if (!controlsVisible || holdOpen || pinnedRef.current) {
+			clearVisibilityTimer(timerRef);
+
+			return noopCleanup;
+		}
+
+		const delay = hideAtRef.current === null ? CONTROLS_HIDE_DELAY_MS : Math.max(0, hideAtRef.current - Date.now());
+		armVisibilityTimer(timerRef, controlsVisibleRef, holdOpenRef, pinnedRef, setControlsVisible, delay);
+
+		return () => clearVisibilityTimer(timerRef);
+	}, [controlsVisible, holdOpen]);
 
 	const effectiveControlsVisible = controlsVisible || isPaused || shortcutsOpen || diagnosticsOpen;
 
 	const showControls = () => {
-		setControlsVisible(true);
-		setPinned(false);
-		setHideAt(Date.now() + CONTROLS_HIDE_DELAY_MS);
+		pinnedRef.current = false;
+		hideAtRef.current = Date.now() + CONTROLS_HIDE_DELAY_MS;
+		if (!controlsVisibleRef.current) {
+			controlsVisibleRef.current = true;
+			setControlsVisible(true);
+		}
+
+		armVisibilityTimer(timerRef, controlsVisibleRef, holdOpenRef, pinnedRef, setControlsVisible, CONTROLS_HIDE_DELAY_MS);
 	};
 
 	// A paused player keeps its controls through `effectiveControlsVisible`, so this can be unconditional.
 	const hideControls = () => {
-		setPinned(false);
-		setControlsVisible(false);
+		pinnedRef.current = false;
+		clearVisibilityTimer(timerRef);
+		if (controlsVisibleRef.current) {
+			controlsVisibleRef.current = false;
+			setControlsVisible(false);
+		}
 	};
 
-	const keepControlsVisible = () => setPinned(true);
+	const keepControlsVisible = () => {
+		pinnedRef.current = true;
+		clearVisibilityTimer(timerRef);
+	};
 
 	const forceHide = hideControls;
 
@@ -568,13 +624,11 @@ export function useForceHideControls(forceHide: () => void) {
 /** Touch tap and mouse click/double-click handling for the player surface. */
 export function useSurfaceGestures({
 	actionsRef,
-	volume,
 	effectiveControlsVisible,
 	showControls,
 	hideControls,
 }: {
 	actionsRef: RefObject<PlayerActionsValue>;
-	volume: number;
 	effectiveControlsVisible: boolean;
 	showControls: () => void;
 	hideControls: () => void;
@@ -590,7 +644,6 @@ export function useSurfaceGestures({
 	const lastTouchTsRef = useRef(0);
 
 	const touchGestures = usePlayerTouchGestures({
-		volume,
 		onSingleTap: () => {
 			if (effectiveControlsVisible) {
 				hideControls();

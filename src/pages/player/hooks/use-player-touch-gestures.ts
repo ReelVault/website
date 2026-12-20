@@ -19,8 +19,6 @@ import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
  */
 interface UsePlayerTouchGesturesParams {
 	onSingleTap: () => void;
-	/** State volume, not video.volume: the Web Audio pipeline pins the element at 1. */
-	volume: number;
 }
 
 const DOUBLE_TAP_WINDOW_MS = 300;
@@ -42,8 +40,8 @@ function haptic(durationMs: number) {
 	}
 }
 
-export function usePlayerTouchGestures({ onSingleTap, volume }: UsePlayerTouchGesturesParams) {
-	const { videoRef, seek, getAbsoluteTime, setVolume, setMuted, setPlaybackRate } = usePlayerActions();
+export function usePlayerTouchGestures({ onSingleTap }: UsePlayerTouchGesturesParams) {
+	const { videoRef, seek, getAbsoluteTime, volumeStateRef, setVolume, setMuted, setPlaybackRate } = usePlayerActions();
 
 	const paramsRef = useRef({ onSingleTap });
 	useEffect(() => {
@@ -126,7 +124,8 @@ export function usePlayerTouchGestures({ onSingleTap, volume }: UsePlayerTouchGe
 		g.startedAt = performance.now();
 		g.moved = false;
 		g.volumeMode = false;
-		g.startVolume = volume;
+		// State volume, not video.volume: the Web Audio pipeline pins the element at 1.
+		g.startVolume = volumeStateRef.current.volume;
 
 		g.longPressTimer = setTimeout(() => {
 			g.longPressTimer = null;

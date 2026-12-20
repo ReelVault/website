@@ -14,6 +14,7 @@ const setPlaybackRate = mock((rate: number) => {
 await mock.module("@/pages/player/player-context", () => ({
 	usePlayerActions: () => ({
 		videoRef: { current: video },
+		volumeStateRef: { current: { volume: 1, isMuted: false, playbackRate: 1 } },
 		seek: () => Promise.resolve(),
 		getAbsoluteTime: (time: number) => time,
 		setVolume: () => undefined,
@@ -60,7 +61,7 @@ const touch = (x: number) => ({ pointerType: "touch", clientX: x, clientY: 200, 
 describe("touch gestures on the player surface", () => {
 	test("a quick tap in the middle toggles the controls once the double-tap window passes", () => {
 		const onSingleTap = mock(() => undefined);
-		const { result } = renderHook(() => usePlayerTouchGestures({ onSingleTap, volume: 1 }));
+		const { result } = renderHook(() => usePlayerTouchGestures({ onSingleTap }));
 
 		act(() => result.current.onPointerDown(touch(450)));
 		clock += 80;
@@ -74,7 +75,7 @@ describe("touch gestures on the player surface", () => {
 
 	test("releasing a long press ends the boost and does not count as a tap", () => {
 		const onSingleTap = mock(() => undefined);
-		const { result } = renderHook(() => usePlayerTouchGestures({ onSingleTap, volume: 1 }));
+		const { result } = renderHook(() => usePlayerTouchGestures({ onSingleTap }));
 
 		act(() => result.current.onPointerDown(touch(450)));
 		const boostTimer = timers.find((timer) => timer.ms === 500);

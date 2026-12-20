@@ -10,7 +10,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { noIndexArtifactProblems } from "./scripts/noindex-dist-guard.ts";
 import { isSameOriginAppAsset } from "./scripts/pwa-asset-url-pattern.ts";
 import { webVersionFileFor } from "./scripts/web-version-file.ts";
-import { devSecurityHeaders } from "./server-security";
+import { devSecurityHeaders } from "./server-security.ts";
 
 /**
  * Writes the web client version into the build output. The server reads this

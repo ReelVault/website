@@ -59,6 +59,55 @@ function isTopOverlay(id: string): boolean {
 	return openOverlayIds[openOverlayIds.length - 1] === id;
 }
 
+type OverlayHistoryAction = { type: "PUSH" | "REPLACE" | "FORWARD" | "BACK" } | { type: "GO"; index: number };
+
+interface RouterHistoryLike {
+	notify: (action: OverlayHistoryAction) => void;
+}
+
+const guardedHistories = new WeakSet<object>();
+let pendingOverlayConsume = false;
+let pendingConsumeReset: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * TanStack Router's patched history notifies its router on every popstate, including
+ * the synthetic entry overlays push. A pop back to that entry must close the overlay
+ * without making the router reload the page underneath. Called once by main.tsx.
+ */
+export function registerOverlayHistory(history: RouterHistoryLike): void {
+	if (guardedHistories.has(history)) return;
+
+	guardedHistories.add(history);
+	const originalNotify = history.notify.bind(history);
+	history.notify = (action) => {
+		if (action.type === "GO" && (openOverlayIds.length > 0 || pendingOverlayConsume)) {
+			clearPendingConsumeReset();
+			pendingOverlayConsume = false;
+
+			return;
+		}
+
+		originalNotify(action);
+	};
+}
+
+function clearPendingConsumeReset(): void {
+	if (pendingConsumeReset === null) return;
+
+	clearTimeout(pendingConsumeReset);
+	pendingConsumeReset = null;
+}
+
+function suppressNextRouterNotify(): void {
+	pendingOverlayConsume = true;
+	clearPendingConsumeReset();
+	// Safety net if the popstate never reaches the router notify hook.
+	pendingConsumeReset = setTimeout(() => {
+		pendingConsumeReset = null;
+		pendingOverlayConsume = false;
+	}, 100);
+}
+
 /**
  * Closes an overlay (dialog/sheet) on browser/hardware Back instead of
  * navigating away. While the overlay is open a synthetic history entry is
@@ -76,15 +125,22 @@ export function useOverlayHistory(isOpen: boolean, onClose: () => void) {
 	const [overlayId] = useState(() => safeUuid());
 	const closedByPopRef = useRef(false);
 	const onCloseRef = useRef(onClose);
+	const pendingConsumeRef = useRef<symbol | null>(null);
 	useEffect(() => {
 		onCloseRef.current = onClose;
 	});
 
 	useEffect(() => {
 		if (!isOpen) return noopCleanup;
+		// A StrictMode remount runs setup -> cleanup -> setup in the same commit;
+		// the second setup cancels the deferred consume before it pops history.
+		pendingConsumeRef.current = null;
 		closedByPopRef.current = false;
 		pushOverlay(overlayId);
-		window.history.pushState({ ...window.history.state, overlayId }, "");
+		const alreadyOwned = isOverlayHistoryState(window.history.state) && window.history.state.overlayId === overlayId;
+		// TanStack Router patches window.history.pushState and treats any call as a
+		// navigation; use the native method so an overlay entry stays invisible to it.
+		if (!alreadyOwned) History.prototype.pushState.call(window.history, { ...window.history.state, overlayId }, "");
 
 		const onPopState = () => {
 			if (!isTopOverlay(overlayId)) return;
@@ -108,11 +164,20 @@ export function useOverlayHistory(isOpen: boolean, onClose: () => void) {
 			removeOverlay(overlayId);
 
 			// Closing via the UI consumes the synthetic entry, but a pop that
-			// returns to a lower overlay must not close that lower overlay.
+			// returns to a lower overlay must not close that lower overlay. Defer
+			// the consume so StrictMode's immediate remount can cancel it.
 			if (!closedByPopRef.current && isOverlayHistoryState(window.history.state) && window.history.state.overlayId === overlayId) {
-				// Only a still-open lower overlay needs to ignore this programmatic pop.
-				suppressPopFor = openOverlayIds.at(-1) ?? null;
-				window.history.back();
+				const token = Symbol(overlayId);
+				pendingConsumeRef.current = token;
+				setTimeout(() => {
+					if (pendingConsumeRef.current !== token) return;
+
+					pendingConsumeRef.current = null;
+					// Only a still-open lower overlay needs to ignore this programmatic pop.
+					suppressPopFor = openOverlayIds.at(-1) ?? null;
+					suppressNextRouterNotify();
+					window.history.back();
+				}, 0);
 			}
 		};
 	}, [isOpen, overlayId]);

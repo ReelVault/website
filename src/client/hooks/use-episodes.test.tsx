@@ -33,6 +33,7 @@ interface EpisodeRequest {
 	limit?: number;
 	seasonId?: string;
 	metadataId?: string;
+	include?: string[];
 }
 
 const requests: EpisodeRequest[] = [];
@@ -105,6 +106,7 @@ describe("episode lists read to the end", () => {
 
 		expect(requests.map((request) => request.page)).toEqual([1, 2, 3]);
 		expect(requests.every((request) => request.limit === 500)).toBe(true);
+		expect(requests.every((request) => request.include?.includes("mediaFiles"))).toBe(true);
 	});
 
 	test("drawer season episodes (useEpisodes without a page) merge every page", async () => {
@@ -113,6 +115,7 @@ describe("episode lists read to the end", () => {
 		await waitFor(() => expect(view.getByTestId("drawer").textContent).toBe(ALL_IDS));
 
 		expect(requests.map((request) => request.page)).toEqual([1, 2, 3]);
+		expect(requests.every((request) => request.include?.includes("mediaFiles"))).toBe(true);
 	});
 
 	test("whole-series episode index has no 500-row cap", async () => {

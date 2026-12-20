@@ -29,6 +29,7 @@ const actions: PlayerActionsValue = {
 	videoRef: { current: state.video },
 	hlsRef: { current: null },
 	userPlayIntentRef: { current: false },
+	volumeStateRef: { current: { volume: 0.5, isMuted: false, playbackRate: 1 } },
 	setUserPlayIntent: mock(),
 	seek: state.seek,
 	restorePlaybackPosition: mock(),

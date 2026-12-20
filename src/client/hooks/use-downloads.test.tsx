@@ -24,6 +24,7 @@ let bulkResult: () => Promise<{
 		results: [{ id: "job-1", status: "ok" }],
 	});
 const perItemCalls: string[] = [];
+const smartPlanCalls: unknown[] = [];
 
 await mockClientResource({
 	downloads: {
@@ -41,6 +42,11 @@ await mockClientResource({
 			});
 		},
 		getDownloadStatus: (jobId: string) => Promise.resolve({ id: jobId, status: "completed" }),
+		getSmartPlan: (query: unknown) => {
+			smartPlanCalls.push(query);
+
+			return Promise.resolve({ progress: 0, downloaded: 0, total: 0, queue: [] });
+		},
 		bulkCancel: (ids: string[]) => {
 			bulkCalls.push({ action: "cancel", ids });
 
@@ -82,6 +88,7 @@ const {
 	downloadListQuery,
 	useDownloadBulkAction,
 	useDownloadJobStatus,
+	useSmartDownloadPlan,
 	useUserDownloadQuota,
 	useUserDownloads,
 	userDownloadsQueryOptions,
@@ -99,6 +106,7 @@ beforeEach(() => {
 	bulkCalls.length = 0;
 	listCalls.length = 0;
 	perItemCalls.length = 0;
+	smartPlanCalls.length = 0;
 	bulkResult = () =>
 		Promise.resolve({ dryRun: false, summary: { ok: 1, failed: 0, skipped: 0 }, results: [{ id: "job-1", status: "ok" }] });
 });
@@ -230,6 +238,15 @@ describe("downloads loader options", () => {
 
 		expect(pageKey).toBe(loaderKey);
 		expect(adminDownloadJobsQueryOptions({ page: 1 }).queryKey).toEqual(downloadKeys.adminJobs({ page: 1 }));
+	});
+});
+
+describe("smart download plan", () => {
+	test("sends the named plan query with metadataId and count", async () => {
+		const { result } = renderHook(() => useSmartDownloadPlan("show-1", 5), { wrapper });
+
+		await waitFor(() => expect(result.current.data).toBeDefined());
+		expect(smartPlanCalls).toEqual([{ metadataId: "show-1", count: 5 }]);
 	});
 });
 

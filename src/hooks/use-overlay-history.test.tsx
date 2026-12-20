@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { Sheet } from "@/components/ui/sheet";
 import { overwriteGetLocale } from "@/paraglide/runtime";
@@ -55,10 +55,36 @@ beforeEach(() => {
 	window.history.replaceState(null, "");
 });
 
-afterEach(() => cleanup());
+afterEach(async () => {
+	cleanup();
+	// Let an overlay's deferred history consume settle before the next test resets state.
+	await new Promise((resolve) => {
+		setTimeout(resolve, 0);
+	});
+});
 registerDomSuite(() => undefined);
 
 describe("overlay history stack", () => {
+	test("StrictMode's double mount leaves one synthetic entry and keeps the overlay open", async () => {
+		const view = render(
+			<StrictMode>
+				<StackHarness />
+			</StrictMode>,
+		);
+		const baseLength = window.history.length;
+
+		act(() => {
+			fireEvent.click(view.getByRole("button", { name: "open-dialog" }));
+		});
+		await new Promise((resolve) => {
+			setTimeout(resolve, 20);
+		});
+
+		expect(window.history.length).toBe(baseLength + 1);
+		expect(historyOverlayId()).toBeTruthy();
+		expect(view.getByText("dialog-open sheet-closed")).toBeTruthy();
+	});
+
 	test("Back closes only the top overlay first, then restores the page entry", async () => {
 		const view = render(<StackHarness />);
 		const baseLength = window.history.length;

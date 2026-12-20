@@ -216,7 +216,7 @@ export function useSetDownloadPinned() {
 export function useSmartDownloadPlan(metadataId: string, limit?: number, enabled = true) {
 	return useQuery({
 		queryKey: downloadKeys.smartPlan(metadataId, limit),
-		queryFn: () => reelvault.downloads.getSmartPlan(metadataId, limit === undefined ? undefined : { limit }),
+		queryFn: () => reelvault.downloads.getSmartPlan({ metadataId, ...(limit === undefined ? {} : { count: limit }) }),
 		enabled: enabled && metadataId.length > 0,
 		staleTime: 0,
 	});

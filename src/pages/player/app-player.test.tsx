@@ -98,6 +98,7 @@ await mock.module("@/pages/player/player-context", () => ({
 	}),
 	usePlayerNextEpisode: () => ({ nextEpisode: null, playNextEpisode: () => undefined }),
 	usePlayerSettings: () => ({ maxBitrate: undefined, onQualityChange: () => undefined, onAudioStreamChange: () => undefined }),
+	usePlayerPaused: () => true,
 	usePlayerStatus: () => ({ isPaused: true }),
 	usePlayerSubtitles: () => ({
 		subtitles: [],

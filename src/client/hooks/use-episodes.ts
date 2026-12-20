@@ -56,13 +56,21 @@ export function useEpisodes(seasonId: string | null, options?: UseEpisodesOption
 				return await reelvault.episodes.list({
 					seasonId,
 					fields: episodeFields,
+					include: ["mediaFiles"],
 					page,
 					...(limit !== undefined && { limit }),
 				});
 			}
 
 			return await fetchAllEpisodePages(
-				(requestPage, requestLimit) => reelvault.episodes.list({ seasonId, fields: episodeFields, page: requestPage, limit: requestLimit }),
+				(requestPage, requestLimit) =>
+					reelvault.episodes.list({
+						seasonId,
+						fields: episodeFields,
+						include: ["mediaFiles"],
+						page: requestPage,
+						limit: requestLimit,
+					}),
 				limit ?? EPISODES_PAGE_SIZE,
 			);
 		},
@@ -82,7 +90,9 @@ export function useEpisodesIndex(metadataId: string, options?: { enabled?: boole
 		// the cache identity does not change with this read.
 		queryKey: episodeKeys.byMetadata(metadataId, EPISODES_PAGE_SIZE),
 		queryFn: async () =>
-			await fetchAllEpisodePages((page, limit) => reelvault.episodes.list({ metadataId, fields: episodeIndexFields, page, limit })),
+			await fetchAllEpisodePages((page, limit) =>
+				reelvault.episodes.list({ metadataId, fields: episodeIndexFields, include: ["mediaFiles"], page, limit }),
+			),
 		enabled: (options?.enabled ?? true) && Boolean(metadataId),
 		staleTime: 1000 * 60 * 60,
 	});
@@ -95,7 +105,9 @@ export function useSeasonEpisodes(seasonId: string | null) {
 		queryFn: async () => {
 			if (!seasonId) return { data: [], total: 0, page: 1, limit: 0, totalPages: 0, hasMore: false };
 
-			return await fetchAllEpisodePages((page, limit) => reelvault.episodes.list({ seasonId, fields: episodeDetailsFields, page, limit }));
+			return await fetchAllEpisodePages((page, limit) =>
+				reelvault.episodes.list({ seasonId, fields: episodeDetailsFields, include: ["mediaFiles"], page, limit }),
+			);
 		},
 		enabled: seasonId !== null,
 		placeholderData: keepPreviousData,

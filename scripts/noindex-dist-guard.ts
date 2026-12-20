@@ -1,4 +1,4 @@
-import { NOINDEX_DIRECTIVES } from "../server-security";
+import { NOINDEX_DIRECTIVES } from "../server-security.ts";
 
 /**
  * Build-time guard for the no-index artifacts in `dist/`: an active robots

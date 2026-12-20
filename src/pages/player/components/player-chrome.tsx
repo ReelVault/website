@@ -108,10 +108,13 @@ export function PlayerChrome({
 	// would lose the keyboard position (and leave arrow keys moving among hidden buttons).
 	const chromeVisible = controlsVisible || focusWithin;
 	const handleFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
-		keepControlsVisible();
 		// Only keyboard focus pins the chrome. A mouse click leaves focus on the button,
-		// which would otherwise keep the overlay on screen until the window loses focus.
-		if (event.target.matches(":focus-visible")) setFocusWithin(true);
+		// which would otherwise keep the overlay on screen until the window loses focus
+		// (and re-render the player surface on every click).
+		if (event.target.matches(":focus-visible")) {
+			keepControlsVisible();
+			setFocusWithin(true);
+		}
 	};
 	const handleBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
 		if (!event.currentTarget.contains(event.relatedTarget)) setFocusWithin(false);

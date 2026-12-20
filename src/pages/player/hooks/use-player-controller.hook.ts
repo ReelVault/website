@@ -38,6 +38,7 @@ import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 import { announcePlayerChange } from "../components/player-announcer.store";
+import type { PlayerVolumeValue } from "../player-context";
 import {
 	isBitmapSubtitle,
 	type PlaybackSettings,
@@ -255,6 +256,10 @@ export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null
 	const [volume, setVolumeState] = useState<number>(getStoredVolume);
 	const [isMuted, setIsMutedState] = useState<boolean>(getStoredMuted);
 	const [playbackRate, setPlaybackRateState] = useState(getStoredPlaybackRate);
+	const volumeRef = useRef(volume);
+	useEffect(() => {
+		volumeRef.current = volume;
+	}, [volume]);
 
 	const setVolume = (value: number) => {
 		const clamped = Math.max(0, Math.min(MAX_PLAYER_VOLUME, value));
@@ -279,7 +284,7 @@ export function usePlayerVolumeState(videoRef: RefObject<HTMLVideoElement | null
 			// ignore
 		}
 
-		if (!muted && volume === 0) {
+		if (!muted && volumeRef.current === 0) {
 			setVolume(0.5);
 		}
 	};
@@ -369,6 +374,14 @@ export function usePlayerController({
 	/** Ref to the active Hls instance — set by AppPlayerSurface after mount. */
 	const hlsRef = useRef<Hls | null>(null);
 	const queryClient = useQueryClient();
+	const volumeStateRef = useRef<PlayerVolumeValue>({
+		volume: volumeState.volume,
+		isMuted: volumeState.isMuted,
+		playbackRate: volumeState.playbackRate,
+	});
+	useEffect(() => {
+		volumeStateRef.current = { volume: volumeState.volume, isMuted: volumeState.isMuted, playbackRate: volumeState.playbackRate };
+	}, [volumeState.volume, volumeState.isMuted, volumeState.playbackRate]);
 
 	const restoredPlaybackConfigRef = useRef<string | null>(null);
 	const pendingSeekPositionRef = useRef<number | null>(null);
@@ -526,6 +539,13 @@ export function usePlayerController({
 	// overlay can span hours); hls.js only appends ~30-60 s to video.buffered.
 	const transcodeProgressQuery = useTranscodeProgress(sessionId, isDocumentVisible);
 	useTranscodeFinishedNotice(transcodeProgressQuery.data);
+	// The query result object is not stable across controller renders; callbacks
+	// read refetch through a ref so `actions` keeps one identity.
+	const { refetch: refetchTranscodeProgress } = transcodeProgressQuery;
+	const refetchTranscodeProgressRef = useRef(refetchTranscodeProgress);
+	useEffect(() => {
+		refetchTranscodeProgressRef.current = refetchTranscodeProgress;
+	});
 	const transcodedRanges: BufferedRange[] = resolveTranscodedRanges(transcodeProgressQuery.data);
 
 	// seek reads the ranges through a ref so its closure (and the actions slice
@@ -601,12 +621,13 @@ export function usePlayerController({
 		setDownloadingCandidateId(null);
 		toast.success(m.player_subtitles_downloaded_enabled());
 	});
+	const { mutate: mutateSubtitleDownload, isPending: isDownloadingSubtitle, isError: isDownloadError } = subtitleDownloadMutation;
 
 	const downloadSubtitle = (providerId: string, subtitleId: string) => {
 		const key = `${providerId}:${subtitleId}`;
 		setDownloadingCandidateId(key);
 		toast.loading(m.player_downloading_subtitles(), { id: "download-subtitle" });
-		subtitleDownloadMutation.mutate(
+		mutateSubtitleDownload(
 			{ providerId, subtitleId },
 			{
 				onSuccess: () => {
@@ -1011,7 +1032,7 @@ export function usePlayerController({
 				pendingSeekPositionRef.current = response.position;
 				setCanPlay(false);
 				setPlaylistRevision((revision) => revision + 1);
-				detach(() => transcodeProgressQuery.refetch());
+				detach(() => refetchTranscodeProgressRef.current());
 
 				return;
 			}
@@ -1036,7 +1057,7 @@ export function usePlayerController({
 				setIsBuffering(false);
 			}
 		},
-		[playAfterSeek, transcodeProgressQuery],
+		[playAfterSeek],
 	);
 
 	// The server wiped and restarted transcodes/<sessionId>: drop the stale cached
@@ -1047,9 +1068,9 @@ export function usePlayerController({
 			clearTranscodedRanges();
 			pendingSeekPositionRef.current = position;
 			setPlaylistRevision((revision) => revision + 1);
-			detach(() => transcodeProgressQuery.refetch());
+			detach(() => refetchTranscodeProgressRef.current());
 		},
-		[clearTranscodedRanges, transcodeProgressQuery],
+		[clearTranscodedRanges],
 	);
 
 	const seek = useCallback(
@@ -1573,6 +1594,7 @@ export function usePlayerController({
 		videoRef,
 		hlsRef,
 		userPlayIntentRef,
+		volumeStateRef,
 		setUserPlayIntent,
 		seek,
 		restorePlaybackPosition,
@@ -1622,8 +1644,8 @@ export function usePlayerController({
 		downloadingCandidateId,
 		isSearchingSubtitles: subtitleSearchMutation.isPending,
 		isSearchError: subtitleSearchMutation.isError,
-		isDownloadingSubtitle: subtitleDownloadMutation.isPending,
-		isDownloadError: subtitleDownloadMutation.isError,
+		isDownloadingSubtitle,
+		isDownloadError,
 		searchSubtitles: subtitleSearchMutation.mutate,
 		downloadSubtitle,
 		subtitleSize,
