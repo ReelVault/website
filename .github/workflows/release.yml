@@ -2,7 +2,7 @@ name: Release web
 
 # Builds the web release artifacts and publishes them as a GitHub release.
 # Trigger: push a tag matching package.json (e.g. v1.0.0), or run manually
-# from the Actions tab.
+# from the Actions tab. A tag must point to a commit on main.
 #
 # The gate reuses a CI result that already exists for the commit; the full
 # checks run only when the commit has none (manual dispatch on an untested
@@ -38,6 +38,25 @@ jobs:
     outputs:
       decision: ${{ steps.gate.outputs.decision }}
     steps:
+      - name: Checkout tagged commit
+        if: github.ref_type == 'tag'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Confirm tagged commit is on main
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG points to a commit that is not on main"
+            exit 1
+          fi
+
       - name: Check CI result for this commit
         id: gate
         env:
@@ -110,17 +129,17 @@ jobs:
           exit 1
 
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version-file: package.json
 
       - name: Cache Bun packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.bun/install/cache
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}

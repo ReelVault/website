@@ -1,0 +1,8 @@
+title = "ReelVault website gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated Inlang/Paraglide cache (gitignored, not repository content)"
+paths = ['''^project\.inlang/cache/''']
