@@ -1,3 +1,4 @@
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { Logo } from "@/components/logo";
 import { m } from "@/paraglide/messages";
 import { currentYear } from "@/utils/date-utils";
@@ -7,6 +8,7 @@ export function AppFooter() {
 
 	return (
 		<footer className="bg-background relative mt-24 overflow-hidden pt-12 pb-24 md:pb-16">
+			<DecorAnchor name="footer" />
 			<div className="via-primary/20 absolute top-0 left-1/2 h-px w-1/3 -translate-x-1/2 bg-linear-to-r from-transparent to-transparent" />
 			<div className="cinema-shell z-10 flex flex-col items-center gap-6">
 				<div className="opacity-40">

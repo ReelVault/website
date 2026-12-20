@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouter as useTanStackRouter } from "@tanstack/rea
 import { useState } from "react";
 import { useLogout } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
+import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
@@ -25,6 +26,9 @@ export function UserSidebar() {
 
 	return (
 		<aside className="border-border/70 bg-background/95 fixed inset-x-0 bottom-0 z-(--z-nav) border-t lg:inset-y-0 lg:right-auto lg:z-auto lg:w-64 lg:border-t-0 lg:border-r">
+			<div className="hidden lg:block">
+				<DecorAnchor name="sidebar" />
+			</div>
 			<div className="mx-auto flex h-16 max-w-xl items-center justify-around px-2 pb-[env(safe-area-inset-bottom)] lg:flex lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:gap-8 lg:px-5 lg:py-6">
 				<Link
 					to="/"
