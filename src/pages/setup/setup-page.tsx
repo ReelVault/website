@@ -16,6 +16,7 @@ import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { SetupLanAccess } from "./components/setup-lan-access";
 import { SetupProgress } from "./components/setup-progress";
+import { SetupRestoreEntry } from "./components/setup-restore-entry";
 import { SetupStepSuccess } from "./components/setup-step-success";
 import { SetupGate } from "./setup-gate";
 import { isInputStepFor, mutationErrorDescription, primaryActionLabel, type SetupForm, submitProfile, validateStep } from "./setup-helpers";
@@ -59,6 +60,7 @@ export default function SetupPage() {
 		isRequired,
 		tokenRequired,
 		lanAddresses,
+		lanEndpoints,
 		discoveryEnabled,
 		refetch,
 	} = useIsSetupRequired();
@@ -278,7 +280,20 @@ export default function SetupPage() {
 							<p className="text-muted-foreground text-sm">{m.setup_steps_desc()}</p>
 						</header>
 
-						{lanAddresses.length > 0 && <SetupLanAccess addresses={lanAddresses} discoveryEnabled={discoveryEnabled} />}
+						{!(setupMutation.isSuccess || isFinished) && (
+							<SetupRestoreEntry
+								tokenRequired={tokenRequired}
+								setupToken={form.setupToken}
+								onSetupTokenChange={(value) => {
+									setForm((current) => ({ ...current, setupToken: value }));
+									setFieldErrors((current) => (current.setupToken ? { ...current, setupToken: undefined } : current));
+								}}
+							/>
+						)}
+
+						{(lanEndpoints.length > 0 || lanAddresses.length > 0) && (
+							<SetupLanAccess addresses={lanAddresses} endpoints={lanEndpoints} discoveryEnabled={discoveryEnabled} />
+						)}
 
 						<SetupProgress labels={stepOrder.map((id) => SETUP_STEP_LABELS[id]())} current={stepIndex} isSuccess={isFinished} />
 

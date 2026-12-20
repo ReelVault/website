@@ -10,7 +10,7 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 ensureDom();
 overwriteGetLocale(() => "en");
 
-const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, screen, waitFor } = await import("@testing-library/react");
 const router = await import("@tanstack/react-router");
 await mock.module("@tanstack/react-router", () => ({ ...router }));
 
@@ -24,6 +24,7 @@ await mock.module("@/client/hooks/use-setup-status", () => ({
 		isRequired: true,
 		tokenRequired,
 		lanAddresses: [],
+		lanEndpoints: [],
 		discoveryEnabled: false,
 		refetch: () => undefined,
 	}),
@@ -159,6 +160,17 @@ afterEach(() => {
 
 afterAll(() => {
 	unregisterDom();
+});
+
+describe("setup restore entry", () => {
+	test("shows the restore entry before admin creation and opens the restore dialog", async () => {
+		const view = render(<SetupPage />, { wrapper });
+
+		fireEvent.click(view.getByRole("button", { name: m.setup_restore_entry() }));
+
+		await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+		expect(screen.getByText(m.setup_restore_title())).toBeTruthy();
+	});
 });
 
 describe("setup profile step", () => {

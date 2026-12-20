@@ -167,6 +167,34 @@ describe("SettingsGroupView server re-seed", () => {
 		expect(view.queryByRole("alert")).toBeNull();
 	});
 
+	test("the backup upload cap uses the server's 1 MiB-16 GiB range and blocks out-of-range values", () => {
+		const min = 1_048_576;
+		const max = 17_179_869_184;
+		const items = [item("system.database.backupUploadMaxBytes", 2 * 1024 ** 3, { type: "number", min, max })];
+		const view = renderGroup(items);
+		const input = view.getByLabelText(
+			m.admin_settings_unknown_setting_label({ key: "system.database.backupUploadMaxBytes" }),
+		) as HTMLInputElement;
+		const save = () => view.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+
+		fireEvent.focus(input);
+		fireEvent.change(input, { target: { value: String(max + 1) } });
+		fireEvent.blur(input);
+
+		expect(view.getByRole("alert").textContent).toContain("17179869184");
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(save().disabled).toBe(true);
+
+		fireEvent.change(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "system.database.backupUploadMaxBytes" })), {
+			target: { value: "2147483648" },
+		});
+		fireEvent.focus(input);
+		fireEvent.change(input, { target: { value: "4294967296" } });
+		fireEvent.blur(input);
+		expect(view.queryByRole("alert")).toBeNull();
+		expect(save().disabled).toBe(false);
+	});
+
 	test("an invalid field unmounting clears its entry from the invalid set", async () => {
 		const items = [item("fixture.greeting", "hello", { type: "string" }), item("custom.limit", 5, { type: "number", min: 0, max: 100 })];
 		const view = renderGroup(items);

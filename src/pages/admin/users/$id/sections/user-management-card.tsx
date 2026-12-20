@@ -1,14 +1,18 @@
 import type { AdminUser } from "@reelvault/sdk";
 import { Key, Trash2, UserCog } from "lucide-react";
+import { useState } from "react";
+import { useAdminDeleteUserPreview } from "@/client/hooks/use-admin-delete-preview";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { detach } from "@/lib/detach";
 import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
+import { DeleteImpactSummary } from "../../components/delete-impact-summary";
 import { ROLE_TOGGLE_LABELS } from "../../user-role";
 
 interface UserManagementCardProps {
@@ -32,6 +36,9 @@ export function UserManagementCard({
 	onOpenPassword,
 	onRemoveUser,
 }: UserManagementCardProps) {
+	const [confirmOpen, setConfirmOpen] = useState(false);
+	const previewQuery = useAdminDeleteUserPreview(confirmOpen ? user?.id : null);
+	const canConfirm = previewQuery.data !== undefined && !previewQuery.isFetching && !previewQuery.isPending;
 	if (isLoading) return <Skeleton className="h-32" />;
 
 	if (!user) return null;
@@ -80,8 +87,21 @@ export function UserManagementCard({
 						</Button>
 					}
 					title={m.admin_users_delete_account_confirm({ name: user.name })}
-					description={m.admin_users_delete_account_warning()}
+					description={
+						<>
+							<p>{m.admin_users_delete_account_warning()}</p>
+							<DeleteImpactSummary
+								impact={previewQuery.data}
+								isLoading={previewQuery.isLoading || previewQuery.isPending}
+								error={previewQuery.error}
+								onRetry={() => detach(previewQuery.refetch())}
+							/>
+						</>
+					}
 					confirmLabel={m.admin_users_delete_account()}
+					confirmDisabled={!canConfirm}
+					open={confirmOpen}
+					onOpenChange={setConfirmOpen}
 					onConfirm={onRemoveUser}
 				/>
 				<ActionReason decision={manage} />

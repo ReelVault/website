@@ -134,6 +134,17 @@ await mock.module("@/client/hooks/use-admin-settings", () => ({
 	},
 }));
 
+let currentResetNotice: { resetKeys: string[]; detectedAt: string } | null = null;
+const acknowledgeResetNotice = mock(() => Promise.resolve({ success: true }));
+await mock.module("@/client/hooks/use-admin-settings-reset-notice", () => ({
+	useAdminSettingsResetNotice: () => ({
+		notice: currentResetNotice,
+		isLoading: false,
+		acknowledge: acknowledgeResetNotice,
+		isAcknowledging: false,
+	}),
+}));
+
 const { default: AdminSettingsPage } = await import("@/pages/admin/settings/settings-page");
 
 // Preload the resources tab slice so the panel's dynamic import resolves from
@@ -147,6 +158,8 @@ afterEach(() => {
 	settingsAvailable = true;
 	settingsError = null;
 	settingsRefetchCalls = 0;
+	currentResetNotice = null;
+	acknowledgeResetNotice.mockClear();
 });
 
 describe("admin settings search UI", () => {
@@ -217,5 +230,18 @@ describe("admin settings search UI", () => {
 
 		await waitFor(() => expect(view.getByLabelText(m.admin_settings_unknown_setting_label({ key: "custom.workerSetting" }))).toBeTruthy());
 		expect(view.queryByText(m.components_states_failed_to_load())).toBeNull();
+	});
+});
+
+describe("admin settings reset notice", () => {
+	test("lists reset keys after rollback and acknowledges the notice", async () => {
+		currentResetNotice = { resetKeys: ["future.setting"], detectedAt: "2026-01-01T12:00:00.000Z" };
+		const view = render(<AdminSettingsPage />);
+
+		await waitFor(() => expect(view.getByText(m.admin_settings_reset_notice_title())).toBeTruthy());
+		expect(view.getByText("future.setting")).toBeTruthy();
+
+		fireEvent.click(view.getByRole("button", { name: m.admin_settings_reset_notice_dismiss() }));
+		expect(acknowledgeResetNotice).toHaveBeenCalledTimes(1);
 	});
 });

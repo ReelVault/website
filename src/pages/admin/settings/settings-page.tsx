@@ -3,12 +3,14 @@ import { RefreshCw } from "lucide-react";
 import { type ChangeEvent, useRef, useState, ViewTransition } from "react";
 import { settingsPlanRows, settingsPlanSummary } from "@/client/hooks/use-admin-maintenance";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
+import { useAdminSettingsResetNotice } from "@/client/hooks/use-admin-settings-reset-notice";
 import { AppErrorState } from "@/components/app-states";
 import { Tabs } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { runTransition } from "@/utils/view-transitions";
+import { SettingsResetNotice } from "./components/settings-reset-notice";
 import { downloadSettingsExport, type PendingSettingsPreview, readSettingsFile } from "./settings-import";
 import { SettingsHeaderActions, SettingsPreviewDialog, SettingsTabList, SettingsTabPanels } from "./settings-page-parts";
 import { buildSettingsTabs, DEFAULT_SETTINGS_TAB, SETTINGS_TABS } from "./settings-tabs";
@@ -32,6 +34,7 @@ export default function AdminSettingsPage() {
 		previewImport,
 		isPreviewingImport,
 	} = useAdminSettings();
+	const { notice: resetNotice, acknowledge: acknowledgeResetNotice, isAcknowledging } = useAdminSettingsResetNotice();
 	const importInputRef = useRef<HTMLInputElement>(null);
 	const { tab } = useSearch({ from: "/admin/settings" });
 	const navigate = useNavigate({ from: "/admin/settings" });
@@ -139,6 +142,14 @@ export default function AdminSettingsPage() {
 					onRefresh={() => detach(refetch())}
 				/>
 			</AdminPageHeader>
+
+			{resetNotice && (
+				<SettingsResetNotice
+					notice={resetNotice}
+					isAcknowledging={isAcknowledging}
+					onAcknowledge={() => detach(acknowledgeResetNotice())}
+				/>
+			)}
 
 			<SettingsPreviewDialog
 				pending={pendingPreview}

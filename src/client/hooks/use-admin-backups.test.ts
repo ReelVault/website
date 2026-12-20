@@ -7,7 +7,7 @@ ensureDom();
 
 const { cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { BACKUP_UPLOAD_TIMEOUT_MS, useAdminBackups } = await import("@/client/hooks/use-admin-backups");
+const { BACKUP_UPLOAD_TIMEOUT_MS, backupUploadTimeoutMs, useAdminBackups } = await import("@/client/hooks/use-admin-backups");
 
 afterEach(cleanup);
 registerDomSuite(() => mock.restore());
@@ -49,5 +49,13 @@ describe("backup upload transport", () => {
 
 	test("uses a five-minute budget rather than the default request timeout", () => {
 		expect(BACKUP_UPLOAD_TIMEOUT_MS).toBe(300_000);
+	});
+});
+
+describe("backup upload timeout scaling", () => {
+	test("keeps the five-minute floor for small backups and grows for multi-gigabyte files", () => {
+		expect(backupUploadTimeoutMs(1024)).toBe(BACKUP_UPLOAD_TIMEOUT_MS);
+		expect(backupUploadTimeoutMs(2 * 1024 ** 3)).toBe(2048 * 1000);
+		expect(backupUploadTimeoutMs(16 * 1024 ** 3)).toBe(16384 * 1000);
 	});
 });

@@ -17,6 +17,7 @@ export interface ConfirmActionProps {
 	title: string;
 	description: ReactNode;
 	confirmLabel?: string;
+	confirmDisabled?: boolean | undefined;
 	onConfirm: () => unknown;
 	onError?: (error: unknown) => void;
 	className?: string;
@@ -30,6 +31,7 @@ export interface ConfirmActionContentProps {
 	title: string;
 	description: ReactNode;
 	confirmLabel?: string;
+	confirmDisabled?: boolean | undefined;
 	isPending: boolean;
 	onConfirm: () => void;
 }
@@ -44,6 +46,7 @@ export function ConfirmActionContent({
 	description,
 	confirmLabel = m.common_confirm(),
 	isPending,
+	confirmDisabled = false,
 	onConfirm,
 }: ConfirmActionContentProps) {
 	return (
@@ -54,7 +57,7 @@ export function ConfirmActionContent({
 			</AlertDialogHeader>
 			<AlertDialogFooter>
 				<AlertDialogCancel disabled={isPending}>{m.common_cancel()}</AlertDialogCancel>
-				<AlertDialogAction type="button" variant="destructive" disabled={isPending} onClick={onConfirm}>
+				<AlertDialogAction type="button" variant="destructive" disabled={isPending || confirmDisabled} onClick={onConfirm}>
 					{isPending && <Spinner data-icon="inline-start" aria-hidden="true" />}
 					{isPending && m.common_processing()}
 					{!isPending && confirmLabel}

@@ -2,6 +2,7 @@ import type { AdminUpdateUserProfile, AdminUserProfile, UpdateProfile } from "@r
 import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
 import { Key, Lock, Pencil, Trash2, Unlock } from "lucide-react";
 import { useState } from "react";
+import { useAdminDeleteProfilePreview } from "@/client/hooks/use-admin-delete-preview";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -19,6 +20,7 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { fieldErrorProps } from "@/utils/form-utils";
 import { formatDateTime } from "@/utils/format-utils";
+import { DeleteImpactSummary } from "../../components/delete-impact-summary";
 import { ProfilePreferencesEditor } from "./profile-preferences-editor";
 
 interface ProfileCardProps {
@@ -102,14 +104,21 @@ function ProfileCardHeader({
 	profile,
 	disabled,
 	onDelete,
+	deleteOpen,
+	onDeleteOpenChange,
+	previewQuery,
 	onTogglePreferences,
 }: {
 	profile: AdminUserProfile;
 	disabled: boolean;
 	onDelete: () => Promise<unknown>;
+	deleteOpen: boolean;
+	onDeleteOpenChange: (open: boolean) => void;
+	previewQuery: ReturnType<typeof useAdminDeleteProfilePreview>;
 	onTogglePreferences: () => void;
 }) {
 	const { hasCopied, copy } = useCopyToClipboard();
+	const canConfirm = previewQuery.data !== undefined && !previewQuery.isFetching && !previewQuery.isPending;
 
 	return (
 		<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -158,8 +167,21 @@ function ProfileCardHeader({
 						</Button>
 					}
 					title={m.user_delete_profile_confirm({ profileName: profile.name })}
-					description={m.admin_users_profile_delete_warning()}
+					description={
+						<>
+							<p>{m.admin_users_profile_delete_warning()}</p>
+							<DeleteImpactSummary
+								impact={previewQuery.data}
+								isLoading={previewQuery.isLoading || previewQuery.isPending}
+								error={previewQuery.error}
+								onRetry={() => detach(previewQuery.refetch())}
+							/>
+						</>
+					}
 					confirmLabel={m.admin_users_delete_profile()}
+					confirmDisabled={!canConfirm}
+					open={deleteOpen}
+					onOpenChange={onDeleteOpenChange}
 					onConfirm={onDelete}
 				/>
 			</div>
@@ -184,6 +206,8 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 	// react-doctor-disable-next-line react-doctor/no-derived-useState -- intentional initial state for form editing
 	const [form, setForm] = useState({ name: profile.name, pin: "", policyId: profile.policyId ?? null });
 	const [preferencesOpen, setPreferencesOpen] = useState(false);
+	const [deleteOpen, setDeleteOpen] = useState(false);
+	const previewQuery = useAdminDeleteProfilePreview(userId, deleteOpen ? profile.id : null);
 	const [pinTouched, setPinTouched] = useState(false);
 	const [fieldErrors, setFieldErrors] = useState<{ name?: string; pin?: string }>({});
 	const { name, pin, policyId } = form;
@@ -214,6 +238,9 @@ export function ProfileCard({ userId, profile, onSave, onDelete, disabled, isSav
 				profile={profile}
 				disabled={disabled}
 				onDelete={remove}
+				deleteOpen={deleteOpen}
+				onDeleteOpenChange={setDeleteOpen}
+				previewQuery={previewQuery}
 				onTogglePreferences={() => setPreferencesOpen((open) => !open)}
 			/>
 			<ProfileCardFields

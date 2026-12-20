@@ -22,6 +22,7 @@ export function ConfirmAction(props: ConfirmActionProps) {
 		title,
 		description,
 		confirmLabel,
+		confirmDisabled = false,
 		onConfirm,
 		onError,
 		className,
@@ -46,7 +47,7 @@ export function ConfirmAction(props: ConfirmActionProps) {
 	};
 
 	const handleConfirm = (): void => {
-		if (pendingRef.current) return;
+		if (pendingRef.current || confirmDisabled) return;
 		pendingRef.current = true;
 		// Set the flag synchronously, outside any transition: inside an async
 		// transition it only commits once the action settles, so the
@@ -93,6 +94,7 @@ export function ConfirmAction(props: ConfirmActionProps) {
 						description={description}
 						confirmLabel={confirmLabel}
 						isPending={isPending}
+						confirmDisabled={confirmDisabled}
 						onConfirm={handleConfirm}
 					/>
 				</Suspense>

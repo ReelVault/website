@@ -228,6 +228,7 @@ export default function AdminUsersPage() {
 
 			<DeleteUserDialog
 				userName={deleteTarget?.name ?? null}
+				userId={deleteTarget?.id ?? null}
 				isPending={updatingId === deleteTarget?.id || deletingId === deleteTarget?.id}
 				onOpenChange={(open) => {
 					if (!open) setDeleteTarget(null);

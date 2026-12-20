@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
-import type { PluginUiContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+import type { PluginSchemaFieldNode, PluginUiContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import type { ReactNode } from "react";
 import { detach } from "@/lib/detach";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
@@ -238,6 +238,54 @@ describe("schema runtime submit validation", () => {
 		});
 
 		await waitFor(() => expect(callMock).toHaveBeenCalledTimes(1));
+	});
+});
+
+describe("schema runtime text constraint validation", () => {
+	const submitAction = { type: "submit", path: "/fixture/submit" } as const;
+	type ConstrainedField = PluginSchemaFieldNode & {
+		minLength?: number;
+		maxLength?: number;
+		pattern?: { source: string; flags: string };
+	};
+	const codeField: ConstrainedField = {
+		type: "field",
+		name: "code",
+		input: "text",
+		label: "Code",
+		required: true,
+		minLength: 4,
+		maxLength: 8,
+		pattern: { source: "^[a-z]+$", flags: "" },
+	};
+	const constrained: PluginUiSchemaSurface = { body: [codeField] };
+
+	test("blocks submit until length and pattern guidance pass", () => {
+		const { result } = renderRuntime(constrained);
+
+		act(() => result.current.setField("code", "ab"));
+		act(() => {
+			fireAction(result.current, submitAction, result.current.scope);
+		});
+		expect(callMock).not.toHaveBeenCalled();
+		expect(result.current.fieldErrors.code).toContain("4");
+
+		act(() => result.current.setField("code", "ABCd"));
+		expect(result.current.fieldErrors.code).toContain("expected format");
+
+		act(() => result.current.setField("code", "abcdefghi"));
+		expect(result.current.fieldErrors.code).toContain("8");
+
+		act(() => {
+			fireAction(result.current, submitAction, result.current.scope);
+		});
+		expect(callMock).not.toHaveBeenCalled();
+
+		act(() => result.current.setField("code", "abcd"));
+		act(() => {
+			fireAction(result.current, submitAction, result.current.scope);
+		});
+		expect(callMock).toHaveBeenCalledTimes(1);
 	});
 });
 

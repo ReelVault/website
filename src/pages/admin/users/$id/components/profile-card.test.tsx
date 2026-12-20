@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import type { AdminUserProfile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
+import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
@@ -12,8 +13,22 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 
-function ConfirmActionStub({ trigger }: { trigger: ReactNode }) {
-	return <>{trigger}</>;
+function ConfirmActionStub({
+	trigger,
+	confirmDisabled,
+	description,
+}: {
+	trigger: ReactNode;
+	confirmDisabled?: boolean;
+	description?: ReactNode;
+}) {
+	return (
+		<>
+			<span data-testid="confirm-state">{confirmDisabled ? "disabled" : "ready"}</span>
+			{trigger}
+			{description}
+		</>
+	);
 }
 
 function ProfilePolicySelectStub({ value, onChange }: { value: string | null; onChange: (value: string | null) => void }) {
@@ -27,6 +42,28 @@ function ProfilePolicySelectStub({ value, onChange }: { value: string | null; on
 await mock.module("@/components/confirm-action", () => ({
 	ConfirmAction: ConfirmActionStub,
 }));
+interface PreviewState {
+	data: { dryRun: true; profiles: number; sessions: number; files: number; pluginRefusals: number } | undefined;
+	isLoading: boolean;
+	isPending: boolean;
+	isFetching: boolean;
+	error: Error | null;
+	refetch: () => Promise<unknown>;
+}
+
+let profilePreviewState: PreviewState = {
+	data: { dryRun: true, profiles: 1, sessions: 0, files: 1, pluginRefusals: 0 },
+	isLoading: false,
+	isPending: false,
+	isFetching: false,
+	error: null,
+	refetch: () => Promise.resolve(),
+};
+
+await mock.module("@/client/hooks/use-admin-delete-preview", () => ({
+	useAdminDeleteProfilePreview: () => profilePreviewState,
+}));
+
 await mock.module("@/pages/admin/users/$id/components/profile-preferences-editor", () => ({
 	ProfilePreferencesEditor: () => null,
 }));
@@ -48,6 +85,7 @@ const PROFILE: AdminUserProfile = {
 };
 
 afterEach(cleanup);
+
 registerDomSuite(() => mock.restore());
 
 function renderCard(onSave: (input: { profileId: string; body: unknown }) => Promise<unknown>) {
@@ -106,5 +144,34 @@ describe("admin profile card editing", () => {
 		expect(view.getByText("Enter a PIN code (4–8 digits).")).toBeTruthy();
 		expect(pin.getAttribute("aria-invalid")).toBe("true");
 		expect(onSave).not.toHaveBeenCalled();
+	});
+});
+
+describe("ProfileCard delete preview", () => {
+	test("shows the server dryRun counts before profile deletion", () => {
+		profilePreviewState = {
+			...profilePreviewState,
+			data: { dryRun: true, profiles: 1, sessions: 0, files: 3, pluginRefusals: 2 },
+		};
+		const view = renderCard(() => Promise.resolve());
+
+		expect(view.getByText(m.admin_users_delete_preview_title())).toBeTruthy();
+		expect(view.getByText("3")).toBeTruthy();
+		expect(view.getByText(m.admin_users_delete_preview_plugin_refusal_warning())).toBeTruthy();
+		expect(view.getByTestId("confirm-state").textContent).toBe("ready");
+	});
+
+	test("keeps profile deletion disabled until the preview loads", () => {
+		profilePreviewState = { ...profilePreviewState, data: undefined, isLoading: true, isPending: true };
+		const view = renderCard(() => Promise.resolve());
+
+		expect(view.getByText(m.admin_users_delete_preview_loading())).toBeTruthy();
+		expect(view.getByTestId("confirm-state").textContent).toBe("disabled");
+		profilePreviewState = {
+			...profilePreviewState,
+			isLoading: false,
+			isPending: false,
+			data: { dryRun: true, profiles: 1, sessions: 0, files: 0, pluginRefusals: 0 },
+		};
 	});
 });

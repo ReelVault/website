@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
+import { isRecord } from "@/utils/type-guards";
 import { evaluateCondition, resolveLabel, type SchemaScope } from "./binding";
 import { rangeFieldMessage } from "./schema-validation";
 
@@ -15,6 +16,24 @@ const INPUT_TYPE: Partial<Record<PluginSchemaFieldNode["input"], string>> = {
 	secret: "password",
 	date: "date",
 };
+
+interface SchemaFieldGuidance {
+	minLength?: number | undefined;
+	maxLength?: number | undefined;
+	pattern?: string | undefined;
+}
+
+/** Native HTML input guidance for the string-like inputs; a plugin route still validates the submitted value. */
+function fieldGuidance(node: PluginSchemaFieldNode): SchemaFieldGuidance {
+	if (node.input !== "text" && node.input !== "textarea" && node.input !== "secret") return {};
+	if (!isRecord(node)) return {};
+
+	return {
+		...(typeof node.minLength === "number" ? { minLength: node.minLength } : {}),
+		...(typeof node.maxLength === "number" ? { maxLength: node.maxLength } : {}),
+		...(isRecord(node.pattern) && typeof node.pattern.source === "string" ? { pattern: node.pattern.source } : {}),
+	};
+}
 
 interface SchemaFieldProps {
 	node: PluginSchemaFieldNode;
@@ -140,6 +159,7 @@ function StandardField({
 	onChange,
 }: FieldHeadingProps & Pick<SchemaFieldProps, "node" | "value" | "error" | "onChange"> & { placeholder?: string | undefined }) {
 	const type = INPUT_TYPE[node.input] ?? "text";
+	const guidance = fieldGuidance(node);
 	const errorId = htmlFor ? `${htmlFor}-error` : undefined;
 	const invalidProps = {
 		"aria-invalid": error ? true : undefined,
@@ -157,6 +177,7 @@ function StandardField({
 				value={asText(value)}
 				placeholder={placeholder}
 				rows={node.rows}
+				{...guidance}
 				onChange={(event) => onChange(event.target.value)}
 			/>
 		);
@@ -184,6 +205,7 @@ function StandardField({
 				type={type}
 				value={asText(value)}
 				placeholder={placeholder}
+				{...guidance}
 				onChange={(event) => onChange(event.target.value)}
 			/>
 		);

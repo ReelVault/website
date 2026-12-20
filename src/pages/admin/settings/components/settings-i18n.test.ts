@@ -44,6 +44,17 @@ describe("labels for the host allow-list, plugin role claims and local network t
 	});
 });
 
+describe("backup upload settings", () => {
+	test("label the upload cap and explain its default, range and streaming", () => {
+		expect(getSettingLabel("system.database.backupUploadEnabled")).toBe("Allow backup upload");
+		expect(getSettingLabel("system.database.backupUploadMaxBytes")).toBe("Maximum backup upload size (bytes)");
+		expect(getSettingDescription("system.database.backupUploadMaxBytes")).toContain("2147483648 (2 GiB)");
+		expect(getSettingDescription("system.database.backupUploadMaxBytes")).toContain("1048576 (1 MiB)");
+		expect(getSettingDescription("system.database.backupUploadMaxBytes")).toContain("17179869184 (16 GiB)");
+		expect(getSettingDescription("system.database.backupUploadMaxBytes")).toContain("stream straight to disk");
+	});
+});
+
 describe("unknown setting keys", () => {
 	test("use a translated generic label that names the raw server key", () => {
 		expect(getSettingLabel("future.featureThreshold")).toBe("Unrecognised setting (future.featureThreshold)");

@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { HeartPulse, Plus, RefreshCw, Upload, Wrench } from "lucide-react";
 import { type ChangeEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { useAdminBackups } from "@/client/hooks/use-admin-backups";
+import { useAdminRestoreResult } from "@/client/hooks/use-admin-restore-result";
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { StreamBlockDialog } from "@/components/stream-block-dialog";
@@ -13,24 +14,19 @@ import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { BackupTargetsSection } from "./components/backup-targets-section";
+import { BACKUP_UPLOAD_ENABLED_KEY, readBackupUploadSettings } from "./components/backup-upload-settings";
 import { DatabaseBackupCard } from "./components/database-backup-card";
 import { DatabaseMigrationsSection } from "./components/database-migrations-section";
 import { DatabaseStatsGrid } from "./components/database-stats-grid";
+import { DatabaseUploadControls } from "./components/database-upload-controls";
 import { RestorePreviewDialog } from "./components/restore-preview-dialog";
+import { RestoreResultNotice } from "./components/restore-result-notice";
 
 const SKELETON_KEYS = ["1", "2", "3"] as const;
 
 type BackupsState = ReturnType<typeof useAdminBackups>;
 type BackupsQuery = BackupsState["backupsQuery"];
 type IntegrityData = BackupsState["integrityMutation"]["data"];
-type AdminSettings = ReturnType<typeof useAdminSettings>["settings"];
-
-function hasBackupUploadEnabled(settings: AdminSettings): boolean {
-	return (settings ? Object.values(settings).flat() : []).some(
-		(item) => item.key === "system.database.backupUploadEnabled" && item.value === true,
-	);
-}
-
 function BackupsContent({
 	backupsQuery,
 	backups,
@@ -221,10 +217,11 @@ export default function AdminDatabasePage() {
 		integrityMutation,
 		optimizeMutation,
 	} = useAdminBackups();
-	const { settings } = useAdminSettings();
+	const { settings, updateSettings, isUpdating: isUpdatingSettings } = useAdminSettings();
+	const { notice: restoreResultNotice, acknowledge: acknowledgeRestoreResult, isAcknowledging } = useAdminRestoreResult();
 	const uploadInputRef = useRef<HTMLInputElement>(null);
 	const [previewFile, setPreviewFile] = useState<string | null>(null);
-	const uploadEnabled = hasBackupUploadEnabled(settings);
+	const { enabled: uploadEnabled, maxBytes: uploadMaxBytes } = readBackupUploadSettings(settings);
 	let backupsStatus: "loading" | "error" | "ready" = "ready";
 	if (backupsQuery.isLoading) backupsStatus = "loading";
 	else if (backupsQuery.isError && backupsQuery.data === undefined) backupsStatus = "error";
@@ -277,6 +274,13 @@ export default function AdminDatabasePage() {
 					toast.success(m.admin_database_restore_queued());
 				}}
 			/>
+			{restoreResultNotice && (
+				<RestoreResultNotice
+					notice={restoreResultNotice}
+					isAcknowledging={isAcknowledging}
+					onAcknowledge={() => detach(acknowledgeRestoreResult())}
+				/>
+			)}
 			<AdminPageHeader
 				title={m.admin_database_heading()}
 				actions={
@@ -299,7 +303,15 @@ export default function AdminDatabasePage() {
 				}
 			/>
 
-			{!uploadEnabled && <p className="text-muted-foreground text-xs">{m.admin_database_upload_disabled_hint()}</p>}
+			<DatabaseUploadControls
+				enabled={uploadEnabled}
+				maxBytes={uploadMaxBytes}
+				isUpdating={isUpdatingSettings}
+				onToggle={(enabled) => {
+					if (isUpdatingSettings) return;
+					detach(updateSettings({ [BACKUP_UPLOAD_ENABLED_KEY]: enabled }));
+				}}
+			/>
 
 			<DatabaseStatsGrid backups={backups} status={backupsStatus} />
 

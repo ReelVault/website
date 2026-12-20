@@ -12,6 +12,12 @@ overwriteGetLocale(() => "en");
 
 const { cleanup, fireEvent, render } = await import("@testing-library/react");
 
+type ConstrainedFieldNode = PluginSchemaFieldNode & {
+	minLength?: number;
+	maxLength?: number;
+	pattern?: { source: string; flags: string };
+};
+
 const SCOPE: SchemaScope = {
 	form: {},
 	data: {},
@@ -28,7 +34,7 @@ const SCOPE: SchemaScope = {
 const TITLE_LABEL = /Title/;
 const ENABLED_LABEL = /Enabled/;
 
-function renderField(node: PluginSchemaFieldNode, value: unknown = "") {
+function renderField(node: PluginSchemaFieldNode | ConstrainedFieldNode, value: unknown = "") {
 	return render(<SchemaField node={node} scope={SCOPE} value={value} onChange={() => undefined} />);
 }
 
@@ -72,6 +78,31 @@ describe("schema field labels", () => {
 
 		const toggle = view.getByRole("switch", { name: ENABLED_LABEL });
 		expect(toggle.getAttribute("aria-required")).toBe("true");
+	});
+});
+
+describe("schema field text guidance", () => {
+	const constraints = { minLength: 4, maxLength: 8, pattern: { source: "^[a-z]+$", flags: "" } };
+
+	test("text, textarea and secret inputs receive the declared length and pattern attributes", () => {
+		const text = renderField({ type: "field", name: "code", input: "text", label: "Code", ...constraints });
+		const textarea = renderField({ type: "field", name: "notes", input: "textarea", label: "Notes", ...constraints });
+		const secret = renderField({ type: "field", name: "token", input: "secret", label: "Token", ...constraints });
+
+		for (const control of [text.getByLabelText("Code"), textarea.getByLabelText("Notes"), secret.getByLabelText("Token")]) {
+			expect(control.getAttribute("minLength")).toBe("4");
+			expect(control.getAttribute("maxLength")).toBe("8");
+			expect(control.getAttribute("pattern")).toBe("^[a-z]+$");
+		}
+	});
+
+	test("fields without constraints keep no guidance attributes", () => {
+		const view = renderField({ type: "field", name: "plain", input: "text", label: "Plain" });
+		const control = view.getByLabelText("Plain");
+
+		expect(control.getAttribute("minLength")).toBeNull();
+		expect(control.getAttribute("maxLength")).toBeNull();
+		expect(control.getAttribute("pattern")).toBeNull();
 	});
 });
 

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { readSetupLanEndpoints } from "../local-api";
 import { setupQueryOptions } from "./use-viewer";
 
 /** Setup state is its own cache entry — never a second status request. */
@@ -18,6 +19,8 @@ export function useSetupStatus() {
 
 export function useIsSetupRequired() {
 	const status = useSetupStatus();
+	const lanEndpoints = readSetupLanEndpoints(status.data);
+	const legacyAddresses = status.data?.lanAddresses ?? [];
 
 	return {
 		isLoading: status.isLoading,
@@ -28,7 +31,8 @@ export function useIsSetupRequired() {
 		// the token step, even during the initial fetch.
 		tokenRequired: status.data?.tokenRequired ?? false,
 		// Present only while setup is required and no public URL is set; empty otherwise.
-		lanAddresses: status.data?.lanAddresses ?? [],
+		lanEndpoints,
+		lanAddresses: lanEndpoints.length > 0 ? lanEndpoints.map((endpoint) => endpoint.url) : legacyAddresses,
 		discoveryEnabled: status.data?.discoveryEnabled ?? false,
 		isReady: status.data?.required === false,
 		refetch: status.refetch,

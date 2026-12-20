@@ -2,6 +2,7 @@ import type { PluginGrantView } from "@reelvault/sdk/client";
 import { ERROR_CODES } from "@reelvault/sdk/common";
 import { ExternalLink, Info, ShieldAlert } from "lucide-react";
 import { useAdminPluginGrant } from "@/client/hooks/use-admin-plugin-grant";
+import { type PluginGrantScopeFact, readPluginGrantScope } from "@/client/local-api";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -41,9 +42,78 @@ function hashLabel(grant: PluginGrantView): string {
 	return grant.grant.permissionsHash === grant.currentHash ? m.admin_plugins_grant_hash_match() : m.admin_plugins_grant_hash_mismatch();
 }
 
+function scopeText(values: readonly string[], empty: string): string {
+	return values.length > 0 ? values.join(", ") : empty;
+}
+
+function PluginGrantScopeDetails({ scope }: { scope: PluginGrantScopeFact }) {
+	const none = m.common_none_lowercase();
+	const groups = [
+		{ key: "hosts", label: m.admin_plugins_scope_hosts(), value: scopeText(scope.hosts, none) },
+		{
+			key: "quotas",
+			label: m.admin_plugins_scope_quotas(),
+			value: scopeText(
+				Object.entries(scope.quotas).map(([key, value]) => `${key}: ${value}`),
+				none,
+			),
+		},
+		{
+			key: "routes",
+			label: m.admin_plugins_scope_routes(),
+			value: scopeText(
+				scope.routes.map((route) => `${route.method} ${route.path} (${route.access})`),
+				none,
+			),
+		},
+		{
+			key: "providers",
+			label: m.admin_plugins_scope_providers(),
+			value: scopeText(
+				scope.providers.map((provider) => `${provider.id} (${provider.kind})`),
+				none,
+			),
+		},
+		{
+			key: "operations",
+			label: m.admin_plugins_scope_operations(),
+			value: scopeText(
+				scope.operations.map(
+					(operation) => `${operation.id} (${operation.phase}${operation.priority === undefined ? "" : `, ${operation.priority}`})`,
+				),
+				none,
+			),
+		},
+		{
+			key: "csp",
+			label: m.admin_plugins_scope_csp(),
+			value: scopeText(
+				Object.entries(scope.csp).map(([directive, values]) => `${directive}: ${values.length > 0 ? values.join(" ") : "—"}`),
+				none,
+			),
+		},
+	];
+
+	return (
+		<div className="flex flex-col gap-2">
+			<h4 className="text-sm font-medium">{m.admin_plugins_grant_scope_title()}</h4>
+			<p className="text-muted-foreground text-xs">{m.admin_plugins_grant_scope_description()}</p>
+			<dl className="grid gap-2 sm:grid-cols-2">
+				{groups.map((group) => (
+					<div key={group.key} className="bg-muted/40 flex flex-col gap-0.5 rounded-lg px-3 py-2 text-xs">
+						<dt className="text-muted-foreground">{group.label}</dt>
+						<dd className="font-mono break-words">{group.value}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	);
+}
+
 /** Server-owned consent state for one installed plugin. The UI never decides what a capability permits. */
 export function PluginGrantPanel({ pluginId, errorCode }: { pluginId: string; errorCode?: string | undefined }) {
 	const { grantQuery, grant, approve, revoke, isApproving, isRevoking } = useAdminPluginGrant(pluginId);
+	const scope = readPluginGrantScope(grant);
 
 	return (
 		<Card>
@@ -125,6 +195,8 @@ export function PluginGrantPanel({ pluginId, errorCode }: { pluginId: string; er
 								<ExternalLink aria-hidden="true" className="size-3" />
 							</a>
 						</div>
+
+						{scope && <PluginGrantScopeDetails scope={scope} />}
 
 						{grant.permissions.length > 0 && (
 							<div className="flex flex-col gap-2">

@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import type { PluginGrantView } from "@reelvault/sdk/common";
+import type { PluginGrantScopeFact } from "@/client/local-api";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -76,7 +77,39 @@ afterAll(() => {
 	unregisterDom();
 });
 
+type ScopedGrantFixture = PluginGrantView & { scope?: PluginGrantScopeFact };
+
 describe("plugin grant panel", () => {
+	test("does not render a scope section when the server does not send scope", () => {
+		const view = render(<PluginGrantPanel pluginId={baseGrant.pluginId} />);
+
+		expect(view.queryByText("Declared scope")).toBeNull();
+	});
+
+	test("renders every scope declaration the server exposes", () => {
+		const scoped: ScopedGrantFixture = {
+			...baseGrant,
+			scope: {
+				hosts: ["api.example.com"],
+				quotas: { httpRequestsPerMinute: 30 },
+				routes: [{ method: "GET", path: "/search", access: "user" }],
+				providers: [{ id: "tmdb", kind: "metadata" }],
+				operations: [{ id: "search.query", phase: "around", priority: 10 }],
+				csp: { "img-src": ["https://cdn.example.com"] },
+			},
+		};
+		state.grant = scoped;
+		const view = render(<PluginGrantPanel pluginId={baseGrant.pluginId} />);
+
+		expect(view.getByText("Declared scope")).toBeTruthy();
+		expect(view.getByText("api.example.com")).toBeTruthy();
+		expect(view.getByText("httpRequestsPerMinute: 30")).toBeTruthy();
+		expect(view.getByText("GET /search (user)")).toBeTruthy();
+		expect(view.getByText("tmdb (metadata)")).toBeTruthy();
+		expect(view.getByText("search.query (around, 10)")).toBeTruthy();
+		expect(view.getByText("img-src: https://cdn.example.com")).toBeTruthy();
+	});
+
 	test("shows human-readable capabilities, permission reasons and the capability reference", () => {
 		const view = render(<PluginGrantPanel pluginId={baseGrant.pluginId} errorCode="plugin.consent_required" />);
 

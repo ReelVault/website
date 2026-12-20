@@ -103,6 +103,10 @@ export const SYSTEM_TRANSLATIONS: Record<string, SettingTranslation> = {
 		label: () => m.admin_settings_backup_upload_enabled(),
 		description: () => m.admin_settings_backup_upload_enabled_description(),
 	},
+	"system.database.backupUploadMaxBytes": {
+		label: () => m.admin_settings_backup_upload_max_bytes(),
+		description: () => m.admin_settings_backup_upload_max_bytes_description(),
+	},
 	"system.database.backupRetentionCount": {
 		label: () => m.admin_settings_backup_retention_count(),
 		description: () => m.admin_settings_backup_retention_count_description(),

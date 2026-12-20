@@ -124,6 +124,31 @@ describe("ConfirmAction", () => {
 		expect(onConfirm).toHaveBeenCalledTimes(1);
 	});
 
+	test("confirmDisabled keeps the confirm action disabled and never calls onConfirm", async () => {
+		const onConfirm = mock(() => undefined);
+		const view = render(
+			<ConfirmAction
+				trigger={<button type="button">Delete thing</button>}
+				title="Delete thing?"
+				description="Sure?"
+				confirmLabel="Delete"
+				confirmDisabled
+				onConfirm={onConfirm}
+			/>,
+		);
+
+		fireEvent.click(view.getByRole("button", { name: "Delete thing" }));
+		const scope = within(view.baseElement);
+
+		await act(async () => {
+			const dialog = await scope.findByRole("alertdialog");
+			const confirm = within(dialog).getByRole<HTMLButtonElement>("button", { name: "Delete" });
+			expect(confirm.disabled).toBe(true);
+			fireEvent.click(confirm);
+		});
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
 	test("a failing confirm reports through onError, stays open, and clears pending", async () => {
 		const failure = new Error("boom");
 		const onConfirm = mock(() => Promise.reject(failure));

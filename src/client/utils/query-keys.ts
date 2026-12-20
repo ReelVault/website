@@ -76,6 +76,7 @@ export const searchKeys = {
 export const adminSettingsKeys = {
 	all: ["admin", "settings"] as const,
 	list: () => [...adminSettingsKeys.all, "list"] as const,
+	resetNotice: () => [...adminSettingsKeys.all, "reset-notice"] as const,
 };
 
 export const libraryKeys = {
@@ -309,6 +310,9 @@ export const adminKeys = {
 	user: (userId: string) => [...adminKeys.userPrefix(userId)] as const,
 	userSessions: (userId: string) => [...adminKeys.userPrefix(userId), "sessions"] as const,
 	userFull: (userId?: string) => [...adminKeys.userPrefix(userId), "full"] as const,
+	deleteUserPreview: (userId: string) => [...adminKeys.userPrefix(userId), "delete-preview"] as const,
+	deleteProfilePreview: (userId: string, profileId: string) =>
+		[...adminKeys.userPrefix(userId), "profiles", profileId, "delete-preview"] as const,
 	plugins: () => [...adminKeys.all, "plugins"] as const,
 	pluginGrant: (pluginId: string) => [...adminKeys.all, "plugin-grant", pluginId] as const,
 	pluginContributionsAll: () => [...adminKeys.all, "plugin-contributions"] as const,
@@ -389,6 +393,7 @@ export const adminKeys = {
 	liveActivity: () => [...adminKeys.all, "live-activity"] as const,
 	endedLiveSessions: () => [...adminKeys.all, "live-activity", "ended"] as const,
 	backups: () => [...adminKeys.all, "database", "backups"] as const,
+	databaseRestoreResult: () => [...adminKeys.all, "database", "restore-result"] as const,
 	backupTargets: () => [...adminKeys.all, "backups", "targets"] as const,
 	databaseMigrations: () => [...adminKeys.all, "database", "migrations"] as const,
 	metadataProviders: () => [...adminKeys.all, "metadata-providers"] as const,

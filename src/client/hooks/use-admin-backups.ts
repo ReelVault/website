@@ -22,6 +22,13 @@ export type ConfirmedRestoreRequest = AdminDatabaseRestoreRequest & Partial<Main
 /** Backup files can be large over LAN/WAN, so upload gets a longer budget than a normal request. */
 export const BACKUP_UPLOAD_TIMEOUT_MS = 5 * 60_000;
 
+/** Allows at least 1 MiB/s on top of the five-minute floor for multi-gigabyte backups. */
+export function backupUploadTimeoutMs(fileSize: number): number {
+	const size = Number.isFinite(fileSize) && fileSize > 0 ? fileSize : 0;
+
+	return Math.max(BACKUP_UPLOAD_TIMEOUT_MS, Math.ceil(size / (1024 * 1024)) * 1000);
+}
+
 export function useAdminBackups() {
 	const queryClient = useQueryClient();
 	const [restoreBlock, setRestoreBlock] = useState<RestoreStreamBlock | null>(null);
@@ -50,7 +57,7 @@ export function useAdminBackups() {
 			uploadCancelledRef.current = false;
 			return reelvault.admin.database
 				.uploadBackup(file, {
-					timeoutMs: BACKUP_UPLOAD_TIMEOUT_MS,
+					timeoutMs: backupUploadTimeoutMs(file.size),
 					signal: controller.signal,
 				})
 				.finally(() => {
