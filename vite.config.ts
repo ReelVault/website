@@ -168,7 +168,7 @@ function assertNoIndexArtifacts(): Plugin {
 	};
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
 	const releaseBuild = process.env[RELEASE_BUILD_ENV] === "1";
 	// Release builds ignore local .env files; only the CI environment supplies public values.
 	const env = loadEnv(mode, releaseBuild ? false : process.cwd(), "");
@@ -206,7 +206,10 @@ export default defineConfig(({ mode }) => {
 				// catalog (both locales) into one shared chunk that the entry preloads.
 				// Per-key modules let the bundler place each key with its users. Static
 				// imports only, so there is no dynamic-import waterfall.
-				outputStructure: "message-modules",
+				// Dev serves unbundled files, where one module per key means thousands of
+				// requests per page load; locale-modules keeps dev boot fast while builds
+				// keep per-key placement.
+				outputStructure: command === "serve" ? "locale-modules" : "message-modules",
 			}),
 			// Offline / repeat-load app shell. Precache only the HTML and static icons;
 			// the content-hashed JS/CSS chunks are cached at runtime as they are
