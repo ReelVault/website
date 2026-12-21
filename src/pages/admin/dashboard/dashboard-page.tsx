@@ -1,16 +1,31 @@
+import { lazy, Suspense } from "react";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppErrorState } from "@/components/app-states";
+import { LazyRender } from "@/components/lazy-render";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { DashboardAuditFeed } from "./components/dashboard-audit-feed";
-import { DashboardErrorLogs } from "./components/dashboard-error-logs";
 import { DashboardHeader } from "./components/dashboard-header";
 import { DashboardKpiStats } from "./components/dashboard-kpi-stats";
 import { DashboardServerResources } from "./components/dashboard-server-resources";
 import { DashboardStorageBreakdown } from "./components/dashboard-storage-breakdown";
-import { DashboardWorkerQueue } from "./components/dashboard-worker-queue";
+
+const DashboardWorkerQueue = lazy(async () => {
+	const mod = await import("./components/dashboard-worker-queue");
+
+	return { default: mod.DashboardWorkerQueue };
+});
+const DashboardAuditFeed = lazy(async () => {
+	const mod = await import("./components/dashboard-audit-feed");
+
+	return { default: mod.DashboardAuditFeed };
+});
+const DashboardErrorLogs = lazy(async () => {
+	const mod = await import("./components/dashboard-error-logs");
+
+	return { default: mod.DashboardErrorLogs };
+});
 
 const KPI_SKELETON_KEYS = ["one", "two", "three", "four"] as const;
 
@@ -103,11 +118,21 @@ export default function AdminDashboardPage() {
 				<DashboardStorageGate />
 			</div>
 
-			<div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
-				<DashboardWorkerQueue />
-				<DashboardAuditFeed />
-				<DashboardErrorLogs />
-			</div>
+			<LazyRender minHeight={320} rootMargin="400px 0px" className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+				{() => (
+					<>
+						<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+							<DashboardWorkerQueue />
+						</Suspense>
+						<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+							<DashboardAuditFeed />
+						</Suspense>
+						<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+							<DashboardErrorLogs />
+						</Suspense>
+					</>
+				)}
+			</LazyRender>
 		</div>
 	);
 }

@@ -52,8 +52,8 @@ let preferencesPending = false;
 let preferencesFailure: Error | null = null;
 let refetchCalls = 0;
 
-const profilesModule = await import("@/client/hooks/use-profiles");
-await mock.module("@/client/hooks/use-profiles", () => ({
+const profilesModule = await import("@/client/hooks/use-profile-preferences");
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	...profilesModule,
 	useProfilePreferences: () => ({
 		preferences: preferencesPending || preferencesFailure ? undefined : serverPreferences,

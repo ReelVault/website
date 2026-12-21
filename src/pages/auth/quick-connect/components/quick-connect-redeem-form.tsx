@@ -1,4 +1,4 @@
-import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common";
+import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common/quick-connect";
 import { ArrowRight, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";

@@ -35,8 +35,10 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useCopyProfilePreferences, useProfilePreferences, useResetProfilePreferences, useSwitchProfile, writeProfilePreferencesPatch } =
-	await import("@/client/hooks/use-profiles");
+const { useCopyProfilePreferences, useProfilePreferences, useResetProfilePreferences, writeProfilePreferencesPatch } = await import(
+	"@/client/hooks/use-profile-preferences"
+);
+const { useSwitchProfile } = await import("@/client/hooks/use-profiles");
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];
 const originalSwitch = reelvault.profiles.switch.bind(reelvault.profiles);

@@ -1,20 +1,74 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { Menu } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { RealtimeStatusIndicator } from "@/components/realtime-status-indicator";
+import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { Logo } from "../logo";
-import { NavbarBottomBar } from "./navbar-bottom-bar";
 import { NavbarDownloadsIndicator } from "./navbar-downloads-indicator";
-import { NavbarLibraryMenu } from "./navbar-library-menu";
 import { NAVBAR_ACTIVE_CLASS, PRIMARY_MOBILE_LINK_COUNT } from "./navbar-links";
-import { NavbarLocaleSwitcher } from "./navbar-locale-switcher";
-import { NavbarMobileSheet } from "./navbar-mobile-sheet";
-import { NavbarNotifications } from "./navbar-notifications";
-import { NavbarProfile } from "./navbar-profile";
+import { setNavbarMobileMenuOpen, useNavbarMobileMenu } from "./navbar-mobile-menu-store";
 import { NavbarSearchGroup } from "./navbar-search-group";
-import { useNavbarEntries } from "./use-navbar-entries";
+import { type NavbarEntry, useNavbarEntries } from "./use-navbar-entries";
+
+// Breakpoint-only and interaction-only surfaces live in their own chunks: a
+// phone never downloads the desktop menus, and the mobile sheet loads on open.
+const NavbarBottomBar = lazy(async () => {
+	const mod = await import("./navbar-bottom-bar");
+
+	return { default: mod.NavbarBottomBar };
+});
+const NavbarLibraryMenu = lazy(async () => {
+	const mod = await import("./navbar-library-menu");
+
+	return { default: mod.NavbarLibraryMenu };
+});
+const NavbarLocaleSwitcher = lazy(async () => {
+	const mod = await import("./navbar-locale-switcher");
+
+	return { default: mod.NavbarLocaleSwitcher };
+});
+const NavbarMobileSheet = lazy(async () => {
+	const mod = await import("./navbar-mobile-sheet");
+
+	return { default: mod.NavbarMobileSheet };
+});
+const NavbarNotifications = lazy(async () => {
+	const mod = await import("./navbar-notifications");
+
+	return { default: mod.NavbarNotifications };
+});
+const NavbarProfile = lazy(async () => {
+	const mod = await import("./navbar-profile");
+
+	return { default: mod.NavbarProfile };
+});
+
+function MobileSheetMenu({ entries }: { entries: NavbarEntry[] }) {
+	const open = useNavbarMobileMenu();
+
+	return (
+		<>
+			<Button
+				variant="ghost"
+				size="icon-lg"
+				aria-label={m.components_navbar_open_mobile_menu()}
+				className="xl:hidden"
+				onClick={() => setNavbarMobileMenuOpen(true)}
+			>
+				<Menu data-icon="inline-start" aria-hidden="true" />
+			</Button>
+			{open && (
+				<Suspense fallback={null}>
+					<NavbarMobileSheet entries={entries} />
+				</Suspense>
+			)}
+		</>
+	);
+}
 
 export function AppNavbar() {
 	// Entries are pathname-free data computed once here; each surface's Links
@@ -62,7 +116,11 @@ export function AppNavbar() {
 						</div>
 					)}
 
-					{isXl && <NavbarLibraryMenu entries={allEntries} />}
+					{isXl && (
+						<Suspense fallback={null}>
+							<NavbarLibraryMenu entries={allEntries} />
+						</Suspense>
+					)}
 
 					<div className="ml-auto flex items-center gap-2">
 						<RealtimeStatusIndicator />
@@ -71,22 +129,36 @@ export function AppNavbar() {
 
 						<NavbarDownloadsIndicator />
 
-						<NavbarNotifications />
+						<Suspense fallback={null}>
+							<NavbarNotifications />
+						</Suspense>
 
-						{isXl && <NavbarLocaleSwitcher />}
+						{isXl && (
+							<Suspense fallback={null}>
+								<NavbarLocaleSwitcher />
+							</Suspense>
+						)}
 
-						<div className="hidden xl:block">
-							<NavbarProfile />
-						</div>
+						{isXl && (
+							<div className="hidden xl:block">
+								<Suspense fallback={null}>
+									<NavbarProfile />
+								</Suspense>
+							</div>
+						)}
 
-						{!isXl && <NavbarMobileSheet entries={allEntries} />}
+						{!isXl && <MobileSheetMenu entries={allEntries} />}
 					</div>
 				</div>
 				<DecorAnchor name="navbar" />
 			</nav>
 			{/* Bottom navigation bar (below md). Outside <nav>: its backdrop-filter would make the bar
 		    position against the navbar instead of the viewport. */}
-			<NavbarBottomBar links={core.slice(0, PRIMARY_MOBILE_LINK_COUNT)} />
+			{!isMdUp && (
+				<Suspense fallback={null}>
+					<NavbarBottomBar links={core.slice(0, PRIMARY_MOBILE_LINK_COUNT)} />
+				</Suspense>
+			)}
 		</>
 	);
 }

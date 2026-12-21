@@ -3,7 +3,7 @@ import {
 	formatQuickConnectCode,
 	isCompleteQuickConnectCode,
 	parseQuickConnectPayload,
-} from "@reelvault/sdk/common";
+} from "@reelvault/sdk/common/quick-connect";
 import { ensureUrlCanParse } from "@/utils/compat";
 
 /** `pair`: a signed-out screen's code, approved on a signed-in device. `redeem`: a login for a second device (the voucher). */

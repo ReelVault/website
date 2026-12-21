@@ -58,8 +58,8 @@ await mock.module("@/client/hooks/use-libraries", () => ({
 	useLibrariesQuery: () => ({ data: librariesPending ? undefined : { data: [] }, isPending: librariesPending }),
 }));
 
-const profileHooks = await import("@/client/hooks/use-profiles");
-await mock.module("@/client/hooks/use-profiles", () => ({
+const profileHooks = await import("@/client/hooks/use-profile-preferences");
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	...profileHooks,
 	useHiddenPages: () => new Set<string>(),
 }));

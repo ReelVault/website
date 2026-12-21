@@ -1,5 +1,5 @@
 import { useReceivedNotificationTypes } from "@/client/hooks/use-notifications";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";

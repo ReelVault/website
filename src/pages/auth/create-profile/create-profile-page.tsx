@@ -1,4 +1,4 @@
-import { isValidProfilePin } from "@reelvault/sdk/common";
+import { isValidProfilePin } from "@reelvault/sdk/common/profile.constants";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";

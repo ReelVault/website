@@ -22,10 +22,14 @@ export async function fetchAllPages<T>(fetchPage: (page: number) => Promise<Page
 	if (first.totalPages <= 1) return first;
 
 	const data = [...first.data];
-	for (let page = 2; page <= first.totalPages; page++) {
+	const readRemainingPages = async (page: number): Promise<void> => {
+		if (page > first.totalPages) return;
+
 		const next = await fetchPage(page);
 		data.push(...next.data);
-	}
+		await readRemainingPages(page + 1);
+	};
+	await readRemainingPages(2);
 
 	return { ...first, data, page: 1, limit: data.length, totalPages: data.length > 0 ? 1 : 0 };
 }

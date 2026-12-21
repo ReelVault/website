@@ -8,23 +8,33 @@ import { detach } from "@/lib/detach";
 import { AdminBackLink, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { ArtworkPageType } from "@/types/search-params";
-import { MetadataArtworkSection } from "./_components/metadata-artwork-section";
 import { MetadataBasicInfoSection } from "./_components/metadata-basic-info-section";
 import { MetadataEditorSkeleton } from "./_components/metadata-editor-skeleton";
 import { MetadataHero } from "./_components/metadata-hero";
 import { MetadataOverviewSection } from "./_components/metadata-overview-section";
-import { MetadataProvidersSection } from "./_components/metadata-providers-section";
-import { MetadataRatingsSection } from "./_components/metadata-ratings-section";
-import { MetadataTaxonomySection } from "./_components/metadata-taxonomy-section";
-import { MetadataTechnicalSection } from "./_components/metadata-technical-section";
 import { useMetadataForm } from "./_components/use-metadata-form";
 
 // Below-the-fold, query-carrying sections — deferred until scrolled near.
+const MetadataArtworkSection = lazy(async () => ({
+	default: (await import("./_components/metadata-artwork-section")).MetadataArtworkSection,
+}));
 const MetadataMediaFilesSection = lazy(async () => ({
 	default: (await import("./_components/metadata-media-files-section")).MetadataMediaFilesSection,
 }));
 const MetadataPeopleSection = lazy(async () => ({
 	default: (await import("./_components/metadata-people-section")).MetadataPeopleSection,
+}));
+const MetadataProvidersSection = lazy(async () => ({
+	default: (await import("./_components/metadata-providers-section")).MetadataProvidersSection,
+}));
+const MetadataRatingsSection = lazy(async () => ({
+	default: (await import("./_components/metadata-ratings-section")).MetadataRatingsSection,
+}));
+const MetadataTaxonomySection = lazy(async () => ({
+	default: (await import("./_components/metadata-taxonomy-section")).MetadataTaxonomySection,
+}));
+const MetadataTechnicalSection = lazy(async () => ({
+	default: (await import("./_components/metadata-technical-section")).MetadataTechnicalSection,
 }));
 
 type MetadataEditorController = ReturnType<typeof useAdminMetadataEditor>;
@@ -128,24 +138,46 @@ function MetadataEditorContent({
 						isLocked={lockedFields.includes("overview")}
 						onToggleLock={toggleFieldLock}
 					/>
-					<MetadataProvidersSection metadata={metadata} onOpenIdentify={openIdentifyPage} />
-					<MetadataRatingsSection metadata={metadata} />
-					<MetadataTaxonomySection metadata={metadata} lockedFields={lockedFields} onToggleLock={toggleFieldLock} />
+					<LazyRender minHeight={460} rootMargin="400px 0px" className="flex flex-col gap-6">
+						{() => (
+							<>
+								<Suspense fallback={<Skeleton className="h-40" />}>
+									<MetadataProvidersSection metadata={metadata} onOpenIdentify={openIdentifyPage} />
+								</Suspense>
+								<Suspense fallback={<Skeleton className="h-40" />}>
+									<MetadataRatingsSection metadata={metadata} />
+								</Suspense>
+								<Suspense fallback={<Skeleton className="h-40" />}>
+									<MetadataTaxonomySection metadata={metadata} lockedFields={lockedFields} onToggleLock={toggleFieldLock} />
+								</Suspense>
+							</>
+						)}
+					</LazyRender>
 					<Suspense fallback={<Skeleton className="h-40" />}>
 						<LazyRender>{() => <MetadataPeopleSection metadata={metadata} />}</LazyRender>
 					</Suspense>
 				</div>
 
 				<div className="flex flex-col gap-6">
-					<MetadataTechnicalSection metadata={metadata} />
-					<MetadataArtworkSection
-						metadata={metadata}
-						lockedFields={lockedFields}
-						onToggleLock={toggleFieldLock}
-						onOpenPage={openArtworkPage}
-						onRemoveImage={(imageId) => deleteImageMutation.mutateAsync(imageId)}
-						isDeletingImage={deleteImageMutation.isPending}
-					/>
+					<LazyRender minHeight={420} rootMargin="400px 0px" className="flex flex-col gap-6">
+						{() => (
+							<>
+								<Suspense fallback={<Skeleton className="h-48" />}>
+									<MetadataTechnicalSection metadata={metadata} />
+								</Suspense>
+								<Suspense fallback={<Skeleton className="h-48" />}>
+									<MetadataArtworkSection
+										metadata={metadata}
+										lockedFields={lockedFields}
+										onToggleLock={toggleFieldLock}
+										onOpenPage={openArtworkPage}
+										onRemoveImage={(imageId) => deleteImageMutation.mutateAsync(imageId)}
+										isDeletingImage={deleteImageMutation.isPending}
+									/>
+								</Suspense>
+							</>
+						)}
+					</LazyRender>
 				</div>
 			</div>
 

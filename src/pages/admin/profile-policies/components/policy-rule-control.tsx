@@ -1,5 +1,5 @@
 import type { ContentRatingCatalog, ProfilePolicyRuleDefinition, ProfilePolicyRuleValue } from "@reelvault/sdk";
-import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common/profile-policy.constants";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";

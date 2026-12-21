@@ -1,6 +1,6 @@
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { DashboardRowPreferences } from "@/components/profile-preferences/dashboard-row-preferences";
 import { DetailsViewPreferences } from "@/components/profile-preferences/details-view-preferences";

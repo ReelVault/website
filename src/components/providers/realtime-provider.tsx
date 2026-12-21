@@ -149,7 +149,7 @@ function MaintenanceProgressGate() {
 	);
 }
 
-export function RealtimeProvider({ children }: { children: ReactNode }) {
+export function RealtimeProvider({ children }: { children?: ReactNode }) {
 	const queryClient = useQueryClient();
 
 	const pendingInvalidations = useRef(new Map<string, QueryKey>());

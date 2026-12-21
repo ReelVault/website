@@ -1,5 +1,5 @@
 import { useAdminSettings } from "@/client/hooks/use-admin-settings";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";

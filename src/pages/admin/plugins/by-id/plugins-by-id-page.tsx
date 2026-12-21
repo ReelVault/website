@@ -1,15 +1,16 @@
-import type { PluginConfigExport } from "@reelvault/sdk";
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import type { PluginAdminStatus, PluginConfigExport } from "@reelvault/sdk";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { Link, useParams } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
-import { type ChangeEvent, useRef, useState } from "react";
+import { type ChangeEvent, lazy, Suspense, useRef, useState } from "react";
 import { useAdminPluginConfig } from "@/client/hooks/use-admin-plugin-config";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
+import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
@@ -24,13 +25,32 @@ import { actionReason } from "@/utils/action-utils";
 import { saveBlobAsDownload } from "@/utils/download-response";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
-import { PluginContributionsPanel } from "../components/plugin-contributions-panel";
-import { PluginGrantPanel } from "../components/plugin-grant-panel";
-import { PluginOperationsPanel } from "../components/plugin-operations-panel";
 import { validatePluginConfigFields } from "./components/plugin-config-validation";
 import { PluginEmptyConfig } from "./components/plugin-empty-config";
 import { PluginFieldRenderer } from "./components/plugin-field-renderer";
-import { PluginUiSwitches } from "./components/plugin-ui-switches";
+
+// Below-the-fold plugin panels are separate chunks: each pulls its own queries
+// and tables, so the config form paints without downloading them up front.
+const PluginContributionsPanel = lazy(async () => {
+	const mod = await import("../components/plugin-contributions-panel");
+
+	return { default: mod.PluginContributionsPanel };
+});
+const PluginGrantPanel = lazy(async () => {
+	const mod = await import("../components/plugin-grant-panel");
+
+	return { default: mod.PluginGrantPanel };
+});
+const PluginOperationsPanel = lazy(async () => {
+	const mod = await import("../components/plugin-operations-panel");
+
+	return { default: mod.PluginOperationsPanel };
+});
+const PluginUiSwitches = lazy(async () => {
+	const mod = await import("./components/plugin-ui-switches");
+
+	return { default: mod.PluginUiSwitches };
+});
 
 /** A file this page may import: the export format, version 1, with its values object. */
 function isPluginConfigExport(value: unknown): value is PluginConfigExport {
@@ -82,6 +102,115 @@ async function readConfigFile(file: File): Promise<PluginConfigExport | null> {
 	}
 }
 
+interface PluginConfigHeaderProps {
+	configId: string;
+	isImporting: boolean;
+	isReloading: boolean;
+	onExport: () => Promise<void>;
+	onImportFile: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
+	onReload: (pluginId: string) => Promise<unknown>;
+	pluginName: string;
+	status: PluginAdminStatus | undefined;
+}
+
+function PluginConfigHeader({
+	configId,
+	isImporting,
+	isReloading,
+	onExport,
+	onImportFile,
+	onReload,
+	pluginName,
+	status,
+}: PluginConfigHeaderProps) {
+	const importInput = useRef<HTMLInputElement>(null);
+	const edit = status?.actions?.edit;
+	const manage = status?.actions?.manage;
+
+	return (
+		<AdminPageHeader
+			title={m.admin_plugins_settings_for({ name: pluginName })}
+			actions={
+				<div className="flex flex-wrap items-center gap-2">
+					<Button variant="outline" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
+						<ArrowLeft className="size-3.5" />
+						{m.admin_plugins_back_to_list()}
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={!actionAllowed(edit)}
+						title={actionReason(edit)}
+						onClick={() => detach(onExport())}
+					>
+						<Download className="size-3.5" />
+						{m.admin_plugins_config_export()}
+					</Button>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						disabled={isImporting || !actionAllowed(edit)}
+						title={actionReason(edit)}
+						onClick={() => importInput.current?.click()}
+					>
+						<Upload className="size-3.5" />
+						{m.admin_plugins_config_import()}
+					</Button>
+					<input
+						ref={importInput}
+						type="file"
+						accept="application/json,.json"
+						aria-label={m.admin_plugins_config_import()}
+						className="sr-only"
+						onChange={(event) => detach(onImportFile(event))}
+					/>
+					<Button
+						tone="muted"
+						variant="ghost"
+						size="sm"
+						disabled={isReloading || !actionAllowed(manage)}
+						title={actionReason(manage)}
+						onClick={() => detach(() => onReload(configId))}
+					>
+						<RefreshCw className={cn("size-3.5", { "animate-spin": isReloading })} />
+						{m.admin_plugins_reload()}
+					</Button>
+				</div>
+			}
+		/>
+	);
+}
+
+function PluginConfigPanels({ pluginId, errorCode }: { pluginId: string; errorCode?: string | undefined }) {
+	return (
+		<>
+			<LazyRender minHeight={320} rootMargin="400px 0px" className="flex flex-col gap-6">
+				{() => (
+					<>
+						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+							<PluginGrantPanel pluginId={pluginId} errorCode={errorCode} />
+						</Suspense>
+						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+							<PluginContributionsPanel pluginId={pluginId} />
+						</Suspense>
+						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+							<PluginOperationsPanel pluginId={pluginId} />
+						</Suspense>
+						<Suspense fallback={<Skeleton className="h-24 w-full" />}>
+							<PluginUiSwitches pluginId={pluginId} />
+						</Suspense>
+					</>
+				)}
+			</LazyRender>
+
+			{/* PLUGIN TABS (host admin-plugin) — renders nothing when there is no contribution */}
+			<PluginTabHost host="admin-plugin" params={{ pluginId }} />
+		</>
+	);
+}
+
 export default function AdminPluginSettingsPage() {
 	const params = useParams({ from: "/admin/plugins/$id" });
 	const pluginId = params.id;
@@ -100,7 +229,6 @@ export default function AdminPluginSettingsPage() {
 		isResetting,
 		isImporting,
 	} = useAdminPluginConfig(pluginId);
-	const importInput = useRef<HTMLInputElement>(null);
 	const { plugins, reloadPlugin, isReloading } = useAdminPlugins();
 	const status = plugins.find((plugin) => plugin.id === pluginId);
 	const edit = status?.actions?.edit;
@@ -226,57 +354,15 @@ export default function AdminPluginSettingsPage() {
 	return (
 		<div className="flex flex-col gap-6">
 			{isError && <EditorMessage message={m.admin_plugins_failed_to_load_config()} onRetry={() => detach(refetch)} />}
-			<AdminPageHeader
-				title={m.admin_plugins_settings_for({ name: configDetails.name })}
-				actions={
-					<div className="flex flex-wrap items-center gap-2">
-						<Button variant="outline" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
-							<ArrowLeft className="size-3.5" />
-							{m.admin_plugins_back_to_list()}
-						</Button>
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={!actionAllowed(edit)}
-							title={actionReason(edit)}
-							onClick={() => detach(handleExport())}
-						>
-							<Download className="size-3.5" />
-							{m.admin_plugins_config_export()}
-						</Button>
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={isImporting || !actionAllowed(edit)}
-							title={actionReason(edit)}
-							onClick={() => importInput.current?.click()}
-						>
-							<Upload className="size-3.5" />
-							{m.admin_plugins_config_import()}
-						</Button>
-						<input
-							ref={importInput}
-							type="file"
-							accept="application/json,.json"
-							aria-label={m.admin_plugins_config_import()}
-							className="sr-only"
-							onChange={(event) => detach(handleImportFile(event))}
-						/>
-						<Button
-							tone="muted"
-							variant="ghost"
-							size="sm"
-							disabled={isReloading || !actionAllowed(manage)}
-							title={actionReason(manage)}
-							onClick={() => detach(() => reloadPlugin(configDetails.id))}
-						>
-							<RefreshCw className={cn("size-3.5", { "animate-spin": isReloading })} />
-							{m.admin_plugins_reload()}
-						</Button>
-					</div>
-				}
+			<PluginConfigHeader
+				configId={configDetails.id}
+				isImporting={isImporting}
+				isReloading={isReloading}
+				onExport={handleExport}
+				onImportFile={handleImportFile}
+				onReload={reloadPlugin}
+				pluginName={configDetails.name}
+				status={status}
 			/>
 
 			{fields.length === 0 ? (
@@ -370,16 +456,7 @@ export default function AdminPluginSettingsPage() {
 
 			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
 
-			<PluginGrantPanel pluginId={pluginId} errorCode={status?.errorCode} />
-
-			<PluginContributionsPanel pluginId={pluginId} />
-
-			<PluginOperationsPanel pluginId={pluginId} />
-
-			<PluginUiSwitches pluginId={pluginId} />
-
-			{/* PLUGIN TABS (host admin-plugin) — renders nothing when there is no contribution */}
-			<PluginTabHost host="admin-plugin" params={{ pluginId }} />
+			<PluginConfigPanels pluginId={pluginId} errorCode={status?.errorCode} />
 		</div>
 	);
 }

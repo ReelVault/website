@@ -1,5 +1,5 @@
 import type { PluginGrantView } from "@reelvault/sdk/client";
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { ExternalLink, Info, ShieldAlert } from "lucide-react";
 import { useAdminPluginGrant } from "@/client/hooks/use-admin-plugin-grant";
 import { type PluginGrantScopeFact, readPluginGrantScope } from "@/client/local-api";

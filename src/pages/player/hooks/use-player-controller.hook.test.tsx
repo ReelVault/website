@@ -92,7 +92,7 @@ await mock.module("@/client/hooks/use-me-playback", () => ({
 	usePlaybackSuggestion: () => ({ data: undefined }),
 }));
 
-await mock.module("@/client/hooks/use-profiles", () => ({
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	writeProfilePreferencesPatch: mock(() => Promise.resolve()),
 }));
 

@@ -1,5 +1,5 @@
 import type { AdminUpdateUserProfile, AdminUserProfile, UpdateProfile } from "@reelvault/sdk";
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common/profile.constants";
 import { Key, Lock, Pencil, Trash2, Unlock } from "lucide-react";
 import { useState } from "react";
 import { useAdminDeleteProfilePreview } from "@/client/hooks/use-admin-delete-preview";

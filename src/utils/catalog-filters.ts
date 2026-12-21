@@ -1,4 +1,5 @@
-import { METADATA_RESOLUTION_VALUES, type MetadataFilters, type MetadataResolutionFilter } from "@reelvault/sdk/common";
+import type { MetadataFilters, MetadataResolutionFilter } from "@reelvault/sdk/common";
+import { METADATA_RESOLUTION_VALUES } from "@reelvault/sdk/common/contract/filter-values";
 
 /** Parses a URL/select value into the typed resolution filter, dropping unknown buckets. */
 export function parseResolutionFilter(value: string | null | undefined): MetadataResolutionFilter | "" {

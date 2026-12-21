@@ -1,4 +1,4 @@
-import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common/collection.constants";
 import { Layers } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCollectionDetails } from "@/client/hooks/use-collections";

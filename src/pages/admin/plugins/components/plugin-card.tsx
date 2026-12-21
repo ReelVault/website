@@ -1,5 +1,5 @@
 import type { ActionDecision, PluginAdminStatus } from "@reelvault/sdk";
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { Link } from "@tanstack/react-router";
 import {
 	AlertTriangle,

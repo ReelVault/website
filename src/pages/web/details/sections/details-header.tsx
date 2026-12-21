@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import type { DetailsMetadata } from "@/client/hooks/use-metadata-queries";
@@ -10,7 +10,6 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
-import { DetailsAddToPlaylist } from "../components/details-add-to-playlist";
 import { DetailsFactsTabs } from "../components/details-facts-tabs";
 import { DetailsHeaderDesktopTitle } from "../components/details-header-desktop-title";
 import { DetailsHeaderDialogs } from "../components/details-header-dialogs";
@@ -18,9 +17,21 @@ import { DetailsHeaderMenu } from "../components/details-header-menu";
 import { DetailsHeaderMobile } from "../components/details-header-mobile";
 import { DetailsHeaderPoster } from "../components/details-header-poster";
 import { DetailsPlayButton, type DetailsSuggestionState } from "../components/details-play-button";
-import { DetailsSeriesProgress } from "../components/details-series-progress";
 import { DetailsUserRating } from "../components/details-user-rating";
 import { DetailsWatchlistButton } from "../components/details-watchlist-button";
+
+// Movie-only playlist control and series-only season progress load only for
+// the matching metadata type instead of riding in every details chunk.
+const DetailsAddToPlaylist = lazy(async () => {
+	const mod = await import("../components/details-add-to-playlist");
+
+	return { default: mod.DetailsAddToPlaylist };
+});
+const DetailsSeriesProgress = lazy(async () => {
+	const mod = await import("../components/details-series-progress");
+
+	return { default: mod.DetailsSeriesProgress };
+});
 
 const handleCopyLink = async () => {
 	await copyToClipboard(window.location.href, m.components_collection_card_title_link());
@@ -101,7 +112,11 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 						<div className="mb-8 flex flex-wrap items-center gap-3">
 							<DetailsPlayButton suggestion={suggestionData?.suggestion} decision={actions?.play} suggestionState={suggestionState} />
 							<DetailsWatchlistButton metadataId={metadata.id} />
-							{metadata.type === "movie" && <DetailsAddToPlaylist metadataId={metadata.id} />}
+							{metadata.type === "movie" && (
+								<Suspense fallback={<div aria-hidden="true" className="h-10 w-36" />}>
+									<DetailsAddToPlaylist metadataId={metadata.id} />
+								</Suspense>
+							)}
 							<PluginSlotHost
 								name="details-action-bar"
 								buttonClassName="h-10"
@@ -142,7 +157,9 @@ export default function DetailsHeader({ metadata }: { metadata: DetailsMetadata 
 
 						{metadata.type === "tv_show" && (
 							<div className="mb-8">
-								<DetailsSeriesProgress metadataId={metadata.id} />
+								<Suspense fallback={<div aria-hidden="true" className="h-12" />}>
+									<DetailsSeriesProgress metadataId={metadata.id} />
+								</Suspense>
 							</div>
 						)}
 

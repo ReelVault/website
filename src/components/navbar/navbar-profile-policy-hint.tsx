@@ -1,5 +1,5 @@
 import type { EffectiveProfilePolicy } from "@reelvault/sdk";
-import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common/profile-policy.constants";
 import { ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";

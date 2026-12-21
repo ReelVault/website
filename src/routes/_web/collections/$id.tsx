@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_web/collections/$id")({
 		detach(async () => {
 			const [{ collectionDetailsQueryOptions }, { COLLECTION_ITEMS_SORT }, { metadataCollectionQueryOptions }] = await Promise.all([
 				import("@/client/hooks/use-collections"),
-				import("@reelvault/sdk/common"),
+				import("@reelvault/sdk/common/collection.constants"),
 				import("@/client/hooks/use-metadata-queries"),
 			]);
 

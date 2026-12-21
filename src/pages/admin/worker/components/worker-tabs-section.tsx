@@ -11,8 +11,15 @@ import { detach } from "@/lib/detach";
 import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { WORKER_TABS, type WorkerTab } from "@/routes/admin/worker";
-import { WorkerOperationPanel } from "./worker-operation-panel";
 import { WorkerScheduledTasksTab } from "./worker-scheduled-tasks-tab";
+
+// The inspect panel (jobs table, filters, pagination) mounts only for a
+// selected operation instead of riding in the scheduled tab's chunk.
+const LazyWorkerOperationPanel = lazy(async () => {
+	const mod = await import("./worker-operation-panel");
+
+	return { default: mod.WorkerOperationPanel };
+});
 
 // Activity and history load on first tab open — they pull the operation cards,
 // processes view and dialogs with them.
@@ -142,17 +149,21 @@ export function WorkerTabsSection({
 				</Suspense>
 			)}
 
-			<WorkerOperationPanel
-				// A new operation starts on page 1 with no filters or expanded rows.
-				key={inspectingOperation?.id}
-				operation={inspectingOperation}
-				workerTimeouts={workerTimeouts}
-				isOpen={Boolean(inspectingOperation)}
-				onClose={() => setInspectingOperation(null)}
-				onRefresh={() => {
-					detach(queryClient.invalidateQueries({ queryKey: adminKeys.workerOperations() }));
-				}}
-			/>
+			{inspectingOperation && (
+				<Suspense fallback={null}>
+					<LazyWorkerOperationPanel
+						// A new operation starts on page 1 with no filters or expanded rows.
+						key={inspectingOperation.id}
+						operation={inspectingOperation}
+						workerTimeouts={workerTimeouts}
+						isOpen
+						onClose={() => setInspectingOperation(null)}
+						onRefresh={() => {
+							detach(queryClient.invalidateQueries({ queryKey: adminKeys.workerOperations() }));
+						}}
+					/>
+				</Suspense>
+			)}
 		</div>
 	);
 }

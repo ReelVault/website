@@ -1,4 +1,4 @@
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@reelvault/sdk/common";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@reelvault/sdk/common/profile.constants";
 import { KeyRound, ShieldCheck, User } from "lucide-react";
 import type React from "react";
 import { useState } from "react";

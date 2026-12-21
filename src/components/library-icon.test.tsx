@@ -6,7 +6,7 @@ import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 overwriteGetLocale(() => "en");
 ensureDom();
 
-const { cleanup, render } = await import("@testing-library/react");
+const { cleanup, render, waitFor } = await import("@testing-library/react");
 const { LibraryIcon } = await import("@/components/library-icon");
 
 afterEach(() => {
@@ -31,11 +31,11 @@ describe("LibraryIcon", () => {
 		expect(image?.getAttribute("src")).toContain("v=upload");
 	});
 
-	test("a lucide value renders that built-in icon", () => {
+	test("a lucide value renders that built-in icon", async () => {
 		const view = render(<LibraryIcon library={library({ icon: "lucide:gamepad-2" })} className="size-5" />);
 
 		expect(view.container.querySelector("img")).toBeNull();
-		expect(view.container.querySelector("svg.lucide-gamepad-2")).not.toBeNull();
+		await waitFor(() => expect(view.container.querySelector("svg.lucide-gamepad-2")).not.toBeNull());
 	});
 
 	test("without an icon the library type's default glyph renders", () => {

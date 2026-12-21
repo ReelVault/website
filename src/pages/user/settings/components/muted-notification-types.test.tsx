@@ -25,7 +25,7 @@ await mock.module("@/client/hooks/use-notifications", () => ({
 	}),
 }));
 
-await mock.module("@/client/hooks/use-profiles", () => ({
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	useProfilePreferences: () => ({
 		preferences: { mutedNotificationTypes: "" },
 		updatePreferences: () => Promise.resolve(),

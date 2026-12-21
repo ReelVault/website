@@ -1,7 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
-import { SetupRestoreDialog } from "./setup-restore-dialog";
+
+// The restore wizard is a dialog most first runs never open.
+const SetupRestoreDialog = lazy(async () => {
+	const mod = await import("./setup-restore-dialog");
+
+	return { default: mod.SetupRestoreDialog };
+});
 
 /** Entry point to restore an existing backup instead of creating the first administrator. */
 export function SetupRestoreEntry({
@@ -27,15 +33,17 @@ export function SetupRestoreEntry({
 				</Button>
 			</div>
 			{open && (
-				<SetupRestoreDialog
-					open
-					onOpenChange={(next) => {
-						if (!next) setOpen(false);
-					}}
-					tokenRequired={tokenRequired}
-					setupToken={setupToken}
-					onSetupTokenChange={onSetupTokenChange}
-				/>
+				<Suspense fallback={null}>
+					<SetupRestoreDialog
+						open
+						onOpenChange={(next) => {
+							if (!next) setOpen(false);
+						}}
+						tokenRequired={tokenRequired}
+						setupToken={setupToken}
+						onSetupTokenChange={onSetupTokenChange}
+					/>
+				</Suspense>
 			)}
 		</>
 	);

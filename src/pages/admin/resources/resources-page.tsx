@@ -1,9 +1,10 @@
 import { cn } from "cn";
 import { Download, RefreshCw } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { reelvault } from "@/client/client";
 import { useAdminResources } from "@/client/hooks/use-admin-resources";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
+import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -11,16 +12,34 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { downloadResponse } from "@/utils/download-response";
-import { FfmpegHwaccelDiagnostics } from "./components/ffmpeg-hwaccel-diagnostics";
 import { ResourceAggregatesGrid } from "./components/resource-aggregates-section";
 import { ResourceAlertsSection } from "./components/resource-alerts-section";
-import { ResourceCacheStats } from "./components/resource-cache-stats";
 import { ResourceConfigSection } from "./components/resource-config-section";
 import { ResourceHistoryChart } from "./components/resource-history-chart";
 import { ResourceMetricsGrid } from "./components/resource-metrics-grid";
 import { ServerRescueStatus } from "./components/server-rescue-status";
-import { SystemCpuInfo } from "./components/system-cpu-info";
-import { WorkerAllocations } from "./components/worker-allocations";
+
+// Diagnostics and cache stats sit below the fold and pull heavier panels.
+const FfmpegHwaccelDiagnostics = lazy(async () => {
+	const mod = await import("./components/ffmpeg-hwaccel-diagnostics");
+
+	return { default: mod.FfmpegHwaccelDiagnostics };
+});
+const ResourceCacheStats = lazy(async () => {
+	const mod = await import("./components/resource-cache-stats");
+
+	return { default: mod.ResourceCacheStats };
+});
+const SystemCpuInfo = lazy(async () => {
+	const mod = await import("./components/system-cpu-info");
+
+	return { default: mod.SystemCpuInfo };
+});
+const WorkerAllocations = lazy(async () => {
+	const mod = await import("./components/worker-allocations");
+
+	return { default: mod.WorkerAllocations };
+});
 
 const SKELETON_KEYS = ["1", "2", "3", "4"] as const;
 /** History windows in hours; the server keeps (and serves) at most 24 h of metrics. */
@@ -121,16 +140,30 @@ export default function AdminResourcesPage() {
 				<ResourceAlertsSection alerts={data.alerts} />
 
 				{/* Compute capacity + per-worker concurrency, side by side */}
-				<div className="grid gap-6 lg:grid-cols-2">
-					<SystemCpuInfo cpu={data.systemCpu} />
-					<WorkerAllocations allocations={data.workerAllocations} />
-				</div>
+				<LazyRender minHeight={280} rootMargin="400px 0px" className="flex flex-col gap-6">
+					{() => (
+						<>
+							<div className="grid gap-6 lg:grid-cols-2">
+								<Suspense fallback={<Skeleton className="h-64" />}>
+									<SystemCpuInfo cpu={data.systemCpu} />
+								</Suspense>
+								<Suspense fallback={<Skeleton className="h-64" />}>
+									<WorkerAllocations allocations={data.workerAllocations} />
+								</Suspense>
+							</div>
 
-				{/* Storage caches + ffmpeg diagnostics, side by side */}
-				<div className="grid gap-6 lg:grid-cols-2">
-					<ResourceCacheStats />
-					<FfmpegHwaccelDiagnostics />
-				</div>
+							{/* Storage caches + ffmpeg diagnostics, side by side */}
+							<div className="grid gap-6 lg:grid-cols-2">
+								<Suspense fallback={<Skeleton className="h-64" />}>
+									<ResourceCacheStats />
+								</Suspense>
+								<Suspense fallback={<Skeleton className="h-64" />}>
+									<FfmpegHwaccelDiagnostics />
+								</Suspense>
+							</div>
+						</>
+					)}
+				</LazyRender>
 			</div>
 		);
 	}

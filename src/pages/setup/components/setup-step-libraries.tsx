@@ -1,12 +1,19 @@
 import { Plus, ScanLine } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
-import { CreateLibraryForm } from "@/pages/admin/libraries/components/create-library-form";
 import { m } from "@/paraglide/messages";
+
+// The full create-library form (icon picker, paths, trickplay settings) loads
+// only when the setup wizard asks to add a library.
+const CreateLibraryForm = lazy(async () => {
+	const mod = await import("@/pages/admin/libraries/components/create-library-form");
+
+	return { default: mod.CreateLibraryForm };
+});
 
 /**
  * First-run step: add one or more media libraries. Reuses the admin create
@@ -58,7 +65,9 @@ export function SetupStepLibraries() {
 
 			{isCreating ? (
 				<Card padding="compact">
-					<CreateLibraryForm onClose={() => setIsCreating(false)} />
+					<Suspense fallback={<div aria-hidden="true" className="h-64" />}>
+						<CreateLibraryForm onClose={() => setIsCreating(false)} />
+					</Suspense>
 				</Card>
 			) : (
 				<Button type="button" variant="outline" className="self-start" onClick={() => setIsCreating(true)}>

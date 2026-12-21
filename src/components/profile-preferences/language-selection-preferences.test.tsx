@@ -15,8 +15,8 @@ const { toPreferencesState } = await import("@/types/profile-preferences");
 const { LanguageSelectionPreferences } = await import("@/components/profile-preferences/language-selection-preferences");
 
 const updatePreferences = mock((_patch: Record<string, unknown>) => Promise.resolve());
-const profilesModule = await import("@/client/hooks/use-profiles");
-await mock.module("@/client/hooks/use-profiles", () => ({
+const profilesModule = await import("@/client/hooks/use-profile-preferences");
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	...profilesModule,
 	useProfilePreferences: () => ({ preferences: undefined, updatePreferences, isSaving: false, isLoading: false }),
 	useResetProfilePreferences: () => ({ mutateAsync: () => Promise.resolve(PREFERENCES), isPending: false }),

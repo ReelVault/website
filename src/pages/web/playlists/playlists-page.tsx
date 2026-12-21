@@ -1,4 +1,4 @@
-import { MAX_PLAYLISTS_PER_PROFILE } from "@reelvault/sdk/common";
+import { MAX_PLAYLISTS_PER_PROFILE } from "@reelvault/sdk/common/playlists.constants";
 import { ListMusic, Plus } from "lucide-react";
 import { useState } from "react";
 import { usePlaylists } from "@/client/hooks/use-playlists";

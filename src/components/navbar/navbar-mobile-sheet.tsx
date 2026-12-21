@@ -1,12 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { LogOut, Menu, User } from "lucide-react";
+import { LogOut, User } from "lucide-react";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Button } from "../ui/button";
 import { Separator } from "../ui/separator";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "../ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../ui/sheet";
 import { NavbarSheetLibraries } from "./navbar-library-menu";
 import { NAVBAR_ACTIVE_CLASS } from "./navbar-links";
 import { NavbarMobileLocaleSwitcher } from "./navbar-locale-switcher";
@@ -35,19 +34,6 @@ export function NavbarMobileSheet({ entries }: { entries: NavbarEntry[] }) {
 
 	return (
 		<Sheet open={open} onOpenChange={setNavbarMobileMenuOpen}>
-			<SheetTrigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon-lg"
-						aria-label={m.components_navbar_open_mobile_menu()}
-						className="xl:hidden"
-						onClick={() => setNavbarMobileMenuOpen(true)}
-					/>
-				}
-			>
-				<Menu data-icon="inline-start" aria-hidden="true" />
-			</SheetTrigger>
 			<SheetContent side="right" className="w-[min(22rem,calc(100vw-2rem))] overflow-y-auto">
 				<SheetHeader>
 					<SheetTitle className="sr-only">{m.common_brand_name()}</SheetTitle>

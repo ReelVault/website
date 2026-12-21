@@ -1,8 +1,8 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { usePlaybackSession } from "@/client/hooks/use-playback-session";
 import {
@@ -12,7 +12,7 @@ import {
 	usePlayerMetadata,
 } from "@/client/hooks/use-player-queries";
 import { usePlaybackPreRoll } from "@/client/hooks/use-plugin-ui";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -20,13 +20,18 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { AppPlayer } from "./app-player";
-import { CinemaPreRollOverlay } from "./components/cinema-pre-roll-overlay";
 import { announcePlayerChange } from "./components/player-announcer.store";
 import { useClientCapabilities } from "./hooks/use-client-capabilities";
 import type { PendingChange } from "./player-context";
 import type { PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 
 const MAX_BITRATE_STORAGE_KEY = "reelvault:player:maxBitrate";
+
+const CinemaPreRollOverlay = lazy(async () => {
+	const mod = await import("./components/cinema-pre-roll-overlay");
+
+	return { default: mod.CinemaPreRollOverlay };
+});
 
 const getStoredBitrate = (): number | undefined => {
 	if (typeof window === "undefined") return undefined;
@@ -331,7 +336,13 @@ export default function PlayerByIdPage() {
 
 	if (shouldShowPreRoll(isPreRollActive, preRoll.entries.length)) {
 		return (
-			<CinemaPreRollOverlay entries={preRoll.entries} featureTitle={metadataQuery.data?.title} onDone={() => setHasPreRollFinished(true)} />
+			<Suspense fallback={<AppLoadingState label={m.player_preparing_playback()} className="bg-background min-h-screen" />}>
+				<CinemaPreRollOverlay
+					entries={preRoll.entries}
+					featureTitle={metadataQuery.data?.title}
+					onDone={() => setHasPreRollFinished(true)}
+				/>
+			</Suspense>
 		);
 	}
 

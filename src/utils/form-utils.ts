@@ -1,4 +1,4 @@
-import { QUICK_CONNECT_CODE_LENGTH } from "@reelvault/sdk/common";
+import { QUICK_CONNECT_CODE_LENGTH } from "@reelvault/sdk/common/quick-connect";
 
 /** FormData.get returns `string | File | null`; only plain string fields are
  * meaningful here, so anything else is treated as missing. */

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCopyProfilePreferences, useProfiles } from "@/client/hooks/use-profiles";
+import { useCopyProfilePreferences } from "@/client/hooks/use-profile-preferences";
+import { useProfiles } from "@/client/hooks/use-profiles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

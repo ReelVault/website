@@ -1,15 +1,18 @@
-import type { ComponentType } from "react";
+import { type ComponentType, lazy, Suspense } from "react";
 import { useDashboardRowPreferences } from "@/client/hooks/use-dashboard-row-preferences";
 import { LazyRender } from "@/components/lazy-render";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import type { DashboardRowId } from "@/utils/dashboard-row-preferences";
-import DashboardContinueWatching from "./sections/dashboard-continue-watching";
 import DashboardHero from "./sections/dashboard-hero";
-import DashboardLastAdded from "./sections/dashboard-last-added";
-import DashboardPopular from "./sections/dashboard-popular";
-import DashboardRecommendations from "./sections/dashboard-recommendations";
+
+// Each shelf is its own chunk so the first viewport does not download rows that
+// are still below the fold. LazyRender mounts the component when it nears view.
+const DashboardContinueWatching = lazy(() => import("./sections/dashboard-continue-watching"));
+const DashboardLastAdded = lazy(() => import("./sections/dashboard-last-added"));
+const DashboardPopular = lazy(() => import("./sections/dashboard-popular"));
+const DashboardRecommendations = lazy(() => import("./sections/dashboard-recommendations"));
 
 const ROWS: Record<DashboardRowId, ComponentType> = {
 	continueWatching: DashboardContinueWatching,
@@ -45,7 +48,11 @@ export default function DashboardPage() {
 
 					return (
 						<LazyRender key={id} minHeight={ROW_MIN_HEIGHT[id]} rootMargin="400px 0px">
-							{() => <Row />}
+							{() => (
+								<Suspense fallback={<div aria-hidden="true" style={{ minHeight: ROW_MIN_HEIGHT[id] }} />}>
+									<Row />
+								</Suspense>
+							)}
 						</LazyRender>
 					);
 				})}

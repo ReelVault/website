@@ -1,5 +1,5 @@
 import type { AdminCreateUserProfile, CreateProfile } from "@reelvault/sdk";
-import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
+import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH, PROFILE_PIN_MIN_LENGTH } from "@reelvault/sdk/common/profile.constants";
 import { useForm } from "@tanstack/react-form";
 import { CircleAlert, UserPlus } from "lucide-react";
 import { useState } from "react";

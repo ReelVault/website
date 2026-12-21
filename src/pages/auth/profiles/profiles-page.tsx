@@ -1,6 +1,6 @@
 import type { Profile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
+import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common/profile-policy.constants";
 import { Link, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { Lock, Plus, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";

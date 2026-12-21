@@ -1,4 +1,4 @@
-import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common";
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common/collection.constants";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";

@@ -4,14 +4,13 @@ import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { useProfileAccent } from "@/client/hooks/use-profile-accent";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { CommandPaletteLauncher } from "@/components/command-palette/command-palette-launcher";
 import { DecorationsProvider } from "@/components/decor/decorations";
 import { NavigationFocus } from "@/components/navigation-focus";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ApiContractProvider } from "@/components/providers/api-contract-provider";
-import { RealtimeProvider } from "@/components/providers/realtime-provider";
 import { RandomPickLauncher } from "@/components/random-pick/random-pick-launcher";
 import { ThemeProvider, useTheme } from "@/components/theme-provider";
 import { m } from "@/paraglide/messages";
@@ -27,6 +26,14 @@ import "@/styles/globals.css";
 // sonner statically imports a @base-ui helper — keeping it lazy is what keeps
 // the whole ui-core chunk out of the eager startup graph.
 const Toaster = lazy(async () => ({ default: (await import("sonner")).Toaster }));
+
+// Realtime subscriptions only enhance live views; the chunk loads after the
+// shell mounts instead of sitting in the eager startup graph.
+const RealtimeSubscriptions = lazy(async () => {
+	const mod = await import("@/components/providers/realtime-provider");
+
+	return { default: mod.RealtimeProvider };
+});
 
 function TvModeFlag() {
 	useEffect(() => {
@@ -98,37 +105,38 @@ export function RootLayout({ children }: { children: ReactNode }) {
 	// QueryClientProvider lives in main.tsx around the router, so this tree is
 	// already inside a single query client.
 	return (
-		<RealtimeProvider>
-			<ApiContractProvider>
-				<TvModeFlag />
-				<DocumentLocaleFlag />
-				<ProfileDisplayFlags />
-				<NavigationFocus />
-				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-					<ServerThemePreference />
-					<PluginDialogProvider>
-						<DecorationsProvider>
-							<AnnouncementBanner />
-							{children}
-							<OfflineBanner />
-							{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
-							<CommandPaletteLauncher />
-							<RandomPickLauncher />
-							{/* sonner's theme="system" follows the OS colour scheme through matchMedia. */}
-							<Suspense fallback={null}>
-								<Toaster
-									theme="system"
-									richColors
-									closeButton
-									toastOptions={{ closeButtonAriaLabel: m.common_close() }}
-									position="bottom-right"
-									mobileOffset={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
-								/>
-							</Suspense>
-						</DecorationsProvider>
-					</PluginDialogProvider>
-				</ThemeProvider>
-			</ApiContractProvider>
-		</RealtimeProvider>
+		<ApiContractProvider>
+			<TvModeFlag />
+			<DocumentLocaleFlag />
+			<ProfileDisplayFlags />
+			<NavigationFocus />
+			<ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+				<ServerThemePreference />
+				<PluginDialogProvider>
+					<DecorationsProvider>
+						<AnnouncementBanner />
+						{children}
+						<OfflineBanner />
+						{overlayContributions.length > 0 && <PluginSlotHost name="root-floating-overlay" excludePaths={["/player"]} />}
+						<CommandPaletteLauncher />
+						<RandomPickLauncher />
+						{/* sonner's theme="system" follows the OS colour scheme through matchMedia. */}
+						<Suspense fallback={null}>
+							<Toaster
+								theme="system"
+								richColors
+								closeButton
+								toastOptions={{ closeButtonAriaLabel: m.common_close() }}
+								position="bottom-right"
+								mobileOffset={{ bottom: "calc(4rem + env(safe-area-inset-bottom))" }}
+							/>
+						</Suspense>
+						<Suspense fallback={null}>
+							<RealtimeSubscriptions />
+						</Suspense>
+					</DecorationsProvider>
+				</PluginDialogProvider>
+			</ThemeProvider>
+		</ApiContractProvider>
 	);
 }

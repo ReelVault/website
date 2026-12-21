@@ -5,7 +5,7 @@ import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { usePlaybackMutations, usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
-import { useHiddenPages } from "@/client/hooks/use-profiles";
+import { useHiddenPages } from "@/client/hooks/use-profile-preferences";
 import { useViewer } from "@/client/hooks/use-viewer";
 import { AppEmptyState } from "@/components/app-states";
 import { useVisibleNavbarLinks } from "@/components/navbar/use-navbar-entries";

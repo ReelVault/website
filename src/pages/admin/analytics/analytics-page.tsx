@@ -1,20 +1,46 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RefreshCw } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { useAdminAnalytics } from "@/client/hooks/use-insights";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
+import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
-import { InsightsHourlyHeatmap } from "@/pages/user/insights/components/insights-hourly-heatmap";
 import { m } from "@/paraglide/messages";
 import { AdminLiveActivitySection } from "../_components/admin-live-activity-section";
-import { AnalyticsDailyActivity } from "./components/analytics-daily-activity";
 import { AnalyticsKpiGrid } from "./components/analytics-kpi-grid";
-import { AnalyticsRecentStreams } from "./components/analytics-recent-streams";
-import { AnalyticsTopContent } from "./components/analytics-top-content";
-import { AnalyticsUserLeaderboard } from "./components/analytics-user-leaderboard";
+
+// Leaderboards, charts and recent streams sit below the KPI strip: each loads
+// only when the page is scrolled near it.
+const AnalyticsDailyActivity = lazy(async () => {
+	const mod = await import("./components/analytics-daily-activity");
+
+	return { default: mod.AnalyticsDailyActivity };
+});
+const AnalyticsRecentStreams = lazy(async () => {
+	const mod = await import("./components/analytics-recent-streams");
+
+	return { default: mod.AnalyticsRecentStreams };
+});
+const AnalyticsTopContent = lazy(async () => {
+	const mod = await import("./components/analytics-top-content");
+
+	return { default: mod.AnalyticsTopContent };
+});
+const AnalyticsUserLeaderboard = lazy(async () => {
+	const mod = await import("./components/analytics-user-leaderboard");
+
+	return { default: mod.AnalyticsUserLeaderboard };
+});
+const InsightsHourlyHeatmap = lazy(async () => {
+	const mod = await import("@/pages/user/insights/components/insights-hourly-heatmap");
+
+	return { default: mod.InsightsHourlyHeatmap };
+});
 
 const TIME_FILTER_OPTIONS = [
 	{ days: 7, label: m.admin_analytics_period_7d() },
@@ -103,20 +129,36 @@ export default function AdminAnalyticsPage() {
 
 			<AnalyticsKpiGrid data={data} />
 
-			<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-				<AnalyticsUserLeaderboard leaderboard={data.userLeaderboard} />
-				<AnalyticsTopContent topContent={data.topContent} />
-			</div>
+			<LazyRender minHeight={480} rootMargin="400px 0px" className="flex flex-col gap-6">
+				{() => (
+					<>
+						<div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+							<Suspense fallback={<Skeleton className="h-64 lg:col-span-7" />}>
+								<AnalyticsUserLeaderboard leaderboard={data.userLeaderboard} />
+							</Suspense>
+							<Suspense fallback={<Skeleton className="h-64 lg:col-span-5" />}>
+								<AnalyticsTopContent topContent={data.topContent} />
+							</Suspense>
+						</div>
 
-			<AdminSection title={m.admin_analytics_activity_hours()}>
-				<InsightsHourlyHeatmap heatmap={data.hourlyActivity} />
-			</AdminSection>
+						<AdminSection title={m.admin_analytics_activity_hours()}>
+							<Suspense fallback={<Skeleton className="h-48 w-full" />}>
+								<InsightsHourlyHeatmap heatmap={data.hourlyActivity} />
+							</Suspense>
+						</AdminSection>
 
-			<AdminSection title={m.admin_analytics_daily_activity()}>
-				<AnalyticsDailyActivity dailyActivity={data.dailyActivity} />
-			</AdminSection>
+						<AdminSection title={m.admin_analytics_daily_activity()}>
+							<Suspense fallback={<Skeleton className="h-48 w-full" />}>
+								<AnalyticsDailyActivity dailyActivity={data.dailyActivity} />
+							</Suspense>
+						</AdminSection>
 
-			<AnalyticsRecentStreams recentPlays={data.recentPlays} />
+						<Suspense fallback={<Skeleton className="h-64 w-full" />}>
+							<AnalyticsRecentStreams recentPlays={data.recentPlays} />
+						</Suspense>
+					</>
+				)}
+			</LazyRender>
 		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
+import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common/auth.constants";
 import type React from "react";
 import { useState } from "react";
 import { useChangePassword } from "@/client/hooks/use-change-password";

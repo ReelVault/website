@@ -1,6 +1,7 @@
 import type { CollectionSortMode, MediaMarker, PlaybackCommand, ProfilePreferences, TranscodeProgressResponse } from "@reelvault/sdk";
 import type { MediaFileChapter } from "@reelvault/sdk/client";
-import { COLLECTION_ITEMS_SORT, type SessionQueueResponse } from "@reelvault/sdk/common";
+import type { SessionQueueResponse } from "@reelvault/sdk/common";
+import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common/collection.constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
@@ -26,7 +27,7 @@ import {
 	usePlayerMetadata,
 	usePlayerSubtitles,
 } from "@/client/hooks/use-player-queries";
-import { writeProfilePreferencesPatch } from "@/client/hooks/use-profiles";
+import { writeProfilePreferencesPatch } from "@/client/hooks/use-profile-preferences";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { useSeasons } from "@/client/hooks/use-seasons";
 import { useSubtitleDelay } from "@/client/hooks/use-subtitle-delay";

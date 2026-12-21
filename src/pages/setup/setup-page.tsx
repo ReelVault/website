@@ -1,5 +1,5 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { useQueryClient } from "@tanstack/react-query";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
@@ -29,9 +29,9 @@ import { type SetupStepId, setupStepOrder } from "./setup-steps";
 const INITIAL_FORM: SetupForm = { setupToken: "", name: "", email: "", password: "", confirmPassword: "" };
 
 /** Server field paths rendered on each wizard step; only errors for these fields can replace the generic banner. */
-const SETUP_STEP_SERVER_FIELDS: Partial<Record<SetupStepId, readonly string[]>> = {
-	token: ["setupToken"],
-	account: ["name", "email", "password", "confirmPassword"],
+const SETUP_STEP_SERVER_FIELDS: Partial<Record<SetupStepId, ReadonlySet<string>>> = {
+	token: new Set(["setupToken"]),
+	account: new Set(["name", "email", "password", "confirmPassword"]),
 };
 
 const SETUP_STEP_LABELS: Record<SetupStepId, () => string> = {
@@ -226,9 +226,11 @@ export default function SetupPage() {
 		const profileServerErrors = getSdkFieldErrors(profileMutation.error ?? updateProfileMutation.error);
 		const mergedFieldErrors = { ...setupServerErrors, ...profileServerErrors, ...fieldErrors };
 		const setupErrorFields = Object.keys(setupServerErrors);
-		const displayedSetupFields = SETUP_STEP_SERVER_FIELDS[stepId] ?? [];
+		const displayedSetupFields = SETUP_STEP_SERVER_FIELDS[stepId];
 		const hasOnlyDisplayedSetupErrors =
-			setupErrorFields.length > 0 && setupErrorFields.every((field) => displayedSetupFields.includes(field));
+			setupErrorFields.length > 0 &&
+			displayedSetupFields !== undefined &&
+			setupErrorFields.every((field) => displayedSetupFields.has(field));
 
 		return (
 			<SetupStepView

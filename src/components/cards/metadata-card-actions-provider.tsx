@@ -5,7 +5,7 @@ import { type ReactNode, startTransition, useCallback, useContext, useEffect, us
 import { reelvault } from "@/client/client";
 import { refreshImagesForId, refreshMetadataForId, warmMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
-import { useHideRatingOverlay } from "@/client/hooks/use-profiles";
+import { useHideRatingOverlay } from "@/client/hooks/use-profile-preferences";
 import { getTitleState } from "@/client/hooks/use-title-state";
 import { useMePermissions } from "@/client/hooks/use-viewer";
 import { useWatchlistToggle } from "@/client/hooks/use-watchlist";

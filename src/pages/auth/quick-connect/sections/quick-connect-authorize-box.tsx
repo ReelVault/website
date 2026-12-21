@@ -1,6 +1,6 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import type { QuickConnectInitiator } from "@reelvault/sdk/common";
-import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common";
+import { formatQuickConnectCode, isCompleteQuickConnectCode } from "@reelvault/sdk/common/quick-connect";
 import { useState } from "react";
 import { useQuickConnectAuthorize, useQuickConnectRequest } from "@/client/hooks/use-auth";
 import { AsyncButton } from "@/components/async-button";

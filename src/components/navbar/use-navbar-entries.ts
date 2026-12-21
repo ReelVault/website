@@ -2,7 +2,7 @@ import type { LibraryType } from "@reelvault/sdk";
 import type { LucideIcon } from "lucide-react";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { resolvePluginText, usePluginNavPages } from "@/client/hooks/use-plugin-ui";
-import { useHiddenPages } from "@/client/hooks/use-profiles";
+import { useHiddenPages } from "@/client/hooks/use-profile-preferences";
 import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { getPluginIcon } from "@/plugin-host/icons";
 import { filterHiddenPages } from "@/utils/hidden-pages";

@@ -1,4 +1,4 @@
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { OPTIONAL_PAGE_IDS, type OptionalPageId, parseHiddenPages } from "@/utils/hidden-pages";

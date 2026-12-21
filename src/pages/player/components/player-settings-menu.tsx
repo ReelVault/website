@@ -5,7 +5,7 @@ import { type ReactNode, type RefObject, useState } from "react";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useMediaFilesByEpisode, useMediaFilesByMetadata } from "@/client/hooks/use-media";
-import { useProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

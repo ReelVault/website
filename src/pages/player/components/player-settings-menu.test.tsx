@@ -115,7 +115,7 @@ await mock.module("@/client/hooks/use-libraries", () => ({
 	}),
 }));
 
-await mock.module("@/client/hooks/use-profiles", () => ({
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	useProfilePreferences: () => ({
 		preferences: { autoplay: false, autoSkipIntro: false },
 		updatePreferences,

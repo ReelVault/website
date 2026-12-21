@@ -148,15 +148,17 @@ interface MetadataRefreshQueueOutcome {
  * budget, so firing the whole sweep at once would only earn failures (the
  * bulk-artwork queue below paces the same way).
  */
-async function queueMetadataRefreshes(
-	metadataIds: readonly string[],
-	initialConsecutiveFailures = 0,
-): Promise<MetadataRefreshQueueOutcome> {
+function queueMetadataRefreshes(metadataIds: readonly string[], initialConsecutiveFailures = 0): Promise<MetadataRefreshQueueOutcome> {
 	let queued = 0;
 	let failed = 0;
 	let consecutiveFailures = initialConsecutiveFailures;
 
-	for (const [index, id] of metadataIds.entries()) {
+	const queueAt = async (index: number): Promise<MetadataRefreshQueueOutcome> => {
+		const id = metadataIds[index];
+		if (id === undefined) {
+			return { queued, failed, rateLimited: 0, notAttempted: 0, stopped: false, consecutiveFailures };
+		}
+
 		try {
 			await reelvault.metadata.refresh(id, { scope: "all" });
 			queued += 1;
@@ -179,9 +181,11 @@ async function queueMetadataRefreshes(
 				};
 			}
 		}
-	}
 
-	return { queued, failed, rateLimited: 0, notAttempted: 0, stopped: false, consecutiveFailures };
+		return await queueAt(index + 1);
+	};
+
+	return queueAt(0);
 }
 
 /**
@@ -491,15 +495,21 @@ export function useBulkRefreshMetadataImages() {
 			// checked before every queue request, and titles never queued (or
 			// whose wait was cancelled) are dropped from the outcome instead
 			// of counted as failures — their operations may still complete.
-			for (const id of metadataIds) {
-				if (cancelledRef.current) break;
+			const queueAt = async (index: number): Promise<void> => {
+				if (cancelledRef.current) return;
+				const id = metadataIds[index];
+				if (id === undefined) return;
+
 				try {
 					const { operationId } = await reelvault.metadata.refresh(id, { scope: "images" });
 					queued.push({ id, operationId });
 				} catch {
 					results.push({ id, status: "error" });
 				}
-			}
+
+				await queueAt(index + 1);
+			};
+			await queueAt(0);
 
 			if (!cancelledRef.current) {
 				// A 202 only queues the refresh: a title counts as refreshed once

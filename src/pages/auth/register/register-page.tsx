@@ -1,5 +1,5 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common";
+import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common/auth.constants";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, IdCard, Lock, Mail } from "lucide-react";
 import { type ReactNode, useState } from "react";

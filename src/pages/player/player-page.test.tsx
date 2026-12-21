@@ -129,7 +129,7 @@ await mock.module("@/client/hooks/use-current-profile", () => ({
 	useCurrentUser: () => ({ profile: { id: "profile-1" }, isLoading: false }),
 }));
 
-await mock.module("@/client/hooks/use-profiles", () => ({
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	useProfilePreferences: () => ({
 		preferences: { id: "profile-1" },
 		isLoading: false,

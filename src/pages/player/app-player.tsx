@@ -2,13 +2,12 @@ import type { ProfilePreferences } from "@reelvault/sdk";
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { lazy, type RefObject, Suspense, useEffect, useRef, useState } from "react";
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
 import { m } from "@/paraglide/messages";
 import { usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
-import { PlayerCastOverlay } from "./components/player-cast-overlay";
 import { PlayerChrome } from "./components/player-chrome";
 import {
 	useControlsVisibility,
@@ -204,11 +203,22 @@ function PlayerInputBridge({
 	return null;
 }
 
+const LazyPlayerCastOverlay = lazy(async () => {
+	const mod = await import("./components/player-cast-overlay");
+
+	return { default: mod.PlayerCastOverlay };
+});
+
 /** Casting overlay gate in a leaf: cast phase changes never re-render the shell. */
 function PlayerCastOverlaySlot() {
 	const cast = usePlayerCast();
+	if (cast.phase === "idle") return null;
 
-	return cast.phase !== "idle" ? <PlayerCastOverlay /> : null;
+	return (
+		<Suspense fallback={null}>
+			<LazyPlayerCastOverlay />
+		</Suspense>
+	);
 }
 
 function AppPlayerSurface({ mediaFps }: { mediaFps?: number }) {

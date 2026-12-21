@@ -1,4 +1,4 @@
-import { useProfilePreferences, useResetProfilePreferences } from "@/client/hooks/use-profiles";
+import { useProfilePreferences, useResetProfilePreferences } from "@/client/hooks/use-profile-preferences";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ProfilePreferenceFields } from "@/components/profile-preferences/profile-preference-fields";

@@ -1,4 +1,4 @@
-import { ERROR_CODES } from "@reelvault/sdk/common";
+import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";

@@ -52,13 +52,25 @@ export function useDebouncedSearchParam({
 	const [inputValue, setInputValueState] = useState(value);
 	const [previousValue, setPreviousValue] = useState(value);
 	const [primeKey, setPrimeKey] = useState(0);
-	const lastWrittenValue = useRef(value);
-	// Set by the resync effect and consumed by the write-back effect below in
-	// the same commit: that commit still renders the pre-resync input, so its
-	// write-back must stand down instead of reverting the URL.
-	const resyncPending = useRef(false);
+	const [writtenValue, setWrittenValue] = useState(value);
+	const [externalChangeKey, setExternalChangeKey] = useState(0);
+	const lastNotifiedExternalChange = useRef(0);
+	const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const latest = useRef({ onChange, value });
 
-	if (!debouncedUrlWrite && value !== previousValue) {
+	if (debouncedUrlWrite) {
+		// A URL change that is not this hook's own write is external: adopt it
+		// into the draft and prime the debounced copy before the next commit.
+		if (value !== previousValue) {
+			setPreviousValue(value);
+			if (value !== writtenValue) {
+				setWrittenValue(value);
+				setInputValueState(value);
+				setPrimeKey((key) => key + 1);
+				setExternalChangeKey((key) => key + 1);
+			}
+		}
+	} else if (value !== previousValue) {
 		setPreviousValue(value);
 		if (inputValue === previousValue) {
 			setInputValueState(value);
@@ -69,42 +81,48 @@ export function useDebouncedSearchParam({
 	const debouncedValue = useDebounce({ delay, primeKey, value: debouncedUrlWrite ? inputValue : value });
 
 	useEffect(() => {
-		if (!debouncedUrlWrite || value === lastWrittenValue.current) return;
-
-		lastWrittenValue.current = value;
-		setPrimeKey((key) => key + 1);
-		resyncPending.current = true;
-		setInputValueState(value);
-		onExternalChange?.();
-	}, [debouncedUrlWrite, onExternalChange, value]);
+		latest.current = { onChange, value };
+	}, [onChange, value]);
 
 	useEffect(() => {
-		if (!debouncedUrlWrite) return;
-		if (resyncPending.current) {
-			resyncPending.current = false;
+		if (externalChangeKey === lastNotifiedExternalChange.current) return;
+
+		lastNotifiedExternalChange.current = externalChangeKey;
+		if (writeTimer.current !== null) {
+			clearTimeout(writeTimer.current);
+			writeTimer.current = null;
+		}
+		onExternalChange?.();
+	}, [externalChangeKey, onExternalChange]);
+
+	useEffect(
+		() => () => {
+			if (writeTimer.current !== null) clearTimeout(writeTimer.current);
+		},
+		[],
+	);
+
+	const setInputValue = (next: string) => {
+		setInputValueState(next);
+		if (!debouncedUrlWrite) {
+			const param = next.trim() !== "" ? next : undefined;
+			if (param !== (value || undefined)) {
+				onChange(param);
+			}
 
 			return;
 		}
 
-		// Only a settled debounced value may write: while it still trails the
-		// input, writing it would revert an external URL change.
-		if (debouncedValue !== inputValue) return;
-
-		const next = debouncedValue || undefined;
-		if (next !== (value || undefined)) {
-			lastWrittenValue.current = next ?? "";
-			onChange(next);
-		}
-	}, [debouncedUrlWrite, debouncedValue, inputValue, onChange, value]);
-
-	const setInputValue = (next: string) => {
-		setInputValueState(next);
-		if (debouncedUrlWrite) return;
-
-		const param = next.trim() !== "" ? next : undefined;
-		if (param !== (value || undefined)) {
-			onChange(param);
-		}
+		if (writeTimer.current !== null) clearTimeout(writeTimer.current);
+		writeTimer.current = setTimeout(() => {
+			writeTimer.current = null;
+			const param = next || undefined;
+			const current = latest.current;
+			if (param !== (current.value || undefined)) {
+				setWrittenValue(param ?? "");
+				current.onChange(param);
+			}
+		}, delay);
 	};
 
 	return { debouncedValue, inputValue, setInputValue };

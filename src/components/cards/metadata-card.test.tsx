@@ -23,7 +23,7 @@ const noop = (): void => {
 };
 
 await mockRouter();
-await mock.module("@/client/hooks/use-profiles", () => ({ useHideRatingOverlay: () => false }));
+await mock.module("@/client/hooks/use-profile-preferences", () => ({ useHideRatingOverlay: () => false }));
 await mock.module("@/client/hooks/use-watch-status", () => ({
 	useWatchStatus: () => ({ status: "unwatched", progressPercent: null }),
 }));

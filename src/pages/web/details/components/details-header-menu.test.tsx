@@ -19,7 +19,7 @@ await mockRouter();
 await mock.module("@/client/hooks/use-me-playback", () => ({ usePlaybackMutations: () => ({ resetProgress: mock() }) }));
 await mock.module("@/plugin-host/slot-host.lazy", () => ({ PluginSlotHost: MockPluginSlotHost }));
 
-const { DetailsHeaderMenuContent } = await import("@/pages/web/details/components/details-header-menu");
+const { DetailsHeaderMenuContent } = await import("@/pages/web/details/components/details-header-menu-content");
 
 const ADMIN_ACTIONS: ResourceActions = {
 	play: { allowed: true },

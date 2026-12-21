@@ -1,15 +1,26 @@
 import type React from "react";
-import type { ReactNode } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { AppErrorState } from "@/components/app-states";
 import { m } from "@/paraglide/messages";
 import { SetupStepAccount } from "./components/setup-step-account";
-import { SetupStepLibraries } from "./components/setup-step-libraries";
-import { SetupStepPlugins } from "./components/setup-step-plugins";
 import { SetupStepProfile } from "./components/setup-step-profile";
 import { SetupStepSummary } from "./components/setup-step-summary";
 import { SetupStepToken } from "./components/setup-step-token";
 import type { SetupFieldErrors, SetupForm } from "./setup-helpers";
 import type { SetupStepId } from "./setup-steps";
+
+// The optional post-account steps pull plugin/catalog and library-form code;
+// they load only when the wizard reaches them.
+const SetupStepLibraries = lazy(async () => {
+	const mod = await import("./components/setup-step-libraries");
+
+	return { default: mod.SetupStepLibraries };
+});
+const SetupStepPlugins = lazy(async () => {
+	const mod = await import("./components/setup-step-plugins");
+
+	return { default: mod.SetupStepPlugins };
+});
 
 export function SetupStepView({
 	stepId,
@@ -47,9 +58,17 @@ export function SetupStepView({
 	if (!isInputStep) {
 		return (
 			<div className="flex flex-col gap-8">
-				{stepId === "plugins" && <SetupStepPlugins />}
+				{stepId === "plugins" && (
+					<Suspense fallback={<div aria-hidden="true" className="h-40" />}>
+						<SetupStepPlugins />
+					</Suspense>
+				)}
 
-				{stepId === "libraries" && <SetupStepLibraries />}
+				{stepId === "libraries" && (
+					<Suspense fallback={<div aria-hidden="true" className="h-40" />}>
+						<SetupStepLibraries />
+					</Suspense>
+				)}
 
 				{footer}
 			</div>

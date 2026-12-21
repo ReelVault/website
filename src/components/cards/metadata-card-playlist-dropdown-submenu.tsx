@@ -1,4 +1,4 @@
-import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common";
+import { MAX_PLAYLIST_ITEMS } from "@reelvault/sdk/common/playlists.constants";
 import { ListPlus } from "lucide-react";
 import { useAddPlaylistItem, usePlaylists } from "@/client/hooks/use-playlists";
 import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";

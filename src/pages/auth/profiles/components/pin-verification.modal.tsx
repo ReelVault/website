@@ -1,5 +1,9 @@
 import type { Profile } from "@reelvault/sdk";
-import { isValidProfileUnlockPin, PROFILE_UNLOCK_PIN_MAX_LENGTH, PROFILE_UNLOCK_PIN_MIN_LENGTH } from "@reelvault/sdk/common";
+import {
+	isValidProfileUnlockPin,
+	PROFILE_UNLOCK_PIN_MAX_LENGTH,
+	PROFILE_UNLOCK_PIN_MIN_LENGTH,
+} from "@reelvault/sdk/common/profile.constants";
 import { cn } from "cn";
 import { Lock, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

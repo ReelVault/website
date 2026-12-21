@@ -13,8 +13,8 @@ const { cleanup, fireEvent, render } = await import("@testing-library/react");
 let mutedTypes = "new_episode";
 const updatePreferences = mock((_patch: { mutedNotificationTypes?: string }) => Promise.resolve());
 
-const profilesModule = await import("@/client/hooks/use-profiles");
-await mock.module("@/client/hooks/use-profiles", () => ({
+const profilesModule = await import("@/client/hooks/use-profile-preferences");
+await mock.module("@/client/hooks/use-profile-preferences", () => ({
 	...profilesModule,
 	useProfilePreferences: () => ({
 		preferences: { mutedNotificationTypes: mutedTypes },
