@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { Check, Eye, EyeOff, Minus, Plus, RotateCcw, Search, SlidersHorizontal, Subtitles, Timer } from "lucide-react";
 import type { RefObject } from "react";
 import { useId, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,9 +14,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getLocaleTag } from "@/utils/format-utils";
+
 import { useClientCapabilities } from "../hooks/use-client-capabilities";
 import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSettings, usePlayerSubtitles } from "../player-context";
+import {
+	storeSubtitleFont,
+	storeSubtitleOutline,
+	storeSubtitleScale,
+	SUBTITLE_SCALE_MAX,
+	SUBTITLE_SCALE_MIN,
+	SUBTITLE_SCALE_STEP,
+	type SubtitleFont,
+	type SubtitleOutline,
+} from "../utils/player-preferences.storage";
+import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import {
 	isBitmapSubtitle,
 	needsAssBurnInConfirmation,
@@ -27,17 +40,6 @@ import {
 	type SubtitlePreferences,
 	type SubtitleSize,
 } from "../utils/player.types";
-import {
-	SUBTITLE_SCALE_MAX,
-	SUBTITLE_SCALE_MIN,
-	SUBTITLE_SCALE_STEP,
-	type SubtitleFont,
-	type SubtitleOutline,
-	storeSubtitleFont,
-	storeSubtitleOutline,
-	storeSubtitleScale,
-} from "../utils/player-preferences.storage";
-import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleOverlayStyle } from "../utils/player-subtitle-style";
 import { AssBurnInConfirmation } from "./player-ass-burn-in-confirmation";
 import { AudioTrackBadges } from "./player-audio-track-badges";
 import { PlayerControlButton } from "./player-control-button";
