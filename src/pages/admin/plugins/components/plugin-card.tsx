@@ -64,16 +64,16 @@ function PluginDetails({ plugin }: { plugin: PluginAdminStatus }) {
 			{plugin.description && <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">{plugin.description}</p>}
 
 			<dl className="grid grid-cols-3 gap-2 text-sm">
-				<div className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg px-3 py-2">
-					<dt className="text-muted-foreground truncate text-xs">{m.common_providers_label()}</dt>
+				<div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg px-3 py-2">
+					<dt className="text-muted-foreground text-xs leading-tight">{m.common_providers_label()}</dt>
 					<dd className="font-semibold tabular-nums">{plugin.providers}</dd>
 				</div>
-				<div className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg px-3 py-2">
-					<dt className="text-muted-foreground truncate text-xs">{m.common_subtitles()}</dt>
+				<div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg px-3 py-2">
+					<dt className="text-muted-foreground text-xs leading-tight">{m.common_subtitles()}</dt>
 					<dd className="font-semibold tabular-nums">{plugin.subtitleProviders}</dd>
 				</div>
-				<div className="bg-muted/50 flex items-center justify-between gap-2 rounded-lg px-3 py-2">
-					<dt className="text-muted-foreground truncate text-xs">{m.admin_plugins_jobs_label()}</dt>
+				<div className="bg-muted/50 flex flex-col gap-0.5 rounded-lg px-3 py-2">
+					<dt className="text-muted-foreground text-xs leading-tight">{m.admin_plugins_jobs_label()}</dt>
 					<dd className="font-semibold tabular-nums">{plugin.jobs}</dd>
 				</div>
 			</dl>
@@ -349,8 +349,12 @@ export function PluginCard({
 					<Puzzle className="size-6" />
 				</div>
 				<div className="min-w-0 flex-1">
-					<h3 className="text-foreground truncate text-lg leading-tight font-semibold">{plugin.name}</h3>
-					<p className="text-muted-foreground truncate font-mono text-xs">{m.common_id_label({ id: plugin.id })}</p>
+					<h3 className="text-foreground truncate text-lg leading-tight font-semibold" title={plugin.name}>
+						{plugin.name}
+					</h3>
+					<p className="text-muted-foreground truncate font-mono text-xs" title={m.common_id_label({ id: plugin.id })}>
+						{m.common_id_label({ id: plugin.id })}
+					</p>
 				</div>
 				<StatusBadge status={statusVariant} label={plugin.state} />
 			</div>

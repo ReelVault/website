@@ -35,7 +35,7 @@ export function LanguageSelectionPreferences({ preferences, onChange }: Language
 				]}
 			/>
 
-			<div className="grid gap-5 sm:grid-cols-2">
+			<div className="grid gap-5 xl:grid-cols-2">
 				<PreferenceSelect
 					label={m.settings_preferred_viewing_language()}
 					description={m.settings_audio_language_desc()}

@@ -46,8 +46,12 @@ export function MediaFileListCard({ file, isDeleting, onDelete, selected, onTogg
 								<FileVideo className="size-5" />
 							</div>
 							<div className="min-w-0">
-								<p className="text-foreground truncate text-sm font-semibold tracking-tight">{file.fileName}</p>
-								<p className="text-muted-foreground mt-0.5 truncate font-mono text-xs">{file.configuration?.filePath}</p>
+								<p className="text-foreground truncate text-sm font-semibold tracking-tight" title={file.fileName}>
+									{file.fileName}
+								</p>
+								<p className="text-muted-foreground mt-0.5 truncate font-mono text-xs" title={file.configuration?.filePath}>
+									{file.configuration?.filePath}
+								</p>
 							</div>
 						</div>
 

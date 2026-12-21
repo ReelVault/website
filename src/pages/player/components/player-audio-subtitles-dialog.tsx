@@ -334,7 +334,7 @@ function OptionButtonGroup<T extends string>({
 
 function DialogTabsList({ subtitleOffset }: { subtitleOffset: number }) {
 	return (
-		<TabsList className="mb-4 w-full max-w-full justify-start overflow-x-auto sm:w-fit sm:justify-center">
+		<TabsList className="mb-4 h-auto w-full max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto sm:w-fit sm:justify-center">
 			<TabsTrigger value="media">{m.player_tracks_subtitles()}</TabsTrigger>
 			<TabsTrigger value="sync">
 				{m.player_sync_heading()}
@@ -376,22 +376,20 @@ function AudioTrackRow({
 			<div className="flex size-4 shrink-0 items-center justify-center">
 				{selected ? <Check className="text-primary size-4" aria-hidden="true" /> : null}
 			</div>
-			<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-				<div className="flex min-w-0 items-center gap-1.5">
-					<span className="min-w-0 break-words">{formatAudioLabel(stream)}</span>
-					{compatible ? (
-						<Badge variant="success" size="xs" className="shrink-0">
-							{m.player_best_compat()}
-						</Badge>
-					) : (
-						<Badge variant="warning" size="xs" className="shrink-0">
-							{m.player_needs_transcoding()}
-						</Badge>
-					)}
-					<AudioTrackBadges stream={stream} />
-				</div>
+			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+				<span className="min-w-0 break-words">{formatAudioLabel(stream)}</span>
+				{compatible ? (
+					<Badge variant="success" size="xs" className="shrink-0">
+						{m.player_best_compat()}
+					</Badge>
+				) : (
+					<Badge variant="warning" size="xs" className="shrink-0">
+						{m.player_needs_transcoding()}
+					</Badge>
+				)}
+				<AudioTrackBadges stream={stream} />
 				{hasCodecInfo && (
-					<span className="text-muted-foreground/70 shrink-0 font-mono text-xs">
+					<span className="text-muted-foreground/70 ml-auto shrink-0 font-mono text-xs">
 						{stream.codecName.toUpperCase()} {stream.channelLayout ?? (stream.channels ? `${stream.channels}ch` : "")}
 					</span>
 				)}
@@ -475,7 +473,7 @@ function SubtitleTrackRow({ subtitle, selected, onSelect }: { subtitle: Subtitle
 				<div className="flex size-4 shrink-0 items-center justify-center">
 					{selected ? <Check className="text-primary size-4" aria-hidden="true" /> : null}
 				</div>
-				<div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
 					<span className="min-w-0 break-words">{formatSubtitleLabel(subtitle)}</span>
 					<SubtitleTrackBadges subtitle={subtitle} />
 				</div>
