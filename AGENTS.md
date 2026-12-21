@@ -107,6 +107,13 @@ Release boundary (check against git before every entry, never from memory):
   Released sections are not reworded except to correct a factual error (cite the
   git evidence). A version heading must match a tag or `package.json` version.
 
+**Never log a fix or optimization for functionality added in the same
+unreleased version** - fold it into that feature's entry or drop it. Write for a
+reader who does not know the codebase: one outcome per entry, 1-2 short
+sentences, result first; no root causes, benchmark-harness details or
+intermediate measurements, and a performance entry keeps only its headline
+Before → After numbers.
+
 ## Forbidden: silencing tools
 
 Never suppress a problem instead of fixing it:
