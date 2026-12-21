@@ -1,11 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+
 import { useScheduledTasks } from "@/client/hooks/use-scheduled-tasks";
 import { useWorkerStats } from "@/client/hooks/use-worker-stats";
 import { adminKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
 import type { WorkerTab } from "@/routes/admin/worker";
+
 import { WorkerPageHeader } from "./components/worker-page-header";
 import { WorkerStatsSummaryKpis } from "./components/worker-stats-summary-kpis";
 import { WorkerTabsSection } from "./components/worker-tabs-section";

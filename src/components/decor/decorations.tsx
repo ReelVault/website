@@ -1,6 +1,7 @@
 import type { PluginParticlesDecoration } from "@reelvault/sdk/plugin";
 import { useLocation } from "@tanstack/react-router";
 import { type CSSProperties, type ReactNode, useContext } from "react";
+
 import { getPluginUiFileUrl, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { type ActiveDecoration, DecorAnchor, DecorationsContext, NO_DECORATIONS } from "@/components/decor/decor-anchor";
 import { isTvDevice } from "@/utils/tv-device";

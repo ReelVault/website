@@ -1,4 +1,5 @@
 import type { MetadataGroupBy, MetadataResolutionFilter } from "@reelvault/sdk";
+
 import type { LibraryRatingFilter, LibraryWatchedFilter } from "./use-library-logic";
 
 /** The filters that live behind the toolbar's single "More filters" disclosure. */

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { createElement, type ReactNode } from "react";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
@@ -59,9 +61,8 @@ overwriteGetLocale(() => "en");
 const { adminKeys, profileKeys } = await import("@/client/utils/query-keys");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { act, renderHook, waitFor } = await import("@testing-library/react");
-const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch, useAdminUsers, useAdminUserFull } = await import(
-	"@/client/hooks/use-admin-users"
-);
+const { adminUsersQueryOptions, adminUsersQueryOptionsFromSearch, useAdminUsers, useAdminUserFull } =
+	await import("@/client/hooks/use-admin-users");
 
 describe("admin users loader params", () => {
 	test("a filtered deep link builds the same key as the page's first query", () => {

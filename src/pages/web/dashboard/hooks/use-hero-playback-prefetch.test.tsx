@@ -1,6 +1,8 @@
 import { afterEach, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 

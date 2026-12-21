@@ -1,9 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { QrCode as QrCodeIcon } from "lucide-react";
+
 import { useQuickConnectRedeem } from "@/client/hooks/use-auth";
 import { detach } from "@/lib/detach";
 import { quickConnectRefusalRoute } from "@/pages/auth/quick-connect/quick-connect-link";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectRedeemForm as SharedQuickConnectRedeemForm } from "../../quick-connect/components/quick-connect-redeem-form";
 
 interface QuickConnectRedeemFormProps {

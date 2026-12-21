@@ -1,12 +1,14 @@
 import { cn } from "cn";
 import { Check, Moon, RotateCcw, Sliders } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { m } from "@/paraglide/messages";
+
 import { usePlayerActions, usePlayerVolume } from "../player-context";
 import {
 	applyVolumeToElement,

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
@@ -96,8 +98,7 @@ describe("chapter list opening", () => {
 	test("chapter names carry the title and time range, and the list scrolls to the active chapter", async () => {
 		const scrolledTo: string[] = [];
 		const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView")?.value as
-			| typeof Element.prototype.scrollIntoView
-			| undefined;
+			typeof Element.prototype.scrollIntoView | undefined;
 		Element.prototype.scrollIntoView = function (this: Element) {
 			scrolledTo.push(this.getAttribute("aria-label") ?? "");
 		};
@@ -121,8 +122,7 @@ describe("chapter list opening", () => {
 	test("scrolls instantly when the user prefers reduced motion", async () => {
 		const originalMatchMedia = window.matchMedia;
 		const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView")?.value as
-			| typeof Element.prototype.scrollIntoView
-			| undefined;
+			typeof Element.prototype.scrollIntoView | undefined;
 		const behaviors: Array<ScrollBehavior | undefined> = [];
 		window.matchMedia = (query: string) => {
 			const list = originalMatchMedia.call(window, query);

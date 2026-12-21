@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { cuesActiveAt } from "@/pages/player/components/player-subtitle-cues";
 import { parseSubtitles, type SubtitleCue } from "@/pages/player/components/player-subtitle-parser";
 

@@ -1,4 +1,5 @@
 import { useState, ViewTransition } from "react";
+
 import { useNotifications, useNotificationsPage, useUnreadNotificationCount } from "@/client/hooks/use-notifications";
 import { AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -7,6 +8,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { UserPageHeader } from "../components/user-ui";
 import { NotificationCard } from "./components/notification-card";
 import { NotificationsEmpty } from "./components/notifications-empty";

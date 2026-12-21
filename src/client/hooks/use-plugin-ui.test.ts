@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
+
 import { pluginKeys, viewerKeys } from "@/client/utils/query-keys";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

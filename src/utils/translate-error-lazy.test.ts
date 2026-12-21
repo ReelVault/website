@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
+
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { lazyTranslateCode, lazyTranslateError, lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";

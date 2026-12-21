@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import { type AudioTrackBadgeFlags, AudioTrackBadges } from "@/pages/player/components/player-audio-track-badges";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

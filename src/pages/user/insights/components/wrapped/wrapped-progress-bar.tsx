@@ -1,5 +1,7 @@
 import { cn } from "cn";
+
 import { m } from "@/paraglide/messages";
+
 import { SLIDE_KEYS } from "./wrapped-constants";
 
 interface WrappedProgressBarProps {

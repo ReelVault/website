@@ -16,8 +16,10 @@ import {
 	VolumeX,
 } from "lucide-react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
+
 import { detach, noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import { usePlayerActions, usePlayerCast, usePlayerNextEpisode, usePlayerStatus, usePlayerVolume } from "../player-context";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";

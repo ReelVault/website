@@ -3,6 +3,7 @@ import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { useQueryClient } from "@tanstack/react-query";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+
 import { useCreateProfile, useProfiles, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { useCreateAdmin } from "@/client/hooks/use-setup";
 import { useIsSetupRequired } from "@/client/hooks/use-setup-status";
@@ -14,6 +15,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
+
 import { SetupLanAccess } from "./components/setup-lan-access";
 import { SetupProgress } from "./components/setup-progress";
 import { SetupRestoreEntry } from "./components/setup-restore-entry";

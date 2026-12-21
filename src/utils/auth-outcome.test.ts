@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
+
 import type { SetupState } from "@reelvault/sdk";
 import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/client";
+
 import { TimeoutError as GuardTimeoutError } from "@/lib/with-timeout";
 import { SESSION } from "@/test-utils/viewer-fixture";
 import { resolveAuthOutcome } from "@/utils/auth-outcome";

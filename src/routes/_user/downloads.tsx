@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
-import { type DownloadsPageSearch, downloadsListParamsFromSearch, downloadsPageSearchValidator } from "@/types/search-params";
+import { downloadsListParamsFromSearch, type DownloadsPageSearch, downloadsPageSearchValidator } from "@/types/search-params";
 
 const DownloadsPage = lazyRouteComponent(() => import("@/pages/user/downloads/downloads-page"));
 

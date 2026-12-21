@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { Carousel, type CarouselApi, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { m } from "@/paraglide/messages";
 

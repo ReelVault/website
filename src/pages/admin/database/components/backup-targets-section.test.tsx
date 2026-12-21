@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
+
 import { render } from "@testing-library/react";
+
 import { BACKUP_TARGETS_SETTING_KEY } from "@/pages/admin/database/components/backup-target-utils";
 import { TargetFields } from "@/pages/admin/database/components/backup-targets-section";
 import { overwriteGetLocale } from "@/paraglide/runtime";

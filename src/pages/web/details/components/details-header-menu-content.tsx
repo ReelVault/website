@@ -1,12 +1,14 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, Download, ImageDown, Pencil, RefreshCw, RotateCcw, Search, Share2, Shield } from "lucide-react";
+
 import { preloadIdentifyDialog, preloadOfflineDownloadDialog } from "@/components/lazy-dialog-preloads";
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { actionDecision, actionReason, isActionAllowed } from "@/utils/action-utils";
+
 import type { DetailsSuggestionState } from "./details-play-button";
 
 /** Intent warmers: fetch the lazy dialog chunks on item hover/focus. */

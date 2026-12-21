@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isSameOriginAppAsset } from "./pwa-asset-url-pattern";
 
 const ORIGIN = "https://tv.example";

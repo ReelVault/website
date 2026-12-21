@@ -1,4 +1,5 @@
 import { afterAll } from "bun:test";
+
 import { Window } from "happy-dom";
 
 /**

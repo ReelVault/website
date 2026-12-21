@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition } from "react";
+
 import { permissionsQueryOptions } from "@/client/hooks/use-viewer";
 import { AuthOutcomeScreen } from "@/components/auth/auth-outcome-screen";
 import { LoadingScreen } from "@/components/loading-screen";

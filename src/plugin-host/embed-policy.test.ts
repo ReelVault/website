@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { embedReferrerPolicy, embedSandbox } from "@/plugin-host/embed-policy";
 
 describe("embed policy", () => {

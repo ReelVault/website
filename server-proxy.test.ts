@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { proxyToApi } from "./server-proxy";
 
 describe("standalone API proxy", () => {

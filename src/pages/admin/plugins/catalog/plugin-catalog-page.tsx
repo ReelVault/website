@@ -1,5 +1,6 @@
 import type { PluginCatalogEntry } from "@reelvault/sdk";
 import { useNavigate, useParams } from "@tanstack/react-router";
+
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -8,6 +9,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminBackLink, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { PluginCatalogDetail } from "../components/plugin-catalog-detail";
 import { usePluginCatalogActions } from "../plugin-catalog-actions";
 

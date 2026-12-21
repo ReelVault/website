@@ -1,6 +1,7 @@
 import type { PluginGrantView } from "@reelvault/sdk/client";
 import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { ExternalLink, Info, ShieldAlert } from "lucide-react";
+
 import { useAdminPluginGrant } from "@/client/hooks/use-admin-plugin-grant";
 import { type PluginGrantScopeFact, readPluginGrantScope } from "@/client/local-api";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -15,6 +16,7 @@ import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
 import { formatDate } from "@/utils/format-utils";
+
 import { capabilityDescription } from "./plugin-capability-description";
 
 const CAPABILITY_REFERENCE = "https://reelvault.org/reference/plugin/generated/capabilities";

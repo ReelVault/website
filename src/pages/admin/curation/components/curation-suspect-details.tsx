@@ -1,6 +1,7 @@
 import type { CurationSuspect } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Layers } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";

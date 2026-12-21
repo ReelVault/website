@@ -2,6 +2,7 @@ import { useMetadataRelated } from "@/client/hooks/use-metadata-queries";
 import { useInView } from "@/hooks/use-in-view";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { DetailsRail } from "../components/details-rail";
 
 export function DetailsRelated({ metadataId }: { metadataId: string }) {

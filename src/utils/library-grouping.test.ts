@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { CatalogGroup } from "@reelvault/sdk";
+
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { libraryGroupSections } from "@/utils/library-grouping";
 

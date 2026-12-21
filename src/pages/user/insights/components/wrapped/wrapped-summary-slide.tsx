@@ -1,5 +1,6 @@
 import type { WrappedInsights } from "@reelvault/sdk";
 import { Clapperboard, Share2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 

@@ -1,9 +1,11 @@
 import { Download } from "lucide-react";
 import { startTransition, useState } from "react";
+
 import { type DownloadQuality, useDeleteDownload, useDownloadJobStatus, usePrepareDownload } from "@/client/hooks/use-downloads";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { DialogActions, JobStatusCard, QualityPicker } from "./offline-download-parts";
 
 interface OfflineDownloadDialogProps {

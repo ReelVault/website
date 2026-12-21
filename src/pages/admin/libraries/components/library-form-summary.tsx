@@ -1,8 +1,10 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { cn } from "cn";
 import { Check, CircleAlert } from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
+
 import { libraryTypeLabel } from "./library-card-utils";
 import type { PathField } from "./library-constants";
 import { LibraryHealthNotice } from "./library-health-indicator";

@@ -1,6 +1,7 @@
 import type { TopWatchedMedia } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Award, CheckCircle2, Clock, Film, Play, Tv } from "lucide-react";
+
 import { AppEmptyState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";

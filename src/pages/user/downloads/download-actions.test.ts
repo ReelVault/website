@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { DownloadsListItem } from "@reelvault/sdk/client";
+
 import { canRunDownloadAction } from "@/pages/user/downloads/download-actions";
 
 /** Job eligibility follows the server's explicit decisions; a missing decision is a denial. */

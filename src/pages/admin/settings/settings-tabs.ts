@@ -14,6 +14,7 @@ import {
 	Tv,
 	UserCheck,
 } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 
 /** Compact pills in the mobile scroll row, comfortable full-width rows in the desktop nav column. */

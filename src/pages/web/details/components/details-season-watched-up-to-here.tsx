@@ -1,9 +1,11 @@
 import { useEffect } from "react";
+
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
 import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { getDefaultEpisodeFileId, lastWatchedEpisodeIndex } from "./details-episode-utils";
 
 /** Marks one season's files through its last watched / in-progress episode. */

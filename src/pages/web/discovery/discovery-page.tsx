@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+
 import { useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
@@ -9,6 +10,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { openRandomPick } from "@/utils/random-pick-bridge";
+
 import { DiscoverRow } from "./components/discover-row";
 import { DiscoveryEmpty } from "./components/discovery-empty";
 import { Top10Row } from "./components/top10-row";

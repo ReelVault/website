@@ -1,4 +1,5 @@
 import { lazy, Suspense, useSyncExternalStore } from "react";
+
 import { closeRandomPick, getRandomPickRequest, subscribeRandomPickRequest } from "@/utils/random-pick-bridge";
 
 const RandomPickDialog = lazy(async () => ({ default: (await import("./random-pick-dialog")).RandomPickDialog }));

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import type { WorkerSummary } from "@reelvault/sdk";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

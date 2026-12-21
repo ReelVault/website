@@ -1,4 +1,5 @@
 import { ChevronRight, Play } from "lucide-react";
+
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ContinueWatchingCard } from "@/components/cards/continue-watching-card";
@@ -10,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isContinueWatchingSortBy, isContinueWatchingSortOrder } from "@/utils/continue-watching-sort";
+
 import DashboardSectionTitle from "../components/dashboard-section-title";
 
 export default function DashboardContinueWatching() {

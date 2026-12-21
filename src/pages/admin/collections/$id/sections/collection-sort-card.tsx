@@ -1,9 +1,11 @@
 import type { CollectionSortMode } from "@reelvault/sdk";
 import { cn } from "cn";
 import type { MouseEvent } from "react";
+
 import { SelectableCard } from "@/components/selectable-card";
 import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { COLLECTION_SORT_OPTIONS } from "../../components/collection-sort-options";
 
 interface CollectionSortCardProps {

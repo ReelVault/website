@@ -1,7 +1,9 @@
 import type { MetadataState } from "@reelvault/sdk";
 import { hashKey, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+
 import { detach, noopCleanup } from "@/lib/detach";
+
 import { mePlaybackKeys } from "../utils/query-keys";
 import {
 	fetchMetadataStates,

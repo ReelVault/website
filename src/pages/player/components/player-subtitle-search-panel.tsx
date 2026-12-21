@@ -1,10 +1,12 @@
 import { Download } from "lucide-react";
 import { useEffect, useRef } from "react";
+
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
+
 import { usePlayerSubtitles } from "../player-context";
 
 export function PlayerSubtitleSearchPanel() {

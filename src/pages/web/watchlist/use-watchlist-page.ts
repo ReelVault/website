@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+
 import { useWatchlist } from "@/client/hooks/use-watchlist";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";
 import { detach } from "@/lib/detach";

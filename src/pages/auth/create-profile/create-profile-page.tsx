@@ -2,6 +2,7 @@ import { isValidProfilePin } from "@reelvault/sdk/common/profile.constants";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
+
 import { useCreateProfile, useProfiles } from "@/client/hooks/use-profiles";
 import { getSdkErrorMessage, getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
@@ -12,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { AVATAR_SEEDS, AVATAR_STYLES, buildDicebearAvatarUrl } from "../profiles/components/avatar-picker-constants";
 import { ProfileAvatarPreview } from "../profiles/components/profile-avatar-preview";
 import { ProfileAvatarSelector } from "../profiles/components/profile-avatar-selector";

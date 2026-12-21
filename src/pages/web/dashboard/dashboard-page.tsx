@@ -1,10 +1,12 @@
 import { type ComponentType, lazy, Suspense } from "react";
+
 import { useDashboardRowPreferences } from "@/client/hooks/use-dashboard-row-preferences";
 import { LazyRender } from "@/components/lazy-render";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import type { DashboardRowId } from "@/utils/dashboard-row-preferences";
+
 import DashboardHero from "./sections/dashboard-hero";
 
 // Each shelf is its own chunk so the first viewport does not download rows that

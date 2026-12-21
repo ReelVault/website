@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import type { SubtitleSize } from "./player.types";
+
 import type { SubtitleFont, SubtitleOutline } from "./player-preferences.storage";
+import type { SubtitleSize } from "./player.types";
 
 /** Existing UI font tokens; the fallback class for non-LTR scripts still wins on those cues. */
 export const SUBTITLE_FONT_CLASSES: Record<SubtitleFont, string> = {

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import type { CurationFinding } from "@reelvault/sdk/client";
 import { cleanup, render } from "@testing-library/react";
+
 import { findingKey } from "@/client/curation-payloads";
 import { CurationFindingsList } from "@/pages/admin/curation/components/curation-findings-list";
 import { overwriteGetLocale } from "@/paraglide/runtime";

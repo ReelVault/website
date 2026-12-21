@@ -1,18 +1,20 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { useEffect, useRef } from "react";
+
 import { detach } from "@/lib/detach";
 import { moveFocus, type SpatialDirection } from "@/lib/spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { isTvDevice } from "@/utils/tv-device";
+
 import { showPlayerFeedback } from "../components/player-feedback-hud.store";
 import type { PlayerActionsValue } from "../player-context";
-import { isBitmapSubtitle } from "../utils/player.types";
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { frameStepTarget } from "../utils/player-fps";
 import type { SeekStep, TvSeekMode } from "../utils/player-preferences.storage";
 import { resolveSeekTarget, resolveTvSeekTarget } from "../utils/player-seek-step";
 import { nextPlaybackRate } from "../utils/player-speed";
 import { supportsPictureInPicture, toggleFullscreen, togglePiP, togglePlayPause } from "../utils/player-utils";
+import { isBitmapSubtitle } from "../utils/player.types";
 
 interface UsePlayerShortcutsProps {
 	revealControls?: () => void;

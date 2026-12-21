@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { CornerDownLeft, Search } from "lucide-react";
 import { type KeyboardEvent, useEffect, useState, useSyncExternalStore } from "react";
+
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";

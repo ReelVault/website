@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { AdminLogEntry } from "@reelvault/sdk";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { LogFormattedViewer } from "./log-formatted-viewer";
 
 /** A log row's button names the whole record, so the expanded state travels on `aria-expanded`/`aria-controls`, not on the name. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { needsAssBurnInConfirmation } from "@/pages/player/utils/player.types";
 
 describe("ASS burn-in confirmation decision", () => {

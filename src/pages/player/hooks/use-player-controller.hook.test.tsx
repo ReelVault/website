@@ -1,7 +1,9 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

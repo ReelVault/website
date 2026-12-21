@@ -1,6 +1,7 @@
 import { AppErrorState } from "@/components/app-states";
 import { QrCode } from "@/components/qr-code";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectCountdown } from "./quick-connect-countdown";
 
 /** QR, pairing code, countdown and status for the sign-in and quick-connect pairing screens. The caller draws the surface. */

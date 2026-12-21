@@ -1,5 +1,6 @@
 import { RefreshCw, Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import { flattenProviderSearchResults } from "@/client/hooks/use-providers";
 import { useRematchMetadata } from "@/client/hooks/use-rematch-metadata";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -9,6 +10,7 @@ import { ProviderCandidateCard } from "@/components/provider-candidate-card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { IdentifySearchForm } from "./identify-search-form";
 
 interface IdentifyPanelProps {

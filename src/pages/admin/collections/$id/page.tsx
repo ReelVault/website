@@ -4,12 +4,14 @@ import { useParams } from "@tanstack/react-router";
 import { Save } from "lucide-react";
 import type { ChangeEvent, MouseEvent } from "react";
 import { useState } from "react";
+
 import { useAdminCollection, useAdminCollections } from "@/client/hooks/use-admin-collections";
 import { metadataKeys } from "@/client/utils/query-keys";
 import { AsyncButton } from "@/components/async-button";
 import { detach } from "@/lib/detach";
 import { AdminBackLink, AdminStickyActions, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { COLLECTION_SORT_OPTIONS, getCollectionSortConfig } from "../components/collection-sort-options";
 import { fetchCollectionOrderItems } from "./collection-order-items";
 import { CollectionEditorSkeleton } from "./components/collection-editor-skeleton";

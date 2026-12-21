@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 
 const AdminAnalyticsPage = lazyRouteComponent(() => import("@/pages/admin/analytics/analytics-page"));

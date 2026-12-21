@@ -2,11 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Menu } from "lucide-react";
 import { lazy, Suspense } from "react";
+
 import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { RealtimeStatusIndicator } from "@/components/realtime-status-indicator";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
+
 import { Logo } from "../logo";
 import { NavbarDownloadsIndicator } from "./navbar-downloads-indicator";
 import { NAVBAR_ACTIVE_CLASS, PRIMARY_MOBILE_LINK_COUNT } from "./navbar-links";

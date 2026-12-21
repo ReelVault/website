@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import { seasonFields } from "@/client/utils/fields";
 import { seasonKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";

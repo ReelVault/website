@@ -1,6 +1,7 @@
 import { Textarea } from "@/components/ui/textarea";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 
 export function MetadataOverviewSection({

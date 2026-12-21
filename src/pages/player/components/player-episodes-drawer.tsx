@@ -4,6 +4,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Layers, Play, SquareStack, Tv } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodes } from "@/client/hooks/use-episodes";
@@ -21,6 +22,7 @@ import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
 import { getScrollBehavior } from "@/utils/scroll-behavior";
+
 import { usePlayerActions, usePlayerEpisodes, usePlayerInfo, usePlayerNextEpisode } from "../player-context";
 import { PlayerControlButton } from "./player-control-button";
 

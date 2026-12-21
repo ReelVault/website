@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+
 import { LazyIdentifyDialog } from "@/components/lazy-dialogs";
 
 interface MetadataCardDialogsProps {

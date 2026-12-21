@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+
 import { SearchInput } from "@/components/search-input";
 import { m } from "@/paraglide/messages";
 

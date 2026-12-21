@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RefreshCw, Store, Upload } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -13,6 +14,7 @@ import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSearch, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toSorted } from "@/utils/compat";
+
 import { PluginCard } from "./components/plugin-card";
 import { PluginCatalogCard } from "./components/plugin-catalog-card";
 import { pluginCatalogCategoryLabel } from "./components/plugin-catalog-card.utils";

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectPairPanel } from "../components/quick-connect-pair-panel";
 
 interface QuickConnectPairSectionProps {

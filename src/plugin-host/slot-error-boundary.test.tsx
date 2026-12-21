@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { PluginSlotBoundary } from "./slot-error-boundary";
 
 /**

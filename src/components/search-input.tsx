@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Search, X } from "lucide-react";
 import type { ChangeEvent, Ref } from "react";
+
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";

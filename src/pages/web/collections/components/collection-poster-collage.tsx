@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { LayoutGrid } from "lucide-react";
+
 import { ApiImage } from "@/components/ui/api-image";
 
 export interface CollectionPosterImage {

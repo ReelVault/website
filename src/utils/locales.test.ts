@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { capitalizeEndonym, splitGraphemes } from "@/utils/locales";
 
 const nativeSegmenter = Intl.Segmenter;

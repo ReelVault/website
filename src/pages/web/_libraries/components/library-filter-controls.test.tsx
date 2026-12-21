@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { cleanup, render } from "@testing-library/react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

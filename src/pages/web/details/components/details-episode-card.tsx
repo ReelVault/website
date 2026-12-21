@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, RotateCcw } from "lucide-react";
+
 import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { ConfirmAction } from "@/components/confirm-action";
 import { LazyRender } from "@/components/lazy-render";
@@ -10,6 +11,7 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
 import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
+
 import { DetailsEpisodeContextMenu } from "./details-episode-context-menu";
 import { DetailsEpisodeInfo } from "./details-episode-info";
 import { DetailsEpisodePlayAction } from "./details-episode-play-action";

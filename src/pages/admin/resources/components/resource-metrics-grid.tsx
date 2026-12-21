@@ -1,4 +1,5 @@
 import { Activity, Cpu, HardDrive, MemoryStick } from "lucide-react";
+
 import type { useAdminResources } from "@/client/hooks/use-admin-resources";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -6,6 +7,7 @@ import { AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { shortTimeFormatter } from "@/utils/format-utils";
+
 import { getPressureLabel } from "./resource-metrics-grid.utils";
 
 type ResourceCurrent = NonNullable<NonNullable<ReturnType<typeof useAdminResources>["data"]>["current"]>;

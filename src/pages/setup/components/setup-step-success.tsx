@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 

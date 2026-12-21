@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** Non-TV browsers never load the spatial-navigation engine, so mounting the hook on admin/setup is a no-op. */

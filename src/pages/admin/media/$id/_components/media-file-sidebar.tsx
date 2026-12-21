@@ -1,5 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { detach } from "@/lib/detach";
+
 import type { AdminMediaFile } from "./admin-media-file";
 import { MediaFileMetadataCard } from "./media-file-metadata-card";
 import { MediaFileRelationsSection } from "./media-file-relations-section";

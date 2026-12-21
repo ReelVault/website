@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { getPlayerBridgeState, getPlayerState, setPlayerBridgeState, subscribePlayerState } from "@/plugin-host/player-bridge-state";
 
 beforeEach(() => {

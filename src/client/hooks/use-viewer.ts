@@ -11,7 +11,9 @@ import type {
 } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
+
 import { isPublicNoSessionPath } from "@/utils/public-paths";
+
 import { reelvault } from "../client";
 import { viewerKeys } from "../utils/query-keys";
 import { currentProfileQueryOptions } from "./use-current-profile";

@@ -1,8 +1,10 @@
 import type { SearchResult } from "@reelvault/sdk";
 import type { ReactNode } from "react";
+
 import { SectionHeading } from "@/components/section-heading";
 import { SimplePagination } from "@/components/simple-pagination";
 import { m } from "@/paraglide/messages";
+
 import {
 	CollectionSearchCard,
 	CompanySearchCard,

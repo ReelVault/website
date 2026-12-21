@@ -1,9 +1,11 @@
 import type { TaskTrigger } from "@reelvault/sdk";
 import { Trash2 } from "lucide-react";
 import { createElement } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import { formatTriggerDescription, getTriggerIcon } from "./trigger-utils";
 
 interface TaskTriggerItemProps {

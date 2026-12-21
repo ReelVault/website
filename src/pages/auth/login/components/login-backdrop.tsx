@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+
 import { Logo } from "@/components/logo";
 import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
 

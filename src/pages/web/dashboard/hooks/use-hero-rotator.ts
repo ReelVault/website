@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { noopCleanup } from "@/lib/detach";
 

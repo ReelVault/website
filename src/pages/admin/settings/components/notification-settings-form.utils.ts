@@ -1,5 +1,7 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
+
 import { MUTABLE_NOTIFICATION_CATEGORIES } from "@/utils/notification-preferences";
+
 import { buildInitial, isItemModified, readItemValue } from "./settings-group-form-utils";
 
 export const NOTIFICATION_SETTING_KEYS = [

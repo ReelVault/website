@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+
 import { useQuickConnectGenerate } from "@/client/hooks/use-auth";
 import { AppErrorState } from "@/components/app-states";
 import { CopyIcon } from "@/components/copy-icon";
@@ -10,6 +11,7 @@ import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+
 import { QuickConnectCountdown } from "../components/quick-connect-countdown";
 import { buildQuickConnectUrl } from "../quick-connect-link";
 

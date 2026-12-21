@@ -1,6 +1,7 @@
 import { KeyRound, LockOpen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -12,6 +13,7 @@ import { AdminEditorPage, AdminFormSection, AdminSection } from "@/pages/admin/a
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
+
 import { PluginRepositoryForm } from "./components/plugin-repository-form";
 
 type Repository = ReturnType<typeof usePluginCatalog>["repositories"][number];

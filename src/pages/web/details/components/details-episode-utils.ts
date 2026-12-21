@@ -1,4 +1,5 @@
 import type { SeasonProgress } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDuration } from "@/utils/duration-utils";

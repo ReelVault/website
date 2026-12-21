@@ -1,7 +1,9 @@
 import type React from "react";
 import { lazy, type ReactNode, Suspense } from "react";
+
 import { AppErrorState } from "@/components/app-states";
 import { m } from "@/paraglide/messages";
+
 import { SetupStepAccount } from "./components/setup-step-account";
 import { SetupStepProfile } from "./components/setup-step-profile";
 import { SetupStepSummary } from "./components/setup-step-summary";

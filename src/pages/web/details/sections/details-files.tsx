@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Clock, FileVideo, HardDrive, Layers, Play, RefreshCw } from "lucide-react";
 import { useId } from "react";
+
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
 import { useMediaFilesByMetadata, useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useViewer } from "@/client/hooks/use-viewer";
@@ -27,6 +28,7 @@ import { actionDecision, actionReason } from "@/utils/action-utils";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatBitrate } from "@/utils/format-utils";
+
 import { DetailsSection } from "../components/details-section";
 
 export function DetailsFiles({ metadataId, actions }: { metadataId: string; actions?: ResourceActions }) {

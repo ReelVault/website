@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+
 import { saveStoredEqualizerConfig } from "@/pages/player/utils/player-audio-boost";
 import {
 	getStoredAspectMode,
@@ -9,6 +10,7 @@ import {
 	storeSeekStep,
 } from "@/pages/player/utils/player-preferences.storage";
 import { ensureDom } from "@/test-utils/register-dom";
+
 import { DEFAULT_CONTINUE_WATCHING_SORT, readContinueWatchingSort, saveContinueWatchingSort } from "./continue-watching-sort";
 import { DEFAULT_DASHBOARD_ROW_PREFERENCES, getDashboardRowPreferences, setDashboardRowPreferences } from "./dashboard-row-preferences";
 import { DEFAULT_DETAILS_VIEW_PREFERENCES, getDetailsViewPreferences, setDetailsViewPreferences } from "./details-view-preferences";

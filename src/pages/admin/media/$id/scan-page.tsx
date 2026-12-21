@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { Play, RefreshCw } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminMediaFile, useAdminScanMediaFile } from "@/client/hooks/use-admin-media";
 import { AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
 	EditorMessage,
 } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { type DurationPreset, MediaFileScanConfig } from "./_components/media-file-scan-config";
 import { MediaFileScanResults } from "./_components/media-file-scan-results";
 

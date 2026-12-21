@@ -1,5 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { ExternalLink, Home, Zap } from "lucide-react";
+
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminUpdate } from "@/client/hooks/use-admin-update";

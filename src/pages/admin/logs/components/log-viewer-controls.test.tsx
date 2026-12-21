@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
 import { LogViewerControls } from "./log-viewer-controls";
 
 /** Both toggle groups carry a group name; the "all" level uses the localized word like every other filter. */

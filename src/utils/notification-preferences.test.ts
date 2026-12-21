@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import {
 	MUTABLE_NOTIFICATION_CATEGORIES,
 	parseMutedNotificationTypes,

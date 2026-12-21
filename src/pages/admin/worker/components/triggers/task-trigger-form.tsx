@@ -1,6 +1,7 @@
 import type { TaskTrigger, TaskTriggerType } from "@reelvault/sdk";
 import { Zap } from "lucide-react";
 import { useId, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
+
 import { DAYS_OF_WEEK } from "./trigger-utils";
 
 interface TaskTriggerFormProps {

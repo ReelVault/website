@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { ArrowRightLeft } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import { adminMetadataQueryOptions } from "@/client/hooks/use-admin-metadata";
 import { useAdminProgressTransfer } from "@/client/hooks/use-admin-progress-transfer";
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
@@ -19,6 +20,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminEditorPage, AdminFormSection, AdminInfoPanel, AdminSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { ProgressTransferCountsGrid } from "./components/progress-transfer-counts-grid";
 
 const SERIES_PAGE_SIZE = 50;

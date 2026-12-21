@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { PlaybackItemStatus, PlaybackProgressItem } from "@reelvault/sdk";
 import { QueryClient } from "@tanstack/react-query";
+
 import {
 	playerChaptersQueryOptions,
 	playerEpisodeQueryOptions,

@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

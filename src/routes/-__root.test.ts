@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, it } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
+
 import { reelvault } from "@/client/client";
 import { viewerKeys } from "@/client/utils/query-keys";
 import { ensureSetupComplete } from "@/routes/__root";

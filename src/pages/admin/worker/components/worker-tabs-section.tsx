@@ -2,6 +2,7 @@ import type { WorkerOperation } from "@reelvault/sdk";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, History, ListTree } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+
 import { useAdminActiveOperations } from "@/client/hooks/use-admin-jobs";
 import { useWorkerStats } from "@/client/hooks/use-worker-stats";
 import { adminKeys } from "@/client/utils/query-keys";
@@ -11,6 +12,7 @@ import { detach } from "@/lib/detach";
 import { AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { WORKER_TABS, type WorkerTab } from "@/routes/admin/worker";
+
 import { WorkerScheduledTasksTab } from "./worker-scheduled-tasks-tab";
 
 // The inspect panel (jobs table, filters, pagination) mounts only for a

@@ -2,6 +2,7 @@ import type { PlaybackDiagnostics } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Activity, Cpu, Film, Layers, Monitor, X } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatNumber, formatTimestamp, internFormatterOptions } from "@/utils/format-utils";
 import { toast } from "@/utils/toast-facade";
+
 import { usePlayerActions, usePlayerDiagnosticsData, usePlayerDiagnosticsToggle } from "../player-context";
 import { formatTranscodeReasons } from "../utils/player-transcode-reason";
 

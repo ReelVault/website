@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import type Hls from "hls.js";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { useEpisodeNeighbors } from "@/client/hooks/use-episode-navigation";
@@ -38,15 +39,9 @@ import { m } from "@/paraglide/messages";
 import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+
 import { announcePlayerChange } from "../components/player-announcer.store";
 import type { PlayerVolumeValue } from "../player-context";
-import {
-	isBitmapSubtitle,
-	type PlaybackSettings,
-	type PlayerMediaFile,
-	type SubtitleOption,
-	type SubtitlePreferences,
-} from "../utils/player.types";
 import {
 	applyVolumeToElement,
 	disposeAudioBoost,
@@ -73,6 +68,13 @@ import {
 import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "../utils/player-subtitle-mute";
 import type { PlayerTimeStore } from "../utils/player-time-store";
 import { type BufferedRange, formatTime, hasBufferAt, isSafeSeek, sessionTerminatedMessage } from "../utils/player-utils";
+import {
+	isBitmapSubtitle,
+	type PlaybackSettings,
+	type PlayerMediaFile,
+	type SubtitleOption,
+	type SubtitlePreferences,
+} from "../utils/player.types";
 
 // Stable identities for empty background resource reads — applyTime/markersValue
 // must not get fresh identities on every controller render.

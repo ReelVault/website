@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+
 import { formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { m } from "@/paraglide/messages";
 import { type DetailsMediaTechnical, getMediaSpecBadges, getMediaSpecBitrates } from "@/utils/details-media-badges";

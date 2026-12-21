@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
+
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { IdentifyPanel } from "@/components/identify/identify-panel";
 import { Skeleton } from "@/components/ui/skeleton";

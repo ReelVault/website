@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import { SmartDownloadsSection } from "@/components/smart-downloads-section";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";

@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import {
 	SidebarGroup,
@@ -11,6 +12,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/sidebar";
+
 import type { MenuGroup, MenuItem } from "./admin-sidebar-constants";
 
 function WorkerBadgeLeaf() {

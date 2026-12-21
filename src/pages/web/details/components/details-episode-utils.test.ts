@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { EpisodeWithRelations } from "@reelvault/sdk/common";
+
 import {
 	getDefaultEpisodeFileId,
 	lastWatchedEpisodeIndex,

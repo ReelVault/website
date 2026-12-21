@@ -1,4 +1,5 @@
 import { MoreVertical } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -10,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
+
 import { useMetadataCardActionsContext } from "./metadata-card-actions-context";
 import type { MetadataCardMenuState } from "./metadata-card-menu-items";
 import { type MenuParts, MetadataCardMenuSections } from "./metadata-card-menu-sections";

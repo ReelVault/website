@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Film, Send, Tv } from "lucide-react";
+
 import type { PluginSearchItem, PluginSearchProvider } from "@/client/hooks/use-plugin-ui";
 import { isPluginSearchItemRequestable, isPluginSearchItemRequested } from "@/client/utils/plugin-search-state";
 import { SectionHeading } from "@/components/section-heading";

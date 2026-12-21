@@ -1,4 +1,5 @@
 import { toSorted } from "@/utils/compat";
+
 import { sanitizeSubtitleMarkup } from "../utils/subtitle-markup.utils";
 import { parseVttTimestamp } from "../utils/vtt-timestamp";
 

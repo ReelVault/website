@@ -1,4 +1,5 @@
 import type { UpcomingQuery } from "@reelvault/sdk/client";
+
 import { parsePageParam } from "./search-params";
 
 export type DiscoverTypeFilter = NonNullable<UpcomingQuery["type"]>;

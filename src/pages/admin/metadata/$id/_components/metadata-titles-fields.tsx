@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps } from "@/utils/form-utils";
+
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import type { MetadataBasicFields, MetadataFormState } from "./types";
 

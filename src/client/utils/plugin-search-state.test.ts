@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isPluginSearchItemRequestable, isPluginSearchItemRequested } from "@/client/utils/plugin-search-state";
 
 describe("plugin search request state", () => {

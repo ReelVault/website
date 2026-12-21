@@ -1,5 +1,6 @@
 import { Subtitles, Upload } from "lucide-react";
 import { useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { SubtitleTrackBadges } from "@/pages/player/components/player-subtitle-track-badges";
 import { isBitmapSubtitle } from "@/pages/player/utils/player.types";
 import { m } from "@/paraglide/messages";
+
 import type { AdminMediaFile } from "./admin-media-file";
 import { MediaFileSubtitleUploadForm } from "./media-file-subtitle-upload-form";
 

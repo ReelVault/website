@@ -2,11 +2,13 @@ import { move } from "@dnd-kit/helpers";
 import { DragDropProvider, type DragEndEvent } from "@dnd-kit/react";
 import type { MetadataProviderConfiguration } from "@reelvault/sdk";
 import { useState } from "react";
+
 import { useAdminMetadataProviders, useReorderMetadataProviders, useUpdateMetadataProvider } from "@/client/hooks/use-admin-providers";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { ProviderRow } from "./components/provider-row";
 
 export default function AdminProvidersPage() {

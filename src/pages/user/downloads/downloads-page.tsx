@@ -2,6 +2,7 @@ import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import type { DownloadBulkAction, DownloadsListParams } from "@/client/hooks/use-downloads";
 import {
 	useDeleteDownload,
@@ -25,6 +26,7 @@ import { downloadsListParamsFromSearch, downloadsSearchFromListParams } from "@/
 import { formatFileSize } from "@/utils/file-utils";
 import { toast } from "@/utils/toast-facade";
 import { translateCode } from "@/utils/translate-error";
+
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { ActiveDownloadCard } from "./components/active-download-card";
 import { AutoDeletePreviewSection } from "./components/auto-delete-preview";

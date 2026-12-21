@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { validateAvatarFile } from "@/pages/user/components/avatar-utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

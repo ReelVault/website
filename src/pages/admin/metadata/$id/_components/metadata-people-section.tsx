@@ -1,10 +1,12 @@
 import { ChevronDown, ChevronUp, Clapperboard, User, Users } from "lucide-react";
 import { useState } from "react";
+
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AdminSection, AdminTabs } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import type { MetadataEditorRow } from "./types";
 
 const INITIAL_LIMIT = 12;

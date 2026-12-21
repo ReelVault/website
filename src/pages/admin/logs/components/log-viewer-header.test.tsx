@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { LogViewerHeader } from "./log-viewer-header";
 
 /** The icon-only delete names its action; the fullscreen toggle names its action per state and reports it as pressed. */

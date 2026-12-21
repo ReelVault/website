@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import { getResyncState, onResyncReset, realtimeConnection, setRealtimeConnectionAllowed } from "@/client/hooks/use-realtime";
 
 class FakeWebSocket {

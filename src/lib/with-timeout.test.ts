@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { TimeoutError, withTimeout } from "@/lib/with-timeout";
 
 describe("withTimeout", () => {

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { House, LogOut, RotateCcw } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { m } from "@/paraglide/messages";
 

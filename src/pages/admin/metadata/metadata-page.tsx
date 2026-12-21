@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+
 import {
 	type ADMIN_METADATA_SORTS,
 	type AdminMetadataBrowseFilters,
@@ -18,6 +19,7 @@ import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { MetadataBrowseFilters } from "./_components/metadata-browse-filters";
 import { MetadataFilterBar } from "./_components/metadata-filter-bar";
 import { adminMetadataParamsFromSearch, type MediaFilter } from "./_components/metadata-filter-bar.utils";

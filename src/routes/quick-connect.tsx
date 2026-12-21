@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 
 const QuickConnectPage = lazyRouteComponent(() => import("@/pages/auth/quick-connect/quick-connect-page"));

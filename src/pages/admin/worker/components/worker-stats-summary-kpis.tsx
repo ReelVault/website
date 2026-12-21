@@ -1,7 +1,9 @@
 import { Activity, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import type { WorkerTotals } from "./worker-utils";
 
 /** KPI strip above the tabs — always visible, one glance for queue health. */

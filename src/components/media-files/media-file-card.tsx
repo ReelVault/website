@@ -2,6 +2,7 @@ import type { MediaFileListItem } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Clock, Download, FileVideo, FolderOpen, HardDrive, Layers, Monitor, Play, RefreshCw, Subtitles, Volume2 } from "lucide-react";
 import { Suspense, useState } from "react";
+
 import { useLibraryLookup } from "@/client/hooks/use-libraries";
 import { useRefreshMediaFile } from "@/client/hooks/use-media";
 import { useMePermissions } from "@/client/hooks/use-viewer";
@@ -16,6 +17,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatAudioChannels, formatBitrate } from "@/utils/format-utils";
+
 import { formatLanguage } from "./media-file-utils";
 
 /** Intent warmers: fetch the dialog chunks on header-button hover/focus. */

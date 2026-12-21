@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { SearchResult } from "@reelvault/sdk";
+
 import { searchResultSubtitle } from "@/pages/web/search/components/search-result-cards.utils";
 
 function result(fields: Pick<SearchResult, "subtitle" | "year">): SearchResult {

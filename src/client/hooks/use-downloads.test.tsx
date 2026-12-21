@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, mock, test } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 
@@ -126,8 +128,7 @@ describe("download job status polling", () => {
 
 		const query = queryClient.getQueryCache().find({ queryKey: downloadKeys.status("job-1") });
 		const interval = (query?.options as { refetchInterval?: unknown } | undefined)?.refetchInterval as
-			| ((fake: { state: { fetchFailureCount: number; data: { status: string } | undefined } }) => number | false)
-			| undefined;
+			((fake: { state: { fetchFailureCount: number; data: { status: string } | undefined } }) => number | false) | undefined;
 		expect(typeof interval).toBe("function");
 
 		const at = (fetchFailureCount: number, status: string) => interval?.({ state: { fetchFailureCount, data: { status } } });

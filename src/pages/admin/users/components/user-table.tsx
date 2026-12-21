@@ -1,4 +1,5 @@
 import { Copy, Shield, ShieldCheck, Trash2, UserCheck, UserRoundX } from "lucide-react";
+
 import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -16,6 +17,7 @@ import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
 import { formatDate, formatTimeAgo } from "@/utils/format-utils";
+
 import { ROLE_LABELS, ROLE_TOGGLE_LABELS } from "../user-role";
 import { type AdminUser, UserActions, UserStatus, UserSummary } from "./user-item-parts";
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { RequireAuth } from "@/components/auth/require-auth";
 import { AppNavbar } from "@/components/navbar/app-navbar";
 import { SkipLink } from "@/components/skip-link";

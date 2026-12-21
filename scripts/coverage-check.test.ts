@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { type FileCoverage, lineCoverage, mergeCoverage, parseLcov, productionFiles } from "./coverage-check";
 
 function lcov(file: string, lines: Record<number, number>): string {

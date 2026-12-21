@@ -1,7 +1,9 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import type { ProfilePreferences, SwitchProfileResponse } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import {
 	collectionKeys,
 	companyKeys,
@@ -35,9 +37,8 @@ ensureDom();
 
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { reelvault } = await import("@/client/client");
-const { useCopyProfilePreferences, useProfilePreferences, useResetProfilePreferences, writeProfilePreferencesPatch } = await import(
-	"@/client/hooks/use-profile-preferences"
-);
+const { useCopyProfilePreferences, useProfilePreferences, useResetProfilePreferences, writeProfilePreferencesPatch } =
+	await import("@/client/hooks/use-profile-preferences");
 const { useSwitchProfile } = await import("@/client/hooks/use-profiles");
 
 const switchCalls: Array<{ profileId: string; pin?: string }> = [];

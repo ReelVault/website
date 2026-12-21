@@ -1,9 +1,11 @@
 import type { WrappedInsights } from "@reelvault/sdk";
 import { Film, Tv } from "lucide-react";
+
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { extractFileIdFromUrl } from "@/utils/metadata-utils";
+
 import { WrappedPanel } from "./wrapped-panel";
 
 interface WrappedTopMediaSlideProps {

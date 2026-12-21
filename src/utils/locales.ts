@@ -1,6 +1,8 @@
 import { BR, DE, ES, type FlagComponent, FR, IT, PL, US } from "country-flag-icons/react/3x2";
+
 import type { Locale } from "@/paraglide/runtime";
 import { locales } from "@/paraglide/runtime";
+
 import { toSorted } from "./compat";
 
 /**

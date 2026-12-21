@@ -1,4 +1,5 @@
 import { IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
+
 import { createStoredPreference } from "./storage-preferences";
 
 const BLUR_STORAGE_KEY = "reelvault:web:blurBackdrops";

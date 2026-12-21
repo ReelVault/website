@@ -3,6 +3,7 @@ import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common/auth.constants";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, IdCard, Lock, Mail } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import { useRegister } from "@/client/hooks/use-auth";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AppErrorState } from "@/components/app-states";
@@ -20,6 +21,7 @@ import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps, getFormValue } from "@/utils/form-utils";
+
 import { AuthCard, AuthPageShell } from "../components/auth-card";
 
 type InlineMarkupRenderer = (props: { children?: ReactNode }) => ReactNode;

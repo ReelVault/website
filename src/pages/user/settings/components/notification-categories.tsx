@@ -9,6 +9,7 @@ import {
 	parseMutedNotificationTypes,
 	setNotificationCategoryMuted,
 } from "@/utils/notification-preferences";
+
 import { NotificationDeliverySummary } from "./notification-delivery-summary";
 
 /** Per-profile category opt-outs stored in the existing `mutedNotificationTypes` preference. */

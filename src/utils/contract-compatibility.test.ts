@@ -1,12 +1,14 @@
 import { describe, expect, it } from "bun:test";
+
 import type { AdminUpdateContractCompatibility } from "@reelvault/sdk";
+
 import {
 	blocksPage,
+	compareContractVersions,
 	type ContractOrder,
 	type ContractState,
-	type ContractVerdict,
-	compareContractVersions,
 	contractStateOf,
+	type ContractVerdict,
 	contractVerdictOf,
 } from "@/utils/contract-compatibility";
 

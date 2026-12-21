@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+
 import type { SeasonWatchedProgress } from "./details-episode-utils";
 
 /** Full accessible name for a season button or heading status. */

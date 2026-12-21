@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { PreferenceRow } from "@/components/preference-controls";

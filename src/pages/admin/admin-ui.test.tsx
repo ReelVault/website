@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -14,9 +16,8 @@ import { mockRouter } from "@/test-utils/test-harness";
 await mockRouter();
 
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
-const { AdminBackLink, AdminDangerZone, AdminEditorPage, AdminFormSection, AdminInfoPanel, AdminStickyActions, AdminTabs } = await import(
-	"@/pages/admin/admin-ui"
-);
+const { AdminBackLink, AdminDangerZone, AdminEditorPage, AdminFormSection, AdminInfoPanel, AdminStickyActions, AdminTabs } =
+	await import("@/pages/admin/admin-ui");
 
 overwriteGetLocale(() => "en");
 beforeAll(() => ensureDom());

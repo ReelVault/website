@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
+
 import type { PreviewMode } from "@/pages/player/utils/player-preview";
 import type { TimeLabels } from "@/pages/player/utils/player-time-labels";
 import { overwriteGetLocale } from "@/paraglide/runtime";

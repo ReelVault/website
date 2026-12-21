@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseSubtitleMarkup, type SubtitleTextRun, sanitizeSubtitleMarkup } from "@/pages/player/utils/subtitle-markup.utils";
+
+import { parseSubtitleMarkup, sanitizeSubtitleMarkup, type SubtitleTextRun } from "@/pages/player/utils/subtitle-markup.utils";
 
 /**
  * The sanitizer is the first guard between a subtitle file and the page: cue markup is read back

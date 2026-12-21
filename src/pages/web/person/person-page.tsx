@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+
 import { usePersonData } from "@/client/hooks/use-person-data";
 import { AppErrorState } from "@/components/app-states";
 import { SectionHeading } from "@/components/section-heading";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { PersonFilmographyList } from "./components/person-filmography-list";
 import { PersonHero } from "./components/person-hero";
 import { PersonFilmographySkeleton, PersonPageSkeleton } from "./components/person-page-skeleton";

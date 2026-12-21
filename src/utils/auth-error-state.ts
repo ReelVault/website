@@ -1,5 +1,6 @@
 import { NetworkError, ReelVaultError, TimeoutError } from "@reelvault/sdk/client";
 import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
+
 import { TimeoutError as GuardTimeoutError } from "@/lib/with-timeout";
 
 export type AuthErrorKind = "network" | "expired" | "denied" | "other";

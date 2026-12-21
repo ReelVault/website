@@ -1,7 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+
 import { detach } from "@/lib/detach";
+
 import type { OperationPollOptions, RefreshMetadataOptions } from "./metadata-entity-refresh";
 
 // Module scope keeps the dynamic import out of the compiled hook graph while

@@ -1,12 +1,14 @@
 import type { MediaMarker } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Clock, Copy, Play, Trash2 } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimestamp } from "@/utils/format-utils";
+
 import { TYPE_CONFIG } from "./marker-types";
 
 interface MarkerMobileCardProps {

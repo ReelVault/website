@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { Query } from "@tanstack/react-query";
+
 import { pollWhile } from "@/client/utils/poll-while";
 
 function queryWith(data: { active: boolean } | undefined, fetchFailureCount = 0): Query<{ active: boolean }> {

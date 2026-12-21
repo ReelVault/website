@@ -2,6 +2,7 @@ import type { CatalogGroup } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Film, RefreshCw, Search } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
+
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
@@ -13,6 +14,7 @@ import { useInView } from "@/hooks/use-in-view";
 import { m } from "@/paraglide/messages";
 import { libraryGroupSections } from "@/utils/library-grouping";
 import type { LibraryCardSize, LibraryViewMode } from "@/utils/library-view-preferences";
+
 import { CARD_SIZE_GRID_CLASS } from "./library-content-grid.utils";
 import { LibraryContentList } from "./library-content-list";
 

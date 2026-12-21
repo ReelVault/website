@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { Key, ReactNode } from "react";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export function ResponsiveDataList<T>({

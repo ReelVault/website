@@ -1,10 +1,12 @@
 import type { LibraryPathHealth } from "@reelvault/sdk";
 import { Captions, CircleAlert, Database, Film, FolderOpen, Sparkles, Trash2 } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
+
 import type { PathField } from "./library-constants";
 import { LibraryPathHealthBadge } from "./library-health-indicator";
 

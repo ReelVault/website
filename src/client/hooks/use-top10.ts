@@ -1,5 +1,6 @@
 import type { Top10Window } from "@reelvault/sdk/client";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { discoveryKeys } from "../utils/query-keys";

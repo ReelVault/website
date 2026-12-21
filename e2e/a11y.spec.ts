@@ -1,5 +1,6 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+
 import { EMPTY_PAGE, mockApi, signedInSession, TEST_PREFERENCES, testAuthProfile, testProfile } from "./fixtures";
 
 // Runtime accessibility smoke against the mocked API: the signed-out login

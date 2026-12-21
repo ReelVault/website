@@ -1,8 +1,10 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import type { AccountRole, Permission, ServerCapabilities } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import type { Viewer } from "@/client/hooks/use-viewer";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { viewerFixture } from "@/test-utils/viewer-fixture";

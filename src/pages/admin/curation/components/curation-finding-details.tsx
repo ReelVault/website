@@ -1,10 +1,12 @@
 import type { CurationFinding } from "@reelvault/sdk/client";
 import { useState } from "react";
+
 import { useCurationCandidates } from "@/client/hooks/use-admin-curation";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { CurationSuspectDetails } from "./curation-suspect-details";
 
 /** Longest FFmpeg message shown per file; the stored finding keeps more. */

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { Textarea } from "./textarea";
 
 const { cleanup, render } = await import("@testing-library/react");

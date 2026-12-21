@@ -1,14 +1,16 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cn } from "cn";
 import { Fragment, useRef, useState } from "react";
+
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { usePreviewMode, useSeekStep, useTimeLabels } from "../hooks/use-player-local-preferences";
 import { type TrickplayFrame, usePlayerTrickplay, useTrickplayPrefetch } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerMarkers, usePlayerProgressRanges, usePlayerTime } from "../player-context";
 import { activeChapterIndex } from "../utils/player-chapters";
 import type { SeekStep } from "../utils/player-preferences.storage";
-import { type PreviewMode, previewFrameKey, shouldUpdatePreview } from "../utils/player-preview";
+import { previewFrameKey, type PreviewMode, shouldUpdatePreview } from "../utils/player-preview";
 import { resolveSeekTarget } from "../utils/player-seek-step";
 import { type TimeLabelSegment, timeLabelSegments } from "../utils/player-time-labels";
 import { formatTime } from "../utils/player-utils";

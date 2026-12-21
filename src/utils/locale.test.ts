@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getAppDirection } from "@/utils/locale";
 
 describe("document direction", () => {

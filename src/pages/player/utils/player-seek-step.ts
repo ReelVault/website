@@ -1,4 +1,5 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
+
 import { resolveChapterSeekTarget } from "./player-chapters";
 import type { SeekStep, TvSeekMode } from "./player-preferences.storage";
 

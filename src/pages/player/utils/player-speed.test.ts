@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import { getStoredPlaybackRate } from "@/pages/player/utils/player-preferences.storage";
 import { nextPlaybackRate, PLAYBACK_SPEED_STEPS } from "@/pages/player/utils/player-speed";
 

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+
 import type { PlayerActionsValue } from "@/pages/player/player-context";
 import type { TvSeekMode } from "@/pages/player/utils/player-preferences.storage";
 import { ensureDom } from "@/test-utils/register-dom";

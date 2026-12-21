@@ -1,7 +1,8 @@
 import type { MetadataGroupBy, MetadataResolutionFilter, MetadataType } from "@reelvault/sdk";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type UseLibraryMetadataInfiniteFilters, useLibraryGenres } from "@/client/hooks/use-library-metadata";
+
+import { useLibraryGenres, type UseLibraryMetadataInfiniteFilters } from "@/client/hooks/use-library-metadata";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { useMetadataFacets } from "@/client/hooks/use-metadata-facets";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -16,6 +17,7 @@ import {
 	type LibrarySortOrder,
 } from "@/utils/library-view-preferences";
 import { addedFromLast7Days } from "@/utils/new-in-7-days";
+
 import {
 	isDefaultRatingRange,
 	LIBRARY_RATING_MAX,

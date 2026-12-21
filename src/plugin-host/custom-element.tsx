@@ -1,9 +1,11 @@
 import type { PluginUiContext } from "@reelvault/sdk/plugin";
 import { createElement, useEffect, useState } from "react";
+
 import { detach } from "@/lib/detach";
 import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
 import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
+
 import { usePluginElementHost } from "./use-plugin-element-host";
 
 interface PluginCustomElementProps {

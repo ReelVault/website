@@ -2,6 +2,7 @@ import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
 import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { type CollectionProvider, CollectionProviderItem } from "../components/collection-provider-item";
 
 interface CollectionProvidersCardProps {

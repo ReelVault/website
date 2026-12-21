@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, Copy, ImageDown, Info, Layers, Play, RefreshCw, RotateCcw, Shield } from "lucide-react";
 import { useState } from "react";
+
 import { useViewer } from "@/client/hooks/use-viewer";
 import { ConfirmAction } from "@/components/confirm-action";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/context-menu";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { DetailsEpisodePlaylistSubmenu } from "./details-episode-playlist-submenu";
 import { type EpisodeVersionFile, getVersionSubtitle, getVersionTitle, handleCopyEpisodeLink, handleCopyId } from "./details-episode-utils";
 

@@ -1,4 +1,5 @@
 import { IMAGE_SUPPORTED_QUALITIES, IMAGE_SUPPORTED_WIDTHS } from "@reelvault/sdk/common/images";
+
 import { getImageWidthLimit } from "./web-display-preferences";
 
 /**

@@ -7,6 +7,7 @@ import {
 import { cn } from "cn";
 import { Lock, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { useSwitchProfile } from "@/client/hooks/use-profiles";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";

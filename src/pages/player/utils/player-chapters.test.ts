@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import type { MediaFileChapter } from "@reelvault/sdk/client";
+
 import {
 	activeChapterIndex,
 	chapterThumbnailTimes,

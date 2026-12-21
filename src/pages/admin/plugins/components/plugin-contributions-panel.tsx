@@ -1,5 +1,6 @@
 import type { PluginContributionSummary, PluginContributionsView } from "@reelvault/sdk";
 import { Boxes } from "lucide-react";
+
 import { useAdminPluginContributions } from "@/client/hooks/use-admin-plugin-contributions";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";

@@ -1,6 +1,8 @@
 import type { RecommendationReason } from "@reelvault/sdk";
+
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
+
 import { formatRecommendationReason } from "../utils/recommendation-reason";
 
 /** The server's own explanation, shown verbatim (formatted from its kind) with an accessible name. */

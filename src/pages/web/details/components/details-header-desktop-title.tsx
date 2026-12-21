@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
+
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { PageHeader } from "@/components/page-header";
 import type { DetailsMetaChipId } from "@/utils/details-view-preferences";
+
 import { DetailsMultipleFilesBadge } from "./details-multiple-files-badge";
 
 interface DetailsHeaderDesktopTitleProps {

@@ -1,7 +1,9 @@
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
 import { Layers, Monitor } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import { formatDateTime, formatTimeAgo, formatTimestamp } from "@/utils/format-utils";
+
 import { browserLabel, clientLabel, osLabel } from "./live-activity-utils";
 
 interface LiveStreamDetailsClientProps {

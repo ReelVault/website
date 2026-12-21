@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+
 import { filterLibraryIconOptions, iconUpdate, isUploadedIcon, lucideIconOf } from "@/components/library-icon-catalog";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

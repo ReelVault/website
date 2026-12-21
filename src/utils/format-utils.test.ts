@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { checkProperty, custom } from "@/test-utils/property.helper";
 import {

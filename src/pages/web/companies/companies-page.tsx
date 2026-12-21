@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Building2 } from "lucide-react";
+
 import { useCompanies } from "@/client/hooks/use-companies";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";

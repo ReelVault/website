@@ -1,9 +1,11 @@
 import { useState } from "react";
+
 import { facetBuckets, facetOptions } from "@/client/hooks/use-metadata-facets";
 import { PageToolbar } from "@/components/page-toolbar";
 import { Sheet } from "@/components/ui/sheet";
 import { m } from "@/paraglide/messages";
 import { parseResolutionFilter } from "@/utils/catalog-filters";
+
 import {
 	FacetOptionControl,
 	GenreFilterControl,

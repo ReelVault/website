@@ -2,6 +2,7 @@ import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Bookmark, Check, Play, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useTitleState } from "@/client/hooks/use-title-state";
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { DecorAnchor } from "@/components/decor/decor-anchor";
@@ -11,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { m } from "@/paraglide/messages";
 import { resumePlaySearch } from "@/utils/episode-play-navigation";
 import type { getMetadataPoster } from "@/utils/metadata-utils";
+
 import { ApiImage } from "../ui/api-image";
 import { MetadataCardDropdownMenu } from "./metadata-card-dropdown-menu";
 import { MetadataCardGenreBadges } from "./metadata-card-genre-badges";

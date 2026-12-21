@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronDown, LayoutGrid, List } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -10,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_CARD_SIZES, type LibraryCardSize } from "@/utils/library-view-preferences";
+
 import { groupLabel, sortLabel } from "./library-toolbar-labels";
 import type { LibraryToolbarProps } from "./library-toolbar-types";
 import { isOneOf, LIBRARY_GROUP_BY_VALUES, LIBRARY_SORT_BY_VALUES } from "./use-library-logic";

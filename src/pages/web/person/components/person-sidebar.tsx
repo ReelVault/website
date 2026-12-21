@@ -1,5 +1,6 @@
 import type { PersonWithRelations, RequireFields } from "@reelvault/sdk";
 import { Cake, Clapperboard, Film, Quote } from "lucide-react";
+
 import { ApiImage } from "@/components/ui/api-image";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";

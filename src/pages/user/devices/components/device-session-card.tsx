@@ -1,4 +1,5 @@
 import { Clock, Copy, Globe, Laptop, LogOut, Smartphone } from "lucide-react";
+
 import type { useSessions } from "@/client/hooks/use-sessions";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";

@@ -1,5 +1,6 @@
 import { resolvePluginText, usePluginDialogs } from "@/client/hooks/use-plugin-ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import type { PluginDialogRequest } from "./plugin-dialog-context";
 import { PluginSurface } from "./surface";
 

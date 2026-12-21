@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** The database page reads the persisted terminal restore outcome once and acknowledges it with DELETE. */

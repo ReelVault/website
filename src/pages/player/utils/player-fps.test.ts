@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { FALLBACK_FRAME_FPS, formatFps, frameStepTarget, parseFrameRate } from "@/pages/player/utils/player-fps";
 
 describe("fps formatting", () => {

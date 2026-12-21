@@ -1,6 +1,8 @@
 import { SkipBack, SkipForward } from "lucide-react";
+
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { usePlayerActions, usePlayerInfo, usePlayerTime } from "../player-context";
 import { resolveChapterSeekTarget } from "../utils/player-chapters";
 import { PlayerControlButton } from "./player-control-button";

@@ -1,8 +1,10 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { m } from "@/paraglide/messages";
+
 import { DownloadCardSurface } from "./download-card-surface";
 
 /** Active download card (1.5 s polling comes from the page — here it is presentation only). */

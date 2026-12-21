@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { ShieldAlert, ShieldCheck, Users, Video } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 

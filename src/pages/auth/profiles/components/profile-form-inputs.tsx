@@ -1,5 +1,6 @@
 import { PROFILE_PIN_MAX_LENGTH } from "@reelvault/sdk/common/profile.constants";
 import { Lock, User } from "lucide-react";
+
 import { Field, FieldError, FieldGroup } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";

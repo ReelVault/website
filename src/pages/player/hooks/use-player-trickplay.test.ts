@@ -1,8 +1,10 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { PlaybackArtifact } from "@reelvault/sdk";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
+
 import { reelvault } from "@/client/client";
 import type { TrickplayFrame } from "@/pages/player/hooks/use-player-trickplay";
 import { usePlayerTrickplay, useTrickplayPrefetch } from "@/pages/player/hooks/use-player-trickplay";

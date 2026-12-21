@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+
 import { type CatalogMessage, hasParams, type MessageParams } from "./translate-live-activity";
 
 /**

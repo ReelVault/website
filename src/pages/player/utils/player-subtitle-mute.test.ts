@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { INITIAL_SUBTITLE_MUTE_STATE, type SubtitleMuteState, subtitleSelectionOnMute } from "@/pages/player/utils/player-subtitle-mute";
 
 const mute = (currentId: string | undefined, trackIds: readonly string[], state: SubtitleMuteState = INITIAL_SUBTITLE_MUTE_STATE) =>

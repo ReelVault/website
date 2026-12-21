@@ -1,9 +1,11 @@
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
 import { Activity, X } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { LiveStreamDetailsClient } from "./live-stream-details-client";
 import { LiveStreamDetailsFooter } from "./live-stream-details-footer";
 import { LiveStreamDetailsPipeline } from "./live-stream-details-pipeline";

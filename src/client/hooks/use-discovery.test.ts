@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient } from "@tanstack/react-query";
 
 const discoverCalls: unknown[] = [];
@@ -26,9 +27,8 @@ await mock.module("@/client/client", () => ({
 	},
 }));
 
-const { discoveryDashboardRecommendationsQueryOptions, discoveryHeroQueryOptions, discoveryShelfQueryOptions } = await import(
-	"@/client/hooks/use-discovery"
-);
+const { discoveryDashboardRecommendationsQueryOptions, discoveryHeroQueryOptions, discoveryShelfQueryOptions } =
+	await import("@/client/hooks/use-discovery");
 
 const signal = () => new AbortController().signal;
 

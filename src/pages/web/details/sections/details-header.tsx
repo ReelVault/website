@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+
 import { useLazyMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import type { DetailsMetadata } from "@/client/hooks/use-metadata-queries";
@@ -10,6 +11,7 @@ import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
+
 import { DetailsFactsTabs } from "../components/details-facts-tabs";
 import { DetailsHeaderDesktopTitle } from "../components/details-header-desktop-title";
 import { DetailsHeaderDialogs } from "../components/details-header-dialogs";

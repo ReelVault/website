@@ -1,5 +1,6 @@
 import type { PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import { useEffect, useRef, useState } from "react";
+
 import type { SchemaContext } from "./binding";
 import { collectSchemaDefaults, mergeSchemaDefaults } from "./schema-defaults";
 

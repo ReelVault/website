@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type Hls from "hls.js";
 import type { RefObject } from "react";
+
 import { useControlsVisibility, useHlsMediaInitialization, useNativeVideoEvents } from "@/pages/player/hooks/use-app-player-sections.hook";
 import type { PlayerActionsValue } from "@/pages/player/player-context";
 import { createHlsRecoveryState } from "@/pages/player/utils/hls-recovery-policy";

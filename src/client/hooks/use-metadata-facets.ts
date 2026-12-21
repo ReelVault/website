@@ -1,5 +1,6 @@
 import type { FacetBucket, FacetName, FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";

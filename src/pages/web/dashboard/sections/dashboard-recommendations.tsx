@@ -1,6 +1,8 @@
 import { Sparkles } from "lucide-react";
+
 import { useDiscoveryDashboardRecommendations, useDiscoveryShelf } from "@/client/hooks/use-discovery";
 import { m } from "@/paraglide/messages";
+
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
 
 export default function DashboardRecommendations() {

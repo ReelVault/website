@@ -1,5 +1,6 @@
 import { useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
+
 import { useLogout } from "@/client/hooks/use-auth";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";

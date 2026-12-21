@@ -1,12 +1,14 @@
 import type Hls from "hls.js";
 import { type RefObject, useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { detach, noopCleanup } from "@/lib/detach";
 import { importWithTimeout } from "@/lib/with-timeout";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import type { PlayerActionsValue } from "../player-context";
-import { applyRecoveryProgress, type HlsRecoveryState, hasRecoveryProgress, planHlsRecovery } from "../utils/hls-recovery-policy";
+import { applyRecoveryProgress, hasRecoveryProgress, type HlsRecoveryState, planHlsRecovery } from "../utils/hls-recovery-policy";
 import { isAudioPipelineActive } from "../utils/player-audio-boost";
 import { AUTO_DEGRADE_HD_TARGET_KBPS, planAutoDegrade } from "../utils/player-auto-degrade";
 import { toPlaybackError } from "../utils/player-preferences.storage";

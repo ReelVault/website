@@ -1,9 +1,0 @@
-engine biome(1.0)
-language js(typescript, jsx)
-
-// The SDK names every response shape. Deriving one with ReturnType<typeof client.method>
-// couples a type to a method signature and hides the contract; import the named type instead.
-`ReturnType<$arg>` as $type where {
-	$arg <: r"typeof reelvault\..*",
-	register_diagnostic(span=$type, message="Import the named SDK type instead of ReturnType<typeof client.method>.")
-}

@@ -1,9 +1,11 @@
 import { useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+
 import { useQuickConnectInitiate } from "@/client/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectRedeemForm } from "./quick-connect-redeem-form";
 
 /** The login page's quick-connect sub-steps. The pairing sub-step is a screen of its own, drawn by the login page. */

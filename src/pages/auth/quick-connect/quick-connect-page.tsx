@@ -1,6 +1,7 @@
 import { useLocation, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useEffect, useState } from "react";
+
 import { useQuickConnectRedeem } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { SimpleAnimation } from "@/components/simple-animation";
@@ -11,6 +12,7 @@ import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+
 import { QuickConnectHeader } from "./components/quick-connect-header";
 import { useQuickConnectPairing } from "./hooks/use-quick-connect-pairing";
 import {

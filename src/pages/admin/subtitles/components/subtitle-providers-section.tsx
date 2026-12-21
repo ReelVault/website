@@ -1,4 +1,5 @@
 import { ExternalLink } from "lucide-react";
+
 import { type useAdminSubtitleProviders, useSetSubtitleProviderEnabled } from "@/client/hooks/use-admin-subtitles";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";

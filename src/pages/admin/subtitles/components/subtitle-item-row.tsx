@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Eye, FileText, MoreVertical, Pencil, Trash2 } from "lucide-react";
+
 import type { useAdminSubtitles } from "@/client/hooks/use-admin-subtitles";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

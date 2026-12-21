@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+
 import { Logo } from "@/components/logo";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { m } from "@/paraglide/messages";

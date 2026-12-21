@@ -1,5 +1,7 @@
 import type { Episode, EpisodeSummary, Season, SmartPlaySuggestion } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
+
 import type { CurrentEpisodeInfo } from "./player.types";
 
 type PlaybackEpisode = Pick<Episode, "id" | "seasonId" | "episodeNumber" | "title"> | null | undefined;

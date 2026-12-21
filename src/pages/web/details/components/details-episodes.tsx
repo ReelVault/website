@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { useRefreshEpisode, useRefreshEpisodeImage } from "@/client/hooks/use-episodes";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
 import type { EpisodeDetailsItem } from "@/client/utils/fields";
@@ -9,6 +10,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { preferredEpisodeMediaFile } from "@/utils/episode-play-navigation";
+
 import { DetailsEpisodeCard } from "./details-episode-card";
 
 // Episodes arrive from the season's own granular query (see DetailsSeasons); this list is a pure render.

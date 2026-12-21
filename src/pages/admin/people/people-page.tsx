@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { Users } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useAdminPeople } from "@/client/hooks/use-admin-people";
 import { useBulkRefreshPeople, useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -12,6 +13,7 @@ import { useSelection } from "@/hooks/use-selection";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { PersonCard } from "./components/person-card";
 
 export default function AdminPeoplePage() {

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

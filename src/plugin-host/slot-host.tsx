@@ -1,12 +1,14 @@
 import type { PluginSlotAction, PluginSlotName, PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
+
 import { type ResolvedPluginSlot, resolvePluginText, usePluginSlots, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { SidebarMenuSubButton, SidebarMenuSubItem } from "@/components/ui/sidebar";
 import { detach } from "@/lib/detach";
 import { isExternalHttpLink, safeInternalPath } from "@/utils/safe-link";
+
 import { getPluginIcon } from "./icons";
 import { usePluginDialogController } from "./plugin-dialog-context";
 import { PluginSlotBoundary } from "./slot-error-boundary";

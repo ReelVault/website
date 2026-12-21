@@ -1,11 +1,13 @@
 import { Link, useNavigate, useRouter as useTanStackRouter } from "@tanstack/react-router";
 import { useState } from "react";
+
 import { useLogout } from "@/client/hooks/use-auth";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { DecorAnchor } from "@/components/decor/decor-anchor";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+
 import { SidebarProfileCard } from "./sidebar/sidebar-profile-card";
 import { UserSidebarDesktopFooter } from "./sidebar/user-sidebar-desktop-footer";
 import { UserSidebarMobileSheet } from "./sidebar/user-sidebar-mobile-sheet";

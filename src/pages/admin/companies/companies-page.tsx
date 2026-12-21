@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+
 import { useAdminCompanies } from "@/client/hooks/use-admin-companies";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";

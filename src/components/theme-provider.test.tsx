@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { ThemeProvider, useTheme } from "./theme-provider";
 
 /**

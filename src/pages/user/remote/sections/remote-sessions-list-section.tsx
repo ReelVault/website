@@ -1,5 +1,6 @@
 import type { PlaybackSessionSummary } from "@reelvault/sdk";
 import { Tv } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { SelectableCard } from "@/components/selectable-card";
 import { ApiImage } from "@/components/ui/api-image";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatDateTime } from "@/utils/format-utils";
+
 import { UserSectionTitle } from "../../components/user-ui";
 
 interface RemoteSessionsListSectionProps {

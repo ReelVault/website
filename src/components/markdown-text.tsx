@@ -2,6 +2,7 @@ import { cn } from "cn";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { remarkAlert } from "remark-github-blockquote-alert";
+
 import { isInternalPath, safeExternalHref } from "@/utils/safe-link";
 
 const remarkPlugins = [remarkGfm, remarkAlert];

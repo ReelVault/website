@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import type { CueStyling } from "@/pages/player/components/player-subtitle-overlay";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

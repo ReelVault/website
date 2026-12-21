@@ -1,5 +1,6 @@
 import type { MediaMarkerType } from "@reelvault/sdk";
 import type { ComponentProps } from "react";
+
 import type { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { hasOwn } from "@/utils/compat";

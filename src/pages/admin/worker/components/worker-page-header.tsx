@@ -1,8 +1,10 @@
 import { cn } from "cn";
 import { RefreshCw, Square } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import type { WorkerTotals } from "./worker-utils";
 
 /** Worker page header: title + global refresh bar. */

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+
 import { EMPTY_PAGE, mockApi, signedInSession, TEST_PREFERENCES, testAuthProfile, testProfile } from "./fixtures";
 
 // Keyboard order is the TV/remote contract: focus moves through the login form

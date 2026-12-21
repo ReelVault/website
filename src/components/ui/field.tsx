@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type { ComponentProps } from "react";
+
 import { Label } from "@/components/ui/label";
 
 function FieldGroup({ className, ...props }: ComponentProps<"div">) {

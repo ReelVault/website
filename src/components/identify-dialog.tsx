@@ -1,4 +1,5 @@
 import { Film, Tv } from "lucide-react";
+
 import { IdentifyPanel } from "@/components/identify/identify-panel";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";

@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -7,6 +8,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { compression } from "vite-plugin-compression2";
 import { VitePWA } from "vite-plugin-pwa";
+
 import { noIndexArtifactProblems } from "./scripts/noindex-dist-guard.ts";
 import { isSameOriginAppAsset } from "./scripts/pwa-asset-url-pattern.ts";
 import { webVersionFileFor } from "./scripts/web-version-file.ts";

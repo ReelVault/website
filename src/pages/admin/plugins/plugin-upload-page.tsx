@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Upload } from "lucide-react";
+
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -8,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { AdminEditorPage, AdminFormSection, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
+
 import { PluginUploadForm } from "./components/plugin-upload-form";
 import { PluginUploadStatusList } from "./components/plugin-upload-progress";
 

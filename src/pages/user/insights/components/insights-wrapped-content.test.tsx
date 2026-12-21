@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import type { ReactNode } from "react";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /** The Wrapped slides keep arrow/Space navigation without stealing Space from focused controls. */

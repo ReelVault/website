@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { PluginGrantView } from "@reelvault/sdk/common";
+
 import type { PluginGrantScopeFact } from "@/client/local-api";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

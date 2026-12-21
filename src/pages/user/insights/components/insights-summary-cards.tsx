@@ -1,4 +1,5 @@
 import { Award, User } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";

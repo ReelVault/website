@@ -1,6 +1,7 @@
 import type { PlaybackCommand, PlaybackSessionSummary } from "@reelvault/sdk";
 import { Tv } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { useMyPlaybackSessions, usePlaybackCommand, useReleaseMyPlaybackSessions } from "@/client/hooks/use-playback-session";
 import { realtimeConnection, useRealtimeEvent } from "@/client/hooks/use-realtime";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -8,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { UserPageHeader } from "../components/user-ui";
 import { RemotePlaybackControlsSection } from "./sections/remote-playback-controls-section";
 import { RemoteSessionsListSection } from "./sections/remote-sessions-list-section";

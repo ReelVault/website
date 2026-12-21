@@ -1,5 +1,6 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
+
 import { translateByKey } from "./translate-error";
 
 /** The actions the details and file views can render from server-owned policy. */

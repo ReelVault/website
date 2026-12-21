@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { LogOut, User, Users } from "lucide-react";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+
 import { NavbarProfilePolicyHint } from "./navbar-profile-policy-hint";
 import { useProfileMenu } from "./use-profile-menu";
 

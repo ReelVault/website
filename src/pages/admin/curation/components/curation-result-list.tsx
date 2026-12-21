@@ -1,5 +1,6 @@
 import type { CurationItemResult } from "@reelvault/sdk/client";
 import { Check, X } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
 

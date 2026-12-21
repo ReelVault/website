@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Trash2, UserRoundX } from "lucide-react";
+
 import type { useAdminUsers } from "@/client/hooks/use-admin-users";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -10,6 +11,7 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
+
 import { ROLE_TOGGLE_LABELS } from "../user-role";
 
 export type AdminUser = ReturnType<typeof useAdminUsers>["users"][number];

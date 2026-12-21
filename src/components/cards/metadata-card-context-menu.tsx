@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/context-menu";
 import { DetailsEpisodePlaylistSubmenu } from "@/pages/web/details/components/details-episode-playlist-submenu";
 import { m } from "@/paraglide/messages";
+
 import type { MetadataCardMenuState } from "./metadata-card-menu-items";
 import { type MenuParts, MetadataCardMenuSections } from "./metadata-card-menu-sections";
 

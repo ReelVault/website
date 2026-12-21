@@ -1,6 +1,7 @@
 import type { PluginLocalizedText, PluginSchemaAction, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
@@ -8,6 +9,7 @@ import { safeInternalPath } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
 import { lazyTranslateErrorIfCurrent } from "@/utils/translate-error-lazy";
 import { isRecord } from "@/utils/type-guards";
+
 import { usePluginDialogController } from "../plugin-dialog-context";
 import { resolveLabel, resolveTemplate, type SchemaContext, type SchemaScope, toStringRecord } from "./binding";
 import { collectSchemaValidation } from "./schema-validation";

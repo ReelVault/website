@@ -1,4 +1,5 @@
 import type { PluginConfigDetails } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
 
 type PluginConfigField = PluginConfigDetails["fields"][number];

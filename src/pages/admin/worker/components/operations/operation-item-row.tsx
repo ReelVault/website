@@ -1,10 +1,12 @@
 import type { WorkerJob } from "@reelvault/sdk";
 import { AlertCircle, ChevronDown, ChevronRight, Code2, RotateCw } from "lucide-react";
+
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { m } from "@/paraglide/messages";
 import { formatCountdown } from "@/utils/format-utils";
+
 import { formatDate, formatMsDuration, getWorkerMeta, getWorkerStatusLabels, useCurrentTime } from "../worker-utils";
 
 /** Missing values and empty strings count as "no value"; a result may be any JSON value. */

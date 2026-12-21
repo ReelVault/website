@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+
 import { useUpcoming } from "@/client/hooks/use-upcoming";
 import { detach } from "@/lib/detach";
 import {
@@ -8,6 +9,7 @@ import {
 	type UpcomingPageSearch,
 	upcomingSearchWithPage,
 } from "@/types/upcoming-search";
+
 import { groupUpcomingByDay } from "./utils/upcoming-calendar";
 
 /** The URL owns the range, filters and page; every request goes to the server with that page. */

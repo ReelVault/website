@@ -1,9 +1,11 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
+
 import { useAdminUserProfiles } from "@/client/hooks/use-admin-user-profiles";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminEditorPage, AdminInfoPanel } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { CreateProfileForm } from "./components/create-profile-form";
 
 /** Full-page profile creation for one account; the detail page only links here. */

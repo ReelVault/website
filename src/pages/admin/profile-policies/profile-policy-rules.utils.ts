@@ -1,5 +1,6 @@
 import type { CorePolicyRuleKey, ProfilePolicyRuleDefinition, ProfilePolicyRules, ProfilePolicyRuleValue } from "@reelvault/sdk";
 import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common/profile-policy.constants";
+
 import { m } from "@/paraglide/messages";
 
 export type RulesPatch = Record<string, ProfilePolicyRuleValue | null>;

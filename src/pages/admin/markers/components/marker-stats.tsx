@@ -1,5 +1,7 @@
 import { Bookmark, Clock, Film } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
+
 import { AdminStatCard } from "../../admin-ui";
 
 interface MarkerStatsProps {

@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /** DPR-aware requests are capped locally, and the blur token survives a remount. */

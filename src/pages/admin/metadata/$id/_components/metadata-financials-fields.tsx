@@ -1,9 +1,11 @@
 import { DollarSign } from "lucide-react";
+
 import { FormFieldError } from "@/components/form-field-error";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps } from "@/utils/form-utils";
+
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import type { MetadataFormState } from "./types";
 

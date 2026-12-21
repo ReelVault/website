@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { applyRecoveryProgress, createHlsRecoveryState, type HlsRecoveryState, planHlsRecovery } from "./hls-recovery-policy";
 
 /** The fatal-error recovery policy: bounded hls.js escalation, reset only by real progress. */

@@ -1,5 +1,6 @@
 import type { SessionResponse } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
+
 import { authKeys } from "@/client/utils/query-keys";
 import { getLibraryViewPreferences, type LibraryDefaultFilters } from "@/utils/library-view-preferences";
 

@@ -1,5 +1,6 @@
 import type { MetadataListItem } from "@reelvault/sdk";
 import { Check } from "lucide-react";
+
 import { SelectableCard } from "@/components/selectable-card";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";

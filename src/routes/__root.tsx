@@ -1,6 +1,7 @@
 import type { SetupState } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
+
 import { announcementQueryOptions, setupQueryOptions, viewerScopeForPath, warmViewer } from "@/client/hooks/use-viewer";
 import { TanStackDevtools } from "@/components/dev/tanstack-devtools";
 import { NotFoundScreen } from "@/components/router/not-found-screen";

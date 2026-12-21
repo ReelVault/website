@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import type { ResourceActions } from "@reelvault/sdk";
 import { cleanup, render } from "@testing-library/react";
+
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

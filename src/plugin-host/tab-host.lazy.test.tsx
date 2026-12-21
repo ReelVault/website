@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { cleanup, render } from "@testing-library/react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** The lazy facade must not fetch the tab renderer chunk for a host nobody contributes a tab to. */

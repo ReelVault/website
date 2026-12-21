@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

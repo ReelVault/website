@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Play } from "lucide-react";
+
 import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { ApiImage } from "@/components/ui/api-image";
 import { Button } from "@/components/ui/button";

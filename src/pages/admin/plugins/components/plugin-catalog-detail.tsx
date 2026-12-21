@@ -2,6 +2,7 @@ import type { ActionDecision, PluginCatalogEntry, PluginCatalogVersion } from "@
 import { cn } from "cn";
 import { AlertTriangle, ChevronDown, Download, ExternalLink, Puzzle, RefreshCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
 import { formatDateTime } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";
+
 import { pluginCatalogCategoryLabel } from "./plugin-catalog-card.utils";
 
 interface PluginCatalogDetailProps {

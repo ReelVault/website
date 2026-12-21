@@ -12,6 +12,7 @@
  *   bun run generate-routes
  */
 import path from "node:path";
+
 import { Generator, getConfig } from "@tanstack/router-generator";
 
 const root = path.resolve(import.meta.dir, "..");

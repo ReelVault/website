@@ -1,4 +1,5 @@
 import { Database, ExternalLink, Link2, Radio, Search } from "lucide-react";
+
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { AppEmptyState } from "@/components/app-states";
 import { CopyIcon } from "@/components/copy-icon";
@@ -10,6 +11,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDate } from "@/utils/format-utils";
+
 import type { MetadataEditorRow } from "./types";
 
 function getEntityTypeLabel(entityType: string): string {

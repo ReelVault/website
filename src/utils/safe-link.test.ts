@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { buildSessionExpiredLoginUrl, isExternalHttpLink, isInternalPath, safeExternalHref, safeInternalPath } from "@/utils/safe-link";
 
 /** Inert fixture value: a `javascript:` URL that must be refused, never executed (assembled so href-linting does not flag test data). */

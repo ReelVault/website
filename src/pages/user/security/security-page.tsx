@@ -1,6 +1,7 @@
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { AppLoadingState } from "@/components/app-states";
 import { m } from "@/paraglide/messages";
+
 import { UserPageHeader } from "../components/user-ui";
 import { PasswordSection } from "./sections/password-section";
 import { TwoFactorSection } from "./sections/two-factor-section";

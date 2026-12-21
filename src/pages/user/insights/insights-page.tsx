@@ -1,11 +1,13 @@
 import type { InsightsRange } from "@reelvault/sdk";
 import { type ReactNode, useState } from "react";
+
 import { useInsights } from "@/client/hooks/use-insights";
 import { AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { UserPageHeader } from "../components/user-ui";
 import { InsightsGenresDistribution } from "./components/insights-genres-distribution";
 import { InsightsHourlyHeatmap } from "./components/insights-hourly-heatmap";

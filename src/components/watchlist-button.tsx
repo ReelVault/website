@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Check, Heart, Plus } from "lucide-react";
+
 import { useWatchlistToggle } from "@/client/hooks/use-watchlist";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";

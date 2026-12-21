@@ -1,4 +1,5 @@
 import { ChevronDown, Pause, Play } from "lucide-react";
+
 import { useDiscoveryHero } from "@/client/hooks/use-discovery";
 import { AppErrorState } from "@/components/app-states";
 import { DecorAnchor } from "@/components/decor/decor-anchor";
@@ -8,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
 import { getScrollBehavior } from "@/utils/scroll-behavior";
+
 import { HeroSlideIndicator } from "../components/hero-slide-indicator";
 import { useHeroPlaybackPrefetch } from "../hooks/use-hero-playback-prefetch";
 import { useHeroRotator } from "../hooks/use-hero-rotator";

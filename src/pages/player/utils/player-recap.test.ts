@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import type { MediaMarker } from "@reelvault/sdk";
+
 import { findRecapMarker, shouldAutoSkipMarker } from "@/pages/player/utils/player-recap";
 
 const SRC = join(import.meta.dir, "..", "..", "..");

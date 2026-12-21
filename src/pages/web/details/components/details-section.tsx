@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { SectionHeading } from "@/components/section-heading";
 
 /** A details page section: the shared heading followed by its content. */

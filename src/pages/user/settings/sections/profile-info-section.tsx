@@ -2,6 +2,7 @@ import { isValidProfilePin, PROFILE_PIN_MAX_LENGTH } from "@reelvault/sdk/common
 import { KeyRound, ShieldCheck, User } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+
 import { useProfilePinStatus, useUpdateProfile, useUploadProfileAvatar } from "@/client/hooks/use-profiles";
 import { getSdkFieldErrors } from "@/client/sdk-error-message";
 import { AsyncButton } from "@/components/async-button";
@@ -15,6 +16,7 @@ import { detach } from "@/lib/detach";
 import { AvatarPicker } from "@/pages/user/components/user-avatar";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps } from "@/utils/form-utils";
+
 import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface ProfileInfoSectionProps {

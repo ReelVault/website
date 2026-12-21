@@ -1,6 +1,8 @@
 import type { AdminLogEntry } from "@reelvault/sdk";
 import { cn } from "cn";
+
 import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { extractErrorMessage, stringifyLogDetail } from "./log-types";
 
 function getLogLineClass(isError: boolean, isWarn: boolean): "text-destructive" | "text-warning" | "text-foreground/90" {

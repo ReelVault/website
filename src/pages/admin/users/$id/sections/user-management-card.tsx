@@ -1,6 +1,7 @@
 import type { AdminUser } from "@reelvault/sdk";
 import { Key, Trash2, UserCog } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminDeleteUserPreview } from "@/client/hooks/use-admin-delete-preview";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -12,6 +13,7 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
+
 import { DeleteImpactSummary } from "../../components/delete-impact-summary";
 import { ROLE_TOGGLE_LABELS } from "../../user-role";
 

@@ -1,6 +1,7 @@
 import type { MetadataState } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
+
 import type { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { MetadataCard } from "@/components/cards/metadata-card";

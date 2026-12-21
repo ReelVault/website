@@ -1,4 +1,5 @@
 import type { RecommendationReason, RecommendationReasonKind } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
 
 type LabelledReasonKind = Exclude<RecommendationReasonKind, "popular" | "taste" | "credit">;

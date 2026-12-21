@@ -1,4 +1,5 @@
 import { Film, HardDrive, type LucideIcon, Smartphone, Tv } from "lucide-react";
+
 import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { m } from "@/paraglide/messages";
 

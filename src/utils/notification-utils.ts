@@ -1,6 +1,7 @@
 import type { Notification } from "@reelvault/sdk";
 import type { LucideIcon } from "lucide-react";
 import { CheckCircle2, CircleAlert, Info, Library, Settings, Tv } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import { translateCoreKey } from "@/utils/translate-core";
 

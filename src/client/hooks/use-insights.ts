@@ -1,5 +1,6 @@
 import type { AdminAnalytics, InsightsRange, ProfileInsights, WrappedInsights } from "@reelvault/sdk";
 import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { adminKeys, watchedHistoryKeys } from "../utils/query-keys";
 

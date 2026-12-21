@@ -2,6 +2,7 @@ import type { DownloadJob } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowRight, Check, Download, Sparkles, Trash2 } from "lucide-react";
+
 import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { getDownloadFileUrl } from "@/client/hooks/use-downloads";
 import { useMeNavigation } from "@/client/hooks/use-viewer";
@@ -18,6 +19,7 @@ import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { translateCode } from "@/utils/translate-error";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
+
 import { PROFILES } from "./offline-download-profiles";
 
 export function QualityPicker({

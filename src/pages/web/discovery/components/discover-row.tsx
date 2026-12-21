@@ -1,5 +1,6 @@
 import type { RecommendationReason } from "@reelvault/sdk";
 import { useId, useState } from "react";
+
 import type { DiscoverCardMetadata } from "@/client/utils/fields";
 import { MetadataCard } from "@/components/cards/metadata-card";
 import { PosterCarousel, PosterRowSkeleton, ROW_ITEM_CLASS } from "@/components/cards/poster-row";
@@ -8,6 +9,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { CarouselItem } from "@/components/ui/carousel";
 import { m } from "@/paraglide/messages";
+
 import { RecommendationReasonDialog } from "./recommendation-reason-dialog";
 
 interface DiscoverRowProps {

@@ -1,12 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useContext } from "react";
+
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { RatingBadge } from "@/components/rating-badge";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+
 import { MetadataCardActionsContext } from "./metadata-card-actions-context";
 import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 import { MetadataCardContextMenu } from "./metadata-card-context-menu";

@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import { readResumableStep } from "./setup-resumable";
 
 export function SetupGate({

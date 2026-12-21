@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PluginSchemaNode } from "@reelvault/sdk/plugin";
+
 import type { SchemaScope } from "@/plugin-host/schema/binding";
 import { collectSchemaDefaults, mergeSchemaDefaults } from "@/plugin-host/schema/schema-defaults";
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "bun:test";
+
 import { API_CONTRACT_VERSION } from "@reelvault/sdk/common/contract/version";
+
 import { API_CONTRACT_VERSION as BUNDLE_CONTRACT_VERSION } from "@/components/providers/api-contract.utils";
 import { compareContractVersions } from "@/utils/contract-compatibility";
+
 import { webVersionFileFor } from "./web-version-file";
 
 /** The contract the server 1.7.0 speaks on `GET /server`: its current (newest) contract, the SDK constant. */

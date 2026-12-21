@@ -1,6 +1,7 @@
 import type { LibraryType } from "@reelvault/sdk";
 import type { LucideIcon } from "lucide-react";
 import { Compass, Film, HardDrive, Layers3, LayoutDashboard, ListMusic, ListVideo, Tv } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import type { OptionalPageId } from "@/utils/hidden-pages";
 

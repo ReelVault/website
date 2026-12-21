@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { Film } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

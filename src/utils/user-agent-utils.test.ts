@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { readBrowserName, readOsName } from "@/utils/user-agent-utils";
 
 const IOS_SAFARI =

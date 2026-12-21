@@ -1,6 +1,7 @@
 import type { ContentRatingCatalog, ProfilePolicy, ProfilePolicyRuleDefinition, UpdateProfilePolicy } from "@reelvault/sdk";
 import { Save, Trash2, Users } from "lucide-react";
 import { useState } from "react";
+
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toSorted } from "@/utils/compat";
+
 import { buildRulesPatch, effectiveRuleValue, isRuleInactive, setDraftRule } from "../profile-policy-rules.utils";
 import { PolicyRuleControl } from "./policy-rule-control";
 

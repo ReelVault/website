@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { LogOut, User } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Separator } from "../ui/separator";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../ui/sheet";

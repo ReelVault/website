@@ -2,7 +2,8 @@ import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
-import { CollectionStates, CollectionsList } from "./collections-view";
+
+import { CollectionsList, CollectionStates } from "./collections-view";
 import { CollectionsToolbar } from "./components/collections-toolbar";
 import { useCollectionsPage } from "./use-collections-page";
 

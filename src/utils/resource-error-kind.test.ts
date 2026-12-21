@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
+
 import { resourceErrorKind } from "./resource-error-kind";
 
 function statusError(status: number, code?: string): ReelVaultError {

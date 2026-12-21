@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { PluginUiManifestResponse } from "@reelvault/sdk/plugin";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 ensureDom();

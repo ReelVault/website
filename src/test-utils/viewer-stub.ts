@@ -1,7 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
+
 import { reelvault } from "@/client/client";
 import { DISABLED_CAPABILITIES, type Viewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
+
 import { PREFERENCES } from "./viewer-fixture";
 
 const originals = {

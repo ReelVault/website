@@ -1,8 +1,10 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { m } from "@/paraglide/messages";
+
 import { selectUpTo } from "../profile-policy-rules.utils";
 
 const NO_SCALES: ReadonlyArray<{ id: string; values: readonly string[] }> = [];

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
@@ -13,9 +14,8 @@ overwriteGetLocale(() => "en");
 const { act, cleanup, render } = await import("@testing-library/react");
 const { useProfileAccent } = await import("@/client/hooks/use-profile-accent");
 const { WebDisplayPreferences } = await import("@/components/profile-preferences/web-display-preferences");
-const { applyProfileAccent, DEFAULT_PROFILE_ACCENT, getProfileAccent, PROFILE_ACCENTS, setProfileAccent } = await import(
-	"@/utils/profile-accent"
-);
+const { applyProfileAccent, DEFAULT_PROFILE_ACCENT, getProfileAccent, PROFILE_ACCENTS, setProfileAccent } =
+	await import("@/utils/profile-accent");
 
 const RAW_COLOR_PATTERN = /oklch\(|#[0-9a-f]{3,8}\b/i;
 

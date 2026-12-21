@@ -1,4 +1,5 @@
 import { Languages } from "lucide-react";
+
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { contentLanguageOptions } from "@/utils/locales";

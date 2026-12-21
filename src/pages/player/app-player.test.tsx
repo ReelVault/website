@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, mock, test } from "bun:test";
+
 import type { SessionQueueResponse } from "@reelvault/sdk/common";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

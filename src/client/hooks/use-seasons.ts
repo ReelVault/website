@@ -1,7 +1,8 @@
 import type { Page } from "@reelvault/sdk";
 import { useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
-import { type SeasonListRow, seasonFields } from "../utils/fields";
+import { seasonFields, type SeasonListRow } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { seasonKeys } from "../utils/query-keys";
 

@@ -1,9 +1,11 @@
 import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { AdminBackLink, AdminPageHeader } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatDateTime } from "@/utils/format-utils";
+
 import { ROLE_LABELS, type UserRole } from "../../user-role";
 
 const ROLE_BADGE_VARIANT: Record<UserRole, "default" | "secondary"> = {

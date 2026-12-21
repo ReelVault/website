@@ -1,8 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { CreateLibraryForm } from "./components/create-library-form";
 
 /** Full-page library creation; only destructive confirmations belong in dialogs. */

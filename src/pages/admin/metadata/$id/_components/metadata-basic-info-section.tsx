@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { fieldErrorProps } from "@/utils/form-utils";
+
 import { MetadataFinancialsFields } from "./metadata-financials-fields";
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import { MetadataTitlesFields } from "./metadata-titles-fields";

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Shield } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useAdminAudit } from "@/client/hooks/use-admin-audit";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { SkeletonList } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { auditActionLabel, auditEntryLabel, auditResourceTypeLabel } from "../../audit/audit-entry-label";
 import { auditDateFormatter } from "./dashboard-utils";
 

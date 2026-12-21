@@ -2,11 +2,13 @@ import type { UpNextEntry } from "@reelvault/sdk/client";
 import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { Play, X } from "lucide-react";
 import { useEffect, useRef } from "react";
+
 import { useUpNext } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/utils/episode-play-navigation";
+
 import { usePlayerActions, usePlayerInfo, usePlayerNextEpisode, usePlayerStatus, usePlayerTime } from "../player-context";
 import {
 	getNextEpisodeLabel,

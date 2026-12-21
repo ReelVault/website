@@ -1,4 +1,5 @@
 import { Info } from "lucide-react";
+
 import type { PendingInstallAll } from "@/client/hooks/use-admin-install-all";
 import { ConfirmPreviewDialog } from "@/pages/admin/settings/components/confirm-preview-dialog";
 import { m } from "@/paraglide/messages";

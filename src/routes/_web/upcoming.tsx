@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 import { resolveUpcomingRange, UPCOMING_PAGE_SIZE, upcomingSearchValidator } from "@/types/upcoming-search";

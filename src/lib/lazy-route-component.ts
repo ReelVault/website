@@ -1,5 +1,6 @@
 import type { AsyncRouteComponent } from "@tanstack/react-router";
 import { createElement, type FunctionComponent, type ReactNode, use } from "react";
+
 import { createRetryableLoader } from "./retryable-loader";
 import { importWithTimeout } from "./with-timeout";
 

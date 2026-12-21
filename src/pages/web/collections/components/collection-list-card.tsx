@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Clapperboard, Play } from "lucide-react";
+
 import type { useCollections } from "@/client/hooks/use-collections";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { m } from "@/paraglide/messages";
+
 import { CollectionPosterCollage } from "./collection-poster-collage";
 
 export type CollectionListItem = NonNullable<Awaited<ReturnType<typeof useCollections>>["data"]>["data"][number];

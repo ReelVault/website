@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { snapSubtitleScale } from "@/pages/player/utils/player-preferences.storage";
 import {
 	SUBTITLE_FONT_CLASSES,

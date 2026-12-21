@@ -1,6 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { Film } from "lucide-react";
 import { type ReactNode, useLayoutEffect } from "react";
+
 import { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { useDetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
@@ -9,6 +10,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { resourceErrorKind } from "@/utils/resource-error-kind";
+
 import { DetailsPageSkeleton } from "./components/details-page-skeleton";
 import { DetailsSections } from "./details-sections";
 import DetailsHeader from "./sections/details-header";

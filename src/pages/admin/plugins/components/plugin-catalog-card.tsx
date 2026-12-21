@@ -1,5 +1,6 @@
 import type { ActionDecision, PluginCatalogEntry } from "@reelvault/sdk";
 import { Download, Puzzle, RefreshCcw } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,6 +8,7 @@ import { ActionReason } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
+
 import { pluginCatalogCategoryLabel } from "./plugin-catalog-card.utils";
 
 interface PluginCatalogCardProps {

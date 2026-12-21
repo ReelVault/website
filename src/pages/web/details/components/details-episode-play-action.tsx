@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Info, Layers, Play } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { m } from "@/paraglide/messages";
+
 import { type EpisodeVersionFile, getVersionSubtitle, getVersionTitle } from "./details-episode-utils";
 
 function EpisodeVersionMenuItem({ file, index }: { file: EpisodeVersionFile; index: number }) {

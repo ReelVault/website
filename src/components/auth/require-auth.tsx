@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { setupQueryOptions } from "@/client/hooks/use-viewer";
 import { AuthOutcomeScreen } from "@/components/auth/auth-outcome-screen";

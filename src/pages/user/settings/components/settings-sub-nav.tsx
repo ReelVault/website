@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
+
 import { m } from "@/paraglide/messages";
+
 import { matchesUserSettingsSection, userSettingsSections } from "../settings-sections";
 
 /** Section links for the settings pages. The search narrows the list; the active page is marked by the router. */

@@ -1,9 +1,12 @@
 import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
+
 import type { PluginSchemaFieldNode, PluginUiContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import type { ReactNode } from "react";
+
 import { detach } from "@/lib/detach";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { toast } from "@/utils/toast-facade";
+
 import type { SchemaScope } from "./binding";
 import type { SchemaRuntime } from "./use-schema-runtime";
 

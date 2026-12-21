@@ -1,9 +1,11 @@
 import type { AuthProfile, AuthUser, Permission, SetupState } from "@reelvault/sdk";
 import { isRedirect, redirect } from "@tanstack/react-router";
+
 import { createViewerLoader, type ViewerScope } from "@/client/hooks/use-viewer";
 import { withTimeout } from "@/lib/with-timeout";
 import { type AuthOutcome, resolveAuthOutcome } from "@/utils/auth-outcome";
 import { safeInternalPath } from "@/utils/safe-link";
+
 import type { RouterContext } from "./__root";
 
 /** Upper bound for each viewer read in the route guard, so a stuck request ends in the retryable error screen. */

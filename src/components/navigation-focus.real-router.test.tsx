@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import { RouterProvider } from "@tanstack/react-router";
+
 import { createMainPagesRouter } from "@/test-utils/real-router-harness";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

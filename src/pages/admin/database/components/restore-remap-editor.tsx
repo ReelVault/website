@@ -1,10 +1,12 @@
 import { Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AdminFormSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { newRemapRow, type RemapIssue, type RemapRow } from "./restore-preview-utils";
 
 const ISSUE_LABEL = {

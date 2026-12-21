@@ -1,6 +1,8 @@
 import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+
 import { AvatarPickerDialogContent } from "./avatar/avatar-dialog-content";
 import { AvatarDisplay } from "./avatar/avatar-display";
 

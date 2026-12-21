@@ -1,6 +1,7 @@
 import { Copy, QrCode } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+
 import { QrSvg } from "@/components/qr-code";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

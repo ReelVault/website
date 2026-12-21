@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+
 import { Card } from "@/components/ui/card";
 
 const TONE_VARIANT = {

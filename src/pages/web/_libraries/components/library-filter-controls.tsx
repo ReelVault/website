@@ -1,7 +1,9 @@
 import { useState } from "react";
+
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { m } from "@/paraglide/messages";
+
 import { LIBRARY_LETTERS, ratingLabel, watchedLabel } from "./library-filter-controls.utils";
 import {
 	isOneOf,

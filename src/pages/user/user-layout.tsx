@@ -1,8 +1,10 @@
 import { useLocation } from "@tanstack/react-router";
+
 import { RequireAuth } from "@/components/auth/require-auth";
 import { MainLandmarkScope } from "@/components/router/main-landmark-scope";
 import { SkipLink } from "@/components/skip-link";
 import { usePageTitle } from "@/hooks/use-page-title";
+
 import { isUserNavItemActive, USER_NAV_ITEMS } from "./components/sidebar/user-sidebar-items";
 import { UserSidebar } from "./components/user-sidebar";
 

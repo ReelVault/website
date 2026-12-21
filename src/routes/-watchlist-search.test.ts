@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { validateWatchlistSearch } from "@/routes/-watchlist-search";
 import { parseSearchParams, stringifySearchParams } from "@/types/search-params";
 

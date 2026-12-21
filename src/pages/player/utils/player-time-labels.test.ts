@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import { getStoredTimeLabels, storeTimeLabels } from "@/pages/player/utils/player-preferences.storage";
 import { DEFAULT_TIME_LABELS, TIME_LABEL_SLOTS, timeLabelSegments } from "@/pages/player/utils/player-time-labels";
 

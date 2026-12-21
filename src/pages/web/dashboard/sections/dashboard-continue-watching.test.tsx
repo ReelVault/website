@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { ContinueWatchingItem, ContinueWatchingQuery } from "@reelvault/sdk/common";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
 

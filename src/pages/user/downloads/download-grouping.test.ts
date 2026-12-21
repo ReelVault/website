@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
+
 import type { DownloadsListItem } from "@reelvault/sdk/client";
+
 import { groupDownloadsBySeries } from "@/pages/user/downloads/download-grouping";
 
 function job(id: string, metadataId: string | null, title: string, type: DownloadsListItem["type"] = "series"): DownloadsListItem {

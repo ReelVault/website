@@ -2,11 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { KeyRound, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+
 import { useBackupCodesStatus } from "@/client/hooks/use-two-factor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserSectionTitle, UserSurface } from "@/pages/user/components/user-ui";
 import { m } from "@/paraglide/messages";
+
 import { TwoFactorDisableDialog } from "../components/two-factor-disable-dialog";
 
 // Setup and backup-code regeneration are full pages: the codes must stay on screen until the user confirms they saved them.

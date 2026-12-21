@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 

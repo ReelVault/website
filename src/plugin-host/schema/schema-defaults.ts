@@ -1,4 +1,5 @@
 import type { PluginSchemaNode } from "@reelvault/sdk/plugin";
+
 import { resolveTemplate, type SchemaScope } from "./binding";
 
 /** The child node lists a container holds; fields and leaf nodes hold none. */

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { getReelVaultApiUrl } from "@/client/client";
 
 const ENV_KEY = "VITE_REELVAULT_API_URL";

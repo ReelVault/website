@@ -1,9 +1,11 @@
 import { Database } from "lucide-react";
+
 import { AppEmptyState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+
 import { type AdminMetadataCardItem, MetadataAdminCard } from "./metadata-admin-card";
 
 export function MetadataList({

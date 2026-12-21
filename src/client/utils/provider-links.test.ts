@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getProviderUrl } from "@/client/utils/provider-links";
 
 describe("provider links", () => {

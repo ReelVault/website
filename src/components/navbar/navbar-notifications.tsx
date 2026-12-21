@@ -4,6 +4,7 @@ import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Bell, BellOff, Check, CheckCheck } from "lucide-react";
 import { startTransition, useState } from "react";
+
 import { useNewIn7DaysCount } from "@/client/hooks/use-library-metadata";
 import { useNotifications, useUnreadNotificationCount } from "@/client/hooks/use-notifications";
 import { librariesQueryOptions } from "@/client/library-queries";
@@ -19,6 +20,7 @@ import { formatTimeAgo } from "@/utils/format-utils";
 import { addedFromLast7Days } from "@/utils/new-in-7-days";
 import { getNotificationColor, getNotificationIcon, getNotificationText } from "@/utils/notification-utils";
 import { safeInternalPath } from "@/utils/safe-link";
+
 import { NewIn7DaysEntry } from "./new-in-7-days-entry";
 
 type Notification = ReturnType<typeof useNotifications>["notifications"][number];

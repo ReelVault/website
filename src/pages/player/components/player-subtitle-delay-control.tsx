@@ -1,9 +1,11 @@
 import { cn } from "cn";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
+
 import { useSubtitleDelay } from "@/client/hooks/use-subtitle-delay";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import {
 	buildSubtitleDelayRequest,
 	formatSubtitleDelaySeconds,

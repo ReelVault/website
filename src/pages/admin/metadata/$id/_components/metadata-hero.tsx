@@ -1,10 +1,12 @@
 import { Pencil } from "lucide-react";
+
 import { ApiImage } from "@/components/ui/api-image";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { formatRating } from "@/utils/format-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+
 import { MetadataHeroActions } from "./metadata-hero-actions";
 import { MetadataHeroBadges } from "./metadata-hero-badges";
 import type { MetadataEditorRow } from "./types";

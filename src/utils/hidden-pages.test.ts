@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { filterHiddenPages, type OptionalPageId, parseHiddenPages } from "@/utils/hidden-pages";
 
 describe("hidden pages", () => {

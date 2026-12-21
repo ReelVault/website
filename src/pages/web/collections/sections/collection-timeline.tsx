@@ -1,9 +1,11 @@
 import { Star } from "lucide-react";
+
 import { AppEmptyState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { SectionHeading } from "@/components/section-heading";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
+
 import { CollectionFeaturedItem, type CollectionMetadataItem } from "../components/collection-featured-item";
 import { CollectionQueueCard } from "../components/collection-queue-card";
 

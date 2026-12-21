@@ -2,6 +2,7 @@ import type { ServerInfo } from "@reelvault/sdk";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { serverQueryOptions, useIsAdmin } from "@/client/hooks/use-viewer";
 import { viewerKeys } from "@/client/utils/query-keys";
@@ -11,6 +12,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { blocksPage, compareContractVersions, contractVerdictOf } from "@/utils/contract-compatibility";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
+
 import { API_CONTRACT_VERSION } from "./api-contract.utils";
 
 const FRONTEND_BUILD_ID = import.meta.env.VITE_FRONTEND_BUILD_ID ?? "development";

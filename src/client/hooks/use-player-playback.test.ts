@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import type { TranscodeProgressResponse } from "@reelvault/sdk";
 import { createElement, type ReactNode } from "react";
+
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

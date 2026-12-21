@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PluginConfigDetails } from "@reelvault/sdk";
+
 import { validatePluginConfigFields } from "@/pages/admin/plugins/by-id/components/plugin-config-validation";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

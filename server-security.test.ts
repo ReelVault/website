@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { devSecurityHeaders, forwardedProtoFor, withNoIndexHeader, withSpaSecurityHeaders } from "./server-security";
 
 const NOINDEX = "noindex, nofollow, noarchive, nosnippet, noimageindex";

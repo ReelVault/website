@@ -1,11 +1,13 @@
 import type { AdminLogEntry } from "@reelvault/sdk";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
 import { shortTimeFormatter } from "@/utils/format-utils";
+
 import { extractErrorMessage, extractErrorStack, stringifyLogDetail } from "./log-types";
 
 // Subtle per-level tints instead of solid pills — a wall of saturated badges

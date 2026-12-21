@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { Puzzle, Shield } from "lucide-react";
+
 import { getPluginIcon } from "@/plugin-host/icons";
 
 describe("getPluginIcon", () => {

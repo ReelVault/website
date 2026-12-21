@@ -14,10 +14,16 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+
 import { useMePermissions } from "@/client/hooks/use-viewer";
 import { toSorted } from "@/utils/compat";
+
 import { usePlayerCastController } from "./hooks/use-player-cast";
 import { type PlayerVolumeState, usePlayerController, usePlayerVolumeState } from "./hooks/use-player-controller.hook";
+import { resetAudioDelayForMedia } from "./utils/player-audio-delay";
+import { isCastEnabled } from "./utils/player-cast";
+import { createPlayerTimeStore, type PlayerTimeStore } from "./utils/player-time-store";
+import type { BufferedRange } from "./utils/player-utils";
 import type {
 	CurrentEpisodeInfo,
 	PlaybackSettings,
@@ -31,10 +37,6 @@ import type {
 	SubtitlePreferences,
 	SubtitleSize,
 } from "./utils/player.types";
-import { resetAudioDelayForMedia } from "./utils/player-audio-delay";
-import { isCastEnabled } from "./utils/player-cast";
-import { createPlayerTimeStore, type PlayerTimeStore } from "./utils/player-time-store";
-import type { BufferedRange } from "./utils/player-utils";
 
 // ---------------------------------------------------------------------------
 // Helper: creates a typed context + hook with a built-in guard.

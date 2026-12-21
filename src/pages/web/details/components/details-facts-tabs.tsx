@@ -1,6 +1,7 @@
 import type { DetailsMetadata } from "@/client/hooks/use-metadata-queries";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
+
 import { DetailsInfo, DetailsRatings, DetailsSummary } from "../sections/details-info";
 
 /** Overview, details and ratings tabs under the hero. Only the active tab's content is mounted. */

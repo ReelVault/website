@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getDevicePixelRatio, imageWidthForDisplay, imageWidthForDpr, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
 
 describe("image DPR and quality limits", () => {

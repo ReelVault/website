@@ -1,6 +1,7 @@
 import type { RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Copy, ImageDown, RefreshCw, Shield, User } from "lucide-react";
+
 import { useRefreshPerson, useRefreshPersonImage } from "@/client/hooks/use-person-data";
 import { useMePermissions } from "@/client/hooks/use-viewer";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -16,6 +17,7 @@ import {
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
+
 import { ApiImage } from "../ui/api-image";
 import type { Cast, personCardFields } from "./person-card.utils";
 

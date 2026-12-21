@@ -1,5 +1,6 @@
 import { Tag } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminGenres } from "@/client/hooks/use-admin-genres";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { SimplePagination } from "@/components/simple-pagination";

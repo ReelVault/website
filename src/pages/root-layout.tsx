@@ -1,5 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useUiScale } from "@/client/hooks/use-interface-scale";
 import { usePluginManifestRealtimeSync, usePluginSlots } from "@/client/hooks/use-plugin-ui";

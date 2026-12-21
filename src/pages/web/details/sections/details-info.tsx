@@ -4,6 +4,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { SpoilerText } from "@/components/spoiler-text";
 import { m } from "@/paraglide/messages";
 import { isTitleWatched } from "@/utils/spoiler-free";
+
 import { DetailsHeaderSpecs } from "../components/details-header-specs";
 import { extractDirectors, extractStudios } from "../components/details-header-utils";
 import { DetailsRatingSources } from "../components/details-rating-sources";

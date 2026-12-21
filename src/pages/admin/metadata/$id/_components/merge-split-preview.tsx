@@ -1,4 +1,5 @@
 import type { MergeConflict, MergeConflictKind, MergeCounts, SplitConflict, SplitCounts, SplitGroup } from "@reelvault/sdk/common";
+
 import { m } from "@/paraglide/messages";
 
 type SplitConflictKind = SplitConflict["kind"];

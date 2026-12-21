@@ -1,4 +1,5 @@
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
+
 import { GeneralPreferencesSection } from "../sections/general-preferences-section";
 
 export default function SettingsGeneralPage() {

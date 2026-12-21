@@ -1,4 +1,5 @@
 import type { PluginLocalizedText, PluginSchemaAction, PluginSchemaCondition, PluginUiContext } from "@reelvault/sdk/plugin";
+
 import { resolvePluginText } from "@/client/hooks/use-plugin-ui";
 import { isRecord } from "@/utils/type-guards";
 

@@ -10,11 +10,13 @@ import {
 } from "@reelvault/sdk/plugin";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { realtimeConnection } from "@/client/hooks/use-realtime";
 import { detach } from "@/lib/detach";
 import { safeInternalPath } from "@/utils/safe-link";
 import { toast } from "@/utils/toast-facade";
+
 import { getPlayerBridgeState, getPlayerState as getPlayerSnapshot, subscribePlayerState } from "./player-bridge-state";
 import { usePluginDialogController } from "./plugin-dialog-context";
 

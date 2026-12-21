@@ -1,8 +1,10 @@
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useRef, useState } from "react";
+
 import type { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import type { MetadataBasicFields, MetadataFormState } from "./types";
 
 export interface MetadataFieldErrors {

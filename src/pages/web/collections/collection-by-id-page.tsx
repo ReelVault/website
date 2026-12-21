@@ -1,6 +1,7 @@
 import { COLLECTION_ITEMS_SORT } from "@reelvault/sdk/common/collection.constants";
 import { Layers } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useCollectionDetails } from "@/client/hooks/use-collections";
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
@@ -8,6 +9,7 @@ import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { CollectionByIdSkeleton, CollectionTimelineSkeleton } from "./components/collection-by-id-skeleton";
 import { CollectionHero } from "./sections/collection-hero";
 import { CollectionTimeline } from "./sections/collection-timeline";

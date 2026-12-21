@@ -1,5 +1,6 @@
 import type { ProfileInsights } from "@reelvault/sdk";
 import { Award, CheckCircle2, Zap } from "lucide-react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 

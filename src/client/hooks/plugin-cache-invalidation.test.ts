@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { QueryClient } from "@tanstack/react-query";
+
 import { invalidateCatalogPluginQueries, invalidateInstalledPluginQueries } from "@/client/hooks/plugin-cache-invalidation";
 import { adminKeys, pluginKeys } from "@/client/utils/query-keys";
 

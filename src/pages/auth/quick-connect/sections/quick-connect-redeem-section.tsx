@@ -1,6 +1,8 @@
 import { QrCode as QrCodeIcon } from "lucide-react";
+
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectRedeemForm } from "../components/quick-connect-redeem-form";
 
 interface QuickConnectRedeemSectionProps {

@@ -1,11 +1,13 @@
 import type { PluginSchemaDataSource, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { pluginKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { lazyTranslateError } from "@/utils/translate-error-lazy";
+
 import { resolveTemplate, type SchemaScope, toStringRecord } from "./binding";
 import { collectSchemaDefaults } from "./schema-defaults";
 

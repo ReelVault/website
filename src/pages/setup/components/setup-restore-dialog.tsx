@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
+
 import { useSetupRestore } from "@/client/hooks/use-setup-restore";
 import type { SetupRestoreQueuedResponse } from "@/client/local-api";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RestorePreviewDetails } from "@/pages/admin/database/components/restore-preview-dialog";
-import { type RemapRow, remapFromRows, validateRemapRows } from "@/pages/admin/database/components/restore-preview-utils";
+import { remapFromRows, type RemapRow, validateRemapRows } from "@/pages/admin/database/components/restore-preview-utils";
 import { RestoreRemapEditor } from "@/pages/admin/database/components/restore-remap-editor";
 import { MaintenanceConfirmation } from "@/pages/admin/settings/components/confirm-preview-dialog";
 import { m } from "@/paraglide/messages";

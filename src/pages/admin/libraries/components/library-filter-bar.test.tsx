@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
 import { LibraryFilterBar } from "./library-filter-bar";
 
 /** The content-type chips are one labelled group, like the sort select beside them. */

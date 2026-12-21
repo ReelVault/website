@@ -1,6 +1,7 @@
 import type { AdminAuditPage } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFullDateTime, formatTimeAgo } from "@/utils/format-utils";
+
 import { auditResourceTypeLabel } from "../audit-entry-label";
 
 export type AuditEntryItem = AdminAuditPage["data"][number];

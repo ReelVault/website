@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+
 import { mockApi, TEST_SERVER } from "./fixtures";
 
 // The bootstrap states the shell must render before anything else: a

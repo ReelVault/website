@@ -2,6 +2,7 @@ import type { PluginRuntimeStatus } from "@reelvault/sdk";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import { AppWindow, ChevronRight, Puzzle } from "lucide-react";
+
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
 	SidebarGroup,

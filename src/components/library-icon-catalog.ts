@@ -118,6 +118,7 @@ import {
 	Wind,
 	Zap,
 } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 
 /** A built-in icon a library can be given. `name` is the kebab-case part stored as `lucide:<name>`. */

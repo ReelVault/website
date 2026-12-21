@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
+
 import { DetailsUserRating } from "./details-user-rating";
 
 /** Mirrors the Tailwind `lg` breakpoint below, which hides this poster. */

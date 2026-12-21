@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { PluginSchemaFieldNode } from "@reelvault/sdk/plugin";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import type { SchemaScope } from "./binding";
 import { SchemaField } from "./fields";
 

@@ -1,7 +1,9 @@
 import { RefreshCw } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
+
 import { QuickConnectPairPanel } from "../../quick-connect/components/quick-connect-pair-panel";
 import { useQuickConnectPairing } from "../../quick-connect/hooks/use-quick-connect-pairing";
 import { buildQuickConnectUrl } from "../../quick-connect/quick-connect-link";

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { translateByKey, translateCode, translateError } from "@/utils/translate-error";
 

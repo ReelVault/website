@@ -1,5 +1,6 @@
 import type { ResourceActions } from "@reelvault/sdk";
 import { lazy, Suspense } from "react";
+
 import type { useDetailsViewPreferences } from "@/client/hooks/use-details-view-preferences";
 import { type useDetailsMetadata, useMetadataCast } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
@@ -10,6 +11,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { isDetailsSectionVisible } from "@/utils/details-view-preferences";
+
 import { DetailsSection } from "./components/details-section";
 
 type Metadata = NonNullable<ReturnType<typeof useDetailsMetadata>["data"]>;

@@ -1,8 +1,10 @@
 import { Calendar, Clapperboard, Star } from "lucide-react";
+
 import { Card } from "@/components/ui/card";
 import { m } from "@/paraglide/messages";
 import { getYearValue } from "@/utils/date-utils";
 import { formatRating } from "@/utils/format-utils";
+
 import type { PersonMetadataItem } from "./person-filmography-list";
 
 export function PersonStats({ metadata }: { metadata: PersonMetadataItem[] }) {

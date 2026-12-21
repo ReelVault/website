@@ -2,6 +2,7 @@ import type { SystemSettingItemView } from "@reelvault/sdk";
 import { useForm } from "@tanstack/react-form";
 import { Check, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { MUTABLE_NOTIFICATION_CATEGORIES, type MutableNotificationCategory } from "@/utils/notification-preferences";
+
 import { NotificationExtraFields } from "./notification-extra-fields";
 import {
 	buildNotificationExtraValues,
@@ -23,10 +25,10 @@ import {
 	mergeNotificationExtraValues,
 	mergeNotificationFormValues,
 	NOTIFICATION_WEBHOOK_URL_KEY,
-	type NotificationExtraValues,
-	type NotificationSettingErrors,
 	notificationExtraItems,
+	type NotificationExtraValues,
 	notificationSettingBounds,
+	type NotificationSettingErrors,
 	notificationSettingKeys,
 	validateNotificationSettings,
 } from "./notification-settings-form.utils";

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type React from "react";
+
 import { ensureDom } from "@/test-utils/register-dom";
 
 /** A tap toggles the controls; releasing a long press (the 2× boost) must not. */

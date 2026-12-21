@@ -1,4 +1,5 @@
 import type { ProfilePreferences } from "@reelvault/sdk";
+
 import type { Viewer } from "@/client/hooks/use-viewer";
 
 export const PREFERENCES: ProfilePreferences = {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import type { TrickplayFrame } from "@/pages/player/hooks/use-player-trickplay";
 import { getStoredPreviewMode, storePreviewMode } from "@/pages/player/utils/player-preferences.storage";
 import {

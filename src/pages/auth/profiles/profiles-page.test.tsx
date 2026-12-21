@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
 import type { ReactNode } from "react";
+
 import { detach } from "@/lib/detach";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { currentProfileState, SWITCH_LOCKED_PROFILE, UNRESTRICTED_PROFILE } from "@/test-utils/current-profile-state";

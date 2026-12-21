@@ -1,6 +1,7 @@
 import type { Collection, RequireFields } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+
 import { useMetadataCollection } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { CollectionCard } from "@/components/cards/collection-card";
@@ -9,6 +10,7 @@ import { QuerySection } from "@/components/query-section";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { DetailsCarousel } from "../components/details-carousel";
 import { DetailsSection } from "../components/details-section";
 

@@ -1,6 +1,7 @@
 import type { PluginConfigDetails } from "@reelvault/sdk";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+
 import { resolvePluginText } from "@/client/hooks/use-plugin-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { renderToStaticMarkup } from "react-dom/server";
+
 import { type CueStyling, SubtitleCueItem } from "@/pages/player/components/player-subtitle-overlay";
 import { parseSubtitles, SUBTITLE_SCRIPT_FALLBACK_CLASS } from "@/pages/player/components/player-subtitle-parser";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize } from "@/pages/player/utils/player-subtitle-style";

@@ -1,6 +1,7 @@
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { NEXT_ROLE, type UserRole } from "./user-role";
 
 interface AccountUpdate {

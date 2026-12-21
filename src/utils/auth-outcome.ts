@@ -1,4 +1,5 @@
 import type { AuthProfile, AuthUser, Permission, SetupState } from "@reelvault/sdk";
+
 import { authErrorKind } from "@/utils/auth-error-state";
 
 export type AuthOutcomeKind = "ok" | "login" | "profiles" | "expired" | "denied" | "network";

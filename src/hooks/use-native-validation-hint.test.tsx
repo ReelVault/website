@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { FormValidationHint } from "@/components/form-validation-hint";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { useNativeValidationHint } from "./use-native-validation-hint";
 
 ensureDom();

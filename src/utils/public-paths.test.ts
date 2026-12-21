@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 
 /**

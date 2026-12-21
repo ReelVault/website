@@ -1,5 +1,6 @@
 import { UploadCloud } from "lucide-react";
 import type { RefObject } from "react";
+
 import { m } from "@/paraglide/messages";
 
 interface AvatarUploadTabProps {

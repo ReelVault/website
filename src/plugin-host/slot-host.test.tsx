@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, mock, spyOn, test } from "bun:test";
+
 import type { PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import { cleanup, fireEvent, render } from "@testing-library/react";
+
 import type { ResolvedPluginSlot } from "@/client/hooks/use-plugin-ui";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

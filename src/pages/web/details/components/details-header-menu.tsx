@@ -1,11 +1,13 @@
 import { MoreVertical } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import type { DetailsHeaderMenuProps } from "./details-header-menu-content";
 
 // The menu items (action decisions, plugin slot, lazy dialog warmers) load on

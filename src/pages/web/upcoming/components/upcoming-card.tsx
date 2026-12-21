@@ -1,9 +1,11 @@
 import type { DiscoverCard } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { useDiscoverCardTarget } from "@/client/hooks/use-discover-card-target";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+
 import { cardEpisodeLabel } from "../utils/upcoming-calendar";
 
 /** One calendar entry: the poster links to its title, and availability comes from the server card. */

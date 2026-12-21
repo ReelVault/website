@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import type { ContinueWatchingItem } from "@reelvault/sdk/common";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
 

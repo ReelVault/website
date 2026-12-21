@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 
 const ProfileCreatePage = lazyRouteComponent(() => import("@/pages/admin/users/$id/profile-create-page"));

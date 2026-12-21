@@ -1,10 +1,13 @@
 import type { UseMutationOptions } from "@tanstack/react-query";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
 
-interface UseEntityRefreshMutationOptions<TData, TError, TVariables>
-	extends Omit<UseMutationOptions<TData, TError, TVariables>, "onSuccess" | "onError"> {
+interface UseEntityRefreshMutationOptions<TData, TError, TVariables> extends Omit<
+	UseMutationOptions<TData, TError, TVariables>,
+	"onSuccess" | "onError"
+> {
 	/**
 	 * Keys to invalidate on success — a fixed list, or derived from the mutation
 	 * variables when the narrowed scope depends on the refreshed entity's id.

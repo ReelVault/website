@@ -1,5 +1,7 @@
 import { Check } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
+
 import type { SeasonWatchedProgress } from "./details-episode-utils";
 
 /** Compact watched/total marker, with a check once every episode's file is watched. */

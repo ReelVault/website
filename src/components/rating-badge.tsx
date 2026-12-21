@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import type { ComponentProps } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";

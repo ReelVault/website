@@ -1,6 +1,8 @@
 import type { PluginSchemaFieldNode, PluginSchemaNode } from "@reelvault/sdk/plugin";
+
 import { m } from "@/paraglide/messages";
 import { isRecord } from "@/utils/type-guards";
+
 import { evaluateCondition, resolveLabel, type SchemaScope } from "./binding";
 import { childLists } from "./schema-defaults";
 

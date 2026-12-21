@@ -2,6 +2,7 @@ import type { LibraryHealth, LibraryScanProgress } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
+
 import { useLibraryScanProgress } from "@/client/hooks/use-libraries";
 import { AppEmptyState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -15,6 +16,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
+
 import { LibraryCardContextMenu } from "./library-card-context-menu";
 import { LibraryCardHeader } from "./library-card-header";
 import { LibraryCardMetrics } from "./library-card-metrics";

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import type { CurationItemResult } from "@reelvault/sdk/client";
 import { cleanup, render } from "@testing-library/react";
+
 import { CurationResultList } from "@/pages/admin/curation/components/curation-result-list";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+
 import { WifiOffIcon } from "@/components/eager-icons";
 import { m } from "@/paraglide/messages";
 

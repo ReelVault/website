@@ -1,7 +1,9 @@
 import type { ComponentProps } from "react";
+
 import { AppErrorState } from "@/components/app-states";
 import type { MetadataCard } from "@/components/cards/metadata-card";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
+
 import { DetailsSection } from "./details-section";
 
 type RailMetadata = ComponentProps<typeof MetadataCard>["metadata"];

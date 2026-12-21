@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
+
 import { useStoredPreference } from "@/utils/storage-preferences";
+
 import { getAudioDelay, getServerAudioDelay, subscribeAudioDelay } from "../utils/player-audio-delay";
 import {
 	type AspectMode,
@@ -8,14 +10,14 @@ import {
 	chapterThumbnailIntervalPreference,
 	previewModePreference,
 	type SeekStep,
-	type SubtitleFont,
-	type SubtitleOutline,
 	seekStepPreference,
+	type SubtitleFont,
 	subtitleFontPreference,
+	type SubtitleOutline,
 	subtitleOutlinePreference,
 	subtitleScalePreference,
-	type TvSeekMode,
 	timeLabelsPreference,
+	type TvSeekMode,
 	tvSeekModePreference,
 } from "../utils/player-preferences.storage";
 import type { PreviewMode } from "../utils/player-preview";

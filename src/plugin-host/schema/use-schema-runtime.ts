@@ -1,5 +1,7 @@
 import type { PluginSchemaAction, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+
 import { m } from "@/paraglide/messages";
+
 import type { SchemaScope } from "./binding";
 import { collectSchemaValidation } from "./schema-validation";
 import { SCHEMA_VALIDATION_ERROR_KEY, useSchemaActions } from "./use-schema-actions";

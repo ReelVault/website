@@ -1,20 +1,22 @@
 import { cn } from "cn";
 import { Layers, ListVideo, Moon, Settings, SquareStack, Subtitles } from "lucide-react";
 import {
-	lazy,
 	type FocusEvent as ReactFocusEvent,
-	type ReactNode,
+	lazy,
 	type PointerEvent as ReactPointerEvent,
+	type ReactNode,
 	type RefObject,
 	Suspense,
 	useEffect,
 	useRef,
 	useState,
 } from "react";
+
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { setPlayerBridgeState, usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+
 import { usePlayerMediaSession } from "../hooks/use-player-media-session";
 import type { usePlayerTouchGestures } from "../hooks/use-player-touch-gestures";
 import {

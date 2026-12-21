@@ -1,5 +1,6 @@
 import { Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -8,6 +9,7 @@ import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { AVATAR_STYLES, validateAvatarFile } from "../avatar-utils";
 import { AvatarGalleryTab } from "./avatar-gallery-tab";
 import { AvatarUploadTab } from "./avatar-upload-tab";

@@ -1,7 +1,9 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 import { mockRouter } from "@/test-utils/test-harness";
+
 import type { EpisodeVersionFile } from "./details-episode-utils";
 
 /**

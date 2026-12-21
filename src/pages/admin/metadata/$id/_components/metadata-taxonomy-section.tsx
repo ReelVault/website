@@ -1,9 +1,11 @@
 import { cn } from "cn";
 import { Building2, Hash, Layers, type LucideIcon, Tag } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { MetadataLockToggle } from "./metadata-lock-toggle";
 import type { MetadataEditorRow } from "./types";
 import type { LockableField } from "./use-metadata-form";

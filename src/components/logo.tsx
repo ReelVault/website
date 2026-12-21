@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { SVGProps } from "react";
+
 import { m } from "@/paraglide/messages";
 
 export function Logo({ className, ...props }: SVGProps<SVGSVGElement>) {

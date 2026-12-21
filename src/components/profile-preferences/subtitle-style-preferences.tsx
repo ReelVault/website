@@ -1,4 +1,5 @@
 import { cn } from "cn";
+
 import { PreferenceSelect } from "@/components/preference-controls";
 import { m } from "@/paraglide/messages";
 import type { ProfilePreferencesState } from "@/types/profile-preferences";

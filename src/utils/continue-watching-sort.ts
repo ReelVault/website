@@ -1,4 +1,5 @@
 import type { ContinueWatchingSortBy, ContinueWatchingSortOrder } from "@reelvault/sdk/common";
+
 import { createStoredPreference } from "./storage-preferences";
 
 export interface ContinueWatchingSort {

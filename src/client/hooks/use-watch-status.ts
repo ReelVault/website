@@ -1,4 +1,5 @@
 import type { MetadataState } from "@reelvault/sdk";
+
 import { UNWATCHED_TITLE_STATE, useTitleState } from "./use-title-state";
 
 type WatchStatusEntry = Pick<MetadataState, "status" | "progressPercent">;

@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Shield } from "lucide-react";
 import type { ComponentType, ReactElement, ReactNode } from "react";
+
 import { m } from "@/paraglide/messages";
+
 import { buildMetadataCardMenuItems, type MetadataCardMenuItem, type MetadataCardMenuState } from "./metadata-card-menu-items";
 
 interface MenuItemProps {

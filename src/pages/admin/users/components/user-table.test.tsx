@@ -1,5 +1,7 @@
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { ReactNode } from "react";
+
 import type { AdminUser } from "@/pages/admin/users/components/user-item-parts";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";

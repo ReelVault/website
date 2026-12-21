@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 
 // The labels are read when the module loads, so the locale is fixed before the import.

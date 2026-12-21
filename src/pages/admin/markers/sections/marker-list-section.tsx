@@ -1,9 +1,11 @@
 import type { MediaMarker } from "@reelvault/sdk";
 import type { ReactNode } from "react";
+
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { MarkerTable } from "../components/marker-table";
 
 const SKELETON_KEYS = ["1", "2", "3", "4", "5"] as const;

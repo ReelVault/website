@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
+
 import { m } from "@/paraglide/messages";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {

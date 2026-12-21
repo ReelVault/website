@@ -1,11 +1,13 @@
 import type { EpisodeReference } from "@reelvault/sdk/client";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+
 import { useEpisodeNeighbors } from "@/client/hooks/use-episode-navigation";
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatEpisodeLabel, playableMediaFileId, resumePlaySearch } from "@/utils/episode-play-navigation";
+
 import { usePlayerActions, usePlayerInfo } from "../player-context";
 
 /** Previous/next come from the server, cross season boundaries and stop at the series edges. */

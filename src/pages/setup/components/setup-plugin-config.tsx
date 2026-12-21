@@ -1,6 +1,7 @@
 import type { PluginConfigDetails } from "@reelvault/sdk";
 import { Save } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminPluginConfig } from "@/client/hooks/use-admin-plugin-config";
 import { AsyncButton } from "@/components/async-button";
 import { detach } from "@/lib/detach";

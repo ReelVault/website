@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { MyHubSection } from "@/pages/web/my/components/my-hub-section";
 import { m } from "@/paraglide/messages";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";

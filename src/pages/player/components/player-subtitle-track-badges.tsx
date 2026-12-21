@@ -1,7 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
-import { isBitmapSubtitle, type SubtitleOption } from "../utils/player.types";
+
 import { formatFps } from "../utils/player-fps";
+import { isBitmapSubtitle, type SubtitleOption } from "../utils/player.types";
 
 /** Everything shown here comes from the subtitle DTO; labels and file names are never guessed. */
 export type SubtitleTrackBadgeFlags = Pick<

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
 
 const OFFERED = { admin: [], user: ["my", "downloads"], hidden: [], pluginPages: [] };

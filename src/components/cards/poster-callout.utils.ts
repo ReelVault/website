@@ -1,4 +1,5 @@
 import type { MetadataNewContentFields } from "@reelvault/sdk";
+
 import { newContentKind } from "@/utils/new-content-badge";
 
 /** Only labels the server can actually supply: a ranking or the new-content fields. */

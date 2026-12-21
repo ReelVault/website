@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
 import { renderToString } from "react-dom/server";
+
 import { NavbarProfilePolicyHint } from "@/components/navbar/navbar-profile-policy-hint";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

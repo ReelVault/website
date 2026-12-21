@@ -14,6 +14,7 @@ import {
 	Trash2,
 	XCircle,
 } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +27,7 @@ import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
 import { formatDate } from "@/utils/format-utils";
 import { translateCode } from "@/utils/translate-error";
+
 import { capabilityDescription } from "./plugin-capability-description";
 
 /** The translated text for the failure's code; the generic load failure when the website has no message for it. */

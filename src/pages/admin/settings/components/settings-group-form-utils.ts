@@ -1,5 +1,7 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
+
 import { isRecord } from "@/utils/type-guards";
+
 import { getSettingDescription, getSettingLabel } from "./settings-i18n-registry";
 
 /** Content-based identity: a fresh array with the same keys/values does not invalidate the form. */

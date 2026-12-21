@@ -3,6 +3,7 @@ import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { usePlaybackSession } from "@/client/hooks/use-playback-session";
 import {
@@ -19,6 +20,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { AppPlayer } from "./app-player";
 import { announcePlayerChange } from "./components/player-announcer.store";
 import { useClientCapabilities } from "./hooks/use-client-capabilities";

@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+
 import { useSessions } from "@/client/hooks/use-sessions";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { UserPageHeader, UserSectionTitle } from "../components/user-ui";
 import { DeviceSessionCard } from "./components/device-session-card";
 

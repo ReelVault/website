@@ -1,4 +1,5 @@
 import type { MetadataType } from "@reelvault/sdk";
+
 import { createStoredPreference } from "./storage-preferences";
 
 export const LIBRARY_VIEW_MODES = ["grid", "list"] as const;

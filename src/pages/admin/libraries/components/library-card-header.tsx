@@ -2,6 +2,7 @@ import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { AlertTriangle, Copy, FileVideo, FileWarning, MoreVertical, Pencil, RefreshCw, ScanSearch, Trash2 } from "lucide-react";
+
 import { CopyIcon } from "@/components/copy-icon";
 import { LibraryIcon } from "@/components/library-icon";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import {
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
+
 import { formatStorageMode, libraryTypeLabel } from "./library-card-utils";
 
 interface LibraryCardHeaderProps {

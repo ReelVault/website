@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense, use } from "react";
+
 import type { getSdkErrorMessage as getSdkErrorMessageFn } from "@/client/sdk-error-message";
 
 type GetSdkErrorMessage = typeof getSdkErrorMessageFn;

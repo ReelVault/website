@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { parseSubtitles } from "@/pages/player/components/player-subtitle-parser";
 
 const alignmentOf = (settings: string) => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { formatFileSize, parentFolderPath } from "@/utils/file-utils";
 

@@ -1,8 +1,10 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Clapperboard } from "lucide-react";
+
 import { useTaxonomyDetails } from "@/client/hooks/use-taxonomy-details";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { TaxonomyPage } from "../taxonomy-page";
 
 export default function GenreByIdPage() {

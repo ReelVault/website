@@ -1,5 +1,6 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { authKeys } from "../utils/query-keys";
 

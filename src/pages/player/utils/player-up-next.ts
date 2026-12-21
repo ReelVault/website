@@ -1,4 +1,5 @@
 import type { UpNextReason } from "@reelvault/sdk/common";
+
 import { m } from "@/paraglide/messages";
 
 /** Next Up accepts 3–5 entries; the browser sends the limit and never reorders the result. */

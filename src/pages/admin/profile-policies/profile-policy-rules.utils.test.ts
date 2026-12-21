@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import type { CorePolicyRuleKey, ProfilePolicyRuleDefinition } from "@reelvault/sdk";
 import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common";
+
 import {
 	buildRulesPatch,
 	isRuleInactive,

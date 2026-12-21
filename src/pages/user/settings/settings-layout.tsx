@@ -1,8 +1,10 @@
 import { Outlet } from "@tanstack/react-router";
 import { useState } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { AppEmptyState, AppLoadingState } from "@/components/app-states";
 import { m } from "@/paraglide/messages";
+
 import { UserPageHeader } from "../components/user-ui";
 import { SettingsSearch } from "./components/settings-search";
 import { SettingsSubNav } from "./components/settings-sub-nav";

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /**

@@ -1,6 +1,8 @@
 import type { InsightsRange, ProfileInsights } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
 import { formatWeekday } from "@/utils/format-utils";
+
 import { InsightsActivityChart } from "../components/insights-activity-chart";
 import { InsightsSummaryCards } from "../components/insights-summary-cards";
 import { InsightsTopGenreCard } from "../components/insights-top-genre-card";

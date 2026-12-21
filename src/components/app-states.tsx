@@ -1,6 +1,7 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { cn } from "cn";
 import type { ComponentType, ReactNode } from "react";
+
 import { CopyIcon } from "@/components/copy-icon";
 import { CircleAlertIcon } from "@/components/eager-icons";
 import { RefreshCwIcon } from "@/components/router/route-screen-icons";

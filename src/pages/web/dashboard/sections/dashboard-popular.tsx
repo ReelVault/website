@@ -1,6 +1,8 @@
 import { Flame } from "lucide-react";
+
 import { useMetadataPopular } from "@/client/hooks/use-metadata-queries";
 import { m } from "@/paraglide/messages";
+
 import { DashboardDiscoverySection } from "../components/dashboard-discovery-section";
 
 export default function DashboardPopular() {

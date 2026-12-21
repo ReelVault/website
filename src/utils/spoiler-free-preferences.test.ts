@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+
 import { getSpoilerFree, setSpoilerFree } from "@/utils/spoiler-free-preferences";
 
 const values = new Map<string, string>();

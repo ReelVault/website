@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 import { type ComponentType, type ReactNode, useEffect, useRef } from "react";
+
 import { AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";

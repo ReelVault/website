@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { ComponentProps } from "react";
+
 import { ResourceAlertsSection } from "@/pages/admin/resources/components/resource-alerts-section";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";

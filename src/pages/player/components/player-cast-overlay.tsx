@@ -1,8 +1,10 @@
 import { ArrowLeft, Cast, Pause, Play } from "lucide-react";
 import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { usePlayerCast, usePlayerInfo, usePlayerStatus, usePlayerTime } from "../player-context";
 import { useSleepTimer } from "../utils/player-sleep-timer";
 import { formatTime } from "../utils/player-utils";

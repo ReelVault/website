@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { Notification } from "@reelvault/sdk";
+
 import { getNotificationText } from "@/utils/notification-utils";
 
 function notification(overrides: Partial<Notification>): Notification {

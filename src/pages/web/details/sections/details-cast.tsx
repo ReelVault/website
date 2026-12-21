@@ -1,6 +1,8 @@
 import type { ComponentProps } from "react";
+
 import { PersonCard } from "@/components/cards/person-card";
 import { m } from "@/paraglide/messages";
+
 import { DetailsCarousel } from "../components/details-carousel";
 import { DetailsSection } from "../components/details-section";
 

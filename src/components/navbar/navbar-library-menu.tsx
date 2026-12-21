@@ -3,6 +3,7 @@ import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryOrder } from "@/client/hooks/use-library-order";
 import { LibraryIcon } from "@/components/library-icon";
@@ -22,6 +23,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { LIBRARY_DETAIL_ROUTES, LIBRARY_SECTION_PATHS } from "@/utils/library-kind";
 import { applyLibraryOrder } from "@/utils/library-order-preferences";
+
 import type { NavbarEntry } from "./use-navbar-entries";
 
 const MENU_HEADINGS = {

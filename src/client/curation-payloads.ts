@@ -1,4 +1,5 @@
 import type { CurationBlockBody, CurationFinding, CurationIgnoreBody, CurationImportBody, CurationMatchBody } from "@reelvault/sdk/client";
+
 import type { CurationPageSearch } from "@/types/search-params";
 
 const DEFAULT_LIMIT = 50;

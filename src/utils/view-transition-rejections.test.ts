@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isSkippedViewTransitionRejection } from "@/utils/view-transition-rejections";
 
 function failure(name: string, message: string): Error {

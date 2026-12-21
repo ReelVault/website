@@ -1,4 +1,5 @@
 import { toReversed } from "@/utils/compat";
+
 import type { SubtitleCue } from "./player-subtitle-parser";
 
 interface CueIndex {

@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
+
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { PosterRow, PosterRowSkeleton } from "@/components/cards/poster-row";
 import { Button } from "@/components/ui/button";

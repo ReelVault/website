@@ -12,6 +12,7 @@ import {
 	type ProfilePreferencesState,
 	toPreferencesState,
 } from "@/types/profile-preferences";
+
 import { SettingsFormFooter } from "../components/settings-form-footer";
 
 interface PlaybackPreferencesSectionProps {

@@ -1,6 +1,8 @@
 import type { SmartPlaySuggestion } from "@reelvault/sdk";
 import { useEffect, useRef } from "react";
+
 import { detach, noopCleanup } from "@/lib/detach";
+
 import type { CurrentEpisodeInfo } from "../utils/player.types";
 
 interface UsePlayerMediaSessionProps {

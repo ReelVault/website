@@ -1,8 +1,10 @@
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
+
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { extractFileIdFromUrl } from "@/utils/metadata-utils";
+
 import { DeviceIcon } from "./device-icon";
 import { browserLabel, clientLabel } from "./live-activity-utils";
 

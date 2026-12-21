@@ -1,6 +1,8 @@
 import { type RefObject, useEffect, useRef } from "react";
+
 import { detach, noopCleanup } from "@/lib/detach";
-import { AUDIO_DELAY_MAX, applicableAudioDelay } from "../utils/player-audio-delay";
+
+import { applicableAudioDelay, AUDIO_DELAY_MAX } from "../utils/player-audio-delay";
 
 interface AudioDelayGraph {
 	context: AudioContext;

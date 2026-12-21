@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+
 import type { MetadataCardMetadata } from "@/client/utils/fields";
 import { ApiImage } from "@/components/ui/api-image";
 import { getYearFromDate } from "@/utils/date-utils";

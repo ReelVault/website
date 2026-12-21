@@ -1,11 +1,13 @@
 import type { MetadataState } from "@reelvault/sdk";
 import { useState } from "react";
+
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useTitleState } from "@/client/hooks/use-title-state";
 import { preloadIdentifyDialog } from "@/components/lazy-dialog-preloads";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyEntityLink, copyToClipboard } from "@/utils/clipboard-utils";
+
 import { useMetadataCardActionsContext } from "./metadata-card-actions-context";
 
 interface MetadataCardTarget {

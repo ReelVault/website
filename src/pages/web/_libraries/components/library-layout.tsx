@@ -1,11 +1,12 @@
 import type { Library, MetadataType, RequireFields } from "@reelvault/sdk";
 import type { InfiniteData } from "@tanstack/react-query";
 import { addTransitionType, startTransition, useEffect, useState, ViewTransition } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import {
 	type LibraryMetadataResponse,
-	type UseLibraryMetadataInfiniteFilters,
 	useLibraryMetadataInfinite,
+	type UseLibraryMetadataInfiniteFilters,
 } from "@/client/hooks/use-library-metadata";
 import { useLibraryViewPreferences } from "@/client/hooks/use-library-view-preferences";
 import { useIsAdmin } from "@/client/hooks/use-viewer";
@@ -24,6 +25,7 @@ import {
 	setLibraryViewSort,
 } from "@/utils/library-view-preferences";
 import { runTransition } from "@/utils/view-transitions";
+
 import { LibraryContentGrid } from "./library-content-grid";
 import { CARD_SIZE_GRID_CLASS } from "./library-content-grid.utils";
 import { LibraryHeader } from "./library-header";

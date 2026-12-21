@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+
 import { useAdminStats } from "@/client/hooks/use-admin-stats";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AppErrorState } from "@/components/app-states";
@@ -6,6 +7,7 @@ import { LazyRender } from "@/components/lazy-render";
 import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { DashboardHeader } from "./components/dashboard-header";
 import { DashboardKpiStats } from "./components/dashboard-kpi-stats";
 import { DashboardServerResources } from "./components/dashboard-server-resources";

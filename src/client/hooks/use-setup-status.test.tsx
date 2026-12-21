@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** The setup status prefers labeled IPv4/IPv6 endpoints and falls back to the old address list. */

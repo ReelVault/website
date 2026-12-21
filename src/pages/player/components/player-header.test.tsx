@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { cloneElement, type ReactElement, type ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

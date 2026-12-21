@@ -1,5 +1,6 @@
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { useEffect, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { useQuickConnectInitiate } from "@/client/hooks/use-auth";
 import { detach, noopCleanup } from "@/lib/detach";

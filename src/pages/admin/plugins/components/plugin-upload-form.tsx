@@ -2,10 +2,12 @@ import { cn } from "cn";
 import { Upload, X } from "lucide-react";
 import type { DragEvent } from "react";
 import { useRef, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
+
 import { PLUGIN_ARCHIVE_EXTENSIONS, PLUGIN_ARCHIVE_MAX_BYTES, pluginArchiveFileError } from "./plugin-upload-file";
 
 interface PluginUploadFormProps {

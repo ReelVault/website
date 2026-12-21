@@ -1,4 +1,5 @@
 import { useParams, useSearch } from "@tanstack/react-router";
+
 import { PluginPageHost } from "@/plugin-host/page-host";
 
 export default function PluginPage() {

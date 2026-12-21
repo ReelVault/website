@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { DeleteImpactSummary } from "./delete-impact-summary";
 
 interface DeleteUserDialogProps {

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from "react";
+
 import { useInView } from "@/hooks/use-in-view";
 
 // Heights of rendered wrappers, by caller key. A remounted list (back navigation) reserves the real

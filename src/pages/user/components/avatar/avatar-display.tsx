@@ -1,8 +1,10 @@
 import { cn } from "cn";
 import { Camera, User } from "lucide-react";
 import { useState } from "react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { m } from "@/paraglide/messages";
+
 import {
 	AVATAR_EDIT_BADGE,
 	AVATAR_IMAGE_DIMENSIONS,

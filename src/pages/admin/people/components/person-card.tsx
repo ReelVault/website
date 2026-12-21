@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { User } from "lucide-react";
+
 import type { useAdminPeople } from "@/client/hooks/use-admin-people";
 import { PersonContextMenuContent } from "@/components/cards/person-card";
 import { ApiImage } from "@/components/ui/api-image";

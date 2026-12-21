@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { PreferenceLanguageList, PreferenceSelect } from "./preference-controls";
 
 /** The add-language select takes its accessible name from the field label, like its named move/remove buttons take theirs from the language. */

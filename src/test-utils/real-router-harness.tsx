@@ -1,5 +1,6 @@
 import type { AnyRouter, ErrorRouteComponent } from "@tanstack/react-router";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router";
+
 import { NavigationFocus } from "@/components/navigation-focus";
 
 /**

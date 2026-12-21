@@ -36,7 +36,7 @@ side is documented in `../../reelvault/docs/server-capabilities.md` and
 - **State is a fact.** `userState` on the details view carries `inWatchlist`, `rating`, `isWatched`
   and `progress`; playback progress, job state and lifecycle state are server facts. Render them.
 - **Actions are policy.** DTOs may carry `actions: { play?, download?, edit?, delete?, refresh?,
-  identify?, manage?, install?, cancel?, rollback? }`. Each entry is `{ allowed, reason? }`.
+identify?, manage?, install?, cancel?, rollback? }`. Each entry is `{ allowed, reason? }`.
   Disable, hide or explain a control from `allowed` and the translated `reason`; a missing action
   means it is not offered. Never refuse an action locally from `user.role` or a guessed capability.
 - Reason strings are stable server codes. Translate them with `translateByKey(code, params)` /

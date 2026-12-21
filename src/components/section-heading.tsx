@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+
 import { DecorAnchor } from "@/components/decor/decor-anchor";
 
 /**

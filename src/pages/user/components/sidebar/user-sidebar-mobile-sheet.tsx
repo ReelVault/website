@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { House, LogOut, RotateCcw, UserRound } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+
 import { SidebarProfileCard } from "./sidebar-profile-card";
 
 interface UserSidebarMobileSheetProps {

@@ -1,4 +1,5 @@
 import type { BackupTarget } from "@reelvault/sdk/client";
+
 import { safeUuid } from "@/utils/id-utils";
 
 export const BACKUP_TARGETS_SETTING_KEY = "system.database.backupTargets";
@@ -57,9 +58,12 @@ function validateTarget(value: unknown, index: number): { target?: BackupTarget;
 	if (!isRecord(value)) return { issues: [issue("invalid_common", label)] };
 
 	const id = isText(value.id) && ID_PATTERN.test(value.id) ? value.id : label;
-	if (
-		!(isText(value.id) && ID_PATTERN.test(value.id) && isBooleanOrUndefined(value.enabled) && isRetentionOrUndefined(value.retentionCount))
-	) {
+	if (!(
+		isText(value.id) &&
+		ID_PATTERN.test(value.id) &&
+		isBooleanOrUndefined(value.enabled) &&
+		isRetentionOrUndefined(value.retentionCount)
+	)) {
 		return { issues: [issue("invalid_common", id)] };
 	}
 
@@ -76,18 +80,16 @@ function validateTarget(value: unknown, index: number): { target?: BackupTarget;
 	}
 
 	if (value.type === "s3") {
-		if (
-			!(
-				isText(value.endpoint) &&
-				isText(value.bucket) &&
-				isText(value.region) &&
-				isText(value.accessKeyId) &&
-				isText(value.secretAccessKey) &&
-				typeof value.prefix === "string" &&
-				!value.prefix.includes("\\") &&
-				(value.pathStyle === undefined || typeof value.pathStyle === "boolean")
-			)
-		) {
+		if (!(
+			isText(value.endpoint) &&
+			isText(value.bucket) &&
+			isText(value.region) &&
+			isText(value.accessKeyId) &&
+			isText(value.secretAccessKey) &&
+			typeof value.prefix === "string" &&
+			!value.prefix.includes("\\") &&
+			(value.pathStyle === undefined || typeof value.pathStyle === "boolean")
+		)) {
 			return { issues: [issue("invalid_s3", id)] };
 		}
 
@@ -121,19 +123,17 @@ function validateTarget(value: unknown, index: number): { target?: BackupTarget;
 	if (value.type === "sftp") {
 		const port = value.port ?? 22;
 		const knownHostsPath = value.knownHostsPath ?? "~/.ssh/known_hosts";
-		if (
-			!(
-				isText(value.host) &&
-				typeof port === "number" &&
-				Number.isInteger(port) &&
-				port >= 1 &&
-				port <= 65_535 &&
-				isText(value.username) &&
-				isText(value.privateKeyPath) &&
-				isText(value.remoteDir) &&
-				isText(knownHostsPath)
-			)
-		) {
+		if (!(
+			isText(value.host) &&
+			typeof port === "number" &&
+			Number.isInteger(port) &&
+			port >= 1 &&
+			port <= 65_535 &&
+			isText(value.username) &&
+			isText(value.privateKeyPath) &&
+			isText(value.remoteDir) &&
+			isText(knownHostsPath)
+		)) {
 			return { issues: [issue("invalid_sftp", id)] };
 		}
 

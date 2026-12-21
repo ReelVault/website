@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { WatchlistPageSkeleton } from "./components/watchlist-page-skeleton";
 import { WatchlistGrid } from "./sections/watchlist-grid";
 import { WatchlistHero } from "./sections/watchlist-hero";

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { PLUGIN_CAPABILITIES } from "@reelvault/sdk/plugin";
+
 import { capabilityDescription } from "@/pages/admin/plugins/components/plugin-capability-description";
 import { locales, overwriteGetLocale } from "@/paraglide/runtime";
 

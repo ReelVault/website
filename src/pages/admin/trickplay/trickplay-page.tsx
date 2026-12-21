@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Film, HardDrive, RefreshCw, Wand2 } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useArtifactStats, useGenerateAllTrickplay, useTrickplayStats } from "@/client/hooks/use-admin-trickplay";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -9,6 +10,7 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
+
 import { TrickplayRegenerationSection } from "./trickplay-regeneration-section";
 
 export default function AdminTrickplayPage() {

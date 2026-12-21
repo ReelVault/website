@@ -1,7 +1,9 @@
 import { cn } from "cn";
 import { FastForward, Gauge, Maximize, Minimize, Pause, Play, Rewind, Subtitles, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { m } from "@/paraglide/messages";
+
 import { MAX_PLAYER_VOLUME } from "../utils/player-audio-boost";
 import { formatTime } from "../utils/player-utils";
 import { type FeedbackEvent, subscribePlayerFeedback } from "./player-feedback-hud.store";

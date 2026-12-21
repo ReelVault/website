@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+
 import { emptyPagination, fetchAllPages } from "@/client/utils/query-helpers";
 
 describe("query helpers", () => {

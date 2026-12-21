@@ -28,6 +28,7 @@ import {
 	UserCog,
 	Users,
 } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 
 export interface MenuItem {

@@ -1,6 +1,8 @@
 import type { PluginUiPlayerContext, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+
 import { getPluginUiFileUrl, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { m } from "@/paraglide/messages";
+
 import { PluginCustomElement } from "./custom-element";
 import { PluginSchemaSurface } from "./schema/renderer";
 import { PluginSlotBoundary } from "./slot-error-boundary";

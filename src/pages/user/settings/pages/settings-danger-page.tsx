@@ -1,6 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useDeleteProfile } from "@/client/hooks/use-profiles";
+
 import { DangerZoneSection } from "../sections/danger-zone-section";
 
 export default function SettingsDangerPage() {

@@ -3,6 +3,7 @@ import type { MetadataProviderConfiguration } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { GripVertical } from "lucide-react";
+
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";

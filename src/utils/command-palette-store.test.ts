@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { getCommandPaletteOpen, setCommandPaletteOpen, subscribeCommandPalette, toggleCommandPalette } from "@/utils/command-palette-store";
 
 describe("command palette state stores", () => {

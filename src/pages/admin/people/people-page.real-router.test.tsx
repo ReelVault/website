@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+
 import type AdminPeoplePageType from "@/pages/admin/people/people-page";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";

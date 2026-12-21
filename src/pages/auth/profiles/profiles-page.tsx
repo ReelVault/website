@@ -1,9 +1,10 @@
 import type { Profile } from "@reelvault/sdk";
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { CORE_POLICY_RULE_KEYS } from "@reelvault/sdk/common/profile-policy.constants";
-import { Link, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
+import { Link, useRouter as useTanStackRouter, useSearch } from "@tanstack/react-router";
 import { Lock, Plus, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useProfilePolicies, useProfiles, useSwitchProfile } from "@/client/hooks/use-profiles";
@@ -19,6 +20,7 @@ import { detach } from "@/lib/detach";
 import { useSpatialNavigation } from "@/lib/use-spatial-navigation";
 import { m } from "@/paraglide/messages";
 import { translateByKey } from "@/utils/translate-error";
+
 import { PinVerificationModal } from "./components/pin-verification.modal";
 
 export default function ProfilesSelectionPage() {

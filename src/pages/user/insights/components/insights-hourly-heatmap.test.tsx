@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import type { HourlyHeatmapPoint } from "@reelvault/sdk";
 import { act, cleanup, render } from "@testing-library/react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 

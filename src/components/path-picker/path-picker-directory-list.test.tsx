@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
 import type { AdminFilesystemBrowse } from "./path-picker-types";
 
 /** Reopening the picker refetches the current directory; a failed refetch keeps the cached listing. */

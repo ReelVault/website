@@ -1,4 +1,5 @@
 import { COLLECTION_MIN_ITEMS, type CollectionsPageSearch, isCollectionSort } from "@/types/search-params";
+
 import { parsePageParam } from "./-search-params";
 
 /**

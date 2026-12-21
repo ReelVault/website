@@ -1,8 +1,10 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { shortDateFormatter } from "@/utils/format-utils";
+
 import { auditActionLabel, auditEntryLabel } from "../audit-entry-label";
 import { AuditDetailInspector, type AuditEntryItem } from "./audit-detail-inspector";
 

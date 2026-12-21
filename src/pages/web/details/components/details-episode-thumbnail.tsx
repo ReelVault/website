@@ -1,4 +1,5 @@
 import { Play } from "lucide-react";
+
 import { ApiImage } from "@/components/ui/api-image";
 
 interface DetailsEpisodeThumbnailProps {

@@ -1,12 +1,14 @@
 import type { CreateProfilePolicy, ProfilePolicyTemplate } from "@reelvault/sdk";
 import { Plus } from "lucide-react";
 import { useState } from "react";
+
 import { AsyncButton } from "@/components/async-button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { templateName } from "../profile-policy-rules.utils";
 
 const EMPTY_TEMPLATE = "empty";

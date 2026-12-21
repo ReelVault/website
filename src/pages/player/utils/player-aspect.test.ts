@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+
 import { ASPECT_MODE_CLASSES, aspectModeClass } from "@/pages/player/utils/player-aspect";
 import { getStoredAspectMode, storeAspectMode } from "@/pages/player/utils/player-preferences.storage";
 

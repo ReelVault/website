@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
+
 import { renderToString } from "react-dom/server";
+
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 describe("Select component label resolution", () => {

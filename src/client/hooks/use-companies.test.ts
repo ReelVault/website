@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 const companyCalls: unknown[] = [];

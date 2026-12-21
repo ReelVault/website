@@ -1,9 +1,11 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import type { MouseEvent } from "react";
+
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
+
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 

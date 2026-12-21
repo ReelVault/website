@@ -1,4 +1,5 @@
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { companyListFields, metadataCardFields, metadataCardQuery } from "../utils/fields";
 import { companyKeys } from "../utils/query-keys";

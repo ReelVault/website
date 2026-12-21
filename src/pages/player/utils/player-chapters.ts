@@ -1,4 +1,5 @@
 import type { MediaFileChapter } from "@reelvault/sdk/client";
+
 import type { ChapterThumbnailInterval } from "./player-preferences.storage";
 
 /** Hard ceiling on chapter preview sprites per title, regardless of interval or chapter count. */

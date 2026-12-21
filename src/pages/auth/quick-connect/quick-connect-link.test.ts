@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
+
 import {
 	buildQuickConnectUrl,
 	forgetPairCodeFromSignIn,
@@ -10,6 +11,7 @@ import {
 	rememberPairCodeForSignIn,
 } from "@/pages/auth/quick-connect/quick-connect-link";
 import { QUICK_CONNECT_INPUT_MAX_LENGTH } from "@/utils/form-utils";
+
 import fixtures from "./quick-connect-links.json";
 
 const ORIGIN = "https://media.example.com";

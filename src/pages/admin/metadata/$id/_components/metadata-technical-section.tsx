@@ -1,4 +1,5 @@
 import { Globe, Info, Sparkles, TrendingUp } from "lucide-react";
+
 import { formatProviderShortName } from "@/client/utils/provider-links";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatDateTime, formatTimeAgo } from "@/utils/format-utils";
+
 import type { MetadataEditorRow } from "./types";
 
 export function MetadataTechnicalSection({ metadata }: { metadata: MetadataEditorRow }) {

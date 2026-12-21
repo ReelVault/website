@@ -1,5 +1,6 @@
 import type { AdminAnalytics } from "@reelvault/sdk";
 import { Flame } from "lucide-react";
+
 import { AppEmptyState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
 import { Badge } from "@/components/ui/badge";

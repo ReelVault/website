@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+
 import type { FacetQuery, FacetResults, MetadataFilters } from "@reelvault/sdk";
 import type { QueryClient as QueryClientInstance } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 import { mockClientResource } from "@/test-utils/test-harness";
@@ -70,9 +72,8 @@ await installClientMock();
 
 const { useMetadataFacets } = await import("@/client/hooks/use-metadata-facets");
 const { facetFilters } = await import("@/utils/catalog-filters");
-const { FacetOptionControl, GenreFilterControl, RatingFilterControl, WatchedFilterControl } = await import(
-	"@/pages/web/_libraries/components/library-filter-controls"
-);
+const { FacetOptionControl, GenreFilterControl, RatingFilterControl, WatchedFilterControl } =
+	await import("@/pages/web/_libraries/components/library-filter-controls");
 
 let queryClient: QueryClientInstance;
 

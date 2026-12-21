@@ -1,4 +1,5 @@
 import { ExternalLink, Star, ThumbsUp } from "lucide-react";
+
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { AppEmptyState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { formatNumber, formatRating } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";
+
 import type { MetadataEditorRow } from "./types";
 
 export function MetadataRatingsSection({ metadata }: { metadata: MetadataEditorRow }) {

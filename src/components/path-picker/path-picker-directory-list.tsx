@@ -1,8 +1,10 @@
 import { ChevronRight, CornerLeftUp, Folder } from "lucide-react";
 import type { MouseEvent } from "react";
+
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
+
 import type { AdminFilesystemBrowse, AdminFilesystemDirectory } from "./path-picker-types";
 
 interface PathPickerDirectoryListProps {

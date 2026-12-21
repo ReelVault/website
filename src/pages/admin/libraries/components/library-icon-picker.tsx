@@ -1,6 +1,7 @@
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
+
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { AsyncButton } from "@/components/async-button";
 import { LibraryIconView } from "@/components/library-icon";
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { LIBRARY_ICON_ACCEPT, libraryIconFileError } from "./library-icon-file";
 import { readAsDataUrl } from "./read-as-data-url";
 

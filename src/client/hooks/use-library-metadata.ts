@@ -2,7 +2,7 @@ import type { CatalogGroup, MetadataFilters, MetadataGrouping, MetadataSorting, 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { reelvault } from "../client";
-import { type MetadataCardMetadata, metadataCardFields, metadataCardQuery } from "../utils/fields";
+import { metadataCardFields, type MetadataCardMetadata, metadataCardQuery } from "../utils/fields";
 import { fetchAllPages } from "../utils/query-helpers";
 import { genreKeys, metadataKeys } from "../utils/query-keys";
 import { usePruneSupersededQuery } from "./use-prune-superseded-query";

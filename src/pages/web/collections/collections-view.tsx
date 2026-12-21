@@ -1,4 +1,5 @@
 import { Layers } from "lucide-react";
+
 import type { useCollections } from "@/client/hooks/use-collections";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
@@ -6,6 +7,7 @@ import { SimplePagination } from "@/components/simple-pagination";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+
 import { CollectionListCard } from "./components/collection-list-card";
 
 type CollectionPage = NonNullable<ReturnType<typeof useCollections>["data"]>;

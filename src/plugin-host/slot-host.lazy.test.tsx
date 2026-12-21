@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { cleanup, render } from "@testing-library/react";
+
 import type { ResolvedPluginSlot } from "@/client/hooks/use-plugin-ui";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

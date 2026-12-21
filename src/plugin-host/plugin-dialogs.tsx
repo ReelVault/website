@@ -1,4 +1,5 @@
 import { lazy, type ReactNode, Suspense, useState } from "react";
+
 import { PluginDialogContext, type PluginDialogRequest } from "./plugin-dialog-context";
 
 // The dialog chrome lives in its own chunk: base-ui dialog must not ride in

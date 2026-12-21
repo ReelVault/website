@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { SkipLink } from "./skip-link";
 
 /** The skip link is the layouts' first focusable element and targets the shared main anchor. */

@@ -1,7 +1,9 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
+
 import { AsyncButton } from "@/components/async-button";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import type { SetupStepId } from "./setup-steps";
 
 export function SetupStepFooter({

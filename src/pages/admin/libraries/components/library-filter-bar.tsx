@@ -1,9 +1,11 @@
 import { Clapperboard, Video } from "lucide-react";
+
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { hasOwn } from "@/utils/compat";
+
 import { LIBRARY_SORT_OPTIONS } from "./library-filter-bar.utils";
 
 export type LibraryTypeFilter = "all" | "movies" | "tv_shows" | "local_videos";

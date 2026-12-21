@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { createPlayerTimeStore } from "@/pages/player/utils/player-time-store";
 
 /** The store is the single playhead authority: pending ticks are readable immediately, published values never drift backwards. */

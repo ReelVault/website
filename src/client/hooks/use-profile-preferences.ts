@@ -1,10 +1,12 @@
 import type { ProfilePreferences, UpdateProfilePreferences } from "@reelvault/sdk";
 import { MutationObserver, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import { m } from "@/paraglide/messages";
 import { hasOwn } from "@/utils/compat";
 import { parseHiddenPages } from "@/utils/hidden-pages";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+
 import { reelvault } from "../client";
 import { profileKeys } from "../utils/query-keys";
 import { useCurrentUser } from "./use-current-profile";

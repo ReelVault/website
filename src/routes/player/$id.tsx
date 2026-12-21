@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+
 import { detach } from "@/lib/detach";
 import { lazyRouteComponent } from "@/lib/lazy-route-component";
 import { coerceSearchBoolean } from "@/types/search-params";
+
 import { ensureAuthenticated } from "../-auth-guard";
 
 const PlayerLayout = lazyRouteComponent(async () => {
@@ -39,9 +41,8 @@ export const Route = createFileRoute("/player/$id")({
 
 		const hasUrlResume = typeof search.resume === "number" && Number.isFinite(search.resume) && search.resume > 0;
 		detach(async () => {
-			const { playerMediaFileQueryOptions, playerMetadataQueryOptions, playerProgressQueryOptions } = await import(
-				"@/client/hooks/use-player-queries"
-			);
+			const { playerMediaFileQueryOptions, playerMetadataQueryOptions, playerProgressQueryOptions } =
+				await import("@/client/hooks/use-player-queries");
 			const mediaFile = await context.queryClient.query(playerMediaFileQueryOptions(params.id));
 
 			// Only the start-blocking wave is warmed here; background sections

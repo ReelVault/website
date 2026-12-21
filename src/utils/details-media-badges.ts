@@ -1,4 +1,5 @@
 import type { MediaFileWithRelation } from "@reelvault/sdk";
+
 import { formatBitrate } from "./format-utils";
 
 type VideoStream = MediaFileWithRelation["videoStreams"][number];

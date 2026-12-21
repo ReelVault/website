@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ViewTransition } from "react";
+
 import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { AppEmptyState } from "@/components/app-states";
 import { MetadataCard } from "@/components/cards/metadata-card";
@@ -13,6 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { m } from "@/paraglide/messages";
 import { isWatchlistSort, type WatchlistSort } from "@/types/search-params";
 import { runTransition } from "@/utils/view-transitions";
+
 import type { WatchlistTypeFilter } from "../use-watchlist-page";
 
 function emptyTitleFor(filterValue: WatchlistTypeFilter): string {

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Search, X } from "lucide-react";
 import { useState } from "react";
+
 import { usePluginPages, usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { usePlugins } from "@/client/hooks/use-plugins";
 import { useMeNavigation, useMePermissions } from "@/client/hooks/use-viewer";
@@ -9,6 +10,7 @@ import { SidebarContent, SidebarHeader, SidebarInput, SidebarSeparator } from "@
 import { m } from "@/paraglide/messages";
 import { findLast } from "@/utils/compat";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
+
 import { getStaticMenuGroups, type MenuGroup } from "./admin-sidebar-constants";
 import { AdminSidebarGroup } from "./admin-sidebar-group";
 import { AdminSidebarPluginsGroup } from "./admin-sidebar-plugins-group";

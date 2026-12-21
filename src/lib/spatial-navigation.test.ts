@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+
 import { calculateSpatialScore, findInitialCandidate, isElementVisible, isFormElement } from "@/lib/spatial-navigation";
 
 function makeRect(x: number, y: number, width: number, height: number): DOMRect {

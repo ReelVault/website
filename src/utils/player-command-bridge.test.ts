@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { noopCleanup } from "@/lib/detach";
 import { getPlayerPaletteCommands, setPlayerPaletteCommands, subscribePlayerPaletteCommands } from "@/utils/player-command-bridge";
 

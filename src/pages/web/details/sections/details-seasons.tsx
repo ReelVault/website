@@ -1,6 +1,7 @@
 import type { ActionDecision, ResourceActions } from "@reelvault/sdk";
 import { Download } from "lucide-react";
 import { type ReactNode, Suspense, useId, useState } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useSeasonEpisodes } from "@/client/hooks/use-episodes";
 import { usePlaybackProgress } from "@/client/hooks/use-me-playback";
@@ -14,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { actionDecision, actionReason } from "@/utils/action-utils";
+
 import { seasonWatchedProgress, seasonWatchedProgressFromServer } from "../components/details-episode-utils";
 import { DetailsEpisodes } from "../components/details-episodes";
 import { SeasonWatchedStatus } from "../components/details-season-watched-status";

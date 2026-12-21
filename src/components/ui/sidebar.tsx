@@ -5,8 +5,8 @@ import { cn } from "cn";
 import { PanelLeftIcon } from "lucide-react";
 import {
 	type ComponentProps,
-	type CSSProperties,
 	createContext,
+	type CSSProperties,
 	useCallback,
 	useContext,
 	useEffect,
@@ -14,6 +14,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";

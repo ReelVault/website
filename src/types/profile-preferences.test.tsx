@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { ProfilePreferenceDefaultsSchema, ProfilePreferencesSchema } from "@reelvault/sdk/common";
+
 import { PREFERENCES } from "@/test-utils/viewer-fixture";
 import {
 	diffPreferences,

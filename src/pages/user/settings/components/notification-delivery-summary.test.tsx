@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+
 import type { SystemSettingItemView, SystemSettingsGrouped } from "@reelvault/sdk";
 import { renderToString } from "react-dom/server";
+
 import { NotificationDeliverySummary } from "@/pages/user/settings/components/notification-delivery-summary";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

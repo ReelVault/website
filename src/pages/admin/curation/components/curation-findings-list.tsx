@@ -1,8 +1,10 @@
 import type { CurationFinding } from "@reelvault/sdk/client";
+
 import { findingKey } from "@/client/curation-payloads";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
+
 import { CurationFindingDetails } from "./curation-finding-details";
 
 const SOURCE_LABELS: Record<CurationFinding["source"], () => string> = {

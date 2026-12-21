@@ -1,5 +1,7 @@
 import { BadgeCheck, FileVideo, Film, Tv } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
+
 import { AdminStatCard } from "../../admin-ui";
 
 export function MediaStats({

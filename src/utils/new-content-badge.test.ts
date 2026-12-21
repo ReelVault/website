@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { newContentKind } from "@/utils/new-content-badge";
 
 const FRESH_DATE = "2026-11-28T00:00:00.000Z";

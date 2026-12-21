@@ -1,5 +1,6 @@
 import type React from "react";
 import { useId, useState } from "react";
+
 import { useUploadSubtitle } from "@/client/hooks/use-admin-subtitles";
 import { FormValidationHint } from "@/components/form-validation-hint";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useNativeValidationHint } from "@/hooks/use-native-validation-hint";
 import { m } from "@/paraglide/messages";
+
 import { SUBTITLE_UPLOAD_EXTENSIONS, subtitleUploadFileError } from "./subtitle-upload-file";
 
 /** Stores an SRT, WebVTT or ASS file as a subtitle track of this media file; the form closes once the track is saved. */

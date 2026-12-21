@@ -1,6 +1,7 @@
 import type { PluginCatalogEntry, PluginRuntimeStatus } from "@reelvault/sdk";
 import { Download, Puzzle, Settings, Upload } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { usePluginCatalog } from "@/client/hooks/use-plugin-catalog";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
@@ -15,6 +16,7 @@ import { PluginUploadForm } from "@/pages/admin/plugins/components/plugin-upload
 import { PluginUploadProgress } from "@/pages/admin/plugins/components/plugin-upload-progress";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
+
 import { SetupPluginConfig } from "./setup-plugin-config";
 
 function entryKey(entry: PluginCatalogEntry): string {

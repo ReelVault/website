@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+
 import { SelectableCard } from "@/components/selectable-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -6,6 +7,7 @@ import { Image } from "@/components/ui/image";
 import { Label } from "@/components/ui/label";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
+
 import { AVATAR_SEEDS, AVATAR_STYLES, buildDicebearAvatarUrl } from "./avatar-picker-constants";
 
 interface ProfileAvatarSelectorProps {

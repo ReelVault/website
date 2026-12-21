@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
+
 import { createStoredPreference, resetStoredPreferences, type StoredPreference, useStoredPreference } from "./storage-preferences";
 
 /** The factory carries the storage plumbing every device preference used to copy. */

@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+
 import type { LibraryRatingFilter, LibraryWatchedFilter } from "./use-library-logic";
 
 export const LIBRARY_LETTERS = [

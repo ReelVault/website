@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { findLast, hasOwn, toReversed, toSorted } from "@/utils/compat";
 
 const nativeToSorted = Array.prototype.toSorted;

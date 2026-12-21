@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { PluginConfigDetails } from "@reelvault/sdk";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { PluginFieldRenderer } from "./plugin-field-renderer";
 
 /** Every plugin config field's label is programmatically tied to its control, like the host schema fields. */

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+
 import { mockApi } from "./fixtures";
 
 // Offline behavior is a built-app behavior: the service worker comes from the

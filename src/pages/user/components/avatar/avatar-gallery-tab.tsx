@@ -1,6 +1,8 @@
 import { Check } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import { AVATAR_STYLES, SYSTEM_AVATARS_BY_STYLE } from "../avatar-utils";
 
 interface AvatarGalleryTabProps {

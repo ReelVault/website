@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Clock, Info, Play } from "lucide-react";
+
 import { usePlaybackSuggestion } from "@/client/hooks/use-me-playback";
 import { useWatchStatus } from "@/client/hooks/use-watch-status";
 import { useIsOnWatchlist } from "@/client/hooks/use-watchlist";

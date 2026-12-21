@@ -1,11 +1,13 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { Link } from "@tanstack/react-router";
 import { RotateCcw, Trash2 } from "lucide-react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { translateCode } from "@/utils/translate-error";
+
 import { DownloadCardSurface } from "./download-card-surface";
 
 /** Card for a failed / cancelled download; retry queues the same file and quality again. */

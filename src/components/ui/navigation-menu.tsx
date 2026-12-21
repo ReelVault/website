@@ -1,6 +1,7 @@
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cn } from "cn";
 import { ChevronDownIcon } from "lucide-react";
+
 import { navigationMenuTriggerStyle } from "./navigation-menu-trigger-style";
 
 function NavigationMenu({

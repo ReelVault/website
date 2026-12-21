@@ -1,4 +1,5 @@
 import { afterEach, expect, jest, test } from "bun:test";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 ensureDom();

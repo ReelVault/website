@@ -1,6 +1,8 @@
 import { lazy, Suspense, useRef, useState } from "react";
+
 import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { detach } from "@/lib/detach";
+
 import type { ConfirmActionProps } from "./confirm-action-content";
 
 // The trigger stays eager so destructive actions exist from the first paint

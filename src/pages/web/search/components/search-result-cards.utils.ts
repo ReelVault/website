@@ -1,4 +1,5 @@
 import type { SearchResult } from "@reelvault/sdk";
+
 import { resolveApiAssetUrl } from "@/client/client";
 
 /** The server sends a card-ready path (`/v1/images/<id>`); resolve it against the API origin. */

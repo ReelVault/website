@@ -1,5 +1,6 @@
 import type { PluginSchemaFieldNode } from "@reelvault/sdk/plugin";
 import { type ReactNode, useId, useState } from "react";
+
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 import { isRecord } from "@/utils/type-guards";
+
 import { evaluateCondition, resolveLabel, type SchemaScope } from "./binding";
 import { rangeFieldMessage } from "./schema-validation";
 

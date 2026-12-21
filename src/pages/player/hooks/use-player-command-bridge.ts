@@ -1,9 +1,11 @@
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
+
 import { noopCleanup } from "@/lib/detach";
 import { type PlayerPaletteCommands, setPlayerPaletteCommands } from "@/utils/player-command-bridge";
-import { isBitmapSubtitle } from "../utils/player.types";
+
 import { togglePlayPause } from "../utils/player-utils";
+import { isBitmapSubtitle } from "../utils/player.types";
 
 interface BridgeActions {
 	videoRef: RefObject<HTMLVideoElement | null>;

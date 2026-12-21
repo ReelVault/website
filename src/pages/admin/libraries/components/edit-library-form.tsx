@@ -2,6 +2,7 @@ import type { LibraryPathHealth, LibraryProviderPriority, SidecarFlavor, Trickpl
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { Database, FolderTree, Image as ImageIcon, Layers, Save, ServerCog, Trash2, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
+
 import { useAdminMetadataProviders } from "@/client/hooks/use-admin-providers";
 import { useAdminLibraries } from "@/client/hooks/use-libraries";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
@@ -18,6 +19,7 @@ import { detach } from "@/lib/detach";
 import { AdminDangerZone, AdminFormSection, AdminStickyActions } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toSorted } from "@/utils/compat";
+
 import type { PathField } from "./library-constants";
 import { createPathField, libraryNamePlaceholder } from "./library-constants";
 import { LibraryFormSummary } from "./library-form-summary";

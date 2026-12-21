@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /** Programmatic scrolling follows the reduced-motion preference instead of always animating. */

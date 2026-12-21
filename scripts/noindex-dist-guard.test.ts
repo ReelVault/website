@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { noIndexArtifactProblems } from "./noindex-dist-guard";
 
 const META = '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />';

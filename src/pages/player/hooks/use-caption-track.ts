@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from "react";
+
 import { buildSubtitleVtt } from "../utils/subtitle-track.utils";
 
 /**

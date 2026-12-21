@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Calendar, Flame } from "lucide-react";
+
 import { PageHeader } from "@/components/page-header";
 import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";

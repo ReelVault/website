@@ -1,10 +1,11 @@
 import type { RecommendationReason } from "@reelvault/sdk";
 import { queryOptions, useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import {
 	type DiscoverCardMetadata,
-	type DiscoverMetadata,
 	discoverHeroFields,
+	type DiscoverMetadata,
 	metadataCardFields,
 	metadataCardQuery,
 } from "../utils/fields";

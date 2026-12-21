@@ -2,6 +2,7 @@ import { LazyRender } from "@/components/lazy-render";
 import { PageHeader } from "@/components/page-header";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { m } from "@/paraglide/messages";
+
 import {
 	ComingUpSection,
 	ContinueWatchingSection,

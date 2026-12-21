@@ -11,6 +11,7 @@ import type {
 	WorkerStatusFilter,
 } from "@reelvault/sdk";
 import type { Top10Window } from "@reelvault/sdk/client";
+
 import type { UniversalSearchRequest } from "./search-request";
 
 export const metadataKeys = {

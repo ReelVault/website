@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { RefreshCw } from "lucide-react";
 import { lazy, Suspense } from "react";
+
 import { useAdminAnalytics } from "@/client/hooks/use-insights";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
@@ -11,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { AdminLiveActivitySection } from "../_components/admin-live-activity-section";
 import { AnalyticsKpiGrid } from "./components/analytics-kpi-grid";
 

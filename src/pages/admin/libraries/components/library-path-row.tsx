@@ -1,6 +1,7 @@
 import type { LibraryPathHealth } from "@reelvault/sdk";
 import type { LibraryWithRelations } from "@reelvault/sdk/common";
 import { RefreshCw } from "lucide-react";
+
 import { AsyncButton } from "@/components/async-button";
 import { CopyIcon } from "@/components/copy-icon";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { useCopyToClipboard } from "@/utils/clipboard-utils";
 import { formatFileSize } from "@/utils/file-utils";
+
 import { formatStorageMode, getPathStats } from "./library-card-utils";
 import { LibraryPathHealthBadge } from "./library-health-indicator";
 

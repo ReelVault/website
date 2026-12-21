@@ -1,8 +1,10 @@
 import { RefreshCw } from "lucide-react";
+
 import { AsyncButton } from "@/components/async-button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AdminSearch } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { SORT_OPTIONS, type SortOptionValue } from "./media-search-sort-bar.utils";
 
 interface MediaSearchSortBarProps {

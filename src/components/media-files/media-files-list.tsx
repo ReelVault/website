@@ -1,10 +1,12 @@
 import type { MediaFileListItem } from "@reelvault/sdk";
+
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { LazyRender } from "@/components/lazy-render";
 import { SearchInput } from "@/components/search-input";
 import { SimplePagination } from "@/components/simple-pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { m } from "@/paraglide/messages";
+
 import { MediaFileCard } from "./media-file-card";
 
 interface MediaFilesListProps {

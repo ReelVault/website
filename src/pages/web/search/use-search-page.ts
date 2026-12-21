@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
+
 import { useUniversalSearch } from "@/client/hooks/use-universal-search";
 import { buildSearchRequest } from "@/client/utils/search-request";
 import { useDebouncedSearchParam } from "@/hooks/use-debounced-search-param";

@@ -1,9 +1,10 @@
 import { cn } from "cn";
 import { useState } from "react";
+
 import { useSubtitleFont, useSubtitleOutline, useSubtitleScale } from "../hooks/use-player-local-preferences";
 import { usePlayerSubtitles, usePlayerTime } from "../player-context";
-import type { SubtitlePosition } from "../utils/player.types";
 import { SUBTITLE_FONT_CLASSES, SUBTITLE_OUTLINE_CLASSES, subtitleFontSize, subtitleOverlayStyle } from "../utils/player-subtitle-style";
+import type { SubtitlePosition } from "../utils/player.types";
 import { parseSubtitleMarkup } from "../utils/subtitle-markup.utils";
 import { cuesActiveAt } from "./player-subtitle-cues";
 import { parseSubtitles, type SubtitleCue } from "./player-subtitle-parser";

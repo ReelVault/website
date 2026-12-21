@@ -1,5 +1,6 @@
 import type { PluginUiContribution, PluginUiSurfaceKind } from "@reelvault/sdk";
 import { Eye } from "lucide-react";
+
 import { useAdminPluginUi } from "@/client/hooks/use-admin-plugin-ui";
 import { PreferenceRow } from "@/components/preference-controls";
 import { Badge } from "@/components/ui/badge";

@@ -1,6 +1,7 @@
 import type { DownloadStatus } from "@reelvault/sdk/common";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+
 import { useContinueWatching } from "@/client/hooks/use-continue-watching";
 import { useUserDownloads } from "@/client/hooks/use-downloads";
 import { useMetadataCards } from "@/client/hooks/use-metadata-queries";
@@ -17,6 +18,7 @@ import { HistoryCard } from "@/pages/user/history/components/history-card";
 import { UpcomingCard } from "@/pages/web/upcoming/components/upcoming-card";
 import { m } from "@/paraglide/messages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
+
 import { MyHubSection } from "../components/my-hub-section";
 import {
 	MY_HUB_DOWNLOADS_PARAMS,

@@ -1,5 +1,6 @@
 import type { SearchResult, UniversalSearchFilters } from "@reelvault/sdk";
 import { defineFields, type FieldsQuery } from "@reelvault/sdk/common/fields";
+
 import { SEARCH_FILTER_TYPES } from "@/types/search-params";
 
 /** One server page per view; the page size matches the search route default. */

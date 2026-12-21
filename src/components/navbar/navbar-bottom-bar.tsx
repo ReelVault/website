@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Ellipsis } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
+
 import { NAVBAR_ACTIVE_CLASS } from "./navbar-links";
 import { setNavbarMobileMenuOpen } from "./navbar-mobile-menu-store";
 import type { NavbarEntry } from "./use-navbar-entries";

@@ -1,6 +1,7 @@
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { lazyTranslateError } from "./translate-error-lazy";
 
 export function toastError(message: string, err?: unknown, fallback: string = m.common_network_error()) {

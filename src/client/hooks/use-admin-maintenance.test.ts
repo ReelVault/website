@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { MaintenanceStatus } from "@reelvault/sdk/common";
+
 import {
 	clearMaintenanceProgress,
 	formatPlanValue,

@@ -1,4 +1,5 @@
 import { m } from "@/paraglide/messages";
+
 import { registerSettingTranslations, type SettingTranslation } from "./settings-i18n-registry";
 
 /** Trickplay setting labels/descriptions. Importing this slice registers it, so only the active tab's messages ship with that tab. */

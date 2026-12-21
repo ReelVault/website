@@ -1,6 +1,7 @@
 import type { MetadataWithRelation } from "@reelvault/sdk";
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { m } from "@/paraglide/messages";
 import { formatRating } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";

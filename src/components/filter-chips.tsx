@@ -1,4 +1,5 @@
 import { cn } from "cn";
+
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 export interface FilterChipOption<T extends string> {

@@ -1,4 +1,5 @@
 import { Film } from "lucide-react";
+
 import { AppEmptyState } from "@/components/app-states";
 import { m } from "@/paraglide/messages";
 

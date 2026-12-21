@@ -2,6 +2,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Captions, FileText, Globe } from "lucide-react";
 import { useState } from "react";
+
 import {
 	type AdminSubtitleSort,
 	useAdminDeleteSubtitle,
@@ -21,6 +22,7 @@ import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSearch, AdminSection, AdminSelectAll, AdminSelectionBar, AdminStatCard } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { contentLanguageOptions } from "@/utils/locales";
+
 import { SubtitleItemRow } from "./components/subtitle-item-row";
 import { SubtitleProvidersSection } from "./components/subtitle-providers-section";
 

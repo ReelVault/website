@@ -1,5 +1,6 @@
 import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { noopCleanup } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatCountdown } from "@/utils/format-utils";

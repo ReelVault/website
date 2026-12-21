@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+
 import { reelvault } from "@/client/client";
 import { refreshImagesForId, refreshMetadataForId, warmMetadataRefresh } from "@/client/hooks/use-lazy-metadata-refresh";
 import { usePlaybackMutations } from "@/client/hooks/use-me-playback";
@@ -13,6 +14,7 @@ import { mePlaybackKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { type MetadataCardAction, MetadataCardActionsContext, type MetadataCardActionsContextValue } from "./metadata-card-actions-context";
 import { copyTitleId, copyTitleLink } from "./use-metadata-card-actions";
 

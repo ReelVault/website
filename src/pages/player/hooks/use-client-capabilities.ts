@@ -1,5 +1,6 @@
 import type { ClientCapabilities } from "@reelvault/sdk";
 import { useEffect, useState } from "react";
+
 import { detach } from "@/lib/detach";
 
 interface CodecProbe {

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+
 import type { MergeCounts, SplitCounts } from "@reelvault/sdk/common";
 import { cleanup, render } from "@testing-library/react";
+
 import {
 	MergeConflictList,
 	MergeCountsGrid,

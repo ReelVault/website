@@ -2,12 +2,14 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft, Check } from "lucide-react";
 import { useState } from "react";
+
 import { useTwoFactor } from "@/client/hooks/use-two-factor";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { UserPageHeader, UserSurface } from "../components/user-ui";
 import { TwoFactorBackupStep } from "../settings/components/two-factor-backup-step";
 import { TwoFactorPasswordStep } from "../settings/components/two-factor-password-step";

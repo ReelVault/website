@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+
 import { EMPTY_PAGE, mockApi, SIGNED_OUT_SESSION, signedInSession, TEST_LOGIN, testAuthProfile, testProfile } from "./fixtures";
 
 // Signed-in paths the smoke suite never reached: the login form, choosing a

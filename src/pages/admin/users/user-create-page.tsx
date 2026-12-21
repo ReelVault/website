@@ -1,10 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { useAdminUsers } from "@/client/hooks/use-admin-users";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { toast } from "@/utils/toast-facade";
+
 import { CreateUserForm } from "./components/create-user-form";
 
 /** Full-page account creation; the list only links here. */

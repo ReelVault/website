@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { MetadataState } from "@reelvault/sdk";
 
 /**

@@ -1,4 +1,5 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
+
 import type { DownloadBulkAction } from "@/client/hooks/use-downloads";
 
 /** Job eligibility comes from the server's per-job decisions, never from a local status guess. */

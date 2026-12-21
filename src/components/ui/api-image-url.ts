@@ -1,6 +1,8 @@
 import { imageUrl } from "@reelvault/sdk/client";
+
 import { resolveApiPath } from "@/client/client";
 import { DEFAULT_FILL_WIDTHS, getDevicePixelRatio, imageWidthForDisplay, snapImageQuality, snapImageWidth } from "@/utils/image-dpr";
+
 import type { ImageLoaderProps } from "./image";
 
 /** The SDK-owned image path prefix (`/v1/images/`), used to recognize image URLs the loader can size. */

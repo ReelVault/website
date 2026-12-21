@@ -1,12 +1,14 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import type { LucideIcon } from "lucide-react";
+
 import { useUnreadNotificationCount } from "@/client/hooks/use-notifications";
 import { useHiddenPages } from "@/client/hooks/use-profile-preferences";
 import { useMeNavigation } from "@/client/hooks/use-viewer";
 import { m } from "@/paraglide/messages";
 import { filterHiddenPages } from "@/utils/hidden-pages";
 import { isNavigationEntryVisible } from "@/utils/viewer-navigation";
+
 import { isUserNavItemActive, USER_NAV_ITEMS } from "./user-sidebar-items";
 
 /** Badge leaf: subscribes to the unread count itself so count changes re-render only the badge. */

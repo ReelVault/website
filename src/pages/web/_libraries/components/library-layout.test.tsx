@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+
 import type { InfiniteData } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
 import type { LibraryMetadataResponse, useLibraryMetadataInfinite } from "@/client/hooks/use-library-metadata";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import type { useLibraryLogic } from "./use-library-logic";
 
 /**

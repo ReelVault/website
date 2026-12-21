@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+
 import { RatingBadge } from "@/components/rating-badge";
 import { ApiImage } from "@/components/ui/api-image";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -6,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
+
 import type { CollectionMetadataItem } from "./collection-featured-item";
 
 interface CollectionQueueCardProps {

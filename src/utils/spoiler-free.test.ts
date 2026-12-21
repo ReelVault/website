@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { isTitleWatched, shouldHideSpoiler } from "@/utils/spoiler-free";
 
 describe("spoiler-free rule", () => {

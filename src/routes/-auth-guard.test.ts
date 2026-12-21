@@ -1,11 +1,13 @@
 import { afterAll, describe, expect, it } from "bun:test";
+
 import { ReelVaultError } from "@reelvault/sdk/client";
 import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
+
 import { reelvault } from "@/client/client";
 import { DISABLED_CAPABILITIES, warmViewer } from "@/client/hooks/use-viewer";
 import { authKeys, viewerKeys } from "@/client/utils/query-keys";
-import { type EnsureAuthenticatedOptions, ensureAuthenticated } from "@/routes/-auth-guard";
+import { ensureAuthenticated, type EnsureAuthenticatedOptions } from "@/routes/-auth-guard";
 import { SESSION, viewerFixture } from "@/test-utils/viewer-fixture";
 import { restoreViewerStub, stubViewer } from "@/test-utils/viewer-stub";
 import { loginSearchValidator } from "@/types/search-params";

@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { PluginSurface } from "./surface";
 
 interface PluginPageHostProps {

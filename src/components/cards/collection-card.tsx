@@ -3,6 +3,7 @@ import { defineFields } from "@reelvault/sdk/common/fields";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Copy, Eye, Shield } from "lucide-react";
+
 import { useMePermissions } from "@/client/hooks/use-viewer";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import {
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataBackdrop } from "@/utils/metadata-utils";
+
 import { ApiImage } from "../ui/api-image";
 import { copyTitleId, copyTitleLink } from "./use-metadata-card-actions";
 

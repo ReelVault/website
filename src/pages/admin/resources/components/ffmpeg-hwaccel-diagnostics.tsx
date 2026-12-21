@@ -2,6 +2,7 @@ import type { AdminFfmpegCapabilities } from "@reelvault/sdk";
 import { cn } from "cn";
 import { CheckCircle2, Gpu, RefreshCw, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useFfmpegCapabilities } from "@/client/hooks/use-ffmpeg-capabilities";
 import { AppErrorState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";

@@ -1,6 +1,7 @@
 import type { SystemSettingItemView } from "@reelvault/sdk";
 import { RotateCcw } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
+
 import { getSettingDescription, getSettingLabel, getSettingOptionLabel } from "./settings-i18n-registry";
 
 /** Renders a setting value as text; objects are JSON-stringified to avoid "[object Object]". */

@@ -1,8 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
+
 import { LazyRender } from "@/components/lazy-render";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { m } from "@/paraglide/messages";
+
 import { MetadataCard } from "./metadata-card";
 import { MetadataCardActionsProvider } from "./metadata-card-actions-provider";
 

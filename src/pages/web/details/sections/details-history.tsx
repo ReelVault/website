@@ -1,5 +1,6 @@
 import { History as HistoryIcon, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+
 import { useDeleteTitleHistory, useTitleHistory } from "@/client/hooks/use-title-history";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { formatDate } from "@/utils/format-utils";
+
 import { DetailsAddViewingDialog } from "../components/details-add-viewing-dialog";
 import { DetailsSection } from "../components/details-section";
 

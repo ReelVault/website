@@ -1,4 +1,5 @@
 import type { PluginCatalogEntry } from "@reelvault/sdk";
+
 import { m } from "@/paraglide/messages";
 
 const CATEGORY_LABEL_KEYS = {

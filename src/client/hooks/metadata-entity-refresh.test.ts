@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, mock, test } from "bun:test";
+
 import { QueryClient } from "@tanstack/react-query";
+
 import { episodeKeys, mePlaybackKeys, metadataKeys, viewerKeys } from "@/client/utils/query-keys";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { mockClientResource } from "@/test-utils/test-harness";
@@ -52,9 +54,8 @@ afterAll(() => {
 	mock.restore();
 });
 
-const { invalidateMetadataEntities, pollOperationUntilTerminal, refreshMetadataImagesEntity } = await import(
-	"@/client/hooks/metadata-entity-refresh"
-);
+const { invalidateMetadataEntities, pollOperationUntilTerminal, refreshMetadataImagesEntity } =
+	await import("@/client/hooks/metadata-entity-refresh");
 
 beforeEach(() => {
 	toasts.length = 0;

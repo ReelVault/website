@@ -1,4 +1,5 @@
 import { createStoredPreference } from "@/utils/storage-preferences";
+
 import { DEFAULT_EQUALIZER_CONFIG, type EqualizerConfig, MAX_PLAYER_VOLUME, saveStoredEqualizerConfig } from "../utils/player-audio-boost";
 import { DEFAULT_PREVIEW_MODE, PREVIEW_MODES, type PreviewMode } from "./player-preview";
 import { DEFAULT_TIME_LABELS, type TimeLabels } from "./player-time-labels";

@@ -1,5 +1,6 @@
 import { Search, Sparkles } from "lucide-react";
 import { type ComponentProps, useState } from "react";
+
 import { type PluginSearchItem, type PluginSearchProvider, usePluginSearch, usePluginSearchProvider } from "@/client/hooks/use-plugin-ui";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { PageHeader } from "@/components/page-header";
@@ -13,6 +14,7 @@ import { detach } from "@/lib/detach";
 import { GLOBAL_SEARCH_INPUT_ID } from "@/lib/global-search";
 import { m } from "@/paraglide/messages";
 import { isPluginSearchSectionEnabled, setPluginSearchSectionEnabled } from "@/utils/search-plugin-section-preferences";
+
 import { ExternalCatalogSection } from "./components/external-catalog-section";
 import { SearchResults } from "./components/search-results";
 import { SearchTypeFilter } from "./components/search-type-filter";

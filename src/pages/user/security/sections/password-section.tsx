@@ -1,8 +1,10 @@
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { UserSectionTitle, UserSurface } from "@/pages/user/components/user-ui";
 import { m } from "@/paraglide/messages";
+
 import { ChangePasswordDialog } from "../components/change-password-dialog";
 
 export function PasswordSection() {

@@ -19,6 +19,7 @@
  */
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
 import { webVersionFileFor } from "./web-version-file";
 
 const SDK_PACKAGE = "@reelvault/sdk";

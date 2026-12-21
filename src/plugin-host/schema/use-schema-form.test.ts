@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import type { SchemaContext } from "./binding";
 import { useSchemaForm } from "./use-schema-form";
 

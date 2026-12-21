@@ -1,5 +1,6 @@
 import type { PluginSlotName, PluginUiPlayerContext } from "@reelvault/sdk/plugin";
 import { lazy, Suspense } from "react";
+
 import { usePluginSlots } from "@/client/hooks/use-plugin-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 

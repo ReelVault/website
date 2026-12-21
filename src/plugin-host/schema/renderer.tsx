@@ -1,5 +1,6 @@
 import type { PluginSchemaNode, PluginUiSchemaSurface } from "@reelvault/sdk/plugin";
 import { createContext, createElement, useContext, useState } from "react";
+
 import { ConfirmAction } from "@/components/confirm-action";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { isRecord } from "@/utils/type-guards";
+
 import { EMBED_ALLOW, embedReferrerPolicy, embedSandbox } from "../embed-policy";
 import { getPluginIcon } from "../icons";
 import {

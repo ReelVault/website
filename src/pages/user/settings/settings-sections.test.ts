@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { matchesUserSettingsSection, userSettingsSections } from "@/pages/user/settings/settings-sections";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

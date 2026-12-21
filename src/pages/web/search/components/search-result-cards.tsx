@@ -2,8 +2,10 @@ import type { SearchResult } from "@reelvault/sdk";
 import { Link } from "@tanstack/react-router";
 import { Building2, Clapperboard, Compass, Film, Layers, Tv, User } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { apiImageLoader } from "@/components/ui/api-image-url";
 import { Badge } from "@/components/ui/badge";
+
 import { searchResultImage, searchResultSubtitle } from "./search-result-cards.utils";
 
 /** Same footprint and focus treatment as MetadataCard, so search results sit on the shared poster grid. */

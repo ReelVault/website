@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { type SetupForm, validateStep } from "@/pages/setup/setup-helpers";
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";

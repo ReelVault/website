@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Clapperboard, ExternalLink, Layers, Tv } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useMetadata } from "@/client/hooks/use-metadata-queries";
 import { AppErrorState } from "@/components/app-states";
 import { ApiImage } from "@/components/ui/api-image";
@@ -13,6 +14,7 @@ import { AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import { getYearFromDate } from "@/utils/date-utils";
 import { getMetadataPoster } from "@/utils/metadata-utils";
+
 import type { AdminMediaFile } from "./admin-media-file";
 
 export function MediaFileMetadataCard({ file, onOpenReassign }: { file: AdminMediaFile; onOpenReassign: () => void }) {

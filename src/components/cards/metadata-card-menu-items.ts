@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Bookmark, Check, Copy, ExternalLink, Eye, EyeOff, ImageDown, Info, Pencil, Play, RefreshCw, Search } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 
 export interface MetadataCardMenuState {

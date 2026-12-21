@@ -1,11 +1,13 @@
 import { PASSWORD_MIN_LENGTH } from "@reelvault/sdk/common/auth.constants";
 import { isValidEmail } from "@reelvault/sdk/common/email";
 import type { QueryClient } from "@tanstack/react-query";
+
 import type { useCreateProfile, useUpdateProfile } from "@/client/hooks/use-profiles";
 import { profilesQueryOptions } from "@/client/hooks/use-profiles";
 import type { useCreateAdmin } from "@/client/hooks/use-setup";
 import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { m } from "@/paraglide/messages";
+
 import type { SetupStepId } from "./setup-steps";
 
 export interface SetupForm {

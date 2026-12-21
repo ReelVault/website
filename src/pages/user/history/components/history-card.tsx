@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+
 import type { useWatchedHistory } from "@/client/hooks/use-watched-history";
 import { ApiImage } from "@/components/ui/api-image";
 import { Card } from "@/components/ui/card";

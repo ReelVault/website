@@ -3,11 +3,13 @@ import type { SessionQueueResponse } from "@reelvault/sdk/common";
 import { useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { lazy, type RefObject, Suspense, useEffect, useRef, useState } from "react";
+
 import { getPlaybackPlaylistUrl } from "@/client/hooks/use-playback-session";
 import { PortalContainerProvider } from "@/components/portal-container";
 import { m } from "@/paraglide/messages";
 import { usePlayerBridgeState } from "@/plugin-host/player-bridge-state";
 import { PluginSlotHost } from "@/plugin-host/slot-host.lazy";
+
 import { PlayerChrome } from "./components/player-chrome";
 import {
 	useControlsVisibility,
@@ -37,9 +39,9 @@ import {
 	usePlayerVolume,
 } from "./player-context";
 import { createHlsRecoveryState } from "./utils/hls-recovery-policy";
-import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 import { aspectModeClass } from "./utils/player-aspect";
 import { parseFrameRate } from "./utils/player-fps";
+import type { PlaybackSettings, PlaybackSettingsActions, PlayerMediaFile } from "./utils/player.types";
 import { getShortcutsDisabledCookie, setShortcutsDisabledCookie } from "./utils/shortcuts-cookie";
 
 export function AppPlayer({

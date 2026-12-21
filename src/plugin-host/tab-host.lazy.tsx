@@ -1,5 +1,6 @@
 import type { PluginTabHostName } from "@reelvault/sdk/plugin";
 import { lazy, Suspense } from "react";
+
 import { usePluginTabs } from "@/client/hooks/use-plugin-ui";
 
 /**

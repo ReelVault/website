@@ -1,5 +1,7 @@
 import { Sparkles } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
+
 import { LibraryModeSelect } from "./library-mode-select";
 
 interface TrickplayAutoSelectorProps {

@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
+
 import { cleanup, fireEvent, render } from "@testing-library/react";
+
 import type { PluginArchiveEntry, PluginArchiveSummary } from "@/client/hooks/use-plugin-catalog";
 import { PluginUploadProgress } from "@/pages/admin/plugins/components/plugin-upload-progress";
 import { overwriteGetLocale } from "@/paraglide/runtime";

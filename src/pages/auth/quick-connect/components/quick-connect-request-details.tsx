@@ -1,4 +1,5 @@
 import type { QuickConnectInitiator } from "@reelvault/sdk/common";
+
 import { m } from "@/paraglide/messages";
 import { formatTimeAgo } from "@/utils/format-utils";
 import { readBrowserName, readOsName } from "@/utils/user-agent-utils";

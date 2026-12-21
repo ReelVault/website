@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { installLabelText } from "@/pages/admin/updates/install-label.utils";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

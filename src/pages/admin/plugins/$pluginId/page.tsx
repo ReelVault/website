@@ -1,6 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { Sliders } from "lucide-react";
 import { useState } from "react";
+
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
 import { resolvePluginText, usePluginUiManifest } from "@/client/hooks/use-plugin-ui";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";

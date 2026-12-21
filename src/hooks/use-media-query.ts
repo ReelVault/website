@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+
 import { noopCleanup } from "@/lib/detach";
 
 // Lazily created so a module-scope `window.matchMedia` breaks neither SSR nor

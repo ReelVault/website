@@ -1,6 +1,8 @@
 import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
+
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+
 import { controlButtonVariants } from "./player-control-button.variants";
 
 export function PlayerControlButton({

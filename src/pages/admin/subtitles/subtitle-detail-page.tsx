@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Download, ExternalLink, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { useAdminDeleteSubtitle, useAdminSubtitle } from "@/client/hooks/use-admin-subtitles";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -19,6 +20,7 @@ import {
 import { m } from "@/paraglide/messages";
 import { formatFullDateTime } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";
+
 import { SubtitleEditForm } from "./components/subtitle-edit-form";
 
 /** Retryable note shown above the mounted detail while a refetch with cached data fails. */

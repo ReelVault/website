@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { detach } from "@/lib/detach";
 import { AdminPageHeader, AdminSection } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { PolicyCard } from "./components/policy-card";
 import { PolicyCreatePanel } from "./components/policy-create-panel";
 

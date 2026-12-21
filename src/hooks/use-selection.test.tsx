@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import { act, cleanup, renderHook } from "@testing-library/react";
+
 import { useSelection } from "@/hooks/use-selection";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 

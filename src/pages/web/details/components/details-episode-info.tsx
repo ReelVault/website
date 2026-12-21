@@ -1,10 +1,12 @@
 import { Calendar, Check, Clock, Layers } from "lucide-react";
+
 import type { EpisodeDetailsItem } from "@/client/utils/fields";
 import { SpoilerText } from "@/components/spoiler-text";
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
 import { formatDuration } from "@/utils/duration-utils";
 import { formatDateOnly } from "@/utils/format-utils";
+
 import { getProgressPercent } from "./details-episode-utils";
 
 type EpisodeItem = EpisodeDetailsItem;

@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { act, renderHook } from "@testing-library/react";
+
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
 
 /** Sorting chosen in a library becomes the profile's default for the next library. */

@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
+
 import type { PluginSchemaNode } from "@reelvault/sdk/plugin";
+
 import { m } from "@/paraglide/messages";
 import { overwriteGetLocale } from "@/paraglide/runtime";
+
 import type { SchemaScope } from "./binding";
 import { collectSchemaValidation, fieldIssueMessage, schemaFieldIssue } from "./schema-validation";
 

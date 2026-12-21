@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
+
 import { DashboardCarousel } from "./dashboard-carousel";
 import DashboardSectionTitle from "./dashboard-section-title";
 

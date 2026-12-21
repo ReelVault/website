@@ -2,11 +2,13 @@ import type { MediaFileChapter } from "@reelvault/sdk/client";
 import { ListVideo } from "lucide-react";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { getScrollBehavior } from "@/utils/scroll-behavior";
+
 import { useChapterThumbnailInterval } from "../hooks/use-player-local-preferences";
 import { usePlayerTrickplay } from "../hooks/use-player-trickplay";
 import { usePlayerActions, usePlayerInfo, usePlayerTime } from "../player-context";

@@ -1,7 +1,9 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import { PurgeHistoryDialog } from "./purge-history-dialog";
 
 /** History-purge button + dialog in one — the open state lives here, not in the page. */

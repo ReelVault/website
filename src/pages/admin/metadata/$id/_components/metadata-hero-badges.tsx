@@ -1,9 +1,11 @@
 import { Clapperboard, ExternalLink, Lock, Radio, Star, Tv, Unlock } from "lucide-react";
+
 import { formatProviderName, formatProviderShortName, getProviderUrl } from "@/client/utils/provider-links";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { m } from "@/paraglide/messages";
 import { formatNumber, formatRating } from "@/utils/format-utils";
+
 import type { MetadataEditorRow } from "./types";
 
 interface MetadataHeroBadgesProps {

@@ -2,8 +2,10 @@ import type { WorkerSummary } from "@reelvault/sdk";
 import { cn } from "cn";
 import { Cog, Layers, Puzzle, Sparkles, Volume2, Wrench } from "lucide-react";
 import { createElement, type ReactNode } from "react";
+
 import { Badge } from "@/components/ui/badge";
 import { m } from "@/paraglide/messages";
+
 import { WorkerCard } from "./worker-card";
 import { formatMsDuration, getWorkerMeta } from "./worker-utils";
 

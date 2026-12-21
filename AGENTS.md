@@ -14,11 +14,11 @@ not installed, ask the operator. Do not hardcode a local filesystem path here.
 ```sh
 bun run dev            # vite dev
 bun run build          # generate-routes + i18n compile + vite build → dist/
-bun run format         # biome format --write (formatting only; scope it: bunx biome format --write <files>)
-bun run lint           # lint:biome (biome check --write) + lint:oxlint (oxlint --type-aware)
-bun run lint:ci        # biome check && oxlint --type-aware  (read-only, whole repo)
-bunx biome check --write <files>     # scoped lint+fix — the normal agent form
-bunx oxlint --type-aware <files>     # scoped oxlint
+bun run format         # bun fmt (formatting only; scope it: bun fmt <files>)
+bun run lint           # bun lint --fix + bun fmt (writes)
+bun run lint:ci        # bun lint + bun fmt --check  (read-only, whole repo)
+bun fmt <files>                     # scoped format
+bun lint --no-script <files>         # scoped lint
 bun run check-types    # generate-routes + i18n + bun check (REGENERATES src/paraglide + route tree — see tiers)
 bun run deadcode       # knip-bun
 bun run test           # full suite via memory guard (--isolate); accepts a file: bun run test tests/<file>.test.ts
@@ -34,16 +34,16 @@ because of _this_ diff.
 | Tier        | Diff                                                                                                                                                                           | Run                                                                                                                                                                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0 Docs only | `*.md`, TODO, README, CHANGELOG, comments                                                                                                                                      | Nothing. No test/lint/types/deadcode/react-doctor/build/format. Verify any link/path/command name you touched exists. (CHANGELOG wording rules below still apply.)                                                                  |
-| 1 Isolated  | one non-React util/test file, or a single test file                                                                                                                            | `bun run test <tests/<file>.test.ts>` (the affected file; `rg` its subject under `tests/` to find it) + `bunx biome check --write <changed>` + `bunx oxlint --type-aware <changed>`                                                 |
+| 1 Isolated  | one non-React util/test file, or a single test file                                                                                                                            | `bun run test <tests/<file>.test.ts>` (the affected file; `rg` its subject under `tests/` to find it) + `bun fmt <changed>` + `bun lint --no-script <changed>`                                                                      |
 | 2 Behavior  | one page/component/hook/feature area                                                                                                                                           | Tier 1 for that area + `bun run check-types` if you touched shared types, query keys, route search params or i18n keys + React Doctor scoped (below) if `.tsx`/hooks changed + `bun run i18n:unused` only if you removed UI strings |
-| 3 Shared    | deps/lockfile, `vite.config.ts`, `biome.jsonc`/`.oxlintrc.json`/`tsconfig.json`, `src/client/hooks` or query-key factories, shared `ui/`, routing tree, SDK bump, player store | Full gate: scoped format on changed files, `bun run lint:ci`, `bun run check-types`, `bun run deadcode`, `bun run test`, `bun run build`, full React Doctor (below).                                                                |
+| 3 Shared    | deps/lockfile, `vite.config.ts`, `bunfig.toml`/`.oxlintrc.json`/`tsconfig.json`, `src/client/hooks` or query-key factories, shared `ui/`, routing tree, SDK bump, player store | Full gate: scoped format on changed files, `bun run lint:ci`, `bun run check-types`, `bun run deadcode`, `bun run test`, `bun run build`, full React Doctor (below).                                                                |
 
 Rules:
 
 - During development run the narrowest check that can fail; widen once at the
   end. An edit invalidates earlier results **for its scope only** — "any edit
   invalidates everything" is retired.
-- Format/fix is always scoped (`bunx biome check --write <changed files>`). A
+- Format/fix is always scoped (`bun fmt <changed files>`). A
   whole-repo `bun run format`/`bun run lint` on a dirty tree rewrites other
   people's WIP; only Tier 3 on a tree whose unrelated changes you understand.
 - `check-types` **regenerates** `src/paraglide/` and the route tree. Run it when

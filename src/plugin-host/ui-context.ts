@@ -4,11 +4,13 @@ import {
 	type PluginUiDeviceContext,
 	type PluginUiPlayerContext,
 } from "@reelvault/sdk/plugin";
+
 import { getReelVaultApiUrl } from "@/client/client";
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useTheme } from "@/components/theme-provider";
 import { getAppLocale } from "@/utils/locale";
 import { readBrowserName, readOsName } from "@/utils/user-agent-utils";
+
 import { usePlayerBridgeState } from "./player-bridge-state";
 
 function readDeviceContext(): PluginUiDeviceContext {

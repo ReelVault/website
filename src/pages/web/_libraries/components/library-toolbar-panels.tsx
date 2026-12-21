@@ -1,11 +1,13 @@
 import { ArrowUpDown, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { SearchInput } from "@/components/search-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { m } from "@/paraglide/messages";
+
 import { countAdvancedFilters } from "./library-advanced-filters";
 import { isDefaultRatingRange } from "./library-rating";
 import { FacetChipTrigger, FilterPopover, FilterSection, SortControls, ViewControls } from "./library-toolbar-controls";

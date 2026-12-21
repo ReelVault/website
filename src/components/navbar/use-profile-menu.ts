@@ -2,6 +2,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { Monitor, MonitorSmartphone, Settings, Shield, ShieldCheck, Unplug, UserRound } from "lucide-react";
 import { startTransition } from "react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { useLogout } from "@/client/hooks/use-auth";
 import { useSessionProfile } from "@/client/hooks/use-current-profile";

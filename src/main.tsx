@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+
 import { LoadingScreen } from "./components/loading-screen";
 import { NotFoundScreen } from "./components/router/not-found-screen";
 import { RootErrorBoundary } from "./components/router/root-error-boundary";

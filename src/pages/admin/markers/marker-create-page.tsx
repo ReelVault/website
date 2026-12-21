@@ -1,8 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
+
 import { usePageTitle } from "@/hooks/use-page-title";
 import { detach } from "@/lib/detach";
 import { AdminEditorPage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
+
 import { MarkerForm } from "./components/marker-form";
 import { useMarkerOperations } from "./hooks/use-marker-operations";
 

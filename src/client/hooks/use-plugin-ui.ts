@@ -12,6 +12,7 @@ import type {
 } from "@reelvault/sdk/plugin";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "@tanstack/react-router";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useRealtimeEvent } from "@/client/hooks/use-realtime";
 import type { PluginSearchItemState } from "@/client/utils/plugin-search-state";
@@ -23,6 +24,7 @@ import { getAppLocale } from "@/utils/locale";
 import { isPublicNoSessionPath } from "@/utils/public-paths";
 import { toast } from "@/utils/toast-facade";
 import { toastError } from "@/utils/toast-utils";
+
 import { reelvault, resolveApiPath } from "../client";
 import { pluginKeys, viewerKeys } from "../utils/query-keys";
 

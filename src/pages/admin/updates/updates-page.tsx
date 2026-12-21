@@ -2,6 +2,7 @@ import type { ActionDecision, AdminUpdateEnvironment, AdminUpdateHistoryEntry, A
 import { Link } from "@tanstack/react-router";
 import { ArrowUpCircle, ChevronDown, ExternalLink, History, Info, Monitor, RefreshCw, Server, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useState } from "react";
+
 import { useAdminInstallAll } from "@/client/hooks/use-admin-install-all";
 import { UPDATE_JOB_STATE_LABELS, useAdminUpdate, useAdminUpdateHistory } from "@/client/hooks/use-admin-update";
 import { AppErrorState } from "@/components/app-states";
@@ -24,6 +25,7 @@ import { contractStateOf } from "@/utils/contract-compatibility";
 import { formatDateTime } from "@/utils/format-utils";
 import { safeExternalHref } from "@/utils/safe-link";
 import { translateCode } from "@/utils/translate-error";
+
 import { type ContractAction, ContractNotice, ContractStateBadge } from "./components/contract-notice";
 import { InstallAllPreviewDialog } from "./components/install-all-preview-dialog";
 import { type PendingUpdatePreview, UpdatePreviewDialog } from "./components/update-preview-dialog";

@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
+
 import type { AdminLiveStreamItem } from "@reelvault/sdk";
+
 import { overwriteGetLocale } from "@/paraglide/runtime";
 import { ensureDom, registerDomSuite } from "@/test-utils/register-dom";
+
 import { LiveStreamDetailsClient } from "./live-stream-details-client";
 import { LiveStreamDetailsSource } from "./live-stream-details-source";
 

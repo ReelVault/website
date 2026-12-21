@@ -1,8 +1,10 @@
 import { cn } from "cn";
 import { Keyboard } from "lucide-react";
+
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
+
 import { useSeekStep } from "../hooks/use-player-local-preferences";
 import type { SeekStep } from "../utils/player-preferences.storage";
 

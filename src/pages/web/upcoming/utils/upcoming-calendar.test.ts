@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import type { DiscoverCard } from "@reelvault/sdk/client";
+
 import { formatUpcomingDay, groupUpcomingByDay } from "@/pages/web/upcoming/utils/upcoming-calendar";
 import { overwriteGetLocale } from "@/paraglide/runtime";
 

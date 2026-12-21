@@ -1,5 +1,6 @@
 import type { DiscoverCard } from "@reelvault/sdk/client";
 import { useQuery } from "@tanstack/react-query";
+
 import { reelvault } from "../client";
 import { mediaKeys } from "../utils/query-keys";
 

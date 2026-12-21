@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps } from "react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 

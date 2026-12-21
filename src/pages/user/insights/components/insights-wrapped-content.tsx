@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Film, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
+
 import { useWrappedInsights } from "@/client/hooks/use-insights";
 import { AppEmptyState, AppErrorState, AppLoadingState } from "@/components/app-states";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
 import { copyToClipboard } from "@/utils/clipboard-utils";
+
 import { TOTAL_SLIDES } from "./wrapped/wrapped-constants";
 import { WrappedGenresActorsSlide } from "./wrapped/wrapped-genres-actors-slide";
 import { WrappedHabitsSlide } from "./wrapped/wrapped-habits-slide";

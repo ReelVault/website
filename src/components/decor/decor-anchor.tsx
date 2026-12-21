@@ -1,5 +1,5 @@
 import type { PluginDecoration, PluginDecorationAnchor, PluginImageDecoration } from "@reelvault/sdk/plugin";
-import { type CSSProperties, createContext, useContext } from "react";
+import { createContext, type CSSProperties, useContext } from "react";
 
 /**
  * The markup side of seasonal decorations. It reads only the context, so a component that marks a place

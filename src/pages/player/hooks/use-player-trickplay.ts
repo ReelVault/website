@@ -1,8 +1,10 @@
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+
 import { getReelVaultApiUrl, reelvault } from "@/client/client";
 import { mediaKeys } from "@/client/utils/query-keys";
 import { detach } from "@/lib/detach";
+
 import { prefetchUrls } from "../utils/player-preview";
 import { parseVttTimestamp } from "../utils/vtt-timestamp";
 

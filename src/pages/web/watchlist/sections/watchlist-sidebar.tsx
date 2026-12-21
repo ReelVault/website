@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BarChart3, Film } from "lucide-react";
+
 import type { WatchlistItem } from "@/client/hooks/use-watchlist";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";

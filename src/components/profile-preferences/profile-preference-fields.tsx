@@ -1,6 +1,7 @@
 import { PreferenceSelect } from "@/components/preference-controls";
 import { m } from "@/paraglide/messages";
 import type { ProfilePreferencesState } from "@/types/profile-preferences";
+
 import { LanguageSelectionPreferences } from "./language-selection-preferences";
 import { PlaybackAutomationToggles } from "./playback-automation-toggles";
 import { SettingsCategory } from "./settings-category";

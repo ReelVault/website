@@ -1,5 +1,6 @@
 import type { MetadataListItem } from "@reelvault/sdk";
 import { Check, Film, Tv } from "lucide-react";
+
 import { SelectableCard } from "@/components/selectable-card";
 import { m } from "@/paraglide/messages";
 

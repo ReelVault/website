@@ -1,5 +1,6 @@
 import type { AdminSystemCpu } from "@reelvault/sdk";
 import { Cpu, Gauge, Zap } from "lucide-react";
+
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { AdminSection, AdminStatTile } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";

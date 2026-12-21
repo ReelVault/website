@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
+
 import { SkipLink } from "@/components/skip-link";
 import { Card } from "@/components/ui/card";
 

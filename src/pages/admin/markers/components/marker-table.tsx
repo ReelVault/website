@@ -1,7 +1,9 @@
 import type { MediaMarker } from "@reelvault/sdk";
+
 import { ResponsiveDataList } from "@/components/responsive-data-list";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { m } from "@/paraglide/messages";
+
 import { MarkerMobileCard } from "./marker-mobile-card";
 import { MarkerTableRow } from "./marker-table-row";
 

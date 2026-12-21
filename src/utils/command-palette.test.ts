@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+
 import { noopCleanup } from "@/lib/detach";
 import { filterPaletteCommands, groupPaletteCommands, movePaletteSelection, type PaletteCommand } from "@/utils/command-palette";
 

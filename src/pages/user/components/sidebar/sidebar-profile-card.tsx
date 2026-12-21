@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+
 import { resolveApiAssetUrl } from "@/client/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";

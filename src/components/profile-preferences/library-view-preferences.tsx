@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { useLibrariesQuery } from "@/client/hooks/use-libraries";
 import { useLibraryGenres } from "@/client/hooks/use-library-metadata";
@@ -16,8 +17,8 @@ import {
 	LIBRARY_DEFAULT_SORT_ORDER_VALUES,
 	LIBRARY_DEFAULT_TYPE_VALUES,
 	LIBRARY_VIEW_MODES,
-	resetLibraryViewPreferences,
 	type LibraryViewPreferences as StoredLibraryViewPreferences,
+	resetLibraryViewPreferences,
 	setLibraryViewPreferences,
 } from "@/utils/library-view-preferences";
 

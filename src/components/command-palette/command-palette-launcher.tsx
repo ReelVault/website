@@ -1,5 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
+
 import { useCurrentUser } from "@/client/hooks/use-current-profile";
 import { noopCleanup } from "@/lib/detach";
 import { getCommandPaletteOpen, subscribeCommandPalette, toggleCommandPalette } from "@/utils/command-palette-store";

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+
 import { useSeriesProgress } from "@/client/hooks/use-episode-navigation";
 import { AppErrorState } from "@/components/app-states";
 import { QuerySection } from "@/components/query-section";

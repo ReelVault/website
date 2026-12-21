@@ -1,4 +1,5 @@
 import { cn } from "cn";
+
 import { m } from "@/paraglide/messages";
 
 interface SetupProgressProps {

@@ -1,8 +1,10 @@
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Building2 } from "lucide-react";
+
 import { useCompanyDetails } from "@/client/hooks/use-companies";
 import { detach } from "@/lib/detach";
 import { m } from "@/paraglide/messages";
+
 import { TaxonomyPage } from "../taxonomy-page";
 
 export default function CompanyByIdPage() {

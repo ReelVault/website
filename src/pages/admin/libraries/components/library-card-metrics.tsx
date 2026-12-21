@@ -1,4 +1,5 @@
 import { FolderTree, HardDrive, Video } from "lucide-react";
+
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 

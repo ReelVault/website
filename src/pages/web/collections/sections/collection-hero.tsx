@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CirclePlay } from "lucide-react";
 import type { ReactNode } from "react";
+
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
+
 import { CollectionPosterCollage, type CollectionPosterImage } from "../components/collection-poster-collage";
 
 /** The hero spans the whole window, so its posters must be requested at window width, not card width (up to 2560 px). */

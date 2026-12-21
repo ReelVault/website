@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import type { DownloadQuality } from "@/client/hooks/use-downloads";
 import { useQueueSmartDownloads, useSmartDownloadPlan } from "@/client/hooks/use-downloads";
 import { useViewer } from "@/client/hooks/use-viewer";

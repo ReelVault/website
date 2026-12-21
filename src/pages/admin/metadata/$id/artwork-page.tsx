@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 import { Check, ImageOff, RectangleHorizontal, RectangleVertical, Upload, X } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useRef, useState } from "react";
+
 import { useAdminMetadataEditor, useMetadataArtwork } from "@/client/hooks/use-admin-metadata-editor";
 import { AppEmptyState, AppErrorState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
@@ -21,6 +22,7 @@ import { m } from "@/paraglide/messages";
 import type { ArtworkPageType } from "@/types/search-params";
 import { getMetadataBackdrop, getMetadataPoster } from "@/utils/metadata-utils";
 import { toast } from "@/utils/toast-facade";
+
 import type { ArtworkImageData } from "./_components/metadata-artwork-slot";
 import type { MetadataEditorRow } from "./_components/types";
 

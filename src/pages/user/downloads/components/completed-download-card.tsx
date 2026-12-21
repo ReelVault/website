@@ -1,5 +1,6 @@
 import type { DownloadsListItem } from "@reelvault/sdk/client";
 import { Check, Download, Pin, PinOff, Trash2 } from "lucide-react";
+
 import { getDownloadFileUrl } from "@/client/hooks/use-downloads";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
 import { formatFileSize } from "@/utils/file-utils";
 import { formatDateTime } from "@/utils/format-utils";
+
 import { DownloadCardSurface } from "./download-card-surface";
 
 /** Card for a ready-to-download MP4 file. */

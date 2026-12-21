@@ -1,7 +1,8 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
-import { useNavigate, useSearch, useRouter as useTanStackRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter as useTanStackRouter, useSearch } from "@tanstack/react-router";
 import { KeyRound, Shield } from "lucide-react";
 import { type ReactNode, useState } from "react";
+
 import { useLogin, useVerifyBackupCode, useVerifyTotp } from "@/client/hooks/use-auth";
 import { SimpleAnimation } from "@/components/simple-animation";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -11,6 +12,7 @@ import { AuthBackdrop } from "@/pages/auth/components/auth-backdrop";
 import { QuickConnectHeader } from "@/pages/auth/quick-connect/components/quick-connect-header";
 import { m } from "@/paraglide/messages";
 import { isTvDevice } from "@/utils/tv-device";
+
 import { AuthCard, AuthPageShell } from "../components/auth-card";
 import { LoginBackdrop } from "./components/login-backdrop";
 import { LoginCredentialsForm } from "./components/login-credentials-form";

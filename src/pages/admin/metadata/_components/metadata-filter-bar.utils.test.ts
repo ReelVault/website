@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
+
 import { ensureDom, unregisterDom } from "@/test-utils/register-dom";
 
 /** The page and the route loader derive the same first query from the validated URL search. */

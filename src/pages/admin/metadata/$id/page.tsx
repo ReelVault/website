@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
+
 import { useAdminMetadataEditor } from "@/client/hooks/use-admin-metadata-editor";
 import { useRegenerateTrickplay } from "@/client/hooks/use-admin-trickplay";
 import { LazyRender } from "@/components/lazy-render";
@@ -8,6 +9,7 @@ import { detach } from "@/lib/detach";
 import { AdminBackLink, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
 import type { ArtworkPageType } from "@/types/search-params";
+
 import { MetadataBasicInfoSection } from "./_components/metadata-basic-info-section";
 import { MetadataEditorSkeleton } from "./_components/metadata-editor-skeleton";
 import { MetadataHero } from "./_components/metadata-hero";
