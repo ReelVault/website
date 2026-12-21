@@ -21,6 +21,7 @@
 
 ### UI
 
+- **Plugin administration opens on installed plugins and separates its settings into tabs** — `/admin/plugins` defaults to the installed list, the plugin settings page groups configuration, permissions and consent, contributions, operations and interface into the same vertical tab rail as `/admin/settings` (with plugin-contributed admin tabs in the rail and the active tab in the address), and reaching a section no longer downloads the other panels until that tab is opened.
 - **User and profile deletions preview their impact** — the confirmation dialogs call the server's `dryRun` preview and show profiles, active sessions, avatar files and plugin refusals before the delete button becomes available, warning when a plugin will refuse the deletion.
 - **Setup shows labeled IPv4 and IPv6 endpoints** — the first-run screen lists every advertised LAN endpoint with its interface and address family label, falling back to the legacy address list when a server does not send labeled endpoints.
 - **Plugin schema text constraints and declared consent scope are visible** — plugin UI schema text, textarea and secret fields enforce `minLength`, `maxLength` and `pattern` with inline messages and native input attributes, and the plugin consent panel renders hosts, quotas, routes, providers, operations and CSP sources when the server includes the grant scope.
@@ -35,6 +36,7 @@
 
 ### Fixes
 
+- **Plugin cards explain a refused action once** — when several actions on a plugin card are refused for the same reason (such as an incompatible plugin state), the card shows that reason once instead of repeating it under the action row.
 - **Resource alerts match the server payload** — the admin resources alerts no longer refer to the retired worker, metric and threshold fields; each alert shows the translated server code with its params, timestamp and severity badge.
 - **Server errors, embeds and release builds are safer and clearer** — a common-password `auth.weak_password` refusal says the password is too common or breached instead of claiming a length rule, restore path-mapping and backup-target reasons are translated, markdown images accept only same-origin app paths (no external host allowlist) so remote tracking pixels never load, plugin embed iframes can no longer escape their sandbox through a popup, the standalone server emits the same-origin API marker only when it proxies the API, a non-loopback `http://` API base is refused on an `https://` page as mixed content (loopback stays allowed), release builds ignore local `.env` files and inject a generated frontend build id, the production bundle boots under the strict CSP without `unsafe-eval`, the database retention notice no longer hardcodes seven backups, and the Firefox minimum is documented as 128.
 - **Notification settings recover cleanly after a failed restore** — restoring the notification section clears stale invalid extra-field state so the next edit can save, and only explicitly public notification keys are rendered as generic rows so secret or future unknown keys stay hidden.

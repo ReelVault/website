@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { detach } from "@/lib/detach";
-import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReasons } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
@@ -249,10 +249,7 @@ export function PluginGrantPanel({ pluginId, errorCode }: { pluginId: string; er
 									</Button>
 								)}
 							</div>
-							<div className="flex flex-wrap gap-x-3 gap-y-0.5">
-								<ActionReason decision={grant.actions.approve} />
-								<ActionReason decision={grant.actions.revoke} />
-							</div>
+							<ActionReasons decisions={[grant.actions.approve, grant.actions.revoke]} />
 						</div>
 					</>
 				)}

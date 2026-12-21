@@ -55,7 +55,7 @@ const catalog = [
 	},
 ];
 
-const searchState: { view: string; category?: string } = { view: "installed" };
+const searchState: { view?: string; category?: string } = { view: "installed" };
 
 function TestLink({ children }: { children?: ReactNode }) {
 	return <span>{children}</span>;
@@ -192,7 +192,7 @@ await mock.module("@/pages/admin/plugins/components/plugin-catalog-card.utils", 
 
 const { default: AdminPluginsPage } = await import("@/pages/admin/plugins/plugins-page");
 
-function renderPage(search: { view: string; category?: string }) {
+function renderPage(search: { view?: string; category?: string }) {
 	searchState.view = search.view;
 	searchState.category = search.category;
 
@@ -219,6 +219,14 @@ afterAll(() => {
 });
 
 describe("installed plugin list filters", () => {
+	test("with no view in the address the installed plugins are listed by default", () => {
+		const view = renderPage({});
+
+		expect(installedNames(view)).toEqual(["Subtitle Helper", "Metadata Pro"]);
+		expect(view.getByText("Installed plugins")).toBeTruthy();
+		expect(view.queryByText("Plugin catalog")).toBeNull();
+	});
+
 	test("with no filter every installed plugin is listed", () => {
 		const view = renderPage({ view: "installed" });
 

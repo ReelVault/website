@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReasons } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
@@ -391,12 +391,7 @@ export function PluginCard({
 						onReload={onReload}
 					/>
 				</div>
-				<div className="flex flex-wrap gap-x-3 gap-y-0.5">
-					<ActionReason decision={install} />
-					<ActionReason decision={edit} />
-					<ActionReason decision={manage} />
-					<ActionReason decision={remove} />
-				</div>
+				<ActionReasons decisions={[install, edit, manage, remove]} />
 			</div>
 		</Card>
 	);

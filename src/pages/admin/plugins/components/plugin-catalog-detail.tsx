@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReason, ActionReasons } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { m } from "@/paraglide/messages";
 import { actionReason } from "@/utils/action-utils";
@@ -228,10 +228,7 @@ function CatalogFooterActions({
 					</Button>
 				)}
 			</div>
-			<div className="flex flex-wrap gap-x-3 gap-y-0.5 sm:justify-end">
-				<ActionReason decision={install} />
-				<ActionReason decision={uninstall} />
-			</div>
+			<ActionReasons decisions={[install, uninstall]} className="sm:justify-end" />
 		</div>
 	);
 }

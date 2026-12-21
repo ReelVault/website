@@ -73,4 +73,30 @@ describe("installed plugin card", () => {
 		expect(view.getByRole("checkbox", { name: "Select plugin Webhook Plugin" })).toBeTruthy();
 		expect(view.queryByRole("checkbox", { name: "Select" })).toBeNull();
 	});
+
+	test("a refusal shared by several actions is explained only once", () => {
+		const denied = { allowed: false, code: "plugin.incompatible" } as const;
+		const plugin: PluginAdminStatus = {
+			id: "org.example.blocked",
+			name: "Blocked Plugin",
+			version: "1.0.0",
+			updateAvailable: false,
+			state: "failed",
+			providers: 0,
+			subtitleProviders: 0,
+			jobs: 0,
+			capabilities: [],
+			actions: {
+				install: denied,
+				edit: denied,
+				manage: denied,
+				delete: denied,
+			},
+		};
+		const view = render(
+			<PluginCard plugin={plugin} isBusy={false} onEnable={() => undefined} onDisable={() => undefined} onReload={() => undefined} />,
+		);
+
+		expect(view.getAllByText("This plugin cannot be changed in its current state.")).toHaveLength(1);
+	});
 });

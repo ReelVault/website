@@ -314,7 +314,7 @@ function isPluginBusy(
 export default function AdminPluginsPage() {
 	const search = useSearch({ from: "/admin/plugins/" });
 	const navigate = useNavigate({ from: "/admin/plugins/" });
-	const view: CatalogView = search.view === "installed" ? "installed" : "available";
+	const view: CatalogView = search.view === "available" ? "available" : "installed";
 	const category: CategoryFilter = isConcreteCategory(search.category) ? search.category : "all";
 
 	const {
@@ -380,7 +380,7 @@ export default function AdminPluginsPage() {
 
 	const setView = (next: CatalogView) => {
 		setSelectedIds(new Set());
-		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, view: next === "available" ? undefined : next }) }));
+		detach(navigate({ search: (previous: Record<string, unknown>) => ({ ...previous, view: next === "installed" ? undefined : next }) }));
 	};
 	const setCategory = (next: CategoryFilter) => {
 		setSelectedIds(new Set());

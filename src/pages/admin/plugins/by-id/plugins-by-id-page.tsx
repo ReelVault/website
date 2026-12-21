@@ -1,8 +1,8 @@
-import type { PluginAdminStatus, PluginConfigExport } from "@reelvault/sdk";
+import type { ActionDecision, PluginAdminStatus, PluginConfigDetails, PluginConfigExport } from "@reelvault/sdk";
 import { ERROR_CODES } from "@reelvault/sdk/common/errors.constants";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ArrowLeft, Download, RefreshCw, RotateCcw, Save, Upload } from "lucide-react";
+import { Activity, ArrowLeft, Boxes, Download, Eye, RefreshCw, RotateCcw, Save, ShieldCheck, Sliders, Upload } from "lucide-react";
 import { type ChangeEvent, lazy, Suspense, useRef, useState } from "react";
 import { useAdminPluginConfig } from "@/client/hooks/use-admin-plugin-config";
 import { useAdminPlugins } from "@/client/hooks/use-admin-plugins";
@@ -10,17 +10,16 @@ import { getSdkErrorMessage } from "@/client/sdk-error-message";
 import { AppErrorState, AppLoadingState } from "@/components/app-states";
 import { AsyncButton } from "@/components/async-button";
 import { ConfirmAction } from "@/components/confirm-action";
-import { LazyRender } from "@/components/lazy-render";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { detach } from "@/lib/detach";
-import { ActionReason } from "@/pages/admin/_components/action-decision";
+import { ActionReasons } from "@/pages/admin/_components/action-decision";
 import { actionAllowed } from "@/pages/admin/_components/action-decision.utils";
 import { AdminPageHeader, AdminSection, EditorMessage } from "@/pages/admin/admin-ui";
 import { m } from "@/paraglide/messages";
-import { PluginTabHost } from "@/plugin-host/tab-host.lazy";
 import { actionReason } from "@/utils/action-utils";
 import { saveBlobAsDownload } from "@/utils/download-response";
 import { toast } from "@/utils/toast-facade";
@@ -28,6 +27,25 @@ import { toastError } from "@/utils/toast-utils";
 import { validatePluginConfigFields } from "./components/plugin-config-validation";
 import { PluginEmptyConfig } from "./components/plugin-empty-config";
 import { PluginFieldRenderer } from "./components/plugin-field-renderer";
+
+const LazyPluginTabTriggers = lazy(async () => {
+	const mod = await import("@/plugin-host/tab-host");
+
+	return { default: mod.PluginTabTriggers };
+});
+const LazyPluginTabContents = lazy(async () => {
+	const mod = await import("@/plugin-host/tab-host");
+
+	return { default: mod.PluginTabContents };
+});
+
+const PLUGIN_SETTINGS_TABS = ["configuration", "consent", "contributions", "operations", "interface"] as const;
+type PluginSettingsTab = (typeof PLUGIN_SETTINGS_TABS)[number];
+const DEFAULT_PLUGIN_SETTINGS_TAB: PluginSettingsTab = "configuration";
+
+function isPluginSettingsTab(value: string): value is PluginSettingsTab {
+	return (PLUGIN_SETTINGS_TABS as readonly string[]).includes(value);
+}
 
 // Below-the-fold plugin panels are separate chunks: each pulls its own queries
 // and tables, so the config form paints without downloading them up front.
@@ -183,37 +201,142 @@ function PluginConfigHeader({
 	);
 }
 
-function PluginConfigPanels({ pluginId, errorCode }: { pluginId: string; errorCode?: string | undefined }) {
-	return (
-		<>
-			<LazyRender minHeight={320} rootMargin="400px 0px" className="flex flex-col gap-6">
-				{() => (
-					<>
-						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
-							<PluginGrantPanel pluginId={pluginId} errorCode={errorCode} />
-						</Suspense>
-						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
-							<PluginContributionsPanel pluginId={pluginId} />
-						</Suspense>
-						<Suspense fallback={<Skeleton className="h-32 w-full" />}>
-							<PluginOperationsPanel pluginId={pluginId} />
-						</Suspense>
-						<Suspense fallback={<Skeleton className="h-24 w-full" />}>
-							<PluginUiSwitches pluginId={pluginId} />
-						</Suspense>
-					</>
-				)}
-			</LazyRender>
+interface PluginConfigurationPanelProps {
+	configDetails: PluginConfigDetails;
+	formValues: Record<string, unknown>;
+	showSecrets: Record<string, boolean>;
+	fieldErrors: Record<string, string | undefined>;
+	edit: ActionDecision | undefined;
+	manage: ActionDecision | undefined;
+	hasChanges: boolean;
+	isResetting: boolean;
+	isUpdating: boolean;
+	onToggleSecret: (fieldName: string) => void;
+	onChange: (name: string, value: unknown) => void;
+	onResetDefaults: () => Promise<void>;
+	onSubmit: () => Promise<void>;
+}
 
-			{/* PLUGIN TABS (host admin-plugin) — renders nothing when there is no contribution */}
-			<PluginTabHost host="admin-plugin" params={{ pluginId }} />
-		</>
+function PluginConfigurationPanel({
+	configDetails,
+	formValues,
+	showSecrets,
+	fieldErrors,
+	edit,
+	manage,
+	hasChanges,
+	isResetting,
+	isUpdating,
+	onToggleSecret,
+	onChange,
+	onResetDefaults,
+	onSubmit,
+}: PluginConfigurationPanelProps) {
+	const fields = configDetails.fields;
+	if (fields.length === 0) return <PluginEmptyConfig pluginName={configDetails.name} />;
+
+	return (
+		<form
+			onSubmit={(event) => {
+				event.preventDefault();
+				detach(onSubmit());
+			}}
+			className="flex flex-col gap-6"
+		>
+			<AdminSection title={m.admin_plugins_config_parameters()}>
+				<div className="grid grid-cols-1 gap-4">
+					{fields.map((field) => (
+						<div key={field.name} className="flex flex-col gap-2">
+							<PluginFieldRenderer
+								field={field}
+								value={formValues[field.name]}
+								showSecret={Boolean(showSecrets[field.name])}
+								onToggleSecret={() => onToggleSecret(field.name)}
+								onChange={(val) => onChange(field.name, val)}
+								error={fieldErrors[field.name]}
+							/>
+							{fieldErrors[field.name] && <p className="text-destructive text-xs">{fieldErrors[field.name]}</p>}
+							{canRestoreField(field, formValues[field.name]) && (
+								<Button
+									tone="muted"
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => onChange(field.name, field.default)}
+									className="self-start"
+								>
+									<RotateCcw className="size-3" />
+									{m.admin_plugins_field_reset()}
+								</Button>
+							)}
+						</div>
+					))}
+				</div>
+			</AdminSection>
+
+			<div className="border-border/80 flex flex-col gap-2 border-t pt-4">
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<ConfirmAction
+						trigger={
+							<Button
+								tone="muted"
+								type="button"
+								variant="ghost"
+								size="sm"
+								disabled={isResetting || !actionAllowed(edit)}
+								title={actionReason(edit)}
+							>
+								<RotateCcw className="size-3.5" />
+								{m.admin_settings_restore_default()}
+							</Button>
+						}
+						title={m.admin_plugins_config_reset_confirm()}
+						description={m.admin_plugins_config_reset_description()}
+						confirmLabel={m.admin_settings_restore_default()}
+						onConfirm={onResetDefaults}
+					/>
+
+					<div className="flex items-center gap-3">
+						<Button type="button" variant="ghost" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
+							{m.common_cancel()}
+						</Button>
+						<AsyncButton
+							type="submit"
+							size="sm"
+							isPending={isUpdating}
+							pendingLabel={m.common_saving_dots()}
+							disabled={!(actionAllowed(edit) && hasChanges)}
+							title={actionReason(edit)}
+							className="gap-1.5 text-xs"
+						>
+							<Save className="size-3.5" />
+							{m.admin_plugins_save_config()}
+						</AsyncButton>
+					</div>
+				</div>
+				<ActionReasons decisions={[edit, manage]} />
+			</div>
+		</form>
 	);
 }
 
 export default function AdminPluginSettingsPage() {
 	const params = useParams({ from: "/admin/plugins/$id" });
 	const pluginId = params.id;
+	const { tab } = useSearch({ from: "/admin/plugins/$id" });
+	const navigate = useNavigate({ from: "/admin/plugins/$id" });
+	const activeTab = tab !== undefined && (isPluginSettingsTab(tab) || tab.includes(":")) ? tab : DEFAULT_PLUGIN_SETTINGS_TAB;
+	const setActiveTab = (next: string) => {
+		detach(
+			navigate({
+				search: (previous: Record<string, unknown>) => ({
+					...previous,
+					tab: next === DEFAULT_PLUGIN_SETTINGS_TAB ? undefined : next,
+				}),
+				replace: true,
+			}),
+		);
+	};
 
 	const {
 		configDetails,
@@ -349,7 +472,13 @@ export default function AdminPluginSettingsPage() {
 		);
 	}
 
-	const fields = configDetails.fields;
+	const pluginSettingsTabs = [
+		{ value: "configuration", icon: Sliders, label: m.admin_plugins_config_parameters() },
+		{ value: "consent", icon: ShieldCheck, label: m.admin_plugins_grant_title() },
+		{ value: "contributions", icon: Boxes, label: m.admin_plugins_contributions_title() },
+		{ value: "operations", icon: Activity, label: m.admin_plugins_operations_title() },
+		{ value: "interface", icon: Eye, label: m.admin_plugins_ui_heading() },
+	] as const;
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -365,98 +494,73 @@ export default function AdminPluginSettingsPage() {
 				status={status}
 			/>
 
-			{fields.length === 0 ? (
-				<PluginEmptyConfig pluginName={configDetails.name} />
-			) : (
-				<form
-					onSubmit={(event) => {
-						event.preventDefault();
-						detach(handleSubmit);
-					}}
-					className="flex flex-col gap-6"
-				>
-					<AdminSection title={m.admin_plugins_config_parameters()}>
-						<div className="grid grid-cols-1 gap-4">
-							{fields.map((field) => (
-								<div key={field.name} className="flex flex-col gap-2">
-									<PluginFieldRenderer
-										field={field}
-										value={formValues[field.name]}
-										showSecret={Boolean(showSecrets[field.name])}
-										onToggleSecret={() => toggleSecretVisibility(field.name)}
-										onChange={(val) => handleValueChange(field.name, val)}
-										error={fieldErrors[field.name]}
-									/>
-									{fieldErrors[field.name] && <p className="text-destructive text-xs">{fieldErrors[field.name]}</p>}
-									{canRestoreField(field, formValues[field.name]) && (
-										<Button
-											tone="muted"
-											type="button"
-											variant="ghost"
-											size="sm"
-											onClick={() => handleValueChange(field.name, field.default)}
-											className="self-start"
-										>
-											<RotateCcw className="size-3" />
-											{m.admin_plugins_field_reset()}
-										</Button>
-									)}
-								</div>
-							))}
-						</div>
-					</AdminSection>
+			<Tabs
+				value={activeTab}
+				orientation="vertical"
+				onValueChange={setActiveTab}
+				className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-8"
+			>
+				<TabsList size="lg" className="max-w-full lg:sticky lg:top-20 lg:w-56 lg:shrink-0 lg:self-start">
+					{pluginSettingsTabs.map(({ value, icon: Icon, label }) => (
+						<TabsTrigger key={value} value={value} size="comfortable">
+							<Icon className="size-3.5" aria-hidden="true" />
+							<span>{label}</span>
+						</TabsTrigger>
+					))}
+					{/* PLUGIN TABS (host admin-plugin) — render nothing when there is no contribution */}
+					<Suspense fallback={null}>
+						<LazyPluginTabTriggers host="admin-plugin" />
+					</Suspense>
+				</TabsList>
 
-					<div className="border-border/80 flex flex-col gap-2 border-t pt-4">
-						<div className="flex flex-wrap items-center justify-between gap-3">
-							<ConfirmAction
-								trigger={
-									<Button
-										tone="muted"
-										type="button"
-										variant="ghost"
-										size="sm"
-										disabled={isResetting || !actionAllowed(edit)}
-										title={actionReason(edit)}
-									>
-										<RotateCcw className="size-3.5" />
-										{m.admin_settings_restore_default()}
-									</Button>
-								}
-								title={m.admin_plugins_config_reset_confirm()}
-								description={m.admin_plugins_config_reset_description()}
-								confirmLabel={m.admin_settings_restore_default()}
-								onConfirm={handleResetDefaults}
-							/>
+				<TabsContent value="configuration">
+					<PluginConfigurationPanel
+						configDetails={configDetails}
+						formValues={formValues}
+						showSecrets={showSecrets}
+						fieldErrors={fieldErrors}
+						edit={edit}
+						manage={manage}
+						hasChanges={hasChanges}
+						isResetting={isResetting}
+						isUpdating={isUpdating}
+						onToggleSecret={toggleSecretVisibility}
+						onChange={handleValueChange}
+						onResetDefaults={handleResetDefaults}
+						onSubmit={handleSubmit}
+					/>
+				</TabsContent>
 
-							<div className="flex items-center gap-3">
-								<Button type="button" variant="ghost" size="sm" nativeButton={false} render={<Link to={"/admin/plugins"} />}>
-									{m.common_cancel()}
-								</Button>
-								<AsyncButton
-									type="submit"
-									size="sm"
-									isPending={isUpdating}
-									pendingLabel={m.common_saving_dots()}
-									disabled={!(actionAllowed(edit) && hasChanges)}
-									title={actionReason(edit)}
-									className="gap-1.5 text-xs"
-								>
-									<Save className="size-3.5" />
-									{m.admin_plugins_save_config()}
-								</AsyncButton>
-							</div>
-						</div>
-						<div className="flex flex-wrap gap-x-3 gap-y-0.5">
-							<ActionReason decision={edit} />
-							<ActionReason decision={manage} />
-						</div>
-					</div>
-				</form>
-			)}
+				<TabsContent value="consent">
+					<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+						<PluginGrantPanel pluginId={pluginId} errorCode={status?.errorCode} />
+					</Suspense>
+				</TabsContent>
+
+				<TabsContent value="contributions">
+					<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+						<PluginContributionsPanel pluginId={pluginId} />
+					</Suspense>
+				</TabsContent>
+
+				<TabsContent value="operations">
+					<Suspense fallback={<Skeleton className="h-32 w-full" />}>
+						<PluginOperationsPanel pluginId={pluginId} />
+					</Suspense>
+				</TabsContent>
+
+				<TabsContent value="interface">
+					<Suspense fallback={<Skeleton className="h-24 w-full" />}>
+						<PluginUiSwitches pluginId={pluginId} />
+					</Suspense>
+				</TabsContent>
+
+				<Suspense fallback={null}>
+					<LazyPluginTabContents host="admin-plugin" params={{ pluginId }} />
+				</Suspense>
+			</Tabs>
 
 			<UnsavedChangesDialog open={leaveRequested} onAnswer={answerLeave} />
-
-			<PluginConfigPanels pluginId={pluginId} errorCode={status?.errorCode} />
 		</div>
 	);
 }
