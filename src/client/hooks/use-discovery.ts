@@ -15,12 +15,7 @@ const HERO_SLIDES = 5;
 const STALE_MS = 60_000;
 
 export type DiscoverShelf =
-	| "recommendations"
-	| "recommendedMovies"
-	| "recommendedShows"
-	| "trending"
-	| "recentlyAddedMovies"
-	| "recentlyAddedShows";
+	"recommendations" | "recommendedMovies" | "recommendedShows" | "trending" | "recentlyAddedMovies" | "recentlyAddedShows";
 
 interface ShelfResult {
 	items: DiscoverCardMetadata[];

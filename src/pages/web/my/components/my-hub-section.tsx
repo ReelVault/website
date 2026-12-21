@@ -10,8 +10,7 @@ import { m } from "@/paraglide/messages";
 type MyHubSeeAllTo = "/dashboard" | "/watchlist" | "/movies" | "/downloads" | "/history" | "/upcoming";
 
 export type MyHubSeeAll =
-	| { to: Exclude<MyHubSeeAllTo, "/movies"> }
-	| { to: "/movies"; search: { watched: "watched"; sortBy: "rating"; sortOrder: "desc" } };
+	{ to: Exclude<MyHubSeeAllTo, "/movies"> } | { to: "/movies"; search: { watched: "watched"; sortBy: "rating"; sortOrder: "desc" } };
 
 /** The loading, failure and empty states of one hub section, shared by every card row. */
 export function MyHubSection({

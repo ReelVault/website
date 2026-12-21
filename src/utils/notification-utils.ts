@@ -206,10 +206,7 @@ export function getNotificationIcon(type: string): LucideIcon {
 }
 
 type NotificationColorClass =
-	| "bg-destructive/10 text-destructive"
-	| "bg-success/10 text-success"
-	| "bg-warning/10 text-warning"
-	| "bg-primary/10 text-primary";
+	"bg-destructive/10 text-destructive" | "bg-success/10 text-success" | "bg-warning/10 text-warning" | "bg-primary/10 text-primary";
 
 export function getNotificationColor(type: string): NotificationColorClass {
 	if (type === "security") return "bg-destructive/10 text-destructive";
