@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 
 import type { ReactElement, ReactNode } from "react";
 
@@ -16,7 +16,8 @@ import { mockRouter } from "@/test-utils/test-harness";
  */
 
 overwriteGetLocale(() => "en");
-beforeAll(() => ensureDom());
+// React reads browser event support on load, so the DOM must exist before it is imported.
+ensureDom();
 
 const TITLE = "First title";
 const STUB_MENU_LABEL = "Stub menu item";

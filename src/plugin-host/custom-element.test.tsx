@@ -69,8 +69,8 @@ describe("PluginCustomElement module version change", () => {
 
 		view.rerender(<PluginCustomElement pluginId="fixture" tag={tag} moduleUrl={moduleUrlFor(tag, "v2")} context={CONTEXT} />);
 
-		await waitFor(() => expect(view.queryByRole("alert")).toBeNull());
-		expect(view.container.querySelector(tag)).toBeTruthy();
+		await waitFor(() => expect(view.container.querySelector(tag)).toBeTruthy());
+		expect(view.queryByRole("alert")).toBeNull();
 	});
 
 	test("a working module replaced by a version whose tag another module owns still requires a reload", async () => {

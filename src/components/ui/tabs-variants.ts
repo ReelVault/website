@@ -14,6 +14,8 @@ export const tabsListVariants = cva(
 			size: {
 				default: "",
 				lg: "group-data-horizontal/tabs:h-14 max-lg:group-data-vertical/tabs:h-12 max-lg:group-data-vertical/tabs:flex-row max-lg:group-data-vertical/tabs:overflow-x-auto sm:group-data-horizontal/tabs:h-12",
+				// Content-driven height for lists whose labels wrap.
+				auto: "group-data-horizontal/tabs:h-auto sm:group-data-horizontal/tabs:h-auto",
 			},
 		},
 		defaultVariants: {

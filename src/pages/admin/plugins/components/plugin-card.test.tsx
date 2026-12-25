@@ -40,6 +40,8 @@ describe("installed plugin card", () => {
 			capabilities: ["httpPublicRoute"],
 			errorCode: "plugin.consent_required",
 			updateAvailable: false,
+			reloadCount: 0,
+			restartRecommended: false,
 		};
 		const view = render(
 			<PluginCard plugin={plugin} isBusy={false} onEnable={() => undefined} onDisable={() => undefined} onReload={() => undefined} />,
@@ -55,6 +57,8 @@ describe("installed plugin card", () => {
 			name: "Webhook Plugin",
 			version: "1.0.0",
 			updateAvailable: false,
+			reloadCount: 0,
+			restartRecommended: false,
 			state: "disabled",
 			providers: 0,
 			subtitleProviders: 0,
@@ -83,6 +87,8 @@ describe("installed plugin card", () => {
 			name: "Blocked Plugin",
 			version: "1.0.0",
 			updateAvailable: false,
+			reloadCount: 0,
+			restartRecommended: false,
 			state: "failed",
 			providers: 0,
 			subtitleProviders: 0,

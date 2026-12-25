@@ -22,12 +22,12 @@ function HeroRotationToggle({ isPaused, onToggle }: { isPaused: boolean; onToggl
 	return (
 		<Button
 			type="button"
-			variant="outline"
+			variant="glass"
 			size="icon"
 			onClick={onToggle}
 			aria-label={isPaused ? m.web_hero_resume_rotation() : m.web_hero_pause_rotation()}
 			aria-pressed={isPaused}
-			className="bg-background/70 absolute right-4 bottom-5 z-50 backdrop-blur lg:right-8 lg:bottom-6"
+			className="absolute right-4 bottom-5 z-50 lg:right-8 lg:bottom-6"
 		>
 			{isPaused ? (
 				<Play className="size-4 fill-current" aria-hidden="true" />

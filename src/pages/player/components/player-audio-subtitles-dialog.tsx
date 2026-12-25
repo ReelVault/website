@@ -336,7 +336,7 @@ function OptionButtonGroup<T extends string>({
 
 function DialogTabsList({ subtitleOffset }: { subtitleOffset: number }) {
 	return (
-		<TabsList className="mb-4 h-auto w-full max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto sm:w-fit sm:justify-center">
+		<TabsList size="auto" className="mb-4 w-full max-w-full flex-wrap justify-start sm:w-fit sm:justify-center">
 			<TabsTrigger value="media">{m.player_tracks_subtitles()}</TabsTrigger>
 			<TabsTrigger value="sync">
 				{m.player_sync_heading()}

@@ -23,6 +23,9 @@ export const buttonVariants = cva(
 				// Looks like a text field but opens something (navbar search): muted placeholder text, content left-aligned.
 				field:
 					"border-border bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground dark:bg-input/30 dark:hover:bg-input/50 justify-start font-normal",
+				// Translucent backdrop over media surfaces (hero overlay controls).
+				glass:
+					"border-border bg-background/70 backdrop-blur hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
 			},
 			// Selected tile/toggle state (avatar picker, rating, breadcrumbs): a boolean axis instead of per-call colors.
 			selected: {
